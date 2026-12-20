@@ -86,8 +86,12 @@
  *   · 18 → 19 (U21, the single-stock what-if: the `stock-fall` lever in a kept what-if), LABEL ONLY: it refuses first a
  *     plan whose disk label is 3 to 18 and that carries one (a writer bug, named), then relabels to its LITERAL
  *     successor, 19, and reads version 18 forever.
+ *   · 19 → 20 (his sit-down's notes 17 and 19: how an account's deposits are shown, `depositPeriod`, and the health
+ *     premiums inside a working year's cost, `premiumsReal`), LABEL ONLY: it refuses first a plan whose disk label is 3 to
+ *     19 and that carries either (a writer bug, named), then relabels to its LITERAL successor, 20, and reads version 19
+ *     forever. A budget line's `amountPeriod` is NOT one of them: it was added inside version 19.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 19 carry, plus the fields versions 5 to 19 added).
+ *     field GENERATION, which versions 4 to 20 carry, plus the fields versions 5 to 20 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -311,7 +315,7 @@ function needUnitFraction(o: Obj, field: string, path: string): void {
 function needColaRate(o: Obj, field: string, path: string): void {
   needFinite(o, field, path)
   const n = o[field] as number
-  // Reuse the ONE shared predicate the two intake gates use (sanity.ts:604, incomeForm.ts:124)
+  // Reuse the ONE shared predicate the two intake gates use (sanity.ts:608, incomeForm.ts:124)
   // so all THREE gates run byte-identical range logic — the band's inclusivity can never silently
   // desync via a hand-copied comparison (insight 020). needFinite ran first (colaRateInRange assumes a
   // finite caller — a NaN passes every relational compare, insights 008/010).
@@ -526,7 +530,7 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   // custom withdrawal order is checked against its order). The kind takes no basis and no deposits (KTD20): a stored
   // one would be a writer bug the account form refuses (`buildAccount`).
   if (v.kind === 'inherited-ira') {
-    refuseFields(v, ['basis', 'annualContribution', 'employerMatchAnnual', 'hsaEmployerAnnual'], path, 'an inherited IRA takes no basis and no deposits')
+    refuseFields(v, ['basis', 'annualContribution', 'employerMatchAnnual', 'hsaEmployerAnnual', 'depositPeriod'], path, 'an inherited IRA takes no basis and no deposits')
     checkInheritedIraV7(v.inherited, peopleCount, `${path}.inherited`)
   } else {
     refuseFields(v, ['inherited'], path, "only an 'inherited-ira' account carries inherited facts")
@@ -561,6 +565,10 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
       needFinite(v, field, path)
       needNonNegativeDollar(v, field, path)
     }
+  }
+  // How the deposits are shown (schema version 20): by the month, or absent for by the year. Display only.
+  if (v.depositPeriod !== undefined && v.depositPeriod !== 'month') {
+    throw new Corrupt(`${path}.depositPeriod: expected 'month' (by the year is written as absence)`)
   }
 }
 
@@ -1667,6 +1675,9 @@ function checkV3Fields(o: Obj): string[] {
       if (w.keptOverQuoteReal !== undefined) {
         throw new Corrupt(`${p}.keptOverQuoteReal: only meaningful when kind is 'entered' (writer bug)`)
       }
+      if (w.premiumsReal !== undefined) {
+        throw new Corrupt(`${p}.premiumsReal: only meaningful when kind is 'entered' (writer bug)`)
+      }
     } else {
       if (w.quotedReal !== undefined) {
         throw new Corrupt(`${p}.quotedReal: only meaningful when kind is 'confirmed' (writer bug)`)
@@ -1678,6 +1689,17 @@ function checkV3Fields(o: Obj): string[] {
           throw new Corrupt(`${p}.keptOverQuoteReal: must be > 0 (a keep never stamps a $0 quote)`)
         }
         needAtMostMaxDollar(w, 'keptOverQuoteReal', p)
+      }
+      // The health premiums inside the figure (schema version 20): 0 is an answer, and the rest, the spending, is above
+      // $0. An answer in two parts was typed, so it never carries a keep's stamp.
+      if (w.premiumsReal !== undefined) {
+        needDollar(w, 'premiumsReal', p)
+        if ((w.premiumsReal as number) >= (w.amountReal as number)) {
+          throw new Corrupt(`${p}.premiumsReal: must be below amountReal (the spending part is above $0)`)
+        }
+        if (w.keptOverQuoteReal !== undefined) {
+          throw new Corrupt(`${p}.premiumsReal: never beside keptOverQuoteReal (a figure kept from a yes has no parts)`)
+        }
       }
     }
   }
@@ -2022,6 +2044,18 @@ function versionNineteenFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the first field only version 20 writes (how an account's deposits are shown, or the health premiums inside a
+ *  working year's cost) — `undefined` when the plan carries neither. Read by the 19 → 20 step BEFORE any field is checked,
+ *  so every access is guarded. Never a budget line's `amountPeriod`: that was added inside version 19, and a setup kept at
+ *  19 may hold it. */
+function versionTwentyFieldIn(o: Obj): string | undefined {
+  if (Array.isArray(o.enteredAccounts)) {
+    const i = o.enteredAccounts.findIndex((a: unknown) => isObj(a) && a.depositPeriod !== undefined)
+    if (i !== -1) return `enteredAccounts[${i}].depositPeriod`
+  }
+  return isObj(o.workingYearCost) && o.workingYearCost.premiumsReal !== undefined ? 'scenario.workingYearCost.premiumsReal' : undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2291,6 +2325,22 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 19
     version = 19
+  }
+  // 19 → 20, LABEL ONLY (his sit-down's notes 17 and 19): version 20 adds how an account's deposits are shown and the
+  // health premiums inside a working year's cost, so a version-19 plan is a version-20 plan holding neither, and the step
+  // writes nothing into it: its deposits are shown by the year, and its premiums were never asked apart (absent, never 0).
+  // Before the relabel, a plan whose DISK label is 3 to 19 and that carries either is refused: no build writing those
+  // labels writes it, and a version-19 drawer rebuilds the account and the answer without them (§7.3's rule (c)), so such
+  // a plan is a writer bug, named. The LITERAL successor again. Read forever.
+  if (version === 19) {
+    const newer = versionTwentyFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 20
+    version = 20
   }
   return { version, stepDrops }
 }

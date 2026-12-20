@@ -1,6 +1,32 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page } from '@playwright/test'
-import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, answerLivingHold, armRefiguringWatch, expectRefiguringSeen, gotoSeedFinal, liveEngine, gotoVaultFinal, openLivingDrawer, pickLivingGuardrails, pinPlantDay, pinnedDay, pinnedYear, refiguringLog, rewalkSeedTo, saveLivingDrawer, settleLayout, test, typeLivingStart } from './reviewSurface'
+import {
+  answerLivingHold,
+  answerLivingMedical,
+  armRefiguringWatch,
+  FINAL_TIER_MS,
+  FLOOR,
+  gotoSeedFinal,
+  gotoVaultFinal,
+  PHONE,
+  PHONE_DPR,
+  pickLivingGuardrails,
+  pinnedDay,
+  pinnedYear,
+  pinPlantDay,
+  liveEngine,
+  typeLivingStart,
+  openLivingDrawer,
+  REAL,
+  REAL_DPR,
+  refiguringLog,
+  rewalkSeedTo,
+  saveLivingDrawer,
+  SETTLED_RESULT,
+  settleLayout,
+  test,
+  expectRefiguringSeen,
+} from './reviewSurface'
 import { copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
 import { NAME_CEILING } from '../src/shared/nameBounds'
 import { headlineReserve, headlineWords, type HeadlineContext } from '../src/ui/headlineWords'
@@ -2376,6 +2402,8 @@ async function editThroughSettings(page: Page, back: 'retirement' | 'dashboard')
   const field = drawer.getByLabel(copy.assumptionSurvivorRatioLabel)
   const now = (await field.inputValue()).replace(/[^0-9]/g, '')
   await field.fill(now === '70' ? '65' : '70')
+  // The medical question inside Living expenses has to be answered before its Save (his sit-down's note 18).
+  await answerLivingMedical(drawer)
   await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
   await expect(drawer).toBeHidden()
   const modules = page.getByRole('navigation', { name: copy.shellModulesLabel })
@@ -5864,7 +5892,8 @@ for (const size of RC12_SIZES) {
           if (!size.phone) await assertProfileFirstFrame(page, who)
           await noSidewaysScroll(page, who)
           const ids = await page.locator('main.result [data-profile-card]').evaluateAll((els) => els.map((el) => el.getAttribute('data-profile-card')!))
-          expect(ids.length, `${who}: the page draws its cards`).toBeGreaterThanOrEqual(2)
+          // A retired household's Expenses page holds Living expenses alone since the medical question moved inside it.
+          expect(ids.length, `${who}: the page draws its cards`).toBeGreaterThanOrEqual(1)
           for (const cardId of ids) {
             const card = page.locator(`main.result [data-profile-card="${cardId}"]`)
             await card.scrollIntoViewIfNeeded()
@@ -6078,6 +6107,7 @@ for (const size of RC12_SIZES) {
       await guardrails.click()
       const hold = dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') })
       await expect(hold).toHaveValue('')
+      await answerLivingMedical(dialog)
       await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
       await expect(page.getByRole('dialog'), `${who}: a blank hold figure keeps the drawer open`).toHaveCount(1)
       await expect(hold).toHaveAttribute('aria-invalid', 'true')
@@ -6683,9 +6713,21 @@ async function coordinateTap(page: Page, target: ReturnType<Page['locator']>, to
   }
 }
 
+/** The card's two boxes by their labels in either unit: each label names the unit chosen beside it. */
+const eitherLabel = (year: string, month: string) => new RegExp(`^(${[year, month].map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`)
+const W_SPEND_BOX = eitherLabel(copy.workingCostSpendLabel, copy.workingCostSpendLabelMonth)
+const W_PREMIUMS_BOX = eitherLabel(copy.workingCostPremiumsLabel, copy.workingCostPremiumsLabelMonth)
+
+/** The card's second box, answered: an answer stands only once both are. */
+async function answerPremiums(dialog: ReturnType<Page['getByRole']>, text: string) {
+  const premiums = dialog.getByRole('textbox', { name: W_PREMIUMS_BOX })
+  await premiums.fill(text)
+  await premiums.blur()
+}
+
 /** Type into the W figure as a person does, focus kept (the press is what blurs it). */
 async function typeWFigure(page: Page, dialog: ReturnType<Page['getByRole']>, text: string) {
-  const input = dialog.getByRole('textbox', { name: copy.workingCostAmountLabel, exact: true })
+  const input = dialog.getByRole('textbox', { name: W_SPEND_BOX })
   await input.scrollIntoViewIfNeeded()
   await input.click()
   await page.keyboard.press('Control+A')
@@ -6693,15 +6735,15 @@ async function typeWFigure(page: Page, dialog: ReturnType<Page['getByRole']>, te
   return input
 }
 
-/** `datecoststale` with its W kept through the Keep door ($84,000 a year, stamped at the $78,000 quote, KTD10) and saved,
- *  then staled on the reading by a move to Pennsylvania (the Home state drawer, saved): the h2 probe's set-up, through the
- *  drawers. The drawer opens again on the kept figure's stale face. */
+/** `datecoststale` with its W answered in the two boxes ($84,000 a year and no premiums) and saved, then staled on the
+ *  reading by a move to Pennsylvania (the Home state drawer, saved): the h2 probe's set-up, through the drawers. The drawer
+ *  opens again on that answer's stale face, the one that draws a Keep door. */
 async function staleEnteredWInDrawer(page: Page, phone: boolean) {
   await gotoSeedFinal(page, 'datecoststale')
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
   let dialog = await openWDrawer(page, phone)
-  await dialog.getByRole('button', { name: slots.workingCostKeepYearly('84,000') }).click()
-  await expect(dialog.locator('[data-working-cost-note]'), 'the kept figure is fresh').toHaveCount(0)
+  await answerPremiums(dialog, '0')
+  await expect(dialog.locator('[data-working-cost-note]'), 'the answer is fresh').toHaveCount(0)
   await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await toProfile(page, PROFILE.family, phone)
@@ -6712,7 +6754,7 @@ async function staleEnteredWInDrawer(page: Page, phone: boolean) {
   await state.getByRole('button', { name: copy.profileDrawerSave }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   dialog = await openWDrawer(page, phone)
-  await expect(dialog.locator('[data-working-cost-note]'), 'the move to PA stales the kept figure').toContainText(slots.workingCostStaleStateKept('84,000'))
+  await expect(dialog.locator('[data-working-cost-note]'), 'the move to PA stales the answer').toContainText(slots.workingCostStaleStateEntered('84,000'))
   return dialog
 }
 
@@ -6720,7 +6762,7 @@ for (const size of RC12_SIZES) {
   test.describe(`RC13b · the pay check's drawer ${size.title}`, () => {
     test.use(size.use)
 
-    test('?seed=datecoststale: the standing line opens the drawer over the page; the calm stale note before any tap; "yes" draws the picture, every row inside the drawer', async ({ page }) => {
+    test('?seed=datecoststale: the standing line opens the drawer over the page; the calm stale note before any tap; the premiums answered draw the picture, every row inside the drawer', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await gotoSeedFinal(page, 'datecoststale')
       await expect(page.locator('main.result[data-shell-screen="snapshot"]')).toBeAttached()
@@ -6734,7 +6776,7 @@ for (const size of RC12_SIZES) {
       await assertDrawerFits(page, 'datecoststale W drawer', size.phone)
       await expect(dialog.locator('[data-working-cost-note]')).toContainText(slots.workingCostStaleQuote('84,000', '78,000'))
       await expect(dialog.getByRole('alert'), 'no alert before any tap').toHaveCount(0)
-      await dialog.locator('[data-choice-group="working-cost"] label').filter({ hasText: copy.workingCostYes }).click()
+      await answerPremiums(dialog, '0')
       await expect(dialog.getByRole('heading', { level: 4, name: copy.workingLedgerComingIn })).toBeVisible({ timeout: 30_000 })
       await noSidewaysScroll(page, 'datecoststale W drawer, picture drawn')
       const rows = await dialog.locator('[data-money-picture] [data-ledger-row]').count()
@@ -6752,9 +6794,9 @@ for (const size of RC12_SIZES) {
       await expect(dialog).toBeVisible()
       await expect(dialog.locator('[data-working-cost-note]')).toContainText(slots.workingCostStaleLeftOverYearsCheaper('84,000'))
       // Ported from the walk's W step arm (vertical-fit, retired at RC14): no whole-answer lean on a "saved" note, and no
-      // figure at the quote in the fork's description (the red team's attack 4).
+      // left-over figure at the quote (the red team's attack 4).
       await expect(dialog.locator('[data-working-cost-note]'), 'no whole-answer lean on a "saved" note').not.toContainText(slots.workingCostStaleLeansBetter('84,000'))
-      await expect(dialog.locator('[data-working-cost-note]'), 'no figure at the quote in the fork’s description').not.toContainText('5,985')
+      await expect(dialog.locator('[data-working-cost-note]'), 'no left-over figure at the quote').not.toContainText('5,985')
       await expect(dialog.getByRole('button', { name: /^Keep / }), 'no Keep door below today’s quote (ruling 34)').toHaveCount(0)
       await noSidewaysScroll(page, 'datesavedrisenlater W drawer')
     })
@@ -6785,14 +6827,11 @@ for (const size of RC12_SIZES) {
       const seat = dialog.locator('[data-left-over-seat]')
       const saved = seat.getByRole('radio', { name: copy.workingLedgerLeftOverSaved, exact: true })
       await expect(saved, '`date` is unanswered').not.toBeChecked()
-      await dialog.locator('[data-choice-group="working-cost"] label').filter({ hasText: copy.workingCostDifferent }).click()
-      await expect(dialog.getByRole('radio', { name: copy.periodMonth }), 'the untapped unit is a month (KTD17)').toBeChecked()
-      // "A different figure" clears the held answer in the drawer's buffer (the walk's arm): type the figure, then a year.
-      const input = await typeWFigure(page, dialog, '72000')
-      await input.press('Tab')
-      await dialog.locator('[data-choice-group="working-cost-period"] label').filter({ hasText: copy.periodYear }).click()
-      // Now the gesture: type over it again, the focus kept, then tap "All of it" by coordinate.
-      await typeWFigure(page, dialog, '60000')
+      await expect(dialog.getByRole('radio', { name: copy.periodMonth }), 'the figure opens by the month, as it was given').toBeChecked()
+      // With no premiums the answer stands, so the question does too.
+      await answerPremiums(dialog, '0')
+      // Now the gesture: type over the figure, the focus kept, then tap "All of it" by coordinate.
+      const input = await typeWFigure(page, dialog, '5000')
       const label = seat.locator('label[data-choice="saved"]')
       await label.scrollIntoViewIfNeeded()
       await page.waitForTimeout(300)
@@ -6800,7 +6839,7 @@ for (const size of RC12_SIZES) {
       const shownAtPress = await seat.locator('[data-left-over-figure]').textContent()
       await coordinateTap(page, label, size.phone, 'All of it')
       await expect(saved, 'the tap on "All of it" was lost').toBeChecked()
-      // THE GATE: what was stored is the figure on screen at the press; the press's blur committed $60,000 after it.
+      // THE GATE: what was stored is the figure on screen at the press; the press's blur committed $5,000 a month after it.
       await expect(seat.locator('[data-left-over-figure]'), 'the hold let go: the live figure draws').not.toHaveText(shownAtPress!)
       const stored = shownAtPress!.match(/\$([\d,]+)/g)!.at(-1)!.slice(1)
       await expect(seat.locator('[data-left-over-line]'), 'the line names the stored figure, chosen against at the press').toContainText(stored)
@@ -8794,7 +8833,7 @@ for (const vp of PAY_CHECK_VIEWPORTS) {
       // lead's direct child in the same `.fod-note` register; its words read across the dt/dd as `innerText`.
       const line = page.locator('[data-stale-banner] div.note-parts.cs-paycheck-note')
       await expect(line, 'the standing line renders in the lead').toHaveCount(1)
-      await assertStandingBlock(line, 'datesavedrisenlater', `${copy.stalenessPayCheckNote} ${RISEN_LATER_LINE}`, risenResultDoor('105,000'))
+      await assertStandingBlock(line, 'datesavedrisenlater', `${copy.stalenessPayCheckNote} ${RISEN_LATER_LINE}`, RISEN_RESULT_DOOR)
       await assertStandingInBanner(page, line)
     })
   })
@@ -8840,9 +8879,9 @@ for (const vp of PAY_CHECK_VIEWPORTS) {
 // re-pointed: the gate is `ReEntry.tsx`, kept; the standing line rides the StaleBanner above the home since RC4; its
 // door opens the working-years drawer since RC13b). ───────────────────────────────────────────────────────────────────────────
 const STALE_W_QUOTE = slots.workingCostStaleQuote('84,000', '78,000')
-/** The Result door's cost list: the W help's own items. No seed here carries a budget or a priced state, so the
+/** The Result door's cost list (`workingCostExtras`). No seed here carries a budget or a priced state, so the
  *  state-tax item rides after the local-tax one. */
-const STALE_W_EXTRAS = workingCostExtras(true)
+const STALE_W_EXTRAS = workingCostExtras(true, false)
 /** The gate's door words (`section.reentry-door`), on EVERY stale arm where the tab can save: the heading, the scope
  *  sentence (neither gate button changes the figure; the affirm button's description), and the route (where each
  *  leads, naming the Result door's own label) — "confirm or change" where the spending fell (the W row's Keep door is
@@ -8889,20 +8928,12 @@ const STALE_W_SAVED_LINE = [
   copy.workingCostStaleEitherWayConfirm,
   ...savedNow('78,000', slots.workingCostStaleLeftOverNoneConfirm('16,985', '84,000'), copy.workingCostStaleNoGuess),
 ].join(' ')
-/** The fallen arm's Result door ("confirm or change"): the hold sentence ends on the list; after it, the $6,000 the
- *  held figure leaves above the $78,000 quote, the press sentence, then each choice with its condition first. */
+/** The fallen arm's Result door ("confirm or change"): the press sentence, what the card asks, the list, why it is there. */
 const STALE_W_SAVED_RESULT_DOOR: ResultDoorWords = {
   heading: CONFIRM_GATE_DOOR.heading,
-  lead: [copy.workingCostStaleDoorHold],
+  lead: [slots.workingCostStaleResultDoorConfirm(copy.stalenessPayCheckCta), copy.workingCostStaleDoorEnter],
   items: STALE_W_EXTRAS,
-  tail: [
-    slots.workingCostStaleDoorMore('84,000', '6,000', '78,000'),
-    slots.workingCostStaleResultDoorConfirm(copy.stalenessPayCheckCta),
-    // U11 walk 8's W8-R12 (c): the none choice first, then Keep for some costs within the room.
-    slots.workingCostStaleDoorYesFirst('78,000'),
-    slots.workingCostStaleDoorKeepUpTo(slots.workingCostKeepYearly('84,000'), '6,000'),
-    slots.workingCostStaleDoorNoPlus('78,000', false),
-  ],
+  tail: [copy.workingCostStaleDoorCounted],
   cta: copy.stalenessPayCheckCta,
 }
 const LEFT_OVER_MOVED_SENTENCE = slots.stalenessLeftOverMoved('16,985', '27,537', '16,985')
@@ -8964,27 +8995,25 @@ const RISEN_LATER_LINE = [
   slots.workingCostStaleLowerCountsMore('16,985'),
   ...staleSurvivorWords('105,000', '78,750', '15,750'),
 ].join(' ')
-/** The risen arms' Result door ("update": no Keep door below the quote): the press sentence and the condition, ending
- *  on the list; after it, that the tool counts them only if added, then "Yes" at today's quote. */
-const risenResultDoor = (quoteNow: string): ResultDoorWords => ({
+/** The risen arms' Result door ("update"): the same words under its own press sentence. */
+const RISEN_RESULT_DOOR: ResultDoorWords = {
   heading: UPDATE_GATE_DOOR.heading,
-  lead: [slots.workingCostStaleResultDoorUpdate(copy.stalenessPayCheckCtaUpdate), slots.workingCostStaleDoorIfUpdate(quoteNow, false)],
+  lead: [slots.workingCostStaleResultDoorUpdate(copy.stalenessPayCheckCtaUpdate), copy.workingCostStaleDoorEnter],
   items: STALE_W_EXTRAS,
-  tail: [copy.workingCostStaleDoorCounted, slots.workingCostStaleDoorYes(quoteNow)],
+  tail: [copy.workingCostStaleDoorCounted],
   cta: copy.stalenessPayCheckCtaUpdate,
-})
-/** The sheet the Result's W door opens, on an arm whose held figure sits BELOW today's quote: "Yes" offered, no Keep
- *  door (ruling 34). Above the quote (the fallen arms) Keep is drawn too, its condition above it. */
-const UPDATE_SHEET = { cta: copy.stalenessPayCheckCtaUpdate, keep: null } as const
-const CONFIRM_SHEET = { cta: copy.stalenessPayCheckCta, keep: slots.workingCostKeepYearly('84,000') } as const
-const risenUnlock = (key: string, line: string, quoteNow: string) =>
+}
+/** The card the Result's W door opens. No seed here holds an answer in two parts, the only kind with a Keep door. */
+const UPDATE_SHEET = { cta: copy.stalenessPayCheckCtaUpdate } as const
+const CONFIRM_SHEET = { cta: copy.stalenessPayCheckCta } as const
+const risenUnlock = (key: string, line: string) =>
   ({
     key,
     note: `${copy.stalenessPayCheckGateLead} ${line}`,
     gateDoor: UPDATE_GATE_DOOR,
     sibling: copy.stalenessLeftOverNote,
     standing: `${copy.stalenessPayCheckNote} ${line}`,
-    resultDoor: risenResultDoor(quoteNow),
+    resultDoor: RISEN_RESULT_DOOR,
     dated: false,
     sheet: UPDATE_SHEET,
     readback: null,
@@ -9201,7 +9230,7 @@ const PAY_CHECK_UNLOCKS: readonly {
   readonly resultDoor: ResultDoorWords | null
   readonly standingRuns?: readonly TypedBelowRunShape[]
   readonly dated: boolean
-  readonly sheet: { readonly cta: string; readonly keep: string | null } | null
+  readonly sheet: { readonly cta: string } | null
   readonly readback: readonly string[] | null
 }[] = [
   {
@@ -9249,14 +9278,14 @@ const PAY_CHECK_UNLOCKS: readonly {
     sheet: null,
     readback: null,
   },
-  risenUnlock('datesavedrisen', RISEN_LINE, '90,000'),
-  risenUnlock('datesavedrisenshort', RISEN_SHORT_LINE, '105,000'),
-  risenUnlock('datesavedrisenlater', RISEN_LATER_LINE, '105,000'),
+  risenUnlock('datesavedrisen', RISEN_LINE),
+  risenUnlock('datesavedrisenshort', RISEN_SHORT_LINE),
+  risenUnlock('datesavedrisenlater', RISEN_LATER_LINE),
   // Council (6)'s four-bucket arm: `datesavedrisenlater` plus a brokerage and an HSA that take no deposit, so its words
   // are that seed's (devSeeds.test.ts pins the identity) — the longest stale line under the tallest read-back, and it
   // still crowns no date (measured at the final tier, b9-4: the top rung's lower bound 0.77, against 0.74 without the
   // two accounts).
-  { ...risenUnlock('datesavedfourbuckets', RISEN_LATER_LINE, '105,000'), readback: FOUR_BUCKET_READBACK },
+  { ...risenUnlock('datesavedfourbuckets', RISEN_LATER_LINE), readback: FOUR_BUCKET_READBACK },
   // R1: a fresh typed W has no stale line, so W's gate lead stays dark; its own line and door speak instead, and the
   // Result's slot keeps it in W's plain form (the update button inline). It crowns about 9 years out (U11 walk 6's
   // R1 measurement, draft b).
@@ -9672,12 +9701,10 @@ for (const u of PAY_CHECK_UNLOCKS) {
         await expect(dialog, `${u.key}: the door opens the working-years drawer (RC13b)`).toBeVisible()
         await settleLayout(page)
         const row = dialog
-        await assertTappableInSheet(row.locator('[data-choice-group="working-cost"] label').filter({ hasText: copy.workingCostYes }), `${u.key}: "${copy.workingCostYes}"`)
-        if (u.sheet.keep === null) {
-          await expect(row.getByRole('button', { name: /^Keep / }), `${u.key}: no Keep door below today's quote (ruling 34)`).toHaveCount(0)
-        } else {
-          await assertTappableInSheet(row.getByRole('button', { name: u.sheet.keep, exact: true }), `${u.key}: "${u.sheet.keep}"`)
+        for (const label of [W_SPEND_BOX, W_PREMIUMS_BOX]) {
+          await assertTappableInSheet(row.getByRole('textbox', { name: label }), `${u.key}: ${label}`)
         }
+        await expect(row.getByRole('button', { name: /^Keep / }), `${u.key}: no one-tap Keep over an answer whose premiums were never asked`).toHaveCount(0)
         // The rebuild's host 3 in a real browser (round 2, finding #9: jsdom loads no stylesheet): where the line speaks
         // two or more runs, the left-over seat below draws them as one block whose labels are a step above their text in
         // the body face, at this laptop width (the drawer's own type; no `.field-help` rule is left); and the block ends the

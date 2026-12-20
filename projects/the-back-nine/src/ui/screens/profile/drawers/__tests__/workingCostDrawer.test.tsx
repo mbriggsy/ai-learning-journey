@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import type { BudgetLineItem, WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
+import type { WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { intakeStepIds } from '@intake/steps'
 import { workingYearLedgerForRun } from '@intake/intakeMap'
@@ -96,17 +96,25 @@ const expectRefused = (m: MemoryModel, before: ScenarioDraft, words: string) => 
   expect(m.getSnapshot().draft, 'nothing refused reaches the store').toBe(before)
 }
 
-const FORK_NAME = /^Is \$[\d,.]+ a year about what a year costs while you’re working\?$/
-const fork = () => screen.getByRole('group', { name: FORK_NAME })
-const figureBox = () => screen.getByLabelText(copy.workingCostAmountLabel)
-const typeFigure = (value: string) => {
-  const input = figureBox()
+/** A box by its label in either unit: each label says the unit chosen beside it. */
+const eitherLabel = (year: string, month: string) => (content: string) => content === year || content === month
+const spendBox = () => screen.getByLabelText(eitherLabel(copy.workingCostSpendLabel, copy.workingCostSpendLabelMonth))
+const premiumBox = () => screen.getByLabelText(eitherLabel(copy.workingCostPremiumsLabel, copy.workingCostPremiumsLabelMonth))
+const typeInto = (input: HTMLElement, value: string) => {
   fireEvent.focus(input)
   fireEvent.change(input, { target: { value } })
   fireEvent.blur(input)
 }
-const pick = (labelKey: 'workingCostYes' | 'workingCostDifferent' | 'periodMonth' | 'periodYear') =>
-  fireEvent.click(screen.getByRole('radio', { name: copy[labelKey] }))
+const total = () => document.querySelector<HTMLElement>('[data-working-cost-total]')!
+const premiumHelp = () => [...document.querySelectorAll('[data-working-cost-premium-help] p')].map((p) => p.textContent)
+/** The answer the two boxes store: the sum, with the premiums beside it. */
+const twoPart = (amountReal: number, premiumsReal: number, entryPeriod: 'month' | 'year', stateTaxReading: WorkingYearCostV3['stateTaxReading'] = 'unpriced'): WorkingYearCostV3 => ({
+  kind: 'entered',
+  amountReal,
+  entryPeriod,
+  stateTaxReading,
+  premiumsReal,
+})
 const describedTextsOf = (el: HTMLElement) =>
   (el.getAttribute('aria-describedby') ?? '').split(' ').filter((i) => i !== '').map((i) => document.getElementById(i)?.textContent)
 
@@ -164,766 +172,311 @@ describe('where the pay check’s two questions sit (KTD17; the stepper places t
   })
 })
 
-describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => {
-  it('quotes the spending figure in its own period, above a legend naming the yearly figure "Yes" sets, with no answer checked and no alert', () => {
+describe('the W question — what they spend now and their health premiums, added up (his sit-down’s notes 19 and 20)', () => {
+  it('opens on two blank boxes by the month, no yes or no and no alert, with the sum waiting', () => {
     openW(dateNoW())
-    expect(screen.getByText(slots.workingCostQuoteMonthly('7,000', '84,000'))).toBeInTheDocument()
-    const group = fork()
-    // The legend names the figure "Yes" sets, the yearly quote (copy-law F8 at U11 walk 5).
-    expect(group).toHaveAccessibleName(slots.workingCostLegendFigure('84,000'))
-    expect(within(group).getByRole('radio', { name: copy.workingCostYes })).not.toBeChecked()
-    expect(within(group).getByRole('radio', { name: copy.workingCostDifferent })).not.toBeChecked()
+    expect(spendBox()).toHaveValue('')
+    expect(premiumBox()).toHaveValue('')
+    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
+    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([copy.periodMonth, copy.periodYear])
+    expect(total()).toHaveTextContent(copy.workingCostTotalWaiting)
+    expect(screen.getByText(copy.workingCostCovers)).toBeInTheDocument()
+    expect(screen.queryByText(copy.workingCostPremiumsNotAsked), 'nothing was ever answered').toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  // The Tier 0 premium entry (council wf_4e81f0de-84e's dissent): "Yes" is never read as "premiums included". Every
-  // figure below is typed by hand: `date` spends $84,000 a year and entered a $1,100-a-month premium on Goals ($13,200
-  // a year); `datesplit`'s budget quote is $74,000 with $8,000 of out-of-pocket medical the tool added.
-  const forkWords = () => within(fork()).getByText(/^The tool hasn’t added health premiums/)
-  const PREMIUM_LINE = /^The tool hasn’t added the \$[\d,]+ a month \(\$[\d,]+ a year\) under “Health care before Medicare” to this figure\./
-
-  it('says under the legend, before either choice and in the fork’s description, what the tool did not add; and under the count list that the entered premium is not added, by the month and the year', () => {
-    openW(dateNoW())
-    const group = fork()
-    const words = forkWords()
-    // It names no figure to add to and no unit of its own (a premium named by the month was added once to a yearly figure).
-    expect(words).toHaveTextContent(
-      `The tool hasn’t added health premiums, or the other costs listed above, to that $84,000. If you pay any of them and they aren’t in it, choose “${copy.workingCostDifferent}” and enter one total for everything.`,
-    )
-    expect(group).toHaveAccessibleDescription(expect.stringContaining(words.textContent ?? '§'))
-    const yes = within(group).getByRole('radio', { name: copy.workingCostYes })
-    expect(words.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING, 'the words come before the choices').toBeTruthy()
-    // The premium entered on Goals, in both units, after the count list and before the leave-out list.
-    const premium = screen.getByText(PREMIUM_LINE)
-    expect(premium).toHaveTextContent('The tool hasn’t added the $1,100 a month ($13,200 a year) under “Health care before Medicare” to this figure.')
-    expect(premium).toHaveTextContent('It adds that premium only once cover from work ends, for anyone not on Medicare yet. If you pay it today, this figure should hold it.')
-    const countLead = screen.getByText(copy.workingCostHelpCountLead)
-    const leaveOutLead = screen.getByText(copy.workingCostHelpLeaveOutLead)
-    expect(countLead.compareDocumentPosition(premium) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(premium.compareDocumentPosition(leaveOutLead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('a budget’s quote with out-of-pocket medical added never reads "with nothing added"', () => {
-    openW(DEV_SEEDS.datesplit)
-    // The line above it says the medical was added: the fork's words must not deny it.
-    expect(screen.getByText(slots.workingCostQuoteBudgetMedical('74,000', '8,000'))).toBeInTheDocument()
-    expect(forkWords()).toHaveTextContent('The tool hasn’t added health premiums, or the other costs listed above, to that $74,000.')
-    expect(forkWords().textContent).not.toMatch(/nothing added/)
-  })
-
-  it('the premium line shows only for a premium above $0 on a household with someone under 65; a tab that cannot save is told the facts and no button', () => {
-    const date = dateNoW()
-    const { enrolledPremiumMonthlyToday: _none, ...health } = date.health
-    openW({ ...date, health })
-    expect(forkWords()).toBeInTheDocument()
-    expect(screen.queryByText(PREMIUM_LINE)).toBeNull()
-    cleanup()
-    openW({ ...date, health: { ...date.health, enrolledPremiumMonthlyToday: 0 } })
-    expect(screen.queryByText(PREMIUM_LINE)).toBeNull()
-    cleanup()
-    // Both 65 or older: the Health care before Medicare card is hidden and no run charges the leftover figure.
-    openW({ ...date, people: [{ ...date.people[0], birthYear: 1958, currentAge: 68 }, { ...date.people[1], birthYear: 1957, currentAge: 69 }] })
-    expect(screen.queryByText(PREMIUM_LINE)).toBeNull()
-    cleanup()
-    const store = profileStore(date)
-    render(<DrawerFor target={{ kind: 'working-cost', costOnly: true }} model={store.model} open readOnly onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
-    const words = forkWords()
-    expect(words).toHaveTextContent('The tool hasn’t added health premiums, or the other costs listed above, to that $84,000.')
-    expect(words.textContent).not.toMatch(/[Cc]hoose|enter one/)
-    expect(screen.getByText(PREMIUM_LINE)).toBeInTheDocument()
-  })
-
-  // Gap 4's U15 (KTD4's stopgap): a line in the quote that doesn't go up with prices counts at its first-year price.
-  it('a budget whose quote counts a fixed-dollar line says it counts at its first-year price, and the fork reads it; none on `dip`', () => {
-    openW(DEV_SEEDS.datefixed)
-    expect(screen.getByText(slots.workingCostQuoteRatedNoteAt(2026))).toBeInTheDocument()
-    expect(fork()).toHaveAccessibleDescription(expect.stringContaining(slots.workingCostQuoteRatedNoteAt(2026)))
-    cleanup()
-    openW(DEV_SEEDS.dip)
-    expect(screen.queryByText(slots.workingCostQuoteRatedNoteAt(2026))).toBeNull()
-  })
-
-  it('a Save with W unanswered is refused at the fork, invalid and required, described by the gate AND the quote; the store untouched', () => {
-    const { model, recompute } = openW(dateNoW())
-    const before = model.getSnapshot().draft
-    save()
-    expectRefused(model, before, copy.errWorkingCostUnanswered)
-    expect(recompute).not.toHaveBeenCalled()
-    const group = fork()
-    expect(group).toHaveAttribute('aria-invalid', 'true')
-    expect(group).toHaveAttribute('aria-required', 'true')
-    // …and the figure the "yes" would keep: a forms-mode reader hears the quote, not a bare question.
-    const described = describedTextsOf(group)
-    expect(described).toContain(copy.errWorkingCostUnanswered)
-    expect(described).toContain(slots.workingCostQuoteMonthly('7,000', '84,000'))
-  })
-
-  it('"yes" after a refused Save clears the gate, and Save stores the quote as a confirmed answer with its reading', () => {
+  it('7,000 and 900 a month save as $94,800 a year, the $10,800 of premiums beside it, and the sum says both units', () => {
     const { model, onClose } = openW(dateNoW())
+    typeInto(spendBox(), '7000')
+    expect(total(), 'one box in: still waiting').toHaveTextContent(copy.workingCostTotalWaiting)
+    typeInto(premiumBox(), '900')
+    expect(total()).toHaveTextContent('That’s $7,900 a month in all, or $94,800 a year.')
     save()
-    pick('workingCostYes')
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(fork()).not.toHaveAttribute('aria-invalid')
-    save()
-    expect(stored(model)).toEqual(confirmed(84_000))
     expect(onClose).toHaveBeenCalledTimes(1)
+    expect(stored(model)).toStrictEqual(twoPart(94_800, 10_800, 'month'))
   })
 
-  it('the help is two lists, what to count and what to leave out, plus the state sentence for the DRAFT’s reading (KTD18)', () => {
-    // The count list names the state's income tax on pay exactly where the state sentence asks the household to ADD it
-    // (unpriced, or a class-based state like PA), after the local tax (the walk-6 round review's L3-1).
-    const cases: readonly [ScenarioDraft['retirementState'], string, boolean][] = [
-      [undefined, copy.workingCostHelpStateUnpriced, true],
-      ['elsewhere', copy.workingCostHelpStateUnpriced, true],
-      ['NC', copy.workingCostHelpStateAgiDerived, false],
-      ['PA', copy.workingCostHelpStateClassBased, true],
-      ['FL', copy.workingCostHelpStateNone, false],
-    ]
-    const countFor = (stateTax: boolean): readonly string[] => [
-      copy.workingCostHelpCountSpend,
-      copy.workingCostHelpCountPremiums,
-      copy.workingCostHelpCountLocalTax,
-      ...(stateTax ? ['any state income tax on pay'] : []),
-    ]
-    const leaveOut = [
-      copy.workingCostHelpLeaveOutPayrollTax,
-      copy.workingCostHelpLeaveOutIncomeTax,
-      copy.workingCostHelpLeaveOutSavings,
-      // One of this couple has already stopped.
-      copy.workingCostHelpLeaveOutMedicare,
-    ]
-    for (const [state, sentence, stateTax] of cases) {
-      openW({ ...dateNoW(), ...(state === undefined ? {} : { retirementState: state }) })
-      // Each list sits right under its own lead, its items in order: never one run-on paragraph.
-      const countLead = screen.getByText(copy.workingCostHelpCountLead)
-      const leaveLead = screen.getByText(copy.workingCostHelpLeaveOutLead)
-      expect(countLead.compareDocumentPosition(leaveLead) & Node.DOCUMENT_POSITION_FOLLOWING, 'count, then leave out').toBeTruthy()
-      const items = (lead: HTMLElement) => within(lead.parentElement!).getAllByRole('listitem').map((li) => li.textContent)
-      expect([items(countLead), items(leaveLead)], state ?? 'no state').toEqual([countFor(stateTax), leaveOut])
-      expect(screen.getByText(sentence)).toBeInTheDocument()
-      cleanup()
-    }
-    // R1's items, named in every household's help, each in the list it belongs to.
-    const counted = countFor(false).join(' | ')
-    for (const named of [
-      'what you spend',
-      'health premiums',
-      'from pay',
-      'taken from pay or paid yourself',
-      'anyone not on Medicare yet',
-      'city or county tax on pay',
-      'state disability or family-leave',
-    ]) {
-      expect(counted, named).toContain(named)
-    }
-    const left = leaveOut.join(' | ')
-    for (const named of ['federal Social Security and Medicare tax', 'federal income tax', 'what you put into savings', 'Medicare premiums for anyone who has stopped working']) {
-      expect(left, named).toContain(named)
-    }
+  it('a 0 premium is an answer, and a blank one is not: the Save says so at the premium box and the store is untouched', () => {
+    const start = dateNoW()
+    const { model } = openW(start)
+    typeInto(spendBox(), '7000')
+    save()
+    expectRefused(model, start, copy.errWorkingCostPremiumsRequired)
+    expect(premiumBox()).toHaveAttribute('aria-invalid', 'true')
+    expect(spendBox()).not.toHaveAttribute('aria-invalid', 'true')
+    typeInto(premiumBox(), '0')
+    expect(screen.queryByRole('alert'), 'typing it forgives').toBeNull()
+    save()
+    expect(stored(model)).toStrictEqual(twoPart(84_000, 0, 'month'))
   })
 
-  it('only what applies (note 18): a worker of 64 or older brings in their Medicare premium; someone already stopped brings in theirs to leave out; the first line says which years', () => {
-    const date = dateNoW()
-    const texts = () => screen.getAllByRole('listitem').map((li) => li.textContent)
-    openW({ ...date, people: date.people.map((p) => ({ ...p, workStatus: 'working' })) } as unknown as ScenarioDraft)
-    expect(screen.getByText('This covers every year from now until you’ve both stopped working.')).toBeInTheDocument()
-    expect(texts()).not.toContain(copy.workingCostHelpCountMedicare)
-    expect(texts()).not.toContain(copy.workingCostHelpLeaveOutMedicare)
-    cleanup()
-    openW({ ...date, people: [{ ...date.people[0], birthYear: 1962, currentAge: 64 }, { ...date.people[1], workStatus: 'retired' }] } as ScenarioDraft)
-    expect(texts()).toContain(copy.workingCostHelpCountMedicare)
-    expect(texts()).toContain(copy.workingCostHelpLeaveOutMedicare)
+  it('a Save with nothing typed is refused at the first box; a premium with no spending is too, in its own words', () => {
+    const start = dateNoW()
+    const { model } = openW(start)
+    save()
+    expectRefused(model, start, copy.errWorkingCostUnanswered)
+    expect(spendBox()).toHaveAttribute('aria-invalid', 'true')
+    typeInto(premiumBox(), '900')
+    expect(screen.queryByRole('alert')).toBeNull()
+    save()
+    expectRefused(model, start, copy.errWorkingCostSpendRequired)
   })
 
-  it('a state sentence that asks for the tax on pay says ADD it, never "keep", which reads as already counted', () => {
-    for (const sentence of [copy.workingCostHelpStateUnpriced, copy.workingCostHelpStateClassBased]) {
-      expect(sentence).toMatch(/\badd\b/i)
-      expect(sentence).not.toMatch(/\bkeep\b/i)
-    }
+  it('$0 of spending is refused even beside a premium, which the total alone would let through', () => {
+    const start = dateNoW()
+    const { model } = openW(start)
+    typeInto(spendBox(), '0')
+    typeInto(premiumBox(), '900')
+    expect(total()).toHaveTextContent(copy.workingCostTotalWaiting)
+    save()
+    expectRefused(model, start, copy.errWorkingCostZero)
+    typeInto(spendBox(), '5000')
+    save()
+    expect(stored(model)).toStrictEqual(twoPart(70_800, 10_800, 'month'))
   })
 
-  it('an unpriced state: a state bill counted in the spending does not cover the tax on pay, and the sentence never takes that bill out (the register’s Tier 0 *A state tax bill kept in the spending answer rides into the working-year quote…*)', () => {
-    // The spending question tells this household to count its state tax on retirement income, on either face, and the
-    // working-year quote is that answer, so the bill is in the quote.
-    expect(copy.spendCountState).toContain('count that bill here')
-    const sentence = copy.workingCostHelpStateUnpriced
-    expect(sentence).toContain('If you counted a state tax bill in your spending, that bill is for the years after work stops. It doesn’t cover the tax on pay, which this figure still needs.')
-    // The bill stays in, with its lean named. Taking it out is the rosy side four ways (the docblock on the key), so no
-    // wording of that act may come back.
-    expect(sentence).toContain('With that bill left in this figure too, a working year can count some state tax twice. That leans the answer cautious.')
-    expect(sentence).not.toMatch(/\b(leave|take|took|taking|drop|remove|subtract)\b[^.]*\b(bill|line)\b[^.]*\bout\b|\bless that bill\b|\bminus\b/i)
-    // One sentence for both faces of the spending answer, drawn once in each household's drawer.
-    for (const d of [{ ...dateNoW(), retirementState: 'elsewhere' as const }, { ...DEV_SEEDS.datesplit, retirementState: 'elsewhere' as const }]) {
-      openW(d)
-      expect(screen.getAllByText(sentence)).toHaveLength(1)
-      cleanup()
-    }
-    // A priced state never reads it: its spending answer holds no state bill (the tool prices the state itself).
-    for (const state of ['NC', 'PA', 'FL'] as const) {
-      openW({ ...dateNoW(), retirementState: state })
-      expect(screen.queryByText(sentence)).toBeNull()
-      cleanup()
-    }
+  it('the unit keeps the digits in both boxes and changes what they mean', () => {
+    const { model } = openW(dateNoW())
+    typeInto(spendBox(), '70000')
+    typeInto(premiumBox(), '9000')
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    expect(spendBox()).toHaveValue('70,000')
+    expect(premiumBox()).toHaveValue('9,000')
+    expect(total()).toHaveTextContent('or $79,000 a year.')
+    save()
+    expect(stored(model)).toStrictEqual(twoPart(79_000, 9_000, 'year'))
   })
 
-  it('a budget quotes its first-year lines plus out-of-pocket medical, yearly, and names what it left out (three, then the rest)', () => {
-    const line = (label: string, annualAmountReal: number, over: Partial<BudgetLineItem> = {}): BudgetLineItem => ({
-      label,
-      category: 'other',
-      tier: 'discretionary',
-      annualAmountReal,
-      startYear: 0,
-      ...over,
+  it.each([
+    [undefined, [copy.workingCostHelpCountLocalTax, copy.workingCostDoorItemStateTax], copy.workingCostLeaveOut],
+    ['elsewhere', [copy.workingCostHelpCountLocalTax, copy.workingCostDoorItemStateTax], copy.workingCostLeaveOut],
+    ['PA', [copy.workingCostHelpCountLocalTax, copy.workingCostDoorItemStateTax], copy.workingCostLeaveOut],
+    ['NC', [copy.workingCostHelpCountLocalTax], copy.workingCostLeaveOutState],
+    ['FL', [copy.workingCostHelpCountLocalTax], copy.workingCostLeaveOut],
+  ] as const)('what to add and leave out follows the state (%s): its tax on pay is asked for exactly where B9 does not work it out', (state, items, leaveOut) => {
+    const { retirementState: _s, ...rest } = dateNoW()
+    openW(state === undefined ? rest : { ...rest, retirementState: state })
+    const list = screen.getByText(copy.workingCostSpendAlso).nextElementSibling as HTMLElement
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([...items])
+    expect(screen.getByText(leaveOut)).toBeInTheDocument()
+    // Each box reads its own help to a screen reader.
+    expect(describedTextsOf(spendBox()).join(' ')).toContain(copy.workingCostSpendHelp)
+    expect(describedTextsOf(spendBox()).join(' ')).toContain(leaveOut)
+    expect(describedTextsOf(premiumBox()).join(' ')).toContain(copy.workingCostPremiumsHelp)
+  })
+
+  it('only what applies (note 18): a worker of 64 or older brings in their Medicare premium, and someone already stopped theirs to leave out', () => {
+    const { enrolledPremiumMonthlyToday: _later, ...health } = dateNoW().health
+    const d: ScenarioDraft = { ...dateNoW(), health }
+    const with_ = (a: Partial<ScenarioDraft['people'][number]>, b: Partial<ScenarioDraft['people'][number]>): ScenarioDraft => ({
+      ...d,
+      people: [{ ...d.people[0], ...a }, { ...d.people[1], ...b }],
     })
-    const budget: BudgetLineItem[] = [
-      line('Home', 30_000, { tier: 'essentials', category: 'housing' }),
-      line('Travel', 5_000, { endYear: 3 }),
-      line('Boat', 4_000, { startYear: 2 }),
-      line('Golf', 3_000, { endYear: 5 }),
-      line('Cabin', 2_000, { startYear: 4 }),
-      line('Tours', 1_000, { endYear: 2 }),
-    ]
-    openW({ ...dateNoW(), budget, health: { ...dateNoW().health, oopMedicalAnnual: 6_000 }, annualSpendingReal: 45_000 })
-    expect(screen.getByText(slots.workingCostQuoteBudgetMedical('36,000', '6,000'))).toBeInTheDocument()
-    expect(screen.getByText(slots.workingCostLeftOutMore('Travel, Boat, Golf', 2))).toBeInTheDocument()
+    openW(with_({ workStatus: 'working', currentAge: 55 }, { workStatus: 'working', currentAge: 54 }))
+    expect(premiumHelp()).toEqual([copy.workingCostPremiumsHelp])
+    cleanup()
+    openW(with_({ workStatus: 'working', currentAge: 64 }, { workStatus: 'retired', currentAge: 66 }))
+    expect(premiumHelp()).toEqual([copy.workingCostPremiumsHelp, copy.workingCostPremiumsMedicare, copy.workingCostPremiumsStopped])
+  })
+
+  it('the premium entered under Health care before Medicare is named, by the month and the year, only above $0 and only with someone under 65', () => {
+    const base = dateNoW()
+    const premium = (n: number, d: ScenarioDraft = base): ScenarioDraft => ({ ...d, health: { ...d.health, enrolledPremiumMonthlyToday: n } })
+    openW(premium(900))
+    expect(premiumHelp().at(-1)).toBe(slots.workingCostEnteredPremiumLater('900', '10,800'))
+    expect(premiumHelp().at(-1)).toContain(`“${copy.profileHealthName}” holds $900 a month ($10,800 a year).`)
+    cleanup()
+    openW(premium(0))
+    expect(premiumHelp().join(' ')).not.toContain(copy.profileHealthName)
+    cleanup()
+    openW(premium(900, { ...base, people: [{ ...base.people[0], currentAge: 66 }, { ...base.people[1], currentAge: 67 }] }))
+    expect(premiumHelp().join(' ')).not.toContain(copy.profileHealthName)
+  })
+
+  it('the medical note reads the spending alone: $7,999 under $8,000 of medical says so even with $12,000 of premiums beside it', () => {
+    const d: ScenarioDraft = { ...dateNoW(), health: { ...dateNoW().health, oopMedicalAnnual: 8_000 }, workingYearCost: twoPart(19_999, 12_000, 'year') }
+    const { onClose } = openW(d)
+    expect(screen.getByText(slots.workingCostBelowMedical('7,999', '8,000'))).toBeInTheDocument()
+    save()
+    expect(onClose, 'never refused').toHaveBeenCalledTimes(1)
   })
 })
 
-describe('the W question — a figure of their own (KTD4, KTD17, ruling 10)', () => {
-  it('"a different figure" over a held confirmed answer CLEARS W, so Save is refused until a figure is given', () => {
-    const { model } = openW({ ...dateNoW(), workingYearCost: confirmed(84_000) })
-    const before = model.getSnapshot().draft
-    expect(screen.getByRole('radio', { name: copy.workingCostYes })).toBeChecked()
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.workingCostDifferent })).toBeChecked()
-    expect(figureBox()).toHaveValue('')
+describe('the W question — the unit asked (ruling 38)', () => {
+  it('a month is untapped: 9,000 asks the unit until it is tapped, the one already checked included', () => {
+    const start = dateNoW()
+    const { model } = openW(start)
+    typeInto(spendBox(), '9000')
+    typeInto(premiumBox(), '0')
     save()
-    expectRefused(model, before, copy.errWorkingCostUnanswered)
+    expectRefused(model, start, copy.periodConfirmPrompt)
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodMonth }))
+    expect(screen.queryByRole('alert'), 'the tap forgives').toBeNull()
+    save()
+    expect(stored(model)).toStrictEqual(twoPart(108_000, 0, 'month'))
   })
 
-  it('the untapped period is MONTH: 7,000 saves as 84,000 a year; 9,000 asks the unit until it is tapped, then saves as 108,000', () => {
+  it('a tap never outlives the drawer, and a saved figure’s unit stands on reopening', () => {
     const { model } = openW(dateNoW())
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    typeFigure('7000')
-    save()
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: 'unpriced' })
-    const before = model.getSnapshot().draft
-    typeFigure('9000')
-    save()
-    expectRefused(model, before, copy.periodConfirmPrompt)
-    // An explicit press on the period it already shows answers it.
-    pick('periodMonth')
-    save()
-    expect(stored(model)).toMatchObject({ kind: 'entered', amountReal: 108_000, entryPeriod: 'month' })
-  })
-
-  it('a W-ABSENT plan typing 9,000 on its first W is asked the unit (the figure box carries it), and nothing reaches the store', () => {
-    const { model } = openW(dateNoW())
-    const before = model.getSnapshot().draft
-    pick('workingCostDifferent')
-    typeFigure('9000')
-    save()
-    expectRefused(model, before, copy.periodConfirmPrompt)
-    expect(figureBox()).toHaveAttribute('aria-invalid', 'true')
-  })
-
-  it('tapping "each year" re-bases the TYPED digits: 40,000 typed under month is asked, then saves as 40,000 a year', () => {
-    const { model } = openW(dateNoW())
-    pick('workingCostDifferent')
-    typeFigure('40000')
-    save()
-    expect(screen.getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
-    pick('periodYear')
-    expect(figureBox()).toHaveValue('40,000')
-    save()
-    expect(stored(model)).toMatchObject({ kind: 'entered', amountReal: 40_000, entryPeriod: 'year' })
-  })
-
-  it('a figure typed after the period is tapped lands in that period (5,000 a month saves as 60,000 a year)', () => {
-    const { model } = openW(dateNoW())
-    pick('workingCostDifferent')
-    pick('periodMonth')
-    typeFigure('5000')
-    save()
-    expect(stored(model)).toMatchObject({ amountReal: 60_000, entryPeriod: 'month' })
-  })
-
-  it('a restored entered answer never re-asks the unit when its amount is edited (the face marks its unit answered at mount)', () => {
-    const { model } = openW({ ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 96_000, entryPeriod: 'month', stateTaxReading: 'unpriced' } })
-    expect(figureBox()).toHaveValue('8,000')
-    typeFigure('9000')
-    save()
-    expect(stored(model)).toMatchObject({ kind: 'entered', amountReal: 108_000, entryPeriod: 'month' })
-  })
-
-  it('an entered $0 is refused with the calm zero message at the figure; it never rides into the store', () => {
-    const { model, recompute } = openW(dateNoW())
-    const before = model.getSnapshot().draft
-    pick('workingCostDifferent')
-    pick('periodYear')
-    typeFigure('0')
-    save()
-    expectRefused(model, before, copy.errWorkingCostZero)
-    expect(figureBox()).toHaveAttribute('aria-invalid', 'true')
-    expect(recompute).not.toHaveBeenCalled()
-  })
-
-  it('clearing the typed figure clears W (never a figure-less answer), and Save asks again with the store untouched', () => {
-    const { model } = openW({ ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced' } })
-    const before = model.getSnapshot().draft
-    typeFigure('')
-    save()
-    expectRefused(model, before, copy.errWorkingCostUnanswered)
-  })
-
-  it('a W below the out-of-pocket medical figure saves (never refused) and says so, quoting both figures', () => {
-    const { model, onClose } = openW({
-      ...dateNoW(),
-      health: { ...dateNoW().health, oopMedicalAnnual: 8_000 },
-      workingYearCost: { kind: 'entered', amountReal: 7_999, entryPeriod: 'year', stateTaxReading: 'unpriced' },
-    })
-    expect(screen.getByText(slots.workingCostBelowMedical('7,999', '8,000'))).toBeInTheDocument()
-    typeFigure('7998')
-    save()
-    expect(onClose).toHaveBeenCalledTimes(1)
-    expect(stored(model)).toMatchObject({ kind: 'entered', amountReal: 7_998 })
-  })
-
-  it('a period tap never outlives the drawer: tapped "each year" with no figure, closed, reopened, 84,000 under the month it shows is asked', () => {
-    const { model } = openW(dateNoW())
-    pick('workingCostDifferent')
-    pick('periodYear') // said "a year" before typing anything
-    cleanup() // closed with nothing saved
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    cleanup() // closed with nothing typed
     mount(model, true)
-    const before = model.getSnapshot().draft
-    pick('workingCostDifferent')
     expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    typeFigure('84000')
-    save()
-    expectRefused(model, before, copy.periodConfirmPrompt)
-  })
-
-  it('a saved figure’s unit stands on reopening: "each year" shows, and a retyped figure is not re-asked', () => {
-    const { model } = openW(dateNoW())
-    pick('workingCostDifferent')
-    pick('periodYear')
-    typeFigure('90000')
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    typeInto(spendBox(), '90000')
+    typeInto(premiumBox(), '6000')
     save()
     cleanup()
     mount(model, true)
     expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
-    typeFigure('95000')
+    expect([spendBox(), premiumBox()].map((b) => (b as HTMLInputElement).value)).toEqual(['90,000', '6,000'])
+    typeInto(spendBox(), '95000')
     save()
-    expect(stored(model)).toMatchObject({ amountReal: 95_000, entryPeriod: 'year' })
+    expect(stored(model)).toStrictEqual(twoPart(101_000, 6_000, 'year'))
+  })
+
+  it('an old yearly figure cleared with no premium and no tap falls back to the untapped month, so the next figure is asked', () => {
+    const start: ScenarioDraft = { ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced' } }
+    const { model } = openW(start)
+    expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
+    typeInto(spendBox(), '')
+    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
+    typeInto(spendBox(), '84000')
+    typeInto(premiumBox(), '0')
+    save()
+    expectRefused(model, start, copy.periodConfirmPrompt)
+  })
+})
+
+describe('the W question — an answer from before the premiums were asked apart', () => {
+  it('a yes opens with its whole figure in the first box and the premium blank, says so, and a Save that changes nothing keeps it', () => {
+    const { model, onClose } = openW(DEV_SEEDS.date)
+    expect(spendBox()).toHaveValue('7,000')
+    expect(premiumBox(), 'blank, never 0').toHaveValue('')
+    expect(screen.getByText(copy.workingCostPremiumsNotAsked)).toBeInTheDocument()
+    expect(total()).toHaveTextContent('$84,000 a year')
+    save()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(model.getSnapshot().draft).toBe(DEV_SEEDS.date)
+  })
+
+  it('its premium entered makes it an answer in two parts; its spending changed alone is refused until the premium is in', () => {
+    const { model } = openW(DEV_SEEDS.date)
+    typeInto(spendBox(), '7500')
+    expect(total()).toHaveTextContent(copy.workingCostTotalWaiting)
+    save()
+    expectRefused(model, DEV_SEEDS.date, copy.errWorkingCostPremiumsRequired)
+    typeInto(premiumBox(), '500')
+    save()
+    expect(stored(model)).toStrictEqual(twoPart(96_000, 6_000, 'month'))
+  })
+
+  it('its figure typed back is its own answer again: nothing to save, nothing asked', () => {
+    const { model, onClose } = openW(DEV_SEEDS.date)
+    typeInto(spendBox(), '7500')
+    typeInto(spendBox(), '7000')
+    expect(total()).toHaveTextContent('$84,000 a year')
+    save()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(model.getSnapshot().draft).toBe(DEV_SEEDS.date)
+  })
+
+  it('an old typed figure under today’s spending keeps its calm note; an answer in two parts never draws it (note 20)', () => {
+    const NOTE =
+      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So this answer can look better than it really is.'
+    const { stateTaxReading } = DEV_SEEDS.datesavedrisen.workingYearCost!
+    const old: WorkingYearCostV3 = { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading }
+    openW({ ...DEV_SEEDS.datesavedrisen, workingYearCost: old })
+    expect(screen.getByText(NOTE)).toBeInTheDocument()
+    expect(screen.queryByRole('alert'), 'calm: never an alert').toBeNull()
+    cleanup()
+    openW({ ...DEV_SEEDS.datesavedrisen, workingYearCost: { ...old, premiumsReal: 6_000 } })
+    expect(screen.queryByText(/is below your spending figure/)).toBeNull()
   })
 })
 
 describe('the W question — a stale answer (KTD21)', () => {
-  it('a confirmed answer whose quote moved opens with NO answer checked and the calm note; Save is refused with the note still a note; "yes" answers it at today’s quote', () => {
+  it('a yes the spending fell below opens with its figure, the note and no Keep; the premium answers it, and the note stands until then', () => {
     const { model } = openW(DEV_SEEDS.datecoststale)
-    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleQuote('84,000', '78,000'))
+    const note = () => screen.queryByRole('note')
+    expect(note()).toHaveTextContent(slots.workingCostStaleQuote('84,000', '78,000'))
+    expect(screen.queryByRole('button', { name: /^Keep / })).toBeNull()
+    expect(screen.getByRole('radio', { name: copy.periodYear }), 'in the unit its note names it').toBeChecked()
+    expect(spendBox()).toHaveValue('84,000')
     save()
     expectRefused(model, DEV_SEEDS.datecoststale, copy.errWorkingCostUnanswered)
-    expect(screen.getByRole('note')).toBeInTheDocument() // the note stays a note
-    pick('workingCostYes')
-    expect(screen.queryByRole('note')).toBeNull()
+    expect(premiumBox(), 'asked at the box still to answer').toHaveAttribute('aria-invalid', 'true')
+    typeInto(spendBox(), '78000')
+    expect(note(), 'no answer yet, so it still names the one the plan holds').toHaveTextContent(slots.workingCostStaleQuote('84,000', '78,000'))
+    typeInto(premiumBox(), '4000')
+    expect(note()).toBeNull()
     save()
-    expect(stored(model)).toEqual(confirmed(78_000))
+    expect(stored(model)).toStrictEqual(twoPart(82_000, 4_000, 'year'))
   })
 
-  it('an entered answer whose state reading moved opens prefilled in its own period, and "keep" re-stamps it as it stands, focus landing on the answer', () => {
-    const { model } = openW({
-      ...dateNoW(),
-      retirementState: 'PA',
-      workingYearCost: { kind: 'entered', amountReal: 90_000, entryPeriod: 'month', stateTaxReading: 'agi-derived' },
-    })
-    expect(screen.getByRole('radio', { name: copy.workingCostDifferent })).toBeChecked()
-    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    expect(figureBox()).toHaveValue('7,500')
-    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleStateEntered('90,000'))
+  it.each([
+    ['a yes', confirmed(84_000)],
+    ['a figure kept from one', { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced', keptOverQuoteReal: 78_000 } as const],
+  ])('%s the spending rose past opens BLANK, so one tap never lands below what they spend (ruling 34), and Save says why', (_name, held) => {
+    const start: ScenarioDraft = { ...dateNoW(), annualSpendingReal: 96_000, workingYearCost: held }
+    const { model } = openW(start)
+    expect(screen.getByRole('note')).toHaveTextContent('$96,000')
+    expect(screen.queryByRole('button', { name: /^Keep / })).toBeNull()
+    expect([spendBox(), premiumBox()].map((b) => (b as HTMLInputElement).value)).toEqual(['', ''])
+    save()
+    expectRefused(model, start, 'Your $84,000 a year is below your spending figure of $96,000 a year. Enter what you spend now and your health premiums.')
+    typeInto(spendBox(), '7500')
+    typeInto(premiumBox(), '400')
+    save()
+    // Typed, so no keep stamp: a rise in the spending never stales it again.
+    expect(stored(model)).toStrictEqual(twoPart(94_800, 4_800, 'month'))
+  })
+
+  it('an answer in two parts stales on the state alone: Save names Keep; Keep re-stamps it with its premium, its condition read first, focus landing on the checked unit', () => {
+    const start: ScenarioDraft = { ...dateNoW(), retirementState: 'PA', workingYearCost: twoPart(94_800, 10_800, 'month', 'agi-derived') }
+    const { model } = openW(start)
+    expect([spendBox(), premiumBox()].map((b) => (b as HTMLInputElement).value)).toEqual(['7,000', '900'])
+    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleStateEntered('94,800'))
+    save()
+    expectRefused(model, start, 'To go on, choose “Keep $7,900 a month” above, or type a new figure.')
+    const keep = screen.getByRole('button', { name: 'Keep $7,900 a month' })
+    expect(keep).toHaveAccessibleDescription(slots.workingCostKeepCondition('Keep $7,900 a month'))
+    const condition = screen.getByText(slots.workingCostKeepCondition('Keep $7,900 a month'))
+    expect(condition.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING, 'the condition comes first').toBeTruthy()
     // A real tap focuses the button first (jsdom's click does not), and the button unmounts under it.
-    const keep = screen.getByRole('button', { name: slots.workingCostKeepMonthly('7,500') })
     keep.focus()
     fireEvent.click(keep)
     expect(screen.queryByRole('note')).toBeNull()
-    // Focus never falls away: it lands on the answer that now stands.
-    expect(document.activeElement).toBe(screen.getByRole('radio', { name: copy.workingCostDifferent }))
+    expect(document.activeElement, 'focus never falls away, nor onto a money box').toBe(screen.getByRole('radio', { name: copy.periodMonth }))
+    expect(premiumBox()).toHaveValue('900')
     save()
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 90_000, entryPeriod: 'month', stateTaxReading: 'class-based' })
+    expect(stored(model)).toStrictEqual(twoPart(94_800, 10_800, 'month', 'class-based'))
   })
 
-  it('a stale YES kept through the door reads as a figure of their own, yearly, and saves stamped as kept, never asked its unit (ruling 34; build 2’s KTD10)', () => {
-    // Without the door, keeping $84,000 meant "a different figure", which clears a confirmed answer, unmounting the only
-    // place $84,000 is named. (The focus and the fresh save are `expensesGoalsSave.test.tsx`'s datecoststale arm.)
-    const { model } = openW(DEV_SEEDS.datecoststale)
-    const keep = screen.getByRole('button', { name: slots.workingCostKeepYearly('84,000') })
-    expect(screen.getByRole('note')).toContainElement(keep)
-    fireEvent.click(keep)
-    expect(screen.getByRole('radio', { name: copy.workingCostDifferent })).toBeChecked()
-    expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
-    expect(figureBox()).toHaveValue('84,000')
-    save()
-    expect(screen.queryByRole('alert')).toBeNull()
-    // The stamp records the $78,000 quote the note showed, so a later rise past $84,000 still says so.
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced', keptOverQuoteReal: 78_000 })
-  })
-
-  it('a stale YES below today’s quote gets NO keep door (a one-tap keep would land W under what they now spend); at or above it the door is there', () => {
-    const { model } = openW({ ...DEV_SEEDS.datecoststale, annualSpendingReal: 96_000 })
-    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleQuote('84,000', '96,000'))
-    expect(screen.queryByRole('button', { name: /^Keep / })).toBeNull()
-    pick('workingCostYes')
-    save()
-    expect(stored(model)).toEqual(confirmed(96_000))
-    cleanup()
-    openW({ ...DEV_SEEDS.datecoststale, annualSpendingReal: 84_000, retirementState: 'FL' })
-    expect(screen.getByRole('button', { name: slots.workingCostKeepYearly('84,000') })).toBeInTheDocument()
-  })
-})
-
-describe('the W question — the fork’s own words, read before any Save (forms mode)', () => {
-  it('the fork names the figure it offers, says it is required, and is described by the quote, then its own nothing-added words, with no alert yet', () => {
-    openW(dateNoW())
-    const group = fork()
-    expect(group).toHaveAttribute('aria-required', 'true')
-    expect(describedTextsOf(group)).toEqual([
-      slots.workingCostQuoteMonthly('7,000', '84,000'),
-      slots.workingCostForkNothingAdded('84,000', true),
-    ])
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
-
-  it('on a stale answer the fork is described by the stale note first, then the quote, then its nothing-added words at today’s quote', () => {
-    openW(DEV_SEEDS.datecoststale)
-    expect(describedTextsOf(fork())).toEqual([
-      slots.workingCostStaleQuote('84,000', '78,000'),
-      slots.workingCostQuoteMonthly('6,500', '78,000'),
-      slots.workingCostForkNothingAdded('78,000', true),
-    ])
-  })
-})
-
-describe('the W question — answering forgives the gate (B4 of the Phase B review)', () => {
-  it('after "a different figure", a Save with no figure asks AT the figure, never under the answered fork', () => {
-    const { model } = openW(dateNoW())
-    const before = model.getSnapshot().draft
-    save()
-    expect(screen.getByRole('alert')).toHaveTextContent(copy.errWorkingCostUnanswered)
-    pick('workingCostDifferent')
-    expect(fork()).not.toHaveAttribute('aria-invalid')
-    save() // still no figure: refused again, and the message sits where the household is answering
-    expectRefused(model, before, copy.errWorkingCostUnanswered)
-    expect(fork()).not.toHaveAttribute('aria-invalid')
-    expect(within(fork()).queryByRole('alert'), 'never under the answered fork').toBeNull()
-    const figure = figureBox()
-    expect(figure).toHaveAttribute('aria-invalid', 'true')
-    expect(describedTextsOf(figure)).toContain(copy.errWorkingCostUnanswered)
-  })
-
-  it('a $0 quote: no fork and no quote; a refused Save says why AT the figure; 5,500 a month (under the period floor) then saves as 66,000', () => {
-    const { annualSpendingReal: _s, ...noSpend } = dateNoW()
-    const { model } = openW(noSpend)
-    expect(screen.queryByRole('group', { name: FORK_NAME })).toBeNull()
-    expect(screen.queryByText(/Your spending figure is/)).toBeNull()
-    save()
-    expectRefused(model, noSpend, copy.errWorkingCostUnanswered)
-    const field = figureBox()
-    expect(field).toHaveAttribute('aria-invalid', 'true')
-    expect(describedTextsOf(field)).toContain(copy.errWorkingCostUnanswered)
-    typeFigure('5500')
-    save()
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 66_000, entryPeriod: 'month', stateTaxReading: 'unpriced' })
-  })
-
-  it('answering is forgiving: "a different figure" after a refused Save takes the gate’s message away until the next Save (it never moves, unasked, to the figure just opened)', () => {
-    openW(dateNoW())
-    save()
-    expect(screen.getByRole('alert')).toHaveTextContent(copy.errWorkingCostUnanswered)
-    pick('workingCostDifferent')
-    expect(screen.queryByRole('alert'), 'the fork is answered: its refusal goes').toBeNull()
-    expect(figureBox(), 'the figure was never refused').not.toHaveAttribute('aria-invalid')
-  })
-
-  it('typing is answering: the first keystroke after a refused Save clears the refusal at the figure until the next Save (both the fork’s figure and a $0 quote’s)', () => {
-    const { annualSpendingReal: _s, ...noSpend } = dateNoW()
-    for (const [name, d, before] of [
-      ['a different figure', dateNoW(), () => pick('workingCostDifferent')],
-      ['a $0 quote', noSpend, () => {}],
-    ] as const) {
-      openW(d)
-      before()
-      save()
-      const figure = figureBox()
-      expect(figure, `${name}: refused`).toHaveAttribute('aria-invalid', 'true')
-      fireEvent.focus(figure)
-      fireEvent.change(figure, { target: { value: '7' } })
-      expect(screen.queryByRole('alert'), `${name}: the keystroke forgives`).toBeNull()
-      expect(figure, name).not.toHaveAttribute('aria-invalid')
-      cleanup()
-    }
-  })
-
-  it('answering the unit forgives its refusal: a press on the period it already shows takes the prompt away until the next Save', () => {
-    openW(dateNoW())
-    pick('workingCostDifferent')
-    typeFigure('9000')
-    save()
-    expect(screen.getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
-    pick('periodMonth')
-    expect(screen.queryByRole('alert'), 'the unit is answered: the prompt goes').toBeNull()
-  })
-})
-
-describe('the W question — the period mark follows the unit on screen (ruling 38, the whole-file review)', () => {
-  // `date`'s household said yes to $90,000; its spending is now $84,000, so the yes is stale and above today's quote:
-  // the Keep door shows (ruling 34).
-  const staleYes = (): ScenarioDraft => ({ ...dateNoW(), workingYearCost: confirmed(90_000) })
-  const enteredYearly = (): ScenarioDraft => ({
-    ...dateNoW(),
-    workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced' },
-  })
-  const expectAsked = (model: MemoryModel) => {
-    const before = model.getSnapshot().draft
-    save()
-    expectRefused(model, before, copy.periodConfirmPrompt)
-  }
-
-  it('Keep a stale yes, clear the kept figure, pick a different figure: 84,000 under the month it shows is asked', () => {
-    const { model } = openW(staleYes())
-    fireEvent.click(screen.getByRole('button', { name: slots.workingCostKeepYearly('90,000') }))
-    expect(figureBox()).toHaveValue('90,000')
-    expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
-    typeFigure('')
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    typeFigure('84000')
-    expectAsked(model)
-  })
-
-  it('Keep a stale yes, then "yes", then a different figure: the same 84,000 is asked', () => {
-    const { model } = openW(staleYes())
-    fireEvent.click(screen.getByRole('button', { name: slots.workingCostKeepYearly('90,000') }))
-    pick('workingCostYes')
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    typeFigure('84000')
-    expectAsked(model)
-  })
-
-  it('a reviewed yearly figure, cleared: the face asks the unit of the next figure, under the untapped month', () => {
-    const { model } = openW(enteredYearly())
-    expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
-    typeFigure('')
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    typeFigure('84000')
-    expectAsked(model)
-  })
-
-  it('a reviewed yearly figure replaced by "yes": a different figure opens at the untapped MONTH, never an untapped year', () => {
-    openW(enteredYearly())
-    pick('workingCostYes')
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    expect(screen.getByRole('radio', { name: copy.periodYear })).not.toBeChecked()
-  })
-
-  it('a unit TAPPED on this face stands after a "yes": year stays checked and 84,000 typed under it saves as a year, unasked', () => {
-    const { model } = openW(dateNoW())
-    pick('workingCostDifferent')
-    pick('periodYear')
-    typeFigure('84000')
-    pick('workingCostYes')
-    pick('workingCostDifferent')
-    expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
-    typeFigure('84000')
-    save()
-    expect(stored(model)).toMatchObject({ kind: 'entered', amountReal: 84_000, entryPeriod: 'year' })
-  })
-})
-
-describe('the W question — a stale entered answer: only a keystroke or a keep answers it (B6 of the Phase B review)', () => {
-  // Entered at $7,000 a month under FL (no state income tax); the state answer then moved to PA, whose tax on pay the
-  // household now holds inside W (KTD18), so the answer is stale.
-  const staleEntered = (entryPeriod: 'month' | 'year' = 'month'): ScenarioDraft => ({
-    ...dateNoW(),
-    retirementState: 'PA',
-    workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod, stateTaxReading: 'none' },
-  })
-
-  it('a pass through the figure with no keystroke (a tab to Save) leaves it stale and Save names both ways out; a retype re-stamps it and saves', () => {
-    const start = staleEntered()
+  it('a unit tapped there and back answers nothing: the note stays and Save still asks (a unit tap is no re-answer)', () => {
+    const start: ScenarioDraft = { ...dateNoW(), retirementState: 'PA', workingYearCost: twoPart(94_800, 10_800, 'month', 'agi-derived') }
     const { model } = openW(start)
-    const input = figureBox()
-    fireEvent.focus(input)
-    fireEvent.blur(input)
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodMonth }))
     expect(screen.getByRole('note')).toBeInTheDocument()
     save()
-    // The question visibly holds an answer, so the gate names the ways out, the note's door in its own words and a
-    // retype, never "answer it above" (the U11 walk's (ad)).
-    expectRefused(model, start, slots.errWorkingCostStaleKeep(slots.workingCostKeepMonthly('7,000')))
-    expect(screen.getByRole('button', { name: slots.workingCostKeepMonthly('7,000') }), 'the door it names is on screen').toBeInTheDocument()
-    // A real retype of the same figure passes through other text on the way.
-    const again = figureBox()
-    fireEvent.focus(again)
-    fireEvent.change(again, { target: { value: '700' } })
-    fireEvent.change(again, { target: { value: '7000' } })
-    fireEvent.blur(again)
+    expectRefused(model, start, 'To go on, choose “Keep $7,900 a month” above, or type a new figure.')
+  })
+
+  it('each box’s label names the unit chosen beside it', () => {
+    openW(DEV_SEEDS.datecoststale)
+    expect(screen.getByLabelText(copy.workingCostPremiumsLabel)).toBe(premiumBox())
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodMonth }))
+    expect(screen.getByLabelText(copy.workingCostPremiumsLabelMonth)).toBe(premiumBox())
+    expect(screen.getByLabelText(copy.workingCostSpendLabelMonth)).toBe(spendBox())
+  })
+
+  it('…and a new figure answers it too, under today’s reading', () => {
+    const { model } = openW({ ...dateNoW(), retirementState: 'PA', workingYearCost: twoPart(94_800, 10_800, 'month', 'agi-derived') })
+    typeInto(spendBox(), '7200')
     expect(screen.queryByRole('note')).toBeNull()
     save()
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: 'class-based' })
-  })
-
-  it('a re-tap of the held figure’s own radio keeps it, as the door does', () => {
-    const { model } = openW(staleEntered())
-    const figure = screen.getByRole('radio', { name: copy.workingCostDifferent })
-    expect(figure).toBeChecked()
-    fireEvent.click(figure)
-    expect(screen.queryByRole('note')).toBeNull()
-    save()
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: 'class-based' })
-  })
-
-  it('the keep door quotes the figure in the unit it was given: a yearly answer reads its yearly figure', () => {
-    openW(staleEntered('year'))
-    expect(screen.getByRole('button', { name: slots.workingCostKeepYearly('84,000') })).toBeInTheDocument()
-  })
-})
-
-describe('the W question — a kept yes goes stale when the spending rises past it (build 2’s KTD10, R13)', () => {
-  // `date`'s household said yes to $84,000; its spending has since fallen to $80,000 a year, so the yes is stale and above
-  // today's quote: the Keep door shows (ruling 34). The spending's rise is the Living expenses drawer's Save (the store),
-  // then this drawer reopens over it.
-  const KEPT: WorkingYearCostV3 = { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced', keptOverQuoteReal: 80_000 }
-  const keepDoor = () => screen.getByRole('button', { name: slots.workingCostKeepYearly('84,000') })
-  const riseTo85 = (model: MemoryModel) => {
-    cleanup()
-    model.update((d) => ({ ...d, annualSpendingReal: 85_000 }))
-    mount(model, true)
-  }
-
-  it('kept over $80,000, then the spending rises to $85,000: the note names the spending and leans, no door shows, and Save is refused naming both figures; "yes" answers it', () => {
-    const { model } = openW({ ...dateNoW(), annualSpendingReal: 80_000, workingYearCost: confirmed(84_000) })
-    fireEvent.click(keepDoor())
-    expect(screen.queryByRole('note')).toBeNull()
-    save()
-    expect(stored(model)).toEqual(KEPT)
-    riseTo85(model)
-    expect(screen.getByRole('note')).toHaveTextContent(`${slots.workingCostStaleKeptQuote('84,000', '85,000')} ${slots.workingCostStaleLeansBetter('84,000')}`)
-    expect(screen.queryByRole('button', { name: /^Keep / })).toBeNull()
-    expect(screen.getByRole('radio', { name: copy.workingCostDifferent })).toBeChecked()
-    const before = model.getSnapshot().draft
-    save()
-    // No door here, so the gate names both ways out with both figures (the U11 walk's (ad)).
-    expectRefused(model, before, slots.errWorkingCostStaleBelowQuote('84,000', '85,000'))
-    expect(screen.getByRole('alert')).not.toHaveTextContent(copy.errWorkingCostUnanswered)
-    pick('workingCostYes')
-    expect(screen.queryByRole('note')).toBeNull()
-    save()
-    expect(stored(model)).toEqual(confirmed(85_000))
-  })
-
-  it('a re-tap of the held answer on a kept figure the spending has risen past keeps the stamp, so the note stays and Save is refused', () => {
-    const start: ScenarioDraft = { ...dateNoW(), annualSpendingReal: 85_000, workingYearCost: KEPT }
-    const { model } = openW(start)
-    fireEvent.click(screen.getByRole('radio', { name: copy.workingCostDifferent }))
-    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleKeptQuote('84,000', '85,000'))
-    save()
-    expectRefused(model, start, slots.errWorkingCostStaleBelowQuote('84,000', '85,000'))
-  })
-
-  it('after a state move, the door and the re-tap each keep the stamp, and a later rise past the figure still stales it', () => {
-    for (const keepBy of ['door', 're-tap'] as const) {
-      const { model } = openW({ ...dateNoW(), annualSpendingReal: 80_000, retirementState: 'FL', workingYearCost: KEPT })
-      expect(screen.getByRole('note'), keepBy).toHaveTextContent(slots.workingCostStaleStateKept('84,000'))
-      if (keepBy === 'door') fireEvent.click(keepDoor())
-      else fireEvent.click(screen.getByRole('radio', { name: copy.workingCostDifferent }))
-      expect(screen.queryByRole('note'), keepBy).toBeNull()
-      save()
-      expect(stored(model), keepBy).toEqual({ ...KEPT, stateTaxReading: 'none' })
-      riseTo85(model)
-      expect(screen.getByRole('note'), keepBy).toHaveTextContent(slots.workingCostStaleKeptQuote('84,000', '85,000'))
-      cleanup()
-    }
-  })
-
-  it('a figure retyped over a kept one drops the stamp: it is the household’s own, never staled by a rise', () => {
-    const { model } = openW({ ...dateNoW(), annualSpendingReal: 80_000, workingYearCost: KEPT })
-    expect(screen.getByRole('radio', { name: copy.periodYear })).toBeChecked()
-    const input = figureBox()
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: '8400' } })
-    fireEvent.change(input, { target: { value: '84000' } })
-    fireEvent.blur(input)
-    save()
-    expect(stored(model)).toEqual({ kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced' })
-    riseTo85(model)
-    expect(screen.queryByRole('note')).toBeNull()
-  })
-
-  it('a unit tap on a kept figure the spending has passed CONVERTS it and carries the stamp: stale in either unit, and Save is refused in each (U5’s review; the U11 walk’s (ab))', () => {
-    // (ab): the month view once re-read the kept digits as $1,008,000 a year, which read FRESH, so Continue let the walk
-    // through at twelve times the figure. A kept figure converts: $7,000 a month, still stale.
-    const start: ScenarioDraft = { ...dateNoW(), annualSpendingReal: 85_000, workingYearCost: KEPT }
-    const { model } = openW(start)
-    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleKeptQuote('84,000', '85,000'))
-    pick('periodMonth')
-    expect(figureBox()).toHaveValue('7,000')
-    expect(screen.getByRole('note')).toHaveTextContent(slots.workingCostStaleKeptQuote('84,000', '85,000'))
-    save()
-    expectRefused(model, start, slots.errWorkingCostStaleBelowQuote('84,000', '85,000'))
-    pick('periodYear')
-    expect(figureBox()).toHaveValue('84,000')
-    expect(screen.getByRole('note')).toHaveTextContent(`${slots.workingCostStaleKeptQuote('84,000', '85,000')} ${slots.workingCostStaleLeansBetter('84,000')}`)
-    save()
-    expectRefused(model, start, slots.errWorkingCostStaleBelowQuote('84,000', '85,000'))
-  })
-})
-
-describe('the W question — Keep’s condition, and a typed figure below today’s spending (council wf_22858e04-f7a (3); the Tier 0 retype entry, prescription (1); F8)', () => {
-  it('on `datesavedstale`, Keep’s condition sits above Keep, inside the stale note, as Keep’s description, and Keep sits above the cost lists', () => {
-    openW(DEV_SEEDS.datesavedstale)
-    const keep = screen.getByRole('button', { name: 'Keep $84,000 a year' })
-    const condition =
-      'If you pay none of the costs listed below besides what you spend, choose “Yes, that’s about right”. Choose “Keep $84,000 a year” only if you pay some of them, and they come to $6,000 a year or less. That’s on top of your $78,000 of spending.'
-    expect(keep).toHaveAccessibleDescription(condition)
-    const conditionEl = screen.getByText(condition)
-    expect(conditionEl.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING, 'the condition comes first').toBeTruthy()
-    expect(keep.compareDocumentPosition(screen.getByText(copy.workingCostHelpCountLead)) & Node.DOCUMENT_POSITION_FOLLOWING, 'the cost lists follow Keep').toBeTruthy()
-    expect(conditionEl.closest('[role="note"]'), 'inside the stale note, with its door').toBe(keep.closest('[role="note"]'))
-  })
-
-  it('…and on a figure kept at today’s quote (typed by the month, then Florida picked: stale on the reading alone), the figure’s own terms, in its own unit', () => {
-    const yes = DEV_SEEDS.datesaved.workingYearCost
-    if (yes?.kind !== 'confirmed') throw new Error('[test setup] datesaved holds a yes')
-    openW({
-      ...DEV_SEEDS.datesaved,
-      retirementState: 'FL',
-      workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: yes.stateTaxReading },
-    })
-    expect(screen.getByRole('button', { name: 'Keep $7,000 a month' })).toHaveAccessibleDescription(
-      'Choose “Keep $7,000 a month” only if $7,000 a month covers your spending plus the costs listed below.',
-    )
-  })
-
-  it('the calm note shows under a typed $84,000 below `datesavedrisen`’s $90,000 spending and nowhere for a figure at it; the fork asks about $90,000', () => {
-    const NOTE =
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So this answer can look better than it really is.'
-    const yes = DEV_SEEDS.datesavedrisen.workingYearCost
-    if (yes?.kind !== 'confirmed') throw new Error('[test setup] datesavedrisen holds a yes')
-    const typed = (amountReal: number): ScenarioDraft => ({
-      ...DEV_SEEDS.datesavedrisen,
-      workingYearCost: { kind: 'entered', amountReal, entryPeriod: 'year', stateTaxReading: yes.stateTaxReading },
-    })
-    openW(typed(84_000))
-    expect(screen.getByText(NOTE)).toBeInTheDocument()
-    expect(screen.queryByRole('alert'), 'calm: never an alert').toBeNull()
-    expect(screen.getByRole('group', { name: 'Is $90,000 a year about what a year costs while you’re working?' })).toBeInTheDocument()
-    cleanup()
-    openW(typed(90_000))
-    expect(screen.queryByText(NOTE)).toBeNull()
-    expect(screen.queryByText(/is below your spending figure/)).toBeNull()
+    expect(stored(model)).toStrictEqual(twoPart(97_200, 10_800, 'month', 'class-based'))
   })
 })
 
@@ -962,8 +515,8 @@ describe('the money picture (R16, KTD12)', () => {
     const { dialog } = openAll({ ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 0, entryPeriod: 'month', stateTaxReading: 'unpriced' } })
     expect(dialog.querySelector('[data-money-picture]'), 'a typed $0').toBeNull()
     expect(screen.queryByText(copy.workingLedgerUnknownLead)).toBeNull()
-    // The face still asks: the quote's fork is on screen, so the drawer works while W is owed.
-    expect(fork()).toBeInTheDocument()
+    // The face still asks, so the drawer works while W is owed.
+    expect(spendBox()).toBeInTheDocument()
   })
 
   it('an unbuildable household (`datesolo`) reads one calm line naming why: no list, no zeros; and its Save still passes', () => {
@@ -991,7 +544,7 @@ describe('from Goals’ card: the picture and its question alone (his sit-down�
     const { model, onClose } = openPicture(typed)
     expect(screen.getByRole('dialog', { name: copy.profileMoneyPictureName })).toBeInTheDocument()
     expect(document.querySelector('[data-money-picture]')).not.toBeNull()
-    expect(screen.queryByRole('radio', { name: copy.workingCostYes }), 'never the cost he answered on Expenses').toBeNull()
+    expect(document.querySelector('[data-working-cost-face]'), 'never the cost he answered on Expenses').toBeNull()
     fireEvent.click(within(leftOverGroup()).getByRole('radio', { name: copy.workingLedgerLeftOverSpent }))
     save()
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -1212,22 +765,23 @@ describe('the left-over question (build 2’s U7; R5, R6, KTD8)', () => {
     expect(storedLeftOver(model)).toStrictEqual({ kind: 'saved', quotedReal: LEFT_OVER_MOVED_LIVE })
   })
 
-  it('on `datesavedstale`, the W gate refuses Save; after a yes at today’s quote the question shows $22,985, the stored $16,985 reads as moved, and Save leaves that answer as it was', () => {
-    // "All of it" stored at $16,985, then the spending fell from $84,000 to $78,000, so W is stale. A yes at today's
+  it('on `datesavedstale`, the W gate refuses Save; after $78,000 and no premium the question shows $22,985, the stored $16,985 reads as moved, and Save leaves that answer as it was', () => {
+    // "All of it" stored at $16,985, then the spending fell from $84,000 to $78,000, so W is stale. An answer of
     // $78,000 takes $6,000 less off year 0, so the question then shows $16,985 + $6,000 = $22,985.
     const { model } = openAll(DEV_SEEDS.datesavedstale)
     save()
     expectRefused(model, DEV_SEEDS.datesavedstale, copy.errWorkingCostUnanswered)
-    pick('workingCostYes')
+    typeInto(spendBox(), '78000')
+    typeInto(premiumBox(), '0')
     expect(describedTextsOf(leftOverGroup())).toEqual([slots.workingLedgerLeftOverFigure('22,985'), slots.workingLedgerLeftOverCheck('22,985', '20,000', '42,985')])
     expect(leftOverRadio('workingLedgerLeftOverSaved')).toBeChecked()
     expect(screen.getByText(slots.workingLedgerLeftOverRoseLine('16,985', '22,985'))).toBeInTheDocument()
     save()
-    expect(stored(model)).toEqual(confirmed(78_000))
+    expect(stored(model)).toStrictEqual(twoPart(78_000, 0, 'year'))
     expect(storedLeftOver(model), 'the answer is untouched until a reply is pressed').toStrictEqual({ kind: 'saved', quotedReal: LEFT_OVER_DATE })
   })
 
-  it('never gates: Save passes with the question unanswered or answered, never required, never a field error; the W fork, its twin, is', () => {
+  it('never gates: Save passes with the question unanswered or answered, never required, never a field error; the W question, its twin, is', () => {
     const cases: readonly [string, ScenarioDraft][] = [
       ['unanswered', withLeftOver(DEV_SEEDS.date, undefined)],
       ['saved', withLeftOver(DEV_SEEDS.date, { kind: 'saved', quotedReal: LEFT_OVER_DATE })],
@@ -1243,13 +797,12 @@ describe('the left-over question (build 2’s U7; R5, R6, KTD8)', () => {
       expect(group, name).not.toHaveAttribute('aria-invalid')
       cleanup()
     }
-    // The twin: the drawer's one gated choice, the W fork, reads as required and, after a refused Save, shows its error.
+    // The twin: the drawer's one gated question, after a refused Save, shows its error.
     const { onClose } = openAll(dateNoW())
-    expect(fork()).toHaveAttribute('aria-required', 'true')
     save()
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(copy.errWorkingCostUnanswered)
-    expect(fork()).toHaveAttribute('aria-invalid', 'true')
+    expect(spendBox()).toHaveAttribute('aria-invalid', 'true')
   })
 })
 

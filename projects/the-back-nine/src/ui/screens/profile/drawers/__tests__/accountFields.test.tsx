@@ -1030,6 +1030,77 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
   })
 })
 
+/** His sit-down's note 17: his brokerage deposits come out of each paycheck, so a deposit takes the month or the year. The
+ *  saved figures stay the year's: the engine and the legal limits read those. */
+describe('deposits by the month or the year (his sit-down’s note 17)', () => {
+  const withAccount = (over: object): ScenarioDraft => ({
+    ...at61,
+    enteredAccounts: [{ id: 'acct-d', ownerIndex: 0, kind: 'brokerage', valueToday: 50_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, ...over }],
+  })
+  const open = (start: ScenarioDraft) => renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, start)
+  const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
+  const month = () => screen.getByRole('radio', { name: copy.periodMonth })
+  const year = () => screen.getByRole('radio', { name: copy.periodYear })
+
+  it('opens on each year; by the month the digits stay, the line under the box says the year’s, and the year’s figure is what is saved', () => {
+    const { dialog, model } = open(withAccount({ annualContribution: 500 }))
+    expect(year()).toBeChecked()
+    expect(within(dialog).getByText('That’s about $42 a month.')).toBeInTheDocument()
+    fireEvent.click(month())
+    expect(within(dialog).getByLabelText(copy.accountContributionLabelMonth)).toHaveValue('500')
+    expect(within(dialog).getByText('That’s $6,000 a year.')).toBeInTheDocument()
+    expect(within(dialog).getByText(copy.accountDepositPaychecks)).toBeInTheDocument()
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ annualContribution: 6_000, depositPeriod: 'month' })
+    // Reopened, it reads as typed; back to the year, the key is gone, never 'year' or undefined.
+    cleanup()
+    const again = open(model.getSnapshot().draft)
+    expect(month()).toBeChecked()
+    expect(within(again.dialog).getByLabelText(copy.accountContributionLabelMonth)).toHaveValue('500')
+    fireEvent.click(year())
+    save(again.dialog)
+    const back = again.model.getSnapshot().draft.enteredAccounts[0]!
+    expect(back.annualContribution).toBe(500)
+    expect(back).not.toHaveProperty('depositPeriod')
+  })
+
+  it('one choice reads both of a 401(k)’s boxes, and the legal limit judges the year’s figure', () => {
+    const { dialog, model } = open(withAccount({ kind: '401k', annualContribution: 1_000, employerMatchAnnual: 400 }))
+    expect(within(dialog).getByRole('group', { name: copy.periodLegendBoth })).toBeInTheDocument()
+    fireEvent.click(month())
+    expect(within(dialog).getByLabelText(copy.accountMatchLabelMonth)).toHaveValue('400')
+    type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '9,000')
+    save(dialog)
+    expect(within(dialog).getByRole('alert'), '$108,000 a year is over the limit').toBeInTheDocument()
+    type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '1,000')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ annualContribution: 12_000, employerMatchAnnual: 4_800, depositPeriod: 'month' })
+  })
+
+  it('the legal limit’s own twelfth, typed to the cent, is no breach: $716.67 a month into a 50-plus IRA saves as $8,600.04', () => {
+    const { dialog, model } = open(withAccount({ kind: 'traditional-ira' }))
+    fireEvent.click(month())
+    type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '717')
+    save(dialog)
+    expect(within(dialog).getByRole('alert'), '$8,604 a year is over').toBeInTheDocument()
+    type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '716.67')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.annualContribution).toBeCloseTo(8_600.04, 2)
+  })
+
+  it('an account with no deposit keeps no period, and a Net Worth edit carries the one it has', () => {
+    const none = open(withAccount({}))
+    fireEvent.click(month())
+    save(none.dialog)
+    expect(none.model.getSnapshot().draft.enteredAccounts[0]).not.toHaveProperty('depositPeriod')
+    cleanup()
+    const held = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, withAccount({ annualContribution: 6_000, depositPeriod: 'month' }))
+    type(within(held.dialog).getByLabelText(copy.accountValueLabel), '51,000')
+    save(held.dialog)
+    expect(held.model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ valueToday: 51_000, annualContribution: 6_000, depositPeriod: 'month' })
+  })
+})
+
 /**
  * THE DOLLAR SENTENCE (R14; the U6 fix round's M4, M5, M11, M12, M30): what the account would pay in a year at today's
  * balance, from the run's one producer. The estimate's expected figure is worked here by AE6's formula from the shipped

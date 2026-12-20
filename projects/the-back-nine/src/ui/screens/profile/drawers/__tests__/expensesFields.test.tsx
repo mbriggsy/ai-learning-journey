@@ -236,6 +236,79 @@ describe('a line’s amount by the month or the year (his sit-down’s note 16)'
   })
 })
 
+describe('“About the same as now” (his sit-down’s note 20)', () => {
+  const W = { kind: 'entered', amountReal: 130_800, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 10_800 } as const
+  const { annualSpendingReal: _s, ...blank } = DEV_SEEDS.date
+  const working = (over?: Partial<ScenarioDraft>): ScenarioDraft => ({ ...blank, workingYearCost: W, ...over })
+  const offer = () => document.querySelector<HTMLElement>('[data-living-now]')
+
+  it('names the spending without the premiums, fills the box in its unit, and saves without asking that unit again', () => {
+    const { model } = open(working())
+    expect(offer()).toHaveTextContent('You spend $10,000 a month now, not counting health premiums.')
+    fireEvent.click(within(offer()!).getByRole('button', { name: copy.livingSameAsNow }))
+    expect(screen.getByLabelText(copy.spendLabel)).toHaveValue('10,000')
+    expect(offer(), 'it stays, so nothing under it moves').not.toBeNull()
+    typeInto(screen.getByLabelText(copy.oopLabelMonth), '250')
+    save()
+    expect(draftOf(model)).toMatchObject({ annualSpendingReal: 120_000, spendEntryPeriod: 'month' })
+  })
+
+  it('is drawn only over an answer in two parts that still stands, for a household still working', () => {
+    const { premiumsReal: _p, ...old } = W
+    for (const [name, d] of [
+      ['never asked apart', working({ workingYearCost: old })],
+      ['stale on the state', working({ retirementState: 'NC' })],
+      ['a retired household', { ...DEV_SEEDS.retired, workingYearCost: W }],
+    ] as const) {
+      open(d as ScenarioDraft)
+      expect(offer(), name).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('once the medical figure is typed here, the offer comes in this drawer’s unit, so it never changes what those digits mean', () => {
+    open(working({ spendEntryPeriod: 'year' }))
+    typeInto(screen.getByLabelText(copy.oopLabelYear), '3,000')
+    expect(offer()).toHaveTextContent('You spend $120,000 a year now')
+    fireEvent.click(within(offer()!).getByRole('button'))
+    expect(screen.getByLabelText(copy.spendLabel)).toHaveValue('120,000')
+    expect(screen.getByLabelText(copy.oopLabelYear)).toHaveValue('3,000')
+  })
+})
+
+describe('the medical figure beside the spending (the review of the medical question, 2026-12-20)', () => {
+  it('a budget let go for one figure, the medical changed in the same Save: the figure on screen is the one saved', () => {
+    const { model } = open(governed([line({ id: 'line-food', annualAmountReal: 60_000 })], { health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 12_000 }, annualSpendingReal: 72_000, spendEntryPeriod: 'year' }))
+    fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachOne }))
+    expect(screen.getByLabelText(copy.spendLabel)).toHaveValue('72,000')
+    typeInto(screen.getByLabelText(copy.oopLabelYear), '3,000')
+    // The figure came from the lines, so its unit is asked once; the year it already shows is the answer.
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    save()
+    const saved = draftOf(model)
+    expect(JSON.stringify([saved.annualSpendingReal, saved.budget ?? null, saved.health.oopMedicalAnnual])).toBe("[72000,null,3000]")
+  })
+
+  it('a tap on the spending’s unit keeps a saved medical figure’s money, while digits typed here move with the unit', () => {
+    const start: ScenarioDraft = { ...DEV_SEEDS.retired, budget: undefined, annualSpendingReal: 84_000, spendEntryPeriod: 'month', health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 6_000 } }
+    const { model } = open(start)
+    expect(screen.getByLabelText(copy.oopLabelMonth)).toHaveValue('500')
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    expect(screen.getByLabelText(copy.oopLabelYear)).toHaveValue('6,000')
+    typeInto(screen.getByLabelText(copy.spendLabel), '90,000')
+    save()
+    expect(draftOf(model)).toMatchObject({ annualSpendingReal: 90_000, spendEntryPeriod: 'year', health: expect.objectContaining({ oopMedicalAnnual: 6_000 }) })
+  })
+
+  it('every line removed from a budget whose medical is blank still asks for it', () => {
+    const { model } = open(governed([line({ id: 'line-food' })], { health: { ...DEV_SEEDS.budget.health, oopMedicalAnnual: undefined } }))
+    for (const b of screen.getAllByRole('button', { name: /^Remove/ })) fireEvent.click(b)
+    save()
+    expect(screen.getByText(copy.errOopBlank)).toBeInTheDocument()
+    expect(draftOf(model).budget).toBeDefined()
+  })
+})
+
 describe('a line’s errors: its own, on touch or a refused Save, never while typing', () => {
   it('a Save over a line with no amount is refused: the reason under the lines, the line’s own rule under its amount, the store untouched', () => {
     const { model } = open(DEV_SEEDS.retired)

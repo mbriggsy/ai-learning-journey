@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { applyBundle } from '@intake/whatIf'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
@@ -14,8 +14,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { saveEdit } from '../drawerSave'
 import { buildLiving, livingFormFrom, ownLivingField } from '../expensesFields'
-import { buildWorkingCost, ownWorkingCostField, workingCostFormFrom, workingCostTouches, applyWrite } from '../workingCostFields'
-import { writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
+import { buildWorkingCost, ownWorkingCostField, withBoxes, workingCostFormFrom, workingCostTouches, type WorkingCostForm } from '../workingCostFields'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
 const BALANCES_YEAR = 2026
@@ -255,18 +254,18 @@ describe('the survivor’s share', () => {
 })
 
 describe('The working-years drawer: Save is the W step’s Continue', () => {
-  const save = (start: ScenarioDraft, write: ((d: ScenarioDraft) => ScenarioDraft) | null, periodAnswered: boolean) => {
+  const save = (start: ScenarioDraft, typed: Partial<Pick<WorkingCostForm, 'spending' | 'premiums' | 'period'>> | null, periodAnswered: boolean) => {
     const { model, recompute } = profileStore(start)
     const seed = workingCostFormFrom(start)
-    const form = write === null ? seed : applyWrite(start, seed, write)
+    const form = typed === null ? seed : withBoxes(start, seed, seed, typed)
     return { res: saveEdit(model, (d) => buildWorkingCost(d, seed, form), ownWorkingCostField, workingCostTouches(periodAnswered)), model, recompute }
   }
 
-  it('a stale W saved untouched is refused at the fork, as the walk’s Continue refuses it; the store untouched', () => {
+  it('a stale W saved untouched is refused, as the walk’s Continue refuses it; the store untouched', () => {
     const { res, model, recompute } = save(DEV_SEEDS.datecoststale, null, false)
     expect(res.saved).toBe(false)
     if (res.saved) return
-    expect(res.check.fields.answer, 'the gate’s own words, at the fork').toBeDefined()
+    expect(res.check.fields.answer, 'the gate’s own words').toBeDefined()
     expect(model.getSnapshot().draft).toBe(DEV_SEEDS.datecoststale)
     expect(recompute).not.toHaveBeenCalled()
   })
@@ -280,13 +279,13 @@ describe('The working-years drawer: Save is the W step’s Continue', () => {
 
   it('a figure typed in the month view and its unit never answered asks the unit (ruling 38); answered, it saves', () => {
     // 12,000 in the month view: as likely a year's figure typed in the wrong box as a month's (the floor's own case).
-    const monthly = (d: ScenarioDraft) => writeEnteredWorkingYearCost(d, 12_000 * 12, 'month')
+    const monthly = { spending: 12_000, premiums: 0, period: 'month' } as const
     const unasked = save(DEV_SEEDS.date, monthly, false)
-    expect(unasked.res.saved || unasked.res.check.fields.figure).toBe(copy.periodConfirmPrompt)
+    expect(unasked.res.saved || unasked.res.check.fields.spending).toBe(copy.periodConfirmPrompt)
     expect(unasked.model.getSnapshot().draft).toBe(DEV_SEEDS.date)
     const asked = save(DEV_SEEDS.date, monthly, true)
     expect(asked.res.saved).toBe(true)
-    expect(asked.model.getSnapshot().draft.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 144_000, entryPeriod: 'month' })
+    expect(asked.model.getSnapshot().draft.workingYearCost).toEqual({ kind: 'entered', amountReal: 144_000, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 0 })
   })
 })
 
@@ -297,32 +296,25 @@ describe('the W face in its drawer (the pay check spec’s laws)', () => {
     return { ...store, dialog: screen.getByRole('dialog', { name: copy.profileWorkingCostName }) }
   }
 
-  it('?seed=datecoststale: the calm stale note before any tap, no answer checked, no alert; Keep keeps the figure it names and the answer stands fresh', async () => {
+  it('?seed=datecoststale: the calm stale note before any tap and no alert; the premium typed answers it, and it saves fresh', () => {
     const { model, dialog } = open(DEV_SEEDS.datecoststale)
-    // The drawer's own first focus (its title, Base UI's deferred initial focus) lands before any press, as on a real
-    // page; pressed before it, the late title focus took over the Keep's and the check below read the title (order-dependent).
-    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('heading', { name: copy.profileWorkingCostName })))
     const note = dialog.querySelector<HTMLElement>('[data-working-cost-note]')!
     expect(note).toHaveAttribute('role', 'note')
     expect(note).toHaveTextContent(slots.workingCostStaleQuote('84,000', '78,000'))
     expect(within(dialog).queryByRole('alert')).toBeNull()
-    expect(within(dialog).getByRole('radio', { name: copy.workingCostYes })).not.toBeChecked()
-    expect(within(dialog).getByRole('radio', { name: copy.workingCostDifferent })).not.toBeChecked()
-    act(() => fireEvent.click(within(note).getByRole('button', { name: slots.workingCostKeepYearly('84,000') })))
-    await waitFor(() => expect(dialog.querySelector('[data-working-cost-note]')).toBeNull())
-    // Focus never falls to the page: it lands on the answer that now stands.
-    expect(document.activeElement).toBeInstanceOf(HTMLInputElement)
-    expect((document.activeElement as HTMLInputElement).checked).toBe(true)
+    const premiums = within(dialog).getByLabelText(copy.workingCostPremiumsLabel)
+    fireEvent.change(premiums, { target: { value: '6000' } })
+    act(() => fireEvent.blur(premiums))
+    expect(dialog.querySelector('[data-working-cost-note]')).toBeNull()
     act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
-    const w = model.getSnapshot().draft.workingYearCost
-    expect(w).toMatchObject({ kind: 'entered', amountReal: 84_000, keptOverQuoteReal: 78_000 })
-    expect(workingYearCostStaleness(model.getSnapshot().draft), 'the kept answer is fresh').toBeNull()
+    expect(model.getSnapshot().draft.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 90_000, premiumsReal: 6_000 })
+    expect(workingYearCostStaleness(model.getSnapshot().draft), 'the answer is fresh').toBeNull()
   })
 
   it('?seed=datesaved: no stale note; the money picture and the left-over question below it, "All of it" checked at its figure', () => {
     const { dialog } = open(DEV_SEEDS.datesaved)
     expect(within(dialog).queryByRole('note')).toBeNull()
-    expect(within(dialog).getByRole('radio', { name: copy.workingCostYes })).toBeChecked()
+    expect(within(dialog).getByLabelText(copy.workingCostSpendLabelMonth)).toHaveValue('7,000')
     const picture = dialog.querySelector('[data-money-picture]')!
     const seat = dialog.querySelector('[data-left-over-seat]')!
     expect(picture).not.toBeNull()
@@ -360,7 +352,7 @@ describe('the W drawer’s left-over seat under one hold with the W face (ported
   if (dateW === undefined) throw new Error('date carries a W')
   const enteredYearly: ScenarioDraft = {
     ...DEV_SEEDS.date,
-    workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: dateW.stateTaxReading },
+    workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: dateW.stateTaxReading, premiumsReal: 0 },
   }
   function open() {
     const store = profileStore(enteredYearly)
@@ -371,7 +363,7 @@ describe('the W drawer’s left-over seat under one hold with the W face (ported
     const allOfIt = () => within(seat()!).getByRole('radio', { name: copy.workingLedgerLeftOverSaved }).closest('label')!
     /** Type into W's figure, then the press half of a tap on `target` (its focus move blurs the figure: the commit). */
     const typeThenPress = (digits: string, target: HTMLElement) => {
-      const input = within(dialog).getByLabelText(copy.workingCostAmountLabel)
+      const input = within(dialog).getByLabelText(copy.workingCostSpendLabel)
       act(() => input.focus())
       fireEvent.change(input, { target: { value: digits } })
       fireEvent.pointerDown(target)

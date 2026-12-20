@@ -194,12 +194,20 @@ describe('the medical question inside Living expenses (his sit-down’s note 18)
     expect(d.draft().annualSpendingReal, 'inside the one figure, which stays').toBe(78_000)
   })
 
-  it('a switch of the unit keeps both figures’ digits', () => {
-    const d = open({ kind: 'living' }, { ...monthly, health: { ...monthly.health, oopMedicalAnnual: 3_000 } })
+  // The review of note 18 (2026-12-20): a saved medical figure sits further down the drawer than the unit, so a tap on the
+  // unit keeps its money; a figure typed here moves with the unit, as the spending's own digits do.
+  it('a switch of the unit keeps the spending’s digits and a saved medical figure’s money; a medical figure typed here moves with it', () => {
+    const start = { ...monthly, health: { ...monthly.health, oopMedicalAnnual: 3_000 } }
+    const d = open({ kind: 'living' }, start)
     fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
-    expect(box()).toHaveValue('250')
+    expect(box()).toHaveValue('3,000')
     d.save()
-    expect([d.draft().annualSpendingReal, d.draft().health.oopMedicalAnnual]).toEqual([6_500, 250])
+    expect([d.draft().annualSpendingReal, d.draft().health.oopMedicalAnnual]).toEqual([6_500, 3_000])
+    cleanup()
+    open({ kind: 'living' }, start)
+    type(box(), '300')
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    expect(box()).toHaveValue('300')
   })
 
   it('under a budget it goes on top of the lines, and a typed 0 answers what the plan was waiting for', () => {

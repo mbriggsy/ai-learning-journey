@@ -52,13 +52,14 @@ import {
 import { CATEGORY_LABEL_KEYS, lineDisplayName } from '@intake/budgetLines'
 import { isDateRoute } from '@intake/intakeMap'
 import { periodGateTrips } from '@intake/sanity'
+import { stateTaxBelongsInW } from '@intake/workingYearQuote'
 import { formatMoney, snapPercentToShown } from '@intake/moneyFormat'
 import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { ProfileIcon } from '../profileIcons'
-import { buildLiving, holdCrossingWords, livingFormFrom, livingSpendingStaged, ownLivingField, shownPeriod, stagedMedical, type LivingApproach, type LivingField, type LivingForm } from './expensesFields'
+import { buildLiving, holdCrossingWords, livingFormFrom, livingSpendingStaged, ownLivingField, shownPeriod, spendingNowFor, stagedMedical, withLivingPeriod, type LivingApproach, type LivingField, type LivingForm } from './expensesFields'
 import { openCheck, saveEdit, type SpendPeriodSetup } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { useSetupPeriod } from './setupPeriod'
@@ -448,6 +449,7 @@ export function LivingDrawer({
   const setLines = (lines: readonly BudgetLineItem[]) => set('lines', { lines })
   const dateRoute = isDateRoute(draft)
   const spendHelpId = useId()
+  const now = spendingNowFor(draft, form)
   const medicalQuestion = (
     <MedicalQuestion
       draft={draft}
@@ -534,10 +536,31 @@ export function LivingDrawer({
               disabled={readOnly}
               onValueChange={(period) => {
                 setUnitTapped(true)
-                set('amount', { period })
+                set('amount', withLivingPeriod(seed, edit.read(), period))
               }}
             />
           </DrawerFields>
+          {/* What they spend now, from the working-years card, offered here (his sit-down's note 20). Always drawn where it
+              can be read, so filling the box by hand moves nothing under the press that commits it (insight 035). */}
+          {now !== null ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-living-now="">
+              <p className="text-body text-stone-900 tabular-nums">{slots.livingSpendNow(formatMoney(now.entered), now.period === 'month')}</p>
+              {readOnly ? null : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    // The offer names its unit, so it answers the unit's question too.
+                    setUnitTapped(true)
+                    set('amount', now)
+                  }}
+                >
+                  {copy.livingSameAsNow}
+                </Button>
+              )}
+              {stateTaxBelongsInW(draft) ? <p className="basis-full text-label text-stone-600">{copy.livingSpendNowTax}</p> : null}
+            </div>
+          ) : null}
           {/* Under both boxes and across the drawer, never inside the box's own column (his sit-down's note 15). */}
           <div id={spendHelpId} className="flex flex-col gap-3">
             <p className="text-label text-stone-600">{copy.spendCount}</p>

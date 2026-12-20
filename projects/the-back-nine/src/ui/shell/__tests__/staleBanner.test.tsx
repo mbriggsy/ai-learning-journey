@@ -332,7 +332,7 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
   // THE DOOR (council `wf_7fa86902-35c`; its form, council `wf_22858e04-f7a` (4)): the last dt/dd — the act's heading,
   // the condition, the W help's own cost items as a list, the "Yes" sentence, then the button as a block — only where
   // the tab can save (a read-only tab, above, is told no buttons to press).
-  it('a writable tab: the risen door — its heading, "To update it, press … below." and the condition, the list, "Yes", then "Update your figure for a working year" as a block, which opens the W drawer; the fallen door names its Keep with the room it leaves and keeps "Confirm or change your figure"', async () => {
+  it('a writable tab: the risen door — its heading, "To update it, press … below." and what the card asks, the list, then "Update your figure for a working year" as a block, which opens the W drawer; the fallen door says the same and keeps "Confirm or change your figure"', async () => {
     const updateDoor = () => screen.queryByRole('button', { name: copy.stalenessPayCheckCtaUpdate })
     const doorParts = () => {
       const d = block().door!
@@ -352,8 +352,8 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
       label: slots.workingCostStaleDoorHeadingUpdate('84,000'),
       children: ['P', 'UL', 'P', 'BUTTON'],
       paras: [
-        [slots.workingCostStaleResultDoorUpdate(copy.stalenessPayCheckCtaUpdate), slots.workingCostStaleDoorIfUpdate('90,000', false)].join(' '),
-        [copy.workingCostStaleDoorCounted, slots.workingCostStaleDoorYes('90,000')].join(' '),
+        [slots.workingCostStaleResultDoorUpdate(copy.stalenessPayCheckCtaUpdate), copy.workingCostStaleDoorEnter].join(' '),
+        copy.workingCostStaleDoorCounted,
       ],
       items: workingCostExtras(true, false),
       button: copy.stalenessPayCheckCtaUpdate,
@@ -369,15 +369,8 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
       label: slots.workingCostStaleDoorHeadingConfirm('84,000'),
       children: ['P', 'UL', 'P', 'BUTTON'],
       paras: [
-        copy.workingCostStaleDoorHold,
-        [
-          slots.workingCostStaleDoorMore('84,000', '6,000', '78,000'),
-          slots.workingCostStaleResultDoorConfirm(copy.stalenessPayCheckCta),
-          // W8-R12 (c): the none choice first, then Keep for some costs within the room.
-          slots.workingCostStaleDoorYesFirst('78,000'),
-          slots.workingCostStaleDoorKeepUpTo('Keep $84,000 a year', '6,000'),
-          slots.workingCostStaleDoorNoPlus('78,000', false),
-        ].join(' '),
+        [slots.workingCostStaleResultDoorConfirm(copy.stalenessPayCheckCta), copy.workingCostStaleDoorEnter].join(' '),
+        copy.workingCostStaleDoorCounted,
       ],
       items: workingCostExtras(true, false),
       button: copy.stalenessPayCheckCta,

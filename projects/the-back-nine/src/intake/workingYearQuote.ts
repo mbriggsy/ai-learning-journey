@@ -71,6 +71,13 @@ export function workingYearCostFigure(w: WorkingYearCostV3): number {
   return w.kind === 'confirmed' ? w.quotedReal : w.amountReal
 }
 
+/** The spending inside a W answer (annual real $): the figure less the health premiums asked beside it (his sit-down's
+ *  note 19). An answer given before the two were asked apart has no premium to take off: the whole figure. Snapped to the
+ *  cent, since it is a subtraction. */
+export function workingYearSpendingPart(w: WorkingYearCostV3): number {
+  return w.kind === 'entered' && w.premiumsReal !== undefined ? roundCents(w.amountReal - w.premiumsReal) : workingYearCostFigure(w)
+}
+
 /** A dollar figure snapped to the cent — the grain a `confirmed` answer stores its quote at, so a
  *  move of the quote's inputs below a cent never reads as stale (KTD21). */
 export function roundCents(x: number): number {
@@ -104,9 +111,8 @@ export interface WorkingYearQuote {
 
 /** Is the budget quote's figure no year's own total after work stops? It counts a repeat at its yearly average (KTD5) or
  *  a line that changes at its own rate at its plan-first-year price (KTD4), which the engine charges at its price in the
- *  year work stops. Then no sentence calls it "your budget's first year after work stops": the quote's lead
- *  (`quoteLine`) and the below-notes (`workingCostBelowBudget`, `workingCostTypedBelowCountsBudget`) read this one
- *  predicate (the line half's review, round 2; the leftovers entry's (d)). */
+ *  year work stops. Then no sentence calls it "your budget's first year after work stops": the below-notes
+ *  (`workingCostBelowBudget`, `workingCostTypedBelowCountsBudget`) read this one predicate (the line half's review, round 2; the leftovers entry's (d)). */
 export function quoteIsAveraged(quote: Pick<WorkingYearQuote, 'repeats' | 'countsRated'>): boolean {
   return quote.repeats.length > 0 || quote.countsRated
 }
@@ -206,13 +212,25 @@ export function enteredWorkingYearCost(
   return { kind: 'entered', amountReal, entryPeriod, stateTaxReading: workingYearStateTaxReading(d) }
 }
 
+/** The answer the card writes since his sit-down's note 19: what they spend now and their health premiums, each the year's
+ *  figure, asked apart and stored as the one total the engine reads, with the premium beside it. Never a keep stamp: both
+ *  parts were typed. The caller refuses a blank part and a spending that shows as $0 (`workingCostFields.ts`). */
+export function twoPartWorkingYearCost(
+  d: ScenarioDraft,
+  spendingReal: number,
+  premiumsReal: number,
+  entryPeriod: SpendEntryPeriod,
+): Extract<WorkingYearCostV3, { kind: 'entered' }> {
+  return { ...enteredWorkingYearCost(d, spendingReal + premiumsReal, entryPeriod), premiumsReal }
+}
+
 // ── THE WRITES — draft → draft, each read off the draft it is HANDED. The hosts call them inside
 //    their mutate, on the store's CURRENT draft (insight 036), so a write never lands on a
-//    render-captured snapshot. One set for both W surfaces (the intake step and the panel's row,
-//    through the one `WorkingCostQuestion` face). ──
+//    render-captured snapshot. ──
 
-/** "Yes, the quote is what a working year costs" — the current quote and reading. A no-op on a $0
- *  quote (nothing to confirm; the face offers no "yes" there). */
+/** "Yes, the quote is what a working year costs" — the current quote and reading. A no-op on a $0 quote (nothing to
+ *  confirm). No screen offers a "yes" since his sit-down's note 20 (the card asks what they spend now); plans saved with
+ *  one still hold it, and the runs that read a figure beside today's quote are built with this write. */
 export function writeConfirmedWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
   const c = confirmedWorkingYearCost(d)
   return c === null ? d : { ...d, workingYearCost: c }
@@ -242,17 +260,20 @@ export function writeEnteredWorkingYearCost(
  *  Keeping (or re-tapping) an `entered` figure carries whatever stamp it has forward and never mints
  *  one: a typed figure kept stays typed, and a kept figure kept again stays kept — so a stale kept
  *  figure cannot be made fresh forever by the keep that guards it (the deepen's F1). The other fates:
- *  a typed figure drops it (`writeEnteredWorkingYearCost`); a unit tap carries it, and converts the kept
- *  figure's money into the tapped unit (`writeWorkingYearCostPeriod`); "yes" replaces the answer with a
- *  fresh yes. */
+ *  a typed figure drops it (`writeEnteredWorkingYearCost`);
+ *  "yes" replaces the answer with a fresh yes. The health premiums inside a figure ride a keep too (his sit-down's note
+ *  19): the card's Keep door is drawn over a two-part answer alone (`workingYearCostKeepable`). */
 export function writeKeptWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
   const w = d.workingYearCost
   if (w === undefined) return d
   if (w.kind === 'entered') {
-    const kept = enteredWorkingYearCost(d, w.amountReal, w.entryPeriod)
     return {
       ...d,
-      workingYearCost: w.keptOverQuoteReal === undefined ? kept : { ...kept, keptOverQuoteReal: w.keptOverQuoteReal },
+      workingYearCost: {
+        ...enteredWorkingYearCost(d, w.amountReal, w.entryPeriod),
+        ...(w.keptOverQuoteReal !== undefined ? { keptOverQuoteReal: w.keptOverQuoteReal } : {}),
+        ...(w.premiumsReal !== undefined ? { premiumsReal: w.premiumsReal } : {}),
+      },
     }
   }
   const quote = workingYearQuote(d).annualReal
@@ -260,43 +281,6 @@ export function writeKeptWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
     ...d,
     workingYearCost: { ...enteredWorkingYearCost(d, w.quotedReal, 'year'), keptOverQuoteReal: quote > 0 ? quote : w.quotedReal },
   }
-}
-
-/** Move a held `entered` figure to another period. The reading is NOT re-stamped: a unit tap is not a
- *  re-answer. A no-op on any other answer, or on the same period. Which part stays depends on who gave
- *  the digits on screen:
- *  · a TYPED figure keeps its DIGITS (the spend step's re-base: the typed figure is the truth, the unit
- *    moves — so a 12× misentry is repaired by one tap, never re-typed; KTD17);
- *  · a KEPT figure (stamped, KTD10) keeps its MONEY: $84,000 a year becomes $7,000 a month. The household
- *    never typed those digits (the keep took the quote it said yes to), so there is no misentry to repair,
- *    and a re-read would put a figure it never gave under "the figure you kept" (the U11 Caddie walk's (ab):
- *    "$1,008,000 a year — the figure you kept").
- *
- *  The keep stamp is CARRIED either way: a unit tap types no digits and answers no quote, so it changes
- *  neither who gave the figure nor what it was kept over. (The plan's KTD10 first said a period change drops
- *  it; U5's whole-file review, `wf_e5cbb6be-e97`, four lenses, showed the drop launders a stale kept figure:
- *  "each month", then "each year", put the same $84,000 back unstamped, so it read as typed and never went
- *  stale on the spending again — no digit typed.) Because the kept figure's yearly money never moves, its
- *  stale test reads the same in either unit: a kept figure the spending has passed stays stale in the month
- *  view, where the re-read once made it twelve times larger and fresh, so the walk's Continue let it through
- *  at $1,008,000 a year. */
-export function writeWorkingYearCostPeriod(d: ScenarioDraft, next: SpendEntryPeriod): ScenarioDraft {
-  const w = d.workingYearCost
-  if (w?.kind !== 'entered' || w.entryPeriod === next) return d
-  if (w.keptOverQuoteReal !== undefined) return { ...d, workingYearCost: { ...w, entryPeriod: next } }
-  const typed = w.entryPeriod === 'month' ? w.amountReal / 12 : w.amountReal
-  return { ...d, workingYearCost: { ...w, amountReal: next === 'month' ? typed * 12 : typed, entryPeriod: next } }
-}
-
-/** Strip W — the working-years drawer's two arms (`WorkingCostDrawer.tsx`, its one caller; the walk
- *  whose arms these were, and the panel that never cleared, are gone: build 2's whole-file review, round 1, M2):
- *  choosing "a different figure" over a held answer (Phase B ruling 10), or clearing the typed figure (the draft never
- *  holds a figure-less `entered`). Either way the W gate then refuses Save until a figure commits, so the screen and
- *  the draft never disagree. */
-export function writeClearedWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
-  if (d.workingYearCost === undefined) return d
-  const { workingYearCost: _cleared, ...rest } = d
-  return rest
 }
 
 /** Why a stored W no longer matches (KTD21): the quote moved — for a `confirmed` answer, off the
@@ -360,8 +344,7 @@ export function isWorkingYearCostStale(d: ScenarioDraft): boolean {
  *     and the reason holds as for an absent answer.
  *  The door is withheld for every answer alike (this function reads no left-over answer). Its reason,
  *  ruling 34's amendment, is the figure: a one-tap keep must never land W below what the household now
- *  spends, since a working year almost never costs less. That holds for every answer. The "rosy side"
- *  that `WorkingCostQuestion`'s `keepable` comment adds holds only as the two bullets above say. */
+ *  spends, since a working year almost never costs less. That holds for every answer. */
 export function heldYesBelowQuote(d: ScenarioDraft): boolean {
   const w = d.workingYearCost
   if (w === undefined || (w.kind === 'entered' && w.keptOverQuoteReal === undefined)) return false
@@ -369,10 +352,10 @@ export function heldYesBelowQuote(d: ScenarioDraft): boolean {
   return quote > 0 && quote > workingYearCostFigure(w)
 }
 
-/** The act W's stale line names (`WorkingCostAct`, council `wf_7fa86902-35c`), keyed on the ONE rule that withholds
- *  the Keep door, so the words can never name a door the W row doesn't draw: below today's quote, "update" (the row
- *  offers "Yes" at today's figure or a figure of their own); everywhere else, "confirm or change" (the Keep door is
- *  real). Read only while W is stale (every caller holds a stale line). */
+/** The act W's stale line names (`WorkingCostAct`, council `wf_7fa86902-35c`), keyed on the ONE rule that leaves
+ *  the card's spending box blank: below today's quote, "update" (both figures are asked again); everywhere else, "confirm
+ *  or change" (the held figure is in the box, and the Keep door or the premium box confirms it). Read only while W is
+ *  stale (every caller holds a stale line). */
 export function workingYearCostAct(d: ScenarioDraft): WorkingCostAct {
   return heldYesBelowQuote(d) ? 'update' : 'confirmOrChange'
 }
@@ -382,8 +365,7 @@ export function workingYearCostAct(d: ScenarioDraft): WorkingCostAct {
  *  the sentence; `held` and `quote` are the two figures exactly as `sentence` prints them (to the cent where they
  *  sit under a dollar apart), so every sentence after it names the same strings. `held` rides the unrisen arms too:
  *  the lines after them name the held figure (U11 walk 3, b9-4, (au)). `quote` rides the unrisen arms too, as the
- *  pair would print it beside the held figure, or `null` where no quote is left to offer: the act's definition
- *  names the "Yes" button by the figure it uses (council `wf_7fa86902-35c`; `workingYearCostStaleDoor`). */
+ *  pair would print it beside the held figure, or `null` where no quote is left. */
 export type WorkingYearCostStaleSentence =
   | { readonly rose: true; readonly sentence: string; readonly held: string; readonly quote: string }
   | { readonly rose: false; readonly sentence: string; readonly held: string; readonly quote: string | null }
@@ -444,20 +426,12 @@ export function workingYearCostStaleSentence(d: ScenarioDraft): WorkingYearCostS
 }
 
 /** The stale note's Keep door, in its own words: the figure in the unit it was given — a monthly entered
- *  figure by the month ("Keep $7,000 a month"), every other answer yearly. ONE home for the door
- *  (`WorkingCostQuestion`) and the gate message that names it (`workingYearCostGateMessage`), so the
- *  message can never quote a button the face doesn't draw. */
+ *  figure by the month ("Keep $7,000 a month"), every other answer yearly. ONE home for the door, the condition above it,
+ *  the gate's message and the Result's door, so none can quote a button the card doesn't draw. */
 export function workingYearCostKeepLabel(w: WorkingYearCostV3): string {
-  const k = workingYearCostKeepFigure(w)
-  return k.monthly ? slots.workingCostKeepMonthly(k.formatted) : slots.workingCostKeepYearly(k.formatted)
-}
-
-/** The Keep door's figure in the unit its label names (`workingYearCostKeepLabel` reads it, so the stale line's
- *  condition on the door — "only if $7,000 a month covers…", U11 walk 5's (bk) — can never name another figure). */
-export function workingYearCostKeepFigure(w: WorkingYearCostV3): { readonly formatted: string; readonly monthly: boolean } {
   return w.kind === 'entered' && w.entryPeriod === 'month'
-    ? { formatted: formatMoney(w.amountReal / 12), monthly: true }
-    : { formatted: formatMoney(workingYearCostFigure(w)), monthly: false }
+    ? slots.workingCostKeepMonthly(formatMoney(w.amountReal / 12))
+    : slots.workingCostKeepYearly(formatMoney(workingYearCostFigure(w)))
 }
 
 /** Does the W help ask this household to ADD its state's income tax on pay to W? Exhaustive over the reading
@@ -490,7 +464,9 @@ export function workingYearCostTypedBelowQuote(
   d: ScenarioDraft,
 ): { readonly typed: string; readonly quote: string; readonly source: WorkingYearQuote['source']; readonly averaged: boolean } | null {
   const w = d.workingYearCost
-  if (w?.kind !== 'entered' || w.keptOverQuoteReal !== undefined) return null
+  // Never an answer in two parts (his sit-down's note 20): it says what they spend now, and the quote is what they plan to
+  // spend after work. Planning to spend more then, on travel say, is no slip.
+  if (w?.kind !== 'entered' || w.keptOverQuoteReal !== undefined || w.premiumsReal !== undefined) return null
   const quote = workingYearQuote(d)
   // At the cent the quote is stored at (`roundCents`, as every sibling compares): a monthly figure is written as
   // `entered * 12` unrounded, and 12 × 7,083.33 drifts a hair under the quote's 84,999.96 — "below" by float alone,
@@ -500,32 +476,37 @@ export function workingYearCostTypedBelowQuote(
   return { typed, quote: quoted, source: quote.source, averaged: quoteIsAveraged(quote) }
 }
 
-/** The W step gate's message (`working-cost-unanswered`, sanity.ts; the U11 Caddie walk's (ad)), read off the
- *  same core the stale note and its door read, so the two can never disagree:
- *  · W absent, or a stale YES — the step checks no option, so "answer it above" is true:
- *    `errWorkingCostUnanswered`;
- *  · a stale HELD FIGURE (typed, or kept from a yes) — "A different figure" stays checked with the figure in
- *    its box, so "answer it above" named no way out. Where the figure sits below today's quote (a kept figure
- *    the spending rose past: `heldYesBelowQuote`, the rule that withholds the door), the ways out are "Yes"
- *    at today's figure or a retype, both figures named yearly (to the cent a cent apart, as the note prints
- *    them); otherwise the note's Keep door shows (`keepable` in the face is exactly `!heldYesBelowQuote`), so
- *    the message names that door by its own label, or a retype.
- *  Never a door below the quote (the register's ⚑ NEGATIVE): this only names what the face already draws. */
+/** Does the stale note offer a one-tap Keep? Only over an answer in two parts, which stales on the state-tax reading alone:
+ *  both boxes are filled, so there is nothing to type, and the household says whether the figure still holds (the note's
+ *  condition sits above the door). Every other stale answer is re-answered in the boxes: its premiums were never asked. */
+export function workingYearCostKeepable(d: ScenarioDraft): boolean {
+  const w = d.workingYearCost
+  return w?.kind === 'entered' && w.premiumsReal !== undefined && isWorkingYearCostStale(d)
+}
+
+/** The W gate's message (`working-cost-unanswered`, sanity.ts), read off what the card shows:
+ *  · a stale answer in two parts: both boxes are filled, so the ways out are the note's Keep door, by its own label, or a
+ *    new figure;
+ *  · a held yes or kept figure the spending rose past (`heldYesBelowQuote`): the card leaves the spending box blank, and
+ *    the message says why, both figures yearly (to the cent under a dollar apart, as the note prints them);
+ *  · everything else, absent or stale: what to enter. */
 export function workingYearCostGateMessage(d: ScenarioDraft): CatalogMessage {
   const w = d.workingYearCost
-  if (w?.kind !== 'entered' || workingYearCostStaleness(d) === null) return { messageKey: 'errWorkingCostUnanswered' }
+  if (w === undefined || workingYearCostStaleness(d) === null) return { messageKey: 'errWorkingCostUnanswered' }
+  if (workingYearCostKeepable(d)) return { messageKey: 'errWorkingCostStaleKeep', params: { keepLabel: workingYearCostKeepLabel(w) } }
   if (heldYesBelowQuote(d)) {
     const [held, now] = formatMoneyPair(workingYearCostFigure(w), workingYearQuote(d).annualReal)
     return { messageKey: 'errWorkingCostStaleBelowQuote', params: { heldFormatted: held, quoteFormatted: now } }
   }
-  return { messageKey: 'errWorkingCostStaleKeep', params: { keepLabel: workingYearCostKeepLabel(w) } }
+  return { messageKey: 'errWorkingCostUnanswered' }
 }
 
-/** KTD17's W-below-M note: the household's W is STRICTLY below its out-of-pocket medical figure.
+/** KTD17's W-below-M note: the spending inside the household's W is STRICTLY below its out-of-pocket medical figure
+ *  (a health premium is no part of that comparison: medical costs sit inside what they spend).
  *  The engine uses W as given (R9 clamps the survivor-sticky part), so this is a calm, non-blocking
  *  note quoting both figures — never a refusal (the `oopExceedsSpend` precedent). */
 export function workingCostBelowMedical(d: ScenarioDraft): boolean {
   const w = d.workingYearCost
   const medical = d.health.oopMedicalAnnual
-  return w !== undefined && medical !== undefined && workingYearCostFigure(w) < medical
+  return w !== undefined && medical !== undefined && workingYearSpendingPart(w) < medical
 }

@@ -46,6 +46,7 @@ import {
   type EnteredAccount,
   type HoldingV17,
   type InheritedPace,
+  type SpendEntryPeriod,
   type TickerClassification,
   type YieldFormV12,
 } from '@shared/model'
@@ -61,6 +62,7 @@ import {
   type InheritedRefusal,
   type InheritedWalk,
 } from '@intake/inheritedIraQuestions'
+import { rereadIn } from '@intake/entryPeriod'
 import { formatMoney } from '@intake/moneyFormat'
 import { tablePerson } from '../../../workbench/tableRun'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -200,6 +202,8 @@ export interface AccountDrawerForm {
   readonly annualContribution: number | undefined
   readonly employerMatchAnnual: number | undefined
   readonly hsaEmployerAnnual: number | undefined
+  /** How the three deposit boxes are typed and shown. The figures above stay the year's ({@link withDepositPeriod}). */
+  readonly depositPeriod: SpendEntryPeriod
   readonly mixHow: 'hand' | 'fund' | 'lines'
   /** The hand-typed legs (whole or decimal percents, as typed). */
   readonly legs: Legs
@@ -221,6 +225,18 @@ export interface AccountDrawerForm {
   readonly yieldForm: YieldFormDraft
   /** The tax years the form may be for, the newer first ({@link yieldTaxYears}). */
   readonly yieldTaxYears: readonly [number, number]
+}
+
+/** The deposits read by the other period: the digits in each box stay and what they mean moves, as a budget line's do.
+ *  All three move, the ones this kind doesn't show included, or a kind changed later would bring one back twelve times off. */
+export function withDepositPeriod(form: AccountDrawerForm, to: SpendEntryPeriod): Partial<AccountDrawerForm> {
+  const reread = (annual: number | undefined) => (annual === undefined ? undefined : rereadIn(annual, form.depositPeriod, to))
+  return {
+    depositPeriod: to,
+    annualContribution: reread(form.annualContribution),
+    employerMatchAnnual: reread(form.employerMatchAnnual),
+    hsaEmployerAnnual: reread(form.hsaEmployerAnnual),
+  }
 }
 
 export const normalTicker = (t: string): string => t.trim().toUpperCase()
@@ -381,6 +397,7 @@ export function accountFormFromDraft(
     annualContribution: base.annualContribution,
     employerMatchAnnual: base.employerMatchAnnual,
     hsaEmployerAnnual: base.hsaEmployerAnnual,
+    depositPeriod: base.depositPeriod,
     mixHow: bank || a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
     legs: legsOf(a?.manualBlend),
     ticker,
@@ -506,6 +523,7 @@ export function buildAccountEdit(
     annualContribution: form.annualContribution,
     employerMatchAnnual: form.employerMatchAnnual,
     hsaEmployerAnnual: form.hsaEmployerAnnual,
+    depositPeriod: form.depositPeriod,
     manualBlend: hand?.kind === 'valid' ? hand.blend : undefined,
     allocationInvalid: hand?.kind === 'invalid',
     ticker: fund ? normalTicker(form.ticker) : undefined,

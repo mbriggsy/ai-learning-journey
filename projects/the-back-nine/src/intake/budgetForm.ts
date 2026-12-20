@@ -11,6 +11,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
 import { budgetOopOwed } from '@budget/budgetToSpending'
+import { periodWords } from './entryPeriod'
 import { formatMoney } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
@@ -73,10 +74,7 @@ export function withLineRepeat(line: BudgetLine, every: number | undefined, peri
 /** Under the amount, always one line: the same figure the other way round, so a year's figure typed as a month's shows
  *  itself. Before a figure, what the box will be taken as. */
 export function lineAmountWords(line: BudgetLine): string {
-  if (line.everyYears !== undefined) return copy.budgetAmountHelpEach
-  const month = linePeriodOf(line) === 'month'
-  if (!Number.isFinite(line.annualAmountReal)) return month ? copy.budgetAmountHelpMonth : copy.budgetAmountHelpYear
-  return month ? slots.budgetAmountIsYearly(formatMoney(line.annualAmountReal)) : slots.budgetAmountIsMonthly(formatMoney(line.annualAmountReal / 12))
+  return line.everyYears !== undefined ? copy.budgetAmountHelpEach : periodWords(line.annualAmountReal, linePeriodOf(line))
 }
 
 export const BUDGET_ERROR_COPY: Record<BudgetItemError['kind'], CopyKey> = {

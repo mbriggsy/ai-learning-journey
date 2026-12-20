@@ -223,23 +223,21 @@ describe('Goals', () => {
 })
 
 describe('The working-years drawer (the W step and the money picture, after the walk)', () => {
-  it('a stale "yes" answered again: the W step’s write, through the drawer’s own face', async () => {
-    const { start, walked } = at('workingCostStaleYes')
-    const saved = await drawer({ kind: 'working-cost' }, start, () => fireEvent.click(screen.getByRole('radio', { name: copy.workingCostYes })))
-    expect(factsOf(saved)).toEqual(factsOf(walked))
-  })
-
-  it('a figure of its own, by the year: "a different figure", the figure typed, the unit tapped', async () => {
+  // The walk's "yes" left with the card's two boxes (his sit-down's notes 19 and 20); a figure of their own is now the sum of
+  // the two, so it differs from the walk's by the premium alone.
+  it('a figure of its own, by the year: the spending typed, no premiums, the unit tapped', async () => {
     const { start, walked } = at('workingCostOwnFigure')
+    const { workingYearCost: _held, ...blank } = start
     const saved = await drawer(
       { kind: 'working-cost' },
-      start,
-      () => fireEvent.click(screen.getByRole('radio', { name: copy.workingCostDifferent })),
-      () => typeInto(screen.getByRole('textbox', { name: copy.workingCostAmountLabel }), '90,000'),
+      blank,
+      () => typeInto(screen.getByRole('textbox', { name: copy.workingCostSpendLabelMonth }), '90,000'),
+      () => typeInto(screen.getByRole('textbox', { name: copy.workingCostPremiumsLabelMonth }), '0'),
       () => fireEvent.click(screen.getByRole('radio', { name: copy.periodYear })),
     )
-    expect(saved.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 90_000, entryPeriod: 'year' })
-    expect(factsOf(saved)).toEqual(factsOf(walked))
+    if (walked.workingYearCost?.kind !== 'entered') throw new Error('[fixture] the walk stored a typed figure')
+    expect(saved.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 90_000, entryPeriod: 'year', premiumsReal: 0 })
+    expect(factsOf(saved)).toEqual(factsOf({ ...walked, workingYearCost: { ...walked.workingYearCost, premiumsReal: 0 } }))
   })
 
   it('the left-over question’s "All of it": the money-picture step’s write, the figure on screen stored', async () => {

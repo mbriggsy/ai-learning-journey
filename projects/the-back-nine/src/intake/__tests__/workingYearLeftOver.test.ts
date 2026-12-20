@@ -869,38 +869,25 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
     'any city or county tax on pay, and any state disability or family-leave deduction',
     ...(stateTax ? ['any state income tax on pay'] : []),
   ]
-  const risenDoor = (quote: string, enter = `$${quote} a year`, stateTax = true) => ({
-    label: 'To update your $84,000 figure',
-    lead: [PRESS_UPDATE, `There, check whether a working year also costs you any of these. If it does, choose “No — I’ll enter a different figure” and enter ${enter} plus them:`],
+  const ENTER = 'There, enter what you spend now and your health premiums. Count any of these you pay:'
+  const COUNTED = 'The tool counts them in a working year only if you add them.'
+  const resultDoor = (act: 'update' | 'confirm', stateTax = true, keep: readonly string[] = []) => ({
+    label: act === 'update' ? 'To update your $84,000 figure' : 'To confirm or change your $84,000 figure',
+    lead: [act === 'update' ? PRESS_UPDATE : PRESS_CONFIRM, ENTER],
     items: ITEMS(stateTax),
-    tail: ['The tool counts them in a working year only if you add them.', `If you have none of them, choose “Yes, that’s about right” to use $${quote} a year.`],
+    tail: [COUNTED, ...keep],
   })
-  const HOLD = 'The tool counts these costs in a working year only if you add them. Your figure should hold any you pay:'
-  const FALLEN_78 = {
-    label: 'To confirm or change your $84,000 figure',
-    lead: [HOLD],
-    items: ITEMS(true),
-    tail: [
-      'Your $84,000 figure is $6,000 more than your $78,000 of spending.',
-      PRESS_CONFIRM,
-      // U11 walk 8's W8-R12 (c): the none choice first, then Keep for some costs within the room.
-      'There, if you have none of them, choose “Yes, that’s about right” to use $78,000 a year.',
-      'If you pay some of them and they come to $6,000 a year or less, choose “Keep $84,000 a year”.',
-      'Or choose “No — I’ll enter a different figure” to enter $78,000 a year plus them.',
-    ],
-  }
-  // `datesaved` (spending $84,000) with W typed as $7,000 a month, "All of it" stored at $16,985, then Florida picked:
-  // stale on the reading alone, so the Keep door is real ("confirm or change"), and the figure kept equals today's
-  // quote ($84,000 a year), so no room is named; Florida asks no state tax.
+  // `datesaved` with an answer in two parts, $6,000 a month of spending and $1,000 of premiums, "All of it" stored at
+  // $16,985, then Florida picked: stale on the reading alone, so the card draws its Keep door; Florida asks no state tax.
   const yes = DEV_SEEDS.datesaved.workingYearCost
   if (yes?.kind !== 'confirmed') throw new Error('[test setup] datesaved holds a yes')
   const monthlyMoved: ScenarioDraft = {
     ...DEV_SEEDS.datesaved,
     retirementState: 'FL',
-    workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: yes.stateTaxReading },
+    workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: yes.stateTaxReading, premiumsReal: 12_000 },
   }
 
-  it('the door’s cost list is the W help’s own count items past "what you spend" (one home, `WORKING_COST_HELP_COUNT`)', () => {
+  it('the door’s cost list is what a working year holds past what they spend (one home, `workingCostExtras`)', () => {
     expect(workingCostExtras(true, false)).toEqual(ITEMS(true))
     expect(workingCostExtras(false, false)).toEqual(ITEMS(false))
   })
@@ -909,16 +896,14 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
     for (const key of ['date', 'datesaved', 'datesavedmoved'] as const) expect(workingYearCostStaleDoor(DEV_SEEDS[key]), key).toBeNull()
   })
 
-  it('the risen "saved" arms: "update" — the gate’s heading, scope and route; the Result’s door: the press sentence and the condition, the list, then "Yes" (no Keep door below the quote)', () => {
-    const at = (quote: string) => ({ act: 'update', gate: GATE_UPDATE, result: risenDoor(quote) })
-    expect(workingYearCostStaleDoor(DEV_SEEDS.datesavedrisen)).toEqual(at('90,000'))
-    expect(workingYearCostStaleDoor(RISEN_WHOLE)).toEqual(at('90,000'))
-    for (const d of [DEV_SEEDS.datesavedrisenshort, DEV_SEEDS.datesavedrisenlater]) expect(workingYearCostStaleDoor(d)).toEqual(at('105,000'))
-    expect(workingYearCostStaleDoor(RISEN_NONE)).toEqual(at('100,985'))
+  it('the risen "saved" arms: "update" — the gate’s heading, scope and route; the Result’s door: the press, what the card asks, the list', () => {
+    for (const d of [DEV_SEEDS.datesavedrisen, RISEN_WHOLE, DEV_SEEDS.datesavedrisenshort, DEV_SEEDS.datesavedrisenlater, RISEN_NONE]) {
+      expect(workingYearCostStaleDoor(d)).toEqual({ act: 'update', gate: GATE_UPDATE, result: resultDoor('update') })
+    }
   })
 
-  it('the fallen "saved" arm: "confirm or change" — what the figure should hold and the list, then the room $84,000 leaves over $78,000, the press sentence, then its three exits, each in its own sentence, condition first (F11)', () => {
-    expect(workingYearCostStaleDoor(DEV_SEEDS.datesavedstale)).toEqual({ act: 'confirmOrChange', gate: GATE_CONFIRM, result: FALLEN_78 })
+  it('the fallen "saved" arm: "confirm or change", the same words: an answer whose premiums were never asked has no one-tap Keep', () => {
+    expect(workingYearCostStaleDoor(DEV_SEEDS.datesavedstale)).toEqual({ act: 'confirmOrChange', gate: GATE_CONFIRM, result: resultDoor('confirm') })
   })
 
   it('every other stale W names the act and draws the gate’s door; the Result draws no door words (the line leans on the act nowhere but the door): unanswered, spent, not sure, "not asked", risen or fallen', () => {
@@ -935,8 +920,8 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   it('the gate’s door names no W-row button and points neither above nor below (council wf_22858e04-f7a (2))', () => {
     for (const g of [GATE_UPDATE, GATE_CONFIRM]) {
       const text = [g.heading, g.scope, g.route].join(' ')
-      expect(text).not.toContain('Yes, that’s about right')
-      expect(text).not.toContain('No — I’ll enter a different figure')
+      expect(text).not.toContain(copy.workingCostSpendLabel)
+      expect(text).not.toContain(copy.workingCostPremiumsLabel)
       expect(text).not.toMatch(/\bKeep\b/)
       expect(text).not.toMatch(/\b(above|below)\b/i)
     }
@@ -953,84 +938,28 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   it('…and on the risen arm too, through the composer: the state item under PA (class-based), never under NC or FL', () => {
     const risenIn = (state: string) => workingYearCostStaleDoor({ ...DEV_SEEDS.datesavedrisen, retirementState: state as never })
     expect(risenIn('PA')?.act, 'the premise: still the risen act').toBe('update')
-    expect(risenIn('PA')?.result).toEqual(risenDoor('90,000'))
-    expect(risenIn('NC')?.result).toEqual(risenDoor('90,000', '$90,000 a year', false))
-    expect(risenIn('FL')?.result).toEqual(risenDoor('90,000', '$90,000 a year', false))
+    expect(risenIn('PA')?.result).toEqual(resultDoor('update'))
+    expect(risenIn('NC')?.result).toEqual(resultDoor('update', false))
+    expect(risenIn('FL')?.result).toEqual(resultDoor('update', false))
   })
 
-  it('a figure typed by the month: the Keep door and its condition name the monthly figure the button does, and the figure to enter is monthly too — on the fallen arm (a state move, the kept figure equal to today’s quote: no room named) and on the risen one (a kept figure)', () => {
+  it('an answer in two parts, stale on the state alone: the door ends on the card’s own Keep, by its label in the unit it was typed in', () => {
     expect(workingYearLeftOverShownState(monthlyMoved), 'the premise: waiting on W').toBe('waiting-on-w')
     expect(workingYearCostStaleDoor(monthlyMoved)).toEqual({
       act: 'confirmOrChange',
       gate: GATE_CONFIRM,
-      result: {
-        label: 'To confirm or change your $84,000 figure',
-        lead: [HOLD],
-        items: ITEMS(false),
-        tail: [
-          PRESS_CONFIRM,
-          'There, choose “Keep $7,000 a month” only if $7,000 a month covers your spending plus those costs.',
-          'If you have none of them, choose “Yes, that’s about right” to use $84,000 a year.',
-          'Or choose “No — I’ll enter a different figure” to enter $7,000 a month plus them.',
-        ],
-      },
+      result: resultDoor('confirm', false, ['Or choose “Keep $7,000 a month” there, if that still covers everything.']),
     })
-    // `datesavedrisen` (spending raised to $90,000) whose $84,000 was KEPT as $7,000 a month: below today's spending,
-    // so no Keep door ("update"), and the figure to enter is $90,000 a year in months.
-    const keptMonthly: ScenarioDraft = {
-      ...DEV_SEEDS.datesavedrisen,
-      workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: yes.stateTaxReading, keptOverQuoteReal: 84_000 },
-    }
-    expect(workingYearLeftOverShownState(keptMonthly), 'the premise: waiting on W').toBe('waiting-on-w')
-    expect(workingYearCostStaleDoor(keptMonthly)).toEqual({ act: 'update', gate: GATE_UPDATE, result: risenDoor('90,000', '$7,500 a month') })
   })
 
-  it('the confirm arm’s exits in a monthly unit, and with no quote to offer', () => {
-    expect(slots.workingCostStaleDoorNoPlus('6,500', true)).toBe('Or choose “No — I’ll enter a different figure” to enter $6,500 a month plus them.')
-    expect(slots.workingCostStaleDoorKeepNoQuote('Keep $84,000 a year', '84,000', false)).toBe(
-      'There, choose “Keep $84,000 a year” only if $84,000 covers your spending plus those costs, or type a different figure.',
-    )
-  })
-
-  // The no-quote branch through the composer (the walk-6 round review's L4-2: only its slot was pinned). Reached by the
-  // budget builder's own Apply: `datesavedstale` with one windowed discretionary line, which the quote leaves out, so the
-  // quote is $0 while the answer waits on W. Words typed by hand.
-  it('with no quote to offer, the Result door’s tail is the press sentence and Keep’s no-quote exit, never a "Yes" or an amount to enter', () => {
-    const d: ScenarioDraft = {
-      ...DEV_SEEDS.datesavedstale,
-      health: answeredOop(DEV_SEEDS.datesavedstale),
-      budget: [{ label: 'Travel', category: 'travel', tier: 'discretionary', annualAmountReal: 78_000, startYear: 0, endYear: 4 }],
-    }
-    expect(workingYearQuote(d).annualReal, 'the premise: no quote').toBe(0)
-    expect(workingYearLeftOverShownState(d), 'the premise: waiting on W').toBe('waiting-on-w')
-    expect(workingYearCostStaleDoor(d)?.result?.tail).toEqual([
-      'To confirm or change it, press “Confirm or change your figure” below.',
-      'There, choose “Keep $84,000 a year” only if $84,000 covers your spending plus those costs, or type a different figure.',
-    ])
-  })
-
-  // THE KEEP CONDITION (council `wf_22858e04-f7a` (3), the Hawk's condition; U11 walk 6's F11, moved ABOVE Keep): once the
-  // gate stops naming the W row's choices, Keep must never read as a safe confirmation, so the W row says what it must
-  // cover, above it. Above today's quote, the room ($84,000 − $78,000); at or below it, the figure's own terms.
-  it('the Keep condition: on `datesavedstale` the room the $84,000 leaves over $78,000; on a kept figure equal to the quote, the figure’s own terms in its own unit; null with no W', () => {
-    // W8-R12 (c): the none choice first, then Keep's own condition.
-    expect(workingYearCostKeepCondition(DEV_SEEDS.datesavedstale)).toBe(
-      'If you pay none of the costs listed below besides what you spend, choose “Yes, that’s about right”. Choose “Keep $84,000 a year” only if you pay some of them, and they come to $6,000 a year or less. That’s on top of your $78,000 of spending.',
-    )
+  // THE KEEP CONDITION (council `wf_22858e04-f7a` (3), the Hawk's condition): Keep must never read as a safe confirmation,
+  // so the card says what it must cover, above it.
+  it('the Keep condition names the button by its own label; null with no W', () => {
     expect(workingYearCostKeepCondition(monthlyMoved)).toBe(
-      'Choose “Keep $7,000 a month” only if $7,000 a month covers your spending plus the costs listed below.',
+      'Choose “Keep $7,000 a month” only if it still covers everything this card asks for, with the taxes listed below.',
     )
     const { workingYearCost: _w, ...noW } = DEV_SEEDS.datesavedstale
     expect(workingYearCostKeepCondition(noW)).toBeNull()
-  })
-
-  // The room's floor (the walk-6 round review's L4-3: every room in the tests was $6,000 or $0, so `> 0` for `>= 1`
-  // survived). Money fields take cents, so a spending figure $0.40 under the yes is typeable: a room under a dollar
-  // names no room ("$0 a year or less" would be the defect) — the figure's own terms instead.
-  it('a room under a dollar names no room: the yes at $84,000 over spending of $83,999.60 reads the figure’s own terms', () => {
-    const d: ScenarioDraft = { ...DEV_SEEDS.datesaved, annualSpendingReal: 83_999.6 }
-    expect(workingYearLeftOverShownState(d), 'the premise: waiting on W').toBe('waiting-on-w')
-    expect(workingYearCostKeepCondition(d)).toBe('Choose “Keep $84,000 a year” only if $84,000 covers your spending plus the costs listed below.')
   })
 
   it('the typed-below note (the Tier 0 retype entry, prescription (1)): the whole-answer lean under a fresh typed figure, whatever the answer; the year-level fact for a "saved" answer waiting on W, where no whole-answer lean holds (the round review; `heldYesBelowQuote`’s rule, THE GUARDS)', () => {

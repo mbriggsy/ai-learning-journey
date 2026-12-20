@@ -91,11 +91,15 @@ export const PIA_CEILING_ANNUAL = 100_000
  *  unambiguously monthly (an annual figure under $8k is implausibly low). */
 const SPEND_AMBIGUOUS_MIN = 8_000
 
+/** Deposits over a legal limit, by 50 cents or more: the limit is in whole dollars, and its twelfth typed to the cent
+ *  (716.67 a month into an $8,600 IRA) comes back a few cents over. One home for the drawer's check and the plan's rules. */
+export const overLegalLimit = (total: number, limit: number): boolean => total - limit >= 0.5
+
 /** A money figure its own field would SHOW as $0: `formatMoney` prints whole dollars, so anything
  *  under 50¢ in the unit it was typed in reads "$0". The zero rules (`spend-zero`, `working-cost-zero`)
  *  refuse exactly what the field shows as $0, so a typo of cents can never run as a nearly free year
  *  behind a "$0" on screen (the whole-file review, 2026-10-30). One home, read by both rules. */
-function showsAsZero(typedInItsPeriod: number): boolean {
+export function showsAsZero(typedInItsPeriod: number): boolean {
   return typedInItsPeriod < 0.5
 }
 
@@ -251,7 +255,7 @@ export type SanityViolation = {
  *
  *  The W figure's period (the pay check's KTD17) has NO provenance flag: its one disarm is the
  *  touched path `WORKING_COST_PERIOD_FIELD`, set and dropped by the W question's face alone
- *  (`WorkingCostQuestion`, Phase B ruling 38). An entered W the face mounts over cleared this gate
+ *  (`WorkingCostDrawer.tsx`, Phase B ruling 38). An entered W the face mounts over cleared this gate
  *  before it could be committed, so the face marks its unit answered at mount — and drops the mark
  *  the moment that figure is gone. A flag captured once where the surface opened could not: it
  *  outlived the figure it vouched for (the whole-file review, 2026-10-30), and a later figure typed
@@ -460,7 +464,7 @@ const RULES: readonly SanityRule[] = [
         if (owner?.currentAge === undefined || !Number.isFinite(owner.currentAge)) return
         if (!Number.isInteger(owner.currentAge) || owner.currentAge < 0 || owner.currentAge > 120) return
         const ceiling = contributionCeilingFor(a.kind, owner.currentAge)
-        if (ceiling !== null && combinedContribution(d, a.ownerIndex, family) > ceiling) {
+        if (ceiling !== null && overLegalLimit(combinedContribution(d, a.ownerIndex, family), ceiling)) {
           out.push({
             rule: 'contribution-over-ceiling',
             field: accountField(i, 'annualContribution'),
@@ -486,7 +490,7 @@ const RULES: readonly SanityRule[] = [
         if (owner.currentAge < 0 || owner.currentAge > 120) return
         const total = (a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0)
         const ceiling = annualAdditionsCeilingFor(owner.currentAge)
-        if (Number.isFinite(total) && total > ceiling) {
+        if (Number.isFinite(total) && overLegalLimit(total, ceiling)) {
           out.push({
             rule: 'additions-over-415c',
             field: accountField(i, 'employerMatchAnnual'),
@@ -633,7 +637,7 @@ const RULES: readonly SanityRule[] = [
     // year (the engine takes W as given, so 0 would run rosy). The walk writes a typed 0 into the
     // draft so this rule can hold Continue on it (ruling 17); `buildDateInput` never carries it, the
     // codec refuses it, and the panel never commits it (`commitRefusing` checks the mutated draft
-    // first). A `confirmed` answer cannot be 0: the step offers "yes" only on a quote above $0. "$0"
+    // first). A `confirmed` answer cannot be 0: the codec refuses one. "$0"
     // is what the field SHOWS (`showsAsZero`): 40¢ a month refuses like a typed 0, never runs as W.
     id: 'working-cost-zero',
     target: () => [WORKING_COST_FIELD],

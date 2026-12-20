@@ -523,28 +523,28 @@ describe('sanity — the pay check’s W rules (KTD3, KTD17)', () => {
     expect(validateDraft(ncMove, gateTouched).map((v) => v.rule)).toEqual(['working-cost-unanswered'])
   })
 
-  it('the gate’s message fits what the step shows (the U11 walk’s (ad)): "answer it above" only where nothing is answered; a stale HELD FIGURE names its own ways out', () => {
+  it('the gate’s message fits what the card shows: the two figures to enter, the note’s Keep over an answer in two parts, or why the box is blank', () => {
     const message = (d: ScenarioDraft) => {
       const [v] = validateDraft(d, gateTouched)
       if (v === undefined) throw new Error('the gate did not fire')
       const { rule: _rule, field: _field, ...m } = v
       return m
     }
-    // Absent, and a stale YES (the step then checks no option): nothing is answered on screen.
+    // Absent, a yes the spending fell below, and an old typed figure stale on the state: the premiums are still to answer.
     expect(message(dateDraft())).toEqual({ messageKey: 'errWorkingCostUnanswered' })
-    expect(message(dateDraft({ workingYearCost: confirmed84, annualSpendingReal: 90_000 }))).toEqual({ messageKey: 'errWorkingCostUnanswered' })
-    // A TYPED figure stale on the state: "A different figure" stays checked with the figure in the box, and the
-    // note's Keep door shows — the message names it in the figure's own unit, and the retype.
-    expect(message(dateDraft({ workingYearCost: entered(90_000, 'year'), retirementState: 'NC' }))).toEqual({
-      messageKey: 'errWorkingCostStaleKeep',
-      params: { keepLabel: 'Keep $90,000 a year' },
-    })
-    expect(message(dateDraft({ workingYearCost: entered(84_000, 'month'), retirementState: 'NC' }))).toEqual({
+    expect(message(dateDraft({ workingYearCost: confirmed84, annualSpendingReal: 80_000 }))).toEqual({ messageKey: 'errWorkingCostUnanswered' })
+    expect(message(dateDraft({ workingYearCost: entered(90_000, 'year'), retirementState: 'NC' }))).toEqual({ messageKey: 'errWorkingCostUnanswered' })
+    // An answer in two parts stale on the state: both boxes are filled, so the message names the Keep door, in its unit.
+    expect(message(dateDraft({ workingYearCost: { ...entered(84_000, 'month'), premiumsReal: 6_000 }, retirementState: 'NC' }))).toEqual({
       messageKey: 'errWorkingCostStaleKeep',
       params: { keepLabel: 'Keep $7,000 a month' },
     })
-    // A KEPT figure the spending rose past (build 2's KTD10): no door (ruling 34), so the ways out are "Yes"
-    // at today's figure and a retype — both figures named, yearly. The same with the state moved too.
+    // A yes the spending rose past: the box is blank, and the message says why, both figures yearly.
+    expect(message(dateDraft({ workingYearCost: confirmed84, annualSpendingReal: 90_000 }))).toEqual({
+      messageKey: 'errWorkingCostStaleBelowQuote',
+      params: { heldFormatted: '84,000', quoteFormatted: '90,000' },
+    })
+    // A KEPT figure the spending rose past (build 2's KTD10): the same. And with the state moved too.
     const kept84 = { ...entered(84_000, 'year'), keptOverQuoteReal: 80_000 } as const
     expect(message(dateDraft({ workingYearCost: kept84, annualSpendingReal: 90_000 }))).toEqual({
       messageKey: 'errWorkingCostStaleBelowQuote',
@@ -554,7 +554,7 @@ describe('sanity — the pay check’s W rules (KTD3, KTD17)', () => {
       messageKey: 'errWorkingCostStaleBelowQuote',
       params: { heldFormatted: '84,000', quoteFormatted: '90,000' },
     })
-    // …in the month view too (a unit tap converts a kept figure, the walk's (ab)), and to the cent a cent apart.
+    // …in the month view too, and to the cent a cent apart.
     expect(message(dateDraft({ workingYearCost: { ...kept84, entryPeriod: 'month' }, annualSpendingReal: 90_000 }))).toEqual({
       messageKey: 'errWorkingCostStaleBelowQuote',
       params: { heldFormatted: '84,000', quoteFormatted: '90,000' },
@@ -563,16 +563,13 @@ describe('sanity — the pay check’s W rules (KTD3, KTD17)', () => {
       messageKey: 'errWorkingCostStaleBelowQuote',
       params: { heldFormatted: '84,000.00', quoteFormatted: '84,000.01' },
     })
-    // A kept figure stale on the state alone sits at or above the quote, so its door shows: the keep message.
-    expect(message(dateDraft({ workingYearCost: kept84, retirementState: 'NC' }))).toEqual({
-      messageKey: 'errWorkingCostStaleKeep',
-      params: { keepLabel: 'Keep $84,000 a year' },
-    })
+    // A kept figure stale on the state alone sits at or above the quote: its premiums are still to answer.
+    expect(message(dateDraft({ workingYearCost: kept84, retirementState: 'NC' }))).toEqual({ messageKey: 'errWorkingCostUnanswered' })
   })
 
   it('the stale-figure messages, typed by hand as the step renders them', () => {
     expect(fieldErrorText({ messageKey: 'errWorkingCostStaleBelowQuote', params: { heldFormatted: '84,000', quoteFormatted: '90,000' } })).toBe(
-      'Your $84,000 a year is below your spending now. Choose “Yes, that’s about right” to use $90,000 a year, or type a new figure.',
+      'Your $84,000 a year is below your spending figure of $90,000 a year. Enter what you spend now and your health premiums.',
     )
     expect(fieldErrorText({ messageKey: 'errWorkingCostStaleKeep', params: { keepLabel: 'Keep $7,000 a month' } })).toBe(
       'To go on, choose “Keep $7,000 a month” above, or type a new figure.',

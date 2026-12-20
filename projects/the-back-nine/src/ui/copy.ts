@@ -164,6 +164,7 @@ export const copy = {
   periodMonth: 'Each month',
   periodYear: 'Each year',
   periodLegend: 'That figure is…',
+  periodLegendBoth: 'Both figures are…',
   // (U12: the spatial "below" was dropped — the same prompt now also renders in the
   //  AssumptionPanel, where the period control sits ABOVE the spend field.)
   periodConfirmPrompt:
@@ -386,6 +387,11 @@ export const copy = {
   accountContributionLabel: 'Going in each year',
   accountMatchLabel: 'Employer match each year',
   accountHsaEmployerLabel: 'Employer contribution each year',
+  // His sit-down's note 17: the deposits by the month or the year, one choice for every box on the account.
+  accountContributionLabelMonth: 'Going in each month',
+  accountMatchLabelMonth: 'Employer match each month',
+  accountHsaEmployerLabelMonth: 'Employer contribution each month',
+  accountDepositPaychecks: 'Paid every two weeks? That’s 26 paychecks a year, so choose “Each year” and type the year’s total.',
   // --- A brokerage account's 1099 figures (the yearly yield build's U5, R14; KTD5): the account drawer's optional form,
   // all or nothing. The heading, the balance's label and the dollar sentence carry slots (`slots.yieldForm*`,
   // `slots.accountYield*`). PILOT-DRAFTED, shipped flagged for Briggsy's read. ---
@@ -550,77 +556,44 @@ export const copy = {
   //     here. The Hawk's narrowed ban binds every string ("conservative", "worst case", "only
   //     later" never appear — `copyGuard.test.ts`); no key is a verdict or control key.
   //     PILOT-DRAFTED, shipped flagged under the batched-oracle law (KTD19). ---
-  // The fork's legend names its figure since U11 walk 5 (copy-law F8: "Is that about…" sat two help lists below its
-  // referent, so a reader keeping $84,000 pressed "Yes" without seeing what it sets): `slots.workingCostLegendFigure`.
-  // KTD17's static legend was mechanical — `SegmentedControl` took only a catalog key — and it now takes a string.
-  workingCostYes: 'Yes, that’s about right',
-  workingCostDifferent: 'No — I’ll enter a different figure',
-  workingCostAmountLabel: 'What a year costs while you’re working',
-  /** Under the budget quote while the out-of-pocket card is blank (`medicalOwedQuoteNote`): the quote is the lines alone,
-   *  and the answer waits for that card. Names the card by its own title (`profileMedicalName`). */
-  workingCostQuoteMedicalOwed:
-    'This figure leaves out the medical costs you pay yourselves, because Living expenses still asks for them. Answer that first, and this figure will count them.',
-  // THE HELP (R1, KTD18): what W holds — two short lists for every household (what to count, what
-  // the tool works out itself; `WorkingCostQuestion`'s HELP_COUNT / HELP_LEAVE_OUT order them), then
-  // ONE state sentence chosen by the draft's state-tax reading (`workingYearStateTaxReading`,
-  // draft-keyed, so it always agrees with the spend step's help). Lists, not one paragraph: the b9-5
-  // Caddie re-walk's five reading seats stalled on the 111-word paragraph (b9-3's card predicted it).
-  // The premiums are the ones paid TODAY for anyone not on Medicare yet: a retired spouse's share of
-  // the plan at work stays in W after her Medicare starts (Phase B ruling 1 — the register's entry,
-  // measured gloomy), and a working spouse's own premium counts even when the other is already on
-  // Medicare (the b9-3 Caddie walk: "before anyone's Medicare starts" read as nothing to count on
-  // `dateshort`, rosy). A plan bought on one's own can only be the one still working's — the stopped
-  // spouse buying their own is refused (`employerCoverageUnpriced`). The count list's Medicare item is
-  // the stopgap for the register's *Someone still working after 65 is assumed to stay off Medicare…*:
-  // the run charges a worker no Medicare until the stop (`medicareOnsetForPerson`), so "leave out
-  // Medicare premiums" alone told a worker on Medicare to drop a cost nothing else counts. Its reason
-  // names WHOSE work (b9-5: "only once work stops" read as the household's, which is false for a
-  // retired spouse the run charges while the other works). It goes when that build lands.
+  // THE CARD ASKS TWO FIGURES (his sit-down's notes 19 and 20): what they spend now and their health premiums, each in the
+  // one unit picked beside them, and B9 adds them. It replaced the yes or no on a quote, whose "Yes" could hide a premium.
+  // The boxes' own lines are the budget lines' (`periodWords`); every longer word sits under both boxes, across the drawer.
+  // The count items past the premiums are what pay may lose that the run never prices. The local tax is never hidden by
+  // state: B9 asks where they retire, not where they work. The state's tax on pay is an item where B9 does not work it out
+  // (`stateTaxBelongsInW`: unpriced or class-based), and leaves the box where it does.
   workingCostCovers: 'This covers every year from now until you’ve both stopped working.',
-  workingCostHelpCountLead: 'Count everything a year costs while either of you still works:',
-  workingCostHelpCountSpend: 'what you spend',
+  // Each label says its unit, as a deposit's and the medical figure's do: a month's premium typed under a year is 12 times low.
+  workingCostSpendLabel: 'What do you spend a year now?',
+  workingCostSpendLabelMonth: 'What do you spend a month now?',
+  workingCostPremiumsLabel: 'Health premiums a year while you work',
+  workingCostPremiumsLabelMonth: 'Health premiums a month while you work',
+  workingCostSpendHelp: 'Count everything the two of you spend, with the medical costs you pay yourselves. Health premiums go in their own box.',
+  workingCostSpendAlso: 'Add these too, if you pay them:',
+  workingCostPremiumsHelp: 'Count premiums for either of you: what comes out of your pay, and what you pay yourselves. Enter 0 if you have none.',
+  // A worker past 65: the run charges a worker no Medicare until their cover from work ends (`medicareOnsetForPerson`).
+  workingCostPremiumsMedicare: 'Include Medicare premiums for anyone still working. B9 adds those only once that person’s cover from work ends.',
+  workingCostPremiumsStopped: 'Leave out Medicare premiums for anyone who has stopped working. B9 adds those itself.',
+  // A figure saved before the two were asked apart: whether it holds a premium is not known, so it is never guessed.
+  workingCostPremiumsNotAsked:
+    'You gave this figure before B9 asked for premiums on their own. If it leaves them out, enter them in the second box. If it already holds them, take them out of the first.',
+  workingCostLeaveOut: 'Leave out federal tax on your pay, and what you put into savings. B9 works those out.',
+  workingCostLeaveOutState: 'Leave out federal and state tax on your pay, and what you put into savings. B9 works those out.',
+  workingCostTotalWaiting: 'Enter both figures, and B9 adds them up.',
+  // The Result door's cost list past what they spend (`workingCostExtras`); the last two are the card's own list too.
   workingCostHelpCountPremiums:
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
   workingCostHelpCountMedicare:
     'Medicare premiums for anyone still working (the tool starts charging them only once that person’s cover from work ends)',
-  // One item for what pay may lose that the run never prices. Never hidden by state: B9 asks where they retire, not where
-  // they work.
   workingCostHelpCountLocalTax: 'any city or county tax on pay, and any state disability or family-leave deduction',
-  // The count list's state item, on the W row's help and the Result door's list alike (`workingCostHelpCountItems`;
-  // council `wf_22858e04-f7a` (4): "the cost <ul> from the HelpList copy keys"), drawn after the local tax where the W
-  // help asks the household to ADD its state's tax on pay (`stateTaxBelongsInW`: unpriced or class-based).
   workingCostDoorItemStateTax: 'any state income tax on pay',
-  workingCostHelpLeaveOutLead: 'Leave out what the tool works out itself:',
-  workingCostHelpLeaveOutPayrollTax: 'federal Social Security and Medicare tax',
-  workingCostHelpLeaveOutIncomeTax: 'federal income tax',
-  workingCostHelpLeaveOutSavings: 'what you put into savings',
-  workingCostHelpLeaveOutMedicare: 'Medicare premiums for anyone who has stopped working',
-  // The four state sentences, one per reading (`WORKING_YEAR_STATE_TAX_READINGS`). The two that ask
-  // for the tax say ADD, never "keep … inside": tax on pay is taken from pay, so no spending figure
-  // holds it, and "keep" read as already counted (b9-5's walk — a rosy Yes in any state that taxes
-  // pay). The spend step told a priced-state household to leave state tax out of spending, and an
-  // unpriced one to keep only the tax on retirement income in it.
-  // THE UNPRICED SENTENCE ALSO SPEAKS TO THAT KEPT BILL (the register's *A state tax bill kept in the spending answer
-  // rides into the working-year quote…*). The quote is the spending answer, so the bill is in it, and a household can
-  // read it as "state tax is covered" and press "Yes". Measured 2026-12-10 through the engine (`statebill.mts`): on
-  // `datesaved` in an unpriced state, $3,000 of bill in the spending and $7,500 of tax on pay, "Yes" at the $87,000 quote
-  // read 8 years; with the tax on pay added ($94,500, the bill still in) 9 years at 0.866; with the bill also taken out
-  // ($91,500) 9 years at 0.873. So the sentence says the bill does not cover the tax on pay, and LEAVES THE BILL IN,
-  // naming the lean. It never says to take the bill out (the review of the first wording): a budget's later-starting
-  // line was never in the quote, a household can owe its state on a pension or dividends while it works, a figure typed
-  // below the quote draws a "can look better" warning, and "leave it out" was read as "out of the spending answer".
-  // Each of those makes the answer rosy; leaving the bill in costs under one point of odds on the cautious side.
-  workingCostHelpStateUnpriced:
-    'State income tax isn’t priced for your state. If your state taxes pay, add that tax to this figure. It’s taken from pay, so it isn’t part of what you spend. If you counted a state tax bill in your spending, that bill is for the years after work stops. It doesn’t cover the tax on pay, which this figure still needs. With that bill left in this figure too, a working year can count some state tax twice. That leans the answer cautious.',
-  workingCostHelpStateAgiDerived: 'Leave out state income tax as well — the tool works out your state’s tax on pay too.',
-  workingCostHelpStateClassBased:
-    'Add your state’s income tax on pay to this figure. The tool doesn’t work that tax out for working years, and your spending figure leaves state income tax out.',
-  workingCostHelpStateNone: 'Your state has no income tax, so there’s no state tax to count.',
   // The W gate (KTD3; one message for absent and stale — the stale note, role="note", already says
   // what moved). Shown only after a blocked Continue, through the shared FieldError.
-  errWorkingCostUnanswered: 'This answer is how the tool checks each working year — answer it above to go on.',
+  errWorkingCostUnanswered: 'To go on, enter what you spend now and your health premiums.',
+  errWorkingCostSpendRequired: 'Enter what you spend now.',
+  errWorkingCostPremiumsRequired: 'Enter your health premiums, or 0 if you have none.',
   // `errSpendZero`'s mirror (KTD17).
-  errWorkingCostZero: 'A working year can’t cost $0 — enter what a year costs while you’re still working.',
+  errWorkingCostZero: 'A working year can’t cost $0. Enter what you spend now.',
   // THE MONEY PICTURE (R16, KTD12): the year-0 check in the household's own numbers, then every later
   // working year that changes or runs short. Grouped `<dl>`s, each under a legend that says "a year";
   // outflows carry a minus sign as well as their group, and the bottom line carries a word AND a
@@ -742,12 +715,10 @@ export const copy = {
   // (`slots.workingCostStaleLowerCountsMore`). The cost first since U11 walk 8's W8-R11 (the refuter's reorder, its own
   // words): read whole, the payoff led and the cost trailed, where A's twin leads with the cost.
   workingCostStaleLowerCounts: 'A lower figure would price a working year below what you spend. Only then could it count some of it again.',
-  // THE RESULT'S DOOR (council `wf_22858e04-f7a` (4)): the last dt/dd of W's block — the condition, the cost list (the
-  // W help's own items, `workingCostExtras`), the "Yes" sentence, then the button. The update arm's tail opens with
-  // this; the confirm arm's lead is the hold sentence, which ends on the list.
+  // THE RESULT'S DOOR (council `wf_22858e04-f7a` (4)): the last dt/dd of W's block: the press, what the card asks, the cost
+  // list (`workingCostExtras`), and why it is there.
+  workingCostStaleDoorEnter: 'There, enter what you spend now and your health premiums. Count any of these you pay:',
   workingCostStaleDoorCounted: 'The tool counts them in a working year only if you add them.',
-  workingCostStaleDoorHold:
-    'The tool counts these costs in a working year only if you add them. Your figure should hold any you pay:',
   // What this answer does with the stored figure today is a slot in the act's verb since U11 walk 5's (bh)
   // (`slots.workingCostStaleLeftOverNoneUpdate` / `…Confirm`): with no reason, "adds none of it" read as a bug.
   workingLedgerHeldBackNote:
@@ -2266,7 +2237,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1425-1429 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1433-1437 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -4537,7 +4508,7 @@ export const copy = {
   holdingCashWord: 'cash',
   errAccountMixRequired: 'Still need its mix: stocks, bonds and cash.',
   errHoldingsNone: 'Still need at least one fund, stock or cash amount.',
-  profileDepositsHeading: 'Each year, while its owner works at their main job',
+  profileDepositsHeading: 'What goes in while its owner works at their main job',
   profileDepositsRetired: 'Its owner has stopped working, so nothing more goes in.',
   // An owner whose work status is still blank (milestone 3's review, X9): deposits are set only for someone still working.
   profileDepositsWorkUnanswered: 'Whether its owner still works isn’t answered yet. Answer it on Family; deposits are set here only while they work.',
@@ -4563,6 +4534,8 @@ export const copy = {
   profileLivingName: 'Household spending',
   profileLivingNameWorking: 'Once you’ve both stopped working',
   livingCoversWorking: 'This is what you’ll spend once you’ve both stopped working. The years before that have their own card.',
+  livingSameAsNow: 'About the same as now',
+  livingSpendNowTax: 'If you counted tax on your pay there, take it out here.',
   profileRowSpending: 'Spending',
   profileRowBudget: 'Set by your budget',
   profileRowSurvivor: 'Spending if one of you is on your own',
@@ -4814,10 +4787,9 @@ export interface RulePinnedForm {
 /**
  * THE ACT W's stale line names (council `wf_7fa86902-35c`, U11 walk 4's (az) and (ba)): what the household does to
  * the held figure, named by the exits the W row REALLY offers this draft (`workingYearQuote.workingYearCostAct`,
- * keyed on `heldYesBelowQuote`, the rule that withholds the Keep door). `'update'` — a yes, or a figure kept from
- * one, now below today's spending: no Keep door (ruling 34), only "Yes" at today's figure or a figure of their
- * own, so "confirm … your $84,000 figure" named a door that is not there. `'confirmOrChange'` — every other stale
- * W (the spending fell, the state moved, a typed figure): the Keep door is real. "Update" over the council dissent's
+ * keyed on `heldYesBelowQuote`). `'update'` — a yes, or a figure kept from one, now below today's spending: the card opens
+ * blank (ruling 34), so "confirm … your $84,000 figure" named something not on it. `'confirmOrChange'` — every other stale
+ * W (the spending fell, the state moved, a typed figure): its figure is in the box to confirm. "Update" over the council dissent's
  * one defined "check" is RULED by Briggsy (2026-11-09, b9-8): walk 5's risen readers all took "update" as "raise it",
  * the honest steer there (today's spending already exceeds the held figure), and "check" had read as a paycheck
  * (walk 2) and as "verified, done" (walk 4). The dissent's flip condition no longer flips it.
@@ -4891,34 +4863,20 @@ export const LEFT_OVER_WAITING_COPY: {
   confirmOrChange: { seat: WORKING_COST_ACT_COPY.confirmOrChange.waitingSeat, method: WORKING_COST_ACT_COPY.confirmOrChange.waitingMethod },
 }
 
-/** The W help's count list (R1), in reading order — ONE home for the W row's list and the Result door's: the door
- *  lists the items past "what you spend" (`workingCostExtras`), in the help's own words, so the two can never name
- *  different costs (council `wf_22858e04-f7a` (4): "the cost <ul> from the HelpList copy keys"). */
-export const WORKING_COST_HELP_COUNT: readonly CopyKey[] = [
-  'workingCostHelpCountSpend',
-  'workingCostHelpCountPremiums',
-  'workingCostHelpCountMedicare',
-  'workingCostHelpCountLocalTax',
+/** What pay may lose that the run never prices: the card's list under the spending box. The state's tax on pay is in it
+ *  where B9 does not work it out (`stateTax`: `stateTaxBelongsInW`, unpriced or class-based). */
+export const workingCostTaxItems = (stateTax: boolean): readonly string[] => [
+  copy.workingCostHelpCountLocalTax,
+  ...(stateTax ? [copy.workingCostDoorItemStateTax] : []),
 ]
-/** The W help's count list as drawn: the items in order, with the state's tax on pay after the local tax where the W help
- *  asks the household to ADD it (`stateTax`: `stateTaxBelongsInW`, unpriced or class-based). ONE list for both hosts of
- *  the "costs listed" test: the W row's help (which Keep's condition calls "the costs listed below") and the Result
- *  door's list, so a figure kept on the W row is tested against the same costs as on the Result (the walk-6 round
- *  review's L3-1: without the state item there, a PA or unpriced household passed Keep's test with a figure too low).
- *  A worker's Medicare premium is an item only where a worker is near or past 65 (`workerNearMedicare`). */
-export function workingCostHelpCountItems(stateTax: boolean, nearMedicare: boolean): readonly string[] {
-  return WORKING_COST_HELP_COUNT.flatMap((k) =>
-    k === 'workingCostHelpCountLocalTax' && stateTax
-      ? [copy[k], copy.workingCostDoorItemStateTax]
-      : k === 'workingCostHelpCountMedicare' && !nearMedicare
-        ? []
-        : [copy[k]],
-  )
-}
-/** The door's cost list: the count list as drawn, past "what you spend". */
-export function workingCostExtras(stateTax: boolean, nearMedicare: boolean): readonly string[] {
-  return workingCostHelpCountItems(stateTax, nearMedicare).slice(1)
-}
+/** The Result door's cost list: what a working year's figure holds past what they spend, the card's own tax items last, so
+ *  the two can never name different costs. A worker's Medicare premium is an item only where a worker is near or past 65
+ *  (`workerNearMedicare`). */
+export const workingCostExtras = (stateTax: boolean, nearMedicare: boolean): readonly string[] => [
+  copy.workingCostHelpCountPremiums,
+  ...(nearMedicare ? [copy.workingCostHelpCountMedicare] : []),
+  ...workingCostTaxItems(stateTax),
+]
 
 /**
  * The slotted-ERROR message channel (F10). The two ceiling errors are the only R19 messages
@@ -4947,13 +4905,9 @@ export interface SlottedErrorParams {
 }
 /**
  * The W step gate's two STALE-FIGURE messages (`working-cost-unanswered`; the U11 Caddie walk's (ad)). The
- * gate's own message, "answer it above", is true only where the step shows no answer (W absent, or a stale
- * yes, which checks no option). Over a stale HELD FIGURE — typed, or kept from a yes (build 2's KTD10) — the
- * step shows "A different figure" checked with the figure in its box, so that line named no way out and the
- * moves a reader tries first blocked again (insight 109: an answered fact under the "still needed" frame). Each
- * message names the ways out that are ON SCREEN for its case, from the same core the stale note's door reads
- * (`workingYearQuote.workingYearCostGateMessage`): below today's quote there is no Keep door (ruling 34), so
- * "Yes" at today's figure or a retype; otherwise the door, by its own label, or a retype. Their params are
+ * gate's own message names the two figures to enter. Over an answer in two parts both boxes are already filled, so it names
+ * the note's Keep door or a new figure; over a yes or a kept figure the spending rose past, the boxes are blank, and it says
+ * why (`workingYearQuote.workingYearCostGateMessage`). Their params are
  * PRE-formatted (the slotted channel's law): the figures by the intake money formatter, the label by
  * `workingYearCostKeepLabel`, the door's own words.
  */
@@ -6038,15 +5992,6 @@ const leftOverRoseLine = (storedFormatted: string, liveFormatted: string, typedF
 const leftOverFellLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
   `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}. So each working year adds at most $${liveFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} still goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. If less of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
 
-/** The Keep door's figure in the label's own unit: "$84,000", or "$7,000 a month" beside "Keep $7,000 a month". */
-const keepFigure = (keepFormatted: string, keepMonthly: boolean): string => `$${keepFormatted}${keepMonthly ? ' a month' : ''}`
-
-/** The figure to ENTER after "No — I’ll enter a different figure", always in the unit of the box it goes in (the round
- *  review of walk 5's round): a figure held as typed by the month opens its box in months with the unit already
- *  answered, so the period prompt never asks, and a bare "$90,000" typed there would land twelve times over. Every
- *  other box opens its unit unanswered, where the prompt catches a yearly figure typed in months. */
-const enterFigure = (enterFormatted: string, enterMonthly: boolean): string => `$${enterFormatted} a ${enterMonthly ? 'month' : 'year'}`
-
 /** The gate's door (U11 walk 5's (bj); its place since council `wf_22858e04-f7a` (2): `section.reentry-door`, the next
  *  sibling after the gate's buttons, so the names sit under the buttons they name). All four walk-5 cold looks hunted
  *  the gate for the W row's "Yes, that’s about right", so it says first that neither of the gate's buttons changes the
@@ -6390,8 +6335,6 @@ export const slots = {
    *  picture's year-0 row says it for a working year's figure (`workingLedgerLoanOn`), in the same words. */
   spendLoansLeftOut: (names: readonly string[]): string =>
     `Payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth`,
-  /** …and the W question's leave-out list (an item under "Leave out what the tool works out itself:"). */
-  workingCostHelpLeaveOutLoans: (names: readonly string[]): string => `your payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth`,
   /** The OLD-SAVE arm: the balances behind the fan were saved in a named past year. (Tightened
    *  at the measured 1536×791 frame — all three facts kept: the vintage, not-today's-accounts,
    *  and the undetermined residual; the re-confirm CTA rides INLINE after this sentence.) */
@@ -6588,41 +6531,6 @@ export const slots = {
   factsMore: (n: number): string => `${n} more`,
   /** A missing fact two people both owe, named with whose it is (setup's box beside Complete, Act 6 · RC14). */
   missingFactOf: (fact: string, whose: string): string => `${fact} (${whose})`,
-  // --- THE PAY CHECK'S W STEP, MONEY PICTURE AND PANEL ROW (U8 — the flat keys' block explains).
-  //     Every figure arrives PRE-formatted by the intake money formatter (digits and grouping, no
-  //     glyph); the templates add the `$`, the minus sign (U+2212) and the period words, and stay
-  //     digit-free (the '§§§' sentinel arm). PILOT-DRAFTED, shipped flagged (KTD19). ---
-  /** The quote (KTD5): the household's own figure, named in its own period. */
-  workingCostQuoteMonthly: (amountFormatted: string, yearlyFormatted: string): string =>
-    `Your spending figure is $${amountFormatted} a month, which is $${yearlyFormatted} a year.`,
-  workingCostQuoteYearly: (amountFormatted: string): string => `Your spending figure is $${amountFormatted} a year.`,
-  workingCostQuoteBudget: (totalFormatted: string): string =>
-    `Your budget’s first year after work stops comes to $${totalFormatted} a year.`,
-  workingCostQuoteBudgetMedical: (totalFormatted: string, medicalFormatted: string): string =>
-    `Your budget’s first year after work stops, with $${medicalFormatted} of out-of-pocket medical, comes to $${totalFormatted} a year.`,
-  /** The budget quote's lead where it counts a line that repeats at its yearly average (gap 4's KTD5) or a line that
-   *  changes at its own rate at its plan-first-year price (KTD4; the line half's review, round 2): the figure is no year's
-   *  own total after work stops (the engine charges a rated line its price in the year work stops), so it never says
-   *  "first year"; the repeat sentences and the rate note after it say how each line counts. */
-  workingCostQuoteBudgetAveraged: (totalFormatted: string): string => `Your budget after work stops counts here as $${totalFormatted} a year.`,
-  workingCostQuoteBudgetAveragedMedical: (totalFormatted: string, medicalFormatted: string): string =>
-    `Your budget after work stops, with $${medicalFormatted} of out-of-pocket medical, counts here as $${totalFormatted} a year.`,
-  /** Gap 4's U15 (KTD4's stopgap, U11 files the build): W is one flat figure, so a rated line in the quote is counted at
-   *  its price in the plan's first year (`startCalendarYear`: a rated line's factor is exactly 1 there) in every working
-   *  year. Named as that year, as Blueprint's tile does ("at its 2026 price"): under a lead that no longer names a year,
-   *  the old "first-year price" had no year to point at (the line half's review, round 2). */
-  workingCostQuoteRatedNoteAt: (buildYear: number): string =>
-    `A line that doesn’t go up with prices counts here at its ${buildYear} price. This is one figure for every working year.`,
-  /** The lines the quote left out (KTD5) — at most three names, then the rest counted. */
-  workingCostLeftOut: (names: string): string =>
-    `That leaves out extras that end or start in a later year: ${names}. The tool reads those as plans for after work.`,
-  workingCostLeftOutMore: (names: string, more: number): string =>
-    `That leaves out extras that end or start in a later year: ${names}, and ${more} more. The tool reads those as plans for after work.`,
-  /** A repeating line inside the budget quote (gap 4's U3, KTD5): counted at its yearly average, since W is one flat
-   *  figure for every working year. One sentence per line, at most three, then the rest counted. */
-  workingCostQuoteRepeat: (label: string, amountFormatted: string, everyYears: string, averageFormatted: string): string =>
-    `${label}, $${amountFormatted} every ${everyYears}\u00a0years, counts here as $${averageFormatted} a year.`,
-  workingCostQuoteRepeatMore: (more: number): string => `${more} more lines that repeat count the same way.`,
   /** The stale note (KTD21, role="note", present before any tap): the last figure, the current
    *  quote where it moved, and which input moved — the spending figures (spending, budget lines or
    *  medical, one cause) and/or the state answer. Both figures yearly, each with its own words. */
@@ -6854,13 +6762,9 @@ export const slots = {
   // Result door's dt, one name for one door. ON THE GATE: the scope sentence and the route (`gateScope`,
   // `workingCostStaleGateRoute`) and nothing else — the W row's buttons are named only where they can be acted on (the
   // Result's door and the W row itself), so "Yes, that’s about right" never sits beside "Balances still about right"
-  // (three walks tried to reword that near-namesake away; insight 100: a routing problem). ON THE RESULT: the
-  // condition, the cost list (the W help's own items, `workingCostExtras`, a list the eye can tick through: copylaw
-  // F3), the "Yes" sentence, then the button. Each names the buttons the W row really draws for this draft: below
-  // today's spending "No" and "Yes" at today's quote (no Keep door, ruling 34); otherwise the Keep door by its own label
-  // (`workingYearCostKeepLabel`), "Yes" where there is a quote to offer, and "No". The labels are the catalog's own
-  // (`copy.workingCostYes`, `copy.workingCostDifferent`). `enterFormatted` / `enterMonthly` — today's quote in the unit
-  // of the box "No" leaves the reader in (`enterFigure`).
+  // (three walks tried to reword that near-namesake away; insight 100: a routing problem). ON THE RESULT: what
+  // the card asks (his sit-down's notes 19 and 20: two figures), the cost list (`workingCostExtras`, a list the eye can
+  // tick through: copylaw F3), and the Keep door by its own label where the card draws one (`workingYearCostKeepable`).
   workingCostStaleDoorHeadingUpdate: (heldFormatted: string): string => `To update your $${heldFormatted} figure`,
   workingCostStaleDoorHeadingConfirm: (heldFormatted: string): string => `To confirm or change your $${heldFormatted} figure`,
   workingCostStaleGateScopeUpdate: (heldFormatted: string): string => gateScope('updates', heldFormatted, false),
@@ -6874,48 +6778,14 @@ export const slots = {
   // button's own (`WORKING_COST_ACT_COPY.resultDoor`), passed in, so the two can never differ.
   workingCostStaleResultDoorUpdate: (buttonLabel: string): string => `To update it, press “${buttonLabel}” below.`,
   workingCostStaleResultDoorConfirm: (buttonLabel: string): string => `To confirm or change it, press “${buttonLabel}” below.`,
-  // The update arm (risen): the condition first, then "No", ending on the list it names.
-  workingCostStaleDoorIfUpdate: (enterFormatted: string, enterMonthly: boolean): string =>
-    `There, check whether a working year also costs you any of these. If it does, choose “${copy.workingCostDifferent}” and enter ${enterFigure(enterFormatted, enterMonthly)} plus them:`,
-  // "Yes" after its condition, on both arms (F11's words): "Yes" first read as the default.
-  workingCostStaleDoorYes: (quoteFormatted: string): string =>
-    `If you have none of them, choose “${copy.workingCostYes}” to use $${quoteFormatted} a year.`,
-  // The confirm arm (the spending fell): U11 walk 6's F11 — one sentence held three choices ("I'd want three separate
-  // lines"), and the room the held figure leaves was never written. Where the held figure is above today's quote, the
-  // gap first, then each choice with its condition first. `heldFormatted` — the yearly figure the note printed.
-  workingCostStaleDoorMore: (heldFormatted: string, moreFormatted: string, quoteFormatted: string): string =>
-    `Your $${heldFormatted} figure is $${moreFormatted} more than your $${quoteFormatted} of spending.`,
-  // U11 walk 8's W8-R12 (c) (the refuter's order): a household with none of the costs met "$6,000 or less" and was
-  // steered to Keep, so where the held figure sits above the quote the none choice comes first ("There, …", after the
-  // press sentence), then Keep for some costs within the room. The cautious side either way; walk 9 reads the order.
-  workingCostStaleDoorYesFirst: (quoteFormatted: string): string =>
-    `There, if you have none of them, choose “${copy.workingCostYes}” to use $${quoteFormatted} a year.`,
-  workingCostStaleDoorKeepUpTo: (keepLabel: string, moreFormatted: string): string =>
-    `If you pay some of them and they come to $${moreFormatted} a year or less, choose “${keepLabel}”.`,
-  // …and where it is not above the quote (a state-only move, or a typed figure), the condition in the figure's terms.
-  workingCostStaleDoorKeepCovers: (keepLabel: string, keepFormatted: string, keepMonthly: boolean): string =>
-    `There, choose “${keepLabel}” only if ${keepFigure(keepFormatted, keepMonthly)} covers your spending plus those costs.`,
-  workingCostStaleDoorNoPlus: (enterFormatted: string, enterMonthly: boolean): string =>
-    `Or choose “${copy.workingCostDifferent}” to enter ${enterFigure(enterFormatted, enterMonthly)} plus them.`,
-  // …and where no spending figure is left to quote: the face draws the Keep door and the figure box, no fork.
-  workingCostStaleDoorKeepNoQuote: (keepLabel: string, keepFormatted: string, keepMonthly: boolean): string =>
-    `There, choose “${keepLabel}” only if ${keepFigure(keepFormatted, keepMonthly)} covers your spending plus those costs, or type a different figure.`,
-  // THE KEEP CONDITION ON THE W ROW (council `wf_22858e04-f7a` (3), the Hawk's condition): once the gate stops naming
-  // the W row's choices, Keep — drawn above the cost lists — must not read as a safe confirmation, so its condition sits
-  // ABOVE it, its `aria-describedby` (U11 walk 6's F11: "I'd probably just hit 'Keep $84,000' because it's easiest").
-  // Above today's quote: the room the figure leaves; otherwise (or with no quote) the figure's own terms. The list below
-  // opens with "what you spend", the figure the room sits on top of, so it is set aside by name (U11 walk 7's R7 (a)).
-  // U11 walk 8's W8-R12 (c): the condition had no branch for a household with none of the costs, which met "$6,000 or
-  // less" and was steered to Keep (the cautious side). The none choice first, then Keep's own condition. The refuter
-  // also moved the pair below the list; the placement stays the council's (`wf_22858e04-f7a` (3): above Keep, its
-  // described-by, inside the stale note), so "listed below" still points past the button (the pilot's call, flagged
-  // for walk 9).
-  workingCostKeepConditionUpTo: (keepLabel: string, moreFormatted: string, quoteFormatted: string): string =>
-    `If you pay none of the costs listed below besides what you spend, choose “${copy.workingCostYes}”. Choose “${keepLabel}” only if you pay some of them, and they come to $${moreFormatted} a year or less. That’s on top of your $${quoteFormatted} of spending.`,
-  workingCostKeepConditionCovers: (keepLabel: string, keepFormatted: string, keepMonthly: boolean): string =>
-    `Choose “${keepLabel}” only if ${keepFigure(keepFormatted, keepMonthly)} covers your spending plus the costs listed below.`,
+  /** A stale answer in two parts (the state moved): the door's last sentence names the card's Keep by its own label. */
+  workingCostStaleDoorKeep: (keepLabel: string): string => `Or choose “${keepLabel}” there, if that still covers everything.`,
+  /** The Keep door's condition, above it in the stale note, so Keep never reads as a safe confirmation (council
+   *  `wf_22858e04-f7a` (3)). */
+  workingCostKeepCondition: (keepLabel: string): string =>
+    `Choose “${keepLabel}” only if it still covers everything this card asks for, with the taxes listed below.`,
   workingCostStaleQuoteGone: (lastFormatted: string): string =>
-    `You said yes to $${lastFormatted} a year, but your spending figures have changed since. There’s no spending figure to offer now.`,
+    `You said yes to $${lastFormatted} a year, but your spending figures have changed since. There’s no spending figure to check it against now.`,
   workingCostStaleStateConfirmed: (lastFormatted: string): string =>
     `You said yes to $${lastFormatted} a year before your state answer changed. That changes which state income tax this figure should hold.`,
   workingCostStaleStateEntered: (lastFormatted: string): string =>
@@ -6925,7 +6795,7 @@ export const slots = {
   workingCostStaleBoth: (lastFormatted: string, nowFormatted: string): string =>
     `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since. Your spending now comes to $${nowFormatted} a year. Your new state answer changes which state’s income tax this figure should hold.`,
   workingCostStaleBothGone: (lastFormatted: string): string =>
-    `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since. There’s no spending figure to offer now.`,
+    `You said yes to $${lastFormatted} a year, but your spending figures and your state answer have changed since. There’s no spending figure to check it against now.`,
   /** A KEPT figure's stale note (build 2's KTD10, R13): a yes kept through the "Keep $X a year" door,
    *  so "You kept", never "You entered" (the household never typed it) and never "You said yes" (the
    *  yes no longer follows the quote). A kept figure stales on the spending only once the spending
@@ -6941,18 +6811,27 @@ export const slots = {
   /** The stale ENTERED answer's re-confirm (KTD21: committing it unchanged re-stamps it). */
   workingCostKeepMonthly: (amountFormatted: string): string => `Keep $${amountFormatted} a month`,
   workingCostKeepYearly: (amountFormatted: string): string => `Keep $${amountFormatted} a year`,
-  /** The W step gate over a stale HELD FIGURE (the `CatalogMessage` block's why; the U11 walk's (ad)). Below
-   *  today's quote: both yearly figures, and the two ways out on screen — "Yes" at today's figure (the fork's
-   *  own label, quoted) or a retype. PILOT-DRAFTED from the walk's prescription, for walk 2. */
+  /** The gate over a held yes or kept figure the spending rose past: why the box is blank, and what to enter. */
   errWorkingCostStaleBelowQuote: (heldFormatted: string, quoteFormatted: string): string =>
-    `Your $${heldFormatted} a year is below your spending now. Choose “${copy.workingCostYes}” to use $${quoteFormatted} a year, or type a new figure.`,
+    `Your $${heldFormatted} a year is below your spending figure of $${quoteFormatted} a year. Enter what you spend now and your health premiums.`,
   /** …and where the note's Keep door shows (a figure stale on the state alone, or typed): the door by its own
    *  words, or a retype. */
   errWorkingCostStaleKeep: (keepLabel: string): string => `To go on, choose “${keepLabel}” above, or type a new figure.`,
+  /** The two boxes added up (his sit-down's note 19), in both units. */
+  workingCostTotal: (monthFormatted: string, yearFormatted: string): string => `That’s $${monthFormatted} a month in all, or $${yearFormatted} a year.`,
+  /** The loans on Net Worth, charged beside this figure in every working year (gap 4's U13, KTD10). */
+  workingCostLeaveOutLoans: (names: readonly string[]): string =>
+    `Leave out your payments on ${andList(names.map((n) => `“${n}”`))} too. They come from Net Worth.`,
+  /** Beside the premium box, where a premium is entered on Goals → Health care before Medicare and that card shows. The
+   *  run zeroes it in every year someone still works and charges it from the year the last worker stops (`windowGate`,
+   *  `src/engine/healthcareStreams.ts`). It is a quote for cover bought once work stops, so it is never called what the
+   *  household pays now (insight 163), and the tool never adds it to this figure itself. */
+  workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string, premiumYearlyFormatted: string): string =>
+    `“${copy.profileHealthName}” holds $${premiumMonthlyFormatted} a month ($${premiumYearlyFormatted} a year). The tool charges that only once cover from work ends. If you pay it today, count it in this box too.`,
   /** KTD17's W-below-M note — calm, non-blocking, both figures in-sentence (the `oopExceedsSpend`
    *  precedent); the engine uses W as given. */
   workingCostBelowMedical: (costFormatted: string, medicalFormatted: string): string =>
-    `Your figure for a working year is $${costFormatted} a year. That’s less than the $${medicalFormatted} a year you said you pay out of pocket for medical costs. Out-of-pocket costs belong inside it, so one of the two may be worth a second look. The tool uses your figure as given.`,
+    `You spend $${costFormatted} a year now, not counting health premiums. That’s less than the $${medicalFormatted} a year you said you pay out of pocket for medical costs. Those costs belong inside what you spend, so one of the two may be worth a second look. The tool uses your figure as given.`,
   /** The Tier 0 register entry *A figure typed below today's spending clears W's stale line for good…*, prescription
    *  (1), the minimum: a calm, non-blocking note under the W row and on the step wherever a TYPED figure sits below
    *  today's quote (`workingYearCostTypedBelowQuote`), both figures yearly and the lean (a working year almost never
@@ -7119,29 +6998,6 @@ export const slots = {
    *  seat, which carry no other (the walk-8 form spec's U4). */
   workingCostTypedBelowSurvivorLess: (f: TypedBelowSurvivorFrame, mostFormatted: string, glossYears: number | null): string =>
     lessClose(f.source, `$${mostFormatted} a year less in your savings`, true, glossYears),
-  /** The fork's legend, naming the figure "Yes" sets (copy-law F8 at U11 walk 5; the yearly quote, as the stale note
-   *  names it). Drawn only where there is a quote to offer. */
-  workingCostLegendFigure: (quoteFormatted: string): string => `Is $${quoteFormatted} a year about what a year costs while you’re working?`,
-  /** Under the fork's legend, before either choice can be pressed (the Tier 0 register entry *One "Yes" on the
-   *  working-year quote counts no health premium…*): "Yes" must never read as "premiums included". It says what B9 did NOT
-   *  add, never "is not in it": B9 can't see what a household put in its own figure. Said of every household the quote is
-   *  offered to: a worker on Medicare has premiums the run does not charge either. It names no figure to add to and no
-   *  unit, since a premium named by the month was once added to a yearly figure. `canAct` false (a tab that cannot save):
-   *  the fact alone. Two sentences since his sit-down's note 19 ("could use a bit of word smithing to simplify"). */
-  workingCostForkNothingAdded: (quoteFormatted: string, canAct: boolean): string => {
-    const fact = `The tool hasn’t added health premiums, or the other costs listed above, to that $${quoteFormatted}.`
-    return canAct ? `${fact} If you pay any of them and they aren’t in it, choose “${copy.workingCostDifferent}” and enter one total for everything.` : fact
-  },
-  /** Under the count list, where the household entered a premium on Goals → Health care before Medicare and that card
-   *  shows (someone under 65: the same entry's prescription, name the entered premium so it is never read as already
-   *  counted here). The run zeroes that premium in every year someone still works and charges it from the year the last
-   *  worker stops, to whoever is under 65 then (`windowGate`, `src/engine/healthcareStreams.ts`). What the TOOL did, never
-   *  "is not in this figure": a household that pays it today may already have typed it in (the review's fidelity seat).
-   *  Both units, so it is added in the unit of the figure being typed. It is a quote for cover bought once work stops,
-   *  so it is never called what the household pays now (insight 163), and the tool never adds it to this figure itself
-   *  (the entry's ⚑ NEGATIVE). */
-  workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string, premiumYearlyFormatted: string): string =>
-    `The tool hasn’t added the $${premiumMonthlyFormatted} a month ($${premiumYearlyFormatted} a year) under “${copy.profileHealthName}” to this figure. It adds that premium only once cover from work ends, for anyone not on Medicare yet. If you pay it today, this figure should hold it.`,
   /** The picture's lead (KTD12, the plan clock): an aged plan says it shows its first year as entered. */
   workingLedgerLead: (year: number): string =>
     `Your plan’s first year, ${year}, with the pay and figures you entered, in today’s dollars.`,
@@ -7355,6 +7211,8 @@ export const slots = {
   /** Under a line's amount, the same figure the other way round (his sit-down's note 16). */
   budgetAmountIsYearly: (yearFormatted: string): string => `That’s $${yearFormatted} a year.`,
   budgetAmountIsMonthly: (monthFormatted: string): string => `That’s about $${monthFormatted} a month.`,
+  /** Living expenses' offer of what the working-years card says they spend now, never its premiums (note 20). */
+  livingSpendNow: (amountFormatted: string, month: boolean): string => `You spend $${amountFormatted} a ${month ? 'month' : 'year'} now, not counting health premiums.`,
   /** The running first-year total of the typed lines (year-0 actives, both tiers), by the month and the year. */
   budgetRunningTotal: (monthFormatted: string, totalFormatted: string): string =>
     `Your lines add up to about $${monthFormatted} a month, or $${totalFormatted} a year.`,

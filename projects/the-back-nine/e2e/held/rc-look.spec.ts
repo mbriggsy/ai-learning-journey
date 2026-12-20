@@ -1465,7 +1465,7 @@ for (const size of SIZES) {
       })
     }
 
-    test('?seed=datecoststale: the working-years drawer stale, its Keep door, opened from the standing line', async ({ page }) => {
+    test('?seed=datecoststale: the working-years drawer stale, then answered, opened from the standing line', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await enterShell(page, 'datecoststale')
       const findings: Record<string, Audit> = {}
@@ -1476,7 +1476,9 @@ for (const size of SIZES) {
       await expect(dialog.locator('[data-working-cost-note]')).toBeVisible()
       await page.waitForTimeout(450)
       await shot(page, findings, 'w-stale', 'datecoststale', size.tag)
-      await dialog.getByRole('button', { name: /^Keep / }).click()
+      const premiums = dialog.getByRole('textbox', { name: copy.workingCostPremiumsLabel, exact: true })
+      await premiums.fill('0')
+      await premiums.blur()
       await expect(dialog.locator('[data-working-cost-note]')).toHaveCount(0)
       await page.waitForTimeout(300)
       await shot(page, findings, 'w-kept', 'datecoststale', size.tag)

@@ -8,7 +8,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDateInput, carriesWorkingYearCost, isDateRoute, medicareExtrasView, missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import { missingFactLines } from '@intake/missingFacts'
-import { writeConfirmedWorkingYearCost } from '@intake/workingYearQuote'
 import type { MemoryModel } from '@store/memoryModel'
 import { DEV_SEEDS } from '../devSeeds'
 import { copy, slots } from '../copy'
@@ -17,7 +16,7 @@ import { extrasValue } from '../screens/profile/profileView'
 import { saveEdit } from '../screens/profile/drawers/drawerSave'
 import { buildPerson, ownNothing, ownPersonField, personFormFrom } from '../screens/profile/drawers/familyFields'
 import { buildSalary, buildWorkInvest, salaryFormFrom, workInvestFormFrom } from '../screens/profile/drawers/incomeFields'
-import { applyWrite, buildWorkingCost, ownWorkingCostField, workingCostFormFrom, workingCostTouches } from '../screens/profile/drawers/workingCostFields'
+import { buildWorkingCost, ownWorkingCostField, withBoxes, workingCostFormFrom, workingCostTouches } from '../screens/profile/drawers/workingCostFields'
 
 const W_FACT: MissingFact = { labelKey: 'profileWorkingCostName' }
 
@@ -42,10 +41,10 @@ function saveWUntouched(model: MemoryModel) {
   return saveEdit(model, (d) => buildWorkingCost(d, seed, seed), ownWorkingCostField, workingCostTouches(false))
 }
 
-/** The same drawer answered "Yes, that's about right" on its quote, then saved: the face's write over the buffer. */
-function answerWYes(model: MemoryModel) {
+/** The same drawer with both boxes answered, then saved. */
+function answerW(model: MemoryModel) {
   const seed = workingCostFormFrom(model.getSnapshot().draft)
-  const form = applyWrite(model.getSnapshot().draft, seed, writeConfirmedWorkingYearCost)
+  const form = withBoxes(model.getSnapshot().draft, seed, seed, { spending: 5_000, premiums: 400 })
   return saveEdit(model, (d) => buildWorkingCost(d, seed, form), ownWorkingCostField, workingCostTouches(false))
 }
 
@@ -77,10 +76,10 @@ describe('the W withhold: Profile → Family to an answer (council wf_4e81f0de-8
     // The W drawer works while W is owed: its Save with nothing answered is refused at its own gate, the store untouched.
     const refused = saveWUntouched(model)
     expect(refused.saved).toBe(false)
-    if (!refused.saved) expect(refused.check.fields.answer, 'the gate asks at the fork').toBeDefined()
+    if (!refused.saved) expect(refused.check.fields.answer, 'the gate asks').toBeDefined()
     expect(model.getSnapshot().draft).toBe(paid)
 
-    expect(answerWYes(model).saved).toBe(true)
+    expect(answerW(model).saved).toBe(true)
     const answered = model.getSnapshot().draft
     expect(carriesWorkingYearCost(answered)).toBe(true)
     expect(missingRequiredFacts(answered)).toEqual([])

@@ -13,13 +13,14 @@
  * limit) is named in the drawer's line at the top. Delete (Net Worth only) removes the account.
  */
 import { useRef, useState } from 'react'
-import type { AccountKind } from '@shared/model'
+import type { AccountKind, SpendEntryPeriod } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { kindLabel } from '@intake/accountKinds'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
+import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { takesYieldForm } from '@intake/accountForm'
 import { INHERITED_QUESTION_IDS, type InheritedQuestionId } from '@intake/inheritedIraQuestions'
-import { DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
+import { ChoiceGroup, DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
 import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
@@ -41,6 +42,7 @@ import {
   tickerAnswerFor,
   takesBasis,
   tickerMoved,
+  withDepositPeriod,
   YIELD_BOXES,
   YIELD_FORM_FIELDS,
   yieldBoxLabel,
@@ -65,6 +67,10 @@ import { YieldFormFields } from './YieldFormFields'
 const KIND_ITEMS = ACCOUNT_KINDS.filter((k) => k !== 'inherited-ira').map((k) => ({ value: k, label: kindLabel(k) }))
 /** An inherited IRA's kind, shown locked. */
 const INHERITED_KIND_ITEMS = [{ value: 'inherited-ira' as const, label: kindLabel('inherited-ira') }]
+const PERIOD_ITEMS = [
+  { value: 'month', label: copy.periodMonth },
+  { value: 'year', label: copy.periodYear },
+] as const satisfies readonly { value: SpendEntryPeriod; label: string }[]
 const MIX_ITEMS = [
   { value: 'hand', label: copy.profileMixByHand },
   { value: 'fund', label: copy.profileMixByTicker },
@@ -156,6 +162,17 @@ export function AccountDrawer({
   )
   const labels = fieldLabels(form.yieldForm.taxYear)
   const errors = [...hidden.map((k) => slots.profileRefusedHidden(labels[k], check.fields[k]!)), ...check.elsewhere]
+  const byMonth = form.depositPeriod === 'month'
+  const isHsa = kind === 'hsa'
+  const twoDepositBoxes = isHsa || (kind !== undefined && isEmployerPlanKind(kind))
+  /** One deposit box: the year's figure as its period shows it, and always one line under it, the other way round. */
+  const depositBox = (annual: number | undefined) => ({
+    value: annual === undefined ? undefined : shownIn(annual, form.depositPeriod),
+    description: periodWords(annual, form.depositPeriod),
+    invalidMessage: copy.profileInvalidMoney,
+    readOnly,
+  })
+  const typedDeposit = (v: number | undefined) => (v === undefined ? undefined : annualOf(v, edit.read().depositPeriod))
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as
   // soon as it is answered, in the words Save refuses with; Save's own refusals (a blank answer) stand under the rest.
@@ -370,39 +387,52 @@ export function AccountDrawer({
               <DrawerFields>
                 <Fact stamp="account.annualContribution">
                 <MoneyInput
-                  label={copy.accountContributionLabel}
-                  value={form.annualContribution}
-                  invalidMessage={copy.profileInvalidMoney}
-                  readOnly={readOnly}
+                  label={byMonth ? copy.accountContributionLabelMonth : copy.accountContributionLabel}
+                  {...depositBox(form.annualContribution)}
                   {...err('deposit')}
-                  onCommit={(annualContribution) => set('deposit', { annualContribution })}
+                  onCommit={(v) => set('deposit', { annualContribution: typedDeposit(v) })}
+                />
+                </Fact>
+                <Fact stamp="account.depositPeriod">
+                <ChoiceGroup<SpendEntryPeriod>
+                  legend={twoDepositBoxes ? copy.periodLegendBoth : copy.periodLegend}
+                  name="account-deposit-period"
+                  items={PERIOD_ITEMS}
+                  value={form.depositPeriod}
+                  disabled={readOnly}
+                  onValueChange={(period) => {
+                    // A press on the choice already checked is reported too (the kit's): it changes nothing.
+                    const now = edit.read()
+                    if (period === now.depositPeriod) return
+                    // Every box is read anew, so every box's refusal goes with it until the next Save.
+                    set('deposit', withDepositPeriod(now, period))
+                    set('match', {})
+                    set('hsaEmployer', {})
+                  }}
                 />
                 </Fact>
                 {kind !== undefined && isEmployerPlanKind(kind) ? (
                   <Fact stamp="account.employerMatchAnnual">
                   <MoneyInput
-                    label={copy.accountMatchLabel}
-                    value={form.employerMatchAnnual}
-                    invalidMessage={copy.profileInvalidMoney}
-                    readOnly={readOnly}
+                    label={byMonth ? copy.accountMatchLabelMonth : copy.accountMatchLabel}
+                    {...depositBox(form.employerMatchAnnual)}
                     {...err('match')}
-                    onCommit={(employerMatchAnnual) => set('match', { employerMatchAnnual })}
+                    onCommit={(v) => set('match', { employerMatchAnnual: typedDeposit(v) })}
                   />
                   </Fact>
                 ) : null}
-                {kind === 'hsa' ? (
+                {isHsa ? (
                   <Fact stamp="account.hsaEmployerAnnual">
                   <MoneyInput
-                    label={copy.accountHsaEmployerLabel}
-                    value={form.hsaEmployerAnnual}
-                    invalidMessage={copy.profileInvalidMoney}
-                    readOnly={readOnly}
+                    label={byMonth ? copy.accountHsaEmployerLabelMonth : copy.accountHsaEmployerLabel}
+                    {...depositBox(form.hsaEmployerAnnual)}
                     {...err('hsaEmployer')}
-                    onCommit={(hsaEmployerAnnual) => set('hsaEmployer', { hsaEmployerAnnual })}
+                    onCommit={(v) => set('hsaEmployer', { hsaEmployerAnnual: typedDeposit(v) })}
                   />
                   </Fact>
                 ) : null}
               </DrawerFields>
+              <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p>
               {/* A deposit joins the account's dollars as a whole, and the engine grows every dollar at the one household mix
                   (`householdStockWeight`): no line of a list ever gets it (his sit-down's note 14). */}
               {form.mixHow === 'lines' && form.lines.length > 0 ? <p className="text-label text-stone-600">{copy.accountDepositWhole}</p> : null}

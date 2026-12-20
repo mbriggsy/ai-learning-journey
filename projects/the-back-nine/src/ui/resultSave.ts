@@ -204,7 +204,7 @@ export function agedBalancesYearFor(
  *   twice until a Save (round 1 of the gift half's review: the rosy window between the update and the save).
  *
  * Only `enteredAccounts` are compared: they are the balances; any other edit leaves them as entered at the last save. An
- * account's name is left out: naming one re-enters no balance.
+ * account's name is left out, and whether its deposits are shown by the month: neither re-enters a balance.
  */
 export interface BalancesYear {
   readonly year: number
@@ -213,7 +213,7 @@ export interface BalancesYear {
 }
 
 const balancesToken = (d: Pick<CurrentScenario, 'enteredAccounts'>): string =>
-  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, ...account }) => account))
+  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, depositPeriod: _shown, ...account }) => account))
 
 export function balancesYearFor(
   persist: PersistState,

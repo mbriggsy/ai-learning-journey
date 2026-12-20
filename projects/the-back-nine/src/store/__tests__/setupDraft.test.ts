@@ -226,4 +226,25 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     }
     expect(decodeSetupRecord({ schemaVersion: 18, token: 't', step: 'net-worth', completed: false, draft: typed })).toEqual({ kind: 'kept', kept: { draft: typed, step: 'net-worth', completed: false } })
   })
+
+  // Notes 17 and 19: his entries sit at version 19, with yearly deposits, a budget line by the month (added inside 19) and
+  // a working year's cost. Every one must come back as typed, and neither new field may be read into them.
+  it('a half-typed setup kept at version 19 opens as typed; deposits by the month and premiums apart open only under version 20', () => {
+    const account = { id: 'acct-a', ownerIndex: 0, kind: 'brokerage', name: 'Joint', valueToday: 50_000, basis: 31_000, annualContribution: 6_000 } as const
+    const typed: ScenarioDraft = {
+      ...half,
+      enteredAccounts: [account],
+      budget: [{ id: 'line-a', category: 'food', label: 'Groceries', annualAmountReal: 12_000, amountPeriod: 'month', tier: 'essentials', startYear: 0 }],
+      workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'month', stateTaxReading: 'unpriced' },
+    }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'expenses', completed: false, draft })
+    expect(read(19, typed)).toStrictEqual({ kind: 'kept', kept: { draft: typed, step: 'expenses', completed: false } })
+    for (const added of [
+      { ...typed, enteredAccounts: [{ ...account, depositPeriod: 'month' }] },
+      { ...typed, workingYearCost: { ...typed.workingYearCost, premiumsReal: 10_800 } },
+    ]) {
+      expect(read(20, added).kind).toBe('kept')
+      expect(read(19, added).kind).toBe('unreadable')
+    }
+  })
 })

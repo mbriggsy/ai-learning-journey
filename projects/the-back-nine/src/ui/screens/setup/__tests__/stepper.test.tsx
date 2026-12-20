@@ -256,9 +256,9 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await save()
     await open('working-cost')
     expect(within(dialog()).queryByRole('radio', { name: copy.workingLedgerLeftOverSaved }), 'the W question alone on Expenses').toBeNull()
-    radio(copy.workingCostDifferent)
-    type(copy.workingCostAmountLabel, '90,000')
     radio(copy.periodYear)
+    type(copy.workingCostSpendLabel, '84,000')
+    type(copy.workingCostPremiumsLabel, '6,000')
     await save()
     next()
     expect(title()).toBe(setupTitle('goals'))
@@ -273,7 +273,10 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await save()
     act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
     expect(onComplete).toHaveBeenCalledTimes(1)
-    expect(noIds(model.getSnapshot().draft)).toEqual(noIds(WALK_HOUSEHOLDS.working))
+    // The walk asked one figure; the card asks two and stores their sum, so the draft differs by the premiums alone.
+    const w = WALK_HOUSEHOLDS.working.workingYearCost
+    if (w?.kind !== 'entered') throw new Error('[fixture] the walk stored a typed figure')
+    expect(noIds(model.getSnapshot().draft)).toEqual(noIds({ ...WALK_HOUSEHOLDS.working, workingYearCost: { ...w, premiumsReal: 6_000 } }))
   }, 60_000)
 })
 

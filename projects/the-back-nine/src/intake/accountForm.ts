@@ -6,11 +6,11 @@
  * component's header holds the why of each arm.
  */
 import type { SlottedErrorKey, SlottedErrorParams } from '@ui/copy'
-import type { AccountKind, EnteredAccount, HoldingV17, InheritedIraV7, TickerClassification, YieldFormV12 } from '@shared/model'
+import type { AccountKind, EnteredAccount, HoldingV17, InheritedIraV7, SpendEntryPeriod, TickerClassification, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { classifyLegs, legsOf } from './allocation'
-import { annualAdditionsCeilingFor, ceilingParams, contributionCeilingFor, isEmployerPlanKind, takesDeposits } from './sanity'
+import { annualAdditionsCeilingFor, ceilingParams, contributionCeilingFor, isEmployerPlanKind, overLegalLimit, takesDeposits } from './sanity'
 
 export interface AccountFormState {
   /** What the household calls the account, trimmed; `undefined` where it gave no name. */
@@ -22,6 +22,8 @@ export interface AccountFormState {
   annualContribution: number | undefined
   employerMatchAnnual: number | undefined
   hsaEmployerAnnual: number | undefined
+  /** How the deposits are shown (schema version 20). The three figures above stay the year's. */
+  depositPeriod: SpendEntryPeriod
   manualBlend: TickerClassification | undefined
   /** The account's one ticker, or the lines it holds: carried through every rebuild, so an edit that shows neither (a
    *  Savings deposit) keeps both. At most one of `manualBlend`, `ticker` and `holdings` is set (the codec's rule). */
@@ -66,6 +68,7 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
     annualContribution: initial?.annualContribution,
     employerMatchAnnual: initial?.employerMatchAnnual,
     hsaEmployerAnnual: initial?.hsaEmployerAnnual,
+    depositPeriod: initial?.depositPeriod ?? 'year',
     manualBlend: initial?.manualBlend,
     ticker: initial?.ticker,
     holdings: initial?.holdings,
@@ -116,7 +119,7 @@ export function buildAccount(
     // HSA: employer + personal share ONE family ceiling. Every other capped kind:
     // the personal elective ceiling (an employer-plan match is the §415(c) check).
     const ownContribution = (form.annualContribution ?? 0) + (isHsa ? (form.hsaEmployerAnnual ?? 0) : 0)
-    if (ceiling !== null && ownContribution > ceiling) {
+    if (ceiling !== null && overLegalLimit(ownContribution, ceiling)) {
       return {
         ok: false,
         block: { kind: 'ceiling', messageKey: 'errContributionCeiling', params: ceilingParams(ceiling) },
@@ -125,7 +128,7 @@ export function buildAccount(
     const additionsCeiling = annualAdditionsCeilingFor(owner.currentAge)
     if (
       isEmployerPlanKind(form.kind) &&
-      (form.annualContribution ?? 0) + (form.employerMatchAnnual ?? 0) > additionsCeiling
+      overLegalLimit((form.annualContribution ?? 0) + (form.employerMatchAnnual ?? 0), additionsCeiling)
     ) {
       return {
         ok: false,
@@ -136,6 +139,18 @@ export function buildAccount(
         },
       }
     }
+  }
+  const deposits: Pick<EnteredAccount, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual'> = {
+    // A kind that takes no deposits carries none, not even a $0 one (the codec refuses the field on it, U13).
+    ...(ownerWorking && takesDeposits(form.kind) && form.annualContribution !== undefined
+      ? { annualContribution: form.annualContribution }
+      : {}),
+    ...(ownerWorking && isEmployerPlanKind(form.kind) && form.employerMatchAnnual !== undefined
+      ? { employerMatchAnnual: form.employerMatchAnnual }
+      : {}),
+    ...(ownerWorking && isHsa && form.hsaEmployerAnnual !== undefined
+      ? { hsaEmployerAnnual: form.hsaEmployerAnnual }
+      : {}),
   }
   return {
     ok: true,
@@ -155,16 +170,9 @@ export function buildAccount(
       kind: form.kind,
       valueToday: form.valueToday,
       ...(form.kind === 'brokerage' && form.basis !== undefined ? { basis: form.basis } : {}),
-      // A kind that takes no deposits carries none, not even a $0 one (the codec refuses the field on it, U13).
-      ...(ownerWorking && takesDeposits(form.kind) && form.annualContribution !== undefined
-        ? { annualContribution: form.annualContribution }
-        : {}),
-      ...(ownerWorking && isEmployerPlanKind(form.kind) && form.employerMatchAnnual !== undefined
-        ? { employerMatchAnnual: form.employerMatchAnnual }
-        : {}),
-      ...(ownerWorking && isHsa && form.hsaEmployerAnnual !== undefined
-        ? { hsaEmployerAnnual: form.hsaEmployerAnnual }
-        : {}),
+      ...deposits,
+      // How the deposits are shown rides only beside one, and by the year is the key ABSENT (schema version 20).
+      ...(form.depositPeriod === 'month' && Object.keys(deposits).length > 0 ? { depositPeriod: 'month' as const } : {}),
       ...(form.manualBlend !== undefined ? { manualBlend: form.manualBlend } : {}),
       ...(form.ticker !== undefined ? { ticker: form.ticker } : {}),
       ...(form.holdings !== undefined ? { holdings: form.holdings } : {}),

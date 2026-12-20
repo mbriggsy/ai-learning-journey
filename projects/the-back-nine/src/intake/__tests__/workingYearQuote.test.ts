@@ -4,25 +4,26 @@ import {
   enteredWorkingYearCost,
   heldYesBelowQuote,
   isWorkingYearCostStale,
-  workingCostBelowMedical,
-  workingYearCostStaleness,
+  quoteIsAveraged,
   stateTaxBelongsInW,
+  twoPartWorkingYearCost,
+  workingCostBelowMedical,
+  workingYearCostKeepable,
+  workingYearCostStaleness,
   workingYearCostStaleSentence,
   workingYearCostTypedBelowQuote,
   workingYearQuote,
+  workingYearSpendingPart,
   workingYearStateTaxReading,
-  writeClearedWorkingYearCost,
   writeConfirmedWorkingYearCost,
   writeEnteredWorkingYearCost,
   writeKeptWorkingYearCost,
-  writeWorkingYearCostPeriod,
 } from '../workingYearQuote'
 // The joined note (W's sentence and its lean) is composed in `workingYearLeftOver` (the U11 walk's (ae)): every
 // draft in this file carries no left-over answer, so its lean is the spending-alone one wherever the spending rose.
 import { workingYearCostStaleNote, workingYearCostTypedBelowNote } from '../workingYearLeftOver'
 import { isDateRoute, missingRequiredFacts, pricedStateForRun } from '../intakeMap'
 import { threeThenMore } from '../missingFacts'
-import { quoteLine, ratedQuoteNote } from '../workingCostFace'
 import { STATE_TAX_PROFILES } from '@engine/constants/stateTax'
 import type { StateBaseSystem } from '@engine/constants'
 import {
@@ -186,17 +187,14 @@ describe('the quote (KTD5)', () => {
       const q = workingYearQuote(base({ budget: [HOME, car(startYear)] }))
       expect(q.annualReal, `from year ${startYear}`).toBe(28_000) // 20,000 + 40,000 / 5
       expect(q.repeats).toEqual([{ label: 'A new car', annualAmountReal: 40_000, everyYears: 5 }])
-      // With a repeat at its average the figure is no year's own total, so the lead never says "first year" (the review
-      // of gap 4's line half): the first year itself costs $60,000 from year 0, or $20,000 from year 1.
-      expect(quoteLine(q)).toBe('Your budget after work stops counts here as $28,000 a year. A new car, $40,000 every 5\u00a0years, counts here as $8,000 a year.')
+      expect(quoteIsAveraged(q), 'no year’s own total').toBe(true)
     }
-    expect(quoteLine(workingYearQuote(base({ budget: [HOME] }))), 'no repeat: the first-year lead').toBe('Your budget’s first year after work stops comes to $20,000 a year.')
+    expect(quoteIsAveraged(workingYearQuote(base({ budget: [HOME] }))), 'no repeat').toBe(false)
   })
 
-  it('a repeating line with no name is named by its category, never left as a blank in the sentence', () => {
+  it('a repeating line with no name is named by its category, never left blank', () => {
     const q = workingYearQuote(base({ budget: [HOME, { ...car(0), label: '' }] }))
     expect(q.repeats.map((r) => r.label)).toEqual([copy.budgetCatTransportation])
-    expect(quoteLine(q)).toContain(`${copy.budgetCatTransportation}, $40,000 every 5\u00a0years, counts here as $8,000 a year.`)
   })
 
   it('a repeat that starts after its first cycle counts nothing (a cost that begins after the stop), and a later discretionary repeat stays left out and named', () => {
@@ -209,43 +207,20 @@ describe('the quote (KTD5)', () => {
     expect(extra.repeats).toEqual([])
   })
 
-  // Gap 4's U15 (KTD4's stopgap): W is one flat figure, so a rated line the quote counts is at its first-year price.
-  it('a line in the quote that doesn’t go up with prices carries the stopgap line; one the quote leaves out, or none, does not', () => {
-    expect(ratedQuoteNote(DEV_SEEDS.datefixed)).toBe(slots.workingCostQuoteRatedNoteAt(2026))
-    expect(ratedQuoteNote(DEV_SEEDS.daterising)).toBe(slots.workingCostQuoteRatedNoteAt(2026))
-    expect(ratedQuoteNote(DEV_SEEDS.dip)).toBeNull()
-    expect(ratedQuoteNote(DEV_SEEDS.retired), 'no budget').toBeNull()
+  // Gap 4's KTD4: a line with its own rate is counted at its first-year price, so the quote is no year's own total.
+  it('the quote says it counts a line with its own rate only where it counts one: never for a line it leaves out, a later essential or a later repeat', () => {
+    const counts = (d: ScenarioDraft) => workingYearQuote(d).countsRated
+    expect(counts(DEV_SEEDS.datefixed)).toBe(true)
+    expect(counts(DEV_SEEDS.daterising)).toBe(true)
+    expect(quoteIsAveraged(workingYearQuote(DEV_SEEDS.daterising))).toBe(true)
+    expect(counts(DEV_SEEDS.dip)).toBe(false)
+    expect(counts(DEV_SEEDS.retired), 'no budget').toBe(false)
     const leftOut = { ...DEV_SEEDS.dip, budget: DEV_SEEDS.dip.budget!.map((l) => (l.label === 'Go-go years' ? { ...l, growthRate: 0.05 } : l)) }
     expect(leftOut.budget.find((l) => l.label === 'Go-go years')!.endYear, '[test setup] a discretionary line that ends: left out of the quote').toBeDefined()
-    expect(ratedQuoteNote(leftOut)).toBeNull()
-  })
-
-  it('the stopgap line follows the quote’s own count: a rated line the quote counts nothing for (a later essential, a later repeat) carries no line', () => {
-    const laterEssential = { ...line('housing', 'Property tax', 12_000, 'essentials', 3), growthRate: 0.04 }
-    const later = base({ budget: [HOME, laterEssential] })
-    expect(workingYearQuote(later).annualReal, '[test setup] the later essential counts nothing').toBe(20_000)
-    expect(ratedQuoteNote(later)).toBeNull()
-    const laterRepeat = base({ budget: [HOME, { ...car(5), growthRate: 0 }] })
-    expect(workingYearQuote(laterRepeat).annualReal, '[test setup] the later repeat counts nothing').toBe(20_000)
-    expect(ratedQuoteNote(laterRepeat)).toBeNull()
-    expect(ratedQuoteNote(base({ budget: [HOME, { ...car(1), growthRate: 0 }] })), 'a counted rated repeat').toBe(slots.workingCostQuoteRatedNoteAt(2026))
-  })
-
-  // Round 2 of the line half's review: the engine charges a rated line its price in the year work stops, so a quote that
-  // counts one at its first-year price is no year's own total after work stops and its lead never says "first year".
-  it('a quote counting a line with its own rate leads "counts here as" on both rated seeds; a rated line the quote counts nothing for keeps the first-year lead', () => {
-    expect(quoteLine(workingYearQuote(DEV_SEEDS.daterising))).toBe('Your budget after work stops counts here as $36,000 a year.')
-    expect(quoteLine(workingYearQuote(DEV_SEEDS.datefixed))).toBe('Your budget after work stops counts here as $36,000 a year.')
-    const laterEssential = { ...line('housing', 'Property tax', 12_000, 'essentials', 3), growthRate: 0.04 }
-    expect(quoteLine(workingYearQuote(base({ budget: [HOME, laterEssential] })))).toBe('Your budget’s first year after work stops comes to $20,000 a year.')
-  })
-
-  it('with out-of-pocket medical, an averaged quote takes the medical twin of the averaged lead', () => {
-    const q = workingYearQuote(base({ budget: [HOME, car(0)], health: { oopMedicalAnnual: 8_000 } }))
-    expect(q.annualReal, '[test setup] 20,000 + 8,000 + 40,000 / 5').toBe(36_000)
-    expect(quoteLine(q)).toBe(
-      'Your budget after work stops, with $8,000 of out-of-pocket medical, counts here as $36,000 a year. A new car, $40,000 every 5\u00a0years, counts here as $8,000 a year.',
-    )
+    expect(counts(leftOut)).toBe(false)
+    expect(counts(base({ budget: [HOME, { ...line('housing', 'Property tax', 12_000, 'essentials', 3), growthRate: 0.04 }] }))).toBe(false)
+    expect(counts(base({ budget: [HOME, { ...car(5), growthRate: 0 }] }))).toBe(false)
+    expect(counts(base({ budget: [HOME, { ...car(1), growthRate: 0 }] })), 'a counted rated repeat').toBe(true)
   })
 
   it('a left-out line with no name is named by its category in the left-out list', () => {
@@ -580,6 +555,39 @@ describe('the W writes — draft → draft, one set for the step and the panel (
     expect(writeKeptWorkingYearCost(monthly).workingYearCost).toEqual(entered(96_000, 'month', 'class-based'))
   })
 
+  // His sit-down's notes 19 and 20: the card asks two figures and stores their sum, with the premiums beside it.
+  describe('an answer in two parts', () => {
+    const two = (reading: WorkingYearStateTaxReading = 'unpriced') => ({ ...entered(94_800, 'month', reading), premiumsReal: 10_800 })
+    it('is the sum the engine reads, its premiums beside it; the spending inside it is the rest, to the cent', () => {
+      expect(twoPartWorkingYearCost(base({ retirementState: 'NC' }), 84_000, 10_800, 'month')).toStrictEqual(two('agi-derived'))
+      expect(workingYearSpendingPart(two())).toBe(84_000)
+      expect(workingYearSpendingPart(twoPartWorkingYearCost(base(), 7_083.33 * 12, 0.1 + 0.2, 'month'))).toBe(84_999.96)
+      expect(workingYearSpendingPart(entered(90_000, 'year')), 'never asked apart: the whole figure').toBe(90_000)
+      expect(workingYearSpendingPart({ kind: 'confirmed', quotedReal: 84_000, stateTaxReading: 'unpriced' })).toBe(84_000)
+    })
+    it('goes stale on the state alone, whatever the spending does, and only then can be kept in one tap, its premiums with it', () => {
+      const d = (over: Partial<ScenarioDraft>) => base({ workingYearCost: two(), ...over })
+      for (const spending of [40_000, 84_000, 200_000]) expect(workingYearCostStaleness(d({ annualSpendingReal: spending })), String(spending)).toBeNull()
+      expect(workingYearCostKeepable(d({}))).toBe(false)
+      const moved = d({ retirementState: 'PA' })
+      expect(workingYearCostStaleness(moved)).toEqual({ quoteMoved: false, readingMoved: true })
+      expect(workingYearCostKeepable(moved)).toBe(true)
+      expect(writeKeptWorkingYearCost(moved).workingYearCost).toStrictEqual(two('class-based'))
+      // An answer whose premiums were never asked is answered in the boxes, never kept in one tap.
+      expect(workingYearCostKeepable(base({ retirementState: 'PA', workingYearCost: entered(90_000, 'year') }))).toBe(false)
+      expect(workingYearCostKeepable(base({ annualSpendingReal: 78_000, workingYearCost: { kind: 'confirmed', quotedReal: 84_000, stateTaxReading: 'unpriced' } }))).toBe(false)
+    })
+    it('is never read against the spending after work: planning to spend more then is no slip', () => {
+      expect(workingYearCostTypedBelowQuote(base({ annualSpendingReal: 120_000, workingYearCost: two() }))).toBeNull()
+      expect(workingYearCostTypedBelowQuote(base({ annualSpendingReal: 120_000, workingYearCost: entered(94_800, 'month') })), 'the old answer still is').not.toBeNull()
+    })
+    it('the medical note compares the spending inside it, never the sum', () => {
+      const d = (oopMedicalAnnual: number) => base({ health: { oopMedicalAnnual }, workingYearCost: two() })
+      expect(workingCostBelowMedical(d(84_000))).toBe(false)
+      expect(workingCostBelowMedical(d(84_001))).toBe(true)
+    })
+  })
+
   it('"keep" over a held YES makes the quote it said yes to a KEPT figure, yearly, under the CURRENT reading, stamped with today’s quote (ruling 34; build 2’s KTD10)', () => {
     // The quote has moved on (the spending figure is now $78,000); the kept figure is the OLD quote, and
     // the stamp is the quote the stale note showed — today's.
@@ -596,23 +604,6 @@ describe('the W writes — draft → draft, one set for the step and the panel (
     expect(writeKeptWorkingYearCost(none)).toBe(none)
   })
 
-  it('a unit tap re-bases the TYPED digits and never re-stamps the reading; the same unit is a no-op', () => {
-    // 9,000 typed under month (108,000 a year) → "each year" reads 9,000 a year.
-    const typedMonthly = base({ retirementState: 'NC', workingYearCost: entered(108_000, 'month', 'unpriced') })
-    expect(writeWorkingYearCostPeriod(typedMonthly, 'year').workingYearCost).toEqual(entered(9_000, 'year', 'unpriced'))
-    // 40,000 typed under year → "each month" reads 40,000 a month (480,000 a year).
-    const typedYearly = base({ workingYearCost: entered(40_000, 'year') })
-    expect(writeWorkingYearCostPeriod(typedYearly, 'month').workingYearCost).toEqual(entered(480_000, 'month'))
-    expect(writeWorkingYearCostPeriod(typedYearly, 'year')).toBe(typedYearly)
-  })
-
-  it('the walk’s clear strips W entirely (never a figure-less entered answer); an absent W is left alone', () => {
-    const held = base({ workingYearCost: entered(90_000, 'year') })
-    const cleared = writeClearedWorkingYearCost(held)
-    expect('workingYearCost' in cleared).toBe(false)
-    const none = base()
-    expect(writeClearedWorkingYearCost(none)).toBe(none)
-  })
 })
 
 /**
@@ -747,36 +738,6 @@ describe('the keep stamp: a kept yes goes stale when the spending rises past it 
     expect(kept.workingYearCost).toEqual(typed(70_000))
     expect('keptOverQuoteReal' in (kept.workingYearCost ?? {}), 'a keep of a typed figure never mints one').toBe(false)
     expect(workingYearCostStaleness({ ...kept, annualSpendingReal: 90_000 })).toBeNull()
-  })
-
-  it('a unit tap on a KEPT figure CONVERTS it and carries the stamp: "each month" is $7,000 a month, the same $84,000 a year (the U11 walk’s (ab))', () => {
-    // $84,000 a year kept, then "each month" tapped. The household never typed those digits (the keep took the
-    // quote it said yes to), so there is no 12× misentry for a re-read to undo (KTD17's re-read is for TYPED
-    // digits): the unit moves and the money stays — the box shows 7,000 under "Each month", and the row's
-    // "$84,000 a year — the figure you kept" stays true. Walk 1 read "$1,008,000 a year — the figure you kept".
-    const monthly = writeWorkingYearCostPeriod(at(80_000, kept84), 'month')
-    expect(monthly.workingYearCost).toEqual({ ...kept84, entryPeriod: 'month' })
-    // The trip back is the kept figure exactly, in both directions: a kept MONTHLY figure tapped to a year.
-    const back = writeWorkingYearCostPeriod(monthly, 'year')
-    expect(back.workingYearCost).toEqual(kept84)
-    expect(writeWorkingYearCostPeriod(back, 'month').workingYearCost).toEqual({ ...kept84, entryPeriod: 'month' })
-    // The same unit is a no-op.
-    expect(writeWorkingYearCostPeriod(monthly, 'month')).toBe(monthly)
-    // A kept figure the spending has already passed stays exactly as stale in EITHER unit: the stale test reads
-    // the yearly figure, and a unit tap no longer moves it. (Under the re-read, "each month" made it $1,008,000
-    // a year — fresh — and the walk's Continue let it through at twelve times the figure.)
-    const staleKept = at(90_000, kept84)
-    const staleMonthly = writeWorkingYearCostPeriod(staleKept, 'month')
-    expect(staleMonthly.workingYearCost).toEqual({ ...kept84, entryPeriod: 'month' })
-    expect(workingYearCostStaleness(staleMonthly)).toEqual({ quoteMoved: true, readingMoved: false })
-    expect(heldYesBelowQuote(staleMonthly), 'the door stays withheld in the month view').toBe(true)
-    expect(workingYearCostStaleNote(staleMonthly)).toBe(workingYearCostStaleNote(staleKept))
-    const roundTrip = writeWorkingYearCostPeriod(staleMonthly, 'year')
-    expect(roundTrip.workingYearCost).toEqual(kept84)
-    expect(workingYearCostStaleness(roundTrip)).toEqual({ quoteMoved: true, readingMoved: false })
-    // A TYPED figure still re-reads its digits (the 12× repair), stamp-free, beside it.
-    const typedYearly = at(80_000, typed(84_000))
-    expect(writeWorkingYearCostPeriod(typedYearly, 'month').workingYearCost).toEqual({ ...typed(84_000), amountReal: 1_008_000, entryPeriod: 'month' })
   })
 
   it('a keep where no quote is left to show stamps the quote the yes said yes to — never unstamped, so a later spending figure still counts', () => {

@@ -423,8 +423,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
         [slots.workingCostStaleGateScopeConfirm('84,000'), slots.workingCostStaleGateRoute(copy.stalenessPayCheckCta)].join(' '),
       )
       const gateText = document.querySelector('main')?.textContent ?? ''
-      expect(gateText).not.toContain(copy.workingCostStaleDoorHold)
-      expect(gateText).not.toContain(copy.workingCostYes)
+      expect(gateText).not.toContain(copy.workingCostStaleDoorEnter)
     } finally {
       h.model = current
     }

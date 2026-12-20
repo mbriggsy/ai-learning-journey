@@ -3605,6 +3605,10 @@ export interface EnteredAccount {
    *  contribution against the single HSA family ceiling (employer + employee share
    *  one statutory limit). */
   readonly hsaEmployerAnnual?: number
+  /** How the three deposit figures above are shown (schema version 20; his sit-down's note 17): by the month, or absent
+   *  for by the year. Display only: the figures stay the year's, and no params builder reads this. Present only beside a
+   *  deposit (`buildAccount`), and left out of the balances' own clock (`balancesYearFor`). */
+  readonly depositPeriod?: 'month'
   /** An inherited IRA's own facts (schema version 7, the Act 5 plan's U13): PRESENT exactly when `kind` is
    *  `'inherited-ira'` (codec-enforced both ways). The account's owner (`ownerIndex`) is the HEIR. An inherited IRA
    *  carries no basis, deposit, match or HSA employer dollar (codec-refused on the kind). */
@@ -4106,7 +4110,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18 and 18 → 19), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19 and 19 → 20), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4117,17 +4121,18 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 19
+export const CURRENT_SCHEMA_VERSION = 20
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 17 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 19 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
  *  11; a brokerage account's 1099 figures and the yield table's stamp at 12; the Roth plan's line arm
  *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15; who
  *  keeps working after the first stop and the 59½ rule at 16; an account's name and its lines at 17; a line's own cost
- *  basis at 18 — and relabel at decode).
+ *  basis at 18; the single-stock lever at 19; how an account's deposits are shown, and the health premiums inside a
+ *  working year's cost, at 20 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4680,6 +4685,12 @@ export type WorkingYearCostV3 =
       readonly amountReal: number
       /** The unit the figure was typed in — display only; the figure is already annual. */
       readonly entryPeriod: SpendEntryPeriod
+      /** The health premiums inside {@link amountReal} (annual real $; schema version 20, his sit-down's note 19): the
+       *  card asks what they spend and their premiums apart and stores the sum, so the engine reads `amountReal` alone.
+       *  0 is an answer. ABSENT = never asked apart (a figure from before version 20), never 0. Always below
+       *  `amountReal` (the spending part is above $0; codec-enforced), and never beside `keptOverQuoteReal`: an answer
+       *  given in two parts was typed, not kept from a yes. */
+      readonly premiumsReal?: number
       readonly stateTaxReading: WorkingYearStateTaxReading
       /** THE KEEP STAMP (build 2's KTD10, R13): present iff this figure is a stale YES the household
        *  KEPT through the stale note's door, rather than one it typed. Its value is the quote the stale

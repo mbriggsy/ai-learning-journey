@@ -152,6 +152,7 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   // U13 (schema version 7): each singles out the inherited kind itself, so no other kind is decided by its absence.
   "src/intake/inheritedIra.ts | compare | a.kind === 'inherited-ira'": { reason: 'safe: the inherited-account guard (the kind itself, with its facts)' },
   "src/intake/intakeMap.ts | compare | a.kind !== 'inherited-ira'": { reason: 'safe: the missing-facts arm reads only inherited accounts' },
+  "src/ui/screens/profile/drawers/ExpensesDrawers.tsx | compare | a.kind === 'hsa'": { reason: 'safe: the medical help names an HSA only where the plan holds one' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | k !== 'inherited-ira'": { reason: 'safe: no ordinary account can become an inherited IRA (its kind is locked)' },
   // The drawer's inherited-IRA arms (U13): the kind's own facts and questions, which no other kind carries.
   "src/intake/accountForm.ts | compare | form.kind === 'inherited-ira'": { reason: 'safe: the inherited facts, carried and required on that kind alone', count: 2 },

@@ -66,7 +66,7 @@ import {
   stateTaxBelongsInW,
   workerNearMedicare,
   workingYearCostAct,
-  workingYearCostKeepFigure,
+  workingYearCostKeepable,
   workingYearCostKeepLabel,
   workingYearCostStaleSentence,
   workingYearCostStaleness,
@@ -178,7 +178,7 @@ function savedWaitingOnW(d: ScenarioDraft): number | null {
  *  Record, insight 147). */
 type StaleLean = 'spendingAlone' | 'yearsCheaper' | 'leftOverHigh'
 
-/** W's stale NOTE — the W step's stale note and the panel's W row (`WorkingCostQuestion`, on the draft its
+/** W's stale NOTE — the W step's stale note and the panel's W row (`WorkingCostDrawer.tsx`, on the draft its
  *  press holds): W's sentence (`workingYearCostStaleSentence`), then, where the spending rose past the held
  *  figure, the lean for this answer:
  *  · `spendingAlone` — absent, spent, not sure, or a "saved" answer that is not asked: no left over is credited at
@@ -677,15 +677,12 @@ function staleSurvivorPart(d: ScenarioDraft, survivor: TypedBelowSurvivor, figur
  *  the tab can save (a read-only tab draws no door, so it is told no buttons to press). `act` picks the door's own words
  *  (`WORKING_COST_ACT_COPY`).
  *  · `gate` — on EVERY stale arm: `section.reentry-door` under the gate's buttons, its heading, the scope sentence
- *    (neither of the gate's buttons changes the figure) and the route (where each leads). The W row's buttons are named
- *    only on the Result and the W row itself: on the gate "Yes, that’s about right" sat beside "Balances still about
- *    right" (council (2), (3) — moved only with the Keep condition above Keep, `workingYearCostKeepCondition`).
+ *    (neither of the gate's buttons changes the figure) and the route (where each leads). The card's own words ride the Result
+ *    and the card only (council (2), (3)).
  *  · `result` — the Result door's last dt/dd, for a "saved" answer waiting on W only (`null` elsewhere: the line leans on
- *    the act nowhere but the door, so the button rides inline): the press sentence, the condition, the cost list (the W
- *    help's own items), then each choice with its condition first — risen, "No" (enter the quote plus them) and "Yes"
- *    at today's figure (no Keep door below the quote: `keepable` is exactly `!heldYesBelowQuote`); fallen, what the
- *    figure should hold (it names no button), where the held figure is above the quote the room it leaves (F11), then
- *    the Keep door by its own label, "Yes" where a quote is offered (`offersYes`), and "No".
+ *    the act nowhere but the door, so the button rides inline): the press sentence, what the card asks (his sit-down's
+ *    notes 19 and 20: what they spend now and their health premiums), the cost list, then the Keep door by its own label
+ *    where the card draws one (`workingYearCostKeepable`).
  *  `null` while W is not stale. */
 export interface WorkingYearCostStaleDoor {
   readonly act: WorkingCostAct
@@ -701,51 +698,17 @@ export function workingYearCostStaleDoor(d: ScenarioDraft): WorkingYearCostStale
   const a = WORKING_COST_ACT_COPY[act]
   const doorLabel = copy[a.resultDoor]
   const gate = gateDoor(act, s.held)
-  const heading = gate.heading
   if (savedWaitingOnW(d) === null) return { act, gate, result: null }
-  const press = slots[a.resultDoorLead](doorLabel)
-  const items = workingCostExtras(stateTaxBelongsInW(d), workerNearMedicare(d))
-  // The figure "No" asks for, in the unit of the box it leaves the reader in: a figure held as typed by the month
-  // opens its box in months with the unit already answered (the period prompt never asks there), so today's quote is
-  // said a month; every other box opens its unit unanswered, so it is said a year (the round review).
-  const enterMonthly = w.kind === 'entered' && w.entryPeriod === 'month'
-  const enter = (quoteFormatted: string): readonly [string, boolean] =>
-    enterMonthly ? [formatMoney(workingYearQuote(d).annualReal / 12), true] : [quoteFormatted, false]
-  if (s.rose) {
-    return {
-      act,
-      gate,
-      result: {
-        label: heading,
-        lead: [press, slots.workingCostStaleDoorIfUpdate(...enter(s.quote))],
-        items,
-        tail: [copy.workingCostStaleDoorCounted, slots.workingCostStaleDoorYes(s.quote)],
-      },
-    }
+  return {
+    act,
+    gate,
+    result: {
+      label: gate.heading,
+      lead: [slots[a.resultDoorLead](doorLabel), copy.workingCostStaleDoorEnter],
+      items: workingCostExtras(stateTaxBelongsInW(d), workerNearMedicare(d)),
+      tail: [copy.workingCostStaleDoorCounted, ...(workingYearCostKeepable(d) ? [slots.workingCostStaleDoorKeep(workingYearCostKeepLabel(w))] : [])],
+    },
   }
-  const keepLabel = workingYearCostKeepLabel(w)
-  const keep = workingYearCostKeepFigure(w)
-  const room = keepRoom(d)
-  const tail =
-    s.quote === null
-      ? [press, slots.workingCostStaleDoorKeepNoQuote(keepLabel, keep.formatted, keep.monthly)]
-      : room === null
-        ? [
-            press,
-            slots.workingCostStaleDoorKeepCovers(keepLabel, keep.formatted, keep.monthly),
-            slots.workingCostStaleDoorYes(s.quote),
-            slots.workingCostStaleDoorNoPlus(...enter(s.quote)),
-          ]
-        : // Above the quote, the none choice first (U11 walk 8's W8-R12 (c)): a household with none of the costs met
-          // "$6,000 or less" and was steered to Keep.
-          [
-            slots.workingCostStaleDoorMore(s.held, room, s.quote),
-            press,
-            slots.workingCostStaleDoorYesFirst(s.quote),
-            slots.workingCostStaleDoorKeepUpTo(keepLabel, room),
-            slots.workingCostStaleDoorNoPlus(...enter(s.quote)),
-          ]
-  return { act, gate, result: { label: heading, lead: [copy.workingCostStaleDoorHold], items, tail } }
 }
 
 /** The gate's door in an act, for the figure it names (`section.reentry-door`, council `wf_22858e04-f7a` (2)): the
@@ -761,34 +724,14 @@ function gateDoor(act: WorkingCostAct, heldFormatted: string): GateDoor {
   }
 }
 
-/** The room a held figure ABOVE today's quote leaves for the costs the W help lists — the held figure less the quote,
- *  whole dollars — or `null` where it is not a dollar or more above it (or no quote is offered). F11's "$6,000", the one
- *  home the Result's door and the Keep condition read (U11 walk 6: "The $6,000 is never written"). */
-function keepRoom(d: ScenarioDraft): string | null {
-  const w = d.workingYearCost
-  const quote = workingYearQuote(d).annualReal
-  if (w === undefined || !(quote > 0)) return null
-  const room = workingYearCostFigure(w) - quote
-  return room >= 1 ? formatMoney(room) : null
-}
-
-/** The Keep door's condition, drawn ABOVE it on the W row (council `wf_22858e04-f7a` (3), the Hawk's condition; U11 walk
- *  6's F11, moved above): with the gate no longer naming the W row's choices, Keep — drawn above the cost lists — must
- *  never read as a safe confirmation. Above today's quote, the room the figure leaves for the costs listed below;
- *  otherwise (or with no quote), the figure's own terms. Read on the draft the press holds (`WorkingCostQuestion`'s
- *  note draft, like the door it describes); `null` with no W. */
+/** The Keep door's condition, drawn ABOVE it on the card (council `wf_22858e04-f7a` (3), the Hawk's condition): Keep must
+ *  never read as a safe confirmation. Read on the draft the press holds, like the door it describes; `null` with no W. */
 export function workingYearCostKeepCondition(d: ScenarioDraft): string | null {
-  const w = d.workingYearCost
-  if (w === undefined) return null
-  const label = workingYearCostKeepLabel(w)
-  const room = keepRoom(d)
-  if (room !== null) return slots.workingCostKeepConditionUpTo(label, room, formatMoney(workingYearQuote(d).annualReal))
-  const keep = workingYearCostKeepFigure(w)
-  return slots.workingCostKeepConditionCovers(label, keep.formatted, keep.monthly)
+  return d.workingYearCost === undefined ? null : slots.workingCostKeepCondition(workingYearCostKeepLabel(d.workingYearCost))
 }
 
 /** The Tier 0 register entry's note (*A figure typed below today's spending clears W's stale line for good…*,
- *  prescription (1)) — the W step and the panel's W row, on the draft the press holds (`WorkingCostQuestion`): a TYPED
+ *  prescription (1)) — the working-years card, on the draft the press holds (`WorkingCostDrawer.tsx`): a TYPED
  *  figure below today's quote (`workingYearCostTypedBelowQuote`), both figures yearly, then the lean for this answer.
  *  The whole answer leans rosy under a fresh typed figure, whatever the answer (a lower figure only cheapens the years
  *  and, under "All of it", credits more); a "saved" answer waiting on W — the typed figure stale on a state move — is

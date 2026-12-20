@@ -13,6 +13,9 @@
  */
 import type { FieldPath } from '@intake/sanity'
 import { budgetApplyFor } from '@intake/budgetForm'
+import { annualOf, shownIn } from '@intake/entryPeriod'
+import { isDateRoute } from '@intake/intakeMap'
+import { isWorkingYearCostStale, roundCents, workingYearSpendingPart } from '@intake/workingYearQuote'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { holdFigureAnswered, holdFigureNotes } from '@intake/spendingStyle'
@@ -135,9 +138,26 @@ export const shownPeriod = (period: SpendEntryPeriod | undefined): SpendEntryPer
 export const stagedMedical = (form: Pick<LivingForm, 'oop' | 'period'>): number | undefined =>
   form.oop === undefined ? undefined : shownPeriod(form.period) === 'month' ? form.oop * 12 : form.oop
 
-/** Whether the medical figure was edited: its digits, or the unit they are read in (the digits stay, as the spending's do). */
-const medicalMoved = (seed: LivingForm, form: LivingForm): boolean =>
-  form.oop !== seed.oop || (form.oop !== undefined && shownPeriod(form.period) !== shownPeriod(seed.period))
+/** The medical figure on screen as the plan's own, to the cent. */
+const medicalCents = (form: Pick<LivingForm, 'oop' | 'period'>): number | undefined => {
+  const yearly = stagedMedical(form)
+  return yearly === undefined ? undefined : roundCents(yearly)
+}
+
+/** Whether the medical figure was edited: what it comes to a year. */
+const medicalMoved = (seed: LivingForm, form: LivingForm): boolean => medicalCents(form) !== medicalCents(seed)
+
+/** The spending's unit changed. Its own digits stay and what they mean moves. The medical and the hold figure are typed in
+ *  the same unit, but further down the drawer: digits typed here move with it, while a figure still worth what the plan
+ *  holds keeps its money, so a saved $500 a month is never turned into $500 a year by a tap on another box. */
+export function withLivingPeriod(seed: LivingForm, form: LivingForm, period: SpendEntryPeriod): Partial<LivingForm> {
+  const from = shownPeriod(form.period)
+  const carry = (now: number | undefined, held: number | undefined): number | undefined =>
+    now !== undefined && held !== undefined && roundCents(annualOf(now, from)) === roundCents(annualOf(held, shownPeriod(seed.period)))
+      ? shownIn(annualOf(now, from), period)
+      : now
+  return { period, oop: carry(form.oop, seed.oop), hold: carry(form.hold, seed.hold) }
+}
 
 export function livingFormFrom(d: ScenarioDraft): LivingForm {
   const annual = d.annualSpendingReal
@@ -158,6 +178,17 @@ export function livingFormFrom(d: ScenarioDraft): LivingForm {
     hold: holdFigureAnswered(hold) ? (shownPeriod(d.spendEntryPeriod) === 'month' ? hold / 12 : hold) : undefined,
     oop: oop === undefined ? undefined : shownPeriod(d.spendEntryPeriod) === 'month' ? oop / 12 : oop,
   }
+}
+
+/** What the working-years card says they spend now, for this drawer's "About the same as now" (his sit-down's note 20), or
+ *  null where nothing can be offered: only an answer in two parts says it apart from the premiums, and only while it still
+ *  stands. In the unit it was typed in, or this drawer's own once the medical or the hold figure is typed here: those share
+ *  the unit, so the offer must never change what their digits mean. */
+export function spendingNowFor(d: ScenarioDraft, form: Pick<LivingForm, 'oop' | 'hold' | 'period'>): { readonly entered: number; readonly period: SpendEntryPeriod } | null {
+  const w = d.workingYearCost
+  if (!isDateRoute(d) || w?.kind !== 'entered' || w.premiumsReal === undefined || isWorkingYearCostStale(d)) return null
+  const period = form.oop === undefined && form.hold === undefined ? w.entryPeriod : shownPeriod(form.period)
+  return { entered: shownIn(workingYearSpendingPart(w), period), period }
 }
 
 /** A percent box's commit, staged at the grain the box shows (gap 4's leftover (e)): a figure the box can show saves as
@@ -296,11 +327,14 @@ function withStyle(next: ScenarioDraft, seed: LivingForm, form: LivingForm): { r
 /** The worksheet's Apply (`budgetApplyFor`: nothing staged over no budget says so; nothing staged over a governing budget
  *  is the escape to one figure; a line in error blocks) or the one-figure face's writes, then the survivor's share. The
  *  medical figure is written FIRST: a budget's total and the hold figure's check both read it off the draft being written. A
+ *  budget let go for one figure goes before it, or the medical would move a total that is no longer the plan's. A
  *  spending figure or lines with no medical answer are refused by the question (his sit-down's note 18: a blank beside one
  *  figure read 2 to 3 points too good); with no spending typed yet, a blank is let be. */
 export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm): Built<LivingField> {
-  let next = medicalMoved(seed, form) ? writeOopMedical(d, stagedMedical(form)) : d
-  const spends = form.approach === 'budget' ? form.lines.length > 0 : form.entered !== undefined
+  const base = form.approach === 'one' && seed.approach === 'budget' ? withoutBudget(d) : d
+  let next = medicalMoved(seed, form) ? writeOopMedical(base, stagedMedical(form)) : base
+  // Every line removed is back to one figure, which spends too.
+  const spends = form.approach === 'budget' ? form.lines.length > 0 || seed.approach === 'budget' : form.entered !== undefined
   const owed: FieldErrors<LivingField> = spends && form.oop === undefined ? { oop: copy.errOopBlank } : {}
   if (form.approach === 'budget') {
     if (form.approach !== seed.approach || bufferMoved(form.lines, seed.lines)) {
@@ -321,8 +355,7 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
       next = outcome === 'escape' ? { ...withoutBudget(next), spendEntryPeriod: 'year' } : withBudgetItems(next, form.lines)
     }
   } else {
-    // Back to a single number from a governing budget: the lines are let go, the total keeps its last reconciled value.
-    if (seed.approach === 'budget') next = withoutBudget(next)
+    // Back to a single number from a governing budget: the lines are let go (above), the total keeps its last reconciled value.
     // The unit first (it re-bases the stored figure to the same digits), then the digits typed in it: the walk's own
     // order of writes leaves the same draft whichever came first.
     if (form.period !== undefined && form.period !== seed.period) next = writeSpendPeriod(next, form.period)

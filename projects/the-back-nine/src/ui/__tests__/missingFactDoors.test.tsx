@@ -15,7 +15,6 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { buildDateInput, buildSpineParams, missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import { writeOopMedical } from '@intake/steps'
-import { medicalOwedQuoteNote } from '@intake/workingCostFace'
 import { budgetReadout } from '@intake/budgetForm'
 import { validateBudgetItems } from '@budget/budgetModel'
 import { missingFactLines } from '@intake/missingFacts'
@@ -123,18 +122,6 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
     expect(extrasValue(seeded, 0), '[non-vacuity] the tool’s figure, said as the tool’s').toContain('tool')
     expect(extrasValue(seeded, 0)).not.toBe(copy.profileNotAnswered)
     for (const i of [0, 1] as const) expect(extrasValue(blank, i)).toBe(extrasValue(seeded, i))
-  })
-
-  it('the working-year question says its budget quote leaves these costs out while the card is blank, and only then (the review’s finding 2)', () => {
-    const split = DEV_SEEDS.datesplit // a working couple on a budget, $8,000 a year out of pocket
-    expect(medicalOwedQuoteNote(oopAt(split, undefined))).toBe(
-      'This figure leaves out the medical costs you pay yourselves, because Living expenses still asks for them. Answer that first, and this figure will count them.',
-    )
-    expect(medicalOwedQuoteNote(split)).toBeNull()
-    expect(medicalOwedQuoteNote(oopAt(split, 0))).toBeNull()
-    // No budget: the spending figure is asked all in, so the quote leaves nothing out.
-    expect(DATE.budget).toBeUndefined()
-    expect(medicalOwedQuoteNote(DATE)).toBeNull()
   })
 
   it('while it is owed, its own card says the answer waits for it, and the budget worksheet never says B9 uses a figure (the review’s findings 5 and 6)', () => {

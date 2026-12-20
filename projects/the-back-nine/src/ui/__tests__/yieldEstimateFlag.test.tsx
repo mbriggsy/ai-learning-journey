@@ -74,7 +74,7 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
     // The typed account: the line's figure is the drawer's typed sentence's.
     const typed = withAccounts([roth, brokerage({ yieldForm: FORM })])
     const typedSeed = accountFormFromDraft(typed, { index: 1 })
-    expect(accountYieldSentence(typed, 1, typedSeed, typedSeed)).toContain(`that’s about $${TYPED} a year`)
+    expect(accountYieldSentence(typed, 1, typedSeed, typedSeed)).toContain(`pays about $${TYPED} a year`)
     expect(yieldEstimateFlags(typed, false)[0]!.line).toContain(`about $${TYPED} a year`)
   })
 
@@ -151,7 +151,7 @@ describe('“Add them” opens that account’s drawer at its form, and only tha
     render(<DrawerFor target={flag!.add!.door} model={profileStore(d).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     const section = screen.getByRole('dialog').querySelector('[data-profile-section="yield-form"]')!
     await waitFor(() => expect(document.activeElement).toBe(section.querySelector('[data-yield-form-heading]')))
-    expect(section.querySelector('[data-account-yield-sentence]')!.textContent).toContain(`at today’s balance of $300,000, that’s about $${'8,200'} a year`.replace('at today’s', 'At today’s'))
+    expect(section.querySelector('[data-account-yield-sentence]')!.textContent).toContain('This account pays about $8,200 a year')
   })
 
   it('the door opens the account’s drawer with focus on its 1099 form’s heading, described by the dollar sentence', async () => {

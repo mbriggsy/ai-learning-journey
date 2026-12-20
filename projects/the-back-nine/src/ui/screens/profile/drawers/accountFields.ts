@@ -36,7 +36,6 @@
  */
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
 import { blendedMix, isSingleStock } from '@intake/householdMix'
-import { formRates } from '@intake/taxableYield'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
 import { findBlendRow, type TickerBlendRow } from '@engine/reference/tickerBlend'
@@ -62,14 +61,14 @@ import {
   type InheritedRefusal,
   type InheritedWalk,
 } from '@intake/inheritedIraQuestions'
-import { formatMoney, formatPercent } from '@intake/moneyFormat'
+import { formatMoney } from '@intake/moneyFormat'
 import { tablePerson } from '../../../workbench/tableRun'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors } from './drawerSave'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { copy, slots } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
-import { estimateDollars, formDollars, mixWords, wholeRate, yieldTableDateWords } from '../../../yieldDollars'
+import { estimateDollars, formDollars, mixWords } from '../../../yieldDollars'
 
 export type AccountFacet = 'deposits' | 'holdings' | 'all'
 
@@ -194,6 +193,7 @@ export interface AccountDrawerForm {
   readonly name: string | undefined
   readonly ownerIndex: 0 | 1
   readonly kind: AccountKind | undefined
+  /** The balance as one typed figure. An account that lists what it holds takes its lines' sum instead ({@link accountBalanceOf}). */
   readonly valueToday: number | undefined
   /** The account's cost basis as one typed total. Blank where its lines already give it ({@link linesBasis}). */
   readonly basis: number | undefined
@@ -260,6 +260,19 @@ export const lineBlank = (l: HoldingLine, brokerage: boolean): boolean =>
 /** Nothing typed on any line, nor any cash. */
 export const holdingsBlank = (f: HoldingsTyped, brokerage: boolean): boolean => f.cash === undefined && f.lines.every((l) => lineBlank(l, brokerage))
 
+/** An account's balance from its lines: every line's dollars, plus the cash. `undefined` while any line still owes its
+ *  dollars, so a part sum is never read as the whole. */
+function linesBalance(f: HoldingsTyped, brokerage: boolean): number | undefined {
+  if (holdingsBlank(f, brokerage)) return undefined
+  return f.lines.some((l) => !lineBlank(l, brokerage) && l.valueToday === undefined) ? undefined : holdingsTotal(f)
+}
+
+/** The account's balance today: its lines' sum where it lists what it holds (his sit-down's note 9, 2026-12-20: the lines
+ *  already say it, so it is never typed twice), else the typed figure. ONE home: Save, the inherited IRA's questions and
+ *  the 1099 sentence all read it. */
+export const accountBalanceOf = (form: HoldingsTyped & Pick<AccountDrawerForm, 'kind' | 'mixHow' | 'valueToday'>): number | undefined =>
+  form.mixHow === 'lines' ? linesBalance(form, takesBasis(form.kind)) : form.valueToday
+
 /** A brokerage account's cost basis from its lines: every line's own, plus the cash, whose basis is its dollars.
  *  `undefined` while any line still owes one, so a part sum is never read as the whole. */
 export function linesBasis(f: HoldingsTyped): number | undefined {
@@ -280,7 +293,7 @@ export const accountBasisOf = (form: HoldingsTyped & Pick<AccountDrawerForm, 'ki
 
 /** The lines as they would be saved, and why they can't be, every reason at once. A line left wholly blank is no line; a
  *  ticker with no answer yet saves as it does on a one-ticker account, and the plan's still-needed list names the account. */
-export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'valueToday' | 'kind'>): { readonly holdings: readonly HoldingV17[]; readonly refusal: string | null } {
+export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'kind'>): { readonly holdings: readonly HoldingV17[]; readonly refusal: string | null } {
   const said: string[] = []
   const brokerage = takesBasis(form.kind)
   const holdings: HoldingV17[] = []
@@ -300,11 +313,7 @@ export function readHoldings(form: HoldingsTyped & Pick<AccountDrawerForm, 'valu
     holdings.push({ kind: 'fund', ticker, valueToday: l.valueToday ?? 0, ...(brokerage && l.basis !== undefined ? { basis: l.basis } : {}) })
   })
   if (form.cash !== undefined && form.cash > 0) holdings.push({ kind: 'cash', valueToday: form.cash })
-  if (said.length === 0) {
-    const total = holdingsTotal(form)
-    if (!(total > 0)) said.push(copy.errHoldingsNone)
-    else if (form.valueToday !== undefined && Math.abs(form.valueToday - total) >= 1) said.push(copy.errHoldingsGap)
-  }
+  if (said.length === 0 && !(holdingsTotal(form) > 0)) said.push(copy.errHoldingsNone)
   return { holdings, refusal: said.length === 0 ? null : said.join(' ') }
 }
 
@@ -446,7 +455,7 @@ export function inheritedFieldErrors(d: ScenarioDraft, form: AccountDrawerForm, 
 
 /** The inherited IRA's walk over this form. */
 export const inheritedWalkOf = (d: ScenarioDraft, form: AccountDrawerForm): InheritedWalk =>
-  walkInheritedQuestions(form.inherited, inheritedContextOf(d, form))
+  walkInheritedQuestions(form.inherited, inheritedContextOf(d, { ...form, valueToday: accountBalanceOf(form) }))
 
 /** The fund the bundled table knows for a typed ticker, or undefined. */
 export function knownFund(ticker: string): TickerBlendRow | undefined {
@@ -469,9 +478,13 @@ export function buildAccountEdit(
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<AccountField> } {
   const initial: EnteredAccount | undefined = index === 'new' ? undefined : d.enteredAccounts[index]
   const basis = accountBasisOf(form)
-  // Nothing edited: nothing written. But an account that holds only cash, saved before its lines gave its basis, still owes
-  // one the drawer now shows, so this Save writes it.
-  if (initial !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis) return { ok: true, draft: d }
+  // A list that can't be summed yet is refused by name below (`readHoldings`), never as a missing balance: it has no box.
+  const balance = form.mixHow === 'lines' ? holdingsTotal(form) : form.valueToday
+  // Nothing edited: nothing written. But two accounts still owe what the drawer now shows, so this Save writes it: one that
+  // holds only cash, saved before its lines gave its basis, and one whose saved lines miss its saved balance.
+  if (initial !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis && balance === initial.valueToday) {
+    return { ok: true, draft: d }
+  }
   const fund = form.mixHow === 'fund'
   const hand = form.mixHow === 'hand' ? classifyLegs(form.legs) : null
   const held = form.mixHow === 'lines' ? readHoldings(form) : null
@@ -484,7 +497,7 @@ export function buildAccountEdit(
     name: form.name,
     ownerIndex: form.ownerIndex,
     kind: form.kind,
-    valueToday: form.valueToday,
+    valueToday: balance,
     basis,
     annualContribution: form.annualContribution,
     employerMatchAnnual: form.employerMatchAnnual,
@@ -560,54 +573,25 @@ export function ownAccountField(index: number): (field: FieldPath) => AccountFie
   return (field) => (field === accountField(index, 'annualContribution') ? 'deposit' : field === accountField(index, 'employerMatchAnnual') ? 'match' : null)
 }
 
-/** A form's own dollars in words, whole dollars, bare of "$"; null where it rounds to $0 (never "$0 of interest"). */
-const partDollars = (v: number): string | null => (Math.round(v) >= 1 ? formatMoney(v) : null)
-
-/** The typed sentence (M11): what the forms show paid, each part above $0 (box 1a already holds 1b, so 1b is said
- *  inside it, never added), the December balance, and the producer's figure at today's balance. The total is the forms'
- *  rates times that balance (`wholeRate(formRates)`, the run's own reading). Null where the figure rounds to $0. */
-function typedSentence(form: YieldFormV12, today: number): string | null {
-  const amount = formDollars(form, today)
-  if (amount === null) return null
-  const dividends = partDollars(form.ordinaryDividends)
-  const parts = [
-    dividends === null ? null : slots.yieldPartDividends(dividends, partDollars(form.qualifiedDividends)),
-    ...([
-      [form.capitalGainDistributions, slots.yieldPartCapitalGains],
-      [form.interest, slots.yieldPartInterest],
-      [form.treasuryInterest, slots.yieldPartTreasury],
-      [form.taxFreeInterest, slots.yieldPartTaxFree],
-    ] as const).map(([v, words]) => {
-      const shown = partDollars(v)
-      return shown === null ? null : words(shown)
-    }),
-  ].filter((p): p is string => p !== null)
-  return slots.accountYieldTyped({
-    year: form.taxYear,
-    total: formatMoney(wholeRate(formRates(form)) * form.decemberBalance),
-    parts,
-    december: formatMoney(form.decemberBalance),
-    today: formatMoney(today),
-    amount,
-  })
-}
-
 /**
  * The drawer's dollar sentence (R14) above the 1099 form: what this account would pay in a year at today's balance, from
  * the run's one producer through `yieldDollars.ts` (insight 132: the readout lines read the same functions, so the two
- * figures never disagree). On a complete form, its own rates, with what the forms show paid and the scaling (M11). On a
- * blank one, the estimate the run would read for the draft this Save would write, with the mix it reads, the blended
- * rate, whether that mix is this account's own, and which ways it can miss (M4, M5, M30). On a form partly typed or
+ * figures never disagree). On a complete form, its own rates at today's balance. On a blank one, the estimate the run would
+ * read for the draft this Save would write, with the mix it reads, whether that mix is this account's own, and which way it
+ * misses; Settings' "Interest and dividends" row has the three funds and their rates. On a form partly typed or
  * refused, a figure stays on screen (M12), worded by what a refused Save leaves in the plan: a re-edited saved form keeps
  * its saved forms, never the estimate. Null where there is nothing honest to say: not a brokerage account, no balance
  * yet, a draft this Save would refuse, a household mix that does not resolve (the producer then falls back to all bonds,
  * which would print an all-bond figure while a mix is still unanswered), or a yield that rounds to $0.
  */
 export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', seed: AccountDrawerForm, form: AccountDrawerForm): string | null {
-  if (!takesYieldForm(form.kind) || form.valueToday === undefined || !(form.valueToday > 0)) return null
-  const today = form.valueToday
+  const today = accountBalanceOf(form)
+  if (!takesYieldForm(form.kind) || today === undefined || !(today > 0)) return null
   const read = readYieldForm(form.yieldForm)
-  if (read.kind === 'complete') return typedSentence(read.form, today)
+  if (read.kind === 'complete') {
+    const amount = formDollars(read.form, today)
+    return amount === null ? null : slots.accountYieldTyped(read.form.taxYear, amount)
+  }
   // The estimate, read on the draft this Save would write with the form's boxes as blank: a half-typed form must not
   // block it, and the estimate never reads a form.
   const asBlank: AccountDrawerForm = read.kind === 'blank' ? form : { ...form, yieldForm: { taxYear: form.yieldForm.taxYear, boxes: BLANK_BOXES } }
@@ -629,5 +613,5 @@ export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', se
   // "This account's own mix" is said only where it reads the same in the sentence's whole percents.
   const ownWords = ownBlend === null ? null : mixWords(ownBlend.mix)
   const own = ownWords !== null && ownWords.stock === mix.stock && ownWords.bond === mix.bond && ownWords.cash === mix.cash
-  return slots.accountYieldEstimate({ balance: formatMoney(today), amount: est.amount, rate: formatPercent(est.rate), mix, own, date: yieldTableDateWords() })
+  return slots.accountYieldEstimate({ amount: est.amount, mix, own })
 }

@@ -103,7 +103,7 @@ Each is Briggsy's, from the scoping conversation of 2026-11-09 (see origin: `doc
 - R25. Intake asks an inherited IRA's facts and never guesses one. A case version 1 does not model is refused in plain words.
 - R26. Inside the window the law leaves open, the pace of an inherited IRA's withdrawals is the household's choice, bounded each year by the law's minimum and the balance, with everything out by the law's last year.
 - R27. A household with no bank account and no inherited IRA gets the same answer, byte for byte, as before this act, until U23 lands. After it, a run whose taxable ledger stays at zero in every year of every path does; U23's yield moves every other answer on purpose. (U23's commit B, 2026-12-02: `engine:identity` there kept `datesolo` IDENTICAL and moved the eleven `failing` keys' table meta alone, the zero-taxable households.)
-- R28. Positions can be typed for an account: a label, a mix, a dollar value, and optionally a quantity, a cost basis and a CUSIP or ticker. The account's balance stays the authority, and any gap between it and the positions is shown in words.
+- R28. Positions can be typed for an account: a label, a mix, a dollar value, and optionally a quantity, a cost basis and a CUSIP or ticker. The positions' sum is the account's balance, said in words to check against the statement (since 2026-12-20; before, the balance was typed beside them and a gap was shown).
 - R29. The facts page says, in dollars and as a share of the household's money, how much rides on single companies, and that the plan treats it like the whole market.
 
 **Spending and conversions**

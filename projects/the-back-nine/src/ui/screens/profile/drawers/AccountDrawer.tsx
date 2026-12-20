@@ -26,6 +26,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { accountCardName, limitLines } from '../profileView'
 import {
+  accountBalanceOf,
   accountBasisOf,
   accountFormFromDraft,
   accountYieldSentence,
@@ -135,14 +136,6 @@ export function AccountDrawer({
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
   const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
-  // A balance changed while the lines are open can close their gap, so it forgives their refusal too.
-  const setBalance = (valueToday: number | undefined) => {
-    const moved = valueToday !== edit.read().valueToday
-    set('value', { valueToday })
-    if (moved) set('holdings', {})
-  }
-  // The balance set from the lines redraws its box, or text the box couldn't read would stay over the new figure.
-  const [balanceSet, setBalanceSet] = useState(0)
   const ownerStatus = opened.people[form.ownerIndex]?.workStatus
   const ownerWorking = ownerStatus === 'working'
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
@@ -237,17 +230,18 @@ export function AccountDrawer({
               onValueChange={(k) => set('kind', { kind: k })}
             />
             </Fact>
-            <Fact stamp="account.valueToday">
-            <MoneyInput
-              key={balanceSet}
-              label={copy.accountValueLabel}
-              value={form.valueToday}
-              invalidMessage={copy.profileInvalidMoney}
-              readOnly={readOnly}
-              {...err('value')}
-              onCommit={setBalance}
-            />
-            </Fact>
+            {form.mixHow !== 'lines' ? (
+              <Fact stamp="account.valueToday">
+              <MoneyInput
+                label={copy.accountValueLabel}
+                value={form.valueToday}
+                invalidMessage={copy.profileInvalidMoney}
+                readOnly={readOnly}
+                {...err('value')}
+                onCommit={(valueToday) => set('value', { valueToday })}
+              />
+              </Fact>
+            ) : null}
             {hasBasis && form.mixHow !== 'lines' ? (
               <Fact stamp="account.basis">
               <MoneyInput
@@ -270,12 +264,14 @@ export function AccountDrawer({
                 // The one ticker already typed opens the list, with the balance as its dollars.
                 const carry = mixHow === 'lines' && was.mixHow === 'fund' && was.ticker.trim() !== '' && holdingsBlank({ lines: was.lines, cash: undefined }, hasBasis)
                 // Its cost basis stays the typed total: carried onto the line, it would stay whole once he splits the dollars.
-                // Leaving the list puts what its lines add up to in the account's own box.
+                // Leaving the list puts what its lines add up to in the account's own boxes, the balance and the cost basis.
                 set('mixHow', {
                   mixHow,
                   ...(carry ? { lines: [{ key: '0', ticker: was.ticker, valueToday: was.valueToday, basis: undefined, what: was.tickerWhat, legs: was.tickerLegs }] } : {}),
-                  ...(was.mixHow === 'lines' && mixHow !== 'lines' ? { basis: accountBasisOf(was) } : {}),
+                  ...(was.mixHow === 'lines' && mixHow !== 'lines' ? { basis: accountBasisOf(was), valueToday: accountBalanceOf(was) ?? was.valueToday } : {}),
                 })
+                // The balance box comes or goes with the list, so its last refusal goes too.
+                set('value', {})
               }}
             />
             {form.mixHow === 'fund' ? (
@@ -312,20 +308,17 @@ export function AccountDrawer({
               </Fact>
             ) : null}
             {form.mixHow === 'lines' ? (
-              <Fact stamp={hasBasis ? 'account.holdings account.basis tickerClassifications' : 'account.holdings tickerClassifications'}>
+              <Fact stamp={`account.valueToday account.holdings ${hasBasis ? 'account.basis ' : ''}tickerClassifications`}>
               <HoldingsFields
                 lines={form.lines}
                 cash={form.cash}
-                balance={form.valueToday}
+                balance={accountBalanceOf(form)}
+                was={form.valueToday}
                 brokerage={hasBasis}
                 typedBasis={form.basis}
                 answerFor={(t) => tickerAnswerFor(model.getSnapshot().draft, t)}
                 onLines={(next) => set('holdings', { lines: next(edit.read().lines) })}
                 onCash={(cash) => set('holdings', { cash })}
-                onBalance={(v) => {
-                  setBalance(v)
-                  setBalanceSet((n) => n + 1)
-                }}
                 onEdit={() => set('holdings', {})}
                 readOnly={readOnly}
                 {...err('holdings')}
@@ -333,7 +326,7 @@ export function AccountDrawer({
               </Fact>
             ) : null}
           </DrawerFields>
-          <p className="text-label text-stone-600">{takesYieldForm(kind) ? copy.accountDividendsTaxed : copy.accountDividendsKept}</p>
+          <p className="text-label text-stone-600">{copy.accountDividendsKept}</p>
         </section>
       ) : null}
       {yieldShown ? (

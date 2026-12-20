@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { annualAdditions415c2026, catchUpForAge, employerPlan2026, ira2026 } from '@engine/constants/contributions'
 import { blendOf, missingRequiredFacts } from '@intake/intakeMap'
-import { formatMoney, formatPercent } from '@intake/moneyFormat'
+import { formatMoney } from '@intake/moneyFormat'
 import { annualAdditionsCeilingFor, contributionCeilingFor } from '@intake/sanity'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import type { AccountKind, EnteredAccount, WhatIfLeverV6 } from '@shared/model'
@@ -19,7 +19,7 @@ import { yieldTableBonds, yieldTableCash, yieldTableStocks } from '@engine/const
 import { encodeScenario, decodeScenario } from '@shared/scenarioCodec'
 import { draftFromScenario } from '../../../../draftFromScenario'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
-import { accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
+import { accountBalanceOf, accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
 import { saveEdit } from '../drawerSave'
 
 /** A label as the testing library's matcher reads the page: a no-break space is a space. */
@@ -194,16 +194,19 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
   const line = (dialog: HTMLElement, n: number) => within(within(dialog).getByRole('group', { name: slots.holdingLine(n) }))
   const press = (dialog: HTMLElement, name: string) => act(() => fireEvent.click(within(dialog).getByRole('button', { name })))
 
-  it('three lines and cash save as typed, under the name given; the lines must make the balance, the gap is said in dollars, and one button closes it', async () => {
+  it('three lines and cash save as typed, under the name given; with a list no box asks the balance: it is the lines’ sum, said beside the figure it replaces', async () => {
     const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
     type(within(dialog).getByLabelText(copy.accountNameLabel), '  Joint brokerage ')
     type(within(dialog).getByLabelText(copy.accountValueLabel), '100,000')
     await pickMix(dialog, copy.profileMixByLines)
+    expect(within(dialog).queryByLabelText(copy.accountValueLabel), 'the lines say the balance').toBeNull()
     type(line(dialog, 1).getByLabelText(copy.profileTickerLabel), 'vti')
+    expect(dialog, 'no dollars yet: no sum').not.toHaveTextContent('These add up to')
     type(line(dialog, 1).getByLabelText(copy.holdingDollarsLabel), '60,000')
     press(dialog, copy.holdingAdd)
     expect(line(dialog, 2).getByLabelText(copy.profileTickerLabel), 'a line just added takes the cursor').toHaveFocus()
     type(line(dialog, 2).getByLabelText(copy.profileTickerLabel), 'zzzqx')
+    expect(dialog, 'a line owing its dollars: a part sum is never called the balance').toHaveTextContent('These add up to $60,000 so far.')
     type(line(dialog, 2).getByLabelText(copy.holdingDollarsLabel), '20,000')
     // A ticker B9 doesn't know is asked what it is; a single stock needs nothing more.
     const user = userEvent.setup()
@@ -212,25 +215,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(line(dialog, 2).getByText(copy.tickerStockNote)).toBeInTheDocument()
     expect(line(dialog, 2).queryByLabelText(copy.classifierStockPct)).toBeNull()
     type(within(dialog).getByLabelText(copy.holdingCashLabel), '5,000')
-    expect(dialog).toHaveTextContent(slots.holdingsSumGap('85,000', '100,000', '15,000', true))
-    press(dialog, copy.profileDrawerSave)
-    // The drawer frame finds a refusal by these marks to scroll to it (`ProfileDrawer.tsx`).
-    expect(within(dialog).getByText(copy.errHoldingsGap).closest('[data-budget-refused]')).not.toBeNull()
-    expect(model.getSnapshot().draft.enteredAccounts, 'a gap never saves').toEqual([])
-    // A box looked at and left as it was fixes nothing, so the refusal stands.
-    act(() => line(dialog, 1).getByLabelText(copy.profileTickerLabel).focus())
-    act(() => line(dialog, 1).getByLabelText(copy.holdingDollarsLabel).focus())
-    act(() => within(dialog).getByLabelText(copy.holdingCashLabel).focus())
-    act(() => within(dialog).getByLabelText(copy.accountValueLabel).focus())
-    act(() => within(dialog).getByLabelText(copy.accountValueLabel).blur())
-    expect(within(dialog).getByText(copy.errHoldingsGap)).toBeInTheDocument()
-    // Text the balance box can't read gives way to the sum, and focus stays in the drawer once the button is gone.
-    type(within(dialog).getByLabelText(copy.accountValueLabel), '100,00')
-    press(dialog, slots.holdingsUseSum('85,000'))
-    expect(within(dialog).getByRole('button', { name: copy.holdingAdd })).toHaveFocus()
-    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveValue('85,000')
-    expect(within(dialog).queryByText(copy.errHoldingsGap)).toBeNull()
-    expect(dialog).toHaveTextContent(slots.holdingsSumWhole('85,000'))
+    expect(dialog).toHaveTextContent('These add up to $85,000. B9 uses that as the account’s balance, so check it against your statement. It replaces the $100,000 you had before.')
     press(dialog, copy.profileDrawerSave)
     const after = model.getSnapshot().draft
     expect(after.enteredAccounts).toHaveLength(1)
@@ -323,8 +308,31 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     cleanup()
     const listedJoint = joint({ basis: 73_500, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 90_000, basis: 63_500 }, { kind: 'cash', valueToday: 10_000 }] })
     const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, listedJoint)
+    type(line(dialog, 1).getByLabelText(copy.holdingDollarsLabel), '95,000')
     await pickMix(dialog, copy.profileMixByHand)
     expect(within(dialog).getByLabelText(copy.accountBasisLabel)).toHaveValue('73,500')
+    expect(within(dialog).getByLabelText(copy.accountValueLabel), 'the lines’ sum, never the balance saved before them').toHaveValue('105,000')
+  })
+
+  it('a saved list that misses its balance: the drawer shows the sum, and a Save with nothing edited writes it', () => {
+    const d = joint({ basis: 55_000, valueToday: 120_000 })
+    const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, d)
+    expect(dialog).toHaveTextContent('These add up to $100,000. B9 uses that as the account’s balance, so check it against your statement. It replaces the $120,000 you had before.')
+    press(dialog, copy.profileDrawerSave)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toEqual({ ...d.enteredAccounts[0], valueToday: 100_000 })
+  })
+
+  it('what reads the balance reads the lines’ sum, and nothing while a line owes its dollars: the 1099 sentence and the inherited IRA’s questions', () => {
+    const boxes = { ordinaryDividends: 6_000, qualifiedDividends: 0, capitalGainDistributions: 0, interest: 0, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 400_000 }
+    const d = joint({ basis: 55_000 })
+    const seed = accountFormFromDraft(d, { index: 0 })
+    // The typed balance left behind by the saved account is $100,000; the lines now come to $480,000: 1.5% is $7,200.
+    const form: AccountDrawerForm = { ...seed, yieldForm: { taxYear: 2025, boxes }, lines: seed.lines.map((l, i) => (i === 0 ? { ...l, valueToday: 450_000 } : l)) }
+    expect(accountBalanceOf(form)).toBe(480_000)
+    expect(accountYieldSentence(d, 0, seed, form)).toBe(slots.accountYieldTyped(2025, '7,200'))
+    const owing: AccountDrawerForm = { ...form, lines: form.lines.map((l, i) => (i === 1 ? { ...l, valueToday: undefined } : l)) }
+    expect(accountBalanceOf(owing)).toBeUndefined()
+    expect(accountYieldSentence(d, 0, seed, owing), 'never priced on a part sum').toBeNull()
   })
 
   it('every refusal on one Save, each naming its line: no ticker, no dollars, a ticker listed twice, a split that misses 100', () => {
@@ -1006,11 +1014,10 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
 describe('the drawer’s dollar sentence', () => {
   const sentenceOf = () => document.querySelector('[data-account-yield-sentence]')?.textContent ?? null
   const hundreds = (v: number) => formatMoney(Math.round(v / 100) * 100)
-  const DATE = 'December 1, 2026'
   const AE4_FORM = { taxYear: 2025, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 400, taxFreeInterest: 1_500, decemberBalance: 400_000 }
   const typedAt61: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-typed', ownerIndex: 0, kind: 'brokerage', valueToday: 480_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, yieldForm: AE4_FORM }] }
 
-  it('on the estimate: the mix it reads with its shares, the blended rate, today’s balance, and which ways it misses (M4, M5, M30)', () => {
+  it('on the estimate: the figure first, the mix it reads with its shares, and which way it misses (M4, M5)', () => {
     const r = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
     expect(sentenceOf(), 'no balance yet: nothing to say').toBeNull()
     type(within(r.dialog).getByLabelText(copy.accountValueLabel), '900,000')
@@ -1021,10 +1028,9 @@ describe('the drawer’s dollar sentence', () => {
     const rate = 0.6 * yieldTableStocks.value.yield + 0.35 * yieldTableBonds.value.yield + 0.05 * yieldTableCash.value.yield
     // The only account: the household's mix IS this account's own, and the sentence says so.
     expect(sentenceOf()).toBe(
-      slots.accountYieldEstimate({ balance: '900,000', amount: hundreds(900_000 * rate), rate: formatPercent(rate), mix: { stock: '60', bond: '35', cash: '5' }, own: true, date: DATE }),
+      slots.accountYieldEstimate({ amount: hundreds(900_000 * rate), mix: { stock: '60', bond: '35', cash: '5' }, own: true }),
     )
-    expect(sentenceOf()).toContain('the same as this account’s own mix')
-    expect(sentenceOf()).toMatch(/It can be off either way\. It reads low if .* It reads high if /)
+    expect(sentenceOf()).toContain('5% cash. The real figure could be higher or lower. It reads low for foreign-stock funds and funds that pay out gains.')
     // The shipped table (2026-12-01) puts it near R22's measured $20,724 for this mix (a sanity bound, not the pin).
     expect(900_000 * rate).toBeGreaterThan(15_000)
     expect(900_000 * rate).toBeLessThan(30_000)
@@ -1038,33 +1044,15 @@ describe('the drawer’s dollar sentence', () => {
     const rate = 0.6 * yieldTableStocks.value.yield + 0.4 * yieldTableBonds.value.yield
     const words = accountYieldSentence(d, 'new', seed, form)
     expect(words).toBe(
-      slots.accountYieldEstimate({ balance: '900,000', amount: hundreds(900_000 * rate), rate: formatPercent(rate), mix: { stock: '60', bond: '40', cash: '0' }, own: false, date: DATE }),
+      slots.accountYieldEstimate({ amount: hundreds(900_000 * rate), mix: { stock: '60', bond: '40', cash: '0' }, own: false }),
     )
-    expect(words).toContain('not this account’s own mix. Together, your accounts hold about 60% stocks, 40% bonds and 0% cash.')
-    expect(words).toContain('It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them')
+    expect(words).toContain('about 60% stocks, 40% bonds and 0% cash. This account’s own mix is different, so the real figure could be higher or lower.')
   })
 
-  it('on the household’s own forms (M11): what was paid, each part above $0, box 1b inside 1a, the December balance and the scaling (AE4: 2.725% × $480,000 = $13,080)', () => {
+  it('on the household’s own forms (M11; his sit-down’s note 11): the figure first, what the plan does with it, where it comes from (AE4: 2.725% × $480,000 = $13,080)', () => {
     renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typedAt61)
-    const parts = [
-      slots.yieldPartDividends('6,000', '5,000'),
-      slots.yieldPartCapitalGains('1,000'),
-      slots.yieldPartInterest('2,000'),
-      slots.yieldPartTreasury('400'),
-      slots.yieldPartTaxFree('1,500'),
-    ]
-    expect(sentenceOf()).toBe(slots.accountYieldTyped({ year: 2025, total: '10,900', parts, december: '400,000', today: '480,000', amount: '13,100' }))
     expect(sentenceOf()).toBe(
-      `Your 2025 forms show $10,900 paid in the year: $6,000 of dividends (box 1a, which already includes the $5,000 of qualified dividends), $1,000 of capital gain distributions (box 2a), $2,000 of interest, $400 of Treasury interest and $1,500 of tax-exempt interest. That was on a balance of $400,000 on December 31, 2025. At today’s balance of $480,000, that’s about $13,100 a year.`,
-    )
-  })
-
-  it('M11: a part at $0 is left out, and with no qualified part box 1a stands alone', () => {
-    const seed = accountFormFromDraft(at61, { kind: 'brokerage', ownerIndex: 0 })
-    const boxes = { ordinaryDividends: 6_000, qualifiedDividends: 0, capitalGainDistributions: 0, interest: 0, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 400_000 }
-    const form: AccountDrawerForm = { ...seed, valueToday: 480_000, legs: { stock: '60', bond: '40', cash: '0' }, yieldForm: { taxYear: 2025, boxes } }
-    expect(accountYieldSentence(at61, 'new', seed, form)).toBe(
-      slots.accountYieldTyped({ year: 2025, total: '6,000', parts: [slots.yieldPartDividends('6,000', null)], december: '400,000', today: '480,000', amount: '7,200' }),
+      'This account pays about $13,100 a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. The figure comes from your 2025 forms, scaled to today’s balance.',
     )
   })
 
@@ -1105,7 +1093,7 @@ describe('the drawer’s dollar sentence', () => {
     const small: AccountDrawerForm = { ...seed, valueToday: 1_000, legs: { stock: '100', bond: '', cash: '' } }
     const stock = yieldTableStocks.value.yield
     expect(accountYieldSentence(at61, 'new', seed, small)).toBe(
-      slots.accountYieldEstimate({ balance: '1,000', amount: formatMoney(Math.round(1_000 * stock)), rate: formatPercent(stock), mix: { stock: '100', bond: '0', cash: '0' }, own: true, date: DATE }),
+      slots.accountYieldEstimate({ amount: formatMoney(Math.round(1_000 * stock)), mix: { stock: '100', bond: '0', cash: '0' }, own: true }),
     )
     // $40 of stocks pays well under 50¢ a year (40 × the stock sleeve's yield): no sentence at all.
     expect(40 * stock, '[test setup] rounds to $0').toBeLessThan(0.5)

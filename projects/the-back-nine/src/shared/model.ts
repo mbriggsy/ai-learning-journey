@@ -3578,8 +3578,8 @@ export interface EnteredAccount {
   readonly manualBlend?: TickerClassification
   /** What the account holds, line by line (schema version 17; his sit-down, notes 2, 4 and 6): each fund or stock by its
    *  ticker and its dollars, and its cash. At least one line when present, and never beside `ticker` or `manualBlend`
-   *  (codec-enforced). The lines set the MIX only, weighted by their own dollars: `valueToday` stays the balance, and the
-   *  drawer refuses lines that miss it (docs/decisions/portfolio-holdings.md). */
+   *  (codec-enforced). The run reads the MIX from them, weighted by their own dollars, and the balance from `valueToday`,
+   *  which the drawer writes as their sum (docs/decisions/portfolio-holdings.md). */
   readonly holdings?: readonly HoldingV17[]
   /** Today's balance (real $). */
   readonly valueToday: number

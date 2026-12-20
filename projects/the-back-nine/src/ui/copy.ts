@@ -435,10 +435,9 @@ export const copy = {
   accountBasisLabel: 'Cost basis',
   accountBasisHelp:
     'Today’s cost-basis figure from your statement: what was paid in, before growth. It normally counts reinvested dividends already. When this account is drawn down, only the growth above it is taxed.',
-  // What the plan does with dividends (his sit-down, note 3): the yearly return is a total return, and a brokerage account's
-  // dividends are taxed each year and added to its basis (`taxOverlay.ts`'s yield header).
+  // What the plan does with dividends (his sit-down, note 3): the yearly return is a total return. A brokerage account's are
+  // also taxed each year and added to its basis (`taxOverlay.ts`'s yield header); its own dollar sentence says the tax.
   accountDividendsKept: 'The plan keeps dividends in the account, as if reinvested.',
-  accountDividendsTaxed: 'The plan keeps dividends in the account, as if reinvested, and counts the tax on them each year.',
   accountNameLabel: 'What you call it (optional)',
   accountNameHelp: 'Left blank, it goes by its owner and its kind.',
   accountContributionLabel: 'Going in each year',
@@ -4592,7 +4591,6 @@ export const copy = {
   holdingCashWord: 'cash',
   errAccountMixRequired: 'Still need its mix: stocks, bonds and cash.',
   errHoldingsNone: 'Still need at least one fund, stock or cash amount.',
-  errHoldingsGap: 'What it holds has to add up to the balance.',
   profileDepositsHeading: 'Each year, while its owner works at their main job',
   profileDepositsRetired: 'Its owner has stopped working, so nothing more goes in.',
   // An owner whose work status is still blank (milestone 3's review, X9): deposits are set only for someone still working.
@@ -7634,40 +7632,18 @@ export const slots = {
   /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
    *  codec's own), the floor pre-formatted bare of "$". */
   errYieldFormBalanceUnder: (floor: string): string => `Each figure above is read against this balance, so it needs to be at least $${floor}.`,
-  /** The drawer's dollar sentence above the form on the estimate (R14; the U6 fix round's M4, M5, M30): today's balance,
-   *  the producer's amount (`yieldDollars.ts`) and the blended rate it came from, the mix that rate uses (the blend over
-   *  every entered account, `householdYieldMix`, the same one the plan grows them at) in whole percents, whether that
-   *  mix is this account's own, the table's date, and which ways the estimate can miss. Every figure pre-formatted by the
-   *  caller, bare of "$" and "%". */
-  accountYieldEstimate: (p: {
-    readonly balance: string
-    readonly amount: string
-    readonly rate: string
-    readonly mix: YieldMixWords
-    readonly own: boolean
-    readonly date: string
-  }): string =>
-    `At today’s balance of $${p.balance}, this account would pay about $${p.amount} a year in interest and dividends. That’s about ${p.rate}% of the balance. It’s an estimate from the mix across all your accounts together${p.own ? ', the same as this account’s own mix' : ', not this account’s own mix'}. Together, your accounts hold about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. The estimate uses what a U.S. stock fund, a bond fund and a money-market fund paid in the year to ${p.date}. It can be off either way. ${p.own ? 'It reads low if this account holds foreign-stock funds or funds that pay out gains. It reads high if its funds pay less than those three' : 'It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them'}. Adding this account’s year-end tax forms below would use its own figures instead.`,
-  /** The drawer's dollar sentence on a complete form (M11): what the forms show paid, each part above $0 (`parts`, the
-   *  `yieldPart*` slots), on the December balance, scaled to today's. `total` is the forms' rates times the December
-   *  balance (box 1a holds 1b, so 1b is never added twice); `amount`, the producer's figure at today's balance. */
-  accountYieldTyped: (p: {
-    readonly year: number
-    readonly total: string
-    readonly parts: readonly string[]
-    readonly december: string
-    readonly today: string
-    readonly amount: string
-  }): string =>
-    `Your ${p.year} forms show $${p.total} paid in the year: ${andList(p.parts)}. That was on a balance of $${p.december} on December 31, ${p.year}. At today’s balance of $${p.today}, that’s about $${p.amount} a year.`,
-  /** The typed sentence's parts (M11), each pre-formatted bare of "$": dividends with the qualified part box 1a already
-   *  holds (null where box 1b is $0), capital-gain distributions, interest, Treasury interest, tax-exempt interest. */
-  yieldPartDividends: (amount: string, qualified: string | null): string =>
-    qualified === null ? `$${amount} of dividends (box 1a)` : `$${amount} of dividends (box 1a, which already includes the $${qualified} of qualified dividends)`,
-  yieldPartCapitalGains: (amount: string): string => `$${amount} of capital gain distributions (box 2a)`,
-  yieldPartInterest: (amount: string): string => `$${amount} of interest`,
-  yieldPartTreasury: (amount: string): string => `$${amount} of Treasury interest`,
-  yieldPartTaxFree: (amount: string): string => `$${amount} of tax-exempt interest`,
+  /** The drawer's dollar sentence above the form on the estimate (R14), short since his sit-down's note 11: the figure at
+   *  today's balance (`yieldDollars.ts`), what the plan does with it, the mix it reads (the blend over every entered
+   *  account, `householdYieldMix`) in whole percents, whether that mix is this account's own, and which way it misses. "Any
+   *  tax", since a year can owe none. Every figure pre-formatted by the caller, bare of "$" and "%". The three funds behind
+   *  it, their rates, their date and every other way it misses are `assumptionYieldLine`'s. */
+  accountYieldEstimate: (p: { readonly amount: string; readonly mix: YieldMixWords; readonly own: boolean }): string =>
+    `This account would pay about $${p.amount} a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. It’s an estimate from the mix across all your accounts together: about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. ${p.own ? 'The' : 'This account’s own mix is different, so the'} real figure could be higher or lower. It reads low for foreign-stock funds and funds that pay out gains. Adding this account’s year-end tax forms below would use its own figures instead.`,
+  /** The drawer's dollar sentence on a complete form (M11), short since his sit-down's note 11 ("I don't understand what this
+   *  is trying to tell me"): the figure first, what the plan does with it, then where it comes from. The boxes it used to
+   *  recite sit right under it. "Any tax", since tax-exempt interest is in the figure and owes none. */
+  accountYieldTyped: (year: number, amount: string): string =>
+    `This account pays about $${amount} a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. The figure comes from your ${year} forms, scaled to today’s balance.`,
   /** The drawer's sentence while the form is partly typed or refused (M12), so a figure stays on screen. A refused Save
    *  writes nothing, so what the plan reads depends on what is saved: no saved form, the estimate (`amount` at today's
    *  balance); a saved form being re-edited, those saved forms (`saved`, their year and amount), with the estimate a
@@ -11496,11 +11472,11 @@ export const slots = {
   holdingNamed: (n: number): string => `holding ${n}`,
   holdingRemove: (ticker: string): string => `Remove ${ticker}`,
   holdingRemoveLine: (n: number): string => `Remove holding ${n}`,
-  holdingsSum: (sum: string): string => `These add up to $${sum}.`,
-  holdingsSumWhole: (sum: string): string => `These add up to $${sum}, the whole balance.`,
-  holdingsSumGap: (sum: string, balance: string, gap: string, short: boolean): string =>
-    `These add up to $${sum}. The balance is $${balance}, so they are $${gap} ${short ? 'short' : 'over'}.`,
-  holdingsUseSum: (sum: string): string => `Make the balance $${sum}`,
+  /** What the lines add up to, which is the account's balance (his sit-down's note 9): said to be checked, since a line left
+   *  out reads as money he doesn't have; the figure it replaces; and, while a line owes its dollars, no balance claimed. */
+  holdingsSum: (sum: string): string => `These add up to $${sum}. B9 uses that as the account’s balance, so check it against your statement.`,
+  holdingsSumReplaces: (was: string): string => `It replaces the $${was} you had before.`,
+  holdingsSumSoFar: (sum: string): string => `These add up to $${sum} so far.`,
   /** The cost basis beside the lines: their sum; the total it replaces, where one was typed; else that total, which still
    *  counts; else which lines still owe one. */
   holdingsBasisSum: (sum: string, cash: boolean): string => `The cost basis adds up to $${sum}${cash ? ', cash included' : ''}.`,

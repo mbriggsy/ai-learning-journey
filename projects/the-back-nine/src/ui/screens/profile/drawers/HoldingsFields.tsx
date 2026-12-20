@@ -1,8 +1,8 @@
 /**
  * src/ui/screens/profile/drawers/HoldingsFields.tsx: what an account holds, as the account drawer asks it (his sit-down,
  * notes 2, 4 and 6). A line for each fund or stock (its ticker and its dollars), one box for its cash, and what the lines
- * add up to beside the balance. The balance stays the household's own typed figure (docs/decisions/portfolio-holdings.md):
- * lines that miss it are refused on Save, the gap is said in dollars, and one button sets the balance to their sum.
+ * add up to, which is the account's balance (his sit-down's note 9; docs/decisions/portfolio-holdings.md). No box asks it
+ * again: the sum is said in words to check against the statement, with the figure it replaces, so a line left out shows.
  * On a brokerage account each line also asks its own cost basis (note 8), and their sum is said in words: nothing for him
  * to add up.
  *
@@ -15,7 +15,7 @@ import type { Legs } from '@intake/allocation'
 import { formatMoney } from '@intake/moneyFormat'
 import { Button, MoneyInput, Select, TextInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
-import { holdingsBlank, holdingsTotal, knownFund, lineBlank, linesBasis, newHoldingLine, normalTicker, type HoldingLine, type TickerAnswer, type TickerWhat } from './accountFields'
+import { holdingsTotal, knownFund, lineBlank, linesBasis, newHoldingLine, normalTicker, type HoldingLine, type TickerAnswer, type TickerWhat } from './accountFields'
 
 /** Three legs (stocks, bonds, cash) as typed, the walk's allocation entry's three boxes; a typed split is checked on Save.
  *  A refused split is one line under the three, and each box carries it (`aria-invalid`, `aria-describedby`: the walk's
@@ -122,19 +122,22 @@ export function HoldingsFields({
   lines,
   cash,
   balance,
+  was,
   brokerage,
   typedBasis,
   answerFor,
   onLines,
   onCash,
-  onBalance,
   onEdit,
   readOnly,
   error,
 }: {
   readonly lines: readonly HoldingLine[]
   readonly cash: number | undefined
+  /** The account's balance from these lines, or `undefined` while one still owes its dollars. */
   readonly balance: number | undefined
+  /** The balance the account had before these lines: the saved one, or the one typed before the list was opened. */
+  readonly was: number | undefined
   /** A brokerage account also has a cost basis: each line's own, and its cash at its dollars. */
   readonly brokerage: boolean
   /** The whole account's cost basis, where the household typed one total: it counts until every line has its own. */
@@ -144,7 +147,6 @@ export function HoldingsFields({
   /** Edits the LATEST lines (a blur and a press land in one event, so the rendered list may be one edit behind). */
   readonly onLines: (edit: (lines: readonly HoldingLine[]) => readonly HoldingLine[]) => void
   readonly onCash: (v: number | undefined) => void
-  readonly onBalance: (v: number) => void
   readonly onEdit: () => void
   readonly readOnly: boolean
   readonly error?: string
@@ -163,16 +165,15 @@ export function HoldingsFields({
     }
   }, [lines.length])
   const patch = (key: string, p: Partial<HoldingLine>) => onLines((was) => was.map((l) => (l.key === key ? { ...l, ...p } : l)))
-  const total = holdingsTotal({ lines, cash })
-  const gap = balance === undefined ? null : balance - total
-  const whole = gap !== null && Math.abs(gap) < 1
+  const total = formatMoney(holdingsTotal({ lines, cash }))
+  // A read-only tab saves nothing, so there nothing is replaced.
+  const before = was === undefined || readOnly ? null : formatMoney(was)
   const status =
-    balance === undefined || gap === null
-      ? slots.holdingsSum(formatMoney(total))
-      : whole
-        ? slots.holdingsSumWhole(formatMoney(total))
-        : slots.holdingsSumGap(formatMoney(total), formatMoney(balance), formatMoney(Math.abs(gap)), gap > 0)
-  const blank = holdingsBlank({ lines, cash }, brokerage)
+    balance !== undefined
+      ? [slots.holdingsSum(total), ...(before !== null && before !== total ? [slots.holdingsSumReplaces(before)] : [])].join(' ')
+      : total !== '0'
+        ? slots.holdingsSumSoFar(total)
+        : null
   const basis = brokerage ? linesBasis({ lines, cash }) : undefined
   const typed = typedBasis === undefined ? null : formatMoney(typedBasis)
   const owed = lines.flatMap((l, i) => (lineBlank(l, true) || l.basis !== undefined ? [] : [normalTicker(l.ticker) || slots.holdingNamed(i + 1)]))
@@ -285,26 +286,10 @@ export function HoldingsFields({
           if (v !== cash) onCash(v)
         }}
       />
-      {blank ? null : (
-        <div className="flex flex-col items-start gap-2">
-          <p role="status" className="text-label text-stone-900">
-            {status}
-          </p>
-          {whole || readOnly || !(total > 0) ? null : (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                // The button leaves once the balance matches, so focus goes to the one beside the list.
-                add.current?.focus()
-                onBalance(total)
-              }}
-            >
-              {slots.holdingsUseSum(formatMoney(total))}
-            </Button>
-          )}
-        </div>
+      {status === null ? null : (
+        <p role="status" className="text-label text-stone-900">
+          {status}
+        </p>
       )}
       {basisStatus === null ? null : (
         <p role="status" className="text-label text-stone-900">

@@ -565,8 +565,8 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
 }
 
 /** The lines an account holds (schema version 17, {@link HoldingV17}): at least one, each a ticker or cash with its dollars
- *  in range, and some dollars in all, since the mix divides by their sum. Whether they add up to the balance is the
- *  drawer's question, never corruption: the mix is weighted by the lines' own sum. */
+ *  in range, and some dollars in all, since the mix divides by their sum. Lines that miss the balance are never
+ *  corruption: the mix is weighted by the lines' own sum, and the drawer writes that sum as the balance on its next Save. */
 function checkHoldingsV17(v: unknown, path: string): void {
   if (!Array.isArray(v) || v.length === 0) throw new Corrupt(`${path}: expected at least one line (leave the list out instead)`)
   let total = 0

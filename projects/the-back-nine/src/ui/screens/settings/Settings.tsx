@@ -74,7 +74,8 @@ function Row({ row, onDoor }: { readonly row: SettingsRow; readonly onDoor: (doo
   const door =
     row.door !== undefined ? (
       <div>
-        <Button variant="secondary" size="sm" onClick={() => onDoor(row.door!)} data-settings-door={row.door.kind}>
+        {/* A door names its card in full, and a long name wraps: on one line it ran the phone's page sideways. */}
+        <Button variant="secondary" size="sm" className="h-auto min-h-8 py-1 text-left whitespace-normal" onClick={() => onDoor(row.door!)} data-settings-door={row.door.kind}>
           {row.door.label}
           <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
         </Button>

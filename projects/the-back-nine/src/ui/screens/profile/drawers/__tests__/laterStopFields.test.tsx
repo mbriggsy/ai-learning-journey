@@ -82,6 +82,31 @@ describe('the 59½ rule', () => {
     expect(buildHold(on.draft, holdFormFrom(on.draft), { held: false })).toEqual({ ok: true, draft: dip })
   })
 
+  // His sit-down's note 21: "Yes" is the starting answer and no penalty is charged, so the words under it say so.
+  it('under "Yes" it says no penalty is charged; under "No", the year each person’s accounts open, and Roth only where there is some', () => {
+    const { rothConversion: _plan, ...noPlan } = dip // a planned conversion makes Roth money, so it brings the Roth line too
+    const base: ScenarioDraft = {
+      ...noPlan,
+      startCalendarYear: 2026,
+      people: [{ ...dip.people[0], currentAge: 57, birthYear: 1969 }, { ...dip.people[1], currentAge: 54, birthYear: 1972 }],
+      enteredAccounts: dip.enteredAccounts.filter((a) => !a.kind.startsWith('roth')),
+    }
+    const open = (d: ScenarioDraft) => {
+      cleanup()
+      render(<DrawerFor target={{ kind: 'retirement-hold' }} model={profileStore(d).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+      return document.querySelector<HTMLElement>('[data-retirement-hold-help]')!
+    }
+    expect(open(base)).toHaveTextContent(copy.retirementHoldOpenHelp)
+    fireEvent.click(screen.getByRole('radio', { name: copy.retirementHoldYes }))
+    const shut = document.querySelector<HTMLElement>('[data-retirement-hold-help]')!
+    expect(shut).toHaveTextContent('until the year its owner turns 60. That’s 2029 for Alex and 2032 for Sam.')
+    expect(shut).not.toHaveTextContent(copy.retirementHoldOpenHelp)
+    expect(shut).not.toHaveTextContent(copy.retirementHoldShutRoth)
+    const withRoth = { ...base, retirementAccountsHeld: true as const, enteredAccounts: [...base.enteredAccounts, { ...dip.enteredAccounts[0]!, id: 'acct-roth', kind: 'roth-ira' as const }] }
+    expect(open(withRoth)).toHaveTextContent(copy.retirementHoldShutRoth)
+    expect(open({ ...base, retirementAccountsHeld: true, rothConversion: dip.rothConversion! })).toHaveTextContent(copy.retirementHoldShutRoth)
+  })
+
   it('its card shows while either is under 60, and stays once the rule is on', () => {
     const at = (d: ScenarioDraft, a: number, b: number): ScenarioDraft => ({ ...d, people: [{ ...d.people[0], currentAge: a }, { ...d.people[1], currentAge: b }] })
     const card = (d: ScenarioDraft) => goalsView(d).cards.find((c) => c.id === 'retirement-hold')?.rows[0]!.value

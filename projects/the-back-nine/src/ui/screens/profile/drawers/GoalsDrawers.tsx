@@ -5,9 +5,8 @@
  * walk asks it (`intakeStepIds`' own gates, read off the draft at open); the frame is `ProfileDrawer.tsx`. The Retirement
  * cards open the Family person drawer (one home per fact).
  */
-import { useState } from 'react'
-import { typicalExtrasMonthlyFor } from '@intake/intakeMap'
-import { anyRetiredPre65WhileAnotherWorks } from '@intake/intakeMap'
+import { useId, useState } from 'react'
+import { anyRetiredPre65WhileAnotherWorks, isDateRoute, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
@@ -31,6 +30,7 @@ import {
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { HelpList } from './HelpList'
 import { OutLink } from '../../../kit/OutLink'
 import { useSetupPeriod } from './setupPeriod'
 import { ProfileDrawer } from './ProfileDrawer'
@@ -49,6 +49,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const { form, check, set } = edit
   // The coverage question is asked where the walk asks it: a member retired before 65 while the other still works.
   const asksCoverage = anyRetiredPre65WhileAnotherWorks(draft)
+  const quoteHelpId = useId()
   return (
     <ProfileDrawer
       open={open}
@@ -67,11 +68,18 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
+      {/* Above both boxes and across the drawer: what to type comes before typing it (his sit-down's note 21). */}
+      <div id={quoteHelpId} data-health-quote-help="">
+        <HelpList
+          lead={isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
+          items={[copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, copy.healthQuoteBenchmark]}
+        />
+      </div>
       <DrawerFields>
         <Fact stamp="health.enrolledPremiumMonthlyToday">
           <MoneyInput
             label={copy.enrolledPremiumLabel}
-            description={copy.healthQuoteHelp}
+            describedByIds={quoteHelpId}
             value={form.enrolled}
             invalidMessage={copy.profileInvalidMoney}
             readOnly={readOnly}
@@ -82,7 +90,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         <Fact stamp="health.slcspMonthlyToday">
           <MoneyInput
             label={copy.slcspLabel}
-            description={copy.slcspHelp}
+            describedByIds={quoteHelpId}
             value={form.slcsp}
             invalidMessage={copy.profileInvalidMoney}
             readOnly={readOnly}

@@ -3,9 +3,12 @@
  * accounts before 59½" (the separate-stops build's U4). Each opens on what the plan does today: they stop in the same year,
  * and the accounts can be used. The pure half is `laterStopFields.ts`.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { KIND_TO_BUCKET } from '@intake/intakeMap'
+import { retirementOpensIn } from '@intake/laterStop'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
-import { copy } from '../../../copy'
+import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { saveEdit } from './drawerSave'
@@ -122,9 +125,28 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
   )
 }
 
+/** What "No: leave them alone" means for this household: when each account opens, what pays until then and what stays open.
+ *  The Roth line only where there is Roth money, or a planned conversion that makes some. */
+function holdShutLines(draft: ScenarioDraft): readonly string[] {
+  const opens = ([0, 1] as const).flatMap((i) => {
+    const year = retirementOpensIn(draft, i)
+    return year === undefined ? [] : [{ name: tablePerson(draft, i, 0, 0).label, year }]
+  })
+  const roth = draft.rothConversion !== undefined || draft.enteredAccounts.some((a) => KIND_TO_BUCKET[a.kind] === 'roth')
+  return [
+    opens.length === 0 ? copy.retirementHoldShutHelp : `${copy.retirementHoldShutHelp} ${slots.retirementHoldOpensIn(opens)}`,
+    copy.retirementHoldShutBills,
+    ...(roth ? [copy.retirementHoldShutRoth] : []),
+    copy.retirementHoldShutStillOpen,
+  ]
+}
+
 export function RetirementHoldDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
-  const [seed] = useState<HoldForm>(() => holdFormFrom(model.getSnapshot().draft))
+  const draft = model.getSnapshot().draft
+  const [seed] = useState<HoldForm>(() => holdFormFrom(draft))
   const edit = useDrawerEdit<HoldForm, HoldField>(seed, open)
+  const helpId = useId()
+  const help = edit.form.held ? holdShutLines(draft) : [copy.retirementHoldOpenHelp]
   return (
     <ProfileDrawer
       open={open}
@@ -150,12 +172,16 @@ export function RetirementHoldDrawer({ model, open, readOnly, leaveAsk, onClose,
           vertical
           items={HOLD_ITEMS}
           value={edit.form.held ? 'held' : 'open'}
+          describedByIds={helpId}
           disabled={readOnly}
           onValueChange={(v) => edit.set('held', { held: v === 'held' })}
         />
       </Fact>
-      <p className="text-label text-stone-600">{copy.retirementHoldHelp}</p>
-      <p className="text-label text-stone-600">{copy.retirementHoldLeavesOut}</p>
+      <div id={helpId} className="flex flex-col gap-2 text-label text-stone-600" data-retirement-hold-help="">
+        {help.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
     </ProfileDrawer>
   )
 }

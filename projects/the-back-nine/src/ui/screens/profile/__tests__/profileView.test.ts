@@ -4,10 +4,11 @@ import { kindLabel } from '@intake/accountKinds'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { workingYearCostStaleNote } from '@intake/workingYearLeftOver'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
+import { workingYearLeftOverShownState } from '@intake/intakeMap'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { enteredAccountName } from '../../../workbench/tableRun'
 import { copy, slots } from '../../../copy'
-import { cardIdOf, expensesView, familyView, goalsView, incomeView, netWorthView, savingsView, type AddMenuView, type DrawerTarget } from '../profileView'
+import { cardIdOf, expensesView, familyView, goalsView, incomeView, leftOverValue, netWorthView, savingsView, type AddMenuView, type DrawerTarget } from '../profileView'
 
 /**
  * Profile → Family, Income, Savings and Net Worth's composer (Act 6 · RC13a; plan RC13's cards and test scenarios): the cards
@@ -255,6 +256,18 @@ describe('Expenses and Goals (RC13b)', () => {
     const picture = goals.cards.find((c) => c.id === 'money-picture')!
     expect(picture.target).toEqual({ kind: 'working-cost' })
     expect(picture.rows[0]!.label).toBe(slots.profileLeftOverIn(d.startCalendarYear))
+  })
+
+  // His sit-down's note 21: unanswered, the run adds none of the left over to savings, and the figure alone read as if it did.
+  it('the money picture says whether the left over goes into savings: waiting with a note, then the answer with none', () => {
+    const picture = (d: ScenarioDraft) => goalsView(d).cards.find((c) => c.id === 'money-picture')!
+    const { workingYearLeftOver: _gone, ...unanswered } = DEV_SEEDS.datesaved
+    expect(workingYearLeftOverShownState(unanswered), '[test setup]').toBe('absent')
+    expect(picture(unanswered).rows[1]).toEqual({ label: copy.profileRowGoesToSavings, value: copy.profileNotAnswered })
+    expect(picture(unanswered).note).toBe(copy.profileLeftOverWaiting)
+    expect(workingYearLeftOverShownState(DEV_SEEDS.datesaved), '[test setup]').toBe('saved')
+    expect(picture(DEV_SEEDS.datesaved).rows[1]!.value).toBe(leftOverValue(DEV_SEEDS.datesaved))
+    expect(picture(DEV_SEEDS.datesaved).note).toBeUndefined()
   })
 
   it('THE W GAP: a working household with no W reads so on its card, and the money picture says what it waits for', () => {

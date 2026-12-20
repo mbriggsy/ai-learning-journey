@@ -105,7 +105,7 @@ export function isMortalityKey(key: string): boolean {
  *  the two-futures delta headline (`roth*`, `sequencing*`, `twoFutures*`, `control*`), and the
  *  U11 healthcare readout prefixes (`shadowRate*`, `irmaaStep*`, `acaCost*`, `subsidyRegime*`).
  *  DELIBERATELY these four narrow names: NEVER a bare `health` prefix (it would sweep the
- *  INTAKE question chrome — `healthQuoteHelp` and siblings — factual help that must stay
+ *  INTAKE question chrome — `healthQuoteFullPrice` and siblings — factual help that must stay
  *  hedge-free), and NEVER a `*Readout*` spelling (the council's draft names collided with
  *  isVerdictKey's `readout` substring net, which would wrongly free-numeral-sweep prose that
  *  legitimately teaches with ages — council 2026-07-03, adjusted at build). */

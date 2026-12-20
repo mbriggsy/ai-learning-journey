@@ -266,15 +266,18 @@ export const copy = {
   // names a line that does not exist, which is the calm-but-wrong sin one level down.
   budgetApplyEmpty:
     'There are no lines yet, so there is nothing to use. Add a line, or Cancel to keep the single figure.',
-  enrolledPremiumLabel: 'Your household’s combined monthly premium',
-  slcspLabel: 'Benchmark Silver plan, monthly (whole household)',
-  healthQuoteHelp:
-    'A quote for everyone under 65 in the household — combined monthly, not one person’s. The tool splits it by age for each of you.',
-  // The benchmark field's own help (Sonnet-5 audit 2026-07-03, P1: two premium-shaped fields in
-  // a row with nothing distinguishing them invites a silent duplicate entry — the calm-but-wrong
-  // class — and 'the discount' can't be forward-referenced here; it isn't taught until U11).
-  slcspHelp:
-    'A different figure from the same quote — a standard reference plan, not necessarily the one you’d pick.',
+  // THE FULL PRICE, SAID BEFORE THE BOXES (his sit-down's note 21): the run takes its own discount off whatever is typed
+  // (`netPremium`, `src/engine/healthOverlay.ts`), so a price typed after the discount gets it twice, the rosy side, and
+  // healthcare.gov shows prices after the discount once it has an income. The list also keeps the two boxes apart: two
+  // premium-shaped boxes in a row with nothing between them invite one figure typed twice.
+  enrolledPremiumLabel: 'Plan you’d buy, full monthly price',
+  slcspLabel: 'Benchmark plan, full monthly price',
+  healthQuoteLead: 'B9 uses these prices until each of you turns 65.',
+  healthQuoteLeadWorking: 'B9 uses these prices from the year cover at work ends until each of you turns 65.',
+  healthQuoteWho: 'Get one quote for everyone under 65, at your ages today.',
+  healthQuoteFullPrice: 'Type the full price, before any discount for your income. B9 takes the discount off itself.',
+  healthQuoteTaxCredit: 'healthcare.gov calls that discount a premium tax credit.',
+  healthQuoteBenchmark: 'The benchmark is the second-cheapest Silver plan where you live. It sets your discount.',
   // --- the employer-coverage premise (the mixed-household pre-65 gap) ---
   // Asked ONLY when someone is still working and someone else has already stopped before 65
   // (`anyRetiredPre65WhileAnotherWorks`). Until this question existed the tool ASSUMED the
@@ -4599,7 +4602,7 @@ export const copy = {
   profileFindsDate: 'Still working: B9 finds your work-optional date',
   profileKindHealth: 'Before Medicare',
   profileHealthName: 'Health care before Medicare',
-  profileRowPremium: 'Your premium',
+  profileRowPremium: 'Plan you’d buy',
   profileRowBenchmark: 'Benchmark plan',
   profileRowCoverage: 'While the other works',
   // --- Who keeps working after the first stop, and the 59½ rule (the separate-stops build's U4; D1 to D7). ---
@@ -4632,16 +4635,24 @@ export const copy = {
   retirementHoldLegend: 'Can the plan spend from them before then?',
   retirementHoldYes: 'No: leave them alone until 59½',
   retirementHoldNo: 'Yes: use them when the plan needs them',
-  retirementHoldHelp:
-    'The tool counts ages in whole years. So a pre-tax account opens in the year its owner turns 60. Roth money does too, but if you both have some, all of it waits for the younger of you. If your other money runs out first, that future counts as run out.',
-  retirementHoldLeavesOut: 'You can still convert to Roth. A conversion counts as Roth money for whoever’s account it came from. An HSA and an inherited IRA can still be used. While someone works, money left over from pay covers a bill your open accounts can’t.',
+  // Under the choice picked (his sit-down's note 21). "Yes" is the starting answer, and the run charges no early-withdrawal
+  // penalty (the register's *Money taken from retirement accounts before age 59½ is never charged…*), so it says which way
+  // that leans. "No": the years are `retirementOpensIn`'s, the run's own line (`retirementHeldAt`, `src/engine/taxOverlay.ts`).
+  retirementHoldOpenHelp: 'B9 doesn’t charge the 10% early-withdrawal penalty. So “Yes” can make your answer look better than it is.',
+  retirementHoldShutHelp: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60.',
+  retirementHoldShutBills: 'Until then, your other money and any pay left over have to cover the bills. A future where they can’t counts as run out.',
+  retirementHoldShutStillOpen: 'An HSA and an inherited IRA can still be used.',
+  retirementHoldShutRoth: 'Roth money, conversions included, waits until everyone who owns some is 60.',
   retirementHoldRow: 'Before 59½',
   retirementHoldRowYes: 'Left alone',
-  retirementHoldRowNo: 'Used when needed',
+  retirementHoldRowNo: 'Used when needed, no penalty counted',
   profileKindMedicare: 'Medicare',
   profileMedicareName: 'Medicare',
   profileKindMoneyPicture: 'Working years',
   profileMoneyPictureName: 'Your money while working',
+  // The left-over question sits inside this card, and unanswered it adds nothing to savings (his sit-down's note 21).
+  profileRowGoesToSavings: 'Goes into savings?',
+  profileLeftOverWaiting: 'B9 adds none of the money left over to your savings until you answer. The question is inside this card.',
   profileMoneyPictureNoW:
     'Not drawn yet: it needs what a year costs while either of you still works. Give that figure on the “What you spend while either of you works” card.',
   // --- Profile → Blueprint (Act 6 · RC15; `blueprintView.ts`, `Blueprint.tsx`): the plan on one page, as tiles that each
@@ -7378,6 +7389,11 @@ export const slots = {
    *  (dont-make-users-think). FIRST-DRAFT craftsman's-lead wording — a cold-read subject. */
   budgetMedicalExceedsTotal: (medicalFormatted: string, totalFormatted: string): string =>
     `The out-of-pocket medical alone is about $${medicalFormatted} a year. That’s already more than the total your answer uses, about $${totalFormatted} a year. One of the two may be worth a second look.`,
+  /** The 59½ rule's own years, after "…until the year its owner turns 60": whose accounts open when. */
+  retirementHoldOpensIn: (opens: readonly { readonly name: string; readonly year: number }[]): string =>
+    opens.length === 2 && opens[0]!.year === opens[1]!.year
+      ? `That’s ${opens[0]!.year} for both of you.`
+      : `That’s ${opens.map((o) => `${o.year} for ${o.name}`).join(' and ')}.`,
   /** Under a line's amount, the same figure the other way round (his sit-down's note 16). */
   budgetAmountIsYearly: (yearFormatted: string): string => `That’s $${yearFormatted} a year.`,
   budgetAmountIsMonthly: (monthFormatted: string): string => `That’s about $${monthFormatted} a month.`,

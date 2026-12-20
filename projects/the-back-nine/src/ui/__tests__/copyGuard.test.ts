@@ -781,6 +781,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     budgetMedicalCarried: slots.budgetMedicalCarried('6,500'),
     budgetMedicalExceedsTotal: slots.budgetMedicalExceedsTotal('6,500', '5,000'),
     budgetRunningTotal: slots.budgetRunningTotal('5,833', '70,000'),
+    retirementHoldOpensIn: [
+      slots.retirementHoldOpensIn([{ name: 'Alex', year: 2029 }, { name: 'Sam', year: 2032 }]),
+      slots.retirementHoldOpensIn([{ name: 'Alex', year: 2029 }, { name: 'Sam', year: 2029 }]),
+      slots.retirementHoldOpensIn([{ name: 'Sam', year: 2032 }]),
+    ].join(' '),
     budgetAmountIsYearly: slots.budgetAmountIsYearly('6,000'),
     budgetAmountIsMonthly: slots.budgetAmountIsMonthly('833'),
     budgetTierSplit: slots.budgetTierSplit('36,000', '42,000'),

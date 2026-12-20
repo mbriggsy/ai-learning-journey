@@ -737,7 +737,12 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
       return { label: r.label, value: r.value }
     }),
   ]
-  return { ...base, rows }
+  // What the household says happens to the money left over, right under the first year's figure: until it answers, the run
+  // adds none of it to savings (`LEFT_OVER_CARRIES`), and the figure alone reads as if it did (his sit-down's note 21).
+  const leftOver = workingYearLeftOverShownState(d)
+  if (leftOver === 'not-asked') return { ...base, rows }
+  rows.splice(1, 0, { label: copy.profileRowGoesToSavings, value: leftOverValue(d) })
+  return { ...base, rows, ...(leftOver === 'absent' ? { note: copy.profileLeftOverWaiting } : {}) }
 }
 
 export function goalsView(d: ScenarioDraft): CardsPageView {

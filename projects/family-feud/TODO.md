@@ -6,28 +6,36 @@
 > handoffs) was pruned 2026-09-27 and lives at commit **`af491a71`** — `git show af491a71:projects/family-feud/TODO.md`.
 > Read it before the 2027 draft, not before.
 
-## ▶ START HERE — as of Wed 2026-12-16 10:45 (week 15, PLAYOFF round 1)
+## ▶ START HERE — as of Mon 2026-12-21 18:00 (week 16, PLAYOFF semifinal)
 
 **We are PoppaBriggsy, roster 3, *Saquon Deez Nuts*. `briggsy007` is HUNTER** (CLAUDE.md landmine).
 
-- **9-5, the 3 seed, vs Cltchiefs (Nayan, roster 8, the 6 seed).** Single elimination, weeks 15-16-17. Hunter (5 seed) plays
-  BuschLight420; byes: RMonk9 (1), kblizzy23 (2). Re-seeding is believed on (`playoff_seed_type: 1`), which would give
-  us kblizzy23 in week 16 and Hunter only in week 17. Confirm it from `/winners_bracket` after week 15.
-- **Lineup SET and confirmed on `/rosters`:** Ward · C. Brown, Taylor · London, Collins · Fannin · FLEX Flowers, Tate ·
-  K Little · SEA. Bench Goff, Mahomes (Q, hamstring), Stevenson, Swift, Deebo (Q, shoulder), Hockenson. 16 + 0 IR.
-  Three-site total 143.5; Nayan's best lineup 132.3 with Parker Washington, 128.8 without.
-- **Checked live Thu 12-17 16:46: no move needed.** Projections 146.5 us, 128.9 his set lineup. New tags: Flowers (foot,
-  limited Wed + Thu), Fannin (groin, limited), Hockenson (illness), Stevenson (knee). Mahomes' tag is gone (full practice).
-- **Checks left this week (nothing on a schedule, each one is run by hand):**
-  - **Thu 12-17 8:15 PM:** Deebo stays on the bench (12.4, below both flex picks). Ruled Out = move him to IR. Never drop him
-    before kickoff (Nayan could start him); after it, a drop is safe for this week.
-  - **Fri 12-18 evening, or Sat 12-19 before 8:20 PM:** Flowers' final Ravens report. Out, or no practice Friday = start
-    Swift for him (13.5, cleared, locks Sat 8:20 PM). Otherwise leave it: Collins 14.0 over Swift 13.5.
-    Same look: Fannin, Hockenson, Ward's tackles. SEA locks Sat 5:00 PM.
-  - **Sun 12-20 ~11:30 AM:** inactives; nine starters kick off at 1:00. Late fill-ins: Hockenson (Sun 8:20), Stevenson (Mon).
-  - Kicker is settled: BuschLight420 took Jason Sanders Wed night, and nobody left is worth it (best 9.1 vs Little 8.8).
-- **If we win, claims go in Tue 12-22** (they clear Wed 12-23 ~03:15 ET). Week 16 QB on 12-16 numbers: Ward 19.5, Goff
-  19.1, Mahomes 17.9. Week 17: Mahomes. Henderson (NE) is due back from IR and would cut Stevenson's work.
+- **Week 15 WON, 101.06 to 89.48 over Cltchiefs.** Hunter won too (169.28 over BuschLight420). Expected semifinal:
+  **kblizzy23** (2 seed); Hunter plays RMonk9 (1), so Hunter only in the week 17 final. `/winners_bracket` read empty
+  rounds 2-3 on Mon 18:00 (`playoff_seed_type: 1`, re-seeding). **First step Tuesday: read `/winners_bracket` and confirm
+  our opponent.** Three-site best lineups (Mon 11:08): kblizzy23 151.8 · RMonk9 165.0 · Hunter 137.6.
+- **Three starters hurt:** London (concussion protocol, Sleeper `Out`), Tate (low-grade ankle sprain, week-to-week,
+  Sleeper `Out`; Ward expects him to play), Chase Brown (ankle, `Questionable`, plays Sat 4:30 at IND). Stevenson played
+  MNF Mon 12-21 8:15 PM: check his line and any tag before building anything.
+- **Tuesday's moves — Briggsy said yes Mon 12-21 ("yeah, let's check tomorrow").** Re-check the tags and news first. If
+  the picture changed (a tag no longer `Out`, a claim target taken or hurt), bring him the changed plan before acting;
+  if it holds, go:
+  1. London to IR, Tate to IR (`/team`; the week must have rolled over, and both tags must still read `Out`).
+  2. Claims in this order (we are 4th; kblizzy23 is 1st): **Samaje Perine** (CIN RB, Brown's insurance) no drop ·
+     **Harrison Wallace III** (ARI WR, 21 and 20 his last two) no drop · **Khalil Shakir** (BUF WR, 23/21/25 his last
+     three) dropping **Anthony Richardson** (QB, surplus: Ward wk 16, Mahomes wk 17). Through the league's Players tab
+     only (the waiver landmine). Claims clear Wed 12-23 ~03:15 ET.
+  - Skipped on purpose: Emanuel Wilson (SEA starts only if Charbonnet misses Christmas night; projects 7.0 against
+    the Rams' run defense). Kicker and DEF: nothing free beats Little 10.8 or SEA 8.0 by more than 0.3.
+- **Week 16 lineup plan (three-site, Mon 11:08):** Ward · **Swift (RB slot, starts Fri 1:00 PM no matter what)**,
+  Taylor · Collins (Thu 8:15 PM), Flowers · Fannin · Little · SEA. The two FLEX spots stay for the late players:
+  Brown plays, Tate out = Stevenson + Brown (141.0) · Tate plays, Brown out = Stevenson + Tate (142.8) · both play =
+  Tate + Stevenson or Brown, a coin flip (144.1) · neither = Stevenson + Perine or Hockenson (137.3) · London cleared
+  = London takes a FLEX. IR rule: if London or Tate gets cleared while on IR, every lineup swap freezes until a spot
+  is cleared for him (drop a pickup).
+- **Lock clock:** Collins Thu 8:15 PM · Swift Fri 1:00 PM · SEA Fri 8:15 PM · Taylor, Brown, Perine Sat 4:30 PM ·
+  Hockenson Sat 8:00 PM · Flowers, Fannin, Stevenson, London, Wallace Sun 1:00 PM · Ward, Tate Sun 4:05 PM · Little
+  Sun 8:20 PM. Shakir Fri 4:30 PM.
 
 - **The four scheduled jobs are RETIRED (Briggsy, 2026-12-13: "feud jobs are retired - they've served their
   mission").** The mule, the draft watcher, the newsletter and game day are installed on no machine and never go
@@ -62,7 +70,7 @@
 
 ## Ranked next
 
-1. **This week's four checks, then week 16's Tuesday claims** (START HERE).
+1. **Tuesday 12-22: IR London and Tate, three claims, then the week 16 lineup** (START HERE).
 2. **Optional: make `--search` fast again without moving a number.** It takes 355-373 s for 2,736
    packages on the frozen night (72 s before swaps repeated) and peaks at **2.7 GB** even with the
    memos emptied per give (measured 10-23; a reviewer measured ~1 GB on the one-swap code). Fine on
@@ -139,6 +147,10 @@ Full set in [`CLAUDE.md`](CLAUDE.md); [`docs/insights/`](docs/insights/) has the
   patches; block the network. The review's harness broke the first two (insight 036).
 
 **In-season**
+- **Game-day inactives: read RotoWire's `football/inactives.php`, never ESPN's game roster** (measured 2026-12-20).
+  ESPN's core-API competitor roster marks every player `active: false` before kickoff, so it says nothing. FantasyPros'
+  inactives page carries only the Friday `Out` names until the clubs post. RotoWire listed each club's full list within
+  about a minute of posting, 11:35 to 11:43 for the 1:00 PM games; poll it until every team we need appears.
 - 🚨 **Waiver claims on the website work ONLY when `/players` is reached in-app** (league home →
   Players tab): the row then reads `.waiver` / `W Wed`. A typed `/players` URL hides waivers, shows
   ADD, and the server refuses (`docs/insights/034`; the `sleeper-draft-room` skill has the path).

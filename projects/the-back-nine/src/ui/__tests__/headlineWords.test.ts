@@ -338,7 +338,7 @@ describe('the answer stays as entered', () => {
     expect(lead('failed', { kind: 'tabs', tab: 'other', planHalf: 'none' }).why).toBe('Your plan’s reading with Guardrails is on Probability, with Your plan on the right.')
     expect(lead('failed', { kind: 'tabs', tab: 'probability', planHalf: 'none' }).why).toBe('Your plan’s reading with Guardrails shows with Your plan picked on the right.')
     expect(lead('failed', SNAPSHOT).why).toBe('Guardrails isn’t worked out in this run.')
-    expect(lead('hold', SNAPSHOT).why).toBe('Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Living expenses asks it, under Profile → Expenses.')
+    expect(lead('hold', SNAPSHOT).why).toBe('Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Retirement expenses asks it, under Profile → Expenses.')
     expect(lead('noSavings', SNAPSHOT).why).toBe('Guardrails isn’t worked out: this plan has no savings for it to work on.')
     expect(lead('noSavings', PROBABILITY).lead).toBe('Already short: 0 of 10 futures your plan covers with spending as entered. Guardrails isn’t worked out.')
   })

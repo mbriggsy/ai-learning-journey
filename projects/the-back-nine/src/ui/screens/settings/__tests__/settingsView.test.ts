@@ -198,7 +198,7 @@ describe('each line follows its value', () => {
 })
 
 describe('the doors: each editable row opens its one home', () => {
-  it('W and the left over open the W drawer; the survivor’s share Living expenses; the state and Medicare their drawers', () => {
+  it('W and the left over open the W drawer; the survivor’s share Retirement expenses; the state and Medicare their drawers', () => {
     expect(row(SAVED, 'working-year-cost').door).toMatchObject({ kind: 'drawer', target: { kind: 'working-cost' } })
     expect(row(SAVED, 'working-year-left-over').door).toMatchObject({ kind: 'drawer', target: { kind: 'working-cost' } })
     expect(row(RETIRED, 'survivor-ratio').door).toMatchObject({ kind: 'drawer', target: { kind: 'living' } })
@@ -507,12 +507,12 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     )
   })
 
-  it('row 1: the rule, the hold figure on a one-figure plan in the drawer’s period, the Living expenses door (none read-only); its settings echo the draft', () => {
+  it('row 1: the rule, the hold figure on a one-figure plan in the drawer’s period, the Retirement expenses door (none read-only); its settings echo the draft', () => {
     expect(seat(G_SEED, 'spending-rule').values).toEqual(['Guardrails'])
     expect(seat(FC_SEED, 'spending-rule').values).toEqual(['Floor and Ceiling', 'Has to hold: $3,900 a month'])
     const { holdFigureReal: _h, ...noHold } = FC_SEED
     expect(seat(noHold as ScenarioDraft, 'spending-rule').values[1]).toBe('How much has to hold isn’t answered yet, so the rule isn’t worked out')
-    expect(seat(G_SEED, 'spending-rule').door).toEqual({ kind: 'drawer', target: { kind: 'living' }, label: 'Change it in Living expenses' })
+    expect(seat(G_SEED, 'spending-rule').door).toEqual({ kind: 'drawer', target: { kind: 'living' }, label: 'Change it in Retirement expenses' })
     expect(settingsRows(G_SEED, true, anchorOf(G_SEED), G_SEED).methodology.find((r) => r.seat === 'spending-rule')!.door).toBeUndefined()
     const own = seat(gWith({ cutBeforeAge: 78, raiseBeforeAge: 83, cutSize: 0.12, raiseSize: 0.05, cutTriggerShare: 0.25, raiseTriggerShare: 0.15 }), 'spending-rule').lines.map(lineText)
     // U10's second read (A-W1 fork (a)): the start worked out, so each trigger in the household's terms while the spending
@@ -660,7 +660,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     // U10's small read, L-H1: the seed's medical card is blank, so the survivor years step the whole figure, any medical
     // folded into it included (`budgetlessSurvivorSpending` with no card figure); with a figure on the card it is kept whole.
     expect(one).toContain(
-      'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it. You haven’t said how much of your spending is medical, so that part steps down too. Living expenses asks it, and then B9 keeps it whole. A future can still run out of money.',
+      'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it. You haven’t said how much of your spending is medical, so that part steps down too. Retirement expenses asks it, and then B9 keeps it whole. A future can still run out of money.',
     )
     expect(text({ ...WORKING_G, health: { ...WORKING_G.health, oopMedicalAnnual: 4_000 } } as ScenarioDraft)).toContain(
       'Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it, with any out-of-pocket medical you entered kept whole. A future can still run out of money.',
@@ -689,7 +689,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(one).toContain('Your plan has one spending figure, so its living spending is level except in a year one of you is on your own (below).')
     expect(budget).not.toContain('Your plan has one spending figure')
     expect(text(FC_SEED)).toContain(
-      'In a year one of you is on your own, the least the rule spends is 85% of the survivor’s plan. At 75%, B9’s starting figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 64% of your living spending together, unless the amount that has to hold stops the cut first.',
+      'In a year one of you is on your own, the least the rule spends is 85% of the survivor’s plan. At 75%, B9’s starting figure for what one of you spends on the costs that step down (you can change it in Retirement expenses), that is about 64% of your living spending together, unless the amount that has to hold stops the cut first.',
     )
     expect(budget).toContain('In a year one of you is on your own, the least the rule spends is 85% of the survivor’s plan, unless the essentials stop the cut first. With a budget, how that compares with what you spend together depends on which lines step down.')
     expect(budget, '3.6’s last sentence absent on a Guardrails plan').not.toContain('The rule’s facts on Probability print your own figures.')
@@ -700,12 +700,12 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
   it('the hold answered against not answered (1.6); a non-default survivor share (1.6, 3.6)', () => {
     const { holdFigureReal: _h, ...rest } = FC_SEED
     expect(text(rest as ScenarioDraft)).toContain(
-      'Floor and Ceiling will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.',
+      'Floor and Ceiling will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Retirement expenses asks it. A future can still run out of money.',
     )
     const ratio = { ...FC_SEED, survivorSpendingRatio: 0.8 } as ScenarioDraft
     expect(text(ratio)).toContain('to 80% of it. You haven’t said how much of your spending is medical, so that part steps down too.')
     expect(text({ ...ratio, health: { ...ratio.health, oopMedicalAnnual: 0 } } as ScenarioDraft), 'a card at $0 is not blank').toContain('to 80% of it, with any out-of-pocket medical you entered kept whole.')
-    expect(text(ratio)).toContain('At 80%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 68% of your living spending together')
+    expect(text(ratio)).toContain('At 80%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Retirement expenses), that is about 68% of your living spending together')
   })
 
   it('a couple against one person: 1.2’s clause, 1.3’s ages line and the repeat line’s clause, 2.4’s clause, 2.8, 2.16 to 2.19, 3.2, 3.6, 3.7', () => {
@@ -947,7 +947,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const all = text(fc)
     expect(all).toContain('Each year, Floor and Ceiling keeps living spending between 87.5% and 117.5% of what your plan sets for that year.')
     expect(all).toContain('In that later year, B9’s limits are $35,000 and $47,000. Limits held level from the first year would be $70,000 and $94,000, which is above your plan even on a steady market.')
-    expect(all).toContain('In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan. At 75%, B9’s starting figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 66% of your living spending together')
+    expect(all).toContain('In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan. At 75%, B9’s starting figure for what one of you spends on the costs that step down (you can change it in Retirement expenses), that is about 66% of your living spending together')
     expect(all).toContain('Your limits: spending can go 12.5% below and 17.5% above what your plan sets for that year')
     expect(all, 'no setting rounded to a whole percent').not.toMatch(/\b(88|118)%/)
     // On a budget, 3.6's budget form reads the same share.
@@ -1119,7 +1119,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
   it('S4: A2’s one-of-you share at a survivor share of 72.5% works from the unrounded lower limit', () => {
     const fc = { ...FC_SEED, survivorSpendingRatio: 0.725, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.125, upperShare: 0.175 } } as ScenarioDraft
     expect(text(fc)).toContain(
-      'In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan. At 72.5%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 63% of your living spending together, unless the amount that has to hold stops the cut first.',
+      'In a year one of you is on your own, the least the rule spends is 87.5% of the survivor’s plan. At 72.5%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Retirement expenses), that is about 63% of your living spending together, unless the amount that has to hold stops the cut first.',
     )
   })
 

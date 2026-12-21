@@ -1,7 +1,7 @@
 /**
  * src/ui/missingFactDoors.ts: the "Still needed" line with a door on each name (the register's *The still-needed line
  * names a fact and opens no door to it…*, council `wf_4e81f0de-84e`'s filing). Where a plan owes a fact its pages print
- * "Still needed: What you spend while either of you works" and no answer; this gives each name the drawer that fact is typed in,
+ * "Still needed: Expenses while you work" and no answer; this gives each name the drawer that fact is typed in,
  * so the line says where as well as what. Every page that prints the line draws it (`screens/MissingFactLines.tsx`):
  * Snapshot's ring card, Probability, Cash Flows' answer box, and the waiting words of Health Care, Stress Test, Social
  * Security, Tax → Calibration and Tax Strategies' held Find (`PageWords`).

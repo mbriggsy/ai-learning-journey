@@ -1704,7 +1704,7 @@ async function walkTaxTabs(page: Page, outDir: string, first: number, rule: stri
 }
 
 /**
- * Profile → Expenses → the Living expenses drawer on a styled plan (`54`–`58`): as it opens; scrolled to its spending style
+ * Profile → Expenses → the Retirement expenses drawer on a styled plan (`54`–`58`): as it opens; scrolled to its spending style
  * section; scrolled to the rule's own settings (Guardrails' cut and raise groups with U8's trigger labels, or Floor and
  * Ceiling's two limits and its hold question); then, never saved, the other rule chosen and "keeps pace with inflation"
  * chosen. The section draws no disclosure of its own (its help is plain paragraphs), so there is none to open. Closed by
@@ -1738,7 +1738,7 @@ async function walkLivingDrawer(page: Page, outDir: string, key: string, rule: R
     await el.evaluate((n) => n.scrollIntoView({ block: 'start' }))
     await page.waitForTimeout(300)
   }
-  await captureProved(page, path.join(outDir, '54-drawer-living-open'), 'The Living expenses drawer as it opens', [copy.spendStyleLegend, legend(rule), essentials], dialog)
+  await captureProved(page, path.join(outDir, '54-drawer-living-open'), 'The Retirement expenses drawer as it opens', [copy.spendStyleLegend, legend(rule), essentials], dialog)
   await toTop(section)
   await captureProved(page, path.join(outDir, '55-drawer-living-style'), 'The drawer scrolled to its spending style section', [copy.spendStyleLegend, legend(rule), essentials], dialog)
   if (rule === 'guardrails') {
@@ -3228,7 +3228,7 @@ async function walkIntakeNew(page: Page, outDir: string): Promise<void> {
       await page.waitForTimeout(600)
       await dialog.locator('[data-spend-style]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
       await page.waitForTimeout(300)
-      await captureProved(page, path.join(outDir, 'setup-expenses-drawer-living'), 'The Expenses step’s Living expenses drawer at its spending style, keeps pace chosen', [copy.spendStyleLegend, copy.spendStyleNone, copy.spendStyleNoneRunOut], dialog)
+      await captureProved(page, path.join(outDir, 'setup-expenses-drawer-living'), 'The Expenses step’s Retirement expenses drawer at its spending style, keeps pace chosen', [copy.spendStyleLegend, copy.spendStyleNone, copy.spendStyleNoneRunOut], dialog)
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog'), 'the drawer never closed').toHaveCount(0, { timeout: 10_000 })
     }

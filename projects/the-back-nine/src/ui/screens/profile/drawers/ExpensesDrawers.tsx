@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/ExpensesDrawers.tsx: Expenses' Living expenses drawer, medical included (Act 6 ·
+ * src/ui/screens/profile/drawers/ExpensesDrawers.tsx: Expenses' Retirement expenses drawer, medical included (Act 6 ·
  * RC13b; ref 2.4; `rc-shell/form-retexp-02.png`, RightCapital's Retirement Expense drawer with its "Expense approach"). The
  * fields, words and writes are the walk's (the spend step's two faces and budget builder, the out-of-pocket step;
  * `expensesFields.ts`); the frame is `ProfileDrawer.tsx`. Every field the engine reads, and no other (D7).

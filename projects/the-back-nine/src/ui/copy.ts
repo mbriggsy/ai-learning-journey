@@ -58,7 +58,7 @@ const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds
 
 /** The tray's spending-style row, a plan that offers no rule: where the hold figure is asked, and what picking there does. */
 const TRAY_NEEDS_HOLD_HEAD =
-  'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
+  'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Retirement expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
 /** Snapshot's tax dial on a still-working plan: the years its total adds up (U10's second read, D-W7). */
 const TAX_AFTER_STOP = 'Total income tax in the years after you stop working'
 /** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
@@ -286,7 +286,7 @@ export const copy = {
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
     'While one of you still works, the tool adds no health cost of its own for whoever has stopped. This lasts until their Medicare starts. It’s only right if a plan at work covers you both. Once their Medicare starts, the tool adds it, paid from savings. What the plan at work costs from pay belongs in your figure for a working year. That has its own question under Expenses.',
-  // MEDICAL COSTS THEY PAY THEMSELVES, asked inside Living expenses (his sit-down's note 18: on a card of its own it read as a
+  // MEDICAL COSTS THEY PAY THEMSELVES, asked inside Retirement expenses (his sit-down's note 18: on a card of its own it read as a
   // third cost). Beside one figure it is a PART of that figure, and the run adds only its rise over prices; beside a budget
   // the compile adds it on top of the lines (`compileBudget`), so a line for it would count twice. It also sizes the HSA's
   // tax-free draw and is held whole for a survivor (`simulate.ts` `budgetlessSurvivorSpending`): the tool's own cautious
@@ -2870,13 +2870,13 @@ export const copy = {
     'Each year of the conversion, that much would go from pre-tax savings to Roth, but the plan holds no pre-tax savings today, so nothing converts until it holds some.',
   settingsRothPlanLine:
     'Each year of the conversion, that much moves from pre-tax savings to Roth. Tax Assumptions says how its tax is paid.',
-  settingsSurvivorRatioDoor: 'Change it in Living expenses',
+  settingsSurvivorRatioDoor: 'Change it in Retirement expenses',
   // --- Gap 9's U9, part B: the methodology seat (R24), Settings → Methodology's three spending-style rows. The lead's words
   // (b9-98, `seat-words-v3.md`), each a paragraph of its row. Every MEASURED figure below is a fixed fact of the record,
   // typed exactly as `docs/decisions/spending-rule-measure.md` gives it (the line each was confirmed on sits beside it);
   // every SETTING is read from the draft or the defaults' one home (`spendingRuleDefaults.ts`), through the slots. ---
   settingsSpendRuleName: 'Spending style',
-  settingsSpendRuleDoor: 'Change it in Living expenses',
+  settingsSpendRuleDoor: 'Change it in Retirement expenses',
   settingsSpendRuleHoldUnanswered: 'How much has to hold isn’t answered yet, so the rule isn’t worked out',
   /** 1.2, Floor and Ceiling (row 1 on a plan that holds it; row 3's first line on a Guardrails plan). */
   settingsSpendRuleFloorCeilingDoes:
@@ -2993,9 +2993,9 @@ export const copy = {
   /** 3.7 (R5k), a couple. */
   settingsSpendRuleNoRestart:
     'Floor and Ceiling does not start again when one of you is left on your own, and that year moves nothing by itself: what the one of you left draws is in the steady path too.',
-  settingsWorkingCostDoor: 'Open “What you spend while either of you works”',
-  settingsLeftOverDoor: 'Answer it in “What you spend while either of you works”',
-  settingsLeftOverChangeDoor: 'Change it in “What you spend while either of you works”',
+  settingsWorkingCostDoor: 'Open “Expenses while you work”',
+  settingsLeftOverDoor: 'Answer it in “Expenses while you work”',
+  settingsLeftOverChangeDoor: 'Change it in “Expenses while you work”',
   settingsStateDoor: 'Change your retirement state',
   settingsStateLine:
     'The plan prices this state’s income tax on your retirement income where B9 knows the state’s rules. Each figured page’s state line says whether it does.',
@@ -3104,7 +3104,7 @@ export const copy = {
   probabilityRuleSelfWhatIf: 'this what-if',
   probabilityRuleSelfRecommended: 'Recommended',
   /** R16's hold cause, its middle sentence: where the missing answer is asked. */
-  probabilityRuleUnreadHoldWhere: 'Living expenses asks it, under Profile → Expenses.',
+  probabilityRuleUnreadHoldWhere: 'Retirement expenses asks it, under Profile → Expenses.',
   /** The essentials the rule never asks below (R9), by the plan's frame: a budget's essential lines, or the hold figure. */
   probabilityRuleEssentialsBudget: 'your essentials',
   probabilityRuleEssentialsHold: 'the part of your spending that has to hold',
@@ -3356,7 +3356,7 @@ export const copy = {
   // The spending style (map gap 9, the reacting-spending plan's U6, R18, KTD14; RightCapital's "Retirement Spending" row).
   // The choices are the drawer's own three names (`spendStyleNone`, `spendStyleGuardrails`, `spendStyleFloorCeiling`);
   // each rule's second line, in the list alone (insight 209), says which settings picking it runs. The notes line of a
-  // plan that offers no rule names where the hold figure is asked: the Living expenses drawer asks it only once a rule is
+  // plan that offers no rule names where the hold figure is asked: the Retirement expenses drawer asks it only once a rule is
   // picked there (R8), so it says so. No word says a style helps or costs, or that spending can't fall below the
   // essentials (R9).
   trayStyleTitle: 'Retirement spending',
@@ -3788,7 +3788,7 @@ export const copy = {
   // (`trayStyleNeedsHold`), where it is asked, and the way back. Its own line, never that notes line again: the style's
   // row already prints it in the same tray.
   workbenchRailApplyWithheldStyle:
-    'Apply waits. This what-if holds a spending style that can’t run on your plan yet. Your plan doesn’t say how much of your spending has to hold. Pick the style in Living expenses, under Profile → Expenses, which asks that. Or put the spending style back to the plan and the rest applies exactly as compared.',
+    'Apply waits. This what-if holds a spending style that can’t run on your plan yet. Your plan doesn’t say how much of your spending has to hold. Pick the style in Retirement expenses, under Profile → Expenses, which asks that. Or put the spending style back to the plan and the rest applies exactly as compared.',
   // "Differ", never which way (build 2's whole-file review, round 1, F3): R16 bans naming the credit's direction, and the
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
@@ -4437,7 +4437,7 @@ export const copy = {
   loanRateLabel: 'Interest rate',
   loanRateHelp: 'The yearly rate on your statement.',
   loanPaymentLabel: 'Monthly payment',
-  loanPaymentHelp: 'Principal and interest only. Property tax and insurance stay in your living expenses.',
+  loanPaymentHelp: 'Principal and interest only. Property tax and insurance stay in your expenses.',
   errLoanPayment: 'Type the monthly payment, above $0.',
   // Round 2 of the loan half's review: Save pressed straight from a figure's box holds the drawer once, the payoff
   // read-back under this line in the notice slot (`loanSaveHolds`), so the statement check is never skipped.
@@ -4448,8 +4448,8 @@ export const copy = {
   // KTD10: the payment is charged on its own, so it is left out of every figure that could already hold it. A household
   // with nobody working has no working-year cost, so its words name only the spending (an undefined referent is a bug).
   loanLeaveOutWorking:
-    'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses. Leave it out of what a working year costs too, or it counts twice.',
-  loanLeaveOutRetired: 'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses, or it counts twice.',
+    'This payment is counted on its own. Leave it out of Expenses while you work and Retirement expenses, or it counts twice.',
+  loanLeaveOutRetired: 'This payment is counted on its own. Leave it out of Retirement expenses, or it counts twice.',
   // D7's can't-know lines: future rates on a loan whose rate can change, and the pace of prices against a fixed payment.
   loanVariableRate: 'If your rate can change, this uses today’s payment for every year: nobody can know what future rates will be.',
   loanFixedDollars:
@@ -4528,9 +4528,11 @@ export const copy = {
   profileExpensesIntroWorking:
     'B9 needs two figures. One is for every year until you’ve both stopped working, the other is for after. Pick a card to change it.',
   profileGoalsIntro: 'When each of you stops working, and what health care costs before and on Medicare. Pick a card to change it.',
-  profileKindLiving: 'Living expenses',
-  // His sit-down's note 18 ("how is this different than the living expenses card"): each spending card says when it applies.
-  // "Living expenses" stays the one name for the figure after work, which every other page points at.
+  profileKindLiving: 'Retirement expenses',
+  // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
+  // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
+  // Its card's header says when, as the working-years card's does.
+  profileKindInRetirement: 'In retirement',
   profileLivingName: 'Household spending',
   profileLivingNameWorking: 'Once you’ve both stopped working',
   livingCoversWorking: 'This is what you’ll spend once you’ve both stopped working. The years before that have their own card.',
@@ -4539,14 +4541,14 @@ export const copy = {
   profileRowSpending: 'Spending',
   profileRowBudget: 'Set by your budget',
   profileRowSurvivor: 'Spending if one of you is on your own',
-  // The medical question inside Living expenses: its name in the still-needed list, and its row on that card.
+  // The medical question inside Retirement expenses: its name in the still-needed list, and its row on that card.
   profileMedicalName: 'Medical costs you pay yourselves',
   profileRowMedicalInside: 'Medical in it',
   profileRowMedicalOnTop: 'Medical on top',
   // Only its growth over other prices is added beside one figure, and only where the figure is above $0 (`medicalGrowthReal`).
   profileMedicalBlank: 'Until you answer the medical question, the plan misses how fast those costs rise. It can look better than it should.',
   profileKindWorkingCost: 'While you work',
-  profileWorkingCostName: 'What you spend while either of you works',
+  profileWorkingCostName: 'Expenses while you work',
   profileRowWorkingYear: 'A working year',
   profileRowLeftOver: 'Left over',
   profileKindRetirement: 'Retirement',
@@ -4605,7 +4607,7 @@ export const copy = {
   profileRowGoesToSavings: 'Goes into savings?',
   profileLeftOverWaiting: 'B9 adds none of the money left over to your savings until you answer. The question is inside this card.',
   profileMoneyPictureNoW:
-    'Not drawn yet: it needs what a year costs while either of you still works. Give that figure on the “What you spend while either of you works” card.',
+    'Not drawn yet: it needs what a year costs while either of you still works. Give that figure on the “Expenses while you work” card.',
   // --- Profile → Blueprint (Act 6 · RC15; `blueprintView.ts`, `Blueprint.tsx`): the plan on one page, as tiles that each
   // open the same drawer as their Profile card. Every figure is one the household entered (a fact, so no "~"), except
   // the work-optional date, which is the answer's own sentence (`heroLead`). ---
@@ -4631,13 +4633,13 @@ export const copy = {
   blueprintUnplacedHeading: 'Not on the timeline yet',
   blueprintSpendingOneFigure:
     'Your spending is one yearly figure, so it has no start or end year. A budget, line by line, on the Expenses page gives each line its own years.',
-  // The Living expenses drawer: one figure, or a budget line by line (RightCapital's "Expense approach").
+  // The Retirement expenses drawer: one figure, or a budget line by line (RightCapital's "Expense approach").
   profileLivingApproachLegend: 'How you give your spending',
   profileLivingApproachOne: 'One figure',
   profileLivingApproachBudget: 'A budget, line by line',
   profileLivingBudgetHeading: 'Your budget',
   profileLivingSurvivorHeading: 'If one of you is on your own',
-  // The Living expenses drawer's spending style (map gap 9, the reacting-spending plan's U6; R4, R8, R9, R17; RightCapital's
+  // The Retirement expenses drawer's spending style (map gap 9, the reacting-spending plan's U6; R4, R8, R9, R17; RightCapital's
   // Retirement Expense strategy select, its words never copied). "Withdrawal rate" is said in plain words: the share of
   // your savings you draw in a year. R9: a cut never ASKS for less than the essentials; no line promises spending can't
   // fall below them. The age clauses, the starting rate's first choice, the hold question and the refusals carry a figure
@@ -5019,7 +5021,7 @@ const ESSENTIALS_STEP_DOWN = 'Once one of you is on your own, every essential li
  *  figure, medical folded in, by the survivor share (`budgetlessSurvivorSpending` with no card figure is `ratio × S`; the
  *  hold steps the same way, `cashTermsForYear`); a figure on the card is held whole (`m + ratio × (S − m)`). */
 const MEDICAL_CARD_BLANK =
-  'You haven’t said how much of your spending is medical, so that part steps down too. Living expenses asks it, and then B9 keeps it whole.'
+  'You haven’t said how much of your spending is medical, so that part steps down too. Retirement expenses asks it, and then B9 keeps it whole.'
 /** The track a run is on once work stops (`TableMeta.track`, `WhatIfReading`'s): the spending as entered, or, on a plan whose
  *  only date is the essentials' one, the essentials alone (`floor`). */
 export type SpendTrack = 'full' | 'floor'
@@ -7211,7 +7213,7 @@ export const slots = {
   /** Under a line's amount, the same figure the other way round (his sit-down's note 16). */
   budgetAmountIsYearly: (yearFormatted: string): string => `That’s $${yearFormatted} a year.`,
   budgetAmountIsMonthly: (monthFormatted: string): string => `That’s about $${monthFormatted} a month.`,
-  /** Living expenses' offer of what the working-years card says they spend now, never its premiums (note 20). */
+  /** Retirement expenses' offer of what the working-years card says they spend now, never its premiums (note 20). */
   livingSpendNow: (amountFormatted: string, month: boolean): string => `You spend $${amountFormatted} a ${month ? 'month' : 'year'} now, not counting health premiums.`,
   /** The running first-year total of the typed lines (year-0 actives, both tiers), by the month and the year. */
   budgetRunningTotal: (monthFormatted: string, totalFormatted: string): string =>
@@ -9396,13 +9398,13 @@ export const slots = {
    *  household set, read on the first person's age until that person is gone, then on the one left (`ruleRailAge`); the
    *  skipped raise for inflation goes on at any age. `second` null for a household of one; `skip` false where the
    *  household turned the skip off. `door` (your plan's own reading only; U10's second read, C-W5): the ages are set in
-   *  the Living expenses drawer ("A cut can come only before … turns", "A raise can come only before … turns"), said so. */
+   *  the Retirement expenses drawer ("A cut can come only before … turns", "A raise can come only before … turns"), said so. */
   probabilityRuleStops: (cutAge: number, raiseAge: number, first: string, second: string | null, skip: boolean, door = false): string => {
     const ages = cutAge === raiseAge ? `Its cuts and raises stop at ${cutAge}` : `Its cuts stop at ${cutAge} and its raises at ${raiseAge}`
     const firstAge = first === '' ? 'your age' : `${first}’s age`
     const whose =
       second === null ? `, by ${firstAge}` : `, by ${firstAge} (by ${second === '' ? 'the other’s' : `${second}’s`}, once ${second === '' ? 'the other is' : `${second} is`} the one left on their own)`
-    const where = door ? `. You can change ${cutAge === raiseAge ? 'that age' : 'those ages'} in Living expenses, under Profile → Expenses` : ''
+    const where = door ? `. You can change ${cutAge === raiseAge ? 'that age' : 'those ages'} in Retirement expenses, under Profile → Expenses` : ''
     return `${ages}${whose}${where}.${skip ? ' It keeps skipping the raise for inflation after a losing year, at any age.' : ''}`
   },
   /** Fact 3 for Guardrails (the second rails council): the run-outs, led by their total (pass 4, the Caddie's re-read:
@@ -9506,7 +9508,7 @@ export const slots = {
   probabilityRuleNeverAsks: (rule: string, essentials: string): string => `${rule} never asks you to spend less than ${essentials}, but a future can still run out of money.`,
   /** R9 with the household's own floor in today's dollars, on the four facts' own basis: LIVING spending, the out-of-pocket
    *  medical in neither side (the rule's base leaves it out, `simulate.ts`'s `ruleLiving`). The floor is a budget's
-   *  essential lines in the first year (the Living expenses drawer's own essentials total, `essentialLinesAtYearZero`), or
+   *  essential lines in the first year (the Retirement expenses drawer's own essentials total, `essentialLinesAtYearZero`), or
    *  the hold figure less any out-of-pocket medical, exact to the dollar. `medical`: where the plan has out-of-pocket
    *  medical above $0, its yearly figure, said apart as on top of the floor and never cut (the rule holds it whole), so a
    *  low year two lines later never reads as a broken promise. `alone`: a couple whose floor steps down once one of them is
@@ -9558,7 +9560,7 @@ export const slots = {
    *  drawer reads 15 and 20 where this read 85 and 120, and a saved 0 read back as 100). `below` and `above` are those
    *  two shares as the boxes show them; every share here is a setting, printed at the box's grain (U11 round 1, C4). */
   probabilityRuleCeiling: (high: string, self: string, low: string, isDefault: boolean, door: boolean, below: string, above: string): string =>
-    `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `. They’re set in Living expenses as ${below}% below and ${above}% above. You can change them there, under Profile → Expenses` : ''}.`,
+    `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `. They’re set in Retirement expenses as ${below}% below and ${above}% above. You can change them there, under Profile → Expenses` : ''}.`,
   /** Fact 1 (R13): the median over the futures with someone living at the named age. `ran` (the year after a run-out's
    *  U6, R7): how many of those had already run out by then, in the page's share words over every future
    *  (`drift.ranOutBy`), the figure's population note (insight 141); null where none had. Each such future counts at
@@ -9725,8 +9727,8 @@ export const slots = {
    *  of the couple's spending, which a budget moves). `isDefault`: the plan holds B9's figure. */
   probabilityRuleFactSurvivorShare: (share: string, defaultShare: string, isDefault: boolean, self: string): string =>
     isDefault
-      ? `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. ${share} is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.`
-      : `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. The tool starts it at ${defaultShare}; you can change it in Living expenses, under Profile → Expenses.`,
+      ? `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. ${share} is the tool’s starting figure; you can change it in Retirement expenses, under Profile → Expenses.`
+      : `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. The tool starts it at ${defaultShare}; you can change it in Retirement expenses, under Profile → Expenses.`,
   /** A side of the pair whose style was not worked out, and where its reason is. */
   probabilityRuleUnreadUnder: (rule: string, side: string): string => `The reading with ${rule} under ${side} is not worked out; its row says why.`,
   /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, while someone works
@@ -10285,7 +10287,7 @@ export const slots = {
     } A future can still run out of money.`,
   /** 1.6 with one figure, the hold not answered. */
   settingsSpendRuleNeverAsksUnanswered: (rule: string): string =>
-    `${rule} will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.`,
+    `${rule} will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Retirement expenses asks it. A future can still run out of money.`,
   /** 1.9, the yardstick's tilt, keyed by the plan's style. Its first two sentences, measured: `m` 1549 to 1568 (U4.5): the
    *  gap 0.39% to 0.41% at 56% to 61% stocks, 0.03% to 0.05% at 97% to 98%; year 10 above the steady savings 52.7% to
    *  56.1% at 56% to 61% stocks, 49.7% to 50.7% at 97% to 98% (re-measured equal at `0c44ab27c`). Its definition sits
@@ -10386,7 +10388,7 @@ export const slots = {
   /** 3.6, a one-figure couple: the least the rule spends for one of you, against the couple's spending. `isDefault`: the
    *  plan holds B9's starting survivor share. */
   settingsSpendRuleAloneLeastHold: (low: string, ratio: string, isDefault: boolean, together: string): string =>
-    `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan. At ${ratio}%, ${isDefault ? 'B9’s starting figure' : 'your plan’s figure'} for what one of you spends on the costs that step down (you can change it in Living expenses), that is about ${together}% of your living spending together, unless the amount that has to hold stops the cut first.`,
+    `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan. At ${ratio}%, ${isDefault ? 'B9’s starting figure' : 'your plan’s figure'} for what one of you spends on the costs that step down (you can change it in Retirement expenses), that is about ${together}% of your living spending together, unless the amount that has to hold stops the cut first.`,
   /** 3.6, a couple with a budget; `own` (a Floor and Ceiling plan) points at the rule's facts on Probability. */
   settingsSpendRuleAloneLeastBudget: (low: string, own: boolean): string =>
     `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan, unless the essentials stop the cut first. With a budget, how that compares with what you spend together depends on which lines step down.${own ? ' The rule’s facts on Probability print your own figures.' : ''}`,
@@ -11336,7 +11338,7 @@ export const slots = {
   profileLeftOverIn: (year: number): string => `Left over in ${year}`,
   profileShortIn: (year: number): string => `Short in ${year}`,
   profileBudgetLineOf: (n: number): string => `Budget line ${n}`,
-  // The Living expenses drawer's spending style (the reacting-spending plan's U6): the figures and names its words carry.
+  // The Retirement expenses drawer's spending style (the reacting-spending plan's U6): the figures and names its words carry.
   /** An age clause names the person whose age the rule reads (R5g: the first person's). `you`: the first person has no
    *  name entered, so the clause speaks to "you". */
   spendStyleCutAgeLabel: (name: string, you: boolean): string => (you ? 'A cut can come only before you turn' : `A cut can come only before ${name} turns`),

@@ -593,7 +593,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(ruleText()).toMatch(/This year your plan draws about \d+\.\d%\./)
   })
 
-  it('Settings’ W row opens the working-years drawer over Settings, and the survivor’s share opens Living expenses (RC18)', async () => {
+  it('Settings’ W row opens the working-years drawer over Settings, and the survivor’s share opens Retirement expenses (RC18)', async () => {
     const { lanes } = heldLanes()
     renderRoom({ ...snapshotWith(finalAnswer()), draft: DEV_SEEDS.datecoststale }, lanes)
     fireEvent.click(screen.getByRole('button', { name: copy.shellGearLabel }))

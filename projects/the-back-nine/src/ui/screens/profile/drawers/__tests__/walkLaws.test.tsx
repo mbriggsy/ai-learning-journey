@@ -166,7 +166,7 @@ describe('the spending figure', () => {
   })
 })
 
-describe('the medical question inside Living expenses (his sit-down’s note 18)', () => {
+describe('the medical question inside Retirement expenses (his sit-down’s note 18)', () => {
   const hint = slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
   const box = () => screen.getByLabelText<HTMLInputElement>(/^Medical, dollars a/)
   const monthly: ScenarioDraft = { ...retired, spendEntryPeriod: 'month', annualSpendingReal: 78_000 }

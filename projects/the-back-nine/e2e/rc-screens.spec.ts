@@ -2389,7 +2389,7 @@ async function visibleEdges(page: Page, sel: string): Promise<Edges> {
 /** The preview on `seed`, settled, then Probability; one engine-input edit through the gear's drawer (the survivor's
  *  spending share), the flag SEEN, the echo read before and after, the drawer closed. Returns the boxes read before. */
 /** One engine-input edit the way a household makes it since Act 6 · RC18 (the assumption panel's inline fields left with
- *  it): the gear opens Settings, the survivor row's door opens the Living expenses drawer over Settings, the share is
+ *  it): the gear opens Settings, the survivor row's door opens the Retirement expenses drawer over Settings, the share is
  *  moved (70% ↔ 65%, an engine input on every route) and saved, and the module word (the phone's menu) takes the reader
  *  back to `back` ('retirement' lands on Analysis → Probability, 'dashboard' on Snapshot). For the held arms only: the
  *  preview holds the run, so the flag still stands on the way back. Returns once the page named is back. */
@@ -2402,7 +2402,7 @@ async function editThroughSettings(page: Page, back: 'retirement' | 'dashboard')
   const field = drawer.getByLabel(copy.assumptionSurvivorRatioLabel)
   const now = (await field.inputValue()).replace(/[^0-9]/g, '')
   await field.fill(now === '70' ? '65' : '70')
-  // The medical question inside Living expenses has to be answered before its Save (his sit-down's note 18).
+  // The medical question inside Retirement expenses has to be answered before its Save (his sit-down's note 18).
   await answerLivingMedical(drawer)
   await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
   await expect(drawer).toBeHidden()
@@ -5892,7 +5892,7 @@ for (const size of RC12_SIZES) {
           if (!size.phone) await assertProfileFirstFrame(page, who)
           await noSidewaysScroll(page, who)
           const ids = await page.locator('main.result [data-profile-card]').evaluateAll((els) => els.map((el) => el.getAttribute('data-profile-card')!))
-          // A retired household's Expenses page holds Living expenses alone since the medical question moved inside it.
+          // A retired household's Expenses page holds Retirement expenses alone since the medical question moved inside it.
           expect(ids.length, `${who}: the page draws its cards`).toBeGreaterThanOrEqual(1)
           for (const cardId of ids) {
             const card = page.locator(`main.result [data-profile-card="${cardId}"]`)
@@ -6041,7 +6041,7 @@ async function assertStyleSectionLaid(page: Page, section: Locator, who: string)
   await noSidewaysScroll(page, who)
 }
 
-/** Open the Living expenses drawer from its Expenses card, the card first read for the style it names. */
+/** Open the Retirement expenses drawer from its Expenses card, the card first read for the style it names. */
 async function openLivingStyle(page: Page, seed: string, cardStyle: string, who: string, phone: boolean): Promise<Locator> {
   await gotoSeedFinal(page, seed)
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })

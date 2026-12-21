@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/SpendStyleSection.tsx: the Living expenses drawer's spending style (map gap 9, the
+ * src/ui/screens/profile/drawers/SpendStyleSection.tsx: the Retirement expenses drawer's spending style (map gap 9, the
  * reacting-spending plan's U6; R4, R8, R9, R17; RightCapital's Retirement Expense strategy select and its Models form,
  * read from `docs/research/rightcapital-spending-strategies.md`, never its words).
  *

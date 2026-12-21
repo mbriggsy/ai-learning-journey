@@ -4029,7 +4029,7 @@ export interface LoanRecord {
   /** The yearly interest rate, a fraction (0.06 means 6%), 0 to 0.30 (`src/shared/spendingBounds.ts`). The schedule's
    *  walk never divides by the rate, so 0% needs no path of its own. */
   readonly interestRate: number
-  /** The monthly payment of principal and interest only (property tax and insurance stay in living expenses), in fixed
+  /** The monthly payment of principal and interest only (property tax and insurance stay in the expenses), in fixed
    *  dollars. Above $0. */
   readonly monthlyPayment: number
   /** A calendar year the loan is paid off early (Key Decisions: a calendar year only, never an age or a retirement,

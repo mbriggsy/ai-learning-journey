@@ -1528,10 +1528,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const SKIP_TAIL = ' A skipped raise for inflation can bring a year to your essentials with no cut. So this count can be above the count of its cuts.'
   /** Floor and Ceiling's fact 2 ends on its ceiling (U10's walk, C-W2): your plan at B9's starting figures. */
   // U10's second read, C-W2 and C-W10: the shares as the drawer sets them, and "the tool" for B9.
-  const CEILING = 'It never raises living spending above 120% of what your plan spends. 85% and 120% are the tool’s starting figures. They’re set in Living expenses as 15% below and 20% above. You can change them there, under Profile → Expenses.'
+  const CEILING = 'It never raises living spending above 120% of what your plan spends. 85% and 120% are the tool’s starting figures. They’re set in Retirement expenses as 15% below and 20% above. You can change them there, under Profile → Expenses.'
   /** Guardrails' stop (the second rails council), on `retired`'s couple at the defaults. */
   // Your plan's own reading: where the age is changed (U10's second read, C-W5).
-  const STOPS = 'Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own). You can change that age in Living expenses, under Profile → Expenses. It keeps skipping the raise for inflation after a losing year, at any age.'
+  const STOPS = 'Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own). You can change that age in Retirement expenses, under Profile → Expenses. It keeps skipping the raise for inflation after a losing year, at any age.'
   /** Fact 3's figure (the year after a run-out's U6, R9) on each fixture's block: the engine's medians on a $100 grain
    *  ($21,084.64 → about $21,100; $11,435.72 → about $11,400; $42,980.24 → about $43,000; $25,233.31 → about $25,200),
    *  each beside the plan's over the same years, each base's futures over 2,000 (2 → fewer than 1 in 100; 140 → about 7;
@@ -1676,7 +1676,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
 
   /** Fact 4's plan-figure sentences, after every one of its forms (`floorceiling`'s figures, exact). */
   const FC_SURVIVOR_PLAN =
-    'The lowest it can take living spending then, for one of you on your own, is $49,725 a year. Your plan sets $58,500 a year for one of you and $78,000 for the two of you. When one of you is on your own, some costs in your plan step down. They fall to 75% of what the two of you spend on them. 75% is the tool’s starting figure; you can change it in Living expenses, under Profile → Expenses.'
+    'The lowest it can take living spending then, for one of you on your own, is $49,725 a year. Your plan sets $58,500 a year for one of you and $78,000 for the two of you. When one of you is on your own, some costs in your plan step down. They fall to 75% of what the two of you spend on them. 75% is the tool’s starting figure; you can change it in Retirement expenses, under Profile → Expenses.'
 
   it('Floor and Ceiling ON its lower limit: the caption is the engine’s count at that limit with both bases’ dollars, never “1 in 10” or “or less”; fact 2 prints that one count once; fact 4 prints the household’s three plan figures exact, with the 75% named as B9’s default, never “64%”', () => {
     expect(ringOf(fcView.halves.compared), 'the top grade, read with a style').toEqual(['better than 9 in 10', 'Well on track'])
@@ -1900,7 +1900,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const v = view(noHold as ScenarioDraft, RETIRED_RUN)
     expect(ruleRow(v.halves.compared)?.text).toBe('With Guardrails: not worked out')
     expect(v.sharedRule?.caption).toBe(
-      'Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Living expenses asks it, under Profile → Expenses. The ring shows your plan as entered, without it.',
+      'Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Retirement expenses asks it, under Profile → Expenses. The ring shows your plan as entered, without it.',
     )
   })
 
@@ -2207,7 +2207,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(intro(view({ ...G_PLAN, holdFigureReal: 9_000, health: { ...G_PLAN.health, oopMedicalAnnual: 12_000 } }, runAt(at(0, ZERO))))).toBe(
       'Guardrails never asks you to spend less than the part of your spending that has to hold, not counting your out-of-pocket medical. That’s $0 a year in today’s dollars while you are both living. Once one of you is on your own, it’s $0. Your out-of-pocket medical ($12,000 a year today) is on top of that, and Guardrails never cuts it. A future can still run out of money. After that, once one of you is on your own, a year typically spends about $11,400 on living.',
     )
-    // `budgetguardrails`: its essentials ($41,600, the Living expenses drawer's own total), its $6,000 of out-of-pocket
+    // `budgetguardrails`: its essentials ($41,600, the Retirement expenses drawer's own total), its $6,000 of out-of-pocket
     // medical said apart; groceries and transportation step down once one is on their own.
     const B = DEV_SEEDS.budgetguardrails
     const BRUN = runAt(at(41_600))
@@ -2444,7 +2444,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const mortgage = { ...FC_FACTS.deepest!, limit: { couple: lowerMoves(35_360, 50_660, [41_600, 59_600]), alone: lowerMoves(28_475, 43_775, [33_500, 51_500]), lowerRatio: 0.85 } }
     const m = view(B_FC, runWith(headline(9), read({ ...FC_FACTS, deepest: mortgage }, headline(9))))
     expect(m.facts![0]!.facts[1]!.text).toBe(
-      'With Floor and Ceiling, about 85 in 100 futures have at least one year cut. About 56 in 100 have a year cut to its lower limit, 85% of what your plan spends that year. That’s $35,360 to $50,660 a year for the two of you, $28,475 to $43,775 for one of you, depending on the year, not counting medical. In dollars its lower limit changes from year to year, so it shows as a range. It never raises living spending above 120% of what your plan spends. 85% and 120% are the tool’s starting figures. They’re set in Living expenses as 15% below and 20% above. You can change them there, under Profile → Expenses.',
+      'With Floor and Ceiling, about 85 in 100 futures have at least one year cut. About 56 in 100 have a year cut to its lower limit, 85% of what your plan spends that year. That’s $35,360 to $50,660 a year for the two of you, $28,475 to $43,775 for one of you, depending on the year, not counting medical. In dollars its lower limit changes from year to year, so it shows as a range. It never raises living spending above 120% of what your plan spends. 85% and 120% are the tool’s starting figures. They’re set in Retirement expenses as 15% below and 20% above. You can change them there, under Profile → Expenses.',
     )
     heldInReserve(m)
 
@@ -2563,7 +2563,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       // these futures run out, so the 1-in-10 pick ran out and fact 2 ends after its count.
       expect(run.ruleSummary?.kind === 'read' ? run.ruleSummary.facts.deepest : null, label).toEqual({ ranOut: true, limit: undefined })
       expect(view(d, run).facts![0]!.facts[1]!.text, label).toBe(
-        `Fewer than 1 in 100 futures have at least one year cut as far as it can cut. The most it can cut is to its lower limit or to ${words}, whichever is higher. It never raises living spending above 120% of what your plan spends. 100% and 120% are the figures your plan holds. They’re set in Living expenses as 0% below and 20% above. You can change them there, under Profile → Expenses.`,
+        `Fewer than 1 in 100 futures have at least one year cut as far as it can cut. The most it can cut is to its lower limit or to ${words}, whichever is higher. It never raises living spending above 120% of what your plan spends. 100% and 120% are the figures your plan holds. They’re set in Retirement expenses as 0% below and 20% above. You can change them there, under Profile → Expenses.`,
       )
     }
     // Its pair lead beside a Guardrails what-if: none at its lowest (3b: "every future").
@@ -3129,7 +3129,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Different ages, the skip off: both ages said, no skip sentence.
     const own = { ...guardrailsAtDefaults(), cutBeforeAge: 80, raiseBeforeAge: 85, skipInflationAfterLoss: false }
     const v = view({ ...G_PLAN, spendingStyle: own }, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))))
-    expect(stopsOf(v)).toContain('Its cuts stop at 80 and its raises at 85, by Alex’s age (by Sam’s, once Sam is the one left on their own). You can change those ages in Living expenses, under Profile → Expenses.')
+    expect(stopsOf(v)).toContain('Its cuts stop at 80 and its raises at 85, by Alex’s age (by Sam’s, once Sam is the one left on their own). You can change those ages in Retirement expenses, under Profile → Expenses.')
     expect(stopsOf(v)).not.toContain('skipping')
     // Run-outs on both sides of the cut's age, led by their total (pass 4): 174 of 2,000 (about 9 in 100), 54 before
     // (about 3) and 120 after (about 6).
@@ -3168,7 +3168,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const g = v.facts![0]!
     expect(g.facts[1]!.text).toContain('have a year cut to its lower limit, 87.5% of what your plan spends. That’s $68,250 instead of $78,000 for the two of you, $49,481 instead of $56,550 for one of you.')
     expect(g.facts[1]!.text.endsWith(
-      'It never raises living spending above 117.5% of what your plan spends. 87.5% and 117.5% are the figures your plan holds. They’re set in Living expenses as 12.5% below and 17.5% above. You can change them there, under Profile → Expenses.',
+      'It never raises living spending above 117.5% of what your plan spends. 87.5% and 117.5% are the figures your plan holds. They’re set in Retirement expenses as 12.5% below and 17.5% above. You can change them there, under Profile → Expenses.',
     )).toBe(true)
     expect(g.facts[3]!.text).toContain('some costs in your plan step down. They fall to 72.5% of what the two of you spend on them. The tool starts it at 75%;')
     expect(JSON.stringify(v), 'no setting rounded to a whole percent').not.toMatch(/\b(88|118|13|18|73)%/)
@@ -3211,7 +3211,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // Its own shares, not B9's: your plan's figures, with the door.
     const own = { ...DEV_SEEDS.floorceiling, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.1, upperShare: 0.3 } } as ScenarioDraft
     expect(view(own, runWith(headline(9), read(shaped, headline(9)))).facts![0]!.facts[1]!.text.endsWith(
-      'It never raises living spending above 130% of what your plan spends. 90% and 130% are the figures your plan holds. They’re set in Living expenses as 10% below and 30% above. You can change them there, under Profile → Expenses.',
+      'It never raises living spending above 130% of what your plan spends. 90% and 130% are the figures your plan holds. They’re set in Retirement expenses as 10% below and 30% above. You can change them there, under Profile → Expenses.',
     )).toBe(true)
     // Guardrails' fact 2 has no ceiling.
     expect(gView.facts![0]!.facts[1]!.text).not.toContain('never raises living spending above')
@@ -3707,7 +3707,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(alt.facts[2]!.text).toContain('This what-if sets about $51,500 for one of you in those years. About 25 in 100 futures have such a year. Without Guardrails, this what-if’s money has run out in about 90 in 100 of those years too.')
     expect(alt.facts[1]!.text).toContain('Its cuts and raises stop at 80, by Alex’s age (by Sam’s, once Sam is the one left on their own).')
     expect(alt.facts[1]!.text, 'the drawer sets your plan’s ages, not a what-if’s').not.toContain('you can change')
-    expect(w.facts!.find((x) => x.side === 'compared')!.facts[1]!.text).toContain('. You can change that age in Living expenses, under Profile → Expenses.')
+    expect(w.facts!.find((x) => x.side === 'compared')!.facts[1]!.text).toContain('. You can change that age in Retirement expenses, under Profile → Expenses.')
   })
 
   it('U10’s fix round 2 on the real engine at state 05’s settings (the walk’s Living drawer Save: a typed 4.5% start, the skip off) and as shipped: the counts the replay measured, in the page’s words', () => {
@@ -3987,7 +3987,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     const { holdFigureReal: _h, ...noHold } = DEV_SEEDS.datencguardrails
     const hold = dateView(noHold as ScenarioDraft, HERO, undefined)
     expect(hold.ruleDate?.caption).toBe(
-      'Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Living expenses asks it, under Profile → Expenses. The ring shows your plan as entered, without it.',
+      'Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Retirement expenses asks it, under Profile → Expenses. The ring shows your plan as entered, without it.',
     )
   })
 

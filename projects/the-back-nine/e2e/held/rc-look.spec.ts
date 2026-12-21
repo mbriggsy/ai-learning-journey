@@ -1437,7 +1437,7 @@ for (const size of SIZES) {
           const cards = await page.locator('main.result [data-profile-card]').evaluateAll((els) => els.map((el) => el.getAttribute('data-profile-card')!))
           for (const card of cards) await shootDrawer(page, findings, `${target.id}-${card}`, seed, size.tag, card)
         }
-        // The worksheet: the Living expenses drawer moved to "A budget, line by line", one line added and its figure typed.
+        // The worksheet: the Retirement expenses drawer moved to "A budget, line by line", one line added and its figure typed.
         await showScreen(page, screenById('expenses'), size.phone)
         await page.locator('[data-profile-card="living"]').click()
         const living = page.getByRole('dialog')

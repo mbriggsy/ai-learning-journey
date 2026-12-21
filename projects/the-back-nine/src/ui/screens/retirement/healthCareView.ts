@@ -623,7 +623,7 @@ export interface HealthTrayView {
 }
 
 /** The health facts the tray shows, by their Profile cards (Act 6 · RC13b: Goals' Health care before Medicare, the medical
- *  question inside Expenses' Living expenses, Goals' Medicare), in the walk's order, each as its card prints it. */
+ *  question inside Expenses' Retirement expenses, Goals' Medicare), in the walk's order, each as its card prints it. */
 const TRAY_FACTS = ['health', 'medical', 'medicare'] as const
 const MEDICAL_ROWS: readonly string[] = [copy.profileRowMedicalInside, copy.profileRowMedicalOnTop]
 

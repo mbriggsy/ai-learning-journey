@@ -14,7 +14,7 @@ import { saveEdit } from '../drawerSave'
 import { buildLiving, livingFormFrom, livingSpendingStaged, ownLivingField } from '../expensesFields'
 
 /**
- * The Living expenses drawer's spending style (map gap 9, the reacting-spending plan's U6 test scenarios, the drawer
+ * The Retirement expenses drawer's spending style (map gap 9, the reacting-spending plan's U6 test scenarios, the drawer
  * half), on the real store: the choice and each rule's settings, every box by its clause; each refusal by its field,
  * with nothing refused reaching the store (KTD13, KTD14, insight 203: the drawer refuses, never `validateDraft`); the
  * units end to end, from the typed text to the saved draft (insight 188: a typed 15 is 0.15; a hold figure typed by the
@@ -497,7 +497,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     expect(help).toContain(`${copy.spendStyleFloorCeilingHelp} ${copy.spendStyleSteady}`)
     // The seed's medical card is blank (U10's small read, L-H1): any medical inside the figure steps down too.
     expect(help).toContain(
-      'Once one of you is on your own, that amount steps down as the rest of your spending does. You haven’t said how much of your spending is medical, so that part steps down too. Living expenses asks it, and then B9 keeps it whole. A future can still run out of money.',
+      'Once one of you is on your own, that amount steps down as the rest of your spending does. You haven’t said how much of your spending is medical, so that part steps down too. Retirement expenses asks it, and then B9 keeps it whole. A future can still run out of money.',
     )
     expect(help).not.toContain('The rule cuts and raises your living spending only.')
     const hold = box(dialog, slots.spendStyleHoldLabel('month'))

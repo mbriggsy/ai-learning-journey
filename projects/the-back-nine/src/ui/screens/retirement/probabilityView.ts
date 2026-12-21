@@ -1546,7 +1546,7 @@ function ruleRowOf(
  *  copy), and whether R9's line in the same group already named the medical (then fact 2 does not say it twice). */
 interface FactsExtra {
   /** Guardrails' stop ages and skip from the side's own copy; `door` where the reading is your plan's own (its ages are
-   *  changed in the Living expenses drawer, U10's second read, C-W5). */
+   *  changed in the Retirement expenses drawer, U10's second read, C-W5). */
   readonly stops: { readonly cutBeforeAge: number; readonly raiseBeforeAge: number; readonly skip: boolean; readonly door: boolean } | undefined
   /** Fact 3's lost and saved counts (the second sitting, wf_bb695dec-cde): `date`, the date route's pairing year (the
    *  stop year the page's answer gives), null on the retired route; `steady`, the side's caption leads with a run-out count

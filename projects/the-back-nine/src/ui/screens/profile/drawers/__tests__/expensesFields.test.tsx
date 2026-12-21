@@ -15,7 +15,7 @@ import { expensesView, type DrawerTarget } from '../../profileView'
 import { buildLiving, livingFormFrom } from '../expensesFields'
 
 /**
- * The Living expenses and Out-of-pocket medical drawers' budget laws (Act 6 · RC14), ported from the deleted walk's
+ * The Retirement expenses and Out-of-pocket medical drawers' budget laws (Act 6 · RC14), ported from the deleted walk's
  * battery (`src/intake/__tests__/budgetBuilder.test.tsx` and `budgetSpendStep.test.tsx`, which pinned them through
  * `BudgetBuilder.tsx` and the walk's spend and out-of-pocket steps): the pure builders (`expensesFields.ts`) and the
  * drawers rendered over the real store (`profileStore`). Guarded here: nothing reaches the store until Save; Save is the
@@ -117,7 +117,7 @@ describe('the builders: Save writes the walk’s atomic patch', () => {
   })
 })
 
-describe('the Living expenses drawer: nothing reaches the store until Save, and Save is the atomic patch', () => {
+describe('the Retirement expenses drawer: nothing reaches the store until Save, and Save is the atomic patch', () => {
   it('raising the year-0 line $30,000 to $40,000: the store waits for Save, then holds 2 lines and $40,000 + M = $48,000', () => {
     const { model } = open(TWO)
     typeInto(within(rows()[0]!).getByLabelText(copy.budgetAmountLabel), '40,000')
@@ -278,15 +278,15 @@ describe('“About the same as now” (his sit-down’s note 20)', () => {
 
 describe('the medical figure beside the spending (the review of the medical question, 2026-12-20)', () => {
   it('a budget let go for one figure, the medical changed in the same Save: the figure on screen is the one saved', () => {
-    const { model } = open(governed([line({ id: 'line-food', annualAmountReal: 60_000 })], { health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 12_000 }, annualSpendingReal: 72_000, spendEntryPeriod: 'year' }))
+    const { model } = open(governed([line({ id: 'line-food', annualAmountReal: 62_000 })], { health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 12_000 }, annualSpendingReal: 74_000, spendEntryPeriod: 'year' }))
     fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachOne }))
-    expect(screen.getByLabelText(copy.spendLabel)).toHaveValue('72,000')
+    expect(screen.getByLabelText(copy.spendLabel)).toHaveValue('74,000')
     typeInto(screen.getByLabelText(copy.oopLabelYear), '3,000')
     // The figure came from the lines, so its unit is asked once; the year it already shows is the answer.
     fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
     save()
     const saved = draftOf(model)
-    expect(JSON.stringify([saved.annualSpendingReal, saved.budget ?? null, saved.health.oopMedicalAnnual])).toBe("[72000,null,3000]")
+    expect(JSON.stringify([saved.annualSpendingReal, saved.budget ?? null, saved.health.oopMedicalAnnual])).toBe("[74000,null,3000]")
   })
 
   it('a tap on the spending’s unit keeps a saved medical figure’s money, while digits typed here move with the unit', () => {

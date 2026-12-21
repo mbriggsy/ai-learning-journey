@@ -16,7 +16,7 @@
  *  - a violation on another card's fact blocks Save only when this edit brought it in (a birth year that puts an
  *    account's deposits over the catch-up-less limit), and is named in the drawer's own words with the fact's place;
  *    one the draft already held is left to its own card (never a drawer that can't save anything).
- * THE SPENDING PERIOD'S PROVENANCE. The one drawer that writes the spending figure and its unit, Living expenses, always
+ * THE SPENDING PERIOD'S PROVENANCE. The one drawer that writes the spending figure and its unit, Retirement expenses, always
  * passes a `SpendPeriodSetup` keyed on the plan AT OPEN (milestone 3's review, X2 and round 2): `periodConfirmed` only where
  * the drawer opened over a one-figure amount no budget governs whose draft TRIPS the period gate under the bare probe
  * (`periodGateTrips`, sanity.ts: every road to such a draft passed that gate; a figure under the floor in its shown unit
@@ -56,11 +56,11 @@ export interface EditCheck<K extends string> {
   readonly elsewhere: readonly string[]
 }
 
-/** The provenance every drawer but Living expenses passes (none of them writes the spending figure or its unit, so the
+/** The provenance every drawer but Retirement expenses passes (none of them writes the spending figure or its unit, so the
  *  spend-period rule can neither come in nor clear on their Save: the header). */
 const AFTER_SETUP: SpendPeriodSetup = { periodConfirmed: true, spendPeriodAnswered: true }
 
-/** THE SPEND PERIOD AS THE LIVING EXPENSES DRAWER SEES IT (the header): `periodConfirmed` the plan at open (a one-figure
+/** THE SPEND PERIOD AS THE RETIREMENT EXPENSES DRAWER SEES IT (the header): `periodConfirmed` the plan at open (a one-figure
  *  amount, no budget, its draft tripping the period gate; during setup ANDed with the stepper's provenance), `spendPeriodAnswered` its unit
  *  answered (tapped, a yearly worksheet, or an earlier Save during setup). */
 export interface SpendPeriodSetup {

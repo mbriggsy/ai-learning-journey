@@ -39,7 +39,7 @@ import { LEFT_OVER_WAITING_COPY, type CopyKey, type LeftOverWaitingWords } from 
  *  row in `settingsView.ts` fails the walk; a row with an unnamed seat is inert (the walk is one-directional by design —
  *  Settings may show MORE than the registry demands, never less). */
 export type AssumptionSeat =
-  | 'survivor-ratio' // the ONE real R7-editable methodology knob (council F1/F3); its door is the Living expenses drawer
+  | 'survivor-ratio' // the ONE real R7-editable methodology knob (council F1/F3); its door is the Retirement expenses drawer
   | 'heir-bracket' // the assumed heir tax bracket — leave-more ONLY (it ranks nothing under pay-less-tax, so no hollow door); set on Tax Strategies
   | 'market' // the productionMarket disclosure block (visible-with-provenance; editor FILED behind the sourced-bounds flip)
   | 'longevity' // SSA cohort tables — disclosure (a baked constant, not a parameter)
@@ -53,7 +53,7 @@ export type AssumptionSeat =
   | 'roth-conversion' // the Roth plan — tried and applied in the Action Items tray
   | 'subsidy-regime' // the marketplace subsidy rules — tried and applied in the Action Items tray
   | 'inherited-pace' // each inherited IRA's withdrawal pace (U17) — tried and applied in the Action Items tray; a nested fact (`enteredAccounts[].inherited.pace`), so the fact registry's INHERITED_FACTS accounts for it, not a draft disposition
-  | 'spending-rule' // what the plan's spending style does to this household (gap 9's U9, part B, R24), present only when the plan holds a style; its door is the Living expenses drawer. Pinned by hand in `settingsView.test.ts` (the style's disposition is `profile`, so the completeness walk never sees it)
+  | 'spending-rule' // what the plan's spending style does to this household (gap 9's U9, part B, R24), present only when the plan holds a style; its door is the Retirement expenses drawer. Pinned by hand in `settingsView.test.ts` (the style's disposition is `profile`, so the completeness walk never sees it)
   | 'spending-rule-guardrails' // how B9 reads Guardrails, with what B9 measured (R24), present whenever the plan holds either style; no door
   | 'spending-rule-floor-ceiling' // how B9 reads Floor and Ceiling, with what B9 measured (R24), present whenever the plan holds either style; no door
   | 'one-time-money' // how an inheritance, gift or home sale counts (gap 5's U5 and U11, R14), present only when the plan holds one — a disclosure with no door: the items are facts whose one home is Profile → Income (`oneTimeInflows`' `profile` disposition), never a second editor here
@@ -118,9 +118,9 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   oneTimeInflows: { kind: 'profile', why: 'Inheritances, gifts and home sales the household expects once: Profile → Income.' },
   // Gap 4's U14 saves the loans; U7 built their drawer on Net Worth.
   loans: { kind: 'profile', why: 'Mortgages and other fixed-payment loans: Profile → Net Worth.' },
-  // The reacting-spending plan's U5 saves both; its U6 builds their section in the Living expenses drawer.
-  spendingStyle: { kind: 'profile', why: 'How spending reacts to the markets, and each of its settings: Profile → Expenses → Living expenses.' },
-  holdFigureReal: { kind: 'profile', why: 'How much of the spending figure has to hold under a spending style: Profile → Expenses → Living expenses.' },
+  // The reacting-spending plan's U5 saves both; its U6 builds their section in the Retirement expenses drawer.
+  spendingStyle: { kind: 'profile', why: 'How spending reacts to the markets, and each of its settings: Profile → Expenses → Retirement expenses.' },
+  holdFigureReal: { kind: 'profile', why: 'How much of the spending figure has to hold under a spending style: Profile → Expenses → Retirement expenses.' },
   laterStop: { kind: 'profile', why: 'Who keeps working after the first of them stops, and at what job: Profile → Income.' },
   retirementAccountsHeld: { kind: 'profile', why: 'Whether retirement accounts stay shut before 59½: Profile → Goals.' },
   tickerClassifications: {
@@ -128,10 +128,10 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',
   },
   health: { kind: 'profile', why: 'The marketplace quote, out-of-pocket medical, working-year investment income and the Medicare look-back income: Profile → Goals, Expenses and Income.' },
-  annualSpendingReal: { kind: 'profile', why: 'The spending figure: Profile → Expenses → Living expenses.' },
+  annualSpendingReal: { kind: 'profile', why: 'The spending figure: Profile → Expenses → Retirement expenses.' },
   spendEntryPeriod: { kind: 'profile', why: 'The spending figure’s unit, asked with the figure in its drawer.' },
   // The survivor's share is methodology the household may change (council F1/F3), so it has a Settings row; its one
-  // editor is the Living expenses drawer, which the row opens.
+  // editor is the Retirement expenses drawer, which the row opens.
   survivorSpendingRatio: { kind: 'setting', seats: ['survivor-ratio'] },
   // The assumed heir bracket. A REAL ranking parameter for a leave-more solve (it sets the IRD rate
   // the pre-tax + HSA bequest is scored at, and the recommendation surface already discloses it as
@@ -168,7 +168,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
     kind: 'internal',
     why: 'Minted once and persisted unchanged — the CRN anchor that keeps the saved headline byte-reproducible; a knob here would be a jitter machine.',
   },
-  budget: { kind: 'profile', why: 'The budget lines: Profile → Expenses → Living expenses’ worksheet.' },
+  budget: { kind: 'profile', why: 'The budget lines: Profile → Expenses → Retirement expenses’ worksheet.' },
   rothConversion: { kind: 'setting', seats: ['roth-conversion'] },
   enhancedSubsidies: { kind: 'setting', seats: ['subsidy-regime'] },
   medicareExtrasByPerson: { kind: 'setting', seats: ['medicare-extras'] },

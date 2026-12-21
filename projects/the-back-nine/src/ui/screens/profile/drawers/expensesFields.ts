@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/expensesFields.ts: Expenses' Living expenses and Out-of-pocket medical drawers, their
+ * src/ui/screens/profile/drawers/expensesFields.ts: Expenses' Retirement expenses and Out-of-pocket medical drawers, their
  * pure half (Act 6 · RC13b). Each is a form seeded from the draft at open, a builder that writes the draft the way the
  * walk writes it (the spend step's two faces and its budget builder, `steps.ts`' writers and `budgetForm.ts`'s Apply; the
  * out-of-pocket step's re-reconciling write), and the map from a sanity rule's field to the drawer's own field. A builder
@@ -53,7 +53,7 @@ type Built<K extends string> =
   | { readonly ok: true; readonly draft: ScenarioDraft; readonly fields?: FieldErrors<K> }
   | { readonly ok: false; readonly fields: FieldErrors<K> }
 
-// ── Living expenses: one figure (the spend step's raw face) or a budget line by line (its builder), and the survivor's
+// ── Retirement expenses: one figure (the spend step's raw face) or a budget line by line (its builder), and the survivor's
 //    share (the panel's survivor row; the plan puts it with the spending, RC13) ───────────────────────────────────────
 
 export type LivingApproach = 'one' | 'budget'

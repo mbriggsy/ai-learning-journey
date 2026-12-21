@@ -423,7 +423,7 @@ export async function advanceIntakeTo(page: Page, title: string, who: string): P
 }
 
 /*
- * THE LIVING EXPENSES DRAWER, step by step: a spending style set by hand on a seed that has none, the one way some states
+ * THE RETIREMENT EXPENSES DRAWER, step by step: a spending style set by hand on a seed that has none, the one way some states
  * (a rule whose money runs out early) are reached in a browser. Shared by the Caddie walk and the rule charts' run-out arm
  * in rc-screens.spec.ts, which each get to Profile → Expenses their own way first. In order: open, pick Guardrails, answer
  * the amount that has to hold (asked only of a plan with no budget), type the starting share, save.

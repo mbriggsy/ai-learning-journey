@@ -253,7 +253,7 @@ test.describe('CSP — real browser enforcement', () => {
     expect(v.some((x) => /worker-src|script-src/.test(x.violatedDirective))).toBe(false)
   })
 
-  test('the shell loads under the enforced CSP: the home, Probability and its Action Items tray, Confidence, Comparisons, Retirement Details and Savings, Cash Flows and its Maps (the Sankey, the year scrubber, the tiles), Stress Test, Social Security, Health Care, Asset Allocation and Tax Allocation (the chart cascade), Tax Strategies, Net Worth and one Profile drawer, Expenses and its Living expenses drawer, a Guardrails style saved through it and its two charts on Retirement Details, Settings and the Display drawer, both its menus, then the save drawer, a reload, a refused and a right unlock and the re-entry gate back to the home, no violation, and no request outside the build’s own files', async ({ page }) => {
+  test('the shell loads under the enforced CSP: the home, Probability and its Action Items tray, Confidence, Comparisons, Retirement Details and Savings, Cash Flows and its Maps (the Sankey, the year scrubber, the tiles), Stress Test, Social Security, Health Care, Asset Allocation and Tax Allocation (the chart cascade), Tax Strategies, Net Worth and one Profile drawer, Expenses and its Retirement expenses drawer, a Guardrails style saved through it and its two charts on Retirement Details, Settings and the Display drawer, both its menus, then the save drawer, a reload, a refused and a right unlock and the re-entry gate back to the home, no violation, and no request outside the build’s own files', async ({ page }) => {
     // Act 6 · RC2 (plan 6, section 3.1's Verification; the workbench room's arm before it, U6 to U15), re-pointed at RC4:
     // the real intake lands on the home (Dashboard → Snapshot), the shell's lazy chunk and its styles load with it on the
     // served build, Probability draws its rings and its two balance bars (Highcharts again), and every page is
@@ -262,10 +262,10 @@ test.describe('CSP — real browser enforcement', () => {
     // steady view lands first, then the future select shows the rough one, each read by its own words over its own rows; a
     // drill opens and goes back, the CSV downloads (a blob built in the page), and the Accounts tab opens; Maps (RC20) draws its
     // Sankey (the sankey module), moves its year scrubber by the keyboard and switches to its tiles. Expenses
-    // opens and closes its Living expenses drawer (RC13b, in place of the facts page's step sheet); Probability's Action Items tray (RC4b: a Base UI collapsible, its Edit drawer a
+    // opens and closes its Retirement expenses drawer (RC13b, in place of the facts page's step sheet); Probability's Action Items tray (RC4b: a Base UI collapsible, its Edit drawer a
     // portaled dialog) runs one what-if through its Refresh, and its "Today's dollars" opens the Display drawer (RC18, a portaled
     // dialog with two Base UI switches); the gear opens Settings (RC18, in place of the assumption panel), whose folder tabs
-    // are walked and whose survivor row opens the Living expenses drawer over it; the lock menu (a portaled Base UI menu)
+    // are walked and whose survivor row opens the Retirement expenses drawer over it; the lock menu (a portaled Base UI menu)
     // opens and closes; at a phone width the menu (a portaled Base UI dialog that animates) moves the page. The way home
     // is the wordmark.
     // Act 6 · RC19 folded the kit probe arm in here (plan 5.2; the probe page is deleted): every probe part a real screen
@@ -308,7 +308,7 @@ test.describe('CSP — real browser enforcement', () => {
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the fan injected a <style> element').toBe(0)
     await page.mouse.move(0, 0)
     // Gap 9's U8: a spending rule's charts on the served build, first thing on the home (before any solve is asked). Profile
-    // → Expenses' Living expenses drawer, Guardrails chosen with a hold figure of half the spending (this household gives
+    // → Expenses' Retirement expenses drawer, Guardrails chosen with a hold figure of half the spending (this household gives
     // one figure, no budget) and saved; the answer worked out again on the build's own engine worker; then Retirement →
     // Analysis → Retirement Details' "Guardrails on your plan": the rule lane's two futures run on the worker and the pair
     // draws (its stepped lines, its halo, its three mark shapes, its blank slots). The plan keeps the style for the rest of
@@ -318,7 +318,7 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(page.locator('main.result[data-shell-screen="profile-expenses"]'), 'Expenses never showed').toBeAttached()
     await page.locator('[data-profile-card="living"]').click()
     const living = page.getByRole('dialog', { name: copy.profileKindLiving })
-    await expect(living, 'the Living expenses drawer never opened').toBeVisible()
+    await expect(living, 'the Retirement expenses drawer never opened').toBeVisible()
     const spendBox = living.getByRole('textbox', { name: copy.spendLabel })
     const spendFigure = Number((await spendBox.inputValue()).replace(/[^0-9.]/g, ''))
     expect(spendFigure, '[test setup] the spending figure reads').toBeGreaterThan(100)
@@ -631,7 +631,7 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(row, 'focus back on the account row').toBeFocused()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'a Profile page injected a <style> element').toBe(0)
 
-    // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Living expenses drawer, open on the
+    // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Retirement expenses drawer, open on the
     // plan's saved Guardrails (gap 9: the rule's fieldset draws; the click below changes nothing), then its "How you give your
     // spending" choice (the kit's native ChoiceGroup) moved to the budget, so the worksheet draws, then closed with its
     // changes dropped through the drawer's own ask.
@@ -639,14 +639,14 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(page.locator('main.result[data-shell-screen="profile-expenses"]'), 'Expenses never showed').toBeAttached()
     await page.locator('[data-profile-card="living"]').click()
     const livingAgain = page.getByRole('dialog', { name: copy.profileKindLiving })
-    await expect(livingAgain, 'the Living expenses drawer never opened').toBeVisible()
+    await expect(livingAgain, 'the Retirement expenses drawer never opened').toBeVisible()
     await livingAgain.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
     await expect(livingAgain.locator('[data-spend-style-settings="guardrails"]'), 'the Guardrails settings never drew').toBeVisible()
     await livingAgain.locator('[data-choice-group="living-approach"] label[data-choice="budget"]').click()
     await expect(livingAgain.locator('[data-budget-worksheet]'), 'the worksheet never drew').toBeVisible()
     await livingAgain.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
     await livingAgain.getByRole('button', { name: copy.profileUnsavedDrop, exact: true }).click()
-    await expect(livingAgain, 'the Living expenses drawer never closed').toHaveCount(0)
+    await expect(livingAgain, 'the Retirement expenses drawer never closed').toHaveCount(0)
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'an Expenses drawer injected a <style> element').toBe(0)
 
 
@@ -699,7 +699,7 @@ test.describe('CSP — real browser enforcement', () => {
     }
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the Display drawer injected a <style> element').toBe(0)
 
-    // Settings (RC18): the gear's page, each folder tab, then the survivor row's door opens the Living expenses drawer
+    // Settings (RC18): the gear's page, each folder tab, then the survivor row's door opens the Retirement expenses drawer
     // over Settings, shut by Cancel with nothing changed.
     await page.locator('[data-gear]').click()
     await expect(page.locator('main.result[data-shell-screen="settings"]'), 'Settings never showed').toBeAttached()

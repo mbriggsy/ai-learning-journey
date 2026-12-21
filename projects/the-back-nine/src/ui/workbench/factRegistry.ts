@@ -78,7 +78,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // A hand-answered mix for a ticker the fund table lacks: the run reads it for the account that names the ticker, so
   // that account's drawer asks it (By the fund it holds, a fund B9 doesn't know).
   tickerClassifications: shown(...ACCOUNT_DRAWERS),
-  // The spending figure and its unit, or the budget that sets it, and the survivor's share: Expenses → Living expenses.
+  // The spending figure and its unit, or the budget that sets it, and the survivor's share: Expenses → Retirement expenses.
   annualSpendingReal: shown('living'),
   spendEntryPeriod: shown('living'),
   survivorSpendingRatio: shown('living'),
@@ -115,7 +115,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // Loans (gap 4's U14, schema version 14): each loan's fields are walked by their own flat record.
   loans: { kind: 'nested', record: 'loan' },
   // The spending style and its settings, and the hold figure (the reacting-spending plan's U5 saved them, U6 asks them):
-  // Expenses → Living expenses, under the spending. The hold question shows on a plan with no budget once a style is
+  // Expenses → Retirement expenses, under the spending. The hold question shows on a plan with no budget once a style is
   // picked (R8).
   spendingStyle: shown('living'),
   holdFigureReal: shown('living'),

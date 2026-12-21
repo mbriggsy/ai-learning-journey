@@ -1,6 +1,6 @@
 /**
  * The budget worksheet's pure rules (`BudgetBuilder.tsx`'s and `BudgetLineItem.tsx`'s, moved out unchanged by Act 6 ·
- * RC13b so the walk's builder and the Profile → Expenses Living expenses drawer read one rule): a fresh line, the
+ * RC13b so the walk's builder and the Profile → Expenses Retirement expenses drawer read one rule): a fresh line, the
  * reconciliation readout's lines, what Apply does with the staged lines, and each line error's words and the box it shows
  * under. Gap 4's U8 adds how a line's cost changes (read off and written to `growthRate`), the rate's and the repeat's
  * read-backs, and the first-year words where a repeat is charged in year 0.

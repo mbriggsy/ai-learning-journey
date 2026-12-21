@@ -621,7 +621,7 @@ export const leftOverValue = (d: ScenarioDraft): string =>
   LEFT_OVER_VALUE[leftOverWordsState(workingYearLeftOverShownState(d), d.workingYearLeftOver?.kind)](d)
 
 
-/** The medical costs they pay themselves, as the Living expenses card and Health Care's tray print them: inside the one
+/** The medical costs they pay themselves, as the Retirement expenses card and Health Care's tray print them: inside the one
  *  figure or on top of a budget's lines. Under a budget a blank is a fact the answer waits for, and the row says so. */
 export function medicalRow(d: ScenarioDraft): CardView['rows'][number] {
   const oop = d.health.oopMedicalAnnual
@@ -647,7 +647,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
   const cards: CardView[] = [
     {
       id: 'living',
-      kind: copy.profileKindLiving,
+      kind: copy.profileKindInRetirement,
       icon: 'living',
       name: isDateRoute(d) ? copy.profileLivingNameWorking : copy.profileLivingName,
       rows: [

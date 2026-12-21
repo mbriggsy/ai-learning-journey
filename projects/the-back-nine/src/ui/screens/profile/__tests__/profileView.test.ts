@@ -237,7 +237,7 @@ describe('the card a drawer returns focus to', () => {
 describe('Expenses and Goals (RC13b)', () => {
   const ids = (cards: readonly { readonly id: string }[]) => cards.map((c) => c.id)
 
-  it('a retired household: living expenses with medical inside, no working-years card; Goals with each stop age and Medicare, no money picture', () => {
+  it('a retired household: retirement expenses with medical inside, no working-years card; Goals with each stop age and Medicare, no money picture', () => {
     const d = DEV_SEEDS.retired
     expect(ids(expensesView(d).cards)).toEqual(['living'])
     const goals = goalsView(d)

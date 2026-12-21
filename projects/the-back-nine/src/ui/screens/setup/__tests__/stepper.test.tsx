@@ -282,7 +282,12 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
 
 describe('Next always moves; Complete checks for wrong figures', () => {
   const { workingYearCost: _w, workingYearLeftOver: _l, ...noW } = DEV_SEEDS.date
-  const step = (page: string) => screen.getByRole('button', { name: new RegExp(page) })
+  // A step's own button: "Expenses while you work", a still-needed name, holds the word too (his sit-down's note 23).
+  const step = (page: string) => {
+    const hits = screen.getAllByRole('button', { name: new RegExp(page) }).filter((b) => b.hasAttribute('data-setup-step-state'))
+    expect(hits, `one step button named ${page}`).toHaveLength(1)
+    return hits[0]!
+  }
   const box = () => document.querySelector<HTMLElement>('[data-setup-missing]')
 
   it('an untouched plan walks to the last step with Next, and the last step lists every blank by its step', () => {

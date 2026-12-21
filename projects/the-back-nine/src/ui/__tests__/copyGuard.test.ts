@@ -300,7 +300,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   it('U9b: the budget AXIS copy promises no DIRECTION — the 2026-07-03 hawk veto, enforced (drift-pin)', () => {
     const DIRECTIONAL = /sooner|earlier|later|faster|safer|sharper|comes? forward/i
     // Act 6 · RC14: the walk's invite (`budgetCta`) and sheet title (`budgetSheetTitle`) left with the walk; the axis is
-    // asked in the Living expenses drawer, by its approach choice, its worksheet heading and the worksheet's intro.
+    // asked in the Retirement expenses drawer, by its approach choice, its worksheet heading and the worksheet's intro.
     for (const k of ['profileLivingApproachBudget', 'profileLivingBudgetHeading', 'budgetSheetIntro'] as const) {
       expect(copy[k], `${k}: "${copy[k]}" promises a direction the engine can invert`).not.toMatch(DIRECTIONAL)
     }
@@ -4104,6 +4104,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
 
   // --- THE UNIT-INERTNESS BAN (Tier-0, 2026-08-03) pinned the assumption panel's spend-period help, the copy that defended
   //     its re-label toggle against a 12× retype. RETIRED at Act 6 · RC18 with the panel: the toggle and its help are gone,
-  //     and the Living expenses drawer asks the unit WITH the figure (RC13b's walk rule, `spend-period-unconfirmed`), so no
+  //     and the Retirement expenses drawer asks the unit WITH the figure (RC13b's walk rule, `spend-period-unconfirmed`), so no
   //     surface re-labels a committed figure any more. ---
 })

@@ -306,7 +306,7 @@ describe('the shell’s history', () => {
 })
 
 describe('a Profile drawer through the real phase machine (RC13b, in place of the facts page’s sheets, U8)', () => {
-  /** Open Expenses' Living expenses drawer and type a medical figure by the month (blurred unless `keepFocus`). */
+  /** Open Expenses' Retirement expenses drawer and type a medical figure by the month (blurred unless `keepFocus`). */
   async function typeMedical(text: string, keepFocus = false) {
     goToFacts()
     fireEvent.click(card('living'))

@@ -16,7 +16,7 @@
  * later step's card.
  *
  * THE CARDS are Profile's own (`profileView.ts`, RC13), pre-made where B9 has the field: a Salary card per working person
- * and a Social Security card per person (Income), Living expenses and out-of-pocket (Expenses), a Retirement card per
+ * and a Social Security card per person (Income), Retirement expenses and out-of-pocket (Expenses), a Retirement card per
  * person (Goals), and on Savings one 401(k) card per working person who owns no account yet, which opens a new account
  * for them (no draft holds it until its Save: a card is a door, never a stored guess). Goals shows a card only where the
  * walk asked its step (the Medicare card where the walk asked the look-back income or the extras).
@@ -25,7 +25,7 @@
  * (`missingBlock`), and a wrong figure is refused in the drawer it is typed in. COMPLETE runs the walk's Continue (`continueCheck`, `src/intake/stepChecks.ts`) over the fields of the step's walk ids
  * (`walkStepFields`), on the store's current draft (insight 036), and names the first refusal's card and drawer, which the
  * stepper opens at it. Two disarms ride the touched set, each what the walk's own session held:
- *  - the spending period: answered this session (the Living expenses drawer's Save of a tapped unit) or by the stepper's
+ *  - the spending period: answered this session (the Retirement expenses drawer's Save of a tapped unit) or by the stepper's
  *    provenance (a vault or a dev seed; `IntakeApp`'s), or moot where a budget governs (its lines are yearly figures and
  *    its face asks no unit);
  *  - W's period: always, because the face owns it (ruling 38). No W reaches the draft but through the W drawer's Save,

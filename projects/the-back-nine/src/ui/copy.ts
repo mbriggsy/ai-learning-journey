@@ -4531,10 +4531,10 @@ export const copy = {
   profileKindLiving: 'Retirement expenses',
   // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
   // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
-  // Its card's header says when, as the working-years card's does.
+  // Its card's header says when, as the working-years card's does; its name is the drawer's title, on either route.
   profileKindInRetirement: 'In retirement',
-  profileLivingName: 'Household spending',
-  profileLivingNameWorking: 'Once you’ve both stopped working',
+  // The line under that name while either still works: the two stops make "in retirement" two different years.
+  profileLivingWhenWorking: 'Once you’ve both stopped working.',
   livingCoversWorking: 'This is what you’ll spend once you’ve both stopped working. The years before that have their own card.',
   livingSameAsNow: 'About the same as now',
   livingSpendNowTax: 'If you counted tax on your pay there, take it out here.',

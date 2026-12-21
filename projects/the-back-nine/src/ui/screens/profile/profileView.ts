@@ -638,6 +638,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
   const repeatNote = governs && d.budget !== undefined ? firstYearRepeatNote(d.budget) : null
   const splitWords = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear
   const livingNote = [
+    ...(isDateRoute(d) ? [copy.profileLivingWhenWorking] : []),
     ...(split !== null && split.essentials + split.extras > 0 ? [splitWords(formatMoney(split.essentials), formatMoney(split.extras))] : []),
     ...(repeatNote !== null ? [repeatNote] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
@@ -649,7 +650,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       id: 'living',
       kind: copy.profileKindInRetirement,
       icon: 'living',
-      name: isDateRoute(d) ? copy.profileLivingNameWorking : copy.profileLivingName,
+      name: copy.profileKindLiving,
       rows: [
         { label: governs ? copy.profileRowBudget : copy.profileRowSpending, value: spendingValue(d) },
         medicalRow(d),

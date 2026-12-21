@@ -254,7 +254,7 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
       'workInvestmentLabel',
       () => ({ ...DATE, health: { ...DATE.health, workingYearInvestmentByPerson: [undefined, 0] } }) as ScenarioDraft,
       { kind: 'work-invest', index: 0 },
-      copy.workInvestmentLabel,
+      copy.workInvestmentQuestion,
     ],
     ['spendLabel', () => noSpend, { kind: 'living' }, copy.spendLabel],
     ['profileWorkingCostName', () => noW, { kind: 'working-cost' }, copy.profileWorkingCostName],

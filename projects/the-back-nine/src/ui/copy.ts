@@ -112,6 +112,9 @@ export const copy = {
   stopAgeHelp: 'The age this person actually stopped working — even if Social Security came later.',
   salaryLabel: 'Yearly pay, before tax',
   salaryHelp: 'A steady figure in today’s dollars is enough.',
+  // The steady-pay disclosure (C3, M14), moved here from the investment card by note 24: sized in words, never a figure.
+  salaryBonusMedicare:
+    'B9 holds pay steady. Medicare sets premiums from your income two years earlier. So a bonus in the two years before Medicare can raise them. One high year can add hundreds or thousands of dollars per person.',
   ssAmountLabel: 'Monthly benefit at full retirement age',
   ssAmountHelp:
     'The figure your statement shows at full retirement age — not the one for age 62 or 70. If you start earlier or later, the tool adjusts from there.',
@@ -302,43 +305,21 @@ export const copy = {
   oopHelpHsa: 'It sets how much your HSA pays tax-free.',
   oopHelpSurvivor: 'If one of you is on your own later, B9 keeps this amount whole, to be cautious.',
   errOopBlank: 'Enter what you pay yourselves for medical. If it’s nothing, enter 0.',
-  // C3 → Option B, simplified (2026-06-30, Briggsy's call): the working-year IRMAA-MAGI is the
-  // already-entered salary (`earnedIncomeReal`, derived at `intakeMap.buildDateInput`) PLUS the
-  // ONE genuinely-new fact — working-year investment income. We do NOT re-ask pay (redundant +
-  // confusing, and the engine can't model a time-varying salary anyway). The investment add is a
-  // first-class REQUIRED input — its explicit 0 can't be a silent skip (the cardinal sin the C3
-  // fix exists to prevent). KTD-9 engine-sense "wages-only" = exclude separately-MODELED streams
-  // (pension/rental/annuity/alimony — they ride `ongoingTaxableIrmaaOnly`), NEVER exclude
-  // investment income. FORWARD-phrased: answered BEFORE the other-income loop, so a modeled stream
-  // is "counted separately later," never "below"/"entered." The disclosure satisfies conservative-
-  // or-disclose for the steady-pay simplification (a bonus/RSU spike right before Medicare).
-  // The yearly yield build's U5 (R16): the tool now counts what the entered accounts pay (a brokerage account's yield, in
-  // every year), so the question narrows to money outside them, or a household that typed its brokerage dividends here
-  // would be charged twice (`tablewidest` was, KTD14). The intro's second sentence, the label and the card's title
-  // (`slots.profileWorkInvestOf`) narrow with it. On the first-run stepper this card comes BEFORE Savings and Net Worth,
-  // so the words never lean on accounts "already entered": they say to leave a brokerage account's payouts out and enter
-  // the account instead (U5's review). PILOT-DRAFTED, shipped flagged.
-  // The yearly yield build's U6 fix round (the Caddie panel's M16, M20, M22 to M25, M27, M28, the M2 stopgap, M14): one
-  // rewrite that holds on the stepper AND on Profile (the same drawer, `drawerHost.tsx`). On the stepper the salary card
-  // sits on this same Income step and can still be blank, so nothing leans on pay "entered earlier"; the other-income
-  // loop is the Add income menu on this same step or page, so nothing is "counted separately later" (the forward phrasing
-  // above is retired with the walk). "Pay" is only ever the noun (M22). The intro names both real uses: the working-year
-  // tax floor and Medicare's two-year look-back (M24, M25). The help is structure, not one block (insight 161): what to
-  // include, what to leave out, then the 0 (`WorkInvestDrawer` draws each label at a line start in semibold). The
-  // disclosure carries the M2 stopgap (the figure counts only while this person works: `buildDateInput`'s per-person
-  // slot) and the steady-pay note sized in words, never a figure (M14: no household's step, nothing typed from a table).
-  workIncomeIntro:
-    'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier. So any working year from two years before Medicare on counts there too. Pay comes from the salary card. A brokerage account’s interest and dividends are counted with the account, under Net Worth.',
+  // C3 (2026-06-30): the working-year income Medicare and tax read is the salary card's pay PLUS this one fact, working-
+  // year investment income, a REQUIRED answer whose 0 is never a silent skip. Since the yearly yield build (R16) the tool
+  // counts what the entered accounts pay, so the question asks only about money outside them; on the first-run stepper
+  // this card comes BEFORE Savings and Net Worth, so nothing leans on accounts "already entered". His sit-down's note 24
+  // ("that page is confusing AF. What is a typical use-case to enter something non-zero there?"): one plain question, No
+  // for the usual answer (it stores 0), Yes opening the amount. Since note 13 a bank account is entered as an account and
+  // counts its own interest, so the question never names one. The steady-pay disclosure moved to the salary card
+  // (`salaryBonusMedicare`); the only-while-working line sits under the amount (`slots.workInvestOnlyWhileWorks`).
   workInvestmentLabel: 'Other investment income each year',
-  workInvestmentIncludeLabel: 'Include:',
-  workInvestmentInclude:
-    'interest and dividends from money you won’t enter as an account here, such as a bank account or CDs. Use a year’s total, in today’s dollars. A joint account’s interest goes in once, in full, for whichever of you stops working last. The tool drops it the year that person stops.',
-  workInvestmentLeaveOutLabel: 'Leave out:',
-  workInvestmentLeaveOut:
-    'a brokerage account’s interest and dividends (enter the account under Net Worth instead). Also leave out a pension, rental, annuity or alimony: each goes on its own card with Add income.',
-  workInvestmentNone: 'Enter 0 if you have none.',
-  workIncomeDisclosure:
-    'Once work stops, the tool leaves this income out. So the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps. One high-income year, like a bonus year, can add hundreds or thousands of dollars per person to a year’s premiums. That’s true of any year from two years before Medicare on.',
+  workInvestmentQuestion: 'Do you get interest or dividends from money you won’t add as an account in B9?',
+  workInvestmentExamples:
+    'For example, savings bonds, or interest on a loan you made to family. Accounts you add in B9, bank accounts included, count their own.',
+  workInvestmentAmountLabel: 'How much a year?',
+  workInvestmentJoint: 'In today’s dollars. If you own it together, enter it once, under whoever stops working last.',
+  errWorkInvestYesBlank: 'Enter how much a year, or pick No.',
   qIrmaaSeedHeading: 'Your last two tax returns',
   irmaaSeedTwoBackLabel: 'Income, two years back',
   irmaaSeedOneBackLabel: 'Income, last year',
@@ -11253,6 +11234,9 @@ export const slots = {
     upperFirst(`${possessive} work status isn’t answered yet, and deposits go in only while working. Answer it on Family.`),
   profileSalaryOf: (possessive: string): string => upperFirst(`${possessive} salary`),
   profileSocialSecurityOf: (possessive: string): string => upperFirst(`${possessive} Social Security`),
+  /** Under the investment amount (note 24): `buildDateInput` sends the figure only while its person works. */
+  workInvestOnlyWhileWorks: (who: string, you: boolean): string =>
+    `B9 counts it only while ${who} ${you ? 'work' : 'works'}. If it keeps paying after that, tax and health costs can look lower than they will be.`,
   profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} other investment income while working`),
   profileNewAccountTitle: (kind: string): string => `New account: ${kind}`,
   profileNewIncomeTitle: (type: string): string => `New income: ${type}`,

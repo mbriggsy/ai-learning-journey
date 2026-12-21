@@ -5,10 +5,10 @@
  * spousal note), and a working person's investment income while working. Fields, words and writes are the walk's
  * (`incomeFields.ts`).
  */
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
-import { DrawerFields, MoneyInput, WholeInput } from '../../../kit'
+import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
@@ -26,6 +26,7 @@ import {
   type SocialSecurityForm,
   type WorkInvestField,
   type WorkInvestForm,
+  type WorkInvestPick,
 } from './incomeFields'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -70,6 +71,7 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
         />
         </Fact>
       </DrawerFields>
+      <p className="text-label text-stone-600">{copy.salaryBonusMedicare}</p>
       <p className="text-label text-stone-600" data-profile-stopgap="">
         {copy.profileSalaryStopgap}
       </p>
@@ -145,11 +147,15 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
 export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<WorkInvestForm>(() => workInvestFormFrom(model.getSnapshot().draft, index))
   const edit = useDrawerEdit<WorkInvestForm, WorkInvestField>(seed, open)
-  const helpId = useId()
+  const person = tablePerson(model.getSnapshot().draft, index, 0, 0)
+  const pick = edit.form.pick ?? null
+  // No stores 0; Yes keeps a figure already above 0 and otherwise opens the box blank (a 0 typed there reopens on No).
+  const choose = (v: WorkInvestPick) =>
+    edit.set('amount', { pick: v, amount: v === 'no' ? 0 : seed.amount !== undefined && seed.amount > 0 ? seed.amount : undefined })
   return (
     <ProfileDrawer
       open={open}
-      title={slots.profileWorkInvestOf(tablePerson(model.getSnapshot().draft, index, 0, 0).possessive)}
+      title={slots.profileWorkInvestOf(person.possessive)}
       icon={<ProfileIcon icon="work-invest" />}
       readOnly={readOnly}
       isDirty={edit.isDirty}
@@ -164,34 +170,37 @@ export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClo
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={edit.check.elsewhere}
     >
-      <p className="text-body text-stone-900">{copy.workIncomeIntro}</p>
       <DrawerFields>
         <Fact stamp="health.workingYearInvestmentByPerson">
-          {/* The field and its help span the drawer at the wide grid (M29, HomeSaleDrawer's long-help field). The help is
-              structure (M28, insight 161): what to include and what to leave out, each label at a line start in semibold,
-              then the 0; read with the box by id. */}
-          <div className="flex flex-col gap-1 wide:col-span-2">
-            <MoneyInput
-              label={copy.workInvestmentLabel}
-              describedByIds={helpId}
-              value={edit.form.amount}
-              invalidMessage={copy.profileInvalidMoney}
-              readOnly={readOnly}
-              onCommit={(amount) => edit.set('amount', { amount })}
+          {/* His sit-down's note 24: one Yes or No, the examples under it; the amount only under Yes. Both span the drawer
+              at the wide grid (M29). */}
+          <div className="flex flex-col gap-4 wide:col-span-2" data-work-invest-help="">
+            <ChoiceGroup<WorkInvestPick>
+              legend={copy.workInvestmentQuestion}
+              description={copy.workInvestmentExamples}
+              name="work-invest"
+              items={[
+                { value: 'no', label: copy.profileNo },
+                { value: 'yes', label: copy.profileYes },
+              ]}
+              value={pick}
+              disabled={readOnly}
+              onValueChange={choose}
             />
-            <div id={helpId} className="flex flex-col gap-1 text-label text-stone-600" data-work-invest-help="">
-              <p>
-                <span className="font-semibold text-stone-900">{copy.workInvestmentIncludeLabel}</span> {copy.workInvestmentInclude}
-              </p>
-              <p>
-                <span className="font-semibold text-stone-900">{copy.workInvestmentLeaveOutLabel}</span> {copy.workInvestmentLeaveOut}
-              </p>
-              <p>{copy.workInvestmentNone}</p>
-            </div>
+            {pick === 'yes' ? (
+              <MoneyInput
+                label={copy.workInvestmentAmountLabel}
+                description={`${copy.workInvestmentJoint} ${slots.workInvestOnlyWhileWorks(person.mid, person.you)}`}
+                value={edit.form.amount}
+                invalidMessage={copy.profileInvalidMoney}
+                readOnly={readOnly}
+                {...(edit.check.fields.amount !== undefined ? { error: edit.check.fields.amount } : {})}
+                onCommit={(amount) => edit.set('amount', { amount })}
+              />
+            ) : null}
           </div>
         </Fact>
       </DrawerFields>
-      <p className="text-label text-stone-600">{copy.workIncomeDisclosure}</p>
     </ProfileDrawer>
   )
 }

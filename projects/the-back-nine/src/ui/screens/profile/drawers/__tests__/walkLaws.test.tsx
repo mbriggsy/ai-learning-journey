@@ -151,9 +151,40 @@ describe('working-year income (the §3b override source, never a salary echo)', 
   it('writes per person and ZEROES the retired member’s slot, so the stored pair has no hole', () => {
     const start: ScenarioDraft = { ...working, health: { ...working.health, workingYearInvestmentByPerson: undefined } }
     const d = open({ kind: 'work-invest', index: 0 }, start)
-    type(screen.getByLabelText(copy.workInvestmentLabel), '30,000')
+    fireEvent.click(screen.getByRole('radio', { name: copy.profileYes }))
+    type(screen.getByLabelText(copy.workInvestmentAmountLabel), '30,000')
     d.save()
     expect(d.draft().health.workingYearInvestmentByPerson).toEqual([30_000, 0])
+  })
+
+  // His sit-down's note 24: a Yes or No first; the amount only under Yes.
+  it('No stores 0, the answered none; a blank opens on neither choice, with no amount box', () => {
+    const start: ScenarioDraft = { ...working, health: { ...working.health, workingYearInvestmentByPerson: undefined } }
+    const d = open({ kind: 'work-invest', index: 0 }, start)
+    expect(screen.getByRole('radio', { name: copy.profileYes })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: copy.profileNo })).not.toBeChecked()
+    expect(screen.queryByLabelText(copy.workInvestmentAmountLabel)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: copy.profileNo }))
+    d.save()
+    expect(d.draft().health.workingYearInvestmentByPerson).toEqual([0, 0])
+  })
+
+  it('a saved 0 reopens on No; Yes with the box left blank is refused, and the saved No stands', () => {
+    const start: ScenarioDraft = { ...working, health: { ...working.health, workingYearInvestmentByPerson: [0, 0] } }
+    const d = open({ kind: 'work-invest', index: 0 }, start)
+    expect(screen.getByRole('radio', { name: copy.profileNo })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: copy.profileYes }))
+    expect(screen.getByLabelText(copy.workInvestmentAmountLabel)).toHaveValue('')
+    d.save()
+    expect(screen.getByText(copy.errWorkInvestYesBlank)).toBeInTheDocument()
+    expect(d.draft().health.workingYearInvestmentByPerson).toEqual([0, 0])
+  })
+
+  it('a saved figure reopens on Yes with its amount, and the line under it names who it counts for', () => {
+    const start: ScenarioDraft = { ...working, health: { ...working.health, workingYearInvestmentByPerson: [1_200, 0] } }
+    open({ kind: 'work-invest', index: 0 }, start)
+    expect(screen.getByRole('radio', { name: copy.profileYes })).toBeChecked()
+    expect(screen.getByLabelText(copy.workInvestmentAmountLabel)).toHaveValue('1,200')
   })
 })
 

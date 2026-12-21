@@ -232,7 +232,8 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await socialSecurity(0, '3,000', '67')
     await socialSecurity(1, '1,500', '67')
     await open('invest-0')
-    type(copy.workInvestmentLabel, '5,000')
+    fireEvent.click(screen.getByRole('radio', { name: copy.profileYes }))
+    type(copy.workInvestmentAmountLabel, '5,000')
     await save()
     next()
     // Savings: one 401(k) card pre-made for the one who works, opening a new account for him.

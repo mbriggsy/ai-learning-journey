@@ -950,7 +950,7 @@ async function walkWorkInvest(page: Page, outDir: string): Promise<void> {
   await showPage(page, hashOf('profile-income'), 'profile-income')
   await captureState(page, path.join(outDir, 'income-page'))
   await page.locator('main.result [data-profile-card="invest-0"]').click()
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: copy.workInvestmentLabel }), 'the investment card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('dialog').getByRole('group', { name: copy.workInvestmentQuestion }), 'the investment card opened no drawer').toBeVisible({ timeout: 30_000 })
   await page.waitForTimeout(600)
   await captureState(page, path.join(outDir, 'drawer-work-invest'))
   await page.keyboard.press('Escape')
@@ -3268,7 +3268,7 @@ async function walkIntakeWorking(page: Page, outDir: string): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, 0))
   await captureState(page, path.join(outDir, 'setup-income-working'))
   await card.click()
-  await expect(dialog.getByRole('textbox', { name: copy.workInvestmentLabel }), 'the investment card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await expect(dialog.getByRole('group', { name: copy.workInvestmentQuestion }), 'the investment card opened no drawer').toBeVisible({ timeout: 30_000 })
   await page.waitForTimeout(600)
   await captureState(page, path.join(outDir, 'setup-drawer-work-invest'))
 }

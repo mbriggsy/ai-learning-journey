@@ -8,6 +8,7 @@ import { personField, type FieldPath } from '@intake/sanity'
 import { writeWorkingYearInvestment } from '@intake/steps'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors } from './drawerSave'
+import { copy } from '../../../copy'
 
 type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
 
@@ -63,13 +64,26 @@ export function ownSocialSecurityField(i: 0 | 1): (field: FieldPath) => SocialSe
 
 // ── Investment income while working: the working-income step's one write (`writeWorkingYearInvestment`) ──────────────
 
+/** His sit-down's note 24: a Yes or No first. No stores 0, the answered none; Yes opens the amount. A stored 0 reopens on
+ *  No, a figure above 0 on Yes, a blank on neither. */
+export type WorkInvestPick = 'no' | 'yes'
+
 export interface WorkInvestForm {
   readonly amount: number | undefined
+  /** Absent means the pick follows the amount (the builders' tests, the walk's parity). */
+  readonly pick?: WorkInvestPick | null
 }
 export type WorkInvestField = 'amount'
 
-export const workInvestFormFrom = (d: ScenarioDraft, i: 0 | 1): WorkInvestForm => ({ amount: d.health.workingYearInvestmentByPerson?.[i] })
+export const workInvestPickOf = (amount: number | undefined): WorkInvestPick | null => (amount === undefined ? null : amount === 0 ? 'no' : 'yes')
 
+export const workInvestFormFrom = (d: ScenarioDraft, i: 0 | 1): WorkInvestForm => {
+  const amount = d.health.workingYearInvestmentByPerson?.[i]
+  return { amount, pick: workInvestPickOf(amount) }
+}
+
+/** Yes with no amount is refused on the box: written through, a blank would quietly un-answer a saved No. */
 export function buildWorkInvest(d: ScenarioDraft, i: 0 | 1, seed: WorkInvestForm, form: WorkInvestForm): Built<WorkInvestField> {
+  if (form.pick === 'yes' && form.amount === undefined) return { ok: false, fields: { amount: copy.errWorkInvestYesBlank } }
   return { ok: true, draft: form.amount === seed.amount ? d : writeWorkingYearInvestment(d, i, form.amount) }
 }

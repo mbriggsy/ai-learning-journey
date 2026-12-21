@@ -2017,6 +2017,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileSalaryOf: slots.profileSalaryOf('Alex’s'),
     profileSocialSecurityOf: slots.profileSocialSecurityOf('your'),
     profileWorkInvestOf: slots.profileWorkInvestOf('Alex’s'),
+    workInvestOnlyWhileWorks: [slots.workInvestOnlyWhileWorks('Alex', false), slots.workInvestOnlyWhileWorks('you', true)].join(' '),
     profileNewAccountTitle: slots.profileNewAccountTitle('Roth IRA'),
     profileNewIncomeTitle: slots.profileNewIncomeTitle('Pension'),
     profileMixLine: slots.profileMixLine(60, 30, 10),
@@ -2800,58 +2801,47 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   //     Option-A nudge must stay dead and the additive meaning must stay present. This guards the
   //     MEANING; the universal gates above guard the voice. ---
   it('workIncome copy carries Option B (simplified): investment-only ask, no salary echo, disclosed (C3)', () => {
-    // The help is three parts since the U6 fix round (M28): what to include, what to leave out, then the 0.
-    const investHelp = [copy.workInvestmentIncludeLabel, copy.workInvestmentInclude, copy.workInvestmentLeaveOutLabel, copy.workInvestmentLeaveOut, copy.workInvestmentNone].join(' ')
-    const intro = copy.workIncomeIntro
-    const disclosure = copy.workIncomeDisclosure
+    // Since his sit-down's note 24 the card is one Yes or No (No stores 0, so a blank is never a silent $0), its examples,
+    // and the amount under Yes; the steady-pay disclosure sits on the salary card.
+    const card = [copy.workInvestmentQuestion, copy.workInvestmentExamples, copy.workInvestmentAmountLabel, copy.workInvestmentJoint, slots.workInvestOnlyWhileWorks('Alex', false)]
+    const disclosure = copy.salaryBonusMedicare
     // (a) no Option-A salary echo / "just what work pays" anywhere in the work-income copy
-    for (const v of [intro, copy.workInvestmentLabel, investHelp, disclosure]) {
+    for (const v of [...card, copy.workInvestmentLabel, disclosure]) {
       expect(v, 'no salary-echo / "just what work pays" Option-A framing').not.toMatch(
         /usually the same|same as the pay|just what work pays|only what work pays/i,
       )
     }
-    // (b) investment income is its OWN named, additive field
-    expect(investHelp, 'investment field names interest/dividends/investment').toMatch(/interest|dividends|investment/i)
-    // (c) the explicit-none affordance (a blank can never become a silent $0)
-    expect(investHelp, 'enter 0 if none — explicit, never a silent skip').toMatch(/\b0\b|none/i)
+    // (b) investment income is its OWN named, additive field: interest or dividends, never income at large (a pension,
+    //     rental, annuity or alimony is neither, and each has its own card)
+    expect(copy.workInvestmentQuestion).toMatch(/interest or dividends/)
+    expect(card.join(' ')).not.toMatch(/pension|rental|annuity|alimony|salary/i)
+    // (c) the explicit none is the No choice, never a blank (the drawer's test: No stores 0)
     // (d) no completeness assertion / no double-count-inviting "everything"
-    expect(investHelp, 'asserts no completeness / invites no double-count').not.toMatch(
-      /the figure medicare looks at|all of it|everything you/i,
-    )
-    // (e) the modeled streams stay excluded (KTD-9 no-double-count)
-    expect(investHelp, 'still excludes the modeled streams').toMatch(/pension|rental|annuity|alimony/i)
-    // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose)
-    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/steady figure/i)
+    expect(card.join(' '), 'asserts no completeness / invites no double-count').not.toMatch(/the figure medicare looks at|all of it|everything you/i)
+    // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose), on the card that asks the pay
+    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/holds pay steady/)
     // (g) the steady-pay risk is sized in words, never calmed (M14: one high year can cost hundreds or thousands)
     expect(disclosure).toMatch(/hundreds or thousands of dollars per person/)
     expect(disclosure).not.toMatch(/a little/)
+    // The only-while-working line says which way it leans, never calms it.
+    expect(slots.workInvestOnlyWhileWorks('Alex', false)).toMatch(/look lower than they will be/)
+    expect(slots.workInvestOnlyWhileWorks('you', true)).toMatch(/^B9 counts it only while you work\. /)
   })
 
   // --- R16 (the yearly yield build's U5): the tool counts what the entered accounts pay, so the working-year question asks
-  //     only for money outside them, on every face it has (the intro, the label, the help, the card's and drawer's title);
-  //     left asking for "any investment income", a household that typed its brokerage dividends would be charged twice. ---
+  //     only for money outside them; left asking for "any investment income", a household that typed its brokerage
+  //     dividends would be charged twice. Since note 13 a bank account is an account too, so the card names none. ---
   it('the working-year investment question asks only for money outside the entered accounts (R16), on every face', () => {
-    // On the first-run stepper this card comes before Savings and Net Worth, and the salary card sits on the same step and
-    // can be blank: the words never lean on accounts "already entered" or pay "entered earlier", never say "later" of the
-    // Add income cards on the same step (M20, M23), never use "pay" as a verb beside the noun (M22), and they send a
-    // brokerage account's payouts to its own entry (U5's review). The U6 fix round's words, pinned whole.
-    expect(copy.workIncomeIntro).toBe(
-      'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier. So any working year from two years before Medicare on counts there too. Pay comes from the salary card. A brokerage account’s interest and dividends are counted with the account, under Net Worth.',
+    // On the first-run stepper this card comes before Savings and Net Worth, so the words never lean on accounts
+    // "already entered" (U5's review). His sit-down's note 24's words, pinned whole.
+    expect(copy.workInvestmentQuestion).toBe('Do you get interest or dividends from money you won’t add as an account in B9?')
+    expect(copy.workInvestmentExamples).toBe(
+      'For example, savings bonds, or interest on a loan you made to family. Accounts you add in B9, bank accounts included, count their own.',
     )
-    expect(copy.workInvestmentInclude).toBe(
-      'interest and dividends from money you won’t enter as an account here, such as a bank account or CDs. Use a year’s total, in today’s dollars. A joint account’s interest goes in once, in full, for whichever of you stops working last. The tool drops it the year that person stops.',
-    )
-    expect(copy.workInvestmentLeaveOut).toBe(
-      'a brokerage account’s interest and dividends (enter the account under Net Worth instead). Also leave out a pension, rental, annuity or alimony: each goes on its own card with Add income.',
-    )
-    expect(copy.workInvestmentNone).toBe('Enter 0 if you have none.')
-    expect(copy.workIncomeDisclosure).toBe(
-      'Once work stops, the tool leaves this income out. So the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps. One high-income year, like a bonus year, can add hundreds or thousands of dollars per person to a year’s premiums. That’s true of any year from two years before Medicare on.',
-    )
-    for (const v of [copy.workIncomeIntro, copy.workInvestmentInclude, copy.workInvestmentLeaveOut, copy.workIncomeDisclosure]) {
-      expect(v).not.toMatch(/accounts you’ve entered|your entered accounts|entered earlier|separately later|\bpays\b|\bpay\b(?= what)/)
+    expect(copy.workInvestmentJoint).toBe('In today’s dollars. If you own it together, enter it once, under whoever stops working last.')
+    for (const v of [copy.workInvestmentQuestion, copy.workInvestmentExamples, copy.workInvestmentJoint, copy.salaryBonusMedicare]) {
+      expect(v).not.toMatch(/accounts you’ve entered|your entered accounts|entered earlier|separately later|such as a bank account/)
     }
-    expect(copy.workIncomeIntro).not.toMatch(/just add any investment income on top/)
     expect(copy.workInvestmentLabel).toBe('Other investment income each year')
     expect(slots.profileWorkInvestOf('Alex’s')).toBe('Alex’s other investment income while working')
     // The money picture's line says savings' tax is on what it pays out OR earns (a reinvested yield is earned).

@@ -245,10 +245,17 @@ export async function liveEngine(page: Page): Promise<void> {
   })
 }
 
-/** How long a FINAL-tier render may take: a date seed's 16k-path final is ~60 s alone and ~1.5× that
- *  beside other solves (playwright.fit.config.ts caps the local worker count for exactly this reason).
- *  Every wait on `SETTLED_RESULT` reads this, never a re-typed 90_000. */
+/** How long a FINAL-tier render may take, for every household but a date one worked out cold (`COLD_DATE_FINAL_MS`).
+ *  Every wait on `SETTLED_RESULT` reads this or that, never a re-typed 90_000. */
 export const FINAL_TIER_MS = 150_000
+
+/** How long a date household's first final answer may take when no sibling arm has worked it out (the harness's cache
+ *  misses). A date arm grew from about 80 s to 110–130 s with the 12-18/19 engine work, and a slow CI runner is about
+ *  1.45× slower again: fit-1 at 1bf4634f3 (run 50677123926) missed 150 s on `?vault=datestale`'s both tries, the
+ *  provisional answer drawn and the final still being worked out, and `datearrived`'s cold final took 139 s there. The
+ *  styled date seeds (since 2026-12-12) and the aged date plants wait this long and log their landing time; every other
+ *  wait keeps `FINAL_TIER_MS`, so a real hang still reports at 150 s. */
+export const COLD_DATE_FINAL_MS = 2 * FINAL_TIER_MS
 
 /** One reading of `main.result` by the re-figuring watch: whether the flag's attribute stood, the tier,
  *  and the hero's own words (its heading and the line under it, which only a commit writes), stamped in
@@ -351,7 +358,7 @@ export async function expectRefiguringSeen(page: Page, who: string): Promise<voi
  * test dies at the tier timeout. Lives HERE (the same law as everything above): rc-screens.spec.ts
  * and caddie-walk.spec.ts each carry this drive inline, and a spec cannot import another spec.
  */
-export async function gotoVaultFinal(page: Page, key: string): Promise<void> {
+export async function gotoVaultFinal(page: Page, key: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
   await pinPlantDay(page, key)
   await page.goto(`/?vault=${key}`)
   const unlock = page.getByRole('button', { name: 'Open my plan' })
@@ -359,8 +366,10 @@ export async function gotoVaultFinal(page: Page, key: string): Promise<void> {
   await unlock.click()
   const affirm = page.getByRole('button', { name: /still about right/i })
   await expect(affirm, `?vault=${key}: the re-entry gate never mounted after unlock`).toBeVisible({ timeout: 30_000 })
+  const affirmed = Date.now()
   await affirm.click()
-  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+  await expect(page.locator(SETTLED_RESULT), `?vault=${key}: the final answer never settled`).toBeAttached({ timeout: finalMs })
+  console.log(`[vault-final] ${key}: the final answer landed ${Math.round((Date.now() - affirmed) / 1000)} s after the affirm`)
   await settleLayout(page)
 }
 

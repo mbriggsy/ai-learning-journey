@@ -5,6 +5,7 @@ import {
   answerLivingMedical,
   armRefiguringWatch,
   FINAL_TIER_MS,
+  COLD_DATE_FINAL_MS,
   FLOOR,
   gotoSeedFinal,
   gotoVaultFinal,
@@ -659,8 +660,8 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
   })
 
   test('?vault=datearrived: Odds by stop year plots no stop year that has already passed', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 90_000)
-    await gotoVaultFinal(page, 'datearrived')
+    test.setTimeout(COLD_DATE_FINAL_MS + 90_000)
+    await gotoVaultFinal(page, 'datearrived', COLD_DATE_FINAL_MS)
     await page.getByRole('navigation', { name: copy.shellModulesLabel }).getByRole('link', { name: copy.shellModuleRetirement, exact: true }).click()
     await expect(page.locator('main.result[data-shell-screen="probability"]')).toBeAttached()
     await openOdds(page)
@@ -1368,8 +1369,9 @@ const ruleDateCaption = (year: number, rule: string, share: string): string =>
  *  missed it on both attempts, the retry beside cached pages only (suite runs 49022028861 and 49030297226, 2026-12-12:
  *  the provisional answer drawn, no error, the final still being worked out at 150 s; `datencguardrails`' whole arm took
  *  113 s on that runner against about 80 s on the green run before). Twice the unstyled budget, for this helper's wait
- *  alone: every other seed keeps `FINAL_TIER_MS`, and each test here sets its own timeout above this. */
-const STYLED_DATE_FINAL_MS = 2 * FINAL_TIER_MS
+ *  alone: every other seed keeps `FINAL_TIER_MS`, and each test here sets its own timeout above this. The budget is
+ *  `COLD_DATE_FINAL_MS` since 2026-12-21, when the aged date plants took it too. */
+const STYLED_DATE_FINAL_MS = COLD_DATE_FINAL_MS
 
 /** A styled date seed's Probability, its FINAL answer landed (the block untagged) and nothing busy. The landing time is
  *  logged, so each CI run's log carries the measure this budget is sized from (a few seconds means the answer was read
@@ -2580,9 +2582,17 @@ async function assertAgedReturnOrder(page: Page, who: string): Promise<void> {
 /** The affirm pressed: the echoed answer settles on the home; its staleness note (when the plant fires a clock) rides
  *  the StaleBanner, and one R13 caveat stands in the first frame on Snapshot, then on Probability (where a banner
  *  stands, Probability's law is the aged return's order and reach, above). */
-async function affirmToEchoedHome(page: Page, key: string, affirm: ReturnType<Page['getByRole']>, staleness: boolean): Promise<void> {
+async function affirmToEchoedHome(
+  page: Page,
+  key: string,
+  affirm: ReturnType<Page['getByRole']>,
+  staleness: boolean,
+  finalMs: number = FINAL_TIER_MS,
+): Promise<void> {
+  const affirmed = Date.now()
   await affirm.click()
-  await expect(page.locator(SETTLED_RESULT), `?vault=${key}: the echoed answer never settled`).toBeAttached({ timeout: FINAL_TIER_MS })
+  await expect(page.locator(SETTLED_RESULT), `?vault=${key}: the echoed answer never settled`).toBeAttached({ timeout: finalMs })
+  console.log(`[vault-final] ${key}: the echoed answer landed ${Math.round((Date.now() - affirmed) / 1000)} s after the affirm`)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), `?vault=${key}: the affirm lands on the home`).toBeAttached()
   await settleLayout(page)
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -2656,9 +2666,10 @@ test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer
   })
 
   test('?vault=datestale: the pair in frame; the echo’s hero and the odds chart’s crowned year speak one year, and the aged-balances line rides the chart', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 120_000)
+    // A date plant worked out cold every run: no other arm in its third asks the same question (`COLD_DATE_FINAL_MS`).
+    test.setTimeout(COLD_DATE_FINAL_MS + 120_000)
     const affirm = await unlockToGate(page, 'datestale')
-    await affirmToEchoedHome(page, 'datestale', affirm, true)
+    await affirmToEchoedHome(page, 'datestale', affirm, true, COLD_DATE_FINAL_MS)
     const hero = (await page.locator('[data-intro-lead]').innerText()).trim()
     const heroYear = /around (\d{4})/.exec(hero)?.[1]
     expect(heroYear, `the hero names no year: "${hero}"`).toBeTruthy()
@@ -4085,10 +4096,13 @@ test.describe(`RC7 · Confidence on the aged returns (${REAL.width}×${REAL.heig
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const key of ['stale', 'datestale'] as const) {
     test(`?vault=${key}: the fan names when the plan was built and where today sits; the text audit`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 120_000)
+      const finalMs = key === 'datestale' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 120_000)
       const affirm = await unlockToGate(page, key)
+      const affirmed = Date.now()
       await affirm.click()
-      await expect(page.locator(SETTLED_RESULT), `?vault=${key}: the echoed answer never settled`).toBeAttached({ timeout: FINAL_TIER_MS })
+      await expect(page.locator(SETTLED_RESULT), `?vault=${key}: the echoed answer never settled`).toBeAttached({ timeout: finalMs })
+      console.log(`[vault-final] ${key}: the echoed answer landed ${Math.round((Date.now() - affirmed) / 1000)} s after the affirm`)
       await toConfidence(page, `?vault=${key}`)
       const moments = await page.locator(`${CONF[0]} .highcharts-plot-line-label`).allTextContents()
       expect(moments, `?vault=${key}: the moments (${moments.join(' | ')})`).toEqual(expect.arrayContaining([copy.bandClockBuiltLabel, copy.bandClockTodayLabel]))

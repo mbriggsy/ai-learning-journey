@@ -503,11 +503,9 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     expect(v.lines[0]).toBe(copy.workbenchSteadyWhat)
     expect(v.stopgaps).toContain(copy.verdictStateUnpricedNote)
     expect(v.footnotes[0]).toBe(slots.mapsApproxNote(retired!.meta.startCalendarYear))
-    // Maps' wording where the Summary names a table; the Summary keeps its own.
-    expect(v.stopgaps).toContain(copy.mapsKindsMissing)
-    expect(v.stopgaps).not.toContain(copy.workbenchKindsMissing)
+    // No kinds line on either since his sit-down's note 25: a bank account is entered since note 13.
     const summary = cashFlowsView(input({ tab: 'summary' }))
-    expect(summary.stopgaps).toContain(copy.workbenchKindsMissing)
+    for (const s of [v.stopgaps, summary.stopgaps]) expect(s.join(' ')).not.toMatch(/bank account/i)
     expect(summary.footnotes[0]).toBe(copy.workbenchApproxNote)
     // An aged plan: the first year shown, not "row one".
     const aged = input({ wallCalendarYear: retired!.meta.startCalendarYear + 2 })

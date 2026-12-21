@@ -742,12 +742,12 @@ function fileSlug(label: string, fallback: string): string {
   return slug === '' ? fallback : slug
 }
 
-/** The page's stopgap lines: the state clause and the kinds line. (KTD32's yield line left with the yearly yield build's
- *  U4: the engine charges the yield in every year.) */
-function stopgapLines(input: CashFlowsInput, maps = false): string[] {
+/** The page's stopgap lines: the state clause. (KTD32's yield line left with the yearly yield build's U4: the engine
+ *  charges the yield in every year. The kinds line, "bank accounts aren't in this table yet", left with his sit-down's
+ *  note 25: a bank account is entered since note 13, and its cash is in every figure.) */
+function stopgapLines(input: CashFlowsInput): string[] {
   return [
     ...(input.stateClause !== null ? [input.stateClause] : []),
-    maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing,
     // R23's line left these lines for the folder tabs' row (U10's walk, C-L2): `CashFlowsView.ruleScope`.
   ]
 }
@@ -1015,7 +1015,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       updating: run.updating ? copy.mapsUpdating : null,
       lines,
       caption: lines[0] ?? null,
-      stopgaps: stopgapLines(input, true),
+      stopgaps: stopgapLines(input),
       yearNotes: maps.yearNotes,
       tableNotes: [],
       footnotes: maps.notes,

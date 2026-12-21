@@ -491,17 +491,18 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(v.body).toEqual({ kind: 'state', tone: 'status', words: copy.workbenchTableLoading })
   })
 
-  it('no stopgap says the tool leaves the yield out: the yearly yield build’s U4 charges it, so the paired table, one run’s table and Maps carry only the state clause and the kinds line (R17)', () => {
+  it('no stopgap says the tool leaves the yield out: the yearly yield build’s U4 charges it, so the paired table, one run’s table and Maps carry only the state clause (R17)', () => {
     // No pay in either run and taxable money held in every year: exactly where the old stopgap spoke.
     const noPay = (r: LedgerYearRow) => ({ ...r, payByPerson: [0, 0] })
     const holds = ROWS.map(noPay)
-    const kinds = (maps: boolean) => [copy.verdictStateUnpricedNote, maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
+    // The kinds line left with his sit-down's note 25: a bank account is entered since note 13.
+    const kinds = [copy.verdictStateUnpricedNote]
     const paired = cashFlowsView(input({ offers, pick: 'paired', plan: ready(holds), other: ready(holds), otherName: 'Work to 63', pairedColumns: ['income-tax', 'end-total'] }))
-    expect(paired.stopgaps).toEqual(kinds(false))
+    expect(paired.stopgaps).toEqual(kinds)
     const one = cashFlowsView(input({ offers, plan: ready(holds) }))
-    expect(one.stopgaps).toEqual(kinds(false))
+    expect(one.stopgaps).toEqual(kinds)
     const maps = cashFlowsView(input({ offers, plan: ready(holds), tab: 'maps' }))
-    expect(maps.stopgaps).toEqual(kinds(true))
+    expect(maps.stopgaps).toEqual(kinds)
     for (const v of [paired, one, maps]) expect(v.stopgaps.join(' '), 'no line says the yield is left out').not.toMatch(/interest and dividends/i)
   })
 
@@ -509,25 +510,25 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
     const noPay = (r: LedgerYearRow) => ({ ...r, payByPerson: [0, 0] })
     const holds = ROWS.map(noPay)
-    const kinds = (maps: boolean) => [copy.verdictStateUnpricedNote, maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
+    // The kinds line left with his sit-down's note 25: a bank account is entered since note 13.
+    const kinds = [copy.verdictStateUnpricedNote]
     const one = cashFlowsView(input({ offers, plan: ready(holds), ruleClause: line }))
-    expect(one.stopgaps).toEqual(kinds(false))
+    expect(one.stopgaps).toEqual(kinds)
     expect(one.ruleScope).toBe(line)
     const maps = cashFlowsView(input({ offers, plan: ready(holds), tab: 'maps', ruleClause: line }))
-    expect(maps.stopgaps).toEqual(kinds(true))
+    expect(maps.stopgaps).toEqual(kinds)
     expect(maps.ruleScope).toBe(line)
     const paired = cashFlowsView(input({ offers, pick: 'paired', plan: ready(holds), other: ready(holds), otherName: 'Work to 63', pairedColumns: ['income-tax', 'end-total'], ruleClause: line }))
-    expect(paired.stopgaps).toEqual(kinds(false))
+    expect(paired.stopgaps).toEqual(kinds)
     expect(paired.ruleScope).toBe(line)
     // While the rows are worked out the line already holds its seat (the folder tabs' row never moves at the landing).
     expect(cashFlowsView(input({ offers, plan: { kind: 'loading' }, ruleClause: line })).ruleScope).toBe(line)
     expect(cashFlowsView(input({ offers, plan: ready(holds) })).ruleScope, 'no style: no line').toBeNull()
     // The file closes with the page's own lines after one empty row (U10's walk, D-H3: it once closed with R23's line
-    // alone, so its "Income tax" read as the whole bill): which future, the state clause, the kinds line, then R23's
-    // line. Typed by hand, each with its commas quoted.
+    // alone, so its "Income tax" read as the whole bill): which future, the state clause, then R23's line (the kinds
+    // line left with his sit-down's note 25). Typed by hand, each with its commas quoted.
     const STEADY = '"One future, in a steady market, with stocks and bonds each at their own middle return every year. It is one future among many, never a forecast."'
     const STATE = '"State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill."'
-    const KINDS = 'Bank accounts aren’t in this table yet: the tool doesn’t take them so far.'
     // After the first line, every line the page prints around its table closes the file too (U10's second read, D-W2):
     // here only their place is pinned, the order whole in the next block.
     const closing = (v: ReturnType<typeof cashFlowsView>) => {
@@ -537,15 +538,15 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     for (const v of [one, paired]) {
       const c = closing(v)
       expect(c.slice(0, 2)).toEqual(['', STEADY])
-      expect(c.slice(-3)).toEqual([STATE, KINDS, `"${line}"`])
+      expect(c.slice(-2)).toEqual([STATE, `"${line}"`])
     }
     const plain = cashFlowsView(input({ offers, plan: ready(holds) }))
-    expect(closing(plain).slice(-2), 'no style: the page’s lines alone').toEqual([STATE, KINDS])
+    expect(closing(plain).slice(-1), 'no style: the page’s lines alone').toEqual([STATE])
     expect(cashFlowsView(input({ offers, plan: ready(holds), ruleClause: null })).csv, 'null is byte for byte the plain file').toBe(plain.csv)
     // The rough future names its own market and years, as the page's first line does.
     const rough = cashFlowsView(input({ offers, plan: ready(holds), future: 'rough', ruleClause: line }))
     expect(closing(rough)[1]).toBe(`"${slots.workbenchRoughWhat(1966, 1995, ROUGH_WINDOW_YEARS)}"`)
-    expect(closing(rough).slice(-3)).toEqual([STATE, KINDS, `"${line}"`])
+    expect(closing(rough).slice(-2)).toEqual([STATE, `"${line}"`])
     // U11 round 1, D6: the host's file form closes the file where it gives one (a what-if's line names no answer pinned
     // over the page and no page), the page's line staying on the folder tabs' row.
     const FILE_LINE = 'Every figure in this file is this what-if with spending as entered, without Guardrails. That’s because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is its ring on Retirement → Analysis → Probability, once it is open there.'
@@ -554,7 +555,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(pageLine, '[test setup] the page form names the answer pinned over it').toContain('pinned at the top')
     const filed = cashFlowsView(input({ offers, plan: ready(holds), ruleClause: pageLine, ruleClauseFile: FILE_LINE }))
     expect(filed.ruleScope, 'the page keeps its own line').toBe(pageLine)
-    expect(closing(filed).slice(-3)).toEqual([STATE, KINDS, `"${FILE_LINE}"`])
+    expect(closing(filed).slice(-2)).toEqual([STATE, `"${FILE_LINE}"`])
     expect(filed.csv, 'the page’s line is not in the file').not.toContain('pinned at the top')
     expect(slots.workbenchRoughWhat(1966, 1995, 30)).toBe(
       'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market. That was the worst 30-year start for a retiree with half in stocks. Markets can do worse. After those 30 years it is steady.',
@@ -641,7 +642,8 @@ describe('cashFlowsView — the sentences around the table', () => {
     const rough = cashFlowsView(input({ future: 'rough', plan: ready([distinctRow(0), distinctRow(1, { ranOut: true })]) }))
     expect(rough.lines[0]).toBe(slots.workbenchRoughWhat(1966, 1995, ROUGH_WINDOW_YEARS))
     expect(rough.lines).toContain(slots.cashFlowsAgesKey(['Sam', 'Alex']))
-    expect(rough.stopgaps).toEqual(expect.arrayContaining([copy.verdictStateUnpricedNote, copy.workbenchKindsMissing]))
+    expect(rough.stopgaps).toEqual([copy.verdictStateUnpricedNote])
+    expect(rough.stopgaps.join(' '), 'no stopgap says bank accounts are left out (note 25)').not.toMatch(/bank account/i)
     expect(rough.stopgaps.join(' '), 'the surtax is charged, so no stopgap says it isn’t').not.toMatch(/surtax/i)
     expect(rough.yearNotes).toContain(slots.cashFlowsYearNote(2027, copy.workbenchRowRanOut))
     expect(cashFlowsView(input()).lines[0]).toBe(copy.workbenchSteadyWhat)

@@ -25,7 +25,7 @@ import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
 import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
-import { kindLabel } from '@intake/accountKinds'
+import { accountKindWords } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
 import { laterStopFor } from '@intake/laterStop'
 import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
@@ -378,7 +378,7 @@ export function enteredAccountName(draft: ScenarioDraft, a: EnteredAccount): str
   if (a.name !== undefined) return a.name
   const possessive = tablePerson(draft, a.ownerIndex, 0, 0).possessive
   const deathYear = ACCOUNT_NAMING[a.kind] === 'death-year' ? a.inherited?.ownerDeathYear : undefined
-  if (deathYear === undefined) return slots.workbenchAccountOf(possessive, kindLabel(a.kind))
+  if (deathYear === undefined) return slots.workbenchAccountOf(possessive, accountKindWords(a))
   // A twin the household named reads by its name, so it never needs telling apart.
   const twins = draft.enteredAccounts.filter((b) => b.name === undefined && ACCOUNT_NAMING[b.kind] === 'death-year' && b.ownerIndex === a.ownerIndex && b.inherited?.ownerDeathYear === deathYear)
   const at = twins.findIndex((b) => b === a || (a.id !== undefined && b.id === a.id))

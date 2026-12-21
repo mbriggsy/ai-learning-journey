@@ -152,8 +152,7 @@ describe('the two-inherited seed', () => {
     const leaves = leavesOf(v.body.columns)
     expect(leaves.find((l) => l.id === 'draw-inherited-0')?.header).toBe(slots.workbenchPairTakenFrom(NAMES[0]))
     expect(leaves.find((l) => l.id === 'draw-inherited-1')?.header).toBe(slots.workbenchPairTakenFrom(NAMES[1]))
-    expect(v.stopgaps, 'the stopgap names only bank accounts now that the table carries inherited IRAs').toContain(copy.workbenchKindsMissing)
-    expect(copy.workbenchKindsMissing).not.toMatch(/inherited/i)
+    expect(v.stopgaps.join(' '), 'no stopgap says a kind is left out: the table carries inherited IRAs and bank accounts').not.toMatch(/inherited|bank account/i)
   })
 
   it('Cash Flows → Summary / Planned distribution: beside the inherited IRAs the household’s own required column names its source; with none it keeps its plain name', () => {

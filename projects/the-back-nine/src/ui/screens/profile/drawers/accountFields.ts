@@ -35,6 +35,7 @@
  * A Save with nothing changed writes nothing.
  */
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
+import { isBankAccount } from '@intake/accountKinds'
 import { blendedMix, isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
@@ -215,6 +216,8 @@ export interface AccountDrawerForm {
   /** The account's lines as typed (a new list opens on one blank line), and its cash. */
   readonly lines: readonly HoldingLine[]
   readonly cash: number | undefined
+  /** A bank account (note 25): a brokerage account whose one box is its cash. Absent on a form built elsewhere. */
+  readonly bank?: boolean
   /** An inherited IRA's answers (blank on every other kind). */
   readonly inherited: InheritedAnswers
   /** The calendar year an inherited IRA's figures are asked for (KTD25): a saved account's own, or the year it is entered. */
@@ -378,8 +381,10 @@ export function accountFormFromDraft(
   const inheritedYear = inheritedYearFor(d, a, wallCalendarYear)
   const inheritedPace: InheritedPace = a?.inherited?.pace ?? { kind: 'law-minimum' }
   const taxYears = yieldTaxYears(d, balances)
-  // A new bank account opens on its cash box alone, under its own name; so does any saved account that holds only cash.
-  const bank = 'kind' in at && at.bank === true
+  // A new bank account opens on its cash box alone, under its own name; so does any saved account that holds only cash,
+  // which reads as a bank account (`isBankAccount`, note 25).
+  const opensBank = 'kind' in at && at.bank === true
+  const bank = opensBank || (a !== undefined && isBankAccount(a))
   const cash = cashLines.length === 0 ? undefined : cashLines.reduce((s, h) => s + h.valueToday, 0)
   const lines =
     funds.length === 0
@@ -388,7 +393,7 @@ export function accountFormFromDraft(
         : [newHoldingLine([])]
       : funds.map((h, i) => ({ key: String(i), ticker: h.ticker, valueToday: h.valueToday, basis: h.basis, ...tickerAnswerFor(d, h.ticker) }))
   return {
-    name: bank ? copy.bankAccountName : base.name,
+    name: opensBank ? copy.bankAccountName : base.name,
     ownerIndex,
     kind: 'index' in at ? base.kind : at.kind,
     valueToday: base.valueToday,
@@ -399,6 +404,7 @@ export function accountFormFromDraft(
     hsaEmployerAnnual: base.hsaEmployerAnnual,
     depositPeriod: base.depositPeriod,
     mixHow: bank || a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
+    bank,
     legs: legsOf(a?.manualBlend),
     ticker,
     tickerWhat: tickerAnswerFor(d, ticker).what,

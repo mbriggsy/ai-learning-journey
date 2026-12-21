@@ -21,7 +21,7 @@ import { INCOME_TYPES } from '@shared/model'
 import type { CatchUpAccountKind } from '@engine/constants/contributions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
-import { kindLabel } from '@intake/accountKinds'
+import { accountKindWords, kindLabel } from '@intake/accountKinds'
 import { accountMix, isSingleStock } from '@intake/householdMix'
 import {
   anyPre65OrUnknown,
@@ -555,7 +555,7 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
     rows.push({ label: copy.profileRowLimit, value: limitRowValue(d, a) })
     cards.push({
       id: `account-${index}`,
-      kind: kindLabel(a.kind),
+      kind: accountKindWords(a),
       icon: a.kind === 'hsa' ? 'hsa' : 'savings',
       name: accountCardName(d, a),
       rows,
@@ -842,7 +842,7 @@ function mixWords(d: ScenarioDraft, a: EnteredAccount): string {
 function kindAndTreatment(a: EnteredAccount): string {
   const treatment = treatmentOf(a.kind)
   if (a.name === undefined) return treatment
-  const kind = kindLabel(a.kind)
+  const kind = accountKindWords(a)
   return kind.toLowerCase().includes(treatment.toLowerCase()) ? kind : `${kind} · ${treatment}`
 }
 

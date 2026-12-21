@@ -3484,7 +3484,6 @@ export const copy = {
     'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable.',
   // The kinds stopgap line (U10 and U13 add kinds); it comes out with its build. (KTD32's yield stopgap left with the
   // yearly yield build's U4, which charges the yield in every year.)
-  workbenchKindsMissing: 'Bank accounts aren’t in this table yet: the tool doesn’t take them so far.',
   workbenchColYear: 'Year',
   workbenchLinePay: 'Pay',
   workbenchLineOther: 'Other income',
@@ -3673,7 +3672,6 @@ export const copy = {
     'Money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills, the tax on the sale included. It goes into your savings, so the map shows it going out again, kept in taxable.',
   mapsOneTimeKeptBoth:
     'An inheritance, a gift or money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again, kept in taxable.',
-  mapsKindsMissing: 'Bank accounts aren’t in these figures yet: the tool doesn’t take them so far.',
   mapsPayCheckNoteFederal:
     'In a working year, the pay check’s income tax is the federal income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
   mapsPayCheckNoteFederalState:

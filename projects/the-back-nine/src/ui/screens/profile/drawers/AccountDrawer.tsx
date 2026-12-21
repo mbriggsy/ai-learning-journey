@@ -32,6 +32,7 @@ import {
   accountFormFromDraft,
   accountYieldSentence,
   buildAccountEdit,
+  newHoldingLine,
   deleteAccount,
   FACET_FIELDS,
   holdingsBlank,
@@ -64,9 +65,13 @@ import { YieldFormFields } from './YieldFormFields'
 
 // An inherited IRA is never one an ordinary account can become, or the other way (U13: its kind is locked, and it is added
 // from its own Add entry), so the kind select offers it to no account.
-const KIND_ITEMS = ACCOUNT_KINDS.filter((k) => k !== 'inherited-ira').map((k) => ({ value: k, label: kindLabel(k) }))
+// A bank account (note 25) sits beside Brokerage: a brokerage account holding only cash, picked by its own name.
+type KindPick = AccountKind | 'bank'
+const KIND_ITEMS: readonly { value: KindPick; label: string }[] = ACCOUNT_KINDS.filter((k) => k !== 'inherited-ira').flatMap(
+  (k): { value: KindPick; label: string }[] => (k === 'brokerage' ? [{ value: k, label: kindLabel(k) }, { value: 'bank', label: copy.bankAccountAdd }] : [{ value: k, label: kindLabel(k) }]),
+)
 /** An inherited IRA's kind, shown locked. */
-const INHERITED_KIND_ITEMS = [{ value: 'inherited-ira' as const, label: kindLabel('inherited-ira') }]
+const INHERITED_KIND_ITEMS: readonly { value: KindPick; label: string }[] = [{ value: 'inherited-ira', label: kindLabel('inherited-ira') }]
 const PERIOD_ITEMS = [
   { value: 'month', label: copy.periodMonth },
   { value: 'year', label: copy.periodYear },
@@ -142,7 +147,7 @@ export function AccountDrawer({
   const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
-  const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(bank && takesBasis(form.kind) ? copy.bankAccountName : kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
+  const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(form.bank === true ? copy.bankAccountName : kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
   const ownerStatus = opened.people[form.ownerIndex]?.workStatus
   const ownerWorking = ownerStatus === 'working'
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
@@ -237,17 +242,37 @@ export function AccountDrawer({
             />
             </Fact>
             <Fact stamp="account.kind">
-            <Select<AccountKind>
+            <Select<KindPick>
               label={copy.profileKindLabel}
               items={inherited ? INHERITED_KIND_ITEMS : KIND_ITEMS}
-              value={kind ?? null}
+              value={form.bank === true ? 'bank' : (kind ?? null)}
               placeholder={copy.profileChoose}
               disabled={readOnly || inherited}
               required
               {...err('kind')}
-              onValueChange={(k) => set('kind', { kind: k })}
+              onValueChange={(k) => {
+                const was = edit.read()
+                // Into a bank account: one cash box, its balance the one typed so far; out of one: the balance goes back to
+                // the account's own box, and the mix is asked as for any new account.
+                if (k === 'bank') set('kind', { kind: 'brokerage', bank: true, mixHow: 'lines', lines: [], cash: was.bank === true ? was.cash : (accountBalanceOf(was) ?? was.valueToday) })
+                else if (was.bank === true) set('kind', { kind: k, bank: false, mixHow: 'hand', valueToday: was.cash, cash: undefined, lines: [newHoldingLine([])] })
+                else set('kind', { kind: k })
+                set('value', {})
+              }}
             />
             </Fact>
+            {form.bank === true ? (
+              <Fact stamp="account.valueToday account.holdings">
+              <MoneyInput
+                label={copy.accountValueLabel}
+                value={form.cash}
+                invalidMessage={copy.profileInvalidMoney}
+                readOnly={readOnly}
+                {...(check.fields.value !== undefined ? err('value') : err('holdings'))}
+                onCommit={(cash) => set('value', { cash })}
+              />
+              </Fact>
+            ) : null}
             {form.mixHow !== 'lines' ? (
               <Fact stamp="account.valueToday">
               <MoneyInput
@@ -272,6 +297,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
+            {form.bank === true ? null : (
             <Select<AccountDrawerForm['mixHow']>
               label={copy.profileMixHow}
               items={MIX_ITEMS}
@@ -292,6 +318,7 @@ export function AccountDrawer({
                 set('value', {})
               }}
             />
+            )}
             {form.mixHow === 'fund' ? (
               <Fact stamp="account.ticker">
               <TextInput
@@ -325,7 +352,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {form.mixHow === 'lines' ? (
+            {form.mixHow === 'lines' && form.bank !== true ? (
               <Fact stamp={`account.valueToday account.holdings ${hasBasis ? 'account.basis ' : ''}tickerClassifications`}>
               <HoldingsFields
                 lines={form.lines}

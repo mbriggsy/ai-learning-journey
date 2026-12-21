@@ -21,6 +21,8 @@ import { draftFromScenario } from '../../../../draftFromScenario'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
 import { accountBalanceOf, accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
 import { saveEdit } from '../drawerSave'
+import { accountKindWords, isBankAccount } from '@intake/accountKinds'
+import { enteredAccountName } from '../../../../workbench/tableRun'
 
 /** A label as the testing library's matcher reads the page: a no-break space is a space. */
 const plain = (s: string): string => s.replace(/\u00a0/g, ' ')
@@ -304,7 +306,11 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(dialog).toHaveTextContent('New account: Bank account')
     expect(within(dialog).getByLabelText(copy.accountNameLabel)).toHaveValue('Bank account')
     expect(within(dialog).queryByLabelText(copy.profileTickerLabel)).toBeNull()
-    type(within(dialog).getByLabelText(copy.holdingCashLabel), '12,000')
+    // Note 25: one box, "Balance today", and no mix to choose.
+    expect(within(dialog).getByRole('combobox', { name: copy.profileKindLabel })).toHaveTextContent(copy.bankAccountAdd)
+    expect(within(dialog).queryByRole('combobox', { name: copy.profileMixHow })).toBeNull()
+    expect(within(dialog).queryByLabelText(copy.holdingCashLabel)).toBeNull()
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '12,000')
     expect(dialog, 'one figure adds nothing up').not.toHaveTextContent('add up to')
     press(dialog, copy.profileDrawerSave)
     const after = model.getSnapshot().draft
@@ -314,6 +320,44 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     const again = accountFormFromDraft(after, { index: 0 })
     expect(again.lines).toEqual([])
     expect(buildAccountEdit(after, 0, again, again)).toEqual({ ok: true, draft: after })
+  })
+
+  // His sit-down's note 25: "I picked bank account, but there isn't a savings/checking kind of account for me to select".
+  it('a bank account saved before note 25 (brokerage, cash only) reopens as Bank account; a blank balance is refused on its box', () => {
+    const cashOnly = joint({ name: 'Checking', holdings: [{ kind: 'cash', valueToday: 9_000 }] })
+    const { dialog, model } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, cashOnly)
+    expect(within(dialog).getByRole('combobox', { name: copy.profileKindLabel })).toHaveTextContent(copy.bankAccountAdd)
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveValue('9,000')
+    expect(within(dialog).queryByRole('combobox', { name: copy.profileMixHow })).toBeNull()
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '')
+    press(dialog, copy.profileDrawerSave)
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveAttribute('aria-invalid', 'true')
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.holdings).toEqual([{ kind: 'cash', valueToday: 9_000 }])
+  })
+
+  it('Bank account in the Kind menu: picked, the mix goes and the balance carries; left for Brokerage, the mix comes back with the balance in its box', async () => {
+    const { dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
+    const user = userEvent.setup()
+    expect(within(dialog).getByRole('combobox', { name: copy.profileMixHow })).toBeInTheDocument()
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '4,000')
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.bankAccountAdd }))
+    expect(dialog).toHaveTextContent('New account: Bank account')
+    expect(within(dialog).queryByRole('combobox', { name: copy.profileMixHow })).toBeNull()
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveValue('4,000')
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindBrokerage }))
+    expect(within(dialog).getByRole('combobox', { name: copy.profileMixHow })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveValue('4,000')
+  })
+
+  it('a bank account says so on its Savings card, its Net Worth row and its default name', () => {
+    const cashOnly = joint({ holdings: [{ kind: 'cash', valueToday: 9_000 }] })
+    expect(isBankAccount(cashOnly.enteredAccounts[0]!)).toBe(true)
+    expect(accountKindWords(cashOnly.enteredAccounts[0]!)).toBe(copy.bankAccountName)
+    expect(enteredAccountName(cashOnly, cashOnly.enteredAccounts[0]!)).toMatch(/Bank account$/)
+    expect(isBankAccount({ kind: 'brokerage', holdings: [{ kind: 'cash' }, { kind: 'fund' }] })).toBe(false)
+    expect(isBankAccount({ kind: 'roth-ira', holdings: [{ kind: 'cash' }] })).toBe(false)
   })
 
   it('switching how the mix is entered keeps the cost basis: one ticker’s total stays the typed total over its line, and leaving the list puts the lines’ sum back in the account’s own box', async () => {

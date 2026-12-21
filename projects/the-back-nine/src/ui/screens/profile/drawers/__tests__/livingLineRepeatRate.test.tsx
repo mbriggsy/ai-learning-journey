@@ -27,6 +27,8 @@ const PRICES_2026_TO_2036 = Math.pow(1 + medicareCostTrend.value.cpiNearTermAvg,
 function openLiving(model: MemoryModel) {
   render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
   const dialog = screen.getByRole('dialog', { name: copy.profileKindLiving })
+  // His sit-down's note 28: each line's year, repeat and cost-change boxes fold behind "More options" at the defaults.
+  for (const more of dialog.querySelectorAll<HTMLElement>('[data-budget-more-options]')) act(() => fireEvent.click(more))
   const row = dialog.querySelector<HTMLElement>('[data-budget-line]')!
   return { dialog, row }
 }

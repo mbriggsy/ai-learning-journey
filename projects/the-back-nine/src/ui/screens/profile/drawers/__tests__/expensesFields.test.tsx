@@ -28,6 +28,13 @@ import { buildLiving, livingFormFrom } from '../expensesFields'
  */
 afterEach(cleanup)
 
+/** His sit-down's note 28: a line at its defaults folds its year, repeat and cost-change boxes behind "More options". */
+const unfold = (el: HTMLElement): HTMLElement => {
+  const more = el.querySelector<HTMLElement>('[data-budget-more-options]')
+  if (more !== null) act(() => fireEvent.click(more))
+  return el
+}
+
 const line = (patch?: Partial<BudgetLineItem>): BudgetLineItem => ({
   category: 'food',
   label: '',
@@ -225,12 +232,12 @@ describe('a line’s amount by the month or the year (his sit-down’s note 16)'
 
   it('a line that repeats has no month to pick: the digits stay as one time’s cost, and clearing the repeat gives the month back', () => {
     const { model } = open(governed([line({ id: 'a', annualAmountReal: 6_000, amountPeriod: 'month' })]))
-    typeInto(within(rows()[0]!).getByLabelText(copy.budgetRepeatLabel), '5')
+    typeInto(within(unfold(rows()[0]!)).getByLabelText(copy.budgetRepeatLabel), '5')
     expect(box(rows()[0]!, copy.budgetAmountLabelEach)).toHaveValue('500')
     expect(within(rows()[0]!).queryByRole('radio', { name: copy.periodMonth })).toBeNull()
-    typeInto(within(rows()[0]!).getByLabelText(copy.budgetRepeatLabel), '')
+    typeInto(within(unfold(rows()[0]!)).getByLabelText(copy.budgetRepeatLabel), '')
     expect(box(rows()[0]!, copy.budgetAmountLabelMonth)).toHaveValue('500')
-    typeInto(within(rows()[0]!).getByLabelText(copy.budgetRepeatLabel), '5')
+    typeInto(within(unfold(rows()[0]!)).getByLabelText(copy.budgetRepeatLabel), '5')
     save()
     expect(draftOf(model).budget).toEqual([line({ id: 'a', annualAmountReal: 500, everyYears: 5 })])
   })
@@ -365,8 +372,8 @@ describe('a line’s errors: its own, on touch or a refused Save, never while ty
     addLine()
     const row = rows()[0]!
     typeInto(within(row).getByLabelText(copy.budgetAmountLabelMonth), '1,000')
-    typeInto(within(row).getByLabelText(copy.budgetWindowFromLabel), '5')
-    typeInto(within(row).getByLabelText(copy.budgetWindowThroughLabel), '2')
+    typeInto(within(unfold(row)).getByLabelText(copy.budgetWindowFromLabel), '5')
+    typeInto(within(unfold(row)).getByLabelText(copy.budgetWindowThroughLabel), '2')
     expect(within(row).getByText(copy.errBudgetWindowReversed)).toBeInTheDocument()
     save()
     expect(draftOf(model).budget).toBeUndefined()
@@ -380,7 +387,7 @@ describe('a line’s errors: its own, on touch or a refused Save, never while ty
     addLine()
     const row = rows()[0]!
     typeInto(within(row).getByLabelText(copy.budgetAmountLabelMonth), '1,000')
-    const through = within(row).getByLabelText(copy.budgetWindowThroughLabel)
+    const through = within(unfold(row)).getByLabelText(copy.budgetWindowThroughLabel)
     typeInto(through, typed)
     expect(through).toHaveAttribute('aria-invalid', 'true')
     expect(within(row).getByRole('alert')).toBeInTheDocument()
@@ -412,7 +419,7 @@ describe('warnings never block', () => {
     addLine()
     const row = rows()[0]!
     typeInto(within(row).getByLabelText(copy.budgetAmountLabelMonth), '750')
-    typeInto(within(row).getByLabelText(copy.budgetWindowFromLabel), '3')
+    typeInto(within(unfold(row)).getByLabelText(copy.budgetWindowFromLabel), '3')
     expect(readout()).toHaveTextContent(copy.budgetWarnNoYearZero)
     save()
     expect(draftOf(model).budget).toHaveLength(1)
@@ -447,7 +454,7 @@ describe('line identity (schema version 6)', () => {
     const { model } = open(governed([line({ id: 'line-kept', endYear: 12 })]))
     const row = rows()[0]!
     typeInto(within(row).getByLabelText(copy.budgetAmountLabel), '45,000')
-    typeInto(within(row).getByLabelText(copy.budgetWindowThroughLabel), '')
+    typeInto(within(unfold(row)).getByLabelText(copy.budgetWindowThroughLabel), '')
     expect(within(row).queryByRole('alert')).toBeNull()
     save()
     const items = draftOf(model).budget!
@@ -500,5 +507,39 @@ describe('the Expenses card’s tier readback and ramp note (the governed face, 
   it('a lifelong-at-0 budget carries no ramp note', () => {
     const note = expensesView(governed([line({ id: 'a' })])).cards.find((c) => c.id === 'living')!.note
     expect(note).not.toContain(copy.budgetAnchorRampNote)
+  })
+})
+
+// His sit-down's note 28 ("yes sir"): From year, Through year, Repeats every and How its cost changes fold behind "More
+// options" on a line that keeps every default; a line that leaves any opens with them showing.
+describe('a line’s four boxes fold behind More options at the defaults (note 28)', () => {
+  const boxes = (row: HTMLElement) => [copy.budgetWindowFromLabel, copy.budgetWindowThroughLabel, copy.budgetRepeatLabel].map((l) => within(row).queryByLabelText(l))
+
+  it('a default line hides them and their sentence; the button names its line, opens them and moves focus to From year; nothing is saved by it', () => {
+    const { model } = open(governed([line({ id: 'line-food', label: 'Groceries' })]))
+    const before = draftOf(model)
+    const row = rows()[0]!
+    expect(boxes(row)).toEqual([null, null, null])
+    expect(within(row).queryByRole('group', { name: copy.budgetChangeLegend })).toBeNull()
+    const more = within(row).getByRole('button', { name: slots.budgetMoreOptionsFor('Groceries') })
+    expect(more).toHaveTextContent(copy.budgetMoreOptions)
+    act(() => fireEvent.click(more))
+    expect(boxes(row).every((b) => b !== null)).toBe(true)
+    expect(within(row).getByRole('group', { name: copy.budgetChangeLegend })).toBeInTheDocument()
+    expect(document.activeElement).toBe(within(row).getByLabelText(copy.budgetWindowFromLabel))
+    expect(within(row).queryByRole('button', { name: slots.budgetMoreOptionsFor('Groceries') }), 'one way only: no Fewer options').toBeNull()
+    expect(draftOf(model)).toBe(before)
+  })
+
+  it.each([
+    ['a first year past 0', { startYear: 3 }],
+    ['a last year', { endYear: 9 }],
+    ['a repeat', { everyYears: 5 }],
+    ['a cost that stays the same', { growthRate: 0 }],
+  ] as const)('a line with %s opens with every box showing and no button', (_what, patch) => {
+    open(governed([line({ id: 'line-food', label: 'Groceries', ...patch })]))
+    const row = rows()[0]!
+    expect(boxes(row).every((b) => b !== null)).toBe(true)
+    expect(row.querySelector('[data-budget-more-options]')).toBeNull()
   })
 })

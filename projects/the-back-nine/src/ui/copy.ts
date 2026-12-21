@@ -4677,6 +4677,8 @@ export const copy = {
   spendStyleLowerLabel: 'Your spending can go this far below the plan’s spending for that year',
   spendStyleUpperLabel: 'Your spending can go this far above the plan’s spending for that year',
   errSpendStyleHoldBlank: 'Still need how much has to hold. A spending style isn’t saved without it.',
+  // His sit-down's note 28: a line at its defaults folds its year, repeat and cost-change boxes behind this.
+  budgetMoreOptions: 'More options',
   profileBudgetRemove: 'Remove',
   // The working-years drawer's two parts below W (the money picture's own words do the rest).
   profileWorkingPictureHeading: 'Your first working year, and the years that change',
@@ -7227,6 +7229,8 @@ export const slots = {
     `Your first year’s $${totalFormatted} becomes your one spending figure. Lines that repeat or change at their own rate no longer count on their own.`,
   /** The remove-line control's accessible name (icon-only button). */
   budgetRemoveLine: (label: string): string => `Remove ${label}`,
+  /** The fold's button, by its line (his sit-down's note 28), its visible words first. */
+  budgetMoreOptionsFor: (label: string): string => `More options for ${label}`,
   // --- R19 ceiling errors (F10) — the calm error grammar, QUOTING the statutory limit ----------
   // Rendered by FieldError through the SlottedErrorKey channel (params ⇔ slot). The limit is
   // computed AT FIRE TIME from the canonical constants (contributionCeilingFor /

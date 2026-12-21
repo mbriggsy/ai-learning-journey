@@ -27,6 +27,13 @@ const BALANCES_YEAR = 2026
  */
 afterEach(cleanup)
 
+/** His sit-down's note 28: a line at its defaults folds its year, repeat and cost-change boxes behind "More options". */
+const unfold = (el: HTMLElement): HTMLElement => {
+  const more = el.querySelector<HTMLElement>('[data-budget-more-options]')
+  if (more !== null) act(() => fireEvent.click(more))
+  return el
+}
+
 describe('the budget worksheet', () => {
   it('deleting a budget line a kept what-if names: Save passes, and the what-if then refuses by name, never aimed at another line', () => {
     const lever = FULL.keptWhatIfs![0]!.levers.find((l) => l.kind === 'spending')!
@@ -66,8 +73,8 @@ describe('the budget worksheet', () => {
     const start = retired.startCalendarYear
     render(<DrawerFor target={{ kind: 'living' }} model={profileStore(retired).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     const row = screen.getByRole('dialog').querySelector<HTMLElement>('[data-budget-line]')!
-    const from = within(row).getByLabelText(copy.budgetWindowFromLabel)
-    const through = within(row).getByLabelText(copy.budgetWindowThroughLabel)
+    const from = within(unfold(row)).getByLabelText(copy.budgetWindowFromLabel)
+    const through = within(unfold(row)).getByLabelText(copy.budgetWindowThroughLabel)
     expect(from).toHaveAccessibleDescription(slots.budgetWindowYearIs(start))
     expect(within(row).getAllByText(/^That’s \d{4}\.$/), 'a lifelong line: none under the blank Through').toHaveLength(1)
     act(() => through.focus())

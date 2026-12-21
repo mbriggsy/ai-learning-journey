@@ -438,6 +438,13 @@ export async function advanceIntakeTo(page: Page, title: string, who: string): P
  * the amount that has to hold (asked only of a plan with no budget), type the starting share, save.
  */
 
+/** His sit-down's note 28: a budget line at its defaults folds From year, Through year, Repeats every and How its cost
+ *  changes behind "More options". Pressed here where it shows; a line that leaves a default has no button. */
+export async function unfoldLine(row: Locator): Promise<void> {
+  const more = row.locator('[data-budget-more-options]')
+  if ((await more.count()) > 0) await more.click()
+}
+
 /** The Living card pressed on Profile → Expenses, its drawer open and at rest. */
 export async function openLivingDrawer(page: Page): Promise<Locator> {
   await page.locator('main.result [data-profile-card="living"]').click()

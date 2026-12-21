@@ -1,7 +1,7 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, typeLivingStart } from './reviewSurface'
+import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, typeLivingStart, unfoldLine } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
@@ -2038,6 +2038,7 @@ async function walkRangeForm(page: Page, outDir: string): Promise<void> {
   await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
   await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
   await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]')).toBeVisible()
+  await unfoldLine(dialog.locator('[data-budget-line]').first())
   const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
   await through.scrollIntoViewIfNeeded()
   await through.click()
@@ -2638,6 +2639,7 @@ async function walkLineEndsNoStyle(page: Page, outDir: string): Promise<void> {
   await page.locator('main.result [data-profile-card="living"]').click()
   const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
   await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await unfoldLine(dialog.locator('[data-budget-line]').first())
   const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
   await through.scrollIntoViewIfNeeded()
   await through.click()

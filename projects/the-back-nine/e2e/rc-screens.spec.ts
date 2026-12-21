@@ -6,6 +6,7 @@ import {
   armRefiguringWatch,
   FINAL_TIER_MS,
   COLD_DATE_FINAL_MS,
+  unfoldLine,
   FLOOR,
   gotoSeedFinal,
   gotoVaultFinal,
@@ -6464,6 +6465,7 @@ for (const size of RC12_SIZES) {
       await expect(dialog).toBeVisible()
       const row = dialog.locator('[data-budget-line]').nth(1)
       await expect(row.getByRole('textbox', { name: copy.budgetLineLabelLabel }), '[test setup] the Travel line').toHaveValue('Travel')
+      await unfoldLine(row)
       const repeat = row.getByRole('textbox', { name: copy.budgetRepeatLabel })
       await repeat.scrollIntoViewIfNeeded()
       await repeat.fill('5')

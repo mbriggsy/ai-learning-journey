@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, test } from '../reviewSurface'
+import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, test, unfoldLine } from '../reviewSurface'
 import { hcAudit, hcFloorPx, hcTextFailures } from '../hcTextAudit'
 import { copy, slots } from '../../src/ui/copy'
 import { DEV_SEEDS } from '../../src/ui/devSeeds'
@@ -2275,6 +2275,7 @@ for (const size of SIZES) {
       const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
       await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
       await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]')).toBeVisible()
+      await unfoldLine(dialog.locator('[data-budget-line]').first())
       const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
       await through.scrollIntoViewIfNeeded()
       await through.click()
@@ -2976,6 +2977,7 @@ async function endFirstLine(page: Page, phone: boolean, year: number, fc: boolea
     await dialog.locator('[data-choice-group="living-style"] label[data-choice="floor-and-ceiling"]').click()
     await expect(dialog.locator('[data-spend-style-settings="floor-and-ceiling"]')).toBeVisible()
   }
+  await unfoldLine(dialog.locator('[data-budget-line]').first())
   const through = dialog.getByRole('textbox', { name: copy.budgetWindowThroughLabel }).first()
   await through.scrollIntoViewIfNeeded()
   await through.click()

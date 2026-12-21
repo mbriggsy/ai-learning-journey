@@ -94,6 +94,11 @@ const CHANGE_ITEMS = [
   { value: 'rate', label: copy.budgetChangeRate },
 ] as const satisfies readonly { value: LineChange; label: string }[]
 
+/** A line that leaves any of the four folded defaults (his sit-down's note 28): a first year past year 0 (a blank one is
+ *  NaN, so its refusal is never folded away), a last year, a repeat, or a cost that doesn't simply go up with prices. */
+export const lineLeavesDefaults = (item: BudgetLineItem): boolean =>
+  item.startYear !== 0 || item.endYear !== undefined || item.everyYears !== undefined || item.growthRate !== undefined
+
 /** One worksheet row: its own errors once touched (or after a refused Save), the walk's line words. Gap 4's U8 adds the
  *  line's repeat and how its cost changes, each read back in the household's own numbers. */
 function LineRow({
@@ -148,6 +153,21 @@ function LineRow({
     setFocusRate(false)
     document.getElementById(rateId)?.focus()
   }, [focusRate, rateId])
+  // Note 28: the four boxes fold behind "More options" while the line keeps every default. One way only: once shown they
+  // stay until the drawer closes, since Save moves focus to a box holding text it refused, which a fold could hide.
+  const fromId = useId()
+  const leaves = lineLeavesDefaults(item)
+  const [unfolded, setUnfolded] = useState(leaves)
+  useEffect(() => {
+    if (leaves && !unfolded) setUnfolded(true)
+  }, [leaves, unfolded])
+  const [focusFrom, setFocusFrom] = useState(false)
+  useEffect(() => {
+    if (!focusFrom) return
+    setFocusFrom(false)
+    document.getElementById(fromId)?.focus()
+  }, [focusFrom, fromId])
+  const folded = !unfolded && !leaves
   /** "That's 2028." under a From or Through box holding a count (never under a blank one). */
   const yearLine = (offset: number | undefined) =>
     yearOf !== null && offset !== undefined && Number.isFinite(offset) ? { description: slots.budgetWindowYearIs(yearOf(offset)) } : {}
@@ -214,7 +234,25 @@ function LineRow({
           disabled={readOnly}
           onValueChange={(tier) => onChange({ ...item, tier })}
         />
+        {folded ? (
+          <div className="wide:col-span-2">
+            <Button
+              variant="neutral"
+              size="sm"
+              aria-label={slots.budgetMoreOptionsFor(lineDisplayName(item))}
+              data-budget-more-options=""
+              onClick={() => {
+                setUnfolded(true)
+                setFocusFrom(true)
+              }}
+            >
+              {copy.budgetMoreOptions}
+            </Button>
+          </div>
+        ) : (
+          <>
         <WholeInput
+          id={fromId}
           label={copy.budgetWindowFromLabel}
           value={Number.isFinite(item.startYear) ? item.startYear : undefined}
           invalidMessage={copy.profileInvalidYearOffset}
@@ -286,6 +324,8 @@ function LineRow({
             </div>
           ) : null}
         </div>
+          </>
+        )}
       </DrawerFields>
       {/* The two long sentences run the row's full width, under the grid (two lines, never a narrow column of five). */}
       {rateWords !== null ? (
@@ -298,7 +338,7 @@ function LineRow({
           {change === 'rate' ? copy.budgetDateRouteEndNoteRate : copy.budgetDateRouteEndNote}
         </p>
       ) : null}
-      <p className="text-label text-stone-600">{windowHelp}</p>
+      {folded ? null : <p className="text-label text-stone-600">{windowHelp}</p>}
     </li>
   )
 }

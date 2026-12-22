@@ -7092,12 +7092,12 @@ for (const size of RC12_SIZES) {
 // - nothing scrolls sideways; one R13 disclaimer (the trailing mount: the stepper prints no figure it did not take as a
 //   fact), at both sizes.
 const SETUP_TITLE = {
-  family: slots.setupStepTitle(1, copy.setupHeadFamily),
-  income: slots.setupStepTitle(2, copy.setupHeadIncome),
+  family: slots.setupStepTitle(1, copy.shellPageFamily),
+  income: slots.setupStepTitle(2, copy.shellPageIncome),
   savings: slots.setupStepTitle(3, copy.shellPageSavings),
   netWorth: slots.setupStepTitle(4, copy.shellPageNetWorth),
-  expenses: slots.setupStepTitle(5, copy.setupHeadExpenses),
-  goals: slots.setupStepTitle(6, copy.setupHeadGoals),
+  expenses: slots.setupStepTitle(5, copy.shellPageExpenses),
+  goals: slots.setupStepTitle(6, copy.shellPageGoals),
 } as const
 const SETUP_ORDER = [SETUP_TITLE.family, SETUP_TITLE.income, SETUP_TITLE.savings, SETUP_TITLE.netWorth, SETUP_TITLE.expenses, SETUP_TITLE.goals] as const
 

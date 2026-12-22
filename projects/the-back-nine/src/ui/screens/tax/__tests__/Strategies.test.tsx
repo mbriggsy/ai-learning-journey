@@ -75,7 +75,7 @@ describe('the empty state', () => {
     // Find is described by the whole sentence, dots between the names included (the drawn dots are hidden from speech).
     const find = screen.getByRole('button', { name: copy.taxStratFind })
     expect(find).toHaveAccessibleDescription(`${pinned.lead} ${pinned.second!}`)
-    const door = screen.getByRole('button', { name: copy.spendLabel })
+    const door = screen.getByRole('button', { name: copy.profileKindLiving })
     expect(held).toContainElement(door)
     fireEvent.click(door)
     expect(h.onOpenFact).toHaveBeenCalledWith({ kind: 'living' })
@@ -86,7 +86,7 @@ describe('the empty state', () => {
     cleanup()
     mount(strategiesView(input({ snapshot, readOnly: true })))
     expect(document.querySelector('[data-find-held="answer"]')!.textContent).toBe(`${pinned.lead}${pinned.second!}`)
-    expect(screen.queryByRole('button', { name: copy.spendLabel })).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.profileKindLiving })).toBeNull()
   })
 
   it('a pick is a real labelled radio (one per goal); with a goal picked Find runs', () => {

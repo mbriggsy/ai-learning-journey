@@ -1,6 +1,6 @@
 /**
  * src/ui/screens/MissingFactLines.tsx: the lines under a page's "no answer yet" lead (`missingFactDoors.ts` builds them):
- * "Still needed: …" and "Outside what this version can price: …". Where the tab can open a drawer, each still-needed
+ * "Still needed: …" and "B9 can’t count this yet: …". Where the tab can open a drawer, each still-needed
  * name is a button that opens the drawer that fact is typed in; a name with no drawer, the "N more" count and the whole
  * cannot-price line stay plain words. With no door at all (a read-only tab) the line is the plain paragraph it always was.
  *

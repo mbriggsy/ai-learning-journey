@@ -164,13 +164,13 @@ describe('the render-anchor coupling (missing-facts empty ⇒ validateParams acc
     for (const bad of [undefined, 0, -1, Number.NaN]) {
       const broken: ScenarioDraft = { ...d, annualSpendingReal: bad }
       expect(
-        missingRequiredFacts(broken).some((m) => m.labelKey === 'spendLabel'),
+        missingRequiredFacts(broken).some((m) => m.labelKey === 'profileKindLiving'),
         `spend=${String(bad)} must be NAMED missing`,
       ).toBe(true)
       expect(buildSpineParams(broken), `spend=${String(bad)} must not build`).toBeNull()
     }
     // The release sibling: a validly-present spend is not flagged and builds accepted params.
-    expect(missingRequiredFacts(d).some((m) => m.labelKey === 'spendLabel')).toBe(false)
+    expect(missingRequiredFacts(d).some((m) => m.labelKey === 'profileKindLiving')).toBe(false)
   })
 
   it('date route: W is required NOT-VALIDLY-PRESENT (council wf_4e81f0de-84e) — absent or a typed $0 is NAMED, by its card’s own title, and nothing builds', () => {

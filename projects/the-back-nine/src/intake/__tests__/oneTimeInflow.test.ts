@@ -105,18 +105,18 @@ describe('the form’s one decision tree (R2, R3, KTD12)', () => {
   })
 
   it.each<[string, Partial<OneTimeInflowForm>, string, string]>([
-    ['a blank name', { name: '   ' }, 'name', 'Still need a name for it.'],
-    ['no year', { year: undefined }, 'year', 'Still need the year it comes in.'],
-    ['a year one before the plan’s first', { year: 2025 }, 'year', 'The year it comes in is one from 2026 to 2080, the years this plan covers.'],
-    ['a year one past the plan’s last', { year: 2081 }, 'year', 'The year it comes in is one from 2026 to 2080, the years this plan covers.'],
-    ['no amount', { amountReal: undefined }, 'amountReal', 'Still need the amount.'],
-    ['a $0 amount', { amountReal: 0 }, 'amountReal', 'An inheritance or gift is more than $0. To leave one out, delete it instead.'],
-    ['a couple’s whose-is-it unanswered', { whose: undefined }, 'whose', 'Still need whose it is: one of you, or both.'],
+    ['a blank name', { name: '   ' }, 'name', 'Enter a name for it.'],
+    ['no year', { year: undefined }, 'year', 'Enter the year it comes in.'],
+    ['a year one before the plan’s first', { year: 2025 }, 'year', 'Your plan runs from 2026 to 2080. Enter a year in that range.'],
+    ['a year one past the plan’s last', { year: 2081 }, 'year', 'Your plan runs from 2026 to 2080. Enter a year in that range.'],
+    ['no amount', { amountReal: undefined }, 'amountReal', 'Enter the amount.'],
+    ['a $0 amount', { amountReal: 0 }, 'amountReal', 'The amount can’t be $0. Enter more, or delete this card.'],
+    ['a couple’s whose-is-it unanswered', { whose: undefined }, 'whose', 'Choose who it is coming to.'],
     [
       'a one-person item’s still-comes unanswered',
       { whose: 0, leftTo: undefined },
       'leftTo',
-      'Still need whether it would still come to the other of you if the one it’s for has died first.',
+      'Choose what happens to it if the one it’s for dies first.',
     ],
   ])('%s is refused in words, under its own field', (_, change, field, words) => {
     expect(refusal({ ...filled, ...change })).toEqual({ field, words })
@@ -127,7 +127,7 @@ describe('the form’s one decision tree (R2, R3, KTD12)', () => {
     expect(buildOneTimeInflow({ ...filled, year: 2026, arrivedBySave: false }, CTX, 'g').ok).toBe(true)
     const noLast = { ...CTX, range: { first: 2026, last: undefined } }
     expect(buildOneTimeInflow({ ...filled, year: 2090 }, noLast, 'g').ok).toBe(true)
-    expect(refusal({ ...filled, year: 2025 }, noLast)).toEqual({ field: 'year', words: 'The year it comes in is 2026 or later, from this plan’s first year on.' })
+    expect(refusal({ ...filled, year: 2025 }, noLast)).toEqual({ field: 'year', words: 'Your plan starts in 2026. Enter that year or later.' })
   })
 })
 
@@ -137,15 +137,15 @@ describe('R17: an item dated in the year the balances were last saved asks wheth
   it('unanswered, it is still needed; answered "had already come in", the gift is refused in words', () => {
     expect(refusal({ ...filled, year: 2028 }, saved2028)).toEqual({
       field: 'arrivedBySave',
-      words: 'Still need whether the money had already come in when you entered your account balances.',
+      words: 'Choose whether you already had this money when you entered your balances.',
     })
     expect(refusal({ ...filled, year: 2028, arrivedBySave: true }, saved2028)).toEqual({
       field: 'arrivedBySave',
-      words: 'Money that’s already come in belongs in your account balances, not here, or it would count twice.',
+      words: 'You already have this money, so it belongs in your account balances. If you enter it here too, B9 counts it twice.',
     })
     expect(buildOneTimeInflow({ ...filled, year: 2028, arrivedBySave: false }, saved2028, 'g').ok).toBe(true)
     // Balances entered now (review round 1): the drawer asks in the present tense, and the unanswered refusal follows it.
-    expect(refusal({ ...filled, year: 2028 }, { ...saved2028, balancesNow: true })).toEqual({ field: 'arrivedBySave', words: 'Still need whether this money has already come in.' })
+    expect(refusal({ ...filled, year: 2028 }, { ...saved2028, balancesNow: true })).toEqual({ field: 'arrivedBySave', words: 'Choose whether this money has already come in.' })
   })
 
   it('an item dated after the save year is never asked; the answer is never saved and never seeded', () => {
@@ -297,31 +297,31 @@ describe('a home sale’s form and its one decision tree (R4)', () => {
   })
 
   it.each<[string, Partial<HomeSaleForm>, string, string]>([
-    ['a blank name', { name: ' ' }, 'name', 'Still need a name for it.'],
-    ['no year', { year: undefined }, 'year', 'Still need the year it closes.'],
-    ['a year one past the plan’s last', { year: 2081 }, 'year', 'The year it closes is one from 2026 to 2080, the years this plan covers.'],
-    ['no sold-for figure', { soldForReal: undefined }, 'soldForReal', 'Still need what the home would sell for.'],
-    ['a $0 sold-for figure', { soldForReal: 0 }, 'soldForReal', 'What the home would sell for is more than $0. To leave the sale out, delete it instead.'],
+    ['a blank name', { name: ' ' }, 'name', 'Enter a name for it.'],
+    ['no year', { year: undefined }, 'year', 'Enter the year it closes.'],
+    ['a year one past the plan’s last', { year: 2081 }, 'year', 'Your plan runs from 2026 to 2080. Enter a year in that range.'],
+    ['no sold-for figure', { soldForReal: undefined }, 'soldForReal', 'Enter what the home would sell for.'],
+    ['a $0 sold-for figure', { soldForReal: 0 }, 'soldForReal', 'The home can’t sell for $0. Enter more, or delete this sale.'],
     [
       'no paid figure',
       { paidDollars: undefined },
       'paidDollars',
-      'Still need what you paid for the home. Add buying costs and improvements, and take off any tax credits or rolled-over gain on it.',
+      'Enter what you paid for the home.',
     ],
-    ['no kept figure', { amountReal: undefined }, 'amountReal', 'Still need how much of the money you’d keep to invest.'],
-    ['kept above sold-for', { amountReal: 900_001 }, 'amountReal', 'What you’d keep can’t be more than the $900,000 the home would sell for.'],
+    ['no kept figure', { amountReal: undefined }, 'amountReal', 'Enter how much of the money you’d keep to invest. If none, enter 0.'],
+    ['kept above sold-for', { amountReal: 900_001 }, 'amountReal', 'You can’t keep more than the $900,000 the home would sell for. Enter that much or less.'],
     [
       'the main-home question unanswered (never a yes)',
       { mainHome: undefined },
       'mainHome',
-      'Still need whether it will have been everyone’s main home for at least 2 of the 5 years before the sale.',
+      'Choose Yes or No. The question is about your main home in the 5 years before the sale.',
     ],
-    ['the rented-or-depreciated question unanswered', { rentedOrDepreciated: undefined }, 'rentedOrDepreciated', 'Still need whether any part of the home was ever rented out or used for work.'],
+    ['the rented-or-depreciated question unanswered', { rentedOrDepreciated: undefined }, 'rentedOrDepreciated', 'Choose whether you ever rented out any part of the home or used it for work.'],
     [
       'a yes to rented out or depreciated',
       { rentedOrDepreciated: true },
       'rentedOrDepreciated',
-      'This tool can’t work out the tax on this sale yet. On some homes, part of the gain is taxed in ways these questions can’t capture. One is a home that was ever rented out, or had wear and tear written off on a tax return (a home office counts). Another is a home that was a rental or second home after 2008, before it became the main home.',
+      'B9 can’t add this sale yet. It can’t work out the tax if you ever rented the home out, or used it for work. A home office counts as work. The same goes for a home that was a rental or second home after 2008, then your main home.',
     ],
   ])('%s is refused in words, under its own field', (_, change, field, words) => {
     expect(saleRefusal({ ...saleForm, ...change })).toEqual({ field, words })
@@ -329,7 +329,7 @@ describe('a home sale’s form and its one decision tree (R4)', () => {
 
   it('with an age unknown, a year before the first is named from the first year alone, in the sale’s words', () => {
     const noLast = { ...CTX, range: { first: 2026, last: undefined } }
-    expect(saleRefusal({ ...saleForm, year: 2025 }, noLast)).toEqual({ field: 'year', words: 'The year it closes is 2026 or later, from this plan’s first year on.' })
+    expect(saleRefusal({ ...saleForm, year: 2025 }, noLast)).toEqual({ field: 'year', words: 'Your plan starts in 2026. Enter that year or later.' })
   })
 
   it('kept equal to what it sells for is allowed', () => {
@@ -342,8 +342,8 @@ describe('R17 for a home sale: dated in or before the save year, an arrived sale
   const inYear: HomeSaleForm = { ...saleForm, year: 2028 }
 
   it('unanswered, it is still needed, in the tense of the balances on screen', () => {
-    expect(saleRefusal(inYear, saved2028)).toEqual({ field: 'arrivedBySave', words: 'Still need whether the sale had already closed when you entered your account balances.' })
-    expect(saleRefusal(inYear, { ...saved2028, balancesNow: true })).toEqual({ field: 'arrivedBySave', words: 'Still need whether this sale has already closed.' })
+    expect(saleRefusal(inYear, saved2028)).toEqual({ field: 'arrivedBySave', words: 'Choose whether the sale had closed when you entered your balances.' })
+    expect(saleRefusal(inYear, { ...saved2028, balancesNow: true })).toEqual({ field: 'arrivedBySave', words: 'Choose whether this sale has already closed.' })
   })
 
   it('"had already closed": saved closed, its kept money $0, its gain’s figures kept (its tax still counts), with no kept answer asked', () => {
@@ -390,7 +390,7 @@ describe('R17 for a home sale: dated in or before the save year, an arrived sale
   // it on the Income page and say it had closed" is a door that exists.
   it('a sale dated before the save year is asked; answered closed, it saves `closed` with $0 kept and keeps its gain’s figures', () => {
     const before: HomeSaleForm = { ...saleForm, year: 2027 }
-    expect(saleRefusal(before, saved2028)).toEqual({ field: 'arrivedBySave', words: 'Still need whether the sale had already closed when you entered your account balances.' })
+    expect(saleRefusal(before, saved2028)).toEqual({ field: 'arrivedBySave', words: 'Choose whether the sale had closed when you entered your balances.' })
     expect(buildHomeSale({ ...before, arrivedBySave: true }, saved2028, 'sale-a')).toEqual({ ok: true, item: { ...SALE, year: 2027, amountReal: 0, closed: true } })
     expect(buildHomeSale({ ...before, arrivedBySave: false }, saved2028, 'sale-a')).toEqual({ ok: true, item: { ...SALE, year: 2027 } })
     // A gift dated before the save year keeps today's rule: not asked.

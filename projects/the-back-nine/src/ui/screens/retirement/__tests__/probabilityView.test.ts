@@ -972,9 +972,9 @@ describe('The answer states', () => {
     expect(fb.kind).toBe('fallback')
     if (fb.kind !== 'fallback') return
     expect(fb.missing.lead).toBe(copy.answerIncomplete)
-    expect(fb.missing.stillNeeded).toBe(`${copy.answerStillNeeded} ${copy.spendLabel}`)
+    expect(fb.missing.stillNeeded).toBe(`${copy.answerStillNeeded} ${copy.profileKindLiving}`)
     // The name is a door to the drawer the figure is typed in; a read-only tab keeps the plain line and draws none.
-    expect(fb.missing.doors?.names).toEqual([{ key: 'spendLabel', name: copy.spendLabel, door: { kind: 'living' } }])
+    expect(fb.missing.doors?.names).toEqual([{ key: 'profileKindLiving', name: copy.profileKindLiving, door: { kind: 'living' } }])
     const readOnly = probabilityView({ ...input(snap(cleared, { kind: 'inputs-incomplete' } as unknown as ModelAnswer)), readOnly: true })
     expect(readOnly.kind === 'fallback' && readOnly.missing.doors).toBeUndefined()
   })

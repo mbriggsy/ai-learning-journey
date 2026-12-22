@@ -30,7 +30,7 @@ export const entryCopy = {
   // The plum mark beside the name (the shell's top bar, the stepper's header and, since Act 6 · RC19, the vault cards).
   shellMark: 'B9',
   // --- PWA update toast (prompt mode — the user chooses when) ---
-  updateReady: 'A new version is ready — refresh whenever you’re done.',
+  updateReady: 'A new version of B9 is ready. Refresh when you’re done.',
   updateReload: 'Refresh now',
   updateLater: 'Later',
   // Act 6 · RC19: the name of the toast stack's live region (Base UI's viewport), so no built-in word reads instead.
@@ -38,24 +38,24 @@ export const entryCopy = {
   // The refused tap's reason (2026-09-03): the apply gate holds while a save is landing, the
   // ceremony is between commit and backup, or typed work is unsaved (the leave-page guard). One
   // line true on all three arms — "save first" is the remedy for each.
-  updateHeld: 'Not just yet — save what you’re working on first. The update can wait.',
+  updateHeld: 'Save what you’re working on first. Then press “Refresh now” again.',
   // --- the cold-start frame (R1 as the product's face; one calm entry) ---
-  coldStartQuestion: 'Can we retire — and how do we do it best?',
-  coldStartOrientation:
-    'A quiet co-pilot for a married couple’s next chapter. About five minutes of questions, answered as honestly as the math.',
+  coldStartQuestion: 'Can we retire, and how do we do it best?',
+  coldStartOrientation: 'B9 works out whether your money lasts, and when you can stop working. Setup has six steps. You can stop and come back.',
   coldStartPreflight:
-    'Handy to have nearby: recent account statements, and a health-insurance quote for everyone under 65 in the household, at your ages and ZIP — the benchmark Silver figure and the premium of a plan you’d pick.',
+    'Have your latest account statements, pay stubs and Social Security statements ready. Outside North Carolina, Florida and Pennsylvania, you also need a health insurance quote.',
   // Act 6 · RC14: RightCapital's first button, which opens the new plan's names (the first-run stepper's start).
   coldStartBegin: 'Start a new plan',
   // A setup kept in this browser before its first Save (2026-12-19): the way back in, and the one way to drop it.
   coldStartResume: 'Pick up where you left off',
   coldStartResumeNote: 'Your entries are still in this browser, just as you left them.',
   coldStartStartOver: 'Start over',
-  coldStartStartOverAsk: 'Start over and delete what you typed?',
+  coldStartStartOverAsk: 'Start over and delete what you entered?',
   coldStartStartOverWarn: 'This deletes every entry kept in this browser. You can’t get them back.',
   coldStartStartOverYes: 'Delete and start over',
   coldStartStartOverNo: 'Keep my entries',
-  coldStartUnreadable: 'Your entries are still in this browser, but this version of the app can’t open them. Refresh the page, or press “Refresh now” if a new version is offered.',
+  coldStartUnreadable:
+    'Your entries are still in this browser, but this version of B9 can’t open them. Refresh the page. If B9 offers a new version, press “Refresh now”.',
   coldStartStartOverFailed: 'That didn’t work, and nothing was deleted. Try again.',
   // The quiet returning-user door on the brand-new user's first screen: a WIPED/evicted device
   // probes no-vault → ColdStart, so a saved backup is the only way back. Subordinate to Begin

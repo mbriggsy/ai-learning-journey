@@ -627,7 +627,7 @@ describe('the money picture — the unknown face (U8)', () => {
     const lines = ledgerUnknownLines({ ...DEV_SEEDS.date, annualSpendingReal: undefined })
     // Every blocker is one the household can still enter: the lead keeps its "yet".
     expect(lines[0]).toBe(copy.workingLedgerUnknownLead)
-    expect(lines.some((l) => l.startsWith(`${copy.answerStillNeeded} `) && l.includes(copy.spendLabel))).toBe(true)
+    expect(lines.some((l) => l.startsWith(`${copy.answerStillNeeded} `) && l.includes(copy.profileKindLiving))).toBe(true)
     expect(lines).not.toContain(copy.workingLedgerUnknownRefused)
   })
 

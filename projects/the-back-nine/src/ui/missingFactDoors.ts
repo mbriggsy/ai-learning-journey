@@ -15,7 +15,7 @@
  * A NAME AND ITS DOOR ARE ONE ITEM (insight 100): a name is a button only where a drawer opens for it.
  * - A read-only tab opens no drawer, so its names stay plain (the register entry's NEGATIVE).
  * - A fact the tool cannot carry (`kind: 'unrepresentable'`) has no drawer that answers it. It is never in this line at
- *   all: it sits in the "Outside what this version can price" line, which stays plain.
+ *   all: it sits in the "B9 can’t count this yet" line, which stays plain.
  * - A fact this table has not met gets no door, so a new fact reads as plain text until it is given one (the census
  *   test names it).
  *
@@ -91,7 +91,7 @@ const FACT_DOORS: Readonly<Partial<Record<CopyKey, DoorOf>>> = {
   inheritedPaceYearLabel: noDrawer,
   oneTimeYearLabel: oneTime,
   oneTimeSaleYearLabel: oneTime,
-  spendLabel: () => ({ kind: 'living' }),
+  profileKindLiving: () => ({ kind: 'living' }),
   // The card Profile → Expenses opens for it (the money picture rides inside; the stepper's cost-only form is setup's).
   profileWorkingCostName: () => ({ kind: 'working-cost' }),
   // A budget's out-of-pocket figure: Profile → Expenses' own card for it.
@@ -128,7 +128,7 @@ export interface MissingFactsView {
   readonly lead: string
   /** "Still needed: …" as plain text (`missingFactLines`), null where nothing is the household's to enter. */
   readonly stillNeeded: string | null
-  /** "Outside what this version can price: …", null where the tool can carry every answer. Never a door. */
+  /** "B9 can’t count this yet: …", null where the tool can carry every answer. Never a door. */
   readonly cannotPrice: string | null
   /** The still-needed line again with its doors. Absent where no name opens a drawer: the page prints the plain line. */
   readonly doors?: FactDoorLine

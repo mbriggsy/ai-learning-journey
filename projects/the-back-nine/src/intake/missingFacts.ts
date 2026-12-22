@@ -60,7 +60,7 @@ export function missingFactNamesAll(
 }
 
 /** The two one-line echoes of a missing-fact list — "Still needed: …" over the facts still to enter,
- *  "Outside what this version can price: …" over the ones no entry can fix — each `null` when its
+ *  "B9 can’t count this yet: …" over the ones no entry can fix — each `null` when its
  *  bucket is empty. ONE composer for every surface that echoes the strip in a single line (the
  *  assumption panel's aria-modal echo and the money picture's unknown face), so the two can never
  *  drift apart on a lead, a separator or what "N more" hides (insight 081). */

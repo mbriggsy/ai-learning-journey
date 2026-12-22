@@ -73,7 +73,7 @@ export interface ReentryView {
    *  (the pure seam, insight 048) off the SAME all-retired predicate the note lines use. */
   readonly introKey: 'reentryIntro' | 'reentryIntroRetired' | 'reentryIntroOwed' | 'reentryIntroOwedRetired'
   /** A plan that owes a fact shows no answer behind the gate: the pages' own lead and their "Still needed" /
-   *  "Outside what this version can price" lines, printed before the intro (the shared producers; insight 111). Empty
+   *  "B9 can’t count this yet" lines, printed before the intro (the shared producers; insight 111). Empty
    *  where an answer can show. */
   readonly owedLines: readonly string[]
   /** The two buttons that leave the gate name what is behind it: "my answer", or "my plan" while a fact is owed. */

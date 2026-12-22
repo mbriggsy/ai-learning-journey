@@ -57,7 +57,7 @@ const SOLO = DEV_SEEDS.datesolo
 
 describe('the door line reads as the plain line does', () => {
   it('[non-vacuity] the witnesses owe what they are named for', () => {
-    expect(missingRequiredFacts(noSpend).map((m) => m.labelKey)).toEqual(['spendLabel'])
+    expect(missingRequiredFacts(noSpend).map((m) => m.labelKey)).toEqual(['profileKindLiving'])
     expect(missingRequiredFacts(noW).map((m) => m.labelKey)).toEqual(['profileWorkingCostName'])
     expect(missingRequiredFacts(noOop).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
     expect(new Set(missingRequiredFacts(many).map((m) => copy[m.labelKey])).size).toBeGreaterThan(3)
@@ -156,7 +156,7 @@ describe('which names get a door', () => {
   it('an inherited IRA’s last year has no drawer that answers it (the tray sets it), so its name stays plain', () => {
     const d = DEV_SEEDS.inherited
     const at = d.enteredAccounts.findIndex((a) => a.kind === 'inherited-ira')
-    const facts: readonly MissingFact[] = [{ labelKey: 'inheritedPaceYearLabel', personIndex: 0, kind: 'absent', accountIndex: at }, { labelKey: 'spendLabel' }]
+    const facts: readonly MissingFact[] = [{ labelKey: 'inheritedPaceYearLabel', personIndex: 0, kind: 'absent', accountIndex: at }, { labelKey: 'profileKindLiving' }]
     expect(missingFactsView(facts, d, false).doors!.names.map((n) => n.door)).toEqual([null, { kind: 'living' }])
     // Alone, the line has no door at all, so the page prints the plain paragraph.
     expect(missingFactsView(facts.slice(0, 1), d, false).doors).toBeUndefined()
@@ -178,12 +178,12 @@ describe('which names get a door', () => {
     expect(alone.cannotPrice).toContain(copy.answerCannotPrice)
     const mixed = view({ ...SOLO, annualSpendingReal: undefined } as ScenarioDraft)
     render(<MissingFactLines view={mixed} onOpen={() => {}} />)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([copy.spendLabel])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([copy.profileKindLiving])
     expect(screen.getByText(mixed.cannotPrice!).querySelector('button')).toBeNull()
   })
 
   it('a fact the door table has not met stays plain beside the ones it has', () => {
-    const facts: readonly MissingFact[] = [{ labelKey: 'spendLabel' }, { labelKey: 'answerNoSynthesis' }]
+    const facts: readonly MissingFact[] = [{ labelKey: 'profileKindLiving' }, { labelKey: 'answerNoSynthesis' }]
     const v = missingFactsView(facts, noSpend, false)
     expect(v.doors!.names.map((n) => n.door)).toEqual([{ kind: 'living' }, null])
     render(<MissingFactLines view={v} onOpen={() => {}} />)
@@ -201,10 +201,10 @@ describe('the button', () => {
     const first = screen.getByRole('button', { name: copy.sexLegend })
     expect(first.textContent).toBe(`${copy.sexLegend} ·`)
     expect(first.querySelector('[aria-hidden="true"]')!.textContent).toBe(' ·')
-    const button = screen.getByRole('button', { name: copy.spendLabel })
-    expect(button.textContent, 'the last name carries no dot').toBe(copy.spendLabel)
+    const button = screen.getByRole('button', { name: copy.profileKindLiving })
+    expect(button.textContent, 'the last name carries no dot').toBe(copy.profileKindLiving)
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(button).toHaveAttribute('data-fact-door', 'spendLabel')
+    expect(button).toHaveAttribute('data-fact-door', 'profileKindLiving')
     fireEvent.click(button)
     expect(onOpen).toHaveBeenCalledTimes(1)
     expect(onOpen).toHaveBeenCalledWith({ kind: 'living' })
@@ -256,7 +256,7 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
       { kind: 'work-invest', index: 0 },
       copy.workInvestmentQuestion,
     ],
-    ['spendLabel', () => noSpend, { kind: 'living' }, copy.spendLabel],
+    ['profileKindLiving', () => noSpend, { kind: 'living' }, copy.profileKindLiving],
     ['profileWorkingCostName', () => noW, { kind: 'working-cost' }, copy.profileWorkingCostName],
     // An account added on Savings owes its balance (his sit-down's note 27): its door is that account's Net Worth drawer.
     [

@@ -170,8 +170,7 @@ export const copy = {
   periodLegendBoth: 'How often, for both?',
   // (U12: the spatial "below" was dropped — the same prompt now also renders in the
   //  AssumptionPanel, where the period control sits ABOVE the spend field.)
-  periodConfirmPrompt:
-    'That number could be dollars each month or dollars each year. Tap “Each month” or “Each year” so it’s read the way you meant it.',
+  periodConfirmPrompt: 'B9 can’t tell if that is for a month or a year. Choose “Each month” or “Each year”.',
   // --- U9b: the budget builder (the deepening of the single-total answer — R8: reached from the
   //     answer, never an intake gate). Calm plain language; quantities ride slots.
   //     Council 2026-07-03 (wf_67fa22e5-fbb): the invite/title/intro carry the AXIS (what must
@@ -215,14 +214,14 @@ export const copy = {
   budgetAnchorRampNote:
     'Some lines start later, end, repeat or don’t go up with prices. So the first-year figure is an anchor for the math, not every year’s spending.',
   // R19 line errors — calm advisor voice, blocking (validate-before-mutate), one per defect kind.
-  errBudgetAmountNonFinite: 'That amount didn’t read as a number — mind checking it?',
-  errBudgetAmountNegative: 'An amount below zero can’t work here.',
-  errBudgetWindowNonInteger: 'Years here are whole numbers — 0, 1, 2…',
-  errBudgetWindowNegativeStart: 'The start year can’t sit before year 0.',
-  errBudgetWindowReversed: 'The end year sits before the start — mind swapping them?',
+  errBudgetAmountNonFinite: 'B9 can’t read that. Enter a dollar amount, like 80,000.',
+  errBudgetAmountNegative: 'The amount can’t be below $0. Enter 0 or more.',
+  errBudgetWindowNonInteger: 'Enter a whole number of years: 0, 1, 2 and so on.',
+  errBudgetWindowNegativeStart: 'The year can’t be below 0. Enter 0 or more.',
+  errBudgetWindowReversed: 'This cost ends before it starts. Change one of the two years.',
   // A calendar year in either box saved a cost that never started, or never ended (his sit-down's note 32).
   errBudgetWindowCalendarYear: 'Enter a count of years, not a calendar year. Year 0 is your first year of retirement.',
-  errBudgetRepeatRange: 'A repeat is a whole number of years, from 2 to 50. Leave it blank for every year.',
+  errBudgetRepeatRange: 'Enter a whole number of years, from 2 to 50. For a cost that comes every year, leave this blank.',
   // Gap 4's U8, the Living drawer's repeat and rate (the pilot's drafts, shipped flagged). A repeat's box: blank is every
   // year. How a line's dollars change: with prices (no rate stored), the same dollar amount every year (0), or up by a
   // percent the household types (more than 0 up to 15 %, `spendingBounds.ts`).
@@ -234,7 +233,7 @@ export const copy = {
   budgetChangeSame: 'Stays the same dollar amount',
   budgetChangeRate: 'Goes up by a percent you choose',
   budgetRateLabel: 'Percent it goes up each year',
-  errBudgetRateRange: 'Type how much it goes up each year, more than 0% and up to 15%, or pick another choice above.',
+  errBudgetRateRange: 'Enter a percent above 0% and up to 15%, or choose another answer.',
   // On the date route a line's years count from the stop the answer tests, so a fixed payment's last year moves with it
   // (a stopgap while the calendar-frame end is open, gap 4's U11 files it). Under "Stays the same dollar amount" only: a
   // loan's payment never rises, so the loan advice is wrong under "Goes up by", which takes the first sentence alone
@@ -252,13 +251,12 @@ export const copy = {
   budgetWarnZeroEssentials: 'Nothing here is marked essential yet, so the safety floor reads as empty.',
   budgetWarnNoYearZero:
     'No line covers the first retirement year yet, so the starting figure reads as zero.',
-  budgetApplyBlocked: 'A line needs attention before this budget can be used.',
+  budgetApplyBlocked: 'One of your lines has a mistake. Fix it, then save.',
   // The EMPTY-sheet block (Card 9, cold-read panel 2026-08-01 — 7/7 lenses): with no line typed
   // and no budget governing there is nothing to commit, so the primary SPEAKS instead of falling
   // through to a silent close. Deliberately NOT budgetApplyBlocked — "a line needs attention"
   // names a line that does not exist, which is the calm-but-wrong sin one level down.
-  budgetApplyEmpty:
-    'There are no lines yet, so there is nothing to use. Add a line, or Cancel to keep the single figure.',
+  budgetApplyEmpty: 'You have no lines yet. Add a line, or press Cancel to keep your one figure.',
   // THE FULL PRICE, SAID BEFORE THE BOXES (his sit-down's note 21): the run takes its own discount off whatever is typed
   // (`netPremium`, `src/engine/healthOverlay.ts`), so a price typed after the discount gets it twice, the rosy side, and
   // healthcare.gov shows prices after the discount once it has an income. The list also keeps the two boxes apart: two
@@ -333,7 +331,7 @@ export const copy = {
   oopHelpGrowth: 'Medical costs rise faster than other prices, so B9 tracks them apart.',
   oopHelpHsa: 'It sets how much your HSA pays tax-free.',
   oopHelpSurvivor: 'If one of you is on your own later, B9 keeps this amount whole, to be cautious.',
-  errOopBlank: 'Enter what you pay yourselves for medical. If it’s nothing, enter 0.',
+  errOopBlank: 'Enter your medical costs. If you pay none, enter 0.',
   // C3 (2026-06-30): the working-year income Medicare and tax read is the salary card's pay PLUS this one fact, working-
   // year investment income, a REQUIRED answer whose 0 is never a silent skip. Since the yearly yield build (R16) the tool
   // counts what the entered accounts pay, so the question asks only about money outside them; on the first-run stepper
@@ -348,7 +346,7 @@ export const copy = {
     'For example, savings bonds, or interest on a loan you made to family. Accounts you add in B9, bank accounts included, count their own.',
   workInvestmentAmountLabel: 'How much a year?',
   workInvestmentJoint: 'In today’s dollars. If you own it together, enter it once, under whoever stops working last.',
-  errWorkInvestYesBlank: 'Enter how much a year, or pick No.',
+  errWorkInvestYesBlank: 'Enter how much a year, or choose No.',
   qIrmaaSeedHeading: 'Income from your last two tax returns',
   irmaaSeedHelp:
     'Enter the adjusted gross income on that year’s tax return, plus any tax-exempt interest. Medicare sets each year’s premium from your income two years before.',
@@ -419,13 +417,13 @@ export const copy = {
   // A bank account's two boxes (his sit-down's note 29): a bank sends one figure, so the other boxes wait behind the button.
   yieldFormBankHelp: 'Fill in both boxes, or leave both blank to use the estimate.',
   yieldFormShowAll: 'Show the other 1099 boxes',
-  errYieldFormBankBoxBlank: 'Still need this box. Or leave both blank to use the estimate.',
+  errYieldFormBankBoxBlank: 'Enter a figure here, or clear both boxes to use B9’s estimate.',
   // A standing hint under box 1b (M44): the refusal's fact said before anyone trips it.
   yieldFormQualifiedHelp: 'Already part of box\u00a01a, not added to it. Copy both boxes just as your form prints them.',
   // Save's refusals on the form: 1b above 1a (the plan's words) and a box left blank beside typed ones (insight 059: a
   // blank is never read as $0); a December balance under the floor is `slots.errYieldFormBalanceUnder`.
-  errYieldFormQualifiedOverTotal: 'Qualified dividends are part of total ordinary dividends, so box 1b can’t be more than box 1a.',
-  errYieldFormBoxBlank: 'Still need this box: type 0 if your form shows none, or leave every box blank to use the estimate.',
+  errYieldFormQualifiedOverTotal: 'Box 1b can’t be more than box 1a, because it is part of it. Check both boxes on your form.',
+  errYieldFormBoxBlank: 'If your form shows no figure here, enter 0. To use B9’s estimate, clear every box.',
   // The estimate line's link on the marketplace and Medicare readouts (KTD11): it opens that account's drawer at the form.
   yieldEstimateAdd: 'Add them',
   // The source line's link once an account's forms are saved (the U6 fix round, M10): the same door, at the form.
@@ -435,19 +433,18 @@ export const copy = {
   classifierStockPct: 'Stocks %',
   classifierBondPct: 'Bonds %',
   classifierCashPct: 'Cash %',
-  errClassifierSum: 'Those percentages need to add up to 100.',
   // A leg that is not a plain 0–100 number (a typed "1e2", a minus, 150) — named as ITS
   // OWN fault, never as the sum's (the sibling range lines above it are the voice).
-  errClassifierNumber: 'Each of these is a number from 0 to 100.',
+  errClassifierNumber: 'Enter a number from 0 to 100 in each box.',
   // The specific "still needed to add" lines — the account editor's twin of the
   // errIncome*Required family below: a blocked Add always names what's missing in plain
   // text (WCAG 3.3.1, never a silent dead button). Until 2026-09-03 this editor's Add was
   // a silent no-op on a missing kind or balance.
-  errAccountKindRequired: 'Still need the kind of account.',
-  errAccountValueRequired: 'Still need the balance today.',
+  errAccountKindRequired: 'Choose the kind of account.',
+  errAccountValueRequired: 'Enter the balance today.',
   // A kind that takes no deposits (sanity.ts's `takesDeposits`; none until gap 3's inherited IRA): ONE sentence for the
   // deposit drawer's limit line, its refused deposit and the contribution rule's refusal (the Act 5 plan's KTD20).
-  accountTakesNoDeposits: 'This kind of account can’t take new deposits.',
+  accountTakesNoDeposits: 'This kind of account can’t take deposits. Clear the deposit box.',
   // --- other income in retirement (R40 — pension/rental/alimony/annuity/other;
   //     opt-in off the 5-minute path; session-only until the vault is saved) ---
   incomeOwnerLegend: 'Whose income is this?',
@@ -500,66 +497,67 @@ export const copy = {
   incomeTaxableHelp:
     'Leave blank to treat it as fully taxable (the safe default). Lower it only if part of it is a tax-free return of what was paid in. The tool holds that share steady for life. That reads a little better than reality once the paid-in amount would have been recovered.',
   // Setup's line beside Next, by what the keeper last did (`setupDraft.ts` `KeepStatus`).
-  setupKept: 'Your entries are kept in this browser as you go. They aren’t locked with a passphrase until you save your plan.',
-  setupKeepFailed: 'This browser couldn’t keep your last entry. Leave this page open, and your next entry will try again.',
-  setupKeepElsewhere: 'This plan changed in another tab, so this tab stopped keeping your entries. A refresh shows that tab’s version and drops what you typed here since.',
-  errIncomeSurvivorRange: 'The survivor share is a number from 0 to 100 percent.',
-  errIncomeTaxableRange: 'The taxable part is a number from 0 to 100 percent.',
-  errIncomeExclusionRange: 'The tax-free part is a number from 0 to 100 percent.',
-  errIncomeColaPct: 'A yearly raise needs a number when “rises a set percent” is chosen.',
-  errIncomeColaRange:
-    'Most cost-of-living raises run 2–3% a year, and even the most generous pensions and annuities top out around 5%. A yearly increase this high is almost always a typo — please re-check that number.',
+  setupKept: 'B9 keeps your entries in this browser as you go. They have no passphrase until you save your plan.',
+  setupKeepFailed: 'This browser couldn’t keep your last entry. Leave this page open. B9 tries again with your next entry.',
+  setupKeepElsewhere:
+    'This plan changed in another tab, so this tab no longer keeps your entries. If you refresh, you get the other tab’s plan and lose what you entered here since.',
+  errIncomeSurvivorRange: 'The survivor’s share can’t be below 0% or above 100%. Enter a number from 0 to 100.',
+  errIncomeTaxableRange: 'The taxable part can’t be below 0% or above 100%. Enter a number from 0 to 100.',
+  errIncomeExclusionRange: 'The tax-free part can’t be below 0% or above 100%. Enter a number from 0 to 100.',
+  errIncomeColaPct: 'Enter how much it rises each year, as a percent.',
+  errIncomeColaRange: 'B9 accepts a yearly raise from 0% to 5%. Check the raise in your plan’s papers.',
   // The specific "still needed to save" lines — one per no-safe-default fact, so a
   // blocked Save always names what's missing in plain text (WCAG 3.3.1, never a
   // silent dead button). Declarative, calm — the form asks, it never scolds.
-  errIncomeTypeRequired: 'Still need the kind of income.',
-  errIncomeAmountRequired: 'Still need the yearly amount.',
-  errIncomeTimingRequired: 'Still need whether it’s paying now or starts later.',
-  errIncomeStartAgeRequired: 'Still need the age it starts.',
-  errIncomeColaModeRequired: 'Still need how it keeps up with inflation.',
-  errIncomeSurvivorRequired: 'Still need the survivor share.',
-  errIncomeAlimonyDateRequired: 'Still need when the agreement was signed.',
-  errIncomeAnnuityKindRequired: 'Still need the kind of annuity.',
-  errIncomeExclusionRequired: 'Still need the tax-free part of the annuity.',
+  errIncomeTypeRequired: 'Choose the kind of income.',
+  errIncomeAmountRequired: 'Enter the yearly amount.',
+  errIncomeTimingRequired: 'Choose whether it pays now or starts later.',
+  errIncomeStartAgeRequired: 'Enter the age it starts.',
+  errIncomeColaModeRequired: 'Choose how it keeps up with inflation.',
+  errIncomeSurvivorRequired: 'Enter the percent that goes on to the survivor. If none does, enter 0.',
+  errIncomeAlimonyDateRequired: 'Choose when the agreement was signed.',
+  errIncomeAnnuityKindRequired: 'Choose the kind of annuity.',
+  errIncomeExclusionRequired: 'Enter the tax-free part of the annuity, as a percent.',
   // The end age under the age it starts (milestone 3's review, X8): a stream paying now starts at the owner's age today.
-  errIncomeEndBeforeStart: 'The age it stops can’t be before the age it starts paying. If it’s paying now, it can’t be before the owner’s age today.',
+  errIncomeEndBeforeStart: 'It can’t stop before it starts. Enter a later age. If it pays now, enter their age today or later.',
   // An inheritance or gift's form (gap 5's U3; `buildOneTimeInflow` in `src/intake/oneTimeInflow.ts`, the one decision
   // tree), in the drawer's field order. The year's range rides a slot (`slots.errOneTimeYearRange`). Shipped flagged for
   // Briggsy's later read (his 2026-11-22 rulings: the words ship).
-  errOneTimeNameRequired: 'Still need a name for it.',
-  errOneTimeYearRequired: 'Still need the year it comes in.',
+  errOneTimeNameRequired: 'Enter a name for it.',
+  errOneTimeYearRequired: 'Enter the year it comes in.',
   // R17: asked only of an item dated in the year the balances were last saved (the plan's first year if never saved).
-  errOneTimeArrivedRequired: 'Still need whether the money had already come in when you entered your account balances.',
+  errOneTimeArrivedRequired: 'Choose whether you already had this money when you entered your balances.',
   // The same, while the balances on screen are being entered now (the drawer's present-tense question; review round 1).
-  errOneTimeArrivedRequiredNow: 'Still need whether this money has already come in.',
-  errOneTimeArrivedGift: 'Money that’s already come in belongs in your account balances, not here, or it would count twice.',
-  errOneTimeAmountRequired: 'Still need the amount.',
-  errOneTimeAmountZero: 'An inheritance or gift is more than $0. To leave one out, delete it instead.',
+  errOneTimeArrivedRequiredNow: 'Choose whether this money has already come in.',
+  errOneTimeArrivedGift: 'You already have this money, so it belongs in your account balances. If you enter it here too, B9 counts it twice.',
+  errOneTimeAmountRequired: 'Enter the amount.',
+  errOneTimeAmountZero: 'The amount can’t be $0. Enter more, or delete this card.',
   // KTD12: whose it is is never inferred or defaulted to both (both reads rosy on the paths where its heir has died).
-  errOneTimeWhoseRequired: 'Still need whose it is: one of you, or both.',
-  errOneTimeLeftToRequired: 'Still need whether it would still come to the other of you if the one it’s for has died first.',
+  errOneTimeWhoseRequired: 'Choose who it is coming to.',
+  errOneTimeLeftToRequired: 'Choose what happens to it if the one it’s for dies first.',
   // A home sale's form (gap 5's U10; `buildHomeSale` in `src/intake/oneTimeInflow.ts`, the sale's one decision tree), in
   // the drawer's field order. The name refusal is the gift's own (above); the year's are the sale's ("the year it
   // closes"), its range in slots (`slots.errOneTimeSaleYearRange`, `…From`), and what is kept above what it sells for
   // rides a slot too (`slots.errOneTimeKeptAboveSoldFor`). Shipped flagged for Briggsy's later read.
   // R17 for a sale: asked only of a sale dated in the year the balances were last saved.
-  errOneTimeClosedRequired: 'Still need whether the sale had already closed when you entered your account balances.',
-  errOneTimeClosedRequiredNow: 'Still need whether this sale has already closed.',
-  errOneTimeSaleYearRequired: 'Still need the year it closes.',
-  errOneTimeSoldForRequired: 'Still need what the home would sell for.',
-  errOneTimeSoldForZero: 'What the home would sell for is more than $0. To leave the sale out, delete it instead.',
+  errOneTimeClosedRequired: 'Choose whether the sale had closed when you entered your balances.',
+  errOneTimeClosedRequiredNow: 'Choose whether this sale has already closed.',
+  errOneTimeSaleYearRequired: 'Enter the year it closes.',
+  errOneTimeSoldForRequired: 'Enter what the home would sell for.',
+  errOneTimeSoldForZero: 'The home can’t sell for $0. Enter more, or delete this sale.',
   // …and a sale that had closed by the save (R17): never "delete", which would drop the tax its gain still owes (R15's
   // rule; the home-sale half's whole-file review).
-  errOneTimeSoldForZeroClosed: 'What the home sold for is more than $0. Keep this sale on your plan even though it has closed: the tax on its gain still counts.',
+  errOneTimeSoldForZeroClosed:
+    'The home can’t have sold for $0. Enter what it sold for. Keep this sale even though it has closed, because B9 still counts the tax on its gain.',
   // The short form of R4's price paid (the basis the law reads: Pub 523's increases and decreases).
-  errOneTimePaidRequired: 'Still need what you paid for the home. Add buying costs and improvements, and take off any tax credits or rolled-over gain on it.',
-  errOneTimeKeptRequired: 'Still need how much of the money you’d keep to invest.',
+  errOneTimePaidRequired: 'Enter what you paid for the home.',
+  errOneTimeKeptRequired: 'Enter how much of the money you’d keep to invest. If none, enter 0.',
   // An unanswered main-home question is a fact still owed, never a "yes" (a yes leaves part of the gain untaxed).
-  errOneTimeMainHomeRequired: 'Still need whether it will have been everyone’s main home for at least 2 of the 5 years before the sale.',
-  errOneTimeRentedRequired: 'Still need whether any part of the home was ever rented out or used for work.',
+  errOneTimeMainHomeRequired: 'Choose Yes or No. The question is about your main home in the 5 years before the sale.',
+  errOneTimeRentedRequired: 'Choose whether you ever rented out any part of the home or used it for work.',
   // R4's last question answered yes: such a sale's gain is partly taxed in ways the form can't capture (R4, the non-goals).
   errOneTimeRentedYes:
-    'This tool can’t work out the tax on this sale yet. On some homes, part of the gain is taxed in ways these questions can’t capture. One is a home that was ever rented out, or had wear and tear written off on a tax return (a home office counts). Another is a home that was a rental or second home after 2008, before it became the main home.',
+    'B9 can’t add this sale yet. It can’t work out the tax if you ever rented the home out, or used it for work. A home office counts as work. The same goes for a home that was a rental or second home after 2008, then your main home.',
   // --- THE PAY CHECK'S W STEP, ITS MONEY PICTURE AND THE PANEL'S W ROW (U8;
   //     `docs/plans/features/working-year-pay-check-build-spec.md` KTD3, KTD5, KTD12, KTD17, KTD18,
   //     KTD21). Date route only, asked after the other-income loop: W is what a year costs while
@@ -627,9 +625,9 @@ export const copy = {
   workingCostDoorItemStateTax: 'any state income tax on pay',
   // The W gate (KTD3; one message for absent and stale — the stale note, role="note", already says
   // what moved). Shown only after a blocked Continue, through the shared FieldError.
-  errWorkingCostUnanswered: 'To go on, enter what you spend now and your health premiums.',
+  errWorkingCostUnanswered: 'Enter what you spend now and your health premiums.',
   errWorkingCostSpendRequired: 'Enter what you spend now.',
-  errWorkingCostPremiumsRequired: 'Enter your health premiums, or 0 if you have none.',
+  errWorkingCostPremiumsRequired: 'Enter your health premiums. If you have none, enter 0.',
   // `errSpendZero`'s mirror (KTD17).
   errWorkingCostZero: 'A working year can’t cost $0. Enter what you spend now.',
   // THE MONEY PICTURE (R16, KTD12): the year-0 check in the household's own numbers, then every later
@@ -805,7 +803,7 @@ export const copy = {
   //     D2 builds the full state-adaptive surface over U6/U7) ---
   answerIncomplete: 'Your answer takes shape as you go.',
   answerStillNeeded: 'Still needed:',
-  answerNoSynthesis: 'The tool never guesses these.',
+  answerNoSynthesis: 'Complete first opens a card that needs a change.',
   // The UNREPRESENTABLE arm. Written from the PREDICATE, not from either poster-child household
   // (insight 101): its whole extension is "you answered, and this version of the tool has no way
   // to carry that answer" — true of the two-HSA household and of the household buying its own
@@ -821,12 +819,11 @@ export const copy = {
   // string was individually true.
   // Route-NEUTRAL by necessity (insight 101): this lead's extension covers the two-HSA SPINE
   // household as well as the date-route one, so it can never say "your date".
-  answerWithheldLead: 'We can’t answer this one honestly, so we won’t guess at it.',
-  answerCannotPrice: 'Outside what this version can price:',
-  answerCannotPriceTail:
-    'This is a limit of the tool, not something missing from your answers. There is nothing here for you to add.',
+  answerWithheldLead: 'B9 can’t give an honest answer for this plan yet, so it gives none.',
+  answerCannotPrice: 'B9 can’t count this yet:',
+  answerCannotPriceTail: 'This is a limit of B9. You have nothing to add here.',
   // The two unrepresentable fact names. Each has to read as the object of `answerCannotPrice`.
-  employerCoverageUnpriced: 'Coverage bought on your own while the other one still works',
+  employerCoverageUnpriced: 'Health cover one of you buys while the other still works',
   kindHsaBothSpouses: 'Two HSAs, one for each of you',
   // An inherited IRA's facts, as the missing-fact lists name them (the Act 5 plan's U13; `inheritedFactsProblems` in
   // `src/intake/inheritedIra.ts`). The first eight follow "Still needed:" (the household can give them); the last four
@@ -895,8 +892,8 @@ export const copy = {
   inheritedCustodianHelp: 'The custodian is the firm that holds the account. Its statements usually show this figure.',
   inheritedSomeoneElse: 'Someone else',
   inheritedEarlierLegend: 'What came out in each earlier year of the plan',
-  errInheritedAnswerRequired: 'Still need this answer.',
-  inheritedDiedBeforeBorn: 'The year they died can’t be before the year they were born.',
+  errInheritedAnswerRequired: 'Answer this question.',
+  inheritedDiedBeforeBorn: 'They can’t have died before they were born. Check both years.',
   inheritedRefuseRoth: 'An inherited Roth IRA follows rules this version can’t plan yet, so it can’t be added here.',
   inheritedRefuseSpouse: 'An IRA inherited from a husband or wife follows other rules. This version can’t plan those yet, so this IRA can’t be added here.',
   inheritedRefuseJobPlan:
@@ -1130,27 +1127,22 @@ export const copy = {
   // The two CEILING errors are NOT here (F10): they quote the actual statutory limit dollar,
   // so they are slot templates — slots.errContributionCeiling / slots.errAdditionsCeiling,
   // addressed through the SlottedErrorKey channel below.
-  errStopAgeInFuture:
-    'This stop age is later than their current age — for someone already retired, it’s the age work actually stopped. Did you mean still working?',
-  errSsClaimWindow:
-    'Social Security can start between ages 62 and 70 — that’s outside the window.',
-  errPiaCeiling:
-    'That’s higher than any Social Security benefit can be — this asks for the monthly figure from your statement, not the yearly total.',
-  errSurvivorRatio: 'Survivor spending can’t be more than 100% of household spending.',
+  errStopAgeInFuture: 'That age is later than their age today. Enter the age they stopped. If they still work, change Work status.',
+  errSsClaimWindow: 'Social Security starts between ages 62 and 70. Enter an age in that range.',
+  errPiaCeiling: 'That is more than Social Security pays anyone in a month. Enter the monthly figure from the statement, not the yearly one.',
+  errSurvivorRatio: 'One person can’t spend more than 100% of what you spend together. Enter 100 or less.',
   // U12 ultramode: the floor mirror of the ceiling above. A 0% survivor share zeroes the
   // widowed years' spending and inflates survival — the optimistic (cardinal-sin) direction
   // the fan is structurally blind to. `≤ 0` only (an impossibility, never a guessed band —
   // burned/062); the plausible-but-low band stays the user's call, disclosed by the help text.
-  errSurvivorRatioFloor:
-    'Survivor spending needs to be above zero — the surviving spouse still spends something every year.',
-  errBirthYearFuture: 'That birth year hasn’t happened yet.',
-  errAgeBeyondModel: 'Ages past 119 are beyond what the projection can model.',
+  errSurvivorRatioFloor: 'One person still spends something every year. Enter more than 0%.',
+  errBirthYearFuture: 'That year is in the future. Enter the year they were born.',
+  errAgeBeyondModel: 'B9 can’t plan past age 119. Enter all four digits of the birth year.',
   // U12 (the hawk's widened F9 gate): an EXPLICIT $0 spend is an entry to question, never a
   // household to simulate — a $0-spend run would read confidently over-funded on a plan that
   // spends nothing (the rosiest possible calm-but-wrong). Companion structural gate:
   // missingRequiredFacts treats a non-positive spend as not-validly-present.
-  errSpendZero:
-    'Spending of $0 can’t anchor a plan — enter what the two of you actually spend in a year.',
+  errSpendZero: 'Your spending can’t be $0. Enter what the two of you spend.',
   // The extras half-answer (insight 059's family): "a monthly premium" with no dollar is a
   // self-contradictory state — named at the field, blocking advance. The engine-side
   // resolution would fund the TYPICAL for it (conservative, never a silent $0), but the
@@ -1793,8 +1785,7 @@ export const copy = {
   // PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council’s yours-to-close, closed).
   assumptionSurvivorRatioHelp:
     'Research on surviving spouses lands around three-quarters of a couple’s spending. The tool keeps any out-of-pocket health costs you entered whole, instead of scaling them by this share. That’s the cautious choice. Set it lower and the later years can read easier than they may prove.',
-  errSurvivorRatioBlank:
-    'Survivor spending needs a share to run on — three-quarters is the researched default.',
+  errSurvivorRatioBlank: 'Enter a percent. If you’re not sure, enter 75.',
   // The assumed heir bracket — leave-more ONLY (it ranks nothing under pay-less-tax). The help
   // discloses the UNSAFE DIRECTION the way survivor-ratio's does, because this knob can INVERT the
   // recommendation rather than merely shade it: the bequest is scored
@@ -4314,13 +4305,13 @@ export const copy = {
   shellPageIncome: 'Income',
   shellPageSavings: 'Savings',
   shellPageFamily: 'Family',
-  profileFamilyIntro: 'The two of you, and the state you live in. Pick a card to change it.',
-  profileIncomeIntro: 'Pay, Social Security and the other income your plan counts. Pick a card to change it.',
-  profileSavingsIntro: 'What goes into each account every year while its owner works at their main job. Pick a card to change it.',
+  profileFamilyIntro: 'The two of you, and the state you’ll live in once you stop working. Choose a card to change it.',
+  profileIncomeIntro: 'Your pay, Social Security and other income. Choose a card to change it.',
+  profileSavingsIntro: 'What goes into each account every year while its owner works at their main job. Choose a card to change it.',
   profileSavingsIntroNoCards: 'What goes into each account every year while its owner works at their main job.',
-  profileNetWorthIntro: 'Your accounts and what each holds today, and any mortgage or other loan. Pick one to change it.',
+  profileNetWorthIntro: 'What each account holds today, and any mortgage or other loan. Choose one to change it.',
   profileAddIncome: 'Add income',
-  profileAddSaving: 'Add saving',
+  profileAddSaving: 'Add account',
   profileAddAccount: 'Add account',
   profileKindClient: 'Client',
   profileKindCoClient: 'Co-client',
@@ -4347,7 +4338,7 @@ export const copy = {
   profileHomeStateName: 'Where you live in retirement',
   profileStateUnanswered: 'Not answered yet: no state’s income tax is in your numbers until you pick one.',
   profileSavingsNoneWorking: 'Deposits count only while their owner still works, and neither of you is working, so there are none to set.',
-  profileSavingsNoAccounts: 'No accounts belong to someone still working yet. Add one with Add saving.',
+  profileSavingsNoAccounts: 'This page shows the accounts of anyone who still works. Add one with Add account.',
   // The same lines on a view-only tab, which has no Add menu to name (milestone 3's review, X12).
   profileSavingsNoAccountsReadOnly: 'No accounts belong to someone still working yet.',
   profileIncomeOtherNoneReadOnly: 'No other income is entered.',
@@ -4457,17 +4448,17 @@ export const copy = {
   loanNewTitle: 'New loan',
   loanNameLabel: 'Name',
   loanNameHelp: 'Your own name for it, such as “Mortgage” or “Car loan”.',
-  errLoanName: 'Give this loan a name, such as “Mortgage”.',
+  errLoanName: 'Enter a name for this loan, such as “Mortgage”.',
   loanOwnerLegend: 'Whose is it?',
-  errLoanOwner: 'Pick whose loan this is.',
+  errLoanOwner: 'Choose whose loan this is.',
   loanBalanceLabel: 'Balance owed today',
   loanBalanceHelp: 'What’s still owed, from your latest statement.',
-  errLoanBalance: 'Type what’s still owed, above $0.',
+  errLoanBalance: 'Enter what you still owe, above $0.',
   loanRateLabel: 'Interest rate',
   loanRateHelp: 'The yearly rate on your statement.',
   loanPaymentLabel: 'Monthly payment',
   loanPaymentHelp: 'Principal and interest only. Property tax and insurance stay in your expenses.',
-  errLoanPayment: 'Type the monthly payment, above $0.',
+  errLoanPayment: 'Enter the monthly payment, above $0.',
   // Round 2 of the loan half's review: Save pressed straight from a figure's box holds the drawer once, the payoff
   // read-back under this line in the notice slot (`loanSaveHolds`), so the statement check is never skipped.
   loanSaveCheckPrompt: 'Check the payoff month below against your statement, then Save again.',
@@ -4496,16 +4487,16 @@ export const copy = {
   profileUnsavedDrop: 'Drop the changes',
   // In the shell's own Back ask while a drawer holds changes (`workbenchLeaveAsk`'s place there): the drawer's changes
   // are not in the plan until Save, so Go drops them.
-  profileLeaveAskUnsaved: 'You have changes in this drawer that aren’t saved. Going back closes it and drops them.',
+  profileLeaveAskUnsaved: 'Your changes here aren’t saved. If you go back, you lose them.',
   profileChoose: 'Choose one',
-  profileInvalidMoney: 'That didn’t read as a dollar figure, like 80,000.',
-  profileInvalidAge: 'That didn’t read as a whole number, like 65.',
+  profileInvalidMoney: 'B9 can’t read that. Enter a dollar amount, like 80,000.',
+  profileInvalidAge: 'B9 can’t read that. Enter a whole number, like 65.',
   // A budget line's From / Through boxes count years from this year (0 = this year), never an age or a calendar year
   // (the Living worksheet and the tray's line drawer).
-  profileInvalidYearOffset: 'That didn’t read as a whole number of years, like 3.',
-  profileInvalidYear: 'That didn’t read as a year, like 1962.',
-  profileInvalidPercent: 'That didn’t read as a percent, like 50.',
-  profilePlaceOther: 'another of your facts',
+  profileInvalidYearOffset: 'B9 can’t read that. Enter a whole number of years, like 3.',
+  profileInvalidYear: 'B9 can’t read that. Enter a year, like 1962.',
+  profileInvalidPercent: 'B9 can’t read that. Enter a percent, like 50.',
+  profilePlaceOther: 'another card',
   // The account drawer's mix and deposits.
   profileOwnerLabel: 'Owner',
   profileKindLabel: 'Kind of account',
@@ -4517,7 +4508,7 @@ export const copy = {
   profileTickerHelp: 'One fund or stock for the whole account, like VTI. B9 knows the mix of about 160 common funds.',
   profileTickerUnknownLegend: 'How is this fund invested?',
   profileTickerUnknownHelp: 'From the fund’s fact sheet. B9 uses this mix for every account that holds it.',
-  errProfileTickerRequired: 'Still need the ticker.',
+  errProfileTickerRequired: 'Enter the ticker.',
   // A ticker the fund table doesn't know (his sit-down, note 6).
   tickerWhatStock: 'A single stock',
   tickerWhatFund: 'A fund',
@@ -4535,8 +4526,8 @@ export const copy = {
   // On a brokerage account each fund or stock also asks its own cost basis (his sit-down, note 8).
   holdingsBasisHelp: 'Each cost basis is the figure on your statement, which normally counts reinvested dividends already. Only the growth above it is taxed.',
   holdingCashWord: 'cash',
-  errAccountMixRequired: 'Still need its mix: stocks, bonds and cash.',
-  errHoldingsNone: 'Still need at least one fund, stock or cash amount.',
+  errAccountMixRequired: 'Enter how it’s invested: stocks, bonds and cash.',
+  errHoldingsNone: 'Enter at least one fund, stock or cash amount.',
   profileDepositsHeading: 'What goes in while its owner works at their main job',
   profileDepositsRetired: 'Its owner has stopped working, so nothing more goes in.',
   // An owner whose work status is still blank (milestone 3's review, X9): deposits are set only for someone still working.
@@ -4553,10 +4544,9 @@ export const copy = {
   // words. ---
   shellPageGoals: 'Goals',
   shellPageExpenses: 'Expenses',
-  profileExpensesIntro: 'What the two of you spend, and the medical costs you pay yourself. Pick a card to change it.',
-  profileExpensesIntroWorking:
-    'B9 needs two figures. One is for every year until you’ve both stopped working, the other is for after. Pick a card to change it.',
-  profileGoalsIntro: 'When each of you stops working, and what health care costs before and on Medicare. Pick a card to change it.',
+  profileExpensesIntro: 'What the two of you spend. Choose the card to change it.',
+  profileExpensesIntroWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to change it.',
+  profileGoalsIntro: 'Your retirement, and your health care before and on Medicare. Choose a card to change it.',
   profileKindLiving: 'Retirement expenses',
   // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
   // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
@@ -4739,43 +4729,45 @@ export const copy = {
   // "Start a new plan" asks the two first names, then six steps of Profile's cards. The cards and their drawers keep
   // their own words (above); these are the stepper's frame, each step's head and its one sentence. ---
   setupNewPlanTitle: 'Start a new plan',
-  setupNewPlanNote: 'Your first names. The rest of your plan comes one step at a time after this.',
+  setupNewPlanNote: 'Enter your first names. Six short steps come next.',
   setupNameYou: 'Your first name',
   setupNameSpouse: 'Your spouse’s first name',
   setupNewPlanStart: 'Start',
   setupStepsLabel: 'Setting up your plan',
   setupStepDone: 'done',
-  setupHeadFamily: 'Family',
-  setupHeadIncome: 'Pay and other income',
-  setupHeadExpenses: 'Spending',
-  setupHeadGoals: 'Retirement and health care',
-  setupIntroFamily:
-    'Start with the two of you: when you were born, whether you still work, and your retirement state. Pick a card to fill it in.',
-  setupIntroIncome:
-    'Pay while you work, Social Security, and any other income, such as a pension, rent or an annuity. Pick a card to fill it in, and add other income with Add income.',
+  // A 401(k) card setup puts there for someone who still works, before he uses it. Never "Not answered yet": he may not.
+  setupStarterBlank: 'Nothing entered',
+  setupIntroFamily: 'First, the two of you, and the state you’ll live in once you stop working. Choose a card to start.',
+  setupIntroIncome: 'Choose a card to start. For a pension, rent, an annuity, an inheritance or a home sale, choose Add income.',
   // Steps 3 and 4 are headed by their page names, Savings and Net Worth (his sit-down's note 27). A new account on
   // Savings is saved with its deposits; its balance is asked on Net Worth, except a bank account's, asked right there.
   setupIntroSavings:
-    'What you put into each account from pay. Pick a card to fill it in, or add an account with Add saving. A new account here also shows on Net Worth. You’ll enter most balances there.',
-  setupSavingsPremade:
-    'Each card here starts as a 401(k) for one of you who still works. Pick it to fill it in; you can change its kind there, or add another account with Add saving.',
-  setupIntroNetWorth: 'Every account you hold today: its balance and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
+    'Enter what you put into each account from your pay. For another account, choose Add account. Your accounts also show on the next step, Net Worth. You enter most balances there.',
+  setupSavingsPremade: 'Each card starts as a 401(k). You can change the kind inside it.',
+  setupIntroNetWorth: 'Enter every account you have today: its balance and how it’s invested. For each account, mortgage or other loan, choose Add account.',
   // Where someone still works, the accounts added on Savings come first.
   setupIntroNetWorthAfterSavings:
-    'Every account you hold today: its balance and how it is invested. Accounts you added on Savings are already here. Add the rest with Add account, and any mortgage or other loan the same way.',
-  setupIntroExpenses: 'What the two of you spend in a year, and the medical costs you pay yourselves. Pick a card to fill it in.',
-  setupIntroExpensesWorking:
-    'What the two of you spend in a year in retirement, and the medical costs you pay yourselves. Also what a year costs while either of you still works. Pick a card to fill it in.',
-  setupIntroGoals:
-    'When each of you stops working, and what health care costs before Medicare and on it. Pick a card to fill it in; Complete then opens your plan.',
+    'Enter every account you have today: its balance and how it’s invested. The accounts from Savings are already here. For another account, a mortgage or a loan, choose Add account.',
+  setupIntroExpenses: 'Enter what the two of you spend. Choose the card to start.',
+  setupIntroExpensesWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to start.',
+  setupIntroGoals: 'This is the last step: retirement and health care. Choose a card to start. When you’re done, press Complete.',
   // With no Medicare card here (nobody near 65), what B9 does about it: the run charges the typical extras (`intakeMap.ts`).
   setupIntroGoalsTypicalMedicare:
-    'What B9 needs to know about health care and your retirement accounts. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. Pick a card to fill it in.',
-  setupMissingLead: 'Your answer is still waiting on a few facts.',
+    'This is the last step: retirement and health care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. Choose a card to start. When you’re done, press Complete.',
+  setupMissingLead: 'Your answer still needs a few facts.',
   setupMissingOpens: 'Complete still opens your plan.',
-  setupMissingMore: 'More may be needed once you say who still works.',
+  // Nothing missing (his sit-down's note 35). Money left over with its question unanswered never holds the answer up, so
+  // it stands under that as his choice, with what B9 does until he answers (`LEFT_OVER_CARRIES`).
+  setupNothingMissing: 'B9 has what it needs. Press Complete.',
+  // Nothing missing but the home state: the answer runs without it and counts no state income tax, so B9 never says it
+  // has what it needs.
+  setupStateOpen: 'One question is still open: your home state.',
+  setupStateOpenNote: 'Until you choose it, B9 counts no state income tax, so your answer may look too good.',
+  setupLeftOverChoice: 'You can also answer this. It’s your choice.',
+  setupLeftOverChoiceNote: 'Until you answer it, B9 adds none of the money left over to your savings.',
+  setupMissingMore: 'Once you say who still works, B9 may need more.',
   setupStepMissing: 'Still needed on this step',
-  setupMissingUntil: 'You can press Complete now. Your plan opens, but with no answer until these are in.',
+  setupMissingUntil: 'You can press Complete now, but your plan has no answer until you enter these.',
   setupPrevious: 'Previous',
   setupNext: 'Next',
   setupComplete: 'Complete',
@@ -7314,11 +7306,11 @@ export const slots = {
   /** The C1 contribution ceiling, with the actual age-dependent limit named in-sentence (the
    *  dont-make-users-think law — a reader who knows the limit dollar can ACT on it). */
   errContributionCeiling: (limitFormatted: string): string =>
-    `That’s more than this year’s legal contribution limit for this account type at this age: $${limitFormatted}. The limit is combined across accounts of the same kind.`,
+    `That is over the legal limit of $${limitFormatted} a year at this age. The limit covers all of this person’s accounts of this kind together.`,
   /** The §415(c) annual-additions ceiling, limit named (the catch-up band sits ON TOP of the
    *  bare cap — annualAdditionsCeilingFor owns that composition, never this template). */
   errAdditionsCeiling: (limitFormatted: string): string =>
-    `Together, the contribution and employer match are above what one plan can legally receive in a year. The limit is $${limitFormatted} at this age.`,
+    `The deposit and the employer match together are over the legal limit of $${limitFormatted} a year at this age. Enter less in one of them.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which
@@ -7328,18 +7320,15 @@ export const slots = {
     `That year has already passed — this plan can start the conversions in ${yearFormatted} or later.`,
   /** Gap 5's U3: an inheritance or gift's year outside the plan's years, the range named (`buildOneTimeInflow`): the
    *  plan's first year through its last, the engine's own range. Both years arrive as params, never typed here. */
-  errOneTimeYearRange: (firstYear: string, lastYear: string): string =>
-    `The year it comes in is one from ${firstYear} to ${lastYear}, the years this plan covers.`,
+  errOneTimeYearRange: (firstYear: string, lastYear: string): string => `Your plan runs from ${firstYear} to ${lastYear}. Enter a year in that range.`,
   /** …and while a person's age is still unknown, so the plan's last year is too: the first year alone. */
-  errOneTimeYearFrom: (firstYear: string): string => `The year it comes in is ${firstYear} or later, from this plan’s first year on.`,
+  errOneTimeYearFrom: (firstYear: string): string => `Your plan starts in ${firstYear}. Enter that year or later.`,
   /** Gap 5's U10: a home sale's kept money above what it sells for, that figure named (pre-formatted by intake). */
-  errOneTimeKeptAboveSoldFor: (soldForFormatted: string): string =>
-    `What you’d keep can’t be more than the $${soldForFormatted} the home would sell for.`,
+  errOneTimeKeptAboveSoldFor: (soldForFormatted: string): string => `You can’t keep more than the $${soldForFormatted} the home would sell for. Enter that much or less.`,
   /** A home sale's year outside the plan's years (gap 5's U10 review): the gift's two refusals, in the sale's own name for
    *  its year, "the year it closes". */
-  errOneTimeSaleYearRange: (firstYear: string, lastYear: string): string =>
-    `The year it closes is one from ${firstYear} to ${lastYear}, the years this plan covers.`,
-  errOneTimeSaleYearFrom: (firstYear: string): string => `The year it closes is ${firstYear} or later, from this plan’s first year on.`,
+  errOneTimeSaleYearRange: (firstYear: string, lastYear: string): string => `Your plan runs from ${firstYear} to ${lastYear}. Enter a year in that range.`,
+  errOneTimeSaleYearFrom: (firstYear: string): string => `Your plan starts in ${firstYear}. Enter that year or later.`,
   /** Gap 5's U4: the year box's help, the range named as the refusal names it (the plan's first year through its last). */
   oneTimeYearHelp: (firstYear: number, lastYear: number | undefined): string =>
     lastYear === undefined ? `A calendar year, ${firstYear} or later.` : `A calendar year from ${firstYear} to ${lastYear}, the years this plan covers.`,
@@ -7488,7 +7477,7 @@ export const slots = {
   yieldFormBankBalanceHelp: (year: number): string => `From your December ${year} statement. B9 divides the interest by it to get this account’s rate.`,
   /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
    *  codec's own), the floor pre-formatted bare of "$". */
-  errYieldFormBalanceUnder: (floor: string): string => `Each figure above is read against this balance, so it needs to be at least $${floor}.`,
+  errYieldFormBalanceUnder: (floor: string): string => `This balance is too small for B9 to work out a rate. Enter at least $${floor}.`,
   /** The drawer's dollar sentence above the form on the estimate (R14), short since his sit-down's note 11: the figure at
    *  today's balance (`yieldDollars.ts`), what the plan does with it, the mix it reads (the blend over every entered
    *  account, `householdYieldMix`) in whole percents, whether that mix is this account's own, and which way it misses. "Any
@@ -8686,7 +8675,7 @@ export const slots = {
     `Count their ${firstYear} required withdrawal too, if any of it was not taken by April 1, ${firstYear + 1}.`,
   // An inherited IRA takes no new money, so $0 then beside money today is the wrong balance (`december-zero`).
   inheritedDecemberZero: (year: number): string =>
-    `It can’t have held $0 on December 31, ${year} and hold money today. Use the balance it had then, wherever it was held. That counts even if it was still in the name of the person who left it.`,
+    `The account holds money today, so it can’t have held $0 on December 31, ${year}. Enter the balance it had then. Count it even if it was still in the name of the person who left it.`,
   inheritedHasFigureLegend: (year: number): string => `Do you have the custodian’s figure for its required withdrawal in ${year}?`,
   inheritedCustodianFigureLabel: (year: number): string => `The custodian’s required withdrawal for ${year}`,
   // The split's deadline (December 31 of the year after the death) can still be ahead in the asked year: then the
@@ -8740,10 +8729,10 @@ export const slots = {
       : `An IRA shared with another heir may be figured on the other heir’s age. Splitting it into separate accounts by December 31, ${by} avoids that. This version can’t plan a shared one yet, so it can’t be added here until it is split.`,
   inheritedRefuseSplit: (other: string): string =>
     `This version can’t yet plan an account split between ${other} and someone else, so this IRA can’t be added here.`,
-  inheritedBirthYearRange: (from: number, to: number): string => `That year has to be from ${from} to ${to}.`,
-  inheritedDiedAfterAsked: (year: number): string => `The year they died can’t be later than ${year}.`,
+  inheritedBirthYearRange: (from: number, to: number): string => `Enter a year from ${from} to ${to}.`,
+  inheritedDiedAfterAsked: (year: number): string => `They can’t have died after ${year}. Check the year.`,
   inheritedPaceYearOutside: (paceYear: number, from: number, to: number): string =>
-    `The withdrawal pace set for it ends in ${paceYear}, outside ${from} to ${to}, the years the law allows. Change its pace first: Action Items → Strategies → Inherited IRA pace.`,
+    `You set this IRA to be empty by ${paceYear}. The law allows ${from} to ${to}. First change its pace: Action Items → Strategies → Inherited IRA pace.`,
   workbenchRolledIn: (year: number, accounts: string): string => `from ${year}, also ${accounts}, rolled in`,
   // An inherited IRA's year sentences (the Act 5 plan's U13; `inheritedYearNotes`, `cashFlowsView.ts`).
   cashFlowsInheritedLastNote: (name: string): string => `The law’s last year for ${name}: everything left in it comes out.`,
@@ -11297,7 +11286,7 @@ export const slots = {
     openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money while one of you is still living.`),
   // --- Profile (Act 6 · RC13a). The figures are the household's own entries (facts), so no "~". ---
   profileBornIn: (year: number, age: number | undefined): string => (age === undefined ? `${year}` : `${year} (age ${age})`),
-  // The first-run stepper (Act 6 · RC14): a step page's title, its number and its head ("Step 2 – Pay and other income").
+  // The first-run stepper (Act 6 · RC14): a step page's title, its number and its head ("Step 2 – Income").
   setupStepTitle: (n: number, head: string): string => `Step ${n} – ${head}`,
   profileStoppedAt: (age: number): string => `Stopped at ${age}`,
   profileStartsAt: (age: number, year: number): string => `At ${age}, in ${year}`,
@@ -11308,8 +11297,7 @@ export const slots = {
   profileEndedAt: (age: number): string => `Ended at ${age}`,
   profileRises: (pct: string): string => `Rises ${pct}% a year`,
   // "Paying now" is read as the person's age today, so it needs their birth year (milestone 3's review, X7).
-  profileBirthYearFirst: (possessive: string): string =>
-    `Still need ${possessive} birth year, on Family: “paying now” starts at ${possessive} age today.`,
+  profileBirthYearFirst: (possessive: string): string => `B9 needs ${possessive} birth year first. Enter it on Family.`,
   // What a birth year moved would shift, named in the person drawer before Save (milestone 3's review, round 2): the
   // typed ages stay, so their calendar years move. `thing` is the card's own name ("Sam’s pension").
   profileMoveClaimYear: (thing: string, year: number, was: number, age: number): string =>
@@ -11357,9 +11345,11 @@ export const slots = {
   holdingsBasisTyped: (typed: string): string => `B9 uses the $${typed} cost basis you typed for the whole account until every fund and stock has its own.`,
   holdingsBasisOwed: (names: readonly string[]): string =>
     `Still need the cost basis for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.`,
-  errHoldingTicker: (n: number): string => `Holding ${n} still needs its ticker.`,
-  errHoldingDollars: (ticker: string): string => `${ticker} still needs its dollars.`,
-  errHoldingTwice: (ticker: string): string => `${ticker} is listed twice: put it on one line.`,
+  errHoldingTicker: (n: number): string => `Enter the ticker for holding ${n}.`,
+  errHoldingDollars: (ticker: string): string => `Enter the dollars in ${ticker}.`,
+  errHoldingTwice: (ticker: string): string => `${ticker} is listed twice. Put it all on one line.`,
+  /** A typed mix that misses 100, with what it adds up to now. */
+  errClassifierSum: (sumFormatted: string): string => `Stocks, bonds and cash add up to ${sumFormatted}%. Make them add up to 100%.`,
   errHoldingSplit: (ticker: string, why: string): string => `${ticker}’s mix: ${why}`,
   profileFundKnown: (name: string, stock: number, bond: number, cash: number): string =>
     `${name}: about ${stock}% stocks, ${bond}% bonds and ${cash}% cash, from its fund company’s own figures.`,
@@ -11373,15 +11363,14 @@ export const slots = {
   loanRowPaidOffEarly: (year: number): string => `Paid off early in ${year}`,
   /** The balance box's help when the balance was read in an earlier month (KTD7: a new figure re-stamps it). */
   loanBalanceReadIn: (monthYear: string): string => `What you owed in ${monthYear}. Type what you owe now to update it.`,
-  errLoanRate: (min: string, max: string): string => `Type the yearly rate, from ${min}% to ${max}%.`,
+  errLoanRate: (min: string, max: string): string => `Enter the yearly rate, from ${min}% to ${max}%.`,
   errLoanNeverPaidOff: (interest: string): string =>
-    `At this payment the balance never goes down: the first month’s interest alone is $${interest}. Check the payment, the balance and the rate.`,
+    `With this payment, you never pay off the loan. The first month’s interest alone is $${interest}. Check the payment, the balance and the rate.`,
   /** A payment above the first month's interest that the walk still finds unpaid after its century (`loanProblems`'
    *  `outlives-walk`; b9-56): the interest words would be false there, so its own sentence. */
-  errLoanOutlivesWalk: (years: number): string => `At this payment the loan isn’t paid off within ${years} years. Check the payment against your statement.`,
-  errLoanPayoffPast: (year: number): string => `Type ${year} or later: an early payoff year can’t be in the past.`,
-  errLoanPayoffAfterNatural: (monthYear: string): string =>
-    `At this payment it’s paid off in ${monthYear}, before that year. Leave this blank, or type an earlier year.`,
+  errLoanOutlivesWalk: (years: number): string => `This payment doesn’t pay off the loan within ${years} years. Check it against your statement.`,
+  errLoanPayoffPast: (year: number): string => `That year is in the past. Enter ${year} or later.`,
+  errLoanPayoffAfterNatural: (monthYear: string): string => `Your payments already pay it off in ${monthYear}. Enter an earlier year, or clear this box.`,
   /** KTD10's read-back: a payment typed with tax and insurance in it pays off years early, so the month names the check. */
   loanPayoffReadBack: (payment: string, monthYear: string): string =>
     `At $${payment} a month, this is paid off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance: enter principal and interest only.`,
@@ -11404,7 +11393,7 @@ export const slots = {
   profileLimitNone: (): string => 'A taxable account has no legal limit on deposits.',
   /** A Save refused for a fact on another card: the edit would make it impossible there (insight 158: a drawer has no
    *  later Continue). */
-  profileRefusedElsewhere: (place: string, message: string): string => `Not saved: this change would leave a problem with ${place}. ${message}`,
+  profileRefusedElsewhere: (place: string, message: string): string => `Not saved. This change causes a problem with ${place}. ${message}`,
   /** A refusal on a field the drawer's facet doesn't show (the account's deposits, from its Net Worth drawer). */
   profileRefusedHidden: (field: string, message: string): string => `${field}: ${message}`,
   // Act 6 · RC13b, Expenses and Goals.

@@ -5,10 +5,11 @@
  *
  * LAYOUT, as RightCapital draws it: no module nav, only the B9 mark and the two names; a full-width chevron bar of six
  * steps (passed and current filled plum, the rest white; the current carries `aria-current="step"` and medium weight; a
- * passed step that owes no fact the household can enter, and whose own check still passes, a check in place of its
- * number, never colour alone, so a check never stands over the box's "Still needed" or a check Complete would refuse; on the phone the bar scrolls sideways in its own strip, the current step
- * brought into it, each edge with more steps beyond it fading out, so a cut label reads as more that way); the step's title and its sentence; Profile's cards for the step (RC13's, each opening its
- * drawer); Previous and Next at the bottom right, Complete on the last. The settings gear is left out: Settings is a page
+ * passed or current step that owes no fact the household can enter, waits on nothing from Family, and whose own check still
+ * passes, a check in place of its number, never colour alone, so a check never stands over the box's "Still needed" or a
+ * check Complete would refuse; on the phone the bar scrolls sideways in its own strip, the current step brought into it,
+ * each edge with more steps beyond it fading out, so a cut label reads as more that way); the step's title and its
+ * sentence; Profile's cards for the step (RC13's, each opening its drawer); Previous and Next at the bottom right, Complete on the last. The settings gear is left out: Settings is a page
  * of the plan's workspace, and during setup there is no plan for it to read (an affordance that changes nothing does not
  * exist, insight 054).
  *
@@ -23,7 +24,8 @@
  *    refusal under its field. A chevron forward runs each passed step's check; Complete runs them all, then hands the
  *    draft to the store (the reveal's provisional-then-final pair, `IntakeApp`) and lands on Snapshot;
  *  - no live region above the cards (insight 035): what the answer still waits for shows on the last step, below its
- *    cards, as plain text (the provisional answer strip left setup; RightCapital shows no answer during setup).
+ *    cards, as plain text (the provisional answer strip left setup; RightCapital shows no answer during setup), and with
+ *    nothing missing the same box says so ("B9 has what it needs"): it never just disappears.
  *
  * SETUP READS NO ANSWER, so a drawer's Save here sends no recompute (the drawers get the store with `recompute` a no-op):
  * Complete's reveal is the first run, as the walk's terminal advance superseded every provisional run before it.
@@ -41,7 +43,7 @@ import { useDrawerHost } from '../profile/drawerHost'
 import { SetupPeriodContext, type SetupPeriod } from '../profile/drawers/setupPeriod'
 import { NewPlanDrawer } from './NewPlanDrawer'
 import { StillNeeded } from './StillNeeded'
-import { checkStep, checkSteps, missingBlock, SETUP_STEPS, setupNames, setupNavLabel, setupPage, setupTitle, stepMissing, stepOwesFacts, type StepBlock } from './stepperView'
+import { checkStep, checkSteps, missingBlock, SETUP_STEPS, setupNames, setupNavLabel, setupPage, setupTitle, stepBlock, stepFinished, stepsBegun, type StepBlock } from './stepperView'
 
 export interface StepperProps {
   readonly model: MemoryModel
@@ -83,7 +85,7 @@ function markFade(strip: HTMLElement): void {
   else strip.dataset['fade'] = fade
 }
 
-function StepBar({ index, owes, onGo }: { readonly index: number; readonly owes: readonly boolean[]; readonly onGo: (to: number) => void }) {
+function StepBar({ index, finished, onGo }: { readonly index: number; readonly finished: readonly boolean[]; readonly onGo: (to: number) => void }) {
   const stripRef = useRef<HTMLElement>(null)
   // The phone's strip scrolls itself (never the page) to bring the current step in.
   useLayoutEffect(() => {
@@ -120,7 +122,7 @@ function StepBar({ index, owes, onGo }: { readonly index: number; readonly owes:
       <ol className="flex min-w-max border border-stone-300 bg-stone-300 wide:min-w-0">
         {SETUP_STEPS.map((s, i) => {
           const passed = i < index
-          const done = passed && owes[i] !== true
+          const done = finished[i] === true
           const here = i === index
           return (
             <li key={s} className="flex flex-1">
@@ -158,13 +160,25 @@ function StepBar({ index, owes, onGo }: { readonly index: number; readonly owes:
 export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onComplete, keeping, startAt, onStep, balancesYear }: StepperProps) {
   const snapshot = useSyncExternalStore(model.subscribe, model.getSnapshot)
   const draft = snapshot.draft
-  // Setup reads no answer (the header): the drawers' store sends no recompute.
-  const setupModel = useMemo<MemoryModel>(() => ({ ...model, recompute: async () => true }), [model])
   const [index, setIndex] = useState(() => Math.max(0, SETUP_STEPS.findIndex((id) => id === startAt)))
+  // How many steps he has worked on: each names what it still needs under its cards, from its first saved card on, and
+  // when he comes back to it (Briggsy's sit-down, note 35). Next still never stops him.
+  const [begun, setBegun] = useState(() => stepsBegun(draft, index))
+  // Setup reads no answer (the header): the drawers' store sends no recompute. The names drawer gets this one; a card's
+  // drawer gets the next, whose every write (a Save, a Delete) marks the step worked on.
+  const setupModel = useMemo<MemoryModel>(() => ({ ...model, recompute: async () => true }), [model])
+  const cardModel = useMemo<MemoryModel>(
+    () => ({
+      ...setupModel,
+      update: (mutate) => {
+        setupModel.update(mutate)
+        setBegun((n) => Math.max(n, index + 1))
+      },
+    }),
+    [setupModel, index],
+  )
   const step = SETUP_STEPS[index]!
   useEffect(() => onStep?.(step), [onStep, step])
-  // How far he has been: a step he comes back to names what it still owes.
-  const [furthest, setFurthest] = useState(index)
   const [spendPeriodAnswered, setSpendPeriodAnswered] = useState(false)
   const period = useMemo<SetupPeriod>(
     () => ({ periodConfirmed, spendPeriodAnswered, markSpendPeriodAnswered: () => setSpendPeriodAnswered(true) }),
@@ -205,7 +219,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
     // It always moves (Briggsy, 2026-12-19): a blank waits on the last step's list, and a wrong figure was refused in its
     // own drawer.
     if (blocked || to === index || to < 0 || to >= SETUP_STEPS.length) return
-    setFurthest((f) => Math.max(f, to))
+    setBegun((n) => Math.max(n, to))
     setIndex(to)
   }
   const complete = () => {
@@ -222,11 +236,11 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
   const names2 = setupNames(draft)
   const last = index === SETUP_STEPS.length - 1
   // Complete opens the plan only past every step's check: the box beside it says so only then (stepperView's D2).
-  const missing = last ? missingBlock(draft, checkSteps(model, 0, SETUP_STEPS.length, period) === null) : null
-  const here = stepMissing(draft, step)
-  // A passed step owes while one of its facts is missing OR its own check now refuses (an edit on a later step can
-  // re-arm an earlier one: a switch to working on Goals owes W on Expenses), so its ✓ drops (the review's D5).
-  const owes = SETUP_STEPS.map((s, i) => stepOwesFacts(draft, s) || (i < index && checkStep(model, s, period) !== null))
+  const box = last ? missingBlock(draft, checkSteps(model, 0, SETUP_STEPS.length, period) === null) : index < begun ? stepBlock(draft, step) : null
+  // The step he is on takes its ✓ the moment it is done, as a passed one does. Not done: a fact of its own missing, Family
+  // unanswered so B9 may ask it more, OR its own check now refusing (an edit on a later step can re-arm an earlier one: a
+  // switch to working on Goals owes W on Expenses), so a ✓ drops again (the review's D5).
+  const finished = SETUP_STEPS.map((s, i) => i <= index && stepFinished(draft, s) && checkStep(model, s, period) === null)
   return (
     <SetupPeriodContext.Provider value={period}>
       <div className="rc-root flex min-h-svh w-full flex-col bg-bg" data-setup="">
@@ -251,7 +265,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
         </header>
         <main className="flex flex-1 flex-col" data-setup-step={step}>
           <div className="mx-auto w-full max-w-[90rem] px-4 pt-6 wide:px-10 wide:pt-10 compact:pt-5">
-            <StepBar index={index} owes={owes} onGo={go} />
+            <StepBar index={index} finished={finished} onGo={go} />
           </div>
           <div key={step} className="flex flex-1 flex-col transition-opacity duration-200 starting:opacity-0 motion-reduce:duration-100">
             {page.kind === 'cards' ? (
@@ -260,11 +274,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
               <NetWorth screen={`setup-${step}`} title={setupTitle(step)} headingRef={headingRef} view={page.view} selected={host.selected} onOpen={(t) => host.open(t)} />
             )}
           </div>
-          {missing !== null ? (
-            <StillNeeded lead={missing.lead} groups={missing.steps} lines={missing.lines} onOpen={(t) => host.open(t)} />
-          ) : !last && index < furthest && here.length > 0 ? (
-            <StillNeeded lead={copy.setupStepMissing} groups={[{ step, title: null, items: here }]} lines={[]} onOpen={(t) => host.open(t)} />
-          ) : null}
+          {box !== null ? <StillNeeded lead={box.lead} groups={box.steps} lines={box.lines} onOpen={(t) => host.open(t)} /> : null}
           <div
             inert={blocked}
             className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-end gap-3 px-4 pt-6 pb-10 wide:px-10"
@@ -295,7 +305,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
             )}
           </div>
         </main>
-        {host.render({ model: setupModel, readOnly: false, ...(balancesYear !== undefined ? { balancesYear } : {}) })}
+        {host.render({ model: cardModel, readOnly: false, ...(balancesYear !== undefined ? { balancesYear } : {}) })}
         {names !== 'gone' ? (
           <NewPlanDrawer
             model={setupModel}

@@ -414,7 +414,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     })
     expect(res).toEqual({
       ok: false,
-      fields: { holdings: [slots.errHoldingTicker(1), slots.errHoldingDollars('VTI'), slots.errHoldingTwice('VTI'), slots.errHoldingSplit('ZZZQX', copy.errClassifierSum)].join(' ') },
+      fields: { holdings: [slots.errHoldingTicker(1), slots.errHoldingDollars('VTI'), slots.errHoldingTwice('VTI'), slots.errHoldingSplit('ZZZQX', slots.errClassifierSum('110'))].join(' ') },
     })
     const none = buildAccountEdit(at61, 'new', seed, { ...seed, valueToday: 100, mixHow: 'lines' })
     expect(none).toEqual({ ok: false, fields: { holdings: copy.errHoldingsNone } })
@@ -499,7 +499,7 @@ describe('the mix', () => {
     const bad = saveNew(model, 'roth-ira', { valueToday: 100_000, legs: { stock: '60', bond: '30', cash: '20' } })
     expect(bad.saved).toBe(false)
     if (bad.saved) return
-    expect(bad.check.fields).toEqual({ mix: copy.errClassifierSum })
+    expect(bad.check.fields).toEqual({ mix: slots.errClassifierSum('110') })
     expect(model.getSnapshot().draft).toBe(before)
     expect(recompute).not.toHaveBeenCalled()
     const good = saveNew(model, 'roth-ira', { valueToday: 100_000, legs: { stock: '60', bond: '30', cash: '10' } })
@@ -511,7 +511,7 @@ describe('the mix', () => {
     const seed = accountFormFromDraft(withRoth, { index: 0 })
     expect(seed.legs, 'the drawer shows the committed split').toEqual({ stock: '60', bond: '30', cash: '10' })
     const res = buildAccountEdit(withRoth, 0, seed, { ...seed, legs: { ...seed.legs, stock: '70' } })
-    expect(res).toEqual({ ok: false, fields: { mix: copy.errClassifierSum } })
+    expect(res).toEqual({ ok: false, fields: { mix: slots.errClassifierSum('110') } })
     const fixed = buildAccountEdit(withRoth, 0, seed, { ...seed, valueToday: 110_000, legs: { stock: '60', bond: '30', cash: '10' } })
     expect(builtAccount(fixed, 0).manualBlend).toEqual({ kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 })
   })
@@ -670,7 +670,7 @@ describe('in the drawer, a leg typed and never blurred is part of the Save', () 
     expect(within(r.dialog).queryByRole('alert'), 'silent while typing').toBeNull()
     fireEvent.click(within(r.dialog).getByRole('button', { name: copy.profileDrawerSave }))
     expect(r.model.getSnapshot().draft).toBe(before)
-    expect(within(r.dialog).getByRole('alert')).toHaveTextContent(copy.errClassifierSum)
+    expect(within(r.dialog).getByRole('alert')).toHaveTextContent(slots.errClassifierSum('110'))
   })
 
   // The walk's laws on the mix's refusal (back-nine-design: errors are tied to the field as text, never colour alone;
@@ -683,7 +683,7 @@ describe('in the drawer, a leg typed and never blurred is part of the Save', () 
     type(within(dialog).getByLabelText(copy.classifierCashPct), '20')
     fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
     const alert = within(dialog).getByRole('alert')
-    expect(alert).toHaveTextContent(copy.errClassifierSum)
+    expect(alert).toHaveTextContent(slots.errClassifierSum('110'))
     for (const label of [copy.classifierStockPct, copy.classifierBondPct, copy.classifierCashPct]) {
       const leg = within(dialog).getByLabelText(label)
       expect.soft(leg, label).toHaveAttribute('aria-invalid', 'true')

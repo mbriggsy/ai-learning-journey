@@ -1035,7 +1035,7 @@ describe('ReEntry — the surface', () => {
     it('the lead and the buttons, every word typed by hand; an answered plan keeps the old words', () => {
       expect(owed.length, '[test setup] the draft owes its working-year cost').toBe(1)
       const view = owedView()
-      expect(view.owedLines).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: Expenses while you work'])
+      expect(view.owedLines).toEqual(['Your answer still needs a few facts.', 'Still needed: Expenses while you work'])
       expect(copy[view.introKey]).toBe(INTRO)
       expect(view.affirmLabel).toBe('Balances still about right — go to my plan')
       expect(view.continueLabel).toBe('Continue to your plan')
@@ -1052,7 +1052,7 @@ describe('ReEntry — the surface', () => {
     it('drawn: the owed lines come before the intro, no "your answer is figured" and no "show my answer"; a read-only tab continues to the plan', () => {
       render(<ReEntry view={owedView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)
       const notes = [...document.querySelectorAll('.reentry-story > p')].map((p) => p.textContent)
-      expect(notes.slice(0, 3)).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: Expenses while you work', INTRO])
+      expect(notes.slice(0, 3)).toEqual(['Your answer still needs a few facts.', 'Still needed: Expenses while you work', INTRO])
       expect(screen.getByRole('button', { name: 'Balances still about right — go to my plan' })).toBeInTheDocument()
       expect(document.body.textContent).not.toMatch(/Your answer is figured|show my answer|Continue to your answer/)
       cleanup()
@@ -1064,7 +1064,7 @@ describe('ReEntry — the surface', () => {
       const r = scenarioFor('retired')
       const view = composeReentryParts(r, reportFor(r), NO_SENTENCES, [{ labelKey: 'kindHsaBothSpouses', kind: 'unrepresentable' }])
       expect(copy[view.introKey]).toBe('The balances below are exactly as you last entered them. Markets and benefit checks move, so a quick look keeps your plan honest.')
-      expect(view.owedLines).toEqual(['We can’t answer this one honestly, so we won’t guess at it.', 'Outside what this version can price: Two HSAs, one for each of you'])
+      expect(view.owedLines).toEqual(['B9 can’t give an honest answer for this plan yet, so it gives none.', 'B9 can’t count this yet: Two HSAs, one for each of you'])
     })
 
     // The review's P1: W carried and gone stale (spending raised past the "yes"), and another fact owed (the working

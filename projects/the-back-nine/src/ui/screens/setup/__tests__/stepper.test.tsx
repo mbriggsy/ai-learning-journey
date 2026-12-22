@@ -12,7 +12,7 @@ import { VAULT_DB_NAME } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { Stepper } from '../Stepper'
-import { setupTitle } from '../stepperView'
+import { SETUP_STEPS, setupNavLabel, setupTitle } from '../stepperView'
 import { enteredAccountName } from '../../../workbench/tableRun'
 import { WALK_HOUSEHOLDS } from './walkDrafts.fixture'
 
@@ -307,7 +307,7 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     expect(title()).toBe(setupTitle('goals'))
     const family = document.querySelector('[data-setup-missing-step="family"]')!
     for (const whose of [copy.personYouMid, copy.personSpouseMid]) expect(family).toHaveTextContent(slots.missingFactOf(copy.birthYearLabel, whose))
-    expect(document.querySelector('[data-setup-missing-step="expenses"]')).toHaveTextContent(copy.spendLabel)
+    expect(document.querySelector('[data-setup-missing-step="expenses"]')).toHaveTextContent(copy.profileKindLiving)
     expect(box()).toHaveTextContent(copy.setupMissingMore)
   })
 
@@ -361,7 +361,7 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     expect(document.querySelector('[data-setup-missing-step="net-worth"]'), 'the balance is in').not.toHaveTextContent(copy.accountValueLabel)
   })
 
-  it('a step he comes back to names what it still owes; a step not yet passed doesn’t nag', () => {
+  it('a step he comes back to names what it still owes; a step he has not touched doesn’t nag', () => {
     mount(freshModel(noW))
     for (let i = 0; i < 4; i += 1) next()
     expect(title()).toBe(setupTitle('expenses'))
@@ -370,6 +370,77 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupPrevious })))
     expect(box()).toHaveTextContent(copy.setupStepMissing)
     expect(box()).toHaveTextContent(copy.profileWorkingCostName)
+  })
+
+  // His sit-down's note 35: he couldn't tell whether he was done.
+  it('the step he is on takes its ✓ the moment it owes nothing, Goals included, and the last step says B9 has what it needs', () => {
+    mount(freshModel(DEV_SEEDS.datenc))
+    expect(step(copy.shellPageFamily)).toHaveAttribute('data-setup-step-state', 'done')
+    expect(step(copy.shellPageFamily)).toHaveAttribute('aria-current', 'step')
+    expect(step(copy.shellPageIncome), 'a step ahead takes none').toHaveAttribute('data-setup-step-state', 'next')
+    for (let i = 0; i < 5; i += 1) next()
+    expect(step(copy.shellPageGoals)).toHaveAttribute('data-setup-step-state', 'done')
+    expect(box()).toHaveTextContent(copy.setupNothingMissing)
+    expect(within(box()!).getByRole('button', { name: copy.profileRowGoesToSavings }), 'his choice, still open').toBeInTheDocument()
+  })
+
+  it('the left-over question’s button opens the money card’s drawer over the last step', async () => {
+    mount(freshModel(DEV_SEEDS.datenc), { startAt: 'goals' })
+    act(() => fireEvent.click(within(box()!).getByRole('button', { name: copy.profileRowGoesToSavings })))
+    await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileMoneyPictureName })).toBeInTheDocument())
+    expect(title()).toBe(setupTitle('goals'))
+  })
+
+  it('no home state: Family takes no ✓ and names it; choosing it from the last step’s list ends the wait', async () => {
+    mount(freshModel(DEV_SEEDS.retired))
+    expect(step(copy.shellPageFamily)).toHaveAttribute('data-setup-step-state', 'current')
+    expect(within(box()!).getByRole('button', { name: copy.profileKindHomeState })).toBeInTheDocument()
+    for (let i = 0; i < 5; i += 1) next()
+    expect(box()).toHaveTextContent(copy.setupStateOpenNote)
+    expect(box()).not.toHaveTextContent(copy.setupNothingMissing)
+    act(() => fireEvent.click(within(box()!).getByRole('button', { name: copy.profileKindHomeState })))
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
+    await pick(copy.profileStateLabel, copy.stateOptionNC)
+    await save()
+    expect(box()).toHaveTextContent(copy.setupNothingMissing)
+    expect(step(copy.shellPageFamily)).toHaveAttribute('data-setup-step-state', 'done')
+  })
+
+  it('a state chosen late puts the working-year cost out of date: Expenses drops its ✓, and the box never says B9 has what it needs', () => {
+    mount(freshModel({ ...DEV_SEEDS.date, retirementState: 'NC' }))
+    for (let i = 0; i < 5; i += 1) next()
+    expect(step(copy.shellPageExpenses)).toHaveAttribute('data-setup-step-state', 'passed')
+    expect(box()).toHaveTextContent(copy.answerNoSynthesis)
+    expect(box()).not.toHaveTextContent(copy.setupNothingMissing)
+  })
+
+  it('with Family skipped, no step past it takes a ✓', () => {
+    mount(freshModel())
+    for (let i = 0; i < 5; i += 1) next()
+    for (const s of SETUP_STEPS.slice(0, 5)) expect(step(setupNavLabel(s)), s).toHaveAttribute('data-setup-step-state', 'passed')
+    expect(step(copy.shellPageGoals)).toHaveAttribute('data-setup-step-state', 'current')
+  })
+
+  it('one saved card and the step names what it still needs, before he presses Next; an untouched step names nothing', async () => {
+    mount(freshModel())
+    expect(box()).toBeNull()
+    await open('person-0')
+    type(copy.birthYearLabel, '1968')
+    await save()
+    expect(title(), 'still on Family').toBe(setupTitle('family'))
+    expect(box()).toHaveTextContent(copy.setupStepMissing)
+    expect(box()).toHaveTextContent(slots.missingFactOf(copy.workStatusLegend, copy.personYouMid))
+    next()
+    expect(title(), 'Next still moves').toBe(setupTitle('income'))
+    expect(box(), 'nothing saved here yet').toBeNull()
+  })
+
+  it('a drawer closed without a Save starts no list', async () => {
+    mount(freshModel())
+    await open('person-0')
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(box()).toBeNull()
   })
 
   it('a wrong figure still stops Complete: it lands on the step, with the drawer open at the refusal', async () => {

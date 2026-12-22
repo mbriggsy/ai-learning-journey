@@ -172,6 +172,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // --- superlative + free-numeral: verdict surface only. "best" appears legitimately in the
   //     product's framing question ("how do we do it best?") and numerals are factual in intake;
   //     the CROWNING sin and the false-precision sin only bite on the verdict/recommendation copy. ---
+  it('the app’s own name is no free numeral, and a real figure beside it still is', () => {
+    expect(lintCopy('B9 can’t count this yet:', ['free-numeral'])).toEqual([])
+    expect(lintCopy('B9 finds 8 years.', ['free-numeral'])).toEqual([{ gate: 'free-numeral', match: '8' }])
+    expect(lintCopy('It runs 90 times.', ['free-numeral'])).toEqual([{ gate: 'free-numeral', match: '9' }])
+  })
+
   it('verdict/answer copy crowns no superlative and carries no free-numeral claim', () => {
     const verdict = entries.filter(([k]) => isVerdictKey(k))
     expect(verdict.length, 'the verdict subset is non-empty (isVerdictKey works)').toBeGreaterThan(0)
@@ -2031,7 +2037,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     confidenceRunOutWholePast: [slots.confidenceRunOutWholePast(93, 92, 'about 12 in 100 futures', true), slots.confidenceRunOutWholePast(93, 92, 'about 12 in 100 futures', true, 'Guardrails'), slots.confidenceRunOutWholePast(93, 92, 'about 12 in 100 futures', true, 'Guardrails', slots.styledRunOutsWhole('Guardrails', { kind: 'about', n: 9 }, { kind: 'about', n: 12 }))].join(' '),
     // Act 6 · RC13a, the Profile pages and drawers.
     profileBornIn: slots.profileBornIn(1960, 66),
-    setupStepTitle: slots.setupStepTitle(2, 'Pay and other income'),
+    setupStepTitle: slots.setupStepTitle(2, 'Income'),
     profileStoppedAt: slots.profileStoppedAt(65),
     profileStartsAt: slots.profileStartsAt(67, 2027),
     profilePaysSpan: [slots.profilePaysSpan(null, undefined), slots.profilePaysSpan(null, 70), slots.profilePaysSpan(66, undefined), slots.profilePaysSpan(66, 70)].join(' '),
@@ -2070,7 +2076,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errHoldingTicker: slots.errHoldingTicker(2),
     errHoldingDollars: slots.errHoldingDollars('VTI'),
     errHoldingTwice: slots.errHoldingTwice('VTI'),
-    errHoldingSplit: slots.errHoldingSplit('ZZZQ', copy.errClassifierSum),
+    errClassifierSum: slots.errClassifierSum('110'),
+    errHoldingSplit: slots.errHoldingSplit('ZZZQ', slots.errClassifierSum('110')),
     assetSingleStocks: [slots.assetSingleStocks('$40,000', 8), slots.assetSingleStocks('$400', 0)].join(' '),
     profileFundKnown: slots.profileFundKnown('Vanguard Total Stock Market', 99, 0, 1),
     profileAccountMeta: slots.profileAccountMeta('Pre-tax', 'Alex'),

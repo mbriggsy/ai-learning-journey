@@ -520,7 +520,10 @@ export function knownFund(ticker: string): TickerBlendRow | undefined {
 function legsRefusal(legs: Legs): string | null {
   const r = classifyLegs(legs)
   if (r.kind !== 'invalid') return null
-  return r.reason === 'range' ? copy.errClassifierNumber : copy.errClassifierSum
+  if (r.reason === 'range') return copy.errClassifierNumber
+  // Three plain numbers here (`classifyLegs` found the range good); a blank box counts as 0, as it does there.
+  const sum = [legs.stock, legs.bond, legs.cash].reduce((s, leg) => s + Number(leg.replace(/[%\s]/g, '')), 0)
+  return slots.errClassifierSum(String(Number(sum.toFixed(3))))
 }
 
 /** Save's one rule for the account drawer. `balanceMayWait`: the drawer shows no balance box (a Savings facet), so an
@@ -598,7 +601,7 @@ export function buildAccountEdit(
   if (!built.ok) {
     const b = built.block
     if (b.kind === 'missing') return refuse(b.error === 'errAccountKindRequired' ? { kind: copy[b.error] } : { value: copy[b.error] })
-    if (b.kind === 'allocation') return refuse({ mix: legsRefusal(form.legs) ?? copy.errClassifierSum })
+    if (b.kind === 'allocation') return refuse({ mix: legsRefusal(form.legs) ?? copy.errClassifierNumber })
     if (b.kind === 'no-deposits') return refuse({ deposit: copy.accountTakesNoDeposits })
     // Unreachable from the drawer (the walk above built the facts); named so no caller can write a factless one.
     if (b.kind === 'inherited-facts') return refuse({ kind: copy.errInheritedAnswerRequired })

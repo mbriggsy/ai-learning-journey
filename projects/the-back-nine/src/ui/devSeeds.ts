@@ -1740,8 +1740,8 @@ const healthLineSeed: ScenarioDraft = {
  * byte-identical, so this seed isolates exactly one variable against `?seed=date`.
  *
  * WHAT IT DRIVES. `missingRequiredFacts` pushes the `unrepresentable` arm ⇒ `buildDateInput`
- * returns null ⇒ the strip renders the CANNOT-PRICE block ("Outside what this version can
- * price… there is nothing here for you to add"), never the "Still needed" block. This is the
+ * returns null ⇒ the strip renders the CANNOT-PRICE block ("B9 can’t count this yet:
+ * … You have nothing to add here."), never the "Still needed" block. This is the
  * only live drive of that rendering, and without it the honest-refusal path would ship as an
  * undrivable branch behind a green suite (insight 048).
  *

@@ -287,10 +287,10 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // degenerate for CRN draw isolation), so a zeroed/garbage spend that slipped past the
   // field rule would render a confident "over-funded" verdict on a household spending
   // nothing — the rosiest calm-but-wrong. One NaN-safe clause catches undefined, 0,
-  // negative, and NaN alike (`!(x > 0)` is true for every one of them).
+  // negative, and NaN alike (`!(x > 0)`). Named by its card's own title, as W and the medical figure are (note 40).
   {
     const s = d.annualSpendingReal
-    if (s === undefined || !(s > 0)) out.push({ labelKey: 'spendLabel' })
+    if (s === undefined || !(s > 0)) out.push({ labelKey: 'profileKindLiving' })
   }
 
   // The out-of-pocket medical figure under a governing budget (the register's *A budget household that leaves the

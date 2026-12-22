@@ -154,7 +154,7 @@ The work is [`docs/plans/finish-plan.md`](docs/plans/finish-plan.md): nine steps
 - **No councils and no reader panels.** The session decides. When a math call is close, measure once, take the more cautious answer and move on. A ruling never sets a condition that reopens it. An older line that says a council or a Caddie read is owed means the session decides now. Rulings already in `docs/council-log.md` still hold.
 - **One review per feature, by one fresh reader.** Fix what it confirms. No second round.
 - **The register is frozen.** File an entry only if it can change his own answer or a screen he uses. Closing entries goes on as before.
-- **App words follow five rules.** (1) One idea per sentence, 20 words at most. (2) One name for each thing, everywhere. (3) Say who does what. (4) Check every number and claim against the engine once. (5) If two versions are clear and true, the shorter one wins.
+- **App words follow five rules.** (1) One idea per sentence, 20 words at most. (2) One name for each thing, everywhere. (3) Say who does what. (4) Check every number and claim against the engine once. (5) If two versions are clear and true, the shorter one wins. The full rules and the one name for each thing are in [`docs/app-words.md`](docs/app-words.md) (his 2026-12-21 ask: all content in Simplified Technical English style): read it before writing or changing any sentence the app shows.
 - **What stays:** the engine's math tests, CI on every push, and the Monday `engine:identity`.
 - **Every session ends by telling him which step we're on and what's left.**
 

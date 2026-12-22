@@ -10,7 +10,9 @@ import { anyRetiredPre65WhileAnotherWorks, isDateRoute, typicalExtrasMonthlyFor 
 import { EXTERNAL_LINKS } from '@intake/links'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
-import { ChoiceGroup, DrawerFields, MoneyInput } from '../../../kit'
+import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
+import { cliffMagiFor } from '@engine/magiLandscape'
+import { Button, ChoiceGroup, DrawerFields, MoneyInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
@@ -50,6 +52,10 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   // The coverage question is asked where the walk asks it: a member retired before 65 while the other still works.
   const asksCoverage = anyRetiredPre65WhileAnotherWorks(draft)
   const quoteHelpId = useId()
+  // Note 26a: the discount's limit in today's dollars, from the engine's own table (none under the enhanced what-if).
+  const limit = cliffMagiFor(acaTableForCoverageYear(draft.enhancedSubsidies === true, draft.startCalendarYear), fplForHousehold(draft.people.length, draft.startCalendarYear, 0))
+  const limitLine =
+    limit === null ? copy.healthDiscountFromIncome : `${copy.healthDiscountFromIncome} ${slots.healthQuoteLimit(formatMoney(Math.round(limit / 1000) * 1000), draft.people.length >= 2)}`
   return (
     <ProfileDrawer
       open={open}
@@ -72,7 +78,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       <div id={quoteHelpId} data-health-quote-help="">
         <HelpList
           lead={isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
-          items={[copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, copy.healthQuoteBenchmark]}
+          items={[copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, copy.healthQuoteBenchmark, copy.healthQuoteKff]}
         />
       </div>
       <DrawerFields>
@@ -99,10 +105,25 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           />
         </Fact>
       </DrawerFields>
+      {/* Note 26a: no plan picked yet, the benchmark stands in. Reads the buffer: a click blurs the benchmark box first. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-health-same-as-benchmark="">
+        <Button
+          variant="neutral"
+          size="sm"
+          disabled={readOnly || form.slcsp === undefined}
+          onClick={() => set('enrolled', { enrolled: edit.read().slcsp })}
+        >
+          {copy.healthSameAsBenchmark}
+        </Button>
+        <p className="text-label text-stone-600">{copy.healthSameAsBenchmarkHelp}</p>
+      </div>
       <p className="text-label text-stone-600">
         {copy.linkGetQuote} <OutLink href={EXTERNAL_LINKS.healthcareGov}>{copy.linkHealthcareGov}</OutLink>
         {' · '}
         <OutLink href={EXTERNAL_LINKS.kffCalculator}>{copy.linkKffCalculator}</OutLink>
+      </p>
+      <p className="text-label text-stone-600" data-health-limit="">
+        {limitLine}
       </p>
       {asksCoverage ? (
         <Fact stamp="health.employerPlanCoversRetiredMember">

@@ -266,9 +266,16 @@ export const copy = {
   healthQuoteLead: 'B9 uses these prices until each of you turns 65.',
   healthQuoteLeadWorking: 'B9 uses these prices from the year cover at work ends until each of you turns 65.',
   healthQuoteWho: 'Get one quote for everyone under 65, at your ages today.',
-  healthQuoteFullPrice: 'Type the full price, before any discount for your income. B9 takes the discount off itself.',
+  // His sit-down's note 26 (26a): a discounted price typed here would be discounted twice, so the help says so.
+  healthQuoteFullPrice: 'Type the full price, before any discount. B9 takes the discount off itself, so a discounted price would be discounted twice.',
   healthQuoteTaxCredit: 'healthcare.gov calls that discount a premium tax credit.',
   healthQuoteBenchmark: 'The benchmark is the second-cheapest Silver plan where you live. It sets your discount.',
+  // KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
+  healthQuoteKff: 'KFF’s calculator, linked below, gives the benchmark in two minutes. Enter your ZIP, any income and your ages. Use its price without financial help.',
+  // Note 26a: no plan picked yet, the benchmark stands in for the plan you'd buy.
+  healthSameAsBenchmark: 'Same as the benchmark',
+  healthSameAsBenchmarkHelp: 'A fine choice when you haven’t picked a plan yet.',
+  healthDiscountFromIncome: 'B9 works out your discount each year from your income.',
   // --- the employer-coverage premise (the mixed-household pre-65 gap) ---
   // Asked ONLY when someone is still working and someone else has already stopped before 65
   // (`anyRetiredPre65WhileAnotherWorks`). Until this question existed the tool ASSUMED the
@@ -1515,7 +1522,7 @@ export const copy = {
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:978` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:427-437) computes
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:441-451) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -11244,6 +11251,9 @@ export const slots = {
   /** Under the investment amount (note 24): `buildDateInput` sends the figure only while its person works. */
   workInvestOnlyWhileWorks: (who: string, you: boolean): string =>
     `B9 counts it only while ${who} ${you ? 'work' : 'works'}. If it keeps paying after that, tax and health costs can look lower than they will be.`,
+  /** Note 26a: the marketplace limit in today's dollars (`cliffMagiFor` × `fplForHousehold`), rounded to $1,000. */
+  healthQuoteLimit: (limit: string, couple: boolean): string =>
+    `Above the marketplace limit, about $${limit} a year for ${couple ? 'two' : 'one'} in today’s dollars, there is none.`,
   profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} other investment income while working`),
   profileNewAccountTitle: (kind: string): string => `New account: ${kind}`,
   profileNewIncomeTitle: (type: string): string => `New income: ${type}`,

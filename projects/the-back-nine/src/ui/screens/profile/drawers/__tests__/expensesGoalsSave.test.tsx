@@ -418,3 +418,30 @@ describe('the W drawer’s left-over seat under one hold with the W face (ported
     expect(saved.workingYearLeftOver, 'the gate closed under the press: nothing stored').toBeUndefined()
   })
 })
+
+// His sit-down's note 26, the words-and-a-button part (26a): no plan picked yet, the benchmark stands in for it, and the
+// drawer says where the discount stops, from the engine's own table.
+describe('Health care before Medicare: Same as the benchmark, and the marketplace limit (note 26a)', () => {
+  const two: ScenarioDraft = { ...DEV_SEEDS.retired, startCalendarYear: 2026, health: { ...DEV_SEEDS.retired.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: 1_900 } }
+
+  it('the button copies the benchmark into the plan you’d buy; it waits while the benchmark is blank', () => {
+    const store = profileStore(two)
+    render(<DrawerFor target={{ kind: 'health' }} model={store.model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = screen.getByRole('dialog', { name: copy.profileHealthName })
+    act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.healthSameAsBenchmark })))
+    expect(within(dialog).getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('1,900')
+    act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
+    expect(store.model.getSnapshot().draft.health.enrolledPremiumMonthlyToday).toBe(1_900)
+    cleanup()
+    render(<DrawerFor target={{ kind: 'health' }} model={profileStore({ ...two, health: { ...two.health, slcspMonthlyToday: undefined } }).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: copy.healthSameAsBenchmark })).toBeDisabled()
+  })
+
+  it('a couple in 2026 reads about $85,000 (4 × the 2025 poverty line for two, $21,150); the enhanced what-if has no limit', () => {
+    render(<DrawerFor target={{ kind: 'health' }} model={profileStore(two).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    expect(document.querySelector('[data-health-limit]')).toHaveTextContent(`${copy.healthDiscountFromIncome} ${slots.healthQuoteLimit('85,000', true)}`)
+    cleanup()
+    render(<DrawerFor target={{ kind: 'health' }} model={profileStore({ ...two, enhancedSubsidies: true }).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    expect(document.querySelector('[data-health-limit]')).toHaveTextContent(new RegExp(`^${copy.healthDiscountFromIncome}$`))
+  })
+})

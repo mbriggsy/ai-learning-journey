@@ -766,6 +766,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     budgetBackToSingleKeeps: slots.budgetBackToSingleKeeps('118,000'),
     budgetRemoveLine: slots.budgetRemoveLine('Groceries'),
     budgetMoreOptionsFor: slots.budgetMoreOptionsFor('Groceries'),
+    healthQuoteLimit: [slots.healthQuoteLimit('85,000', true), slots.healthQuoteLimit('63,000', false)].join(' '),
     stepDownNote: slots.stepDownNote(2030),
     oopHint: slots.oopHint('3,000', '3,400'),
     oopUseTypical: [slots.oopUseTypical('250', true), slots.oopUseTypical('3,000', false)].join(' '),

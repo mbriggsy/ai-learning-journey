@@ -642,6 +642,7 @@ export const copy = {
   // what moved). Shown only after a blocked Continue, through the shared FieldError.
   errWorkingCostUnanswered: 'Enter what you spend now and your health premiums.',
   errWorkingCostSpendRequired: 'Enter what you spend now.',
+  errWorkingCostBlankOverLines: 'Enter what you spend now, or choose “Line by line” to keep what you typed there.',
   errWorkingCostPremiumsRequired: 'Enter your health premiums. If you have none, enter 0.',
   // `errSpendZero`'s mirror (KTD17).
   errWorkingCostZero: 'A working year can’t cost $0. Enter what you spend now.',
@@ -6889,13 +6890,13 @@ export const slots = {
    *  precedent); the engine uses W as given. */
   workingCostBelowMedical: (costFormatted: string, medicalFormatted: string): string =>
     `You entered $${costFormatted} a year here, but $${medicalFormatted} a year of medical costs. Medical is part of what you spend, so check both. B9 uses your figure as it is.`,
+  /** The working years' card saved half filled (note 34): it isn't an answer yet, and which boxes are still to enter. */
+  workingCostUnfinished: (owed: readonly string[]): string =>
+    `Not finished yet. Still to enter: ${owed.length < 2 ? owed.join('') : `${owed.slice(0, -1).join(', ')} and ${owed.at(-1)}`}.`,
   /** A calm, non-blocking note in the working-years drawer where an old one-box figure sits below today's quote
    *  (`workingYearCostTypedBelowNote`), both figures yearly. The two side by side and nothing more: a couple who mean to
    *  spend more after they stop is right (his sit-down's note 20). The figure is used as given (D7: never block it). The
    *  Result's own line still says which way a low figure leans (`workingCostTypedBelowLean`). */
-  /** The working years' card saved half filled (note 34): it isn't an answer yet, and which boxes are still to enter. */
-  workingCostUnfinished: (owed: readonly string[]): string =>
-    `Not finished yet. Still to enter: ${owed.length < 2 ? owed.join('') : `${owed.slice(0, -1).join(', ')} and ${owed.at(-1)}`}.`,
   workingCostBelowSpending: (typedFormatted: string, quoteFormatted: string): string =>
     `You entered less for a working year ($${typedFormatted}) than for a retirement year ($${quoteFormatted}). Both can be right, so check them.`,
   /** `averaged` (`quoteIsAveraged`: the quote counts a repeat at its average or a rated line at its first-year price):

@@ -316,12 +316,17 @@ describe('the medical figure beside the spending (the review of the medical ques
     expect(draftOf(model)).toMatchObject({ annualSpendingReal: 90_000, spendEntryPeriod: 'year', health: expect.objectContaining({ oopMedicalAnnual: 6_000 }) })
   })
 
-  it('every line removed from a budget whose medical is blank saves as one figure, and the answer still waits for it', () => {
+  it('every line removed from a budget whose medical is blank asks for it first: one figure holds its medical inside, and these lines never did', () => {
     const { model } = open(governed([line({ id: 'line-food' })], { health: { ...DEV_SEEDS.budget.health, oopMedicalAnnual: undefined } }))
     for (const b of screen.getAllByRole('button', { name: /^Delete/ })) fireEvent.click(b)
     save()
+    expect(screen.getByText(copy.errOopBlank)).toBeInTheDocument()
+    expect(draftOf(model).budget, 'nothing refused reaches the store').toBeDefined()
+    typeInto(screen.getByLabelText(copy.oopLabelMonth), '500')
+    save()
     expect(draftOf(model).budget).toBeUndefined()
-    expect(missingRequiredFacts(draftOf(model)).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
+    expect(draftOf(model).annualSpendingReal, 'the lines and the medical together').toBe(36_000)
+    expect(missingRequiredFacts(draftOf(model))).toEqual([])
   })
 })
 

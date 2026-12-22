@@ -233,6 +233,7 @@ describe('the W question — what they spend now and their health premiums, adde
     cleanup()
     mount(model, true)
     expect([spendBox(), premiumBox()].map((b) => (b as HTMLInputElement).value)).toEqual(boxes)
+    expect(document.body, 'B9 did ask for the premiums').not.toHaveTextContent(copy.workingCostPremiumsNotAsked)
     save()
     expect(model.getSnapshot().draft, 'saved again untouched, nothing moves').toBe(d)
   })
@@ -435,6 +436,31 @@ describe('the W question, line by line (note 30)', () => {
     const w = stored(model)
     expect(w?.kind === 'entered' && w.amountReal).toBeCloseTo((1083.33 + 300 + 900) * 12, 6)
     expect('workingYearCostStarted' in model.getSnapshot().draft).toBe(false)
+  })
+
+  // The review of note 34: a Save keeps the face on screen alone, so a blank face never deletes what the other side holds.
+  it('a blank “One figure” never takes the place of typed lines, saved half filled or fresh; nor an empty list the place of a figure', () => {
+    const typedList: ScenarioDraft = { ...noBudget(), workingYearCostStarted: { entryPeriod: 'month', lines: [{ category: 'food', label: 'Groceries', annualAmountReal: 13_000 }] } }
+    const a = openW(typedList)
+    byOne()
+    save()
+    expectRefused(a.model, typedList, copy.errWorkingCostBlankOverLines)
+    cleanup()
+    const fresh = noBudget()
+    const b = openW(fresh)
+    byLine()
+    add()
+    typeInto(amount(), '100')
+    byOne()
+    typeInto(premiumBox(), '900')
+    save()
+    expectRefused(b.model, fresh, copy.errWorkingCostBlankOverLines)
+    cleanup()
+    const figure: ScenarioDraft = { ...noBudget(), workingYearCostStarted: { entryPeriod: 'month', spendingReal: 96_000 } }
+    const c = openW(figure)
+    byLine()
+    save()
+    expectRefused(c.model, figure, copy.errWorkingCostNoLines)
   })
 
   it('a Save with nothing on the list, or a line with no amount, says what is still owed; the store is untouched', () => {

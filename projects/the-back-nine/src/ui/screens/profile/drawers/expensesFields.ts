@@ -348,8 +348,8 @@ function withStyle(next: ScenarioDraft, seed: LivingForm, form: LivingForm): { r
  *  is the escape to one figure; a line in error blocks) or the one-figure face's writes, then the survivor's share. The
  *  medical figure is written FIRST: a budget's total and the hold figure's check both read it off the draft being written. A
  *  budget let go for one figure goes before it, or the medical would move a total that is no longer the plan's. A
- *  spending figure or lines with no medical answer are refused by the question (his sit-down's note 18: a blank beside one
- *  figure read 2 to 3 points too good); with no spending typed yet, a blank is let be. */
+ *  blank medical figure saves and the answer waits for it (note 34), except where deleted lines leave one figure behind:
+ *  that figure would hold no medical, and the card would then ask how much of it is. */
 export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm): Built<LivingField> {
   const base = form.approach === 'one' && seed.approach === 'budget' ? withoutBudget(d) : d
   let next = medicalMoved(seed, form) ? writeOopMedical(base, stagedMedical(form)) : base
@@ -367,6 +367,9 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
       // The escape over a plan keeping a style (U11's A1): one figure with a style needs its hold figure (KTD14), and the
       // worksheet face asks none (`holdAsked` reads the face on screen), so it is refused here, under the lines, never
       // saved as a style with no budget and no hold.
+      // The lines' total goes in as the one figure with the medical inside it, so a blank there would leave it out for good
+      // (the review of note 34).
+      if (outcome === 'escape' && next.health.oopMedicalAnnual === undefined) return { ok: false, fields: { oop: copy.errOopBlank } }
       if (outcome === 'escape' && form.style !== 'none' && !holdFigureAnswered(next.holdFigureReal)) {
         return { ok: false, fields: { lines: slots.errSpendStyleEscapeNoHold(styleName(form.style)) } }
       }

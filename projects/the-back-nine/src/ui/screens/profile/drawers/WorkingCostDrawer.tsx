@@ -327,7 +327,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
       </DrawerFields>
       <div id={premiumHelpId} className="flex flex-col gap-2" data-working-cost-premium-help="">
         {/* Keyed to the answer the drawer opened on, so it never leaves under a press; it names the one-figure face's two boxes. */}
-        {!listed && seed.spending !== undefined && seed.premiums === undefined ? (
+        {!listed && seed.w !== undefined && seed.spending !== undefined && seed.premiums === undefined ? (
           <p className="text-label text-stone-900">{copy.workingCostPremiumsNotAsked}</p>
         ) : null}
         {premiumHelpLines(draft).map((line) => (

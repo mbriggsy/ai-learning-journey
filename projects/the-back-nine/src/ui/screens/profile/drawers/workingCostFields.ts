@@ -219,6 +219,11 @@ export function buildWorkingCost(
     // Over a finished answer each box still owed says so too: a good answer is never swapped for a half.
     if (seed.w !== undefined) return { ok: false, fields: { ...blankParts(form), ...wrong } }
     if (Object.keys(wrong).length > 0) return { ok: false, fields: wrong }
+    // Only the face on screen is kept, so a blank one never takes the place of what the other side holds (the review of note 34).
+    if (form.approach === 'one' && form.spending === undefined && (form.lines.length > 0 || form.medical !== undefined)) {
+      return { ok: false, fields: { spending: copy.errWorkingCostBlankOverLines } }
+    }
+    if (form.approach === 'lines' && form.lines.length === 0 && form.spending !== undefined) return { ok: false, fields: { lines: copy.errWorkingCostNoLines } }
     if (savesHalf(seed, form)) {
       // Boxes as they opened: the half stays as it is, never worked out again from a month's share of it.
       if (sameFace(form, seed)) return { ok: true, draft: withWorkingCostForm(d, form) }

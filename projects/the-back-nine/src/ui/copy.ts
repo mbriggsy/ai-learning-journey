@@ -214,6 +214,8 @@ export const copy = {
   budgetAnchorRampNote:
     'Some lines start later, end, repeat or don’t go up with prices. So the first-year figure is an anchor for the math, not every year’s spending.',
   // R19 line errors — calm advisor voice, blocking (validate-before-mutate), one per defect kind.
+  // A line saved with its amount blank (text the box can't read never gets that far: the box refuses it itself).
+  errBudgetAmountBlank: 'Enter the amount.',
   errBudgetAmountNonFinite: 'B9 can’t read that. Enter a dollar amount, like 80,000.',
   errBudgetAmountNegative: 'The amount can’t be below $0. Enter 0 or more.',
   errBudgetWindowNonInteger: 'Enter a whole number of years: 0, 1, 2 and so on.',
@@ -256,7 +258,7 @@ export const copy = {
   // and no budget governing there is nothing to commit, so the primary SPEAKS instead of falling
   // through to a silent close. Deliberately NOT budgetApplyBlocked — "a line needs attention"
   // names a line that does not exist, which is the calm-but-wrong sin one level down.
-  budgetApplyEmpty: 'You have no lines yet. Add a line, or press Cancel to keep your one figure.',
+  budgetApplyEmpty: 'You have no lines yet. Add a line, or press Cancel.',
   // THE FULL PRICE, SAID BEFORE THE BOXES (his sit-down's note 21): the run takes its own discount off whatever is typed
   // (`netPremium`, `src/engine/healthOverlay.ts`), so a price typed after the discount gets it twice, the rosy side, and
   // healthcare.gov shows prices after the discount once it has an income. The list also keeps the two boxes apart: two
@@ -505,7 +507,7 @@ export const copy = {
   errIncomeTaxableRange: 'The taxable part can’t be below 0% or above 100%. Enter a number from 0 to 100.',
   errIncomeExclusionRange: 'The tax-free part can’t be below 0% or above 100%. Enter a number from 0 to 100.',
   errIncomeColaPct: 'Enter how much it rises each year, as a percent.',
-  errIncomeColaRange: 'B9 accepts a yearly raise from 0% to 5%. Check the raise in your plan’s papers.',
+  errIncomeColaRange: 'B9 accepts a yearly raise from 0% to 5%. Check the raise you entered.',
   // The specific "still needed to save" lines — one per no-safe-default fact, so a
   // blocked Save always names what's missing in plain text (WCAG 3.3.1, never a
   // silent dead button). Declarative, calm — the form asks, it never scolds.
@@ -1137,7 +1139,7 @@ export const copy = {
   // burned/062); the plausible-but-low band stays the user's call, disclosed by the help text.
   errSurvivorRatioFloor: 'One person still spends something every year. Enter more than 0%.',
   errBirthYearFuture: 'That year is in the future. Enter the year they were born.',
-  errAgeBeyondModel: 'B9 can’t plan past age 119. Enter all four digits of the birth year.',
+  errAgeBeyondModel: 'B9 can’t plan past age 119. Check the birth year. It needs all four digits.',
   // U12 (the hawk's widened F9 gate): an EXPLICIT $0 spend is an entry to question, never a
   // household to simulate — a $0-spend run would read confidently over-funded on a plan that
   // spends nothing (the rosiest possible calm-but-wrong). Companion structural gate:
@@ -4759,10 +4761,12 @@ export const copy = {
   // Nothing missing (his sit-down's note 35). Money left over with its question unanswered never holds the answer up, so
   // it stands under that as his choice, with what B9 does until he answers (`LEFT_OVER_CARRIES`).
   setupNothingMissing: 'B9 has what it needs. Press Complete.',
-  // Nothing missing but the home state: the answer runs without it and counts no state income tax, so B9 never says it
-  // has what it needs.
-  setupStateOpen: 'One question is still open: your home state.',
-  setupStateOpenNote: 'Until you choose it, B9 counts no state income tax, so your answer may look too good.',
+  // Nothing missing, but a question is open that the answer runs without and reads wrong without (`openQuestions`,
+  // `stepperView.ts`): B9 never says it has what it needs. Then what B9 does until each one is answered.
+  setupStillOpen: 'B9 can run your plan now, but the answer can be wrong until you finish.',
+  setupStateOpenNote: 'With no home state, B9 counts no state income tax. Your answer may look too good.',
+  setupAccountsOpenNote: 'With no accounts, B9 counts no savings at all.',
+  setupMedicalOpenNote: 'With no medical answer, B9 misses how fast those costs rise. Your answer may look too good.',
   setupLeftOverChoice: 'You can also answer this. It’s your choice.',
   setupLeftOverChoiceNote: 'Until you answer it, B9 adds none of the money left over to your savings.',
   setupMissingMore: 'Once you say who still works, B9 may need more.',

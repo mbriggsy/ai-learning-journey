@@ -293,6 +293,8 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
 
 describe('Next always moves; Complete checks for wrong figures', () => {
   const { workingYearCost: _w, workingYearLeftOver: _l, ...noW } = DEV_SEEDS.date
+  // Every question setup asks answered, but where the money left over goes.
+  const ANSWERED: ScenarioDraft = { ...DEV_SEEDS.datenc, health: { ...DEV_SEEDS.datenc.health, oopMedicalAnnual: 4_000 } }
   // A step's own button: "Expenses while you work", a still-needed name, holds the word too (his sit-down's note 23).
   const step = (page: string) => {
     const hits = screen.getAllByRole('button', { name: new RegExp(page) }).filter((b) => b.hasAttribute('data-setup-step-state'))
@@ -374,7 +376,7 @@ describe('Next always moves; Complete checks for wrong figures', () => {
 
   // His sit-down's note 35: he couldn't tell whether he was done.
   it('the step he is on takes its ✓ the moment it owes nothing, Goals included, and the last step says B9 has what it needs', () => {
-    mount(freshModel(DEV_SEEDS.datenc))
+    mount(freshModel(ANSWERED))
     expect(step(copy.shellPageFamily)).toHaveAttribute('data-setup-step-state', 'done')
     expect(step(copy.shellPageFamily)).toHaveAttribute('aria-current', 'step')
     expect(step(copy.shellPageIncome), 'a step ahead takes none').toHaveAttribute('data-setup-step-state', 'next')
@@ -385,14 +387,14 @@ describe('Next always moves; Complete checks for wrong figures', () => {
   })
 
   it('the left-over question’s button opens the money card’s drawer over the last step', async () => {
-    mount(freshModel(DEV_SEEDS.datenc), { startAt: 'goals' })
+    mount(freshModel(ANSWERED), { startAt: 'goals' })
     act(() => fireEvent.click(within(box()!).getByRole('button', { name: copy.profileRowGoesToSavings })))
     await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileMoneyPictureName })).toBeInTheDocument())
     expect(title()).toBe(setupTitle('goals'))
   })
 
   it('no home state: Family takes no ✓ and names it; choosing it from the last step’s list ends the wait', async () => {
-    mount(freshModel(DEV_SEEDS.retired))
+    mount(freshModel({ ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 4_000 } }))
     expect(step(copy.shellPageFamily)).toHaveAttribute('data-setup-step-state', 'current')
     expect(within(box()!).getByRole('button', { name: copy.profileKindHomeState })).toBeInTheDocument()
     for (let i = 0; i < 5; i += 1) next()
@@ -406,12 +408,17 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     expect(step(copy.shellPageFamily)).toHaveAttribute('data-setup-step-state', 'done')
   })
 
-  it('a state chosen late puts the working-year cost out of date: Expenses drops its ✓, and the box never says B9 has what it needs', () => {
+  it('a state chosen late puts the working-year cost out of date: Expenses drops its ✓, and the box names it, never "B9 has what it needs"', async () => {
     mount(freshModel({ ...DEV_SEEDS.date, retirementState: 'NC' }))
     for (let i = 0; i < 5; i += 1) next()
     expect(step(copy.shellPageExpenses)).toHaveAttribute('data-setup-step-state', 'passed')
     expect(box()).toHaveTextContent(copy.answerNoSynthesis)
     expect(box()).not.toHaveTextContent(copy.setupNothingMissing)
+    // The card is named, and its door opens it at the refusal, over the last step.
+    act(() => fireEvent.click(within(box()!).getByRole('button', { name: copy.profileWorkingCostName })))
+    await waitFor(() => expect(screen.getByRole('dialog', { name: copy.profileWorkingCostName })).toBeInTheDocument())
+    expect(within(dialog()).getAllByRole('alert').length, 'its refusal shows at once').toBeGreaterThan(0)
+    expect(title()).toBe(setupTitle('goals'))
   })
 
   it('with Family skipped, no step past it takes a ✓', () => {

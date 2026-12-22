@@ -43,7 +43,7 @@ export const entryCopy = {
   coldStartQuestion: 'Can we retire, and how do we do it best?',
   coldStartOrientation: 'B9 works out whether your money lasts, and when you can stop working. Setup has six steps. You can stop and come back.',
   coldStartPreflight:
-    'Have your latest account statements, pay stubs and Social Security statements ready. Outside North Carolina, Florida and Pennsylvania, you also need a health insurance quote.',
+    'Have your latest account statements, pay stubs and Social Security statements ready. Outside North Carolina, Florida and Pennsylvania, anyone under 65 also needs a health insurance quote.',
   // Act 6 · RC14: RightCapital's first button, which opens the new plan's names (the first-run stepper's start).
   coldStartBegin: 'Start a new plan',
   // A setup kept in this browser before its first Save (2026-12-19): the way back in, and the one way to drop it.

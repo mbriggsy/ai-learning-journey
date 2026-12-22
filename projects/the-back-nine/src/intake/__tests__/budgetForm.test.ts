@@ -89,7 +89,7 @@ describe('what Apply does with the staged lines (Card 9; build-gate 2)', () => {
 describe('each line error names its own rule', () => {
   it('every error kind has its own words, and each shows under its own box: the amount, the From year, the repeat or the rate', () => {
     const cases: readonly [BudgetItemError['kind'], string, LineErrorSlot][] = [
-      ['non-finite-amount', copy.errBudgetAmountNonFinite, 'amount'],
+      ['non-finite-amount', copy.errBudgetAmountBlank, 'amount'],
       ['negative-amount', copy.errBudgetAmountNegative, 'amount'],
       ['non-integer-window', copy.errBudgetWindowNonInteger, 'window'],
       ['negative-start', copy.errBudgetWindowNegativeStart, 'window'],

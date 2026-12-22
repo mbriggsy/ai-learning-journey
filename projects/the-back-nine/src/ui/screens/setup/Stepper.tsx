@@ -34,16 +34,18 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { Check } from 'lucide-react'
 import type { MemoryModel } from '@store/memoryModel'
 import type { KeepStatus } from '@store/setupDraft'
+import type { MissingItem } from '../../missingFactDoors'
 import type { BalancesYear } from '../../resultSave'
 import { Button, cn } from '../../kit'
 import { copy } from '../../copy'
 import { CardsPage } from '../profile/CardsPage'
 import { NetWorth } from '../profile/NetWorth'
 import { useDrawerHost } from '../profile/drawerHost'
+import type { DrawerTarget } from '../profile/profileView'
 import { SetupPeriodContext, type SetupPeriod } from '../profile/drawers/setupPeriod'
 import { NewPlanDrawer } from './NewPlanDrawer'
 import { StillNeeded } from './StillNeeded'
-import { checkStep, checkSteps, missingBlock, SETUP_STEPS, setupNames, setupNavLabel, setupPage, setupTitle, stepBlock, stepFinished, stepsBegun, type StepBlock } from './stepperView'
+import { checkStep, checkSteps, LEFT_OVER_ITEM, missingBlock, REFUSED_ITEM, SETUP_STEPS, setupNames, setupNavLabel, setupPage, setupTitle, stepBlock, stepFinished, stepsBegun, type StepBlock } from './stepperView'
 
 export interface StepperProps {
   readonly model: MemoryModel
@@ -199,21 +201,33 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
     if (typeof window.scrollTo === 'function' && !navigator.userAgent.includes('jsdom')) window.scrollTo(0, 0)
   }, [index, names, host.isOpen])
 
+  /** Once the drawer just opened is up, bring the part of it he was sent for into its view (focus stays on the title,
+   *  which names the drawer). */
+  const showInDrawer = (selector: string, block: 'center' | 'start') =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const part = document.querySelector(`[role="dialog"] ${selector}`)
+        if (part instanceof HTMLElement && typeof part.scrollIntoView === 'function') part.scrollIntoView({ block })
+      }),
+    )
+  /** A card's drawer at the field its check refuses (the refusal is the field's own description, read with it). */
+  const openAtRefusal = (target: DrawerTarget, card?: string | null) => {
+    host.open(target, card, { checkAtOpen: true })
+    showInDrawer('[aria-invalid="true"]', 'center')
+  }
   /** A refusal: its step, and its card's drawer opened at it. */
   const land = (block: StepBlock) => {
     const at = SETUP_STEPS.indexOf(block.step)
     if (at !== index) setIndex(at)
-    if (block.target !== null) {
-      host.open(block.target, block.card, { checkAtOpen: true })
-      // At its field: once the drawer is up, the refused field scrolls into the drawer's view (focus stays on the title,
-      // which names the drawer; the refusal is the field's own description, read with it).
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const refused = document.querySelector('[role="dialog"] [aria-invalid="true"]')
-          if (refused instanceof HTMLElement && typeof refused.scrollIntoView === 'function') refused.scrollIntoView({ block: 'center' })
-        }),
-      )
-    }
+    if (block.target !== null) openAtRefusal(block.target, block.card)
+  }
+  /** A name in the box, opened over the step he is on. */
+  const openItem = (item: MissingItem) => {
+    if (item.door === null) return
+    if (item.id === REFUSED_ITEM) return openAtRefusal(item.door)
+    host.open(item.door)
+    // The question sits under the whole money picture: at the drawer's top he would not see what he pressed.
+    if (item.id === LEFT_OVER_ITEM) showInDrawer('[data-left-over-seat]', 'start')
   }
   const go = (to: number) => {
     // It always moves (Briggsy, 2026-12-19): a blank waits on the last step's list, and a wrong figure was refused in its
@@ -235,12 +249,14 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
   const page = setupPage(draft, step, balancesYear)
   const names2 = setupNames(draft)
   const last = index === SETUP_STEPS.length - 1
-  // Complete opens the plan only past every step's check: the box beside it says so only then (stepperView's D2).
-  const box = last ? missingBlock(draft, checkSteps(model, 0, SETUP_STEPS.length, period) === null) : index < begun ? stepBlock(draft, step) : null
+  // Each step so far, checked: Complete opens the plan only past every one, and the box beside it says so only then
+  // (stepperView's D2).
+  const refusals = SETUP_STEPS.map((s, i) => (i <= index ? checkStep(model, s, period) : null))
+  const box = last ? missingBlock(draft, refusals.find((r) => r !== null) ?? null) : index < begun ? stepBlock(draft, step, refusals[index] ?? null) : null
   // The step he is on takes its ✓ the moment it is done, as a passed one does. Not done: a fact of its own missing, Family
   // unanswered so B9 may ask it more, OR its own check now refusing (an edit on a later step can re-arm an earlier one: a
   // switch to working on Goals owes W on Expenses), so a ✓ drops again (the review's D5).
-  const finished = SETUP_STEPS.map((s, i) => i <= index && stepFinished(draft, s) && checkStep(model, s, period) === null)
+  const finished = SETUP_STEPS.map((s, i) => i <= index && stepFinished(draft, s) && refusals[i] === null)
   return (
     <SetupPeriodContext.Provider value={period}>
       <div className="rc-root flex min-h-svh w-full flex-col bg-bg" data-setup="">
@@ -274,7 +290,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
               <NetWorth screen={`setup-${step}`} title={setupTitle(step)} headingRef={headingRef} view={page.view} selected={host.selected} onOpen={(t) => host.open(t)} />
             )}
           </div>
-          {box !== null ? <StillNeeded lead={box.lead} groups={box.steps} lines={box.lines} onOpen={(t) => host.open(t)} /> : null}
+          {box !== null ? <StillNeeded lead={box.lead} groups={box.steps} lines={box.lines} onOpen={openItem} /> : null}
           <div
             inert={blocked}
             className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-end gap-3 px-4 pt-6 pb-10 wide:px-10"

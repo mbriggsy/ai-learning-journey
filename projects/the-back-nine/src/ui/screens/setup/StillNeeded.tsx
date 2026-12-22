@@ -5,7 +5,6 @@
  * list. It is underlined, so colour is never its only cue; a name no drawer answers stays plain.
  */
 import type { MissingItem } from '../../missingFactDoors'
-import type { DrawerTarget } from '../profile/profileView'
 
 export function StillNeeded({
   lead,
@@ -16,7 +15,7 @@ export function StillNeeded({
   readonly lead: string
   readonly groups: readonly { readonly step: string; readonly title: string | null; readonly items: readonly MissingItem[] }[]
   readonly lines: readonly string[]
-  readonly onOpen: (door: DrawerTarget) => void
+  readonly onOpen: (item: MissingItem) => void
 }) {
   return (
     <div className="mx-auto w-full max-w-[90rem] px-4 pt-6 wide:px-10">
@@ -39,7 +38,7 @@ export function StillNeeded({
                           aria-haspopup="dialog"
                           className="min-h-11 cursor-pointer py-1 text-left text-body text-blue-ink underline underline-offset-2 hover:decoration-2 wide:min-h-8"
                           data-fact-door={m.key}
-                          onClick={() => onOpen(m.door!)}
+                          onClick={() => onOpen(m)}
                         >
                           {m.name}
                         </button>

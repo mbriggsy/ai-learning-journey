@@ -343,47 +343,90 @@ export function stepsBegun(d: ScenarioDraft, index: number): number {
 /** What setup's drawers open: the working-year cost asks its figure alone here (`targetForField`). */
 const setupDoor = (item: MissingItem): MissingItem => (item.door?.kind === 'working-cost' ? { ...item, door: { kind: 'working-cost', costOnly: true } } : item)
 
-/** The home state, while nobody has chosen it. The answer runs without it, so no page's still-needed line names it; but it
- *  counts no state income tax until then, which can make a plan look too good, so setup asks for it before it calls Family
- *  done or says B9 has what it needs. */
-const stateOpen = (d: ScenarioDraft): readonly MissingItem[] =>
-  d.retirementState !== undefined ? [] : [{ id: 'state', key: 'profileKindHomeState', name: copy.profileKindHomeState, door: { kind: 'state' } }]
+/** Every fact still missing, as setup lists it. With both health prices blank, the card's own name stands for the two: its
+ *  drawer opens on the county, and shows neither price box until he chooses (note 38). */
+function setupFacts(d: ScenarioDraft): readonly MissingItem[] {
+  const items = everyMissingFact(missingRequiredFacts(d), d).map(setupDoor)
+  if (!items.some((m) => m.key === 'enrolledPremiumLabel') || !items.some((m) => m.key === 'slcspLabel')) return items
+  return items.filter((m) => m.key !== 'slcspLabel').map((m) => (m.key === 'enrolledPremiumLabel' ? { ...m, name: copy.profileHealthName } : m))
+}
+
+/** A question the answer runs without and reads wrong without. No page's still-needed line names one, because no fact is
+ *  missing; so setup asks it, before it calls the step done or says B9 has what it needs. */
+interface OpenQuestion {
+  readonly step: SetupStepId
+  readonly item: MissingItem
+  /** What B9 does until it is answered. */
+  readonly note: string
+}
+
+/** The open questions, in the steps' order: no home state (no state income tax is counted), nobody working and no account
+ *  (nothing saved is counted), and one spending figure with the medical in it unanswered (the plan misses how fast that
+ *  rises: `profileMedicalBlank`; under a budget it is a missing fact already). */
+function openQuestions(d: ScenarioDraft): readonly OpenQuestion[] {
+  const open: OpenQuestion[] = []
+  if (d.retirementState === undefined) {
+    open.push({ step: 'family', item: { id: 'state', key: 'profileKindHomeState', name: copy.profileKindHomeState, door: { kind: 'state' } }, note: copy.setupStateOpenNote })
+  }
+  if (d.enteredAccounts.length === 0 && d.people.every((p) => p.workStatus === 'retired')) {
+    open.push({ step: 'net-worth', item: { id: 'accounts', key: 'addAccount', name: copy.addAccount, door: { kind: 'new-account', accountKind: 'traditional-ira' } }, note: copy.setupAccountsOpenNote })
+  }
+  if (!budgetGoverns(d.budget) && d.annualSpendingReal !== undefined && d.health.oopMedicalAnnual === undefined) {
+    open.push({ step: 'expenses', item: { id: 'medical', key: 'profileMedicalName', name: copy.profileMedicalName, door: { kind: 'living', section: 'medical' } }, note: copy.setupMedicalOpenNote })
+  }
+  return open
+}
+
+/** Whether `step` is done: it owes nothing, no question on it is open, and B9 has nothing more to ask it. Its ✓ waits on
+ *  this and on its own check (`Stepper.tsx`). */
+export const stepFinished = (d: ScenarioDraft, step: SetupStepId): boolean =>
+  !stepOwesFacts(d, step) && !stepWaitsOnFamily(d, step) && !openQuestions(d).some((q) => q.step === step)
 
 /** What `step` still owes, in the list's order. */
 export function stepMissing(d: ScenarioDraft, step: SetupStepId): readonly MissingItem[] {
   return [
-    ...everyMissingFact(missingRequiredFacts(d), d)
-      .filter((m) => factSteps(m.key).includes(step))
-      .map(setupDoor),
-    ...(step === 'family' ? stateOpen(d) : []),
+    ...setupFacts(d).filter((m) => factSteps(m.key).includes(step)),
+    ...openQuestions(d)
+      .filter((q) => q.step === step)
+      .map((q) => q.item),
   ]
 }
 
-/** Whether `step` is done: it owes nothing, the home state included, and B9 has nothing more to ask it. Its ✓ waits on
- *  this and on its own check (`Stepper.tsx`). */
-export const stepFinished = (d: ScenarioDraft, step: SetupStepId): boolean =>
-  !stepOwesFacts(d, step) && !stepWaitsOnFamily(d, step) && (step !== 'family' || d.retirementState !== undefined)
+/** The items the stepper opens its own way: the card a check refused (at its refusal), and the left-over question (at the
+ *  question, which sits under the whole money picture). */
+export const REFUSED_ITEM = 'refused'
+export const LEFT_OVER_ITEM = 'left-over'
 
-/** Under any step but the last, once a card on it was saved or he has been past it (note 35): what it still needs. With
- *  nothing to name but no ✓ either, the reason. Null where the step is done. */
-export function stepBlock(d: ScenarioDraft, step: SetupStepId): MissingBlock | null {
-  const items = stepMissing(d, step)
+/** The card a step's check refused, by the name it wears on its page. */
+function refusedItem(d: ScenarioDraft, block: StepBlock): MissingItem {
+  const page = setupPage(d, block.step)
+  const cards = page.kind === 'cards' ? page.view.cards : [...page.view.investment.rows, ...page.view.loans.rows]
+  return { id: REFUSED_ITEM, key: 'answerNoSynthesis', name: cards.find((c) => c.id === block.card)?.name ?? setupNavLabel(block.step), door: block.target }
+}
+
+/** Items under their steps' titles, in the steps' order. */
+const byStep = (items: readonly { readonly step: SetupStepId; readonly item: MissingItem }[]): readonly MissingStep[] =>
+  SETUP_STEPS.map((step) => ({ step, title: setupTitle(step), items: items.filter((i) => i.step === step).map((i) => i.item) })).filter((g) => g.items.length > 0)
+
+/** Under any step but the last, once a card on it was saved or he has been past it (note 35): what it still needs, the card
+ *  its own check refuses included. With nothing to name but no ✓ either, the reason. Null where the step is done. */
+export function stepBlock(d: ScenarioDraft, step: SetupStepId, refusal: StepBlock | null): MissingBlock | null {
+  const items = [...stepMissing(d, step), ...(refusal !== null ? [refusedItem(d, refusal)] : [])]
   if (items.length > 0) return { lead: copy.setupStepMissing, steps: [{ step, title: null, items }], lines: [] }
   return stepWaitsOnFamily(d, step) ? { lead: copy.setupMissingMore, steps: [], lines: [] } : null
 }
 
 /** Nothing is missing (note 35: the box used to vanish, and nothing said he was done). It says so only while Complete
- *  opens the plan and the home state is in. Money left over with its question unanswered is his choice and never owed, so
- *  it is named under that. */
-function readyBlock(d: ScenarioDraft, completeOpens: boolean): MissingBlock {
-  if (!completeOpens) return { lead: copy.answerNoSynthesis, steps: [], lines: [] }
-  const state = stateOpen(d)
-  if (state.length > 0) {
-    return { lead: copy.setupStateOpen, steps: [{ step: 'family', title: setupTitle('family'), items: state }], lines: [copy.setupStateOpenNote, copy.setupMissingOpens] }
-  }
+ *  opens the plan and no question is open; else it names the card or the questions. Money left over with its question
+ *  unanswered is his choice, and B9 leans the careful way until he answers, so it is named under that. */
+function readyBlock(d: ScenarioDraft, refusal: StepBlock | null): MissingBlock {
+  const open = openQuestions(d)
+  const notes = open.map((q) => q.note)
+  if (refusal !== null) return { lead: copy.answerNoSynthesis, steps: byStep([...open, { step: refusal.step, item: refusedItem(d, refusal) }]), lines: notes }
+  if (open.length > 0) return { lead: copy.setupStillOpen, steps: byStep(open), lines: [...notes, copy.setupMissingOpens] }
   if (workingYearLeftOverShownState(d) !== 'absent') return { lead: copy.setupNothingMissing, steps: [], lines: [] }
   const leftOver: MissingItem = {
-    id: 'left-over',
+    id: LEFT_OVER_ITEM,
     key: 'profileRowGoesToSavings',
     name: copy.profileRowGoesToSavings,
     door: { kind: 'working-cost', pictureOnly: true },
@@ -394,23 +437,27 @@ function readyBlock(d: ScenarioDraft, completeOpens: boolean): MissingBlock {
 /** What the answer still waits for, on the last step beside Complete (the provisional strip's lines, which left setup;
  *  plan RC14): the lead, then each block with its closing line, the household's still-needed facts first. Where nothing
  *  is missing it says that (`readyBlock`). Complete still opens the plan, whose pages name the same facts (never a wall),
- *  and the box says so only while it is true: `completeOpens` is the stepper's own `checkSteps` over the whole run (a step
- *  whose check refuses, W's owed after a switch to working, say, keeps Complete on that step). "Until these are in" goes with the
+ *  and the box says so only while it is true: `refusal` is the stepper's own first check that refuses, over the whole run (a
+ *  step whose check refuses, W's owed after a switch to working, say, keeps Complete on that step). "Until these are in" goes with the
  *  still-needed facts alone, right after them: a fact no entry can fix is never "in", so a withheld-only box promises
  *  no until, and the line never sits after the tool's-limit tail (the review's D2). */
-export function missingBlock(d: ScenarioDraft, completeOpens: boolean): MissingBlock {
+export function missingBlock(d: ScenarioDraft, refusal: StepBlock | null): MissingBlock {
   const missing = missingRequiredFacts(d)
-  if (missing.length === 0) return readyBlock(d, completeOpens)
+  if (missing.length === 0) return readyBlock(d, refusal)
+  const completeOpens = refusal === null
   const { cannotPrice } = missingFactLines(missing, { people: d.people })
   // Each fact once, under the first step that takes it ("Add an account" sits on both account steps).
-  const items = everyMissingFact(missing, d).map(setupDoor)
-  // The home state joins the list, never a box that holds only what B9 can't count ("You have nothing to add here").
-  const state = items.length > 0 ? stateOpen(d) : []
-  const steps = SETUP_STEPS.map((step) => ({
-    step,
-    title: setupTitle(step),
-    items: [...items.filter((m) => factSteps(m.key)[0] === step), ...(step === 'family' ? state : [])],
-  })).filter((s) => s.items.length > 0)
+  const facts = setupFacts(d)
+  // The open questions and a refused card join the facts, never a box that holds only what B9 can't count ("You have
+  // nothing to add here").
+  const steps =
+    facts.length === 0
+      ? []
+      : byStep([
+          ...facts.map((item) => ({ step: factSteps(item.key)[0]!, item })),
+          ...openQuestions(d),
+          ...(refusal !== null ? [{ step: refusal.step, item: refusedItem(d, refusal) }] : []),
+        ])
   const opens = completeOpens ? [copy.setupMissingOpens] : []
   const limit = cannotPrice !== null ? [cannotPrice, copy.answerCannotPriceTail] : []
   const unsaid = d.people.some((p) => p.workStatus === undefined)

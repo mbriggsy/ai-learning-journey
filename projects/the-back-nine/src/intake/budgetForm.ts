@@ -104,7 +104,7 @@ export function linesTotalWords(items: readonly BudgetLine[]): string {
 }
 
 export const BUDGET_ERROR_COPY: Record<BudgetItemError['kind'], CopyKey> = {
-  'non-finite-amount': 'errBudgetAmountNonFinite',
+  'non-finite-amount': 'errBudgetAmountBlank',
   'negative-amount': 'errBudgetAmountNegative',
   'non-integer-window': 'errBudgetWindowNonInteger',
   'negative-start': 'errBudgetWindowNegativeStart',

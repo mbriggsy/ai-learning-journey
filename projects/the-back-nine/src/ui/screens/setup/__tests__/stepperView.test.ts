@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { intakeStepIds, walkStepFields, type StepSectionId } from '@intake/steps'
 import { WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, accountField, personField } from '@intake/sanity'
 import { missingRequiredFacts, workingYearLeftOverShownState } from '@intake/intakeMap'
-import type { ScenarioDraft } from '@store/memoryModel'
+import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { readFileSync } from 'node:fs'
-import { factSteps, missingBlock, SETUP_STEPS, SETUP_STEPS_OF, setupNavLabel, setupPage, setupTitle, stepBlock, stepFields, stepFinished, stepOwesFacts, stepsBegun, stepTouched, stepWalkIds, targetForField } from '../stepperView'
+import { checkSteps, factSteps, missingBlock, SETUP_STEPS, SETUP_STEPS_OF, setupNavLabel, setupPage, setupTitle, stepBlock, stepFields, stepFinished, stepOwesFacts, stepsBegun, stepTouched, stepWalkIds, targetForField, type StepBlock } from '../stepperView'
 
 /**
  * The first-run stepper's pure half (Act 6 · RC14; `stepperView.ts`): every walk step id lands on a step, in the plan's
@@ -154,45 +154,64 @@ describe('the pages', () => {
 describe('what the answer still waits for, beside Complete', () => {
   it('nothing missing: it says so, and only while Complete opens the plan (his sit-down’s note 35)', () => {
     expect(missingFactsOf(DEV_SEEDS.retired)).toEqual([])
-    expect(missingBlock(inNC(DEV_SEEDS.retired), true)).toEqual({ lead: copy.setupNothingMissing, steps: [], lines: [] })
-    expect(missingBlock(inNC(DEV_SEEDS.retired), false), 'Complete would refuse').toEqual({ lead: copy.answerNoSynthesis, steps: [], lines: [] })
+    expect(missingBlock(answered(DEV_SEEDS.retired), null)).toEqual({ lead: copy.setupNothingMissing, steps: [], lines: [] })
   })
 
-  it('no home state: B9 never says it has what it needs, because the answer counts no state income tax; the state is named with its drawer', () => {
-    expect(DEV_SEEDS.date.retirementState, '[test setup]').toBeUndefined()
-    const block = missingBlock(DEV_SEEDS.date, true)
-    expect(block.lead).toBe(copy.setupStateOpen)
-    expect(block.steps).toEqual([{ step: 'family', title: setupTitle('family'), items: [expect.objectContaining({ name: copy.profileKindHomeState, door: { kind: 'state' } })] }])
-    expect(block.lines).toEqual([copy.setupStateOpenNote, copy.setupMissingOpens])
-    // Beside facts still owed it joins the list, under its step; beside only what B9 can't count, it stays out.
+  it('Complete would refuse: the box names the card, by the name on its page, with its drawer; so does the card’s own step', () => {
+    // A state chosen after the working-year cost puts that cost out of date.
+    const late: ScenarioDraft = { ...answered(DEV_SEEDS.date), retirementState: 'NC' }
+    expect(missingFactsOf(late), '[test setup] nothing is missing').toEqual([])
+    const refusal = checkSteps(createdWith(late), 0, SETUP_STEPS.length, { periodConfirmed: true, spendPeriodAnswered: false })
+    expect(refusal, '[test setup] the cost is out of date').toMatchObject({ step: 'expenses', card: 'working-cost' })
+    const card = expect.objectContaining({ name: copy.profileWorkingCostName, door: { kind: 'working-cost', costOnly: true } })
+    expect(missingBlock(late, refusal)).toEqual({ lead: copy.answerNoSynthesis, steps: [{ step: 'expenses', title: setupTitle('expenses'), items: [card] }], lines: [] })
+    expect(stepBlock(late, 'expenses', refusal)).toEqual({ lead: copy.setupStepMissing, steps: [{ step: 'expenses', title: null, items: [card] }], lines: [] })
+  })
+
+  // Each one the answer runs without and reads wrong without, so its step takes no ✓ and B9 never says it has what it needs.
+  it.each([
+    ['no home state', 'family', { retirementState: undefined }, copy.profileKindHomeState, { kind: 'state' }, copy.setupStateOpenNote],
+    ['nobody working and no account', 'net-worth', { enteredAccounts: [] }, copy.addAccount, { kind: 'new-account', accountKind: 'traditional-ira' }, copy.setupAccountsOpenNote],
+    ['one spending figure, its medical unanswered', 'expenses', { health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: undefined } }, copy.profileMedicalName, { kind: 'living', section: 'medical' }, copy.setupMedicalOpenNote],
+  ] as const)('%s: named with its drawer and what B9 does until then', (_what, step, change, name, door, note) => {
+    const d = { ...answered(DEV_SEEDS.retired), ...change } as ScenarioDraft
+    expect(missingFactsOf(d), '[test setup] no fact is missing').toEqual([])
+    const item = expect.objectContaining({ name, door })
+    expect(missingBlock(d, null)).toEqual({ lead: copy.setupStillOpen, steps: [{ step, title: setupTitle(step), items: [item] }], lines: [note, copy.setupMissingOpens] })
+    expect(SETUP_STEPS.filter((s) => !stepFinished(d, s))).toEqual([step])
+    expect(stepBlock(d, step, null)).toEqual({ lead: copy.setupStepMissing, steps: [{ step, title: null, items: [item] }], lines: [] })
+  })
+
+  it('open questions join the facts still owed, each under its step; beside only what B9 can’t count, they stay out', () => {
     const { workingYearCost: _w, ...noW } = DEV_SEEDS.date
-    expect(missingBlock(noW, true).steps.map((g) => g.step)).toEqual(['family', 'expenses'])
-    expect(missingBlock(DEV_SEEDS.datesolo, true).steps).toEqual([])
+    expect(noW.retirementState, '[test setup]').toBeUndefined()
+    expect(missingBlock(noW, null).steps.map((g) => g.step)).toEqual(['family', 'expenses'])
+    expect(missingBlock(DEV_SEEDS.datesolo, null).steps).toEqual([])
   })
 
   it('the left-over question unanswered: named under "B9 has what it needs" as his choice, its button on the money card’s drawer; answered or never asked, not named', () => {
     expect(missingFactsOf(DEV_SEEDS.datenc)).toEqual([])
     expect(workingYearLeftOverShownState(DEV_SEEDS.datenc), '[test setup]').toBe('absent')
-    const block = missingBlock(DEV_SEEDS.datenc, true)
+    const block = missingBlock(answered(DEV_SEEDS.datenc), null)
     expect(block.lead).toBe(copy.setupNothingMissing)
     expect(block.steps).toEqual([
       { step: 'goals', title: copy.setupLeftOverChoice, items: [expect.objectContaining({ name: copy.profileRowGoesToSavings, door: { kind: 'working-cost', pictureOnly: true } })] },
     ])
     expect(block.lines).toEqual([copy.setupLeftOverChoiceNote])
-    const spent: ScenarioDraft = { ...DEV_SEEDS.datenc, workingYearLeftOver: { kind: 'spent' } }
+    const spent: ScenarioDraft = { ...answered(DEV_SEEDS.datenc), workingYearLeftOver: { kind: 'spent' } }
     expect(workingYearLeftOverShownState(spent), '[test setup]').toBe('spent')
-    expect(missingBlock(spent, true)).toEqual({ lead: copy.setupNothingMissing, steps: [], lines: [] })
+    expect(missingBlock(spent, null)).toEqual({ lead: copy.setupNothingMissing, steps: [], lines: [] })
   })
 
   it('a fact still to enter is named under "Still needed" with the never-guesses line, and the lead waits', () => {
-    const block = missingBlock({ ...inNC(DEV_SEEDS.retired), annualSpendingReal: undefined }, true)
+    const block = missingBlock({ ...answered(DEV_SEEDS.retired), annualSpendingReal: undefined }, null)
     expect(block.lead).toBe(copy.setupMissingLead)
     expect(block.steps).toEqual([{ step: 'expenses', title: setupTitle('expenses'), items: [expect.objectContaining({ name: copy.profileKindLiving, door: { kind: 'living' } })] }])
     expect(block.lines).toEqual([copy.setupMissingUntil])
   })
 
   it('a fact no entry can fix never wears the "Still needed" frame: the withheld lead and the tool’s-limit line', () => {
-    const block = missingBlock(DEV_SEEDS.datesolo, true)
+    const block = missingBlock(DEV_SEEDS.datesolo, null)
     expect(block.lead).toBe(copy.answerWithheldLead)
     expect(block.steps).toEqual([])
     expect(block.lines).toContain(`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`)
@@ -200,20 +219,20 @@ describe('what the answer still waits for, beside Complete', () => {
   })
 
   it('a withheld-only box promises no "until": nobody can enter what the tool cannot price (the review’s D2)', () => {
-    const block = missingBlock(DEV_SEEDS.datesolo, true)
+    const block = missingBlock(DEV_SEEDS.datesolo, null)
     expect(block.lines).not.toContain(copy.setupMissingUntil)
     expect(block.lines.at(-1)).toBe(copy.setupMissingOpens)
-    expect(missingBlock(DEV_SEEDS.datesolo, false).lines.at(-1), 'Complete refusing: not even "still opens"').toBe(copy.answerCannotPriceTail)
+    expect(missingBlock(DEV_SEEDS.datesolo, REFUSAL).lines.at(-1), 'Complete refusing: not even "still opens"').toBe(copy.answerCannotPriceTail)
   })
 
   it('mixed: "until" goes right after the still-needed facts, never after the tool’s-limit tail', () => {
-    const lines = missingBlock({ ...DEV_SEEDS.datesolo, annualSpendingReal: undefined }, true).lines
+    const lines = missingBlock({ ...DEV_SEEDS.datesolo, annualSpendingReal: undefined }, null).lines
     expect(lines[0]).toBe(copy.setupMissingUntil)
     expect(lines.slice(1)).toEqual([`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
   })
 
   it('"Complete still opens your plan" and "You can press Complete now…" only while Complete would (the review’s D5; round 2)', () => {
-    const lines = missingBlock({ ...DEV_SEEDS.retired, annualSpendingReal: undefined }, false).lines
+    const lines = missingBlock({ ...DEV_SEEDS.retired, annualSpendingReal: undefined }, REFUSAL).lines
     expect(lines).not.toContain(copy.setupMissingOpens)
     expect(lines).not.toContain(copy.setupMissingUntil)
     expect(lines.at(-1)).toBe(copy.answerNoSynthesis)
@@ -222,8 +241,12 @@ describe('what the answer still waits for, beside Complete', () => {
 
 const missingFactsOf = (d: ScenarioDraft) => missingRequiredFacts(d)
 
-/** With the home state chosen: most seeds have none, and setup asks for it. */
-const inNC = (d: ScenarioDraft): ScenarioDraft => ({ ...d, retirementState: 'NC' })
+/** Every question setup asks, answered: most seeds have no home state, and some no medical answer beside one figure. */
+const answered = (d: ScenarioDraft): ScenarioDraft => ({ ...d, retirementState: d.retirementState ?? 'NC', health: { ...d.health, oopMedicalAnnual: d.health.oopMedicalAnnual ?? 4_000 } })
+/** A card a step's check refused. */
+const REFUSAL: StepBlock = { step: 'expenses', field: 'annualSpendingReal', target: { kind: 'living' }, card: 'living' }
+/** The store as `checkSteps` reads it. */
+const createdWith = (draft: ScenarioDraft) => ({ getSnapshot: () => ({ draft }) }) as unknown as MemoryModel
 
 /** A fresh plan's two people, named and nothing else (the shot `setup-complete-waiting-fresh`'s household). */
 const freshPair = (d: ScenarioDraft): ScenarioDraft => ({
@@ -255,23 +278,22 @@ describe('a step’s ✓ only where none of its own facts is missing (the look a
     const skipped = { ...DEV_SEEDS.retired, people: [{}, {}] as ScenarioDraft['people'], enteredAccounts: [] }
     expect(SETUP_STEPS.filter((s) => !stepOwesFacts(skipped, s)), '[test setup] these owe no fact, and showed a ✓').toEqual(['savings', 'net-worth', 'expenses'])
     expect(SETUP_STEPS.filter((s) => stepFinished(skipped, s))).toEqual([])
-    const ageless = { ...inNC(DEV_SEEDS.retired), people: DEV_SEEDS.retired.people.map(({ birthYear: _b, currentAge: _c, ...p }) => p) as unknown as ScenarioDraft['people'] }
+    const ageless = { ...answered(DEV_SEEDS.retired), people: DEV_SEEDS.retired.people.map(({ birthYear: _b, currentAge: _c, ...p }) => p) as unknown as ScenarioDraft['people'] }
     expect(SETUP_STEPS.filter((s) => !stepFinished(ageless, s))).toEqual(['family', 'goals'])
     for (const d of [DEV_SEEDS.retired, DEV_SEEDS.date]) {
-      expect(SETUP_STEPS.filter((s) => !stepFinished(inNC(d), s))).toEqual([])
-      expect(SETUP_STEPS.filter((s) => !stepFinished(d, s)), 'no home state: Family is not done').toEqual(['family'])
+      expect(SETUP_STEPS.filter((s) => !stepFinished(answered(d), s))).toEqual([])
     }
   })
 
   it('a step’s own box: what it still needs; no names but no ✓, the reason; done, nothing', () => {
     const { workingYearCost: _w, ...noW } = DEV_SEEDS.date
-    expect(stepBlock(noW, 'expenses')).toEqual({
+    expect(stepBlock(answered(noW), 'expenses', null)).toEqual({
       lead: copy.setupStepMissing,
       steps: [{ step: 'expenses', title: null, items: [expect.objectContaining({ name: copy.profileWorkingCostName })] }],
       lines: [],
     })
-    expect(stepBlock(noW, 'income')).toBeNull()
-    expect(stepBlock({ ...DEV_SEEDS.retired, people: [{}, {}] as ScenarioDraft['people'] }, 'expenses')).toEqual({ lead: copy.setupMissingMore, steps: [], lines: [] })
+    expect(stepBlock(noW, 'income', null)).toBeNull()
+    expect(stepBlock({ ...answered(DEV_SEEDS.retired), people: [{}, {}] as ScenarioDraft['people'] }, 'expenses', null)).toEqual({ lead: copy.setupMissingMore, steps: [], lines: [] })
   })
 
   it('setup picked up: the step it opens on was worked on, and Family only once something of it is in (the two names never count)', () => {
@@ -314,7 +336,7 @@ describe('a step’s ✓ only where none of its own facts is missing (the look a
 
 describe('beside Complete, every missing fact by name (the look audit’s B)', () => {
   it('no "N more": each fact named, and a fact both owe says whose', () => {
-    const block = missingBlock(freshPair(DEV_SEEDS.retired), true)
+    const block = missingBlock(freshPair(DEV_SEEDS.retired), null)
     const needed = block.steps.flatMap((g) => g.items.map((m) => m.name))
     expect(needed.every((n) => !/\d+ more/.test(n))).toBe(true)
     expect(block.steps.flatMap((g) => g.items).every((m) => m.door !== null), 'every name opens its drawer').toBe(true)
@@ -325,8 +347,19 @@ describe('beside Complete, every missing fact by name (the look audit’s B)', (
     }
   })
 
+  it('both health prices blank: one item, by the card’s name; one blank: that box’s own label', () => {
+    const base = answered(DEV_SEEDS.healthnc)
+    const { enrolledPremiumMonthlyToday: plan, slcspMonthlyToday: _b, ...blank } = base.health
+    expect(plan, '[test setup] the prices were typed').toBeDefined()
+    const none = { ...base, health: blank, marketplacePrices: undefined } as unknown as ScenarioDraft
+    expect(missingRequiredFacts(none).map((m) => m.labelKey), '[test setup] both are owed').toEqual(['enrolledPremiumLabel', 'slcspLabel'])
+    expect(stepBlock(none, 'goals', null)!.steps[0]!.items).toEqual([expect.objectContaining({ name: copy.profileHealthName, door: { kind: 'health' } })])
+    const one = { ...none, health: { ...blank, enrolledPremiumMonthlyToday: plan } } as unknown as ScenarioDraft
+    expect(stepBlock(one, 'goals', null)!.steps[0]!.items).toEqual([expect.objectContaining({ name: copy.slcspLabel })])
+  })
+
   it('a fact one person owes, or the household’s own, stands bare', () => {
-    const d = { ...inNC(DEV_SEEDS.retired), annualSpendingReal: undefined }
-    expect(missingBlock(d, true).steps.flatMap((g) => g.items.map((m) => m.name))).toEqual([copy.profileKindLiving])
+    const d = { ...answered(DEV_SEEDS.retired), annualSpendingReal: undefined }
+    expect(missingBlock(d, null).steps.flatMap((g) => g.items.map((m) => m.name))).toEqual([copy.profileKindLiving])
   })
 })

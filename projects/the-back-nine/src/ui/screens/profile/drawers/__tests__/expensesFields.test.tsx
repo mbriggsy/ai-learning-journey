@@ -332,7 +332,7 @@ describe('a line’s errors: its own, on touch or a refused Save, never while ty
     addLine()
     save()
     expect(refused()).toHaveTextContent(copy.budgetApplyBlocked)
-    expect(within(rows()[0]!).getByText(copy.errBudgetAmountNonFinite)).toBeInTheDocument()
+    expect(within(rows()[0]!).getByText(copy.errBudgetAmountBlank)).toBeInTheDocument()
     expect(draftOf(model)).toBe(before)
   })
 
@@ -341,7 +341,7 @@ describe('a line’s errors: its own, on touch or a refused Save, never while ty
     pickBudget()
     addLine()
     typeInto(within(rows()[0]!).getByLabelText(copy.budgetLineLabelLabel), 'Groceries')
-    expect(within(rows()[0]!).getByText(copy.errBudgetAmountNonFinite)).toBeInTheDocument()
+    expect(within(rows()[0]!).getByText(copy.errBudgetAmountBlank)).toBeInTheDocument()
   })
 
   it('an amount that does not read as dollars names it on leave', () => {

@@ -1662,6 +1662,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
   in `src/intake/whatIf.ts`), never a re-typed compare.
 - **(b9-2, 11-28) Since gap 5's U1 (`4b59f034`) the codec refuses a one-time item's `heirIndex` / `leftTo` on a one-person plan**, as it refuses an inherited IRA's `leftTo` there: a writer that carries them onto a plan with one person fails the save's codec round trip. Write them only while `people.length > 1` (gap 3's spread in `src/intake/inheritedIra.ts`).
 - **(2026-09-27, b9-11)** a fixture or dev plant saved at the WALL CLOCK's today sits on the ledger's ambiguous ship day whenever a row lands — it reds CI on exactly that day and greens the next; stamp "saved by this build" at `FIRST_UNAMBIGUOUS_SAVE_DAY` (every existing fixture and plant already does); a date-derived pin (`?vault=stale`'s note count) is DERIVED from the ledger in both its unit arm and its fit arm, never hand-typed
+- **(bi-164, 12-22; accepted by the sit-down's lead) A working-years card saved half filled doesn't record which state rule it was typed under** (`workingYearCostStarted`), so a home state changed before the card is finished is never asked about: a list typed for a state B9 works out (its tax left out) and finished under one it doesn't leaves that tax charged nowhere, which reads too good; the other way round counts it twice, which reads too careful.
 
 ## Driving the app
 

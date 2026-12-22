@@ -46,12 +46,12 @@ The engine never checks an owner's age when it draws. `allocateWithdrawal` takes
 
 The miss is rosy, so it is a cardinal-rule problem: every uncharged dollar is tax the household really owes. The register files it Tier 0 (`docs/backlog.md`, *Money taken from retirement accounts before age 59½ is never charged the 10% early-withdrawal tax…*). The reach is wider than the working years:
 
-- `healthgap`'s Sam is 40, retired, and owns the household's only Roth IRA; under the default proportional order Sam draws from it for about 20 years before 59½ (`src/ui/devSeeds.ts:1679-1685`).
+- `healthgap`'s Sam is 40, retired, and owns the household's only Roth IRA; under the default proportional order Sam draws from it for about 20 years before 59½ (`src/ui/devSeeds.ts:1681-1687`).
 - `health` and `healthnc` draw Sam's Roth at 59.
 - The date search tests stops 0–10 years out (`src/engine/dateSearch.ts:71-80`), so a household in its late 50s draws pre-tax right after a tested stop.
 - Since the pay check (2026-10-30), a short working year is paid from savings through the withdrawal order, so an under-59½ owner's pre-tax money can pay part of it, uncharged like every other draw.
 
-The only words about the gap are K1 (`copy.assumptionWorkingYearCheckEarlyCharge`, `src/ui/copy.ts:1796-1797`), and they cover working years only. The retired route says nothing. D7 says a gap like this is a build item, never a sentence: K1 may stand only until the charge lands.
+The only words about the gap are K1 (`copy.assumptionWorkingYearCheckEarlyCharge`, `src/ui/copy.ts:1802-1803`), and they cover working years only. The retired route says nothing. D7 says a gap like this is a build item, never a sentence: K1 may stand only until the charge lands.
 
 ### Requirements
 
@@ -179,7 +179,7 @@ Deferred to implementation:
   - Any wording that names the charge renders only where the predicate reads reached for that run.
   - No UI age check stands in for it. (R9, R14)
 - KTD11. **Saved-plan schema step N to N+1, label-only, under architecture §7.3 rule (a).** N is `CURRENT_SCHEMA_VERSION` as it stands when U9 starts (15 today, `src/shared/model.ts:4154`: Act 5's KTD16 took 6 first, 2026-11-23, its U13 took 7, 2026-11-27, gap 4's U2 took 8 the same day, gap 5's U1 took 9, 2026-11-28, its U7 took 10 the same day, the one-time what-if build's U3 took 11, 2026-11-29, the yearly yield build's U3 took 12, 2026-12-02, gap 6's U4 took 13, 2026-12-04, gap 4's loan half (its U14) took 14, 2026-12-09, and gap 9's U5 (the reacting-spending plan's saved style) took 15, 2026-12-12, so this plan's step is 15 → 16 unless another lands before it); whichever plan lands second takes the next free one and judges its step against the first build's saved fields. At U9's start, also check whether Act 5's home build or a real save exists; if so, the raise and the writers move into U10's commit (Scope Boundaries). Label-only holds because every new answer is optional, an absent answer stays "unanswered" (never rewritten as "not sure"; the engine reads it as "not sure"), "not sure" and an amount are an object union (the W and left-over shape), and the asks never enter `missingRequiredFacts` (`src/intake/intakeMap.ts:248`). The step's mechanics:
-  - The writer-bug refusal walks into each account (and each person, if U2 rules a birth-timing fact in) and refuses a plan labelled N or lower that carries a new key. It checks for an object and an array before reading, because `decodeScenario` re-throws any error that is not `Corrupt` (`src/shared/scenarioCodec.ts:2547-2548`).
+  - The writer-bug refusal walks into each account (and each person, if U2 rules a birth-timing fact in) and refuses a plan labelled N or lower that carries a new key. It checks for an object and an array before reading, because `decodeScenario` re-throws any error that is not `Corrupt` (`src/shared/scenarioCodec.ts:2569-2570`).
   - Frozen version-N fixtures are minted from a `git archive` of the last commit that writes version N, before U9 changes the writer, as `mint-v4.mts` did. The ladder pin gains N.
   - The floor rises to N+1 in the commit after the bump (`src/shared/__tests__/schemaVersionFloor.test.ts:26`), so a revert of the bump cannot take its guard with it.
   - The codec is also the Save gate (`src/ui/scenarioFromDraft.ts:96`), and a refusal there withdraws the save button with no message, so every edit that voids an answer clears it in the writer: a kind change, an owner change, a working↔retired flip, a Roth IRA ↔ Roth 401(k) change, a change away from an employer-plan kind (which clears the 457(b) answer and its rolled-in amount). `buildAccount` (`src/intake/accountForm.ts:139-168`; moved out of `AccountEntry.tsx` by Act 6 · RC13a) carries the new answers through `AccountFormState` and `accountFormFrom`, so a balance fix never erases them. An answer the reach gate hides is kept.
@@ -523,7 +523,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 **Approach:**
 1. Freeze the tree after U6 (KTD13) and run every date seed and `healthgap`, `health` and `healthnc` with the construct supplied, bracketed between "not sure" everywhere and the exempt answers. Run each reached seed under the shipped taxable-first order as well as the default proportional one, with the charge on and off, and record how much of each move appears only under the default order.
 2. Record the date, the grade, the confidence statement and whether the crown or runner-up moves.
-3. For each pin U10 will re-check, record whether it moves: `dip`'s `nonMonotoneOffsets` (`src/ui/__tests__/devSeeds.test.ts:843-855`), `datesplit`'s crowns (`:673-740`), the crown-seat tables (`e2e/chart-text.spec.ts line 662-700 at 95c715e19`), `healthSheetSeedGate`'s MAGI and headroom figures (`src/ui/__tests__/healthSheetSeedGate.test.ts:96-151`), the `health` crowns (`src/ui/__tests__/allInWitnessHl50.test.ts`), the `healthnc` 160-path crown flip (`src/ui/__tests__/solvePayloadIdentity.health.test.ts`, `solvePoolIdentity.health.test.ts`), and the seed docblocks (`src/ui/devSeeds.ts:1781-1804`).
+3. For each pin U10 will re-check, record whether it moves: `dip`'s `nonMonotoneOffsets` (`src/ui/__tests__/devSeeds.test.ts:843-855`), `datesplit`'s crowns (`:673-740`), the crown-seat tables (`e2e/chart-text.spec.ts line 662-700 at 95c715e19`), `healthSheetSeedGate`'s MAGI and headroom figures (`src/ui/__tests__/healthSheetSeedGate.test.ts:96-151`), the `health` crowns (`src/ui/__tests__/allInWitnessHl50.test.ts`), the `healthnc` 160-path crown flip (`src/ui/__tests__/solvePayloadIdentity.health.test.ts`, `solvePoolIdentity.health.test.ts`), and the seed docblocks (`src/ui/devSeeds.ts:1783-1806`).
 4. Re-count the work (KTD13) on the same seeds as U1 and compare.
 5. Run the amendment's household and the other probe households.
 6. If the crown moves on a seed where the true best order would draw taxable first until 59½, file the age-aware order entry with that seed's numbers.
@@ -544,7 +544,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 - `src/ui/copy.ts`: drafts, each tagged with the surface that will show it
 
 **Approach:**
-1. Draft plainly, in his "no PhD" register: each ask and its "not sure" (the job link, the earlier job's separation, each Roth account's basis, the 457(b) answer and its rolled-in amount); the charge's name wherever the year's tax is shown; any line whose meaning changes, such as the money picture's "Plus any income tax on what savings pays out…" (`src/ui/copy.ts:737`); K1's deletion; anything a U2 ruling leaves the household to know.
+1. Draft plainly, in his "no PhD" register: each ask and its "not sure" (the job link, the earlier job's separation, each Roth account's basis, the 457(b) answer and its rolled-in amount); the charge's name wherever the year's tax is shown; any line whose meaning changes, such as the money picture's "Plus any income tax on what savings pays out…" (`src/ui/copy.ts:743`); K1's deletion; anything a U2 ruling leaves the household to know.
 2. copyGuard bans "penalty" only in survivor copy (`src/ui/copyGuard.ts:295-309`); the word itself is his call at U12. Whatever he picks, the charge never becomes a line inside the working-year cash lines (KTD9).
 
 **Test expectation:** none. These are drafts. U12 puts them to Briggsy on real screens, and U10 pins the words he picks.
@@ -571,7 +571,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 
 **Approach:** KTD10, KTD11, KTD12. Start by reading `CURRENT_SCHEMA_VERSION` (N) and checking for Act 5's home build or a real save (KTD11). Mint the version-N fixtures first, from a version-N build, before the writer changes. The ask gate reads the reach predicate U6 exported, per owner and per kind of ask. A plan with the job the owner holds now (or, for a retired owner, the last job) takes its separation from the stop (R8); only a plan from an earlier job gets the separation question. Birth timing is asked only if U2 ruled it in. The asks render U8's drafts. The schema step follows the W precedent (build 2's left-over answer, `a9cacf22`). The floor rises in its own follow-up commit.
 
-**Patterns to follow:** `WORKING_YEAR_LEFT_OVER_KINDS` for a "not sure" answer (`src/shared/model.ts:4781`); the codec's `retirementAge` / `workStatus` biconditional (`src/shared/scenarioCodec.ts:455-459`); the label-only step's writer-bug refusal (`:2170-2198`).
+**Patterns to follow:** `WORKING_YEAR_LEFT_OVER_KINDS` for a "not sure" answer (`src/shared/model.ts:4798`); the codec's `retirementAge` / `workStatus` biconditional (`src/shared/scenarioCodec.ts:455-459`); the label-only step's writer-bug refusal (`:2192-2220`).
 
 **Test scenarios:**
 - A version-N save opens at N+1 with no new answers and runs fully charged; every older fixture still opens through its relabels.
@@ -620,11 +620,11 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 **Dependencies:** U7, U9. Built first and held uncommitted; its commit waits on U12.
 
 **Files:**
-- `src/intake/intakeMap.ts` (`buildOverlay`, `:850-1003`): wires the construct builder; the staleness `…ForRun` read
+- `src/intake/intakeMap.ts` (`buildOverlay`, `:851-1004`): wires the construct builder; the staleness `…ForRun` read
 - `src/intake/__tests__/intakeMap.test.ts`: the builder-side proof over every dev seed and candidate (KTD4)
 - `src/engine/pricingVersion.ts` and `src/engine/__tests__/pricingVersion.test.ts`; `src/store/staleness.ts` and its test; `src/ui/stalenessExposure.ts` and its test: the reach predicate U6 exported, wired in
 - `src/engine/solver/solverCodeVersion.ts`; `src/engine/__tests__/pricingWitness.test.ts`
-- K1's removal: `src/ui/copy.ts:1796-1797`, `src/ui/assumptionRegistry.ts:366-394`, `src/intake/__tests__/assumptionPanel.test.tsx`, `src/ui/__tests__/workingYearTaxDisclosure.test.ts`
+- K1's removal: `src/ui/copy.ts:1802-1803`, `src/ui/assumptionRegistry.ts:367-395`, `src/intake/__tests__/assumptionPanel.test.tsx`, `src/ui/__tests__/workingYearTaxDisclosure.test.ts`
 - the pins U7 marked moved: `src/ui/__tests__/devSeeds.test.ts`, `e2e/chart-text.spec.ts`, `src/ui/__tests__/healthSheetSeedGate.test.ts`, `src/ui/__tests__/allInWitnessHl50.test.ts`, `src/ui/__tests__/solvePayloadIdentity.health.test.ts`, `src/ui/__tests__/solvePoolIdentity.health.test.ts`, `src/ui/devSeeds.ts` docblocks
 - `src/ui/devSeeds.ts`: the amendment's household, if Briggsy said yes at U12
 - the words he picked at U12, in `src/ui/copy.ts` and their pins; if he ruled a line of the charge's own, the presence-keyed display sink System-Wide Impact describes, with its surface and test

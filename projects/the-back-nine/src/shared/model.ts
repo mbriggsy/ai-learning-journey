@@ -3783,9 +3783,9 @@ export interface HealthIntakeV3 {
    *  a price that is absent is B9's own, worked out each time it is read and never stored; a price that is present was
    *  typed, and wins. Read both through `marketplaceFigures` (`src/intake/marketplaceFigures.ts`), never raw. */
   readonly marketplaceArea?: string
-  /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake under a governing budget since
-   *  2026-12-10 (`budgetOopOwed`, `missingRequiredFacts`: the compile adds it on top of the lines, which the budget's
-   *  help keeps these costs off, so a blank there would run with none of them; a typed $0 is an answer). It sizes the HSA qualified-spend cap
+  /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake once there is spending
+   *  (`medicalOwed`, `missingRequiredFacts`): under a budget since 2026-12-10, because the compile adds it on top of the
+   *  lines, and beside one figure since 2026-12-22, because a blank leaves out how fast it rises. A typed $0 is an answer. It sizes the HSA qualified-spend cap
    *  (`overlay.oopMedical`), and it is held whole in a couple's survivor years on BOTH
    *  spend arms: a budget injects it into the sticky floor (`compileBudget`, U9a), and a
    *  BUDGETLESS run carries it as `SimulationParams.survivorOopMedicalReal` (the 2026-10-08

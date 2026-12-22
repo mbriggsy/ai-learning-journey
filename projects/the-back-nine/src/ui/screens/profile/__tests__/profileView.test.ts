@@ -376,16 +376,18 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(picture.target, 'a figure to confirm: the card opens that question').toEqual({ kind: 'working-cost' })
   })
 
-  it('a governing budget: the card gives the lines’ figure, with its tier split; a blank medical figure says the answer waits for it (beside one figure it reads “Not answered yet”)', () => {
+  it('a governing budget: the card gives the lines’ figure, with its tier split; a blank medical figure says the answer waits for it (beside one figure too)', () => {
     const d = DEV_SEEDS.budget
     const living = expensesView(d).cards.find((c) => c.id === 'living')!
     expect(living.rows[0]!.label).toBe(copy.profileRowSpending)
     expect(living.note).toMatch(/./)
     const blank = { ...d, health: { ...d.health, oopMedicalAnnual: undefined } }
     expect(expensesView(blank).cards.find((c) => c.id === 'living')!.rows[1]).toEqual({ label: copy.profileRowMedicalOnTop, value: copy.profileMedicalOwed })
-    const one = expensesView(DEV_SEEDS.retired).cards.find((c) => c.id === 'living')!
-    expect(one.rows[1]).toEqual({ label: copy.profileRowMedicalInside, value: copy.profileNotAnswered })
-    expect(one.note, 'beside one figure the plan runs without it, and the card says what that leaves out').toBe(copy.profileMedicalBlank)
+    const retired = DEV_SEEDS.retired
+    const medicalOf = (p: ScenarioDraft) => expensesView(p).cards.find((c) => c.id === 'living')!.rows[1]
+    const one = { ...retired, health: { ...retired.health, oopMedicalAnnual: undefined } }
+    expect(medicalOf(one)).toEqual({ label: copy.profileRowMedicalInside, value: copy.profileMedicalOwed })
+    expect(medicalOf({ ...one, annualSpendingReal: undefined }), 'no spending yet: the spending is what the card owes').toEqual({ label: copy.profileRowMedicalInside, value: copy.profileNotAnswered })
   })
 
   // Gap 4's U8: a repeat charged in the first year makes the year-0 figures that year's, and the repeat inside is named.

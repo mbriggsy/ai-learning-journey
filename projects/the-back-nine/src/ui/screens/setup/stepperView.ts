@@ -304,7 +304,7 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   profileKindLiving: ['expenses'],
   // W on the date route (council wf_4e81f0de-84e): the Expenses step's working-years card asks it.
   profileWorkingCostName: ['expenses'],
-  // The out-of-pocket figure under a budget: the Expenses step's medical card asks it (a typed $0 is an answer).
+  // The out-of-pocket figure, once there is spending: the Retirement expenses card asks it (a typed $0 is an answer).
   profileMedicalName: ['expenses'],
   enrolledPremiumLabel: ['goals'],
   slcspLabel: ['goals'],
@@ -360,9 +360,8 @@ interface OpenQuestion {
   readonly note: string
 }
 
-/** The open questions, in the steps' order: no home state (no state income tax is counted), nobody working and no account
- *  (nothing saved is counted), and one spending figure with the medical in it unanswered (the plan misses how fast that
- *  rises: `profileMedicalBlank`; under a budget it is a missing fact already). */
+/** The open questions, in the steps' order: no home state (no state income tax is counted), and nobody working with no
+ *  account (nothing saved is counted). */
 function openQuestions(d: ScenarioDraft): readonly OpenQuestion[] {
   const open: OpenQuestion[] = []
   if (d.retirementState === undefined) {
@@ -370,9 +369,6 @@ function openQuestions(d: ScenarioDraft): readonly OpenQuestion[] {
   }
   if (d.enteredAccounts.length === 0 && d.people.every((p) => p.workStatus === 'retired')) {
     open.push({ step: 'net-worth', item: { id: 'accounts', key: 'addAccount', name: copy.addAccount, door: { kind: 'new-account', accountKind: 'traditional-ira' } }, note: copy.setupAccountsOpenNote })
-  }
-  if (!budgetGoverns(d.budget) && d.annualSpendingReal !== undefined && d.health.oopMedicalAnnual === undefined) {
-    open.push({ step: 'expenses', item: { id: 'medical', key: 'profileMedicalName', name: copy.profileMedicalName, door: { kind: 'living', section: 'medical' } }, note: copy.setupMedicalOpenNote })
   }
   return open
 }

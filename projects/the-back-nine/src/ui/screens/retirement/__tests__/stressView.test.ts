@@ -110,7 +110,8 @@ describe('stressView — the bars', () => {
       const offers = stressOffers(seed)
       expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([...notRunLine(offers), 'STATE'])
     }
-    expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([`${slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])} ${copy.stressNotRunNoOop}`])
+    // The refusal by hand: no run is built over a blank out-of-pocket figure (note 34), so no plan reaches it here.
+    expect(notRunLine({ ...stressOffers(DEV_SEEDS.retired), 'out-of-pocket': { kind: 'no-out-of-pocket' } })).toEqual([`${slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])} ${copy.stressNotRunNoOop}`])
     expect(copy.stressNotRunNoOop).toBe('Out-of-pocket medical isn’t run. Your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.')
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
@@ -136,10 +137,8 @@ describe('stressView — the bars', () => {
     expect(notes).toEqual(notRunLine(offers))
     expect(notes[0]).toContain(copy.stressOutOfPocket)
     expect(notes[0]).not.toContain(copy.stressNotRunNoOop)
-    // The blank card: a number the tool lacks. With no budget the spending figure holds these costs, and the words say so.
-    const blank = stressOffers(DEV_SEEDS.retired)
-    expect(blank['out-of-pocket']).toEqual({ kind: 'no-out-of-pocket' })
-    expect(offerWords(blank['out-of-pocket']!)).toBe(
+    // The blank figure's own words, by hand: no run is built over one (note 34).
+    expect(offerWords({ kind: 'no-out-of-pocket' })).toBe(
       'Out-of-pocket medical: your spending figure is meant to include these costs. The tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
     )
     // Under a budget a blank card never reaches this page: the answer waits for the figure, so every budget seed carries one.

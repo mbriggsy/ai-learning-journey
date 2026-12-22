@@ -132,8 +132,8 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
   })
 
   it('refuses by name where the plan has no out-of-pocket figure', () => {
-    expect(DEV_SEEDS.retired.health.oopMedicalAnnual).toBeUndefined()
-    expect(applyStress(DEV_SEEDS.retired, { id: 'out-of-pocket', size: 50 }, spineFacts(DEV_SEEDS.retired))).toEqual({ ok: false, refusal: { kind: 'no-out-of-pocket' } })
+    const blank: ScenarioDraft = { ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: undefined } }
+    expect(applyStress(blank, { id: 'out-of-pocket', size: 50 }, spineFacts(DEV_SEEDS.retired))).toEqual({ ok: false, refusal: { kind: 'no-out-of-pocket' } })
   })
 
   it('refuses an answered $0 under its own name: the household’s answer, never a missing figure', () => {

@@ -91,8 +91,8 @@ describe('the door line reads as the plain line does', () => {
   })
 })
 
-describe('a budget’s out-of-pocket figure is asked, never run as nothing', () => {
-  it('under a budget a blank card is owed and its door is the card; a typed $0 is an answer; with no budget a blank is never owed', () => {
+describe('the out-of-pocket figure is asked, never run as nothing', () => {
+  it('beside any spending a blank is owed, under a budget or one figure, and its door is the card; a typed $0 is an answer', () => {
     expect(BUDGET.health.oopMedicalAnnual, '[non-vacuity] the seed carries a figure').toBe(6_000)
     expect(missingRequiredFacts(BUDGET)).toEqual([])
     expect(missingRequiredFacts(noOop)).toEqual([{ labelKey: 'profileMedicalName' }])
@@ -107,10 +107,15 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
     const zero = oopAt(BUDGET, 0)
     expect(missingRequiredFacts(zero)).toEqual([])
     expect(buildSpineParams(zero)).not.toBeNull()
-    // With no budget the spending figure is asked all in, so the blank card is only the breakdown missing.
+    // With no budget the cost is inside the one figure, and a blank would run without how fast it rises (note 34).
     expect(RETIRED.budget).toBeUndefined()
-    expect(RETIRED.health.oopMedicalAnnual).toBeUndefined()
-    expect(missingRequiredFacts(RETIRED)).toEqual([])
+    expect(missingRequiredFacts(RETIRED), 'a typed $0').toEqual([])
+    const oneBlank = oopAt(RETIRED, undefined)
+    expect(missingRequiredFacts(oneBlank)).toEqual([{ labelKey: 'profileMedicalName' }])
+    expect(buildSpineParams(oneBlank)).toBeNull()
+    expect(buildDateInput(oopAt(DEV_SEEDS.date, undefined)), 'on the date route too').toBeNull()
+    // Before any spending is in, the spending is what the card owes.
+    expect(missingRequiredFacts({ ...oneBlank, annualSpendingReal: undefined })).toEqual([{ labelKey: 'profileKindLiving' }])
   })
 
   it('while it is owed, a chosen "use the tool’s figure" for Medicare extras still reads as that figure, never "Not answered yet" (the review’s finding 1)', () => {
@@ -128,7 +133,7 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
     const row = (d: ScenarioDraft) => expensesView(d).cards.find((c) => c.id === 'living')!.rows[1]!.value
     expect(row(noOop)).toBe('Not answered yet. Your answer waits for it.')
     expect(row(oopAt(BUDGET, 0))).toBe('$0 a year')
-    expect(row(RETIRED), 'no budget: the plan runs, and the card says it is not answered').toBe(copy.profileNotAnswered)
+    expect(row(oopAt(RETIRED, undefined)), 'no budget: the same words').toBe(copy.profileMedicalOwed)
     const said = (d: ScenarioDraft, lines = d.budget!) => budgetReadout(d, lines, validateBudgetItems(lines)).map((l) => l.text)
     expect(said(noOop)).toContain('Enter your medical costs above. Your answer waits for them.')
     expect(said(noOop, noOop.budget!.slice(1)).some((t) => t.startsWith('Until you save')), 'owed, lines edited: B9 uses no figure yet').toBe(false)

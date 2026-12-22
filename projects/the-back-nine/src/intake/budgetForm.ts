@@ -10,7 +10,7 @@ import type { BudgetLineItem as BudgetLine, SpendEntryPeriod } from '@shared/mod
 import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
-import { budgetOopOwed } from '@budget/budgetToSpending'
+import { medicalOwed } from '@budget/budgetToSpending'
 import { periodWords } from './entryPeriod'
 import { formatMoney, formatPercent } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
@@ -396,11 +396,11 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
   }
   if (M !== undefined && M > 0) out.push({ text: slots.budgetMedicalCarried(formatMoney(M)), muted: true })
   else if (M === undefined && anyDollar) out.push({ text: copy.budgetMedicalOwed, muted: false })
-  // A saved budget whose out-of-pocket figure is owed has no answer, so B9 uses no figure yet (the 2026-12-10 build's
+  // A saved plan whose out-of-pocket figure is owed has no answer, so B9 uses no figure yet (the 2026-12-10 build's
   // review, finding 6). With every saved line removed, a Save keeps S as the one figure, so nothing differs.
   const governs = budgetGoverns(draft.budget)
   const saveMoves = items.length === 0 ? !governs : Math.round(running + (M ?? 0)) !== Math.round(S ?? 0)
-  if (S !== undefined && !budgetOopOwed(draft.budget, M) && saveMoves) {
+  if (S !== undefined && !medicalOwed(draft.budget, S, M) && saveMoves) {
     if (!governs && M !== undefined && M > 0 && medicalExceedsTotal(S, M)) out.push({ text: slots.budgetMedicalExceedsTotal(formatMoney(M), formatMoney(S)), muted: false })
     out.push({ text: slots.budgetUntilSaved(formatMoney(S), savedRepeats), muted: true })
   }

@@ -125,6 +125,7 @@ const completeDateDraft = (): ScenarioDraft =>
       { ownerIndex: 1, kind: 'roth-ira', ticker: 'VFIFX', valueToday: 200_000 },
     ],
     health: {
+      oopMedicalAnnual: 0,
       enrolledPremiumMonthlyToday: 1_100,
       slcspMonthlyToday: 1_000,
       workingYearInvestmentByPerson: [30_000, 0],
@@ -526,7 +527,7 @@ describe('R40 — the other-income construct wires into the overlay (the early-r
       incomeStreams: [
         { ownerIndex: 0, type: 'pension', annualRealToday: 30_000, startAge: 62, colaMode: 'real-flat', survivorPct: 0.5 },
       ],
-      health: { irmaaMagiSeed: [80_000, 80_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [80_000, 80_000] },
     })
 
   it('an INCOME-ONLY household (no accounts, no health premium) STILL builds a tax-aware overlay (the guard fix)', () => {
@@ -559,7 +560,7 @@ describe('R40 — the other-income construct wires into the overlay (the early-r
           retiredPerson({ birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 0 }),
           retiredPerson({ name: 'S', sex: 'female', birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 0 }),
         ],
-        health: { irmaaMagiSeed: [80_000, 80_000] },
+        health: { oopMedicalAnnual: 0, irmaaMagiSeed: [80_000, 80_000] },
       }),
     )
     // No overlay is built — the spine route with a $0 portfolio + spend (coherent-but-dire flows).
@@ -582,7 +583,7 @@ describe('R40 — the other-income construct wires into the overlay (the early-r
         retiredPerson({ birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 24_000 }),
         retiredPerson({ name: 'S', sex: 'female', birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 16_000 }),
       ],
-      health: { irmaaMagiSeed: [40_000, 40_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [40_000, 40_000] },
     })
     expect(missingRequiredFacts(d)).toEqual([])
     expect(medicareOnlyPriced(d), 'ages alone say priceable').toBe(true)
@@ -602,7 +603,7 @@ describe('R40 — the other-income construct wires into the overlay (the early-r
       enteredAccounts: [
         { ownerIndex: 0, kind: 'traditional-ira', valueToday: 500_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 } },
       ],
-      health: { irmaaMagiSeed: [40_000, 40_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [40_000, 40_000] },
     })
     const params = buildSpineParams(d)
     expect(params).not.toBeNull()
@@ -666,7 +667,7 @@ describe('the state-tax unit — retirementState threads to params.overlay (both
         retiredPerson({ birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 0 }),
         retiredPerson({ name: 'S', sex: 'female', birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 0 }),
       ],
-      health: { irmaaMagiSeed: [80_000, 80_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [80_000, 80_000] },
       retirementState: 'NC',
     })
     const params = buildSpineParams(d)
@@ -722,7 +723,7 @@ describe('the state-tax unit (S5) — the producer-output state-priced predicate
         retiredPerson({ birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 0 }),
         retiredPerson({ name: 'S', sex: 'female', birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 0 }),
       ],
-      health: { irmaaMagiSeed: [80_000, 80_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [80_000, 80_000] },
       retirementState: 'NC',
     })
     // The draft SAYS NC, but the producer's output (no overlay) prices nothing — the predicate
@@ -789,7 +790,7 @@ describe('O16 — acaPricedForRun (the preview-producer ACA-priced predicate)', 
         retiredPerson({ name: 'S', sex: 'female', birthYear: 1959, currentAge: 67, retirementAge: 64 }),
       ],
       enteredAccounts: [{ ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 600_000 }],
-      health: { irmaaMagiSeed: [120_000, 110_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [120_000, 110_000] },
     })
     // The Medicare-only branch ships healthcareEnabled with NO enrolledPremium stream — a
     // predicate reading the flag alone would falsely narrow the pre-65 clause for a household
@@ -815,7 +816,7 @@ describe('O16 — acaPricedForRun (the preview-producer ACA-priced predicate)', 
         retiredPerson({ birthYear: 1962, currentAge: 64, retirementAge: 62, pia: 0 }),
         retiredPerson({ name: 'S', sex: 'female', birthYear: 1962, currentAge: 64, retirementAge: 62, pia: 0 }),
       ],
-      health: { irmaaMagiSeed: [80_000, 80_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [80_000, 80_000] },
     })
     expect(acaPricedForRun(degenerate, undefined)).toBe(false)
   })
@@ -827,7 +828,7 @@ describe('O16 — acaPricedForRun (the preview-producer ACA-priced predicate)', 
         retiredPerson({ name: 'S', sex: 'female', currentAge: undefined }),
       ],
       enteredAccounts: [{ ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 600_000 }],
-      health: { enrolledPremiumMonthlyToday: 950, slcspMonthlyToday: 880 },
+      health: { oopMedicalAnnual: 0, enrolledPremiumMonthlyToday: 950, slcspMonthlyToday: 880 },
     })
     expect(acaPricedForRun(unknownAges, undefined)).toBe(false)
   })
@@ -847,7 +848,7 @@ describe('medicare extras — resolution, threading, and the disclosure view', (
       enteredAccounts: [
         { ownerIndex: 0, kind: 'traditional-ira', valueToday: 500_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 } },
       ],
-      health: { irmaaMagiSeed: [40_000, 40_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [40_000, 40_000] },
     })
 
   it('resolution: entered → the own dollar; none → an AFFIRMED $0; typical/unanswered/absent → the conservative typical FUNDED (never a silent $0)', () => {
@@ -893,7 +894,7 @@ describe('medicare extras — resolution, threading, and the disclosure view', (
           retiredPerson({ birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 24_000 }),
           retiredPerson({ name: 'S', sex: 'female', birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 16_000 }),
         ],
-        health: { irmaaMagiSeed: [40_000, 40_000] },
+        health: { oopMedicalAnnual: 0, irmaaMagiSeed: [40_000, 40_000] },
       }),
       medicareExtrasByPerson: [
         { kind: 'entered' as const, monthly: 300 },
@@ -970,7 +971,7 @@ describe('medicare extras — resolution, threading, and the disclosure view', (
         retiredPerson({ birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 24_000 }),
         retiredPerson({ name: 'S', sex: 'female', birthYear: 1958, currentAge: 68, retirementAge: 64, pia: 16_000 }),
       ],
-      health: { irmaaMagiSeed: [40_000, 40_000] },
+      health: { oopMedicalAnnual: 0, irmaaMagiSeed: [40_000, 40_000] },
     })
     expect(medicareExtrasView(degenerate)).toBeNull()
     expect(medicareExtrasDisclosureView(degenerate)).toBeNull()
@@ -1739,7 +1740,7 @@ describe('workingYearLedgerForRun — the money picture’s intake read (U6b; KT
         { ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 500_000, annualContribution: contributionCeilingFor('401k', 61)! },
         { ownerIndex: 1, kind: '401k', ticker: 'VTI', valueToday: 500_000, annualContribution: contributionCeilingFor('401k', 62)! },
       ] as ScenarioDraft['enteredAccounts'],
-      health: { enrolledPremiumMonthlyToday: 1_100, slcspMonthlyToday: 1_000, workingYearInvestmentByPerson: [30_000, 0] },
+      health: { oopMedicalAnnual: 0, enrolledPremiumMonthlyToday: 1_100, slcspMonthlyToday: 1_000, workingYearInvestmentByPerson: [30_000, 0] },
     })
     expect(missingRequiredFacts(twoSteps)).toEqual([])
     const s = workingYearLedgerForRun(twoSteps)

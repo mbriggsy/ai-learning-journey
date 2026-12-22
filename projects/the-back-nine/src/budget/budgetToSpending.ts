@@ -205,13 +205,19 @@ export function anchorTarget(
   return Math.max(0, annualSpendingReal - (oopMedicalAnnual ?? 0))
 }
 
-/** IS A BUDGET'S OUT-OF-POCKET FIGURE STILL OWED? A budget governs and the card is blank. `compileBudget` adds the figure
- *  on top of the lines and the budget's help sends these costs off the lines, so a blank would run with none of them:
- *  the answer waits for the figure instead (`missingRequiredFacts`), and a typed $0 is an answer. ONE predicate (insight
- *  048) for that list and for every face that would otherwise read the blank as $0 (the working-year quote's note, the
- *  Medicare extras card's read of the run it will get). With no budget a blank card is never owed. */
-export function budgetOopOwed(budget: readonly BudgetLineItem[] | undefined, oopMedicalAnnual: number | undefined): boolean {
-  return budgetGoverns(budget) && oopMedicalAnnual === undefined
+/** IS THE OUT-OF-POCKET MEDICAL FIGURE STILL OWED? There is spending on the card and no medical answer. Under a budget
+ *  `compileBudget` adds the figure on top of the lines, so a blank would run with none of those costs. Beside one figure
+ *  the costs are inside it, and a blank would run without how fast they rise (`medicalGrowthReal`): too good either way.
+ *  So the answer waits for the figure (`missingRequiredFacts`; his sit-down's note 34 for the one figure), and a typed $0
+ *  is an answer. With no spending yet, the spending is what the card owes. ONE predicate (insight 048) for that list and for
+ *  every face that would otherwise read the blank as $0 (the lines' readout, the Medicare extras card's read of the run it
+ *  will get). */
+export function medicalOwed(
+  budget: readonly BudgetLineItem[] | undefined,
+  annualSpendingReal: number | undefined,
+  oopMedicalAnnual: number | undefined,
+): boolean {
+  return oopMedicalAnnual === undefined && (budgetGoverns(budget) || (annualSpendingReal ?? 0) > 0)
 }
 
 /** The builder's ONE commit seam (U9b build-gate 2): a non-empty item list commits the

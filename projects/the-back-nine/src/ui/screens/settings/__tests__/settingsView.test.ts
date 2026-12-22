@@ -482,8 +482,10 @@ describe('how an inheritance or gift counts (gap 5’s U5, R14)', () => {
  */
 describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', () => {
   const G_SEED = DEV_SEEDS.budgetguardrails
-  const FC_SEED = DEV_SEEDS.floorceiling
-  const WORKING_G = DEV_SEEDS.datencguardrails
+  // Settings reads the draft, answer or none: these two have their out-of-pocket medical still blank.
+  const medicalBlank = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, oopMedicalAnnual: undefined } })
+  const FC_SEED = medicalBlank(DEV_SEEDS.floorceiling)
+  const WORKING_G = medicalBlank(DEV_SEEDS.datencguardrails)
   const SEATS = ['spending-rule', 'spending-rule-guardrails', 'spending-rule-floor-ceiling'] as const
   const rowsFor = (d: ScenarioDraft) => rowsOf(d).methodology
   const seat = (d: ScenarioDraft, s: (typeof SEATS)[number]): SettingsRow => {

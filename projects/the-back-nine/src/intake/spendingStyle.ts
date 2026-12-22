@@ -13,7 +13,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { budgetGoverns } from '@budget/budgetModel'
 
 /**
- * IS THE HOLD FIGURE ANSWERED? (KTD14, R8; the `budgetOopOwed` pattern, `src/budget/budgetToSpending.ts`.) The hold
+ * IS THE HOLD FIGURE ANSWERED? (KTD14, R8; the `medicalOwed` pattern, `src/budget/budgetToSpending.ts`.) The hold
  * figure is how much of a no-budget plan's one spending figure has to hold, so no cut takes the spending below it
  * (`CurrentScenario.holdFigureReal`). ABSENT means NOT ANSWERED: never $0 and never the spending figure (insight 178: an
  * input the engine would read as "absent means nothing" is never a silent default). A typed $0 is an answer.

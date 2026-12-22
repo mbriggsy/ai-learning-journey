@@ -353,18 +353,17 @@ function withStyle(next: ScenarioDraft, seed: LivingForm, form: LivingForm): { r
 export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm): Built<LivingField> {
   const base = form.approach === 'one' && seed.approach === 'budget' ? withoutBudget(d) : d
   let next = medicalMoved(seed, form) ? writeOopMedical(base, stagedMedical(form)) : base
-  // Every line removed is back to one figure, which spends too.
-  const spends = form.approach === 'budget' ? form.lines.length > 0 || seed.approach === 'budget' : form.entered !== undefined
-  const owed: FieldErrors<LivingField> = spends && form.oop === undefined ? { oop: copy.errOopBlank } : {}
+  // A blank medical figure saves (his sit-down's note 34): the answer waits for it (`medicalOwed`), and the still-needed
+  // list names it.
   // One figure over saved lines, its box blank: a Save would delete the list and leave no figure in its place.
   if (form.approach === 'one' && seed.approach === 'budget' && form.entered === undefined) {
-    return { ok: false, fields: { ...(form.oop === undefined ? { oop: copy.errOopBlank } : {}), amount: copy.errSpendBlankOverLines } }
+    return { ok: false, fields: { amount: copy.errSpendBlankOverLines } }
   }
   if (form.approach === 'budget') {
     if (form.approach !== seed.approach || bufferMoved(form.lines, seed.lines)) {
       const outcome = budgetApplyFor(form.lines, budgetGoverns(d.budget), validateBudgetItems(form.lines).errors.length > 0)
       if (outcome === 'empty') return { ok: false, fields: { lines: copy.budgetApplyEmpty } }
-      if (outcome === 'blocked') return { ok: false, fields: { ...owed, lines: copy.budgetApplyBlocked } }
+      if (outcome === 'blocked') return { ok: false, fields: { lines: copy.budgetApplyBlocked } }
       // The escape over a plan keeping a style (U11's A1): one figure with a style needs its hold figure (KTD14), and the
       // worksheet face asks none (`holdAsked` reads the face on screen), so it is refused here, under the lines, never
       // saved as a style with no budget and no hold.
@@ -388,13 +387,12 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
   const styled = withStyle(next, seed, form)
   next = styled.draft
   if (form.survivor !== seed.survivor) {
-    if (form.survivor === undefined) return { ok: false, fields: { ...styled.fields, ...owed, survivor: copy.errSurvivorRatioBlank } }
+    if (form.survivor === undefined) return { ok: false, fields: { ...styled.fields, survivor: copy.errSurvivorRatioBlank } }
     next = { ...next, survivorSpendingRatio: form.survivor }
   }
   // The style's and the hold figure's refusals ride WITH the draft, so the walk's checks still run on the rest of the
   // edit (the spending figure's unit, say) and every refusal shows at once (`saveEdit`); such a Save never commits.
-  const refused = { ...styled.fields, ...owed }
-  return Object.keys(refused).length > 0 ? { ok: true, draft: next, fields: refused } : { ok: true, draft: next }
+  return Object.keys(styled.fields).length > 0 ? { ok: true, draft: next, fields: styled.fields } : { ok: true, draft: next }
 }
 
 /**

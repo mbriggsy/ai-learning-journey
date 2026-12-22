@@ -547,11 +547,11 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
   })
 
   it('one figure on Floor and Ceiling: the hold’s help names what a household cannot go without; the lower limit in dollars while both are living, and the hold named where it sits above it; no budget sentence', () => {
-    const { model } = profileStore(DEV_SEEDS.floorceiling)
+    const { model } = profileStore({ ...DEV_SEEDS.floorceiling, health: { ...DEV_SEEDS.floorceiling.health, oopMedicalAnnual: undefined } })
     const dialog = openLiving(model)
     const help = dialog.querySelector('[data-spend-style-help]')!.textContent!
     expect(help).toContain(`${copy.spendStyleFloorCeilingHelp} ${copy.spendStyleSteady}`)
-    // The seed's medical card is blank (U10's small read, L-H1): any medical inside the figure steps down too.
+    // The medical figure is blank (U10's small read, L-H1): any medical inside the figure steps down too.
     expect(help).toContain(
       'If one of you is later alone, that part drops with the rest of your spending. You haven’t entered your medical costs, so they drop too. Enter them in Retirement expenses, and B9 keeps them at the full amount. Your money can still run out.',
     )

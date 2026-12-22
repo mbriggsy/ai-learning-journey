@@ -58,7 +58,7 @@ async function pick(label: string, option: string) {
   await user.click(await screen.findByRole('option', { name: option }))
 }
 
-const retired = DEV_SEEDS.retired // Alex 1960 (66) and Sam 1961 (65), both retired; no state, no out-of-pocket figure
+const retired = DEV_SEEDS.retired // Alex 1960 (66) and Sam 1961 (65), both retired; no state, $0 out of pocket
 const working = DEV_SEEDS.date // Alex 58 working, Sam 60 retired
 const withPerson = (d: ScenarioDraft, i: 0 | 1, patch: Partial<ScenarioDraft['people'][0]>): ScenarioDraft => {
   const people: [ScenarioDraft['people'][0], ScenarioDraft['people'][1]] = [d.people[0], d.people[1]]
@@ -200,17 +200,22 @@ describe('the spending figure', () => {
 describe('the medical question inside Retirement expenses (his sit-down’s note 18)', () => {
   const hint = slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
   const box = () => screen.getByLabelText<HTMLInputElement>(/^Medical costs a (month|year)/)
-  const monthly: ScenarioDraft = { ...retired, spendEntryPeriod: 'month', annualSpendingReal: 78_000 }
+  const monthly: ScenarioDraft = { ...retired, spendEntryPeriod: 'month', annualSpendingReal: 78_000, health: { ...retired.health, oopMedicalAnnual: undefined } }
 
-  it('a spending figure with no medical answer is refused at the question; 0 is an answer', () => {
+  it('a spending figure with no medical answer saves, and the answer waits for it; 0 is an answer (note 34)', () => {
     const d = open({ kind: 'living' }, monthly)
     expect(screen.getByText(copy.oopAskInside)).toBeInTheDocument()
+    type(screen.getByLabelText(copy.spendLabel), '7,000')
     d.save()
-    expect(screen.getByRole('alert')).toHaveTextContent(copy.errOopBlank)
-    expect(d.draft().health.oopMedicalAnnual, 'nothing saved').toBeUndefined()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect([d.draft().annualSpendingReal, d.draft().health.oopMedicalAnnual]).toEqual([84_000, undefined])
+    expect(missingRequiredFacts(d.draft()).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
+    cleanup()
+    const again = open({ kind: 'living' }, d.draft())
     type(box(), '0')
-    d.save()
-    expect(d.draft().health.oopMedicalAnnual).toBe(0)
+    again.save()
+    expect(again.draft().health.oopMedicalAnnual).toBe(0)
+    expect(missingRequiredFacts(again.draft())).toEqual([])
   })
 
   it('the typical figure fills the box in the unit on screen: $250 a month is $3,000 a year, and its hint goes', () => {

@@ -72,10 +72,8 @@ describe('B1 — buildParams emits the field only for a budgetless draft with an
     expect(validateParams(p)).toBeNull()
   })
 
-  it('PRESENCE-KEYED: a blank OOP writes NO key (never an undefined-valued one, never a 0)', () => {
-    const p = spine(withOop(DEV_SEEDS.health, undefined))
-    expect('survivorOopMedicalReal' in p).toBe(false)
-    expect('survivorOopMedicalReal' in spine(DEV_SEEDS.retired), '`retired` enters none').toBe(false)
+  it('a blank OOP builds no run at all (note 34: the answer waits for it), and an entered 0 rides', () => {
+    expect(buildSpineParams(withOop(DEV_SEEDS.health, undefined))).toBeNull()
     // An explicit 0 is an entered figure: it rides (and composes byte-identically — the engine arm).
     expect(spine(withOop(DEV_SEEDS.health, 0)).survivorOopMedicalReal).toBe(0)
   })
@@ -218,7 +216,7 @@ describe('the staleness exposure — the ledger v11 `spending` family read', () 
 
   it('UNPRICED wherever the run provably cannot move — and PRICED for a date-route household that enters M', () => {
     expect(exposureForDraft(withOop(DEV_SEEDS.health, 0)).spending, 'M = 0').toBe('unpriced')
-    expect(exposureForDraft(withOop(DEV_SEEDS.health, undefined)).spending, 'blank').toBe('unpriced')
+    expect(exposureForDraft(withOop(DEV_SEEDS.health, undefined)).spending, 'blank: no run to read').toBe('unknown')
     expect(exposureForDraft({ ...DEV_SEEDS.health, survivorSpendingRatio: 1 }).spending, 'r = 1').toBe('unpriced')
     // r > 1 is refused when committed, but a decoded vault can carry one into the build — and there the
     // lean moves the spend (downward), so it is priced, never silenced.

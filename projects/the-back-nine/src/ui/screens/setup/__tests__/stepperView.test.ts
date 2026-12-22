@@ -172,7 +172,6 @@ describe('what the answer still waits for, beside Complete', () => {
   it.each([
     ['no home state', 'family', { retirementState: undefined }, copy.profileKindHomeState, { kind: 'state' }, copy.setupStateOpenNote],
     ['nobody working and no account', 'net-worth', { enteredAccounts: [] }, copy.addAccount, { kind: 'new-account', accountKind: 'traditional-ira' }, copy.setupAccountsOpenNote],
-    ['one spending figure, its medical unanswered', 'expenses', { health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: undefined } }, copy.profileMedicalName, { kind: 'living', section: 'medical' }, copy.setupMedicalOpenNote],
   ] as const)('%s: named with its drawer and what B9 does until then', (_what, step, change, name, door, note) => {
     const d = { ...answered(DEV_SEEDS.retired), ...change } as ScenarioDraft
     expect(missingFactsOf(d), '[test setup] no fact is missing').toEqual([])
@@ -180,6 +179,14 @@ describe('what the answer still waits for, beside Complete', () => {
     expect(missingBlock(d, null)).toEqual({ lead: copy.setupStillOpen, steps: [{ step, title: setupTitle(step), items: [item] }], lines: [note, copy.setupMissingOpens] })
     expect(SETUP_STEPS.filter((s) => !stepFinished(d, s))).toEqual([step])
     expect(stepBlock(d, step, null)).toEqual({ lead: copy.setupStepMissing, steps: [{ step, title: null, items: [item] }], lines: [] })
+  })
+
+  it('a retirement figure saved with its medical blank: the answer waits, and the Expenses step names it with its question (note 34)', () => {
+    const d: ScenarioDraft = { ...answered(DEV_SEEDS.retired), health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: undefined } }
+    expect(missingFactsOf(d).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
+    const item = expect.objectContaining({ name: copy.profileMedicalName, door: { kind: 'living', section: 'medical' } })
+    expect(missingBlock(d, null).steps).toEqual([{ step: 'expenses', title: setupTitle('expenses'), items: [item] }])
+    expect(SETUP_STEPS.filter((s) => !stepFinished(d, s))).toEqual(['expenses'])
   })
 
   it('open questions join the facts still owed, each under its step; beside only what B9 can’t count, they stay out', () => {

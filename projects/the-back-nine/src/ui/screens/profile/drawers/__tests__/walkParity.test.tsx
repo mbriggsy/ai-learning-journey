@@ -37,8 +37,8 @@ const at = (key: string) => {
   if (c === undefined) throw new Error(`[test setup] no recorded walk case ${key}`)
   return c
 }
-/** The same case with the medical question answered at $0 on both sides: the walk asked it on a later step, and the Living
- *  expenses drawer refuses a spending figure without it (his sit-down's note 18). */
+/** The same case with the medical question answered at $0 on both sides: the walk asked it on a later step, and no answer
+ *  or money picture runs on a spending figure without it (his sit-down's note 34). */
 const answeredAt = (key: string) => {
   const { start, walked } = at(key)
   const zero = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, oopMedicalAnnual: 0 } })
@@ -241,7 +241,7 @@ describe('The working-years drawer (the W step and the money picture, after the 
   })
 
   it('the left-over question’s "All of it": the money-picture step’s write, the figure on screen stored', async () => {
-    const { start, walked } = at('leftOverSaved')
+    const { start, walked } = answeredAt('leftOverSaved')
     const saved = await drawer({ kind: 'working-cost' }, start, () => fireEvent.click(screen.getByRole('radio', { name: copy.workingLedgerLeftOverSaved })))
     expect(saved.workingYearLeftOver?.kind, '[fixture] the walk stored a reply').toBe('saved')
     expect(factsOf(saved)).toEqual(factsOf(walked))

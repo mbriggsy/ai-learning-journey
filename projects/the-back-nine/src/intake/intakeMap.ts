@@ -65,7 +65,7 @@ import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
-import { budgetOopOwed, compileBudget } from '@budget/budgetToSpending'
+import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
 import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
@@ -293,15 +293,16 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
     if (s === undefined || !(s > 0)) out.push({ labelKey: 'profileKindLiving' })
   }
 
-  // The out-of-pocket medical figure under a governing budget (the register's *A budget household that leaves the
+  // The out-of-pocket medical figure, once there is spending. Under a governing budget (the register's *A budget household that leaves the
   // out-of-pocket card blank…*, measured 2026-12-10 through the app's own calls). The compile adds the figure ON TOP of the
   // lines (`compileBudget`) and the budget's help tells the household to give those costs no line, so a blank card ran
   // with none of them in any year: on `dip` the date read year 5 blank against year 6 with $4,000 typed and year 7 with
   // $8,000, and on `budget` the odds read 85.9% blank against 70.1% with its own $6,000. So it is asked, never noted
   // around (D7, insight 178): a typed $0 is an answer, a blank is owed, named by its card's own title. With NO budget
-  // the spending figure is asked all in, medical included, so a blank card there is the breakdown missing, never the
-  // cost, and is not owed.
-  if (budgetOopOwed(d.budget, d.health.oopMedicalAnnual)) out.push({ labelKey: 'profileMedicalName' })
+  // the spending figure holds the cost, and what a blank leaves out is how fast it rises over other prices, so that
+  // answer read too good as well: owed there too (his sit-down's note 34). Before any spending is in, the spending above
+  // is what the card owes.
+  if (medicalOwed(d.budget, d.annualSpendingReal, d.health.oopMedicalAnnual)) out.push({ labelKey: 'profileMedicalName' })
 
   // The date needs a POSITIVE portfolio to test (the engine rejects a $0 start
   // with the accumulation construct present — simulate.ts §C2); a $0-balance
@@ -1487,10 +1488,8 @@ export function typicalExtrasMonthlyFor(startCalendarYear: number): number {
  *  'entered' → the person's own dollar; 'none' → an AFFIRMED $0 (the Medicare-Advantage arm,
  *  honest); 'typical' / 'unanswered' / an ABSENT field → the conservative-HIGH typical
  *  FUNDED — never a silent $0 (forbidden shape (b): absence deletes a real recurring bill,
- *  the cardinal optimistic sin; contrast oopMedical with NO budget, whose absence deletes no bill — it lives
- *  inside the spend figure; under a budget its absence did delete one, so it is owed there, `budgetOopOwed` — though since the 2026-10-08 survivor lean its blank is no longer
- *  one-directional: the most pessimistic reading for an HSA household, the less cautious for
- *  a budgetless couple without one).
+ *  the cardinal optimistic sin; contrast oopMedical, whose blank is owed by intake beside any spending,
+ *  `medicalOwed`, so no run reads it).
  *  A mid-entry 'entered' with NO committed dollar also degrades to the TYPICAL (conservative
  *  — an unfinished answer never zeroes a bill; the R19 sanity rule names the half-answered
  *  state at the field before Save can persist it). */

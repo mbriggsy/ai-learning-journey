@@ -15,7 +15,7 @@
  */
 import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
-import { budgetOopOwed } from '@budget/budgetToSpending'
+import { medicalOwed } from '@budget/budgetToSpending'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { countedBalance, INCOME_TYPES } from '@shared/model'
 import type { CatchUpAccountKind } from '@engine/constants/contributions'
@@ -632,12 +632,12 @@ export const leftOverValue = (d: ScenarioDraft): string =>
 
 
 /** The medical costs they pay themselves, as the Retirement expenses card and Health Care's tray print them: inside the one
- *  figure or on top of a budget's lines. Under a budget a blank is a fact the answer waits for, and the row says so. */
+ *  figure or on top of a budget's lines. Beside any spending a blank is a fact the answer waits for, and the row says so. */
 export function medicalRow(d: ScenarioDraft): CardView['rows'][number] {
   const oop = d.health.oopMedicalAnnual
   return {
     label: budgetGoverns(d.budget) ? copy.profileRowMedicalOnTop : copy.profileRowMedicalInside,
-    value: oop !== undefined ? slots.workbenchFactPerYear(formatMoney(Math.round(oop))) : budgetOopOwed(d.budget, oop) ? copy.profileMedicalOwed : copy.profileNotAnswered,
+    value: oop !== undefined ? slots.workbenchFactPerYear(formatMoney(Math.round(oop))) : medicalOwed(d.budget, d.annualSpendingReal, oop) ? copy.profileMedicalOwed : copy.profileNotAnswered,
   }
 }
 
@@ -662,8 +662,6 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
     ...(split !== null && split.essentials + split.extras > 0 ? [splitWords(formatMoney(split.essentials), formatMoney(split.extras))] : []),
     ...(repeatNote !== null ? [repeatNote] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
-    // Beside one figure the plan runs with the medical unanswered, and leaves out how fast it rises (his sit-down's note 18).
-    ...(!governs && d.annualSpendingReal !== undefined && d.health.oopMedicalAnnual === undefined ? [copy.profileMedicalBlank] : []),
   ]
   const cards: CardView[] = [
     {
@@ -726,11 +724,11 @@ export function firstToStop(d: ScenarioDraft, later: 0 | 1): string {
  *  An all-retired household with no accounts, no premium and no other income builds a run that prices no Medicare at
  *  all, with a fact owed or not, and the card must not name a figure nothing will charge (round 2 of that review). */
 export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
-  // A budget's out-of-pocket figure still owed builds no run, on either route, yet it decides nothing about Medicare (the
+  // An out-of-pocket figure still owed builds no run, on either route, yet it decides nothing about Medicare (the
   // overlay's health arms never read it): so the card reads the run the household gets once that card is answered, the
   // same extras figures at any answer, never "Not answered yet" over a chosen "use the tool's figure" (the build's
   // review, 2026-12-10: the all-retired twin of the W withhold's finding below).
-  const answered = budgetOopOwed(d.budget, d.health.oopMedicalAnnual) ? { ...d, health: { ...d.health, oopMedicalAnnual: 0 } } : d
+  const answered = medicalOwed(d.budget, d.annualSpendingReal, d.health.oopMedicalAnnual) ? { ...d, health: { ...d.health, oopMedicalAnnual: 0 } } : d
   const view = medicareExtrasView(answered)
   if (view !== null) {
     const p = view[i]

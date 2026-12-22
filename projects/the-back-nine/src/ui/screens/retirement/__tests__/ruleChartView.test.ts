@@ -2554,8 +2554,6 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
       expect(said(rows), `${i}, a filled card`).not.toMatch(/health premiums|Any medical costs/)
     }
     expect(copy.probabilityRuleAfterRunOutHeadMedicalBlank.endsWith(` ${STILL}`)).toBe(true)
-    // The seeds' own cards: blank on floorceiling, filled on budgetguardrails.
-    expect(['floorceiling', 'budgetguardrails'].map((k) => ruleLaneOf(k).medicalBlank)).toEqual([true, false])
   })
 
   it('a year paid no more than the plan has never prints as more of it by its rounding; one truly above it prints as it is', () => {

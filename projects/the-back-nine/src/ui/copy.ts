@@ -157,7 +157,7 @@ export const copy = {
   //  - Federal income tax; a PRICED state's beside it, worded with no "your state's": Florida has none.
   //  - An unpriced state's tax is counted here: the run charges none, so left out it would land nowhere (the rosy side).
   //  - Out-of-pocket medical is inside the one figure, and on its own card beside a budget, whose compile adds the card's
-  //    figure on top of the lines: so it is SENT there, never just left out (the answer waits for the card, `budgetOopOwed`).
+  //    figure on top of the lines: so it is SENT there, never just left out (the answer waits for the card, `medicalOwed`).
   spendCount: 'Count everything the two of you spend: housing, food, fun, and the medical costs you pay yourself.',
   spendLeaveOutLead: 'Leave these out. B9 adds them:',
   spendLeaveOutMedicare: 'Medicare premiums: Part B, Part D, Medigap, Medicare Advantage, and any income surcharge',
@@ -184,7 +184,7 @@ export const copy = {
   budgetSheetIntro:
     'Mark each line Essential or Extra. An extra is something you’d cut in a bad year.',
   budgetAddLine: 'Add a line',
-  // Under the lines while the out-of-pocket figure is blank: a budget's answer waits for it (`budgetOopOwed`).
+  // Under the lines while the out-of-pocket figure is blank: the answer waits for it (`medicalOwed`).
   budgetMedicalOwed: 'Enter your medical costs above. Your answer waits for them.',
   budgetBackToSingleHint:
     'One figure replaces your lines. When you save, B9 deletes them.',
@@ -3727,7 +3727,7 @@ export const copy = {
   // these outlived it). Facts read exactly (R11): no "~" and no "about" on a figure the household gave. ---
   workbenchFactsEdit: 'Edit',
   workbenchFactBlank: 'Left blank',
-  /** The out-of-pocket card's row under a budget while its figure is owed (`budgetOopOwed`): W's own form
+  /** The out-of-pocket row while its figure is owed (`medicalOwed`): W's own form
    *  (`assumptionWorkingCostUnanswered`), so the card the still-needed door opens says the answer waits for it. */
   profileMedicalOwed: 'Not answered yet. Your answer waits for it.',
   // --- The lever rail (Act 5, U15; since Act 6 · RC4b the Action Items tray reads these words). A what-if is a copy of the plan with some choices changed; it
@@ -4581,8 +4581,6 @@ export const copy = {
   profileMedicalName: 'Medical costs you pay yourself',
   profileRowMedicalInside: 'Medical costs in your spending',
   profileRowMedicalOnTop: 'Medical costs added to your lines',
-  // Only its growth over other prices is added beside one figure, and only where the figure is above $0 (`medicalGrowthReal`).
-  profileMedicalBlank: 'Enter your medical costs. Until then, B9 leaves out how fast they rise, and your plan can look too good.',
   profileKindWorkingCost: 'While you work',
   profileWorkingCostName: 'Expenses while you work',
   profileWorkingWhen: 'Until you’ve both stopped working.',
@@ -4789,7 +4787,6 @@ export const copy = {
   setupStillOpen: 'B9 can run your plan now, but the answer can be wrong until you finish.',
   setupStateOpenNote: 'With no home state, B9 counts no state income tax. Your answer may look too good.',
   setupAccountsOpenNote: 'With no accounts, B9 counts no savings at all.',
-  setupMedicalOpenNote: 'With no medical answer, B9 misses how fast those costs rise. Your answer may look too good.',
   setupLeftOverChoice: 'You can also answer this. It’s your choice.',
   setupLeftOverChoiceNote: 'Until you answer it, B9 adds none of the money left over to your savings.',
   setupMissingMore: 'Once you say who still works, B9 may need more.',

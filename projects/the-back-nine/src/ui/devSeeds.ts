@@ -63,11 +63,10 @@ import { PER_MONTH_DISPLAY_STEP } from './money'
 const DEV_CRN_SEED = 0xbada55
 
 /**
- * A BUDGET SEED'S ANSWERED "NOTHING OUT OF POCKET". Under a governing budget the out-of-pocket medical figure is a fact
- * the answer waits for (`missingRequiredFacts`: the compile adds it on top of the lines, so a blank ran with none of
- * those costs), and a typed $0 is an answer. The budget seeds that carried no figure answer $0 here, so each stays the
- * household it was tuned as: the run reads $0 added on top exactly as it read the blank (every output the same; only
- * the built params gain an all-zero `oopMedical` list). `budget`, `datesplit`, `datemixed` and `pabudgetone` carry real
+ * A SEED'S ANSWERED "NOTHING OUT OF POCKET". Beside any spending the out-of-pocket medical figure is a fact the answer
+ * waits for (`medicalOwed`), and a typed $0 is an answer. The seeds that carried no figure answer $0 here, so each stays
+ * the household it was tuned as: the run reads the $0 exactly as it read the blank (every output the same; only the built
+ * params gain it: an all-zero `oopMedical` list, and with no budget a `survivorOopMedicalReal` of 0). `budget`, `datesplit`, `datemixed` and `pabudgetone` carry real
  * figures.
  */
 const ANSWERED_NO_OOP = 0
@@ -195,7 +194,7 @@ const retiredOnTrack: ScenarioDraft = {
   ],
   incomeStreams: [],
   tickerClassifications: {},
-  health: { irmaaMagiSeed: [80_000, 80_000] },
+  health: { irmaaMagiSeed: [80_000, 80_000], oopMedicalAnnual: ANSWERED_NO_OOP },
   // The mixed-provenance extras showcase: Alex's entered dollar + Sam's affirmed MA-$0.
   medicareExtrasByPerson: [{ kind: 'entered', monthly: 220 }, { kind: 'none' }],
   annualSpendingReal: 78_000,
@@ -255,6 +254,7 @@ const stillWorking: ScenarioDraft = {
   incomeStreams: [],
   tickerClassifications: {},
   health: {
+    oopMedicalAnnual: ANSWERED_NO_OOP,
     enrolledPremiumMonthlyToday: 1_100,
     slcspMonthlyToday: 1_000,
     // C3 → B (simplified): only working-year investment income is stored; the pay half derives
@@ -341,7 +341,7 @@ const retiredBorderline: ScenarioDraft = {
   ],
   incomeStreams: [],
   tickerClassifications: {},
-  health: { irmaaMagiSeed: [40_000, 40_000] },
+  health: { irmaaMagiSeed: [40_000, 40_000], oopMedicalAnnual: ANSWERED_NO_OOP },
   annualSpendingReal: 71_600,
   spendEntryPeriod: 'month',
   survivorSpendingRatio: 0.75,
@@ -411,6 +411,7 @@ const stillWorkingBorderline: ScenarioDraft = {
   incomeStreams: [],
   tickerClassifications: {},
   health: {
+    oopMedicalAnnual: ANSWERED_NO_OOP,
     enrolledPremiumMonthlyToday: 1_300,
     slcspMonthlyToday: 1_150,
     // C3 → B (simplified): only investment income is stored; pay derives from earnedIncomeReal
@@ -475,7 +476,7 @@ const retiredFailing: ScenarioDraft = {
   ],
   incomeStreams: [],
   tickerClassifications: {},
-  health: { irmaaMagiSeed: [20_000, 20_000] },
+  health: { irmaaMagiSeed: [20_000, 20_000], oopMedicalAnnual: ANSWERED_NO_OOP },
   annualSpendingReal: 96_000,
   spendEntryPeriod: 'month',
   survivorSpendingRatio: 0.75,
@@ -928,7 +929,7 @@ const customOrderSeed: ScenarioDraft = {
   ],
   incomeStreams: [],
   tickerClassifications: {},
-  health: { irmaaMagiSeed: [80_000, 80_000] },
+  health: { irmaaMagiSeed: [80_000, 80_000], oopMedicalAnnual: ANSWERED_NO_OOP },
   annualSpendingReal: 96_000,
   spendEntryPeriod: 'month',
   survivorSpendingRatio: 0.75,
@@ -1083,6 +1084,7 @@ const stillWorkingAllMedicare: ScenarioDraft = {
   incomeStreams: [],
   tickerClassifications: {},
   health: {
+    oopMedicalAnnual: ANSWERED_NO_OOP,
     // No ACA quote pair — no member is pre-65, so the marketplace questions are never asked.
     // Alex still works past 65: the working-year IRMAA-MAGI = the entered salary + this investment
     // figure; retired Sam contributes 0 (the explicit-0, never a silent skip). Both ≥ 64 ⇒ the
@@ -1852,6 +1854,7 @@ const dateShortWitness: ScenarioDraft = {
   incomeStreams: [],
   tickerClassifications: {},
   health: {
+    oopMedicalAnnual: ANSWERED_NO_OOP,
     // Alex is pre-65 and stops somewhere in the window, so the marketplace quote is required; Sam is
     // 66, so the 2-year IRMAA seed is too. Alex's working-year investment income is the explicit
     // figure the date route needs; retired Sam's is the explicit 0.
@@ -2222,6 +2225,7 @@ const tableWidest: ScenarioDraft = withSavedLeftOver(
     ],
     tickerClassifications: {},
     health: {
+      oopMedicalAnnual: ANSWERED_NO_OOP,
       enrolledPremiumMonthlyToday: 1_840,
       slcspMonthlyToday: 1_710,
       // 2026-12-02 (the yearly yield build's U4, KTD14): $0. This $21,000 was the brokerage account's dividends, entered

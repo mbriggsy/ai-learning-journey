@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { missingRequiredFacts } from '@intake/intakeMap'
 import { budgetTierSplitAtZero } from '@intake/steps'
 import { formatMoney } from '@intake/moneyFormat'
 import { itemizedWorkingYearCost } from '@intake/workingYearQuote'
@@ -315,12 +316,12 @@ describe('the medical figure beside the spending (the review of the medical ques
     expect(draftOf(model)).toMatchObject({ annualSpendingReal: 90_000, spendEntryPeriod: 'year', health: expect.objectContaining({ oopMedicalAnnual: 6_000 }) })
   })
 
-  it('every line removed from a budget whose medical is blank still asks for it', () => {
+  it('every line removed from a budget whose medical is blank saves as one figure, and the answer still waits for it', () => {
     const { model } = open(governed([line({ id: 'line-food' })], { health: { ...DEV_SEEDS.budget.health, oopMedicalAnnual: undefined } }))
     for (const b of screen.getAllByRole('button', { name: /^Delete/ })) fireEvent.click(b)
     save()
-    expect(screen.getByText(copy.errOopBlank)).toBeInTheDocument()
-    expect(draftOf(model).budget).toBeDefined()
+    expect(draftOf(model).budget).toBeUndefined()
+    expect(missingRequiredFacts(draftOf(model)).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
   })
 })
 

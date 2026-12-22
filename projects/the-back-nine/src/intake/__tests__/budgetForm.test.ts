@@ -131,7 +131,8 @@ describe('the box under the lines (his sit-down’s note 22): the lines lead, an
 
   it('just switched from one figure, nothing typed: the medical B9 adds, then what it uses until the lines are saved', () => {
     expect(texts(withSM(S, M), [])).toEqual([slots.budgetMedicalCarried('8,000'), untilSaved])
-    for (const m of [undefined, 0]) expect(texts(withSM(S, m), []), String(m)).toEqual([untilSaved])
+    expect(texts(withSM(S, 0), [])).toEqual([untilSaved])
+    expect(texts(withSM(S, undefined), []), 'its medical owed: no answer runs, so B9 uses no figure yet').toEqual([])
   })
 
   it('lines that come to another figure: their own total leads, and the old figure is last', () => {

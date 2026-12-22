@@ -1,7 +1,7 @@
 /**
  * src/ui/screens/profile/drawers/accountFields.ts: the account drawer, its pure half (Act 6 · RC13a). One account is one
- * record shown on two cards: its deposits on Savings, its balance and mix on Net Worth. The drawer opens on the facet its
- * page shows (`deposits` or `holdings`); a new account shows both.
+ * record shown on two cards: its deposits on Savings, its balance and mix on Net Worth, its name, owner and kind on both.
+ * The drawer opens on the facet its page shows (`deposits` or `holdings`); a new account from Net Worth shows all of it.
  *
  * The account is built by the walk's ONE decision tree (`buildAccount`, moved out of `AccountEntry.tsx`): a missing kind
  * or balance, a typed split that is not 100%, and the C1 ceilings at Add time, each refusal on the field it names; the
@@ -37,7 +37,7 @@
  */
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
 import { isBankAccount } from '@intake/accountKinds'
-import { blendedMix, isSingleStock } from '@intake/householdMix'
+import { isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
 import { findBlendRow, type TickerBlendRow } from '@engine/reference/tickerBlend'
@@ -74,8 +74,8 @@ import { copy, slots } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
 import { estimateDollars, formDollars, mixWords } from '../../../yieldDollars'
 
-/** Which part of the account a drawer shows: its deposits (an account's card on Savings), what it holds (Net Worth), what
- *  goes in and into which account (`saving`: a new account added on Savings, his sit-down's note 27), or all of it. */
+/** Which part of the account a drawer shows: what goes in and into which account (on Savings: `deposits` an account already
+ *  there, `saving` a new one, his sit-down's notes 27 and 36), what it holds (Net Worth), or all of it. */
 export type AccountFacet = 'deposits' | 'holdings' | 'saving' | 'all'
 
 /** One of the 1099 form's seven dollar boxes (every figure of the saved form but its tax year). */
@@ -135,6 +135,9 @@ const BANK_HIDDEN_BOXES: readonly YieldBox[] = YIELD_BOXES.filter((b) => !BANK_Y
  *  so its form is never cut to the two boxes. */
 export const holdsOtherYieldFigure = (f: YieldFormDraft): boolean => BANK_HIDDEN_BOXES.some((b) => (f.boxes[b] ?? 0) !== 0)
 
+/** Is any of the seven boxes filled in? The 1099 section then opens with its boxes drawn (his sit-down's note 41). */
+export const yieldFormStarted = (f: YieldFormDraft): boolean => YIELD_BOXES.some((b) => f.boxes[b] !== undefined)
+
 /** Does this account show only its bank's two boxes (note 29)? `shownAll`: the full form was asked for, or needed, since the
  *  drawer opened. */
 export const bankYieldShort = (form: Pick<AccountDrawerForm, 'bank' | 'yieldForm'>, shownAll: boolean): boolean =>
@@ -190,13 +193,16 @@ export type AccountField =
   | YieldFormField
   | InheritedQuestionId
 
+/** What Savings asks of an account, new or already saved: one list, so a saved one never loses its basics (note 36). */
+const SAVINGS_FIELDS: readonly AccountField[] = ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer']
+
 /** The fields each facet shows (the rest of the record is the other card's). An inherited IRA's questions sit with its
- *  holdings: it takes no deposits, so Savings never opens it. A new account on Savings asks its name, owner and kind
- *  with its deposits, and no balance or mix; a bank account keeps its one balance box there too (`AccountDrawer`'s
- *  `shows`): its cash is the only thing that says it is a bank account once saved (`isBankAccount`). */
+ *  holdings: it takes no deposits, so Savings never opens it. Savings asks an account's name, owner and kind with its
+ *  deposits, and no balance or mix; a bank account keeps its one balance box there too (`AccountDrawer`'s `shows`): its
+ *  cash is the only thing that says it is a bank account once saved (`isBankAccount`). */
 export const FACET_FIELDS: Readonly<Record<AccountFacet, readonly AccountField[]>> = {
-  deposits: ['deposit', 'match', 'hsaEmployer'],
-  saving: ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer'],
+  deposits: SAVINGS_FIELDS,
+  saving: SAVINGS_FIELDS,
   holdings: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, ...INHERITED_QUESTION_IDS],
   all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', ...INHERITED_QUESTION_IDS],
 }
@@ -389,6 +395,40 @@ function inheritedYearFor(d: ScenarioDraft, a: EnteredAccount | undefined, wallC
   return saved !== undefined && saved >= d.startCalendarYear ? saved : Math.max(wallCalendarYear, d.startCalendarYear)
 }
 
+/** What an account holds, as the form has it: what the change into a bank account sets aside and the change back returns
+ *  ({@link intoBank}, {@link outOfBank}). */
+export type HeldBeforeBank = Pick<AccountDrawerForm, 'mixHow' | 'lines' | 'cash' | 'valueToday'>
+
+/** The kind changed to a bank account: one cash box, its balance the one the account had. */
+export const intoBank = (was: AccountDrawerForm): Partial<AccountDrawerForm> => ({
+  kind: 'brokerage',
+  bank: true,
+  mixHow: 'lines',
+  lines: [],
+  cash: was.bank === true ? was.cash : (accountBalanceOf(was) ?? was.valueToday),
+})
+
+/** The kind changed from a bank account to `kind`: what the account held before it became one comes back (`before`), or on
+ *  Savings, which shows no mix, a list of funds would be gone from a saved account with nothing on screen saying so (note
+ *  36). With nothing to bring back, the balance goes to the account's own box and the mix is asked as for any new account. */
+export function outOfBank(was: AccountDrawerForm, kind: AccountKind, before: HeldBeforeBank | null): Partial<AccountDrawerForm> {
+  if (before === null) return { kind, bank: false, mixHow: 'hand', valueToday: was.cash, cash: undefined, lines: [newHoldingLine([])] }
+  return { kind, bank: false, ...before, ...(before.mixHow !== 'lines' ? { valueToday: was.cash ?? before.valueToday } : {}) }
+}
+
+/** The first-run stepper's pre-made card with nothing filled in (note 36: Save then adds no account): its owner and kind
+ *  as it opened, and every box blank. How often is no box: with no deposit it says nothing. */
+export const starterBlank = (form: AccountDrawerForm, seed: AccountDrawerForm): boolean =>
+  form.ownerIndex === seed.ownerIndex &&
+  form.kind === seed.kind &&
+  form.bank === seed.bank &&
+  [form.name, form.valueToday, form.annualContribution, form.employerMatchAnnual, form.hsaEmployerAnnual].every((v) => v === undefined)
+
+/** Does the other person already have an HSA, and is this account one too? B9 can price only one (the gate's
+ *  `kindHsaBothSpouses`), so the drawer says so before he fills it in (note 36). */
+export const otherHasHsa = (d: ScenarioDraft, index: number | 'new', form: Pick<AccountDrawerForm, 'kind' | 'ownerIndex'>): boolean =>
+  form.kind === 'hsa' && d.enteredAccounts.some((a, i) => i !== index && a.kind === 'hsa' && a.ownerIndex !== form.ownerIndex)
+
 /** The form for the account at `index`, or a new account of `kind`. `wallCalendarYear`: today's year, which a new
  *  inherited IRA's figures are asked for (the plan's first year when not given). `balances`: the year the balances on
  *  screen were entered (`DrawerBodyProps.balancesYear`), which the 1099 form's tax years are counted back from. */
@@ -477,9 +517,7 @@ const REFUSAL_WORDS: Readonly<Record<InheritedRefusal, (d: ScenarioDraft, heir: 
   disabled: () => copy.inheritedRefuseDisabled,
   'child-under-21': () => copy.inheritedRefuseChild,
   'past-end': (_d, _h, w) => slots.inheritedRefusePastEnd(w.lastYear ?? w.askedYear),
-  // A death this year asks the custodian's live figure; a death last year, the figure left on December 31 of the death year.
-  'death-year-unknown': (_d, _h, w) =>
-    w.deathYearIsFigure === true ? slots.inheritedRefuseDeathYearUnknown(w.askedYear, false) : slots.inheritedRefuseDeathYearUnknown(w.askedYear - 1, true),
+  'death-year-unknown': () => copy.inheritedRefuseDeathYearUnknown,
   'figure-mismatch': (d, h, w) => slots.inheritedRefuseFigureMismatch(formatMoney(w.computedFigure ?? 0), tablePerson(d, h, 0, 0).possessive),
   shared: (_d, _h, w) => slots.inheritedRefuseShared(w.sharedBy ?? w.askedYear - 1, w.askedYear),
   'missed-minimum': () => copy.inheritedRefuseMissedMinimum,
@@ -526,9 +564,10 @@ function legsRefusal(legs: Legs): string | null {
   return slots.errClassifierSum(String(Number(sum.toFixed(3))))
 }
 
-/** Save's one rule for the account drawer. `balanceMayWait`: the drawer shows no balance box (a Savings facet), so an
- *  account still owing its balance saves without one, and the plan's still-needed list names it on Net Worth (his
- *  sit-down's note 27). A bank account's box is shown on Savings too, and its blank cash is still refused there. */
+/** Save's one rule for the account drawer. `balanceMayWait`: an account still owing its balance saves without one, and the
+ *  plan's still-needed list names it on Net Worth: on Savings, which shows no balance box (his sit-down's note 27), and on
+ *  Net Worth for an account already in the plan without one, so he can rename it (note 36). A bank account's box is shown
+ *  on Savings too, and its blank cash is still refused there. */
 export function buildAccountEdit(
   d: ScenarioDraft,
   index: number | 'new',
@@ -594,9 +633,11 @@ export function buildAccountEdit(
     state.inherited = walk.facts
   }
   // Hand-typed, with every box blank, on an account that held a ticker or a list: saved, it would drop what it held
-  // without a word. A mix never yet given still saves blank, and the plan's still-needed list names it.
+  // without a word. A mix never yet given still saves blank, and the plan's still-needed list names it. So does a bank
+  // account changed to another kind on Savings, which has no mix box to ask in: its cash was its balance, and that stays.
+  const leftBank = balanceMayWait && initial !== undefined && isBankAccount(initial)
   const dropsHeld: FieldErrors<AccountField> =
-    hand?.kind === 'blank' && (initial?.holdings !== undefined || initial?.ticker !== undefined) ? { mix: copy.errAccountMixRequired } : {}
+    hand?.kind === 'blank' && !leftBank && (initial?.holdings !== undefined || initial?.ticker !== undefined) ? { mix: copy.errAccountMixRequired } : {}
   const built = buildAccount(state, d, initial, { balanceMayWait })
   if (!built.ok) {
     const b = built.block
@@ -642,8 +683,7 @@ export function ownAccountField(index: number): (field: FieldPath) => AccountFie
  * The drawer's dollar sentence (R14) above the 1099 form: what this account would pay in a year at today's balance, from
  * the run's one producer through `yieldDollars.ts` (insight 132: the readout lines read the same functions, so the two
  * figures never disagree). On a complete form, its own rates at today's balance. On a blank one, the estimate the run would
- * read for the draft this Save would write, with the mix it reads, whether that mix is this account's own, and which way it
- * misses; Settings' "Interest and dividends" row has the three funds and their rates. On a form partly typed or
+ * read for the draft this Save would write, with the mix it reads and which way it misses; Settings' "Interest and dividends" row has the three funds and their rates. On a form partly typed or
  * refused, a figure stays on screen (M12), worded by what a refused Save leaves in the plan: a re-edited saved form keeps
  * its saved forms, never the estimate. Null where there is nothing honest to say: not a brokerage account, no balance
  * yet, a draft this Save would refuse, a household mix that does not resolve (the producer then falls back to all bonds,
@@ -673,11 +713,5 @@ export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', se
   }
   if (!built.ok || est === null || est.amount === null) return null
   if (form.bank === true) return slots.accountYieldEstimateBank(est.amount)
-  const account = index === 'new' ? built.draft.enteredAccounts.at(-1) : built.draft.enteredAccounts[index]
-  const ownBlend = account === undefined ? null : blendedMix([account], built.draft.tickerClassifications)
-  const mix = mixWords(est.mix)
-  // "This account's own mix" is said only where it reads the same in the sentence's whole percents.
-  const ownWords = ownBlend === null ? null : mixWords(ownBlend.mix)
-  const own = ownWords !== null && ownWords.stock === mix.stock && ownWords.bond === mix.bond && ownWords.cash === mix.cash
-  return slots.accountYieldEstimate({ amount: est.amount, mix, own })
+  return slots.accountYieldEstimate({ amount: est.amount, mix: mixWords(est.mix) })
 }

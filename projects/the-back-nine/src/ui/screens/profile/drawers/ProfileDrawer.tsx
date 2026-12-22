@@ -54,6 +54,8 @@ export interface ProfileDrawerProps {
   /** List records only: remove the record (after the second press), then close the drawer (the caller does both: focus
    *  goes to the page's heading, the record's card being gone). */
   readonly onDelete?: () => void
+  /** What Delete also does, where the page alone wouldn't show it: said in the notice slot between the two presses. */
+  readonly deleteNote?: string
   /** Close the drawer (the caller's open state goes false). */
   readonly onClose: () => void
   /** After the drawer's exit has run: the caller drops it. */
@@ -102,7 +104,7 @@ function Ask({ lines, keep, drop }: { readonly lines: readonly string[]; readonl
   )
 }
 
-export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, onDelete, onClose, onClosed, finalFocus, leaveAsk, errors = [], note = [], saveLabel = copy.profileDrawerSave, initialFocus, children }: ProfileDrawerProps) {
+export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, onDelete, deleteNote, onClose, onClosed, finalFocus, leaveAsk, errors = [], note = [], saveLabel = copy.profileDrawerSave, initialFocus, children }: ProfileDrawerProps) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const [asking, setAsking] = useState(false)
   const [armed, setArmed] = useState(false)
@@ -138,6 +140,7 @@ export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, on
     onClose()
   }
 
+  const said = armed && deleteNote !== undefined ? [deleteNote] : note
   const notice =
     leaveAsk !== undefined ? (
       <Ask
@@ -159,9 +162,9 @@ export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, on
           },
         }}
       />
-    ) : note.length > 0 ? (
+    ) : said.length > 0 ? (
       <div role="status" className="flex flex-col gap-2" data-profile-drawer-note="">
-        {note.map((l) => (
+        {said.map((l) => (
           <p key={l} className="text-label text-stone-900">
             {l}
           </p>

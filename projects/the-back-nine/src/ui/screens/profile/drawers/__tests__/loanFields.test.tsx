@@ -196,7 +196,7 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     const note = dialog.querySelector('[data-profile-drawer-note]') as HTMLElement
     expect(note, 'the prompt and the check in the notice slot').not.toBeNull()
     expect([...note.querySelectorAll('p')].map((p) => p.textContent)).toEqual([copy.loanSaveCheckPrompt, readBack])
-    expect(copy.loanSaveCheckPrompt).toBe('Check the payoff month below against your statement, then Save again.')
+    expect(copy.loanSaveCheckPrompt).toBe('Check the payoff month below against your statement. Then press Save again.')
     save(dialog)
     expect(loansOf(model)![0]).toMatchObject({ monthlyPayment: 2_298.65 })
   })
@@ -314,7 +314,7 @@ describe('where the payment is left out, and what nobody can know (R12, KTD10, D
     const { model } = profileStore(WORKING)
     const dialog = open(model, { kind: 'new-loan' })
     expect(within(dialog).getByText(copy.loanLeaveOutWorking)).toBeInTheDocument()
-    const wLine = slots.loanLeaveOutW(formatMoney(Math.round(w)), '1,798.65', '21,584')
+    const wLine = slots.loanLeaveOutW(formatMoney(Math.round(w)), '21,584')
     expect(within(dialog).queryByText(wLine), 'no payment typed yet').toBeNull()
     type(box(dialog, copy.loanPaymentLabel), '1,798.65')
     expect(within(dialog).getByText(wLine)).toBeInTheDocument()
@@ -325,7 +325,7 @@ describe('where the payment is left out, and what nobody can know (R12, KTD10, D
     const d2 = open(other.model, { kind: 'new-loan' })
     type(box(d2, copy.loanPaymentLabel), '1,798.65')
     expect(within(d2).getByText(copy.loanLeaveOutWorking)).toBeInTheDocument()
-    expect(within(d2).queryByText(/Your working-year cost is/)).toBeNull()
+    expect(within(d2).queryByText(/^Expenses while you work is/)).toBeNull()
   })
 })
 

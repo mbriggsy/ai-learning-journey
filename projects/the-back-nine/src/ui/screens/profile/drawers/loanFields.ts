@@ -248,7 +248,7 @@ export function loanLeaveOutWords(d: ScenarioDraft, payment: number | undefined)
   const out: string[] = [working ? copy.loanLeaveOutWorking : copy.loanLeaveOutRetired]
   const w = d.workingYearCost === undefined ? 0 : workingYearCostFigure(d.workingYearCost)
   if (working && w > 0 && positive(payment)) {
-    out.push(slots.loanLeaveOutW(formatMoney(Math.round(w)), formatMoneyCents(payment), formatMoney(Math.round(12 * payment))))
+    out.push(slots.loanLeaveOutW(formatMoney(Math.round(w)), formatMoney(Math.round(12 * payment))))
   }
   return out
 }

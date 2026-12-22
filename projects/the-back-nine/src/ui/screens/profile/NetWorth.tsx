@@ -131,6 +131,11 @@ export function NetWorth({ headingRef, view, selected, onOpen, title = copy.shel
                         <span className="text-label break-words text-stone-600" data-networth-detail="">
                           {r.detail}
                         </span>
+                        {r.owed !== undefined ? (
+                          <span className="text-label break-words text-stone-600" data-networth-owed="">
+                            {r.owed}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="shrink-0 text-intro text-stone-900 tabular-nums">{r.balance}</span>
                     </button>

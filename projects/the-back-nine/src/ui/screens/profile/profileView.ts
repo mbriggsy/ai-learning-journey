@@ -48,7 +48,7 @@ import { laterRow, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
 import { formatPercent } from '@intake/moneyFormat'
 import { leftOverLineKey } from '../../assumptionRegistry'
 import { incomeTypeLabel, survivorNoteFor } from '@intake/otherIncome'
-import { annualAdditionsCeilingFor, contributionCeilingFor, depositCeilingOf, isEmployerPlanKind, takesDeposits } from '@intake/sanity'
+import { contributionCeilingFor, depositCeilingOf, isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { findBlendRow } from '@engine/reference/tickerBlend'
 import type { CopyKey } from '../../copy'
 import { copy, slots } from '../../copy'
@@ -174,6 +174,8 @@ export interface NetWorthRowView {
   readonly meta: string
   /** The row's second grey line: an account's mix, a loan's last payment year. */
   readonly detail: string
+  /** A fact the answer waits for that the line above doesn't say, on a line of its own. */
+  readonly owed?: string
   readonly balance: string
   readonly target: DrawerTarget
 }
@@ -187,7 +189,7 @@ export interface NetWorthCategoryView {
   readonly label: string
   /** The master row's figure: the kind's total, a debt in parentheses. */
   readonly total: string
-  /** The detail strip ("Investment: $735,000", "Loans: ($300,000)"). */
+  /** The detail strip ("Accounts: $735,000", "Loans: ($300,000)"). */
   readonly header: string
   /** The rows list's accessible name. */
   readonly listLabel: string
@@ -487,7 +489,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
 export type AccountAddPage = 'net-worth' | 'savings'
 
 /** The account kinds in RightCapital's Add-menu shape over B9's four tax treatments: Pre-tax and Roth open their kinds,
- *  Taxable and HSA are one kind each, and a bank account is Taxable's kind under its own name (his sit-down's note 13:
+ *  a brokerage account and an HSA are one kind each, and a bank account is a brokerage under its own name (his sit-down's note 13:
  *  nothing said where a checking or savings account goes). A hand list: `profileView.test.ts` pins each page's kinds, so a new kind reds there
  *  rather than compiling through. A group left with no kind on a page is dropped from it. */
 function accountAddItems(page: AccountAddPage): readonly AddItem[] {
@@ -504,7 +506,7 @@ function accountAddItems(page: AccountAddPage): readonly AddItem[] {
   return [
     ...group('pretax', copy.investBucketPretax, ['401k', '403b', 'traditional-ira']),
     ...group('roth', copy.investBucketRoth, ['roth-401k', 'roth-ira']),
-    ...single('brokerage', copy.investBucketTaxable),
+    ...single('brokerage', copy.kindBrokerage),
     { id: 'bank', label: copy.bankAccountAdd, target: { kind: 'new-account', accountKind: 'brokerage', bank: true, ...where } },
     ...single('hsa', copy.investBucketHsa),
     // Net Worth only: an inherited IRA takes no deposits, so Savings never offers it (U13; `offered`).
@@ -538,14 +540,12 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   if (ceiling === 'takes-no-deposits') return [copy.accountTakesNoDeposits]
   const limit = depositLimit(d, a)
   if (limit === null) return []
-  const owner = person(d, a.ownerIndex).label
-  const lines = [slots.profileLimitShared(owner === copy.personYou ? copy.personYouMid : owner, dollars(limit), LIMIT_FAMILY[ceiling]())]
-  const age = d.people[a.ownerIndex]?.currentAge
-  if (isEmployerPlanKind(a.kind) && age !== undefined) lines.push(slots.profileLimitAdditions(dollars(annualAdditionsCeilingFor(age))))
-  return lines
+  const line = slots.profileLimitShared(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[ceiling]())
+  // The table's HSA limit is the family plan's, asked nowhere, so the line says so (words-1's finding 9).
+  return ceiling === 'hsa' ? [line, copy.profileLimitHsaFamily] : [line]
 }
 
-/** A Savings card's Limit row: "No legal limit" for an uncapped kind, else the limit this year, or not answered where the
+/** A Savings card's Limit row: "No limit" for an uncapped kind, else the limit this year, or not answered where the
  *  owner's age is unknown. Savings never draws a kind that takes no deposits. */
 function limitRowValue(d: ScenarioDraft, a: EnteredAccount): string {
   if (depositCeilingOf(a.kind) === null) return copy.profileNoLimit
@@ -903,6 +903,8 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     name: accountCardName(d, a),
     meta: slots.profileAccountMeta(kindAndTreatment(a), person(d, a.ownerIndex).label),
     detail: mixWords(d, a),
+    // The same condition the answer waits on (`missingRequiredFacts`), so the row and the still-needed list agree (note 41).
+    ...(a.kind === 'brokerage' && a.basis === undefined ? { owed: copy.profileBasisNone } : {}),
     // An account added on Savings owes its balance here until it is typed (his sit-down's note 27).
     balance: a.valueToday === undefined ? copy.profileNotAnswered : dollars(a.valueToday),
     target: { kind: 'account', index, facet: 'holdings' } as const,

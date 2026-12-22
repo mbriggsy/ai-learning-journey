@@ -218,7 +218,7 @@ describe('Asset Allocation — honesty', () => {
     const d: ScenarioDraft = { ...mixed, tickerClassifications: {} }
     const v = assetAllocationView({ draft: d, scope: 'all', whatIf: whatIf() })
     expect(householdStockWeight(d)).toBeNull()
-    expect(v).toEqual({ kind: 'words', words: [slots.assetUnresolved(['Sam’s Brokerage / taxable'], false)] })
+    expect(v).toEqual({ kind: 'words', words: [slots.assetUnresolved(['Sam’s Brokerage account'], false)] })
   })
 
   it('no accounts, or accounts holding $0: the words, no donut', () => {

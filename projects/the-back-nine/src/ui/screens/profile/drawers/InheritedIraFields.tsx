@@ -45,6 +45,7 @@ export function InheritedIraFields({
   answers,
   walk,
   readOnly,
+  isNew,
   errorOf,
   onAnswers,
 }: {
@@ -53,6 +54,8 @@ export function InheritedIraFields({
   readonly answers: InheritedAnswers
   readonly walk: InheritedWalk
   readonly readOnly: boolean
+  /** Not in the plan yet, so a refusal means the plan leaves it out. One already saved stays as it was last saved. */
+  readonly isNew: boolean
   /** The words on a question: its refusal or impossible figure as answered, else the last Save's. */
   readonly errorOf: (id: InheritedQuestionId) => string | undefined
   readonly onAnswers: (id: InheritedQuestionId, next: InheritedAnswers) => void
@@ -214,7 +217,7 @@ export function InheritedIraFields({
     hasCustodianFigure: () => stamped('inherited.askedFigure', yesNo('hasCustodianFigure', slots.inheritedHasFigureLegend(w.askedYear), copy.inheritedCustodianHelp)),
     custodianFigure: () => stamped('inherited.askedFigure', money('custodianFigure', slots.inheritedCustodianFigureLabel(w.askedYear))),
     sharedUnsplit: () => yesNo('sharedUnsplit', slots.inheritedSharedLegend(w.sharedBy ?? deathYear + 1, w.askedYear)),
-    takenThisYear: () => stamped('inherited.takenInAskedYear', money('takenThisYear', slots.inheritedTakenLabel(w.askedYear))),
+    takenThisYear: () => stamped('inherited.takenInAskedYear', money('takenThisYear', slots.inheritedTakenLabel(w.askedYear), copy.inheritedTakenHelp)),
     minimumsTaken: () =>
       w.minimumYears === undefined ? null : yesNo('minimumsTaken', slots.inheritedMinimumsLegend(w.minimumYears.from, w.minimumYears.to), copy.inheritedMinimumsHelp),
     deathYearTakenInTime: () =>
@@ -310,6 +313,11 @@ export function InheritedIraFields({
       {walk.asked.map((q) => (
         <Fragment key={q.id}>{q.id === 'ownerBirthYear' ? dates : q.id === 'ownerDeathYear' ? null : QUESTION[q.id]()}</Fragment>
       ))}
+      {walk.refusal !== null && isNew ? (
+        <p className="text-body text-stone-900" data-inherited-left-out="">
+          {copy.inheritedRefusedMeans}
+        </p>
+      ) : null}
     </section>
   )
 }

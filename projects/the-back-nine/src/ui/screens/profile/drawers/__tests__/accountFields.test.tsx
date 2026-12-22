@@ -201,14 +201,14 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     type(within(dialog).getByLabelText(copy.accountNameLabel), '  Joint brokerage ')
     type(within(dialog).getByLabelText(copy.accountValueLabel), '100,000')
     await pickMix(dialog, copy.profileMixByLines)
-    expect(within(dialog).queryByLabelText(copy.accountValueLabel), 'the lines say the balance').toBeNull()
+    expect(within(dialog).getAllByLabelText(copy.accountValueLabel), 'the lines say the balance: the one box left is the first line’s own').toEqual([line(dialog, 1).getByLabelText(copy.holdingDollarsLabel)])
     type(line(dialog, 1).getByLabelText(copy.profileTickerLabel), 'vti')
-    expect(dialog, 'no dollars yet: no sum').not.toHaveTextContent('These add up to')
+    expect(dialog, 'no dollars yet: no sum').not.toHaveTextContent('Total so far')
     type(line(dialog, 1).getByLabelText(copy.holdingDollarsLabel), '60,000')
     press(dialog, copy.holdingAdd)
     expect(line(dialog, 2).getByLabelText(copy.profileTickerLabel), 'a line just added takes the cursor').toHaveFocus()
     type(line(dialog, 2).getByLabelText(copy.profileTickerLabel), 'zzzqx')
-    expect(dialog, 'a line owing its dollars: a part sum is never called the balance').toHaveTextContent('These add up to $60,000 so far.')
+    expect(dialog, 'a line owing its dollars: a part sum is never called the balance').toHaveTextContent('Total so far: $60,000.')
     type(line(dialog, 2).getByLabelText(copy.holdingDollarsLabel), '20,000')
     // A ticker B9 doesn't know is asked what it is; a single stock needs nothing more.
     const user = userEvent.setup()
@@ -217,7 +217,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(line(dialog, 2).getByText(copy.tickerStockNote)).toBeInTheDocument()
     expect(line(dialog, 2).queryByLabelText(copy.classifierStockPct)).toBeNull()
     type(within(dialog).getByLabelText(copy.holdingCashLabel), '5,000')
-    expect(dialog).toHaveTextContent('These add up to $85,000. B9 uses that as the account’s balance, so check it against your statement. It replaces the $100,000 you had before.')
+    expect(dialog).toHaveTextContent('Total: $85,000. B9 uses it as the account’s balance, so check it against your statement. It replaces the $100,000 you had before.')
     press(dialog, copy.profileDrawerSave)
     const after = model.getSnapshot().draft
     expect(after.enteredAccounts).toHaveLength(1)
@@ -248,11 +248,11 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
   it('each line’s own cost basis: the typed total counts until every line has one, then their sum plus the cash replaces it, and the drawer says each before Save', () => {
     const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, joint({ basis: 55_000 }))
     expect(within(dialog).getAllByLabelText(copy.accountBasisLabel), 'one box a line, and none for the whole account').toHaveLength(2)
-    expect(dialog).toHaveTextContent('B9 uses the $55,000 cost basis you typed for the whole account until every fund and stock has its own.')
+    expect(dialog).toHaveTextContent('B9 uses the $55,000 you entered for the whole account until every fund and stock has its own cost basis.')
     type(line(dialog, 1).getByLabelText(copy.accountBasisLabel), '42,000')
-    expect(dialog, 'one of two: the typed total still counts').toHaveTextContent('B9 uses the $55,000 cost basis you typed')
+    expect(dialog, 'one of two: the typed total still counts').toHaveTextContent('B9 uses the $55,000 you entered')
     type(line(dialog, 2).getByLabelText(copy.accountBasisLabel), '21,500')
-    expect(dialog).toHaveTextContent('The cost basis adds up to $73,500, cash included. It replaces the $55,000 you typed for the whole account.')
+    expect(dialog).toHaveTextContent('Total cost basis: $73,500, cash included. It replaces the $55,000 you entered for the whole account.')
     press(dialog, copy.profileDrawerSave)
     const saved = model.getSnapshot().draft
     expect(saved.enteredAccounts[0]).toEqual({
@@ -271,7 +271,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(builtAccount(part, 0).holdings?.[0]).toMatchObject({ basis: 42_000 })
     expect(part.ok && owesBasis(part.draft)).toBe(true)
     const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, owing)
-    expect(dialog).toHaveTextContent('Still need the cost basis for VTI and BND.')
+    expect(dialog).toHaveTextContent('Not answered yet: the cost basis for VTI and BND.')
     // A typed $0 is a figure, never a blank.
     const whole = buildAccountEdit(owing, 0, seed, { ...seed, lines: seed.lines.map((l, i) => ({ ...l, basis: i === 0 ? 42_000 : 0 })) })
     expect(builtAccount(whole, 0).basis).toBe(52_000)
@@ -365,7 +365,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     const first = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, one)
     await pickMix(first.dialog, copy.profileMixByLines)
     expect(line(first.dialog, 1).getByLabelText(copy.accountBasisLabel)).toHaveValue('')
-    expect(first.dialog).toHaveTextContent('B9 uses the $55,000 cost basis you typed')
+    expect(first.dialog).toHaveTextContent('B9 uses the $55,000 you entered')
     cleanup()
     const listedJoint = joint({ basis: 73_500, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 90_000, basis: 63_500 }, { kind: 'cash', valueToday: 10_000 }] })
     const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, listedJoint)
@@ -378,7 +378,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
   it('a saved list that misses its balance: the drawer shows the sum, and a Save with nothing edited writes it', () => {
     const d = joint({ basis: 55_000, valueToday: 120_000 })
     const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, d)
-    expect(dialog).toHaveTextContent('These add up to $100,000. B9 uses that as the account’s balance, so check it against your statement. It replaces the $120,000 you had before.')
+    expect(dialog).toHaveTextContent('Total: $100,000. B9 uses it as the account’s balance, so check it against your statement. It replaces the $120,000 you had before.')
     press(dialog, copy.profileDrawerSave)
     expect(model.getSnapshot().draft.enteredAccounts[0]).toEqual({ ...d.enteredAccounts[0], valueToday: 100_000 })
   })
@@ -577,7 +577,7 @@ describe('a refused Save always names the missing fact, never a silent dead butt
 })
 
 // His sit-down's note 27 (ruling A): on Savings the drawer asks what goes in and into which account, and the balance waits.
-describe('a new account on Savings asks what goes in; its balance waits for Net Worth', () => {
+describe('an account on Savings asks what goes in; its balance waits for Net Worth', () => {
   const press = (dialog: HTMLElement, name: string) => act(() => fireEvent.click(within(dialog).getByRole('button', { name })))
   const owes = (d: ScenarioDraft, key: string) => missingRequiredFacts(d).filter((f) => f.labelKey === key).map((f) => f.accountIndex)
 
@@ -627,7 +627,7 @@ describe('a new account on Savings asks what goes in; its balance waits for Net 
     expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ kind: '401k', valueToday: 5_000 })
   })
 
-  it('an account still owing its balance: its Savings card edits the deposit; its Net Worth drawer refuses Save until the balance is in', () => {
+  it('an account still owing its balance: its Savings card edits the deposit; its Net Worth drawer renames it and leaves the balance owed (note 36)', () => {
     const owing: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'owed', ownerIndex: 0, kind: '401k', annualContribution: 5_000 }] }
     const deposits = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, owing)
     type(within(deposits.dialog).getByLabelText(copy.accountContributionLabel), '9,000')
@@ -635,13 +635,125 @@ describe('a new account on Savings asks what goes in; its balance waits for Net 
     expect(deposits.model.getSnapshot().draft.enteredAccounts[0]).toEqual({ id: 'owed', ownerIndex: 0, kind: '401k', annualContribution: 9_000 })
     cleanup()
     const held = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, owing)
+    type(within(held.dialog).getByLabelText(copy.accountNameLabel), 'Work plan')
     press(held.dialog, copy.profileDrawerSave)
-    expect(within(held.dialog).getByLabelText(copy.accountValueLabel)).toHaveAttribute('aria-invalid', 'true')
-    expect(held.model.getSnapshot().draft).toBe(owing)
-    expect(buildAccountEdit(owing, 0, accountFormFromDraft(owing, { index: 0 }), accountFormFromDraft(owing, { index: 0 }))).toEqual({
-      ok: false,
-      fields: { value: copy.errAccountValueRequired },
-    })
+    const after = held.model.getSnapshot().draft
+    expect(after.enteredAccounts[0]).toEqual({ id: 'owed', name: 'Work plan', ownerIndex: 0, kind: '401k', annualContribution: 5_000 })
+    expect(owes(after, 'accountValueLabel'), 'the waiting list still names it').toEqual([0])
+    cleanup()
+    // A balance the plan already has is never cleared by a Save.
+    const has = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, withRoth)
+    type(within(has.dialog).getByLabelText(copy.accountValueLabel), '')
+    press(has.dialog, copy.profileDrawerSave)
+    expect(within(has.dialog).getByLabelText(copy.accountValueLabel)).toHaveAttribute('aria-invalid', 'true')
+    expect(has.model.getSnapshot().draft).toBe(withRoth)
+  })
+
+  // Everything a saved brokerage account can carry, so a Savings edit that lost any of it would show.
+  const FULL_ACCOUNT: EnteredAccount = {
+    id: 'acct-full',
+    ownerIndex: 0,
+    kind: 'brokerage',
+    valueToday: 90_000,
+    basis: 70_000,
+    annualContribution: 6_000,
+    depositPeriod: 'month',
+    holdings: [
+      { kind: 'fund', ticker: 'VTI', valueToday: 60_000, basis: 40_000 },
+      { kind: 'fund', ticker: 'BND', valueToday: 20_000, basis: 20_000 },
+      { kind: 'cash', valueToday: 10_000 },
+    ],
+    yieldForm: { taxYear: 2025, ordinaryDividends: 900, qualifiedDividends: 700, capitalGainDistributions: 0, interest: 100, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 80_000 },
+  }
+  const full: ScenarioDraft = { ...at61, enteredAccounts: [FULL_ACCOUNT] }
+
+  it('a saved account keeps its name, owner and kind on Savings; renaming it there changes nothing else it holds', () => {
+    const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, full)
+    for (const name of [copy.profileOwnerLabel, copy.profileKindLabel]) expect(within(dialog).getByRole('combobox', { name })).toBeInTheDocument()
+    for (const label of [copy.accountValueLabel, copy.accountBasisLabel]) expect(within(dialog).queryByLabelText(label), label).toBeNull()
+    expect(within(dialog).queryByText(copy.accountBalanceOnNetWorth), 'its balance is already in').toBeNull()
+    type(within(dialog).getByLabelText(copy.accountNameLabel), 'House money')
+    press(dialog, copy.profileDrawerSave)
+    expect(model.getSnapshot().draft.enteredAccounts).toEqual([{ ...FULL_ACCOUNT, name: 'House money' }])
+  })
+
+  it('its kind changed on Savings to a bank account and back loses nothing it holds', async () => {
+    const user = userEvent.setup()
+    const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, full)
+    const pick = async (kind: string) => {
+      await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+      await user.click(await screen.findByRole('option', { name: kind }))
+    }
+    await pick(copy.bankAccountAdd)
+    expect(within(dialog).getByLabelText(copy.accountValueLabel), 'a bank account’s one box, its whole balance').toHaveValue('90,000')
+    await pick(copy.kindBrokerage)
+    expect(within(dialog).queryByLabelText(copy.accountValueLabel)).toBeNull()
+    type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '600')
+    press(dialog, copy.profileDrawerSave)
+    expect(model.getSnapshot().draft.enteredAccounts).toEqual([{ ...FULL_ACCOUNT, annualContribution: 7_200 }])
+  })
+
+  it('a saved bank account changed to another kind on Savings keeps its balance and owes its mix', async () => {
+    const user = userEvent.setup()
+    const bank: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-bank', ownerIndex: 0, kind: 'brokerage', valueToday: 9_000, basis: 9_000, holdings: [{ kind: 'cash', valueToday: 9_000 }] }] }
+    const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, bank)
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindRothIra }))
+    press(dialog, copy.profileDrawerSave)
+    const after = model.getSnapshot().draft
+    expect(after.enteredAccounts).toEqual([{ id: 'acct-bank', ownerIndex: 0, kind: 'roth-ira', valueToday: 9_000 }])
+    expect(owes(after, 'classifierLegend')).toEqual([0])
+  })
+
+  it('Delete is on Savings too: the first press says it also leaves Net Worth, the second deletes it', () => {
+    const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, full)
+    expect(dialog).not.toHaveTextContent(copy.accountDeleteAlsoNetWorth)
+    press(dialog, copy.profileDrawerDelete)
+    expect(dialog).toHaveTextContent(copy.accountDeleteAlsoNetWorth)
+    expect(model.getSnapshot().draft).toBe(full)
+    press(dialog, copy.profileDrawerDeleteConfirm)
+    expect(model.getSnapshot().draft.enteredAccounts).toEqual([])
+    cleanup()
+    const held = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, full)
+    press(held.dialog, copy.profileDrawerDelete)
+    expect(held.dialog, 'Net Worth is the page he is on').not.toHaveTextContent(copy.accountDeleteAlsoNetWorth)
+  })
+
+  it('the pre-made card saved with every box blank adds nothing; a deposit, a name or another kind adds it, and so does the Add menu', async () => {
+    const starter = { kind: 'new-account', accountKind: '401k', ownerIndex: 0, onSavings: true } as const
+    const count = (r: ReturnType<typeof renderDrawer>) => r.model.getSnapshot().draft.enteredAccounts.length
+    let r = renderDrawer(starter, at61)
+    fireEvent.click(within(r.dialog).getByRole('radio', { name: copy.periodMonth }))
+    press(r.dialog, copy.profileDrawerSave)
+    expect(count(r)).toBe(0)
+    cleanup()
+    for (const label of [copy.accountContributionLabel, copy.accountMatchLabel, copy.accountNameLabel]) {
+      r = renderDrawer(starter, at61)
+      type(within(r.dialog).getByLabelText(label), '0')
+      press(r.dialog, copy.profileDrawerSave)
+      expect(count(r), label).toBe(1)
+      cleanup()
+    }
+    const user = userEvent.setup()
+    r = renderDrawer(starter, at61)
+    await user.click(within(r.dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindRoth401k }))
+    press(r.dialog, copy.profileDrawerSave)
+    expect(count(r)).toBe(1)
+    cleanup()
+    r = renderDrawer({ kind: 'new-account', accountKind: '401k', onSavings: true }, at61)
+    press(r.dialog, copy.profileDrawerSave)
+    expect(count(r), 'picked from the menu, so asked for').toBe(1)
+  })
+
+  it('a second person’s HSA says at once that B9 can price only one; a second one of the same person’s doesn’t', () => {
+    const one: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'hsa', ownerIndex: 1, kind: 'hsa', valueToday: 5_000 }] }
+    const words = slots.accountHsaTaken('Sam’s')
+    expect(renderDrawer({ kind: 'new-account', accountKind: 'hsa', ownerIndex: 0, onSavings: true }, one).dialog).toHaveTextContent(words)
+    cleanup()
+    expect(renderDrawer({ kind: 'new-account', accountKind: 'hsa', ownerIndex: 1 }, one).dialog).not.toHaveTextContent('can price only one')
+    cleanup()
+    expect(renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, one).dialog, 'the one it has').not.toHaveTextContent('can price only one')
   })
 
   it('a new account from Net Worth still asks the whole account, and refuses a Save without a balance', () => {
@@ -877,16 +989,31 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
   // The labels hold no-break spaces ("box 1a"); the testing library's matcher normalizes the page's text, not ours.
   const label = (box: (typeof YIELD_BOXES)[number], year = Y - 1) => plain(yieldBoxLabel(box, year))
   const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
-  /** A new brokerage account of $480,000 at 60/35/5, its boxes typed from `boxes` (absent: left blank). */
+  /** Open the 1099 boxes, which wait behind one button (note 41). */
+  const unfold = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.yieldFormOpen })))
+  /** A new brokerage account of $480,000 at 60/35/5, its boxes opened and typed from `boxes` (absent: left blank). */
   function newAccount(boxes: Partial<Record<(typeof YIELD_BOXES)[number], string>>, start: ScenarioDraft = at61) {
     const r = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, start)
     type(within(r.dialog).getByLabelText(copy.accountValueLabel), '480,000')
     type(within(r.dialog).getByLabelText(copy.classifierStockPct), '60')
     type(within(r.dialog).getByLabelText(copy.classifierBondPct), '35')
     type(within(r.dialog).getByLabelText(copy.classifierCashPct), '5')
+    unfold(r.dialog)
     for (const [box, text] of Object.entries(boxes)) type(within(r.dialog).getByLabelText(label(box as (typeof YIELD_BOXES)[number])), text)
     return r
   }
+
+  it('the boxes wait behind one button, the estimate above it; the press draws them all, moves focus to their heading, and is gone (note 41)', () => {
+    const r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, { ...at61, enteredAccounts: [{ id: 'a', ownerIndex: 0, kind: 'brokerage', valueToday: 480_000, basis: 1, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 } }] })
+    expect(within(r.dialog).queryByLabelText(label('interest'))).toBeNull()
+    expect(within(r.dialog).queryByRole('heading', { name: slots.yieldFormHeading(Y - 1) })).toBeNull()
+    expect(r.dialog.querySelector('[data-account-yield-sentence]')).not.toBeNull()
+    unfold(r.dialog)
+    for (const box of YIELD_BOXES) expect(within(r.dialog).getByLabelText(label(box)), box).toHaveValue('')
+    expect(within(r.dialog).getByRole('heading', { name: slots.yieldFormHeading(Y - 1) })).toHaveFocus()
+    expect(within(r.dialog).queryByRole('button', { name: copy.yieldFormOpen })).toBeNull()
+    expect(unsavedBuffersHeld(), 'opening the boxes alone holds nothing to save').toBe(0)
+  })
 
   it('every box answered, each non-zero (insight 183: the forms’ year and balance are the base): saved exactly as typed, for the newer tax year by default', () => {
     const { dialog, model } = newAccount(AE4)
@@ -1033,9 +1160,6 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
     expect(within(dialog).getByLabelText(label('qualifiedDividends')).getAttribute('aria-describedby') ?? '').toContain(hint.id)
     const balanceHelp = within(dialog).getByText(slots.yieldFormBalanceHelp(Y - 1))
     expect(within(dialog).getByLabelText(label('decemberBalance')).getAttribute('aria-describedby') ?? '').toContain(balanceHelp.id)
-    expect(slots.yieldFormBalanceHelp(2025)).toBe(
-      'From your December 2025 statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate. It then applies that rate to this account’s balance each year.',
-    )
   })
 
   it('M42 and M43: the tax year takes a row of its own, every box is row-aligned, and no code breaks at its hyphen or space', () => {
@@ -1054,6 +1178,7 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
 
   it('the tax year offers the two years before the year the balances are entered, the newer first', async () => {
     const { dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
+    unfold(dialog)
     expect(within(dialog).getByRole('heading', { name: slots.yieldFormHeading(Y - 1) })).toBeInTheDocument()
     const user = userEvent.setup()
     await user.click(within(dialog).getByRole('combobox', { name: copy.yieldFormTaxYearLabel }))
@@ -1076,6 +1201,7 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
       />,
     )
     const dialog = screen.getByRole('dialog')
+    unfold(dialog)
     expect(within(dialog).getByRole('heading', { name: slots.yieldFormHeading(entered - 1) })).toBeInTheDocument()
     const user = userEvent.setup()
     await user.click(within(dialog).getByRole('combobox', { name: copy.yieldFormTaxYearLabel }))
@@ -1163,6 +1289,7 @@ describe('deposits by the month or the year (his sit-down’s note 17)', () => {
     const { dialog, model } = open(withAccount({ annualContribution: 500 }))
     expect(year()).toBeChecked()
     expect(within(dialog).getByText('That’s about $42 a month.')).toBeInTheDocument()
+    expect(within(dialog).queryByText(copy.accountDepositPaychecks), 'he already chose each year').toBeNull()
     fireEvent.click(month())
     expect(within(dialog).getByLabelText(copy.accountContributionLabelMonth)).toHaveValue('500')
     expect(within(dialog).getByText('That’s $6,000 a year.')).toBeInTheDocument()
@@ -1239,17 +1366,14 @@ describe('the drawer’s dollar sentence', () => {
     type(within(r.dialog).getByLabelText(copy.classifierBondPct), '35')
     type(within(r.dialog).getByLabelText(copy.classifierCashPct), '5')
     const rate = 0.6 * yieldTableStocks.value.yield + 0.35 * yieldTableBonds.value.yield + 0.05 * yieldTableCash.value.yield
-    // The only account: the household's mix IS this account's own, and the sentence says so.
-    expect(sentenceOf()).toBe(
-      slots.accountYieldEstimate({ amount: hundreds(900_000 * rate), mix: { stock: '60', bond: '35', cash: '5' }, own: true }),
-    )
-    expect(sentenceOf()).toContain('5% cash. The real figure could be higher or lower. It reads low for foreign-stock funds and funds that pay out gains.')
+    expect(sentenceOf()).toBe(slots.accountYieldEstimate({ amount: hundreds(900_000 * rate), mix: { stock: '60', bond: '35', cash: '5' } }))
+    expect(sentenceOf()).toContain('5% cash. It can be too high or too low. It is usually too low for foreign-stock funds and funds that pay out gains.')
     // The shipped table (2026-12-01) puts it near R22's measured $20,724 for this mix (a sanity bound, not the pin).
     expect(900_000 * rate).toBeGreaterThan(15_000)
     expect(900_000 * rate).toBeLessThan(30_000)
   })
 
-  it('an account invested unlike the rest: the sentence names the household’s mix and says plainly it is not this account’s own (M5)', () => {
+  it('an account invested unlike the rest: the sentence names the mix of all the accounts, never this one’s own (M5)', () => {
     // Copylaw's case: a $900,000 IRA at 100/0/0 beside a $900,000 brokerage account at 20/80/0 blends to 60/40/0.
     const d: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-ira', ownerIndex: 0, kind: 'traditional-ira', valueToday: 900_000, manualBlend: { kind: 'exact', stockPct: 100, bondPct: 0, cashPct: 0 } }] }
     const seed = accountFormFromDraft(d, { kind: 'brokerage', ownerIndex: 0 })
@@ -1257,15 +1381,15 @@ describe('the drawer’s dollar sentence', () => {
     const rate = 0.6 * yieldTableStocks.value.yield + 0.4 * yieldTableBonds.value.yield
     const words = accountYieldSentence(d, 'new', seed, form)
     expect(words).toBe(
-      slots.accountYieldEstimate({ amount: hundreds(900_000 * rate), mix: { stock: '60', bond: '40', cash: '0' }, own: false }),
+      slots.accountYieldEstimate({ amount: hundreds(900_000 * rate), mix: { stock: '60', bond: '40', cash: '0' } }),
     )
-    expect(words).toContain('about 60% stocks, 40% bonds and 0% cash. This account’s own mix is different, so the real figure could be higher or lower.')
+    expect(words).toContain('the mix of all your accounts: 60% stocks, 40% bonds and 0% cash.')
   })
 
   it('on the household’s own forms (M11; his sit-down’s note 11): the figure first, what the plan does with it, where it comes from (AE4: 2.725% × $480,000 = $13,080)', () => {
     renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typedAt61)
     expect(sentenceOf()).toBe(
-      'This account pays about $13,100 a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. The figure comes from your 2025 forms, scaled to today’s balance.',
+      'From your 2025 forms, this account pays about $13,100 a year at today’s balance. B9 counts any tax on it every year.',
     )
   })
 
@@ -1285,20 +1409,16 @@ describe('the drawer’s dollar sentence', () => {
     const rate535 = 0.6 * yieldTableStocks.value.yield + 0.35 * yieldTableBonds.value.yield + 0.05 * yieldTableCash.value.yield
     const words = accountYieldSentence(typedAt61, 0, savedSeed, cleared)
     expect(words).toBe(slots.accountYieldPartialSaved(2025, '13,100', hundreds(480_000 * rate535)))
-    expect(words).not.toMatch(/stays on the estimate|plan uses the estimate/)
-    expect(slots.accountYieldPartialSaved(2025, '25,100', '20,400')).toBe(
-      'Until every box is filled in and saved, the plan keeps your saved 2025 forms. They come to about $25,100 a year at today’s balance. With every box left blank, it would use the estimate instead: about $20,400 a year.',
-    )
-    expect(slots.accountYieldPartialEstimate('20,400')).toBe('Until every box is filled in and saved, this account stays on the estimate. That’s about $20,400 a year at today’s balance.')
+    expect(words).toMatch(/B9 keeps your saved 2025 forms/)
   })
 
   it('M12 in the drawer: the figure stays on screen through the refused Save', () => {
     const r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typedAt61)
     type(within(r.dialog).getByLabelText(plain(yieldBoxLabel('interest', 2025))), '')
-    expect(sentenceOf()).toMatch(/^Until every box is filled in and saved, the plan keeps your saved 2025 forms\. They come to about \$13,100 a year/)
+    expect(sentenceOf()).toMatch(/^Until you enter every box and save, B9 keeps your saved 2025 forms: about \$13,100 a year/)
     fireEvent.click(within(r.dialog).getByRole('button', { name: copy.profileDrawerSave }))
     expect(within(r.dialog).getByRole('alert')).toHaveTextContent(copy.errYieldFormBoxBlank)
-    expect(sentenceOf()).toMatch(/^Until every box is filled in and saved, the plan keeps your saved 2025 forms/)
+    expect(sentenceOf()).toMatch(/^Until you enter every box and save, B9 keeps your saved 2025 forms/)
   })
 
   it('a small account’s yield reads in whole dollars, and one that rounds to $0 says nothing (never "$0")', () => {
@@ -1306,7 +1426,7 @@ describe('the drawer’s dollar sentence', () => {
     const small: AccountDrawerForm = { ...seed, valueToday: 1_000, legs: { stock: '100', bond: '', cash: '' } }
     const stock = yieldTableStocks.value.yield
     expect(accountYieldSentence(at61, 'new', seed, small)).toBe(
-      slots.accountYieldEstimate({ amount: formatMoney(Math.round(1_000 * stock)), mix: { stock: '100', bond: '0', cash: '0' }, own: true }),
+      slots.accountYieldEstimate({ amount: formatMoney(Math.round(1_000 * stock)), mix: { stock: '100', bond: '0', cash: '0' } }),
     )
     // $40 of stocks pays well under 50¢ a year (40 × the stock sleeve's yield): no sentence at all.
     expect(40 * stock, '[test setup] rounds to $0').toBeLessThan(0.5)
@@ -1345,11 +1465,19 @@ describe('the inherited IRA’s drawer (the Act 5 plan’s U13)', () => {
     const { dialog, model } = renderDrawer({ kind: 'new-account', accountKind: 'inherited-ira', ownerIndex: 0 }, seed)
     await userEvent.click(within(within(dialog).getByRole('group', { name: copy.inheritedTreatmentLegend })).getByLabelText(copy.kindRothIra))
     expect(within(dialog).getByText(copy.inheritedRefuseRoth)).toBeInTheDocument()
+    expect(within(dialog).getByText(copy.inheritedRefusedMeans), 'what the refusal means for his answer').toBeInTheDocument()
     expect(within(dialog).queryByRole('group', { name: slots.inheritedFromSpouseLegend('Alex') })).toBeNull()
     const before = model.getSnapshot().draft
     const form = { ...accountFormFromDraft(before, { kind: 'inherited-ira', ownerIndex: 0 }), valueToday: 50_000 }
     const res = buildAccountEdit(before, 'new', form, { ...form, inherited: { ...form.inherited, treatment: { value: 'roth', key: '' } } })
     expect(res).toEqual({ ok: false, fields: { treatment: copy.inheritedRefuseRoth } })
+  })
+
+  it('an answer that rules out a SAVED one never says the plan leaves it out: the plan still holds it as last saved', async () => {
+    const { dialog } = renderDrawer({ kind: 'account', index: at, facet: 'holdings' }, seed)
+    await userEvent.click(within(within(dialog).getByRole('group', { name: copy.inheritedTreatmentLegend })).getByLabelText(copy.kindRothIra))
+    expect(within(dialog).getByText(copy.inheritedRefuseRoth)).toBeInTheDocument()
+    expect(within(dialog).queryByText(copy.inheritedRefusedMeans)).toBeNull()
   })
 
   it('a Save with any answer blank is refused, naming each blank question, and writes nothing', () => {
@@ -1475,6 +1603,7 @@ describe('a bank account’s 1099 section (note 29): the interest and the Decemb
   it('a brokerage account’s refused form changed to a bank account leaves no refusal on two blank boxes', async () => {
     const d: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-b', ownerIndex: 0, kind: 'brokerage', valueToday: 9_000, basis: 9_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 } }] }
     const r = open(d)
+    r.press(copy.yieldFormOpen)
     type(r.box('ordinaryDividends')!, '0')
     r.press(copy.profileDrawerSave)
     expect(r.box('interest'), '[test setup] refused on the blanks').toHaveAttribute('aria-invalid', 'true')

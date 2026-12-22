@@ -162,8 +162,11 @@ describe('Savings', () => {
     expect(row.meta).toBe(`${kindLabel(first!.kind)} · ${plain.meta}`)
     expect(row.detail).toBe('Holds VTI, ZZZQX and cash')
     // A kind whose own words say how it is taxed never says it twice.
-    const brokerage = { ...d, enteredAccounts: [{ ...d.enteredAccounts[0]!, kind: 'brokerage' as const }] }
-    expect(netWorthView(brokerage, undefined, false).investment.rows[0]!.meta).toBe(slots.profileAccountMeta(kindLabel('brokerage'), plain.meta.split(' · ')[1]!))
+    const owner = plain.meta.split(' · ')[1]!
+    const metaOf = (kind: 'roth-ira' | 'brokerage') => netWorthView({ ...d, enteredAccounts: [{ ...d.enteredAccounts[0]!, kind }] }, undefined, false).investment.rows[0]!.meta
+    expect(metaOf('roth-ira')).toBe(slots.profileAccountMeta(kindLabel('roth-ira'), owner))
+    // "Brokerage account" doesn't, so its row does (his sit-down's note 41: one name in the menu, the drawer and the rows).
+    expect(metaOf('brokerage')).toBe(`${kindLabel('brokerage')} · ${slots.profileAccountMeta(copy.investBucketTaxable, owner)}`)
     expect(netWorthView({ ...d, tickerClassifications: {} }, undefined, false).investment.rows[0]!.detail).toBe(copy.profileMixTickerNone)
   })
 })
@@ -180,15 +183,15 @@ describe('Net Worth', () => {
 
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
-    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, or bank accounts you haven’t added.'])
+    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, or any account you haven’t added.'])
     // A plan holding a home sale counts its kept money, so the home is no reserve on top (U11's Caddie pre-walk).
     expect(netWorthView(DEV_SEEDS.homesale, undefined, false).notes.slice(1)).toEqual([
-      'Your home isn’t counted beyond the home sale in your plan, nor are bank accounts you haven’t added.',
+      'B9 counts your home only when you sell it. It doesn’t count any account you haven’t added.',
     ])
   })
 
   it('aged balances name the year they were entered', () => {
-    expect(netWorthView(retired, 2025, false).notes[0]).toBe('Balances as you entered them in 2025; what you hold now may differ.')
+    expect(netWorthView(retired, 2025, false).notes[0]).toBe('Balances as you entered them in 2025. What you hold now may differ.')
   })
 
   it('an account added on Savings with no balance yet reads "Not answered yet" on Net Worth, and the total leaves it out (note 27)', () => {
@@ -206,6 +209,17 @@ describe('Net Worth', () => {
     expect(netWorthView({ ...retired, enteredAccounts: [bare] }, undefined, false).investment.rows[0]!.detail).toBe(copy.profileMixNone)
   })
 
+  // His sit-down's note 41: the answer waits on a brokerage account's cost basis, and its row said nothing.
+  it('a brokerage account with no cost basis says so on a line of its own; with one, or on another kind, nothing', () => {
+    const owed = (a: Pick<ScenarioDraft['enteredAccounts'][number], 'kind' | 'basis'>) => {
+      const d: ScenarioDraft = { ...retired, enteredAccounts: [{ id: 'a', ownerIndex: 0, valueToday: 250_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 }, ...a }] }
+      return netWorthView(d, undefined, false).investment.rows[0]!.owed
+    }
+    expect(owed({ kind: 'brokerage' })).toBe(copy.profileBasisNone)
+    expect(owed({ kind: 'brokerage', basis: 0 })).toBeUndefined()
+    expect(owed({ kind: 'roth-ira' })).toBeUndefined()
+  })
+
   // Each page's Add menu pinned to its own kinds (the Act 5 plan's KTD20: the hand list split per page). A kind added to
   // `ACCOUNT_KINDS` reds the first pin until Net Worth decides it, and the second until Savings does: Net Worth holds
   // every account, Savings only a kind that takes deposits (gap 3's inherited IRA sits on the first list alone).
@@ -217,7 +231,7 @@ describe('Net Worth', () => {
     expect(add.items.map((i) => i.label)).toEqual([
       copy.investBucketPretax,
       copy.investBucketRoth,
-      copy.investBucketTaxable,
+      copy.kindBrokerage,
       copy.bankAccountAdd,
       copy.investBucketHsa,
       copy.investBucketInherited,
@@ -231,9 +245,9 @@ describe('Net Worth', () => {
     expect(leaves(add).filter((t) => t.kind === 'new-account' && t.onSavings === true)).toEqual([])
   })
 
-  it('the Savings page’s Add menu offers each kind that takes deposits exactly once (all seven today), under the same four groups', () => {
+  it('Savings’ Add account menu offers each kind that takes deposits exactly once (all seven today), under the same four groups', () => {
     const add = savingsView(working, false).add!
-    expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.investBucketTaxable, copy.bankAccountAdd, copy.investBucketHsa])
+    expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.kindBrokerage, copy.bankAccountAdd, copy.investBucketHsa])
     expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })
     expect(kindsOf(add).sort()).toEqual(['401k', '403b', 'brokerage', 'hsa', 'roth-401k', 'roth-ira', 'traditional-ira'])
     // Every account added here opens on what goes in; its balance waits for Net Worth (his sit-down's note 27).

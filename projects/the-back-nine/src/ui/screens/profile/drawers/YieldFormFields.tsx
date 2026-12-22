@@ -10,6 +10,9 @@
  * by the dollar sentence above it. Box 1b carries a standing hint that it is already part of 1a (the U6 fix round, M44),
  * and the December balance box says where it comes from and what it is for (M13).
  *
+ * FOLDED (`folded`, his sit-down's note 41): until asked for, the section is the dollar sentence and one button. Pressing it
+ * draws the form and never folds it again; focus goes to the heading, as it does from a readout's link.
+ *
  * THE GRID (M42, M43): the tax year takes a row of its own, so box 1a and box 1b sit side by side (the swap's refusal under
  * 1b sits beside the box it names); every box is row-aligned (`DrawerFields`' and the kit box's `rowAligned`: three
  * subgrid rows each), so two boxes in a row sit level when one label wraps and when one carries a refusal.
@@ -20,7 +23,7 @@
  * Each field carries its `yieldForm.*` stamp for the fact registry's walk. The section is drawn only on a kind that
  * carries a form (`takesYieldForm`, the caller's check), so its stamps leave with the kind, as the saved form does.
  */
-import { useEffect, useId, useState, type Ref } from 'react'
+import { useEffect, useId, useState, type RefObject } from 'react'
 import { Button, DrawerFields, MoneyInput, Select } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { BANK_YIELD_BOXES, YIELD_BOXES, yieldBoxLabel, yieldField, type YieldBox, type YieldFormDraft, type YieldFormField } from './accountFields'
@@ -37,6 +40,8 @@ export function YieldFormFields({
   taxYears,
   sentence,
   short,
+  folded,
+  onUnfold,
   onShowAll,
   readOnly,
   errorOf,
@@ -51,6 +56,10 @@ export function YieldFormFields({
   readonly sentence: string | null
   /** A bank account's two boxes in place of the seven. */
   readonly short: boolean
+  /** The form waits behind one button. */
+  readonly folded: boolean
+  /** Show the form from now on. */
+  readonly onUnfold: () => void
   /** Show the full form from now on. */
   readonly onShowAll: () => void
   readonly readOnly: boolean
@@ -59,7 +68,7 @@ export function YieldFormFields({
   readonly onTaxYear: (year: number) => void
   readonly onBox: (box: YieldBox, value: number | undefined) => void
   /** The heading, where focus lands when the drawer was opened at the form. */
-  readonly headingRef: Ref<HTMLHeadingElement>
+  readonly headingRef: RefObject<HTMLHeadingElement | null>
 }) {
   const headingId = useId()
   const helpId = useId()
@@ -71,6 +80,12 @@ export function YieldFormFields({
     setFocusFirst(false)
     document.getElementById(firstBoxId)?.focus()
   }, [focusFirst, firstBoxId])
+  const [focusHeading, setFocusHeading] = useState(false)
+  useEffect(() => {
+    if (!focusHeading || folded) return
+    setFocusHeading(false)
+    headingRef.current?.focus()
+  }, [focusHeading, folded, headingRef])
   const year = yieldForm.taxYear
   // A saved form from a year the two offered no longer hold (the balances re-entered since) keeps its year on offer, so
   // the choice shows what was saved; picking another moves it.
@@ -81,12 +96,30 @@ export function YieldFormFields({
     return e !== undefined ? { error: e } : {}
   }
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 border-t border-stone-300 pt-6" data-profile-section="yield-form">
+    <section {...(folded ? {} : { 'aria-labelledby': headingId })} className="flex flex-col gap-4 border-t border-stone-300 pt-6" data-profile-section="yield-form">
       {sentence !== null ? (
         <p id={sentenceId} className="text-body text-stone-900 tabular-nums" data-account-yield-sentence="">
           {sentence}
         </p>
       ) : null}
+      {folded ? (
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-yield-unfold=""
+            {...(sentence !== null ? { 'aria-describedby': sentenceId } : {})}
+            onClick={() => {
+              onUnfold()
+              setFocusHeading(true)
+            }}
+          >
+            {copy.yieldFormOpen}
+          </Button>
+        </div>
+      ) : (
+        <>
       {/* Focus lands here from a readout's "Add them": the heading carries the dollar sentence above it as its description,
           so a screen reader hears what the account pays before the boxes. */}
       <h3
@@ -149,6 +182,8 @@ export function YieldFormFields({
           </Button>
         </div>
       ) : null}
+        </>
+      )}
     </section>
   )
 }

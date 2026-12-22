@@ -169,7 +169,6 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
             label={copy.loanRateLabel}
             // A statement's rate can carry three decimals (6.875%): shown whole, never "6.88" (b9-56).
             digits={3}
-            description={copy.loanRateHelp}
             value={form.interestRate}
             invalidMessage={copy.profileInvalidPercent}
             readOnly={readOnly}

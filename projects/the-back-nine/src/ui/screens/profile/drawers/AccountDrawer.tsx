@@ -1,21 +1,23 @@
 /**
  * src/ui/screens/profile/drawers/AccountDrawer.tsx: one account's drawer (Act 6 · RC13a). One account is one record on
- * two cards: Savings opens it on its deposits (each year while its owner still works: the deposit, an employer plan's
- * match, an HSA's employer money, and this year's legal limits, computed from the one ceiling table); Net Worth opens it
- * on what it holds (its name, owner, kind, balance, a brokerage account's cost basis, and its mix: typed in, by its one
- * ticker, or by its list of holdings, `HoldingsFields.tsx`).
- * A new account from Net Worth's Add menu shows both. A new one from Savings (its Add menu, or the first-run stepper's
- * pre-made 401(k) card) asks what goes in and into which account: its name, owner, kind and deposits, and no balance or
- * mix (his sit-down's note 27); Save keeps it with its balance owed, which Net Worth asks. A bank account keeps its one
- * balance box there, since its cash is what says it is a bank account. An inherited IRA (U13) shows who inherited it, its balance and mix,
+ * two cards: Savings opens it on what goes in and into which account (its name, owner and kind, then its deposits each
+ * year while its owner still works: the deposit, an employer plan's match, an HSA's employer money, and this year's legal
+ * limits, computed from the one ceiling table); Net Worth opens it on what it holds (its name, owner, kind, balance, a
+ * brokerage account's cost basis, and its mix: typed in, by its one ticker, or by its list of holdings,
+ * `HoldingsFields.tsx`).
+ * A new account from Net Worth's Add menu shows both. Savings asks a new account and a saved one the same fields, and no
+ * balance or mix (his sit-down's notes 27 and 36): Save keeps a new one with its balance owed, which Net Worth asks. The
+ * first-run stepper's pre-made 401(k) card saved with every box blank adds no account. A bank account keeps its one
+ * balance box on Savings, since its cash is what says it is a bank account. An inherited IRA (U13) shows who inherited it, its balance and mix,
  * and its questions (`InheritedIraFields.tsx`), with its kind locked and no deposits. A brokerage account shows, under its
- * mix, what it would pay in a year and its optional 1099 form (`YieldFormFields.tsx`, the yearly yield build's U5); a
+ * mix, what it would pay in a year and its optional 1099 form, behind one button until it holds a figure
+ * (`YieldFormFields.tsx`, the yearly yield build's U5, his note 41); a
  * readout's "Add them" opens it there (the target's `section`, focus on the form's heading; the host finds the account by
  * its id in the live list first, `liveDoor`). Built by the walk's one decision tree (`accountFields.ts`); a
  * refusal on a field this facet doesn't show (a kind changed on Net Worth that puts the deposits over the new kind's
- * limit) is named in the drawer's line at the top. Delete (Net Worth only) removes the account.
+ * limit) is named in the drawer's line at the top. Delete, on both pages, removes the account from both, and Savings says so.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { AccountKind, SpendEntryPeriod } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { kindLabel } from '@intake/accountKinds'
@@ -36,15 +38,18 @@ import {
   accountYieldSentence,
   bankYieldShort,
   buildAccountEdit,
-  newHoldingLine,
   deleteAccount,
   FACET_FIELDS,
   holdingsBlank,
   holdsOtherYieldFigure,
   inheritedFieldErrors,
   inheritedWalkOf,
+  intoBank,
   knownFund,
+  otherHasHsa,
+  outOfBank,
   ownAccountField,
+  starterBlank,
   tickerAnswerFor,
   takesBasis,
   tickerMoved,
@@ -54,9 +59,11 @@ import {
   YIELD_FORM_FIELDS,
   yieldBoxLabel,
   yieldField,
+  yieldFormStarted,
   type AccountDrawerForm,
   type AccountFacet,
   type AccountField,
+  type HeldBeforeBank,
   type TickerAnswer,
   type YieldFormField,
 } from './accountFields'
@@ -145,6 +152,10 @@ export function AccountDrawer({
     ),
   )
   const facet: AccountFacet = 'index' in at ? at.facet : at.onSavings === true ? 'saving' : 'all'
+  const onSavings = facet === 'saving' || facet === 'deposits'
+  // The first-run stepper's pre-made card is the one new account on Savings whose target names its owner: the Add menu's
+  // names a kind alone.
+  const starter = 'kind' in at && at.onSavings === true && at.ownerIndex !== undefined
   const yieldHeading = useRef<HTMLHeadingElement>(null)
   // Note 29: a bank account's 1099 section shows two boxes until asked for the rest. One way only: a full form whose other
   // boxes are typed down to 0 stays full. Never a field of the form, so showing the boxes alone changes nothing to save.
@@ -152,6 +163,15 @@ export function AccountDrawer({
   const [initial] = useState(() => (checkAtOpen === true && index !== 'new' ? openCheck(opened, ownAccountField(index)) : undefined))
   const edit = useDrawerEdit<AccountDrawerForm, AccountField>(seed, open, initial)
   const { form, check, set } = edit
+  // What the account held when its kind was changed to a bank account in this drawer: changed back, it holds it again.
+  const heldBeforeBank = useRef<HeldBeforeBank | null>(null)
+  // Note 41: the 1099 boxes wait behind one button until asked for, or until any of them holds a figure (a saved form's, or
+  // a bank's two carried into another kind). One way only, as the other fold above.
+  const [yieldOpened, setYieldOpened] = useState('index' in at && at.section === 'yield-form')
+  const yieldStarted = yieldFormStarted(form.yieldForm)
+  useEffect(() => {
+    if (yieldStarted) setYieldOpened(true)
+  }, [yieldStarted])
   const needsAllBoxes = holdsOtherYieldFigure(form.yieldForm)
   useEffect(() => {
     if (needsAllBoxes) setYieldShownAll(true)
@@ -161,7 +181,7 @@ export function AccountDrawer({
   const asRead = (f: AccountDrawerForm): AccountDrawerForm => (bankYieldShort(f, yieldShownAll) ? { ...f, yieldForm: withBankYieldZeros(f.yieldForm) } : f)
   // A bank account's one balance box shows on Savings too (`FACET_FIELDS`): it is the account's cash. So does a balance
   // typed there before the kind was changed: Save would keep it, so it is never kept out of sight.
-  const balanceOnSavings = facet === 'saving' && (form.bank === true || form.valueToday !== undefined)
+  const balanceOnSavings = onSavings && (form.bank === true || form.valueToday !== seed.valueToday)
   const shows = (k: AccountField) => FACET_FIELDS[facet].includes(k) || (balanceOnSavings && (k === 'value' || (k === 'holdings' && form.bank === true)))
   const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
@@ -173,6 +193,11 @@ export function AccountDrawer({
   const fund = form.mixHow === 'fund' ? knownFund(form.ticker) : undefined
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
   const kind = form.kind
+  const hsaTaken = otherHasHsa(opened, index, form)
+  const jointHelpId = useId()
+  // Which of them to choose for an account they own together matters only for its deposits, so it is said only while
+  // somebody's pay can go into it.
+  const jointHelp = kind === 'brokerage' && opened.people.some((p) => p.workStatus === 'working')
   const hasBasis = takesBasis(kind)
   const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
   const isYieldField = (k: AccountField) => (YIELD_FORM_FIELDS as readonly AccountField[]).includes(k)
@@ -210,9 +235,16 @@ export function AccountDrawer({
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const landing = index === 'new' ? model.getSnapshot().draft.enteredAccounts.length : index
-        // Savings shows no balance box, so an account there may still owe its balance (note 27); Net Worth refuses without one.
-        const balanceMayWait = facet === 'saving' || facet === 'deposits'
+        // Nothing filled in on the pre-made card: no account, and the card stays as it was (note 36).
+        if (starter && starterBlank(edit.read(), seed)) {
+          onClose(null)
+          return false
+        }
+        const accounts = model.getSnapshot().draft.enteredAccounts
+        const landing = index === 'new' ? accounts.length : index
+        // Savings shows no balance box, so an account there may still owe its balance (note 27). Net Worth refuses a new one
+        // without it, and lets an account already in the plan without one save again, so he can rename it (note 36).
+        const balanceMayWait = onSavings || (index !== 'new' && accounts[index] !== undefined && accounts[index].valueToday === undefined)
         const res = saveEdit(model, (d) => buildAccountEdit(d, index, seed, asRead(edit.read()), { balanceMayWait }), ownAccountField(landing))
         if (!res.saved) {
           edit.setCheck(res.check)
@@ -221,9 +253,10 @@ export function AccountDrawer({
         onClose(`account-${landing}`)
         return false
       }}
-      {...(index === 'new' || readOnly || facet !== 'holdings'
+      {...(index === 'new' || readOnly
         ? {}
         : {
+            ...(onSavings ? { deleteNote: copy.accountDeleteAlsoNetWorth } : {}),
             onDelete: () => {
               const before = model.getSnapshot().draft
               commitEdit(model, before, deleteAccount(before, index))
@@ -244,7 +277,6 @@ export function AccountDrawer({
             <Fact stamp="account.name">
             <TextInput
               label={copy.accountNameLabel}
-              description={copy.accountNameHelp}
               value={form.name}
               maxLength={ACCOUNT_NAME_CEILING}
               readOnly={readOnly}
@@ -253,14 +285,22 @@ export function AccountDrawer({
             />
             </Fact>
             <Fact stamp="account.ownerIndex">
-            <Select<'0' | '1'>
-              label={inherited ? copy.inheritedHeirLabel : copy.profileOwnerLabel}
-              items={people}
-              value={String(form.ownerIndex) as '0' | '1'}
-              disabled={readOnly}
-              {...err('owner')}
-              onValueChange={(v) => set('owner', { ownerIndex: Number(v) as 0 | 1 })}
-            />
+            <div className="flex min-w-0 flex-col gap-1">
+              <Select<'0' | '1'>
+                label={inherited ? copy.inheritedHeirLabel : copy.profileOwnerLabel}
+                items={people}
+                value={String(form.ownerIndex) as '0' | '1'}
+                disabled={readOnly}
+                {...(jointHelp ? { describedByIds: [jointHelpId] } : {})}
+                {...err('owner')}
+                onValueChange={(v) => set('owner', { ownerIndex: Number(v) as 0 | 1 })}
+              />
+              {jointHelp ? (
+                <p id={jointHelpId} className="text-label text-stone-600">
+                  {copy.accountOwnerHelp}
+                </p>
+              ) : null}
+            </div>
             </Fact>
             <Fact stamp="account.kind">
             <Select<KindPick>
@@ -273,10 +313,10 @@ export function AccountDrawer({
               {...err('kind')}
               onValueChange={(k) => {
                 const was = edit.read()
-                // Into a bank account: one cash box, its balance the one typed so far; out of one: the balance goes back to
-                // the account's own box, and the mix is asked as for any new account.
-                if (k === 'bank') set('kind', { kind: 'brokerage', bank: true, mixHow: 'lines', lines: [], cash: was.bank === true ? was.cash : (accountBalanceOf(was) ?? was.valueToday) })
-                else if (was.bank === true) set('kind', { kind: k, bank: false, mixHow: 'hand', valueToday: was.cash, cash: undefined, lines: [newHoldingLine([])] })
+                if (k === 'bank') {
+                  if (was.bank !== true) heldBeforeBank.current = { mixHow: was.mixHow, lines: was.lines, cash: was.cash, valueToday: was.valueToday }
+                  set('kind', intoBank(was))
+                } else if (was.bank === true) set('kind', outOfBank(was, k, heldBeforeBank.current))
                 else set('kind', { kind: k })
                 set('value', {})
                 // Into a bank account or out of one the 1099 section changes size, so a refusal from before names a box or a
@@ -395,9 +435,14 @@ export function AccountDrawer({
               </Fact>
             ) : null}
           </DrawerFields>
+          {hsaTaken ? (
+            <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-profile-hsa-taken="">
+              {slots.accountHsaTaken(tablePerson(opened, form.ownerIndex === 0 ? 1 : 0, 0, 0).possessive)}
+            </p>
+          ) : null}
           {shows('mixHow') ? (
             <p className="text-label text-stone-600">{copy.accountDividendsKept}</p>
-          ) : balanceOnSavings ? null : (
+          ) : balanceOnSavings || account?.valueToday !== undefined ? null : (
             <p className="text-label text-stone-600" data-profile-balance-later="">
               {copy.accountBalanceOnNetWorth}
             </p>
@@ -410,10 +455,14 @@ export function AccountDrawer({
           taxYears={form.yieldTaxYears}
           sentence={accountYieldSentence(opened, index, seed, asRead(form))}
           short={yieldShort}
+          // A bank account's two boxes are short enough to stand open (note 29).
+          folded={!yieldOpened && !yieldStarted && !yieldShort && !readOnly}
+          onUnfold={() => setYieldOpened(true)}
           onShowAll={() => {
             // The boxes it brings back show the 0s they were counting as.
             edit.patch({ yieldForm: withBankYieldZeros(edit.read().yieldForm) })
             setYieldShownAll(true)
+            setYieldOpened(true)
           }}
           readOnly={readOnly}
           errorOf={(f) => (yieldShort && check.fields[f] === copy.errYieldFormBoxBlank ? copy.errYieldFormBankBoxBlank : check.fields[f])}
@@ -432,6 +481,7 @@ export function AccountDrawer({
           answers={form.inherited}
           walk={walk}
           readOnly={readOnly}
+          isNew={index === 'new'}
           errorOf={(id) => live[id] ?? check.fields[id]}
           onAnswers={(id, next) => set(id, { inherited: next })}
         />
@@ -448,30 +498,34 @@ export function AccountDrawer({
           ) : (
             <>
               <DrawerFields>
+                {/* How often comes before the boxes it reads, so on the phone he meets it first; on the laptop it keeps a
+                    row of its own over them. */}
+                <div className="wide:col-span-2">
+                  <Fact stamp="account.depositPeriod">
+                  <ChoiceGroup<SpendEntryPeriod>
+                    legend={twoDepositBoxes ? copy.periodLegendBoth : copy.periodLegend}
+                    name="account-deposit-period"
+                    items={PERIOD_ITEMS}
+                    value={form.depositPeriod}
+                    disabled={readOnly}
+                    onValueChange={(period) => {
+                      // A press on the choice already checked is reported too (the kit's): it changes nothing.
+                      const now = edit.read()
+                      if (period === now.depositPeriod) return
+                      // Every box is read anew, so every box's refusal goes with it until the next Save.
+                      set('deposit', withDepositPeriod(now, period))
+                      set('match', {})
+                      set('hsaEmployer', {})
+                    }}
+                  />
+                  </Fact>
+                </div>
                 <Fact stamp="account.annualContribution">
                 <MoneyInput
                   label={byMonth ? copy.accountContributionLabelMonth : copy.accountContributionLabel}
                   {...depositBox(form.annualContribution)}
                   {...err('deposit')}
                   onCommit={(v) => set('deposit', { annualContribution: typedDeposit(v) })}
-                />
-                </Fact>
-                <Fact stamp="account.depositPeriod">
-                <ChoiceGroup<SpendEntryPeriod>
-                  legend={twoDepositBoxes ? copy.periodLegendBoth : copy.periodLegend}
-                  name="account-deposit-period"
-                  items={PERIOD_ITEMS}
-                  value={form.depositPeriod}
-                  disabled={readOnly}
-                  onValueChange={(period) => {
-                    // A press on the choice already checked is reported too (the kit's): it changes nothing.
-                    const now = edit.read()
-                    if (period === now.depositPeriod) return
-                    // Every box is read anew, so every box's refusal goes with it until the next Save.
-                    set('deposit', withDepositPeriod(now, period))
-                    set('match', {})
-                    set('hsaEmployer', {})
-                  }}
                 />
                 </Fact>
                 {kind !== undefined && isEmployerPlanKind(kind) ? (
@@ -495,7 +549,7 @@ export function AccountDrawer({
                   </Fact>
                 ) : null}
               </DrawerFields>
-              <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p>
+              {byMonth ? <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p> : null}
               {/* A deposit joins the account's dollars as a whole, and the engine grows every dollar at the one household mix
                   (`householdStockWeight`): no line of a list ever gets it (his sit-down's note 14). */}
               {form.mixHow === 'lines' && form.lines.length > 0 ? <p className="text-label text-stone-600">{copy.accountDepositWhole}</p> : null}

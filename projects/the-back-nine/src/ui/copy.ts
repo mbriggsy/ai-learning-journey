@@ -373,33 +373,36 @@ export const copy = {
   kindTraditionalIra: 'Traditional IRA',
   kindRoth401k: 'Roth 401(k)',
   kindRothIra: 'Roth IRA',
-  kindBrokerage: 'Brokerage / taxable',
+  kindBrokerage: 'Brokerage account',
   kindHsa: 'HSA',
   kindInheritedIra: 'Inherited IRA',
   accountValueLabel: 'Balance today',
   accountBasisLabel: 'Cost basis',
-  accountBasisHelp:
-    'Today’s cost-basis figure from your statement: what was paid in, before growth. It normally counts reinvested dividends already. When this account is drawn down, only the growth above it is taxed.',
+  accountBasisHelp: 'What you paid for what it holds. Use the figure on your statement, which normally includes reinvested dividends. B9 taxes only the growth above it.',
   // What the plan does with dividends (his sit-down, note 3): the yearly return is a total return. A brokerage account's are
   // also taxed each year and added to its basis (`taxOverlay.ts`'s yield header); its own dollar sentence says the tax.
-  accountDividendsKept: 'The plan keeps interest and dividends in the account, as if reinvested.',
+  accountDividendsKept: 'B9 reinvests interest and dividends in this account.',
   // The Savings drawer asks only what goes in (his sit-down's note 27): the balance is asked on Net Worth.
   accountBalanceOnNetWorth: 'You’ll enter its balance on Net Worth.',
   // A deposit into an account that lists what it holds (his sit-down's note 14: "how does b9 know where to put it?").
-  accountDepositWhole: 'It goes into the account as a whole, not to one fund or stock. The plan invests it in the same mix as all your savings.',
+  accountDepositWhole: 'B9 invests deposits in the same mix as all your savings, not in one fund or stock.',
   // A bank account (his sit-down's note 13): the Add menus' own item, and the name its drawer starts with.
   bankAccountAdd: 'Bank account (checking, savings, CDs)',
   bankAccountName: 'Bank account',
-  accountNameLabel: 'What you call it (optional)',
-  accountNameHelp: 'Left blank, it goes by its owner and its kind.',
-  accountContributionLabel: 'Going in each year',
+  accountNameLabel: 'Name (optional)',
+  // An account the two of them own together (flow.md's finding 12): a deposit counts only while its owner works
+  // (`isWorkingOwner`), so the owner to choose is the one whose pay goes in.
+  accountOwnerHelp: 'If you own it together, choose the one whose pay goes into it.',
+  // Delete on Savings (his sit-down's note 36): one record on two pages.
+  accountDeleteAlsoNetWorth: 'This also takes it off Net Worth.',
+  accountContributionLabel: 'Deposit each year',
   accountMatchLabel: 'Employer match each year',
-  accountHsaEmployerLabel: 'Employer contribution each year',
+  accountHsaEmployerLabel: 'Employer deposit each year',
   // His sit-down's note 17: the deposits by the month or the year, one choice for every box on the account.
-  accountContributionLabelMonth: 'Going in each month',
+  accountContributionLabelMonth: 'Deposit each month',
   accountMatchLabelMonth: 'Employer match each month',
-  accountHsaEmployerLabelMonth: 'Employer contribution each month',
-  accountDepositPaychecks: 'Paid every two weeks? That’s 26 paychecks a year, so choose “Each year” and type the year’s total.',
+  accountHsaEmployerLabelMonth: 'Employer deposit each month',
+  accountDepositPaychecks: 'If you’re paid every two weeks, choose “Each year” and enter 26 paychecks’ worth.',
   // --- A brokerage account's 1099 figures (the yearly yield build's U5, R14; KTD5): the account drawer's optional form,
   // all or nothing. The heading, the balance's label and the dollar sentence carry slots (`slots.yieldForm*`,
   // `slots.accountYield*`). PILOT-DRAFTED, shipped flagged for Briggsy's read. ---
@@ -415,13 +418,15 @@ export const copy = {
   yieldFormInterestLabel: 'Interest income (1099\u2060-\u2060INT, box\u00a01)',
   yieldFormTreasuryLabel: 'Interest on U.S. Savings Bonds and Treasury obligations (1099\u2060-\u2060INT, box\u00a03)',
   yieldFormTaxFreeLabel: 'Tax-exempt interest (1099\u2060-\u2060INT box\u00a08, plus 1099\u2060-\u2060DIV box\u00a012)',
-  yieldFormHelp: 'Fill in every box, typing 0 where your form shows none, or leave them all blank to use the estimate.',
+  yieldFormHelp: 'Enter every box, with 0 where your form shows none. To use the estimate, leave them all blank.',
   // A bank account's two boxes (his sit-down's note 29): a bank sends one figure, so the other boxes wait behind the button.
-  yieldFormBankHelp: 'Fill in both boxes, or leave both blank to use the estimate.',
+  yieldFormBankHelp: 'Enter both boxes. To use the estimate, leave both blank.',
   yieldFormShowAll: 'Show the other 1099 boxes',
+  // The whole form waits behind this one until asked for (his sit-down's note 41).
+  yieldFormOpen: 'Enter your 1099 figures',
   errYieldFormBankBoxBlank: 'Enter a figure here, or clear both boxes to use B9’s estimate.',
   // A standing hint under box 1b (M44): the refusal's fact said before anyone trips it.
-  yieldFormQualifiedHelp: 'Already part of box\u00a01a, not added to it. Copy both boxes just as your form prints them.',
+  yieldFormQualifiedHelp: 'Box\u00a01a already includes this. Copy both boxes as your form shows them.',
   // Save's refusals on the form: 1b above 1a (the plan's words) and a box left blank beside typed ones (insight 059: a
   // blank is never read as $0); a December balance under the floor is `slots.errYieldFormBalanceUnder`.
   errYieldFormQualifiedOverTotal: 'Box 1b can’t be more than box 1a, because it is part of it. Check both boxes on your form.',
@@ -859,32 +864,32 @@ export const copy = {
   inheritedSectionHeading: 'About the inheritance',
   inheritedHeirLabel: 'Who inherited it',
   // KTD17: no after-tax basis from the person who left it, which reads the tax high, never low.
-  inheritedNoBasisNote:
-    'The tool counts every dollar that comes out of it as taxable income. The person who left it may have put in money that was already taxed. Then part of each withdrawal is tax-free in real life, so the tax here can read high, never low.',
-  inheritedTreatmentLegend: 'Was it a traditional IRA or a Roth IRA?',
-  inheritedHeldLegend: 'When the person who left it died, was the money in their own IRA or still in their job’s plan?',
+  inheritedNoBasisNote: 'B9 taxes every dollar that comes out. If the person who left it put in money that was already taxed, your real tax can be lower.',
+  inheritedTreatmentLegend: 'Which kind of IRA was it?',
+  inheritedHeldLegend: 'Where was the money when the person who left it died?',
   // KTD17: what decides is where the money sat at the death, never where it came from.
-  inheritedHeldHelp: 'Money they had moved from a job’s plan into their own IRA before they died counts as their own IRA.',
+  inheritedHeldHelp: 'If they moved it from a job’s plan to their own IRA first, choose “In their own IRA”.',
   inheritedHeldOwnIra: 'In their own IRA',
   inheritedHeldJobPlan: 'Still in their job’s plan',
-  inheritedOwnerInheritedLegend: 'Had the person who left it inherited it themselves?',
+  inheritedOwnerInheritedLegend: 'Did the person who left it also inherit it from someone?',
   // A husband or wife who made an inherited IRA their own (a rollover, or the election) held it as their own IRA at the
   // death, so it is not a successor's: the job-plan question's rollover line, for this question.
-  inheritedOwnerInheritedHelp: 'If their husband or wife had left it to them and they made it their own IRA, answer No.',
+  inheritedOwnerInheritedHelp: 'If it came from their husband or wife and they made it their own, choose No.',
   // KTD17: an heir who came to it through a will, an estate or a trust has no designated beneficiary's schedule.
   inheritedNamedHelp:
-    'Named means listed on the account’s own beneficiary form. It also means picked by the account’s own rules when no form was filled in. Money that went to the estate first came through an estate.',
+    '“Named” means listed on the account’s beneficiary form, or chosen by the account’s rules if there was no form. If the money went to the estate first, choose the last answer.',
   inheritedNamedYes: 'Named on the account',
-  inheritedNamedWithEntity: 'Named on the account beside an estate, a trust or a charity',
+  inheritedNamedWithEntity: 'Named beside an estate, a trust or a charity',
   inheritedNamedEstate: 'Through a will, an estate or a trust',
   // An account opened after the death: the December 31 balance was still in the dead owner's IRA, and the law reads it.
-  inheritedDecemberHelp: 'If it was still in the name of the person who left it then, use that balance. If it was split, use only this account’s share.',
+  inheritedDecemberHelp: 'If the account was still in their name then, use that balance. If it was split, use only this account’s share.',
   // F1 (gap 3's review, round 3): money moved in since last December 31.
-  inheritedMovedInHelp: 'From an IRA of the person who left it, or from another IRA you inherited from them. An account opened after the death counts as Yes.',
-  inheritedDecemberAllHelp:
-    'Add up what all of the money now in this account held on that date. Count every account it was in then, even one still in the name of the person who left it.',
+  inheritedMovedInHelp: 'Count money from their IRA, or from another IRA you inherited from them. If this account was opened after the death, choose Yes.',
+  inheritedDecemberAllHelp: 'Add up every account the money was in that day. Include one still in their name.',
   // KTD25: a late make-up still leaves the year's own minimum missed (refused), and "taken so far" must not hold it.
-  inheritedMinimumsHelp: 'A withdrawal made up after that date counts as No.',
+  // Save refuses a blank here, so the box says 0 is an answer.
+  inheritedTakenHelp: 'If nothing came out yet, enter 0.',
+  inheritedMinimumsHelp: 'If one came out after that date, choose No.',
   // The two years under one heading, so the boxes sit level (a two-line label beside a one-line one did not).
   inheritedOwnerYearsLegend: 'The person who left it',
   inheritedOwnerBornLabel: 'Year born',
@@ -896,27 +901,21 @@ export const copy = {
   inheritedEarlierLegend: 'What came out in each earlier year of the plan',
   errInheritedAnswerRequired: 'Answer this question.',
   inheritedDiedBeforeBorn: 'They can’t have died before they were born. Check both years.',
-  inheritedRefuseRoth: 'An inherited Roth IRA follows rules this version can’t plan yet, so it can’t be added here.',
-  inheritedRefuseSpouse: 'An IRA inherited from a husband or wife follows other rules. This version can’t plan those yet, so this IRA can’t be added here.',
-  inheritedRefuseJobPlan:
-    'Money still in a job’s plan when its owner died keeps that plan’s rules. This version can’t plan those yet, so this account can’t be added here.',
-  inheritedRefuseSuccessor:
-    'An IRA inherited a second time keeps the first owner’s schedule. This version can’t plan that yet, so this IRA can’t be added here.',
-  inheritedRefuseEstate:
-    'An IRA that came through a will, an estate or a trust follows other rules. Some must be emptied within five years. This version can’t plan those rules yet, so this IRA can’t be added here.',
-  inheritedRefuseWithEntity:
-    'An IRA whose beneficiary form also named an estate, a trust or a charity can follow other rules. Some must be emptied within five years. This version can’t plan those rules yet, so this IRA can’t be added here.',
-  inheritedRefusePre2020: 'An IRA left by someone who died before 2020 follows the older rules. This version can’t plan those, so this IRA can’t be added here.',
-  inheritedRefuseEligibleAge:
-    'Someone not more than ten years younger than the person who left it can spread withdrawals over a lifetime. This version can’t plan that yet, so this IRA can’t be added here.',
-  inheritedRefuseDisabled:
-    'Someone disabled or chronically ill when the owner died can spread withdrawals over a lifetime. This version can’t plan that yet, so this IRA can’t be added here.',
-  inheritedRefuseChild:
-    'The owner’s child under 21 at the death follows other rules until 21. This version can’t plan those yet, so this IRA can’t be added here.',
-  inheritedRefuseMissedMinimum:
-    'A required withdrawal that wasn’t taken can owe a make-up and a penalty. This version doesn’t charge those, so the plan would read too well. This IRA can’t be added here.',
-  inheritedRefuseDeathYearLate:
-    'A required withdrawal not taken out by its deadline can owe a penalty. This version doesn’t charge it, so the plan would read too well. This IRA can’t be added here.',
+  // Once, under any refusal of an account not in the plan yet: what it means for his answer.
+  inheritedRefusedMeans: 'Your plan leaves this money out.',
+  inheritedRefuseRoth: 'B9 can’t plan an inherited Roth IRA yet, so you can’t add it.',
+  inheritedRefuseSpouse: 'B9 can’t plan an IRA inherited from a husband or wife yet, so you can’t add it.',
+  inheritedRefuseJobPlan: 'Money still in a job’s plan follows that plan’s rules. B9 can’t plan them yet, so you can’t add this account.',
+  inheritedRefuseSuccessor: 'An IRA inherited a second time keeps the first owner’s schedule. B9 can’t plan that yet, so you can’t add this IRA.',
+  inheritedRefuseEstate: 'This kind follows other rules, and some must be emptied within five years. B9 can’t plan that yet, so you can’t add this IRA.',
+  inheritedRefuseWithEntity: 'This kind can follow other rules, and some must be emptied within five years. B9 can’t plan that yet, so you can’t add this IRA.',
+  inheritedRefusePre2020: 'If they died before 2020, older rules apply. B9 can’t plan those, so you can’t add this IRA.',
+  inheritedRefuseEligibleAge: 'An heir no more than ten years younger can spread withdrawals over a lifetime. B9 can’t plan that yet, so you can’t add this IRA.',
+  inheritedRefuseDisabled: 'An heir who was disabled or ill can spread withdrawals over a lifetime. B9 can’t plan that yet, so you can’t add this IRA.',
+  inheritedRefuseChild: 'A child under 21 follows other rules until 21. B9 can’t plan those yet, so you can’t add this IRA.',
+  inheritedRefuseMissedMinimum: 'A missed withdrawal can owe a penalty. B9 doesn’t charge it, so your plan would look too good. You can’t add this IRA yet.',
+  inheritedRefuseDeathYearUnknown: 'Only the custodian knows this figure. B9 can’t plan the IRA without it, so you can’t add it yet.',
+  inheritedRefuseDeathYearLate: 'A late withdrawal can owe a penalty. B9 doesn’t charge it, so your plan would look too good. You can’t add this IRA yet.',
   answerPending: 'Working it out…',
   answerProvisionalTag: 'Provisional — with what you’ve entered so far',
   // --- W9-R7 (`docs/plans/features/answered-draft-build-spec.md`, KTD6): THE RE-FIGURING TELL. An
@@ -2802,10 +2801,10 @@ export const copy = {
   snapshotInvestedInherited: 'Inherited IRA',
   snapshotInvestedTotal: 'Total',
   snapshotInvestedAsEntered: 'Balances as you entered them.',
-  snapshotInvestedStopgap: 'B9 doesn’t count your home, or bank accounts you haven’t added.',
+  snapshotInvestedStopgap: 'B9 doesn’t count your home, or any account you haven’t added.',
   // …on a plan holding a home sale (U11's Caddie pre-walk: "doesn't count your home" beside a counted sale read as the
   // house still in reserve on top of the answer).
-  snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, nor are bank accounts you haven’t added.',
+  snapshotInvestedStopgapSale: 'B9 counts your home only when you sell it. It doesn’t count any account you haven’t added.',
   snapshotInvestedOpen: 'See your accounts',
   // --- Act 6 · RC16, Dashboard → Balance Sheet (plan RC16; `balanceSheetView.ts`): the invested accounts by kind. Never
   // "net worth" and no liabilities bar (B9 holds no home, and only the bank accounts added: the stopgap line says so; since gap 4's U13 the
@@ -4335,18 +4334,19 @@ export const copy = {
   profileNo: 'No',
   profileNone: 'None',
   profileNotAnswered: 'Not answered yet',
-  profileNoLimit: 'No legal limit',
+  profileNoLimit: 'No limit',
+  // B9's one HSA limit is the family plan's (`contributions.ts`), and it never asks which plan he has.
+  profileLimitHsaFamily: 'That is the limit for a family health plan. If your plan covers only one of you, your limit is lower.',
   profileRowAgainstInflation: 'Against inflation',
   profileHomeStateName: 'Where you live in retirement',
   profileStateUnanswered: 'Not answered yet: no state’s income tax is in your numbers until you pick one.',
-  profileSavingsNoneWorking: 'Deposits count only while their owner still works, and neither of you is working, so there are none to set.',
+  profileSavingsNoneWorking: 'Neither of you works, so there are no deposits to enter.',
   profileSavingsNoAccounts: 'This page shows the accounts of anyone who still works. Add one with Add account.',
   // The same lines on a view-only tab, which has no Add menu to name (milestone 3's review, X12).
-  profileSavingsNoAccountsReadOnly: 'No accounts belong to someone still working yet.',
+  profileSavingsNoAccountsReadOnly: 'This page shows the accounts of anyone who still works. There are none yet.',
   profileIncomeOtherNoneReadOnly: 'No other income is entered.',
   profileNetWorthNoAccountsReadOnly: 'No accounts yet.',
-  profileSavingsLimitsNote:
-    'Each person’s deposits are held to this year’s legal limits, counted across all of that person’s accounts of one kind. Open an account to see its limit.',
+  profileSavingsLimitsNote: 'Each yearly limit covers all of one person’s accounts of that kind.',
   profileIncomeOtherNone: 'No other income is entered. Add a pension, rental, annuity, other income, an inheritance or gift, or a home sale with Add income.',
   // With an inheritance or gift's card on the page and no ongoing income (gap 5's U4): "no other income" would be false.
   profileIncomeOngoingNone: 'No pension, rental, annuity or other ongoing income is entered. Add one with Add income.',
@@ -4434,7 +4434,7 @@ export const copy = {
   blueprintCatOneTimeBoth: 'One-time money',
   profileSalaryStopgap:
     'B9 holds pay as one steady yearly figure in today’s dollars until the main job ends. Raises come with a later build.',
-  profileNetWorthInvestment: 'Investment',
+  profileNetWorthInvestment: 'Accounts',
   profileNetWorthNoAccounts: 'No accounts yet. Add one with Add account.',
   profileNetWorthCategoriesLabel: 'Kinds of account',
   profileNetWorthAccountsLabel: 'Your accounts',
@@ -4444,40 +4444,38 @@ export const copy = {
   profileNetWorthLoansLabel: 'Your loans',
   profileNetWorthNoLoans: 'No loans. Add a mortgage or other loan with Add account.',
   profileNetWorthNoLoansReadOnly: 'No loans.',
-  loanRowNeverPaidOff: 'Not paid off at this payment',
+  loanRowNeverPaidOff: 'This payment never pays it off',
   // The loan drawer (gap 4's U7; R5, R11, R12; KTD7, KTD10).
   loanKind: 'Loan',
   loanNewTitle: 'New loan',
   loanNameLabel: 'Name',
-  loanNameHelp: 'Your own name for it, such as “Mortgage” or “Car loan”.',
+  loanNameHelp: 'For example, “Mortgage” or “Car loan”.',
   errLoanName: 'Enter a name for this loan, such as “Mortgage”.',
   loanOwnerLegend: 'Whose is it?',
   errLoanOwner: 'Choose whose loan this is.',
   loanBalanceLabel: 'Balance owed today',
-  loanBalanceHelp: 'What’s still owed, from your latest statement.',
+  loanBalanceHelp: 'Use your latest statement.',
   errLoanBalance: 'Enter what you still owe, above $0.',
-  loanRateLabel: 'Interest rate',
-  loanRateHelp: 'The yearly rate on your statement.',
+  loanRateLabel: 'Yearly interest rate',
   loanPaymentLabel: 'Monthly payment',
-  loanPaymentHelp: 'Principal and interest only. Property tax and insurance stay in your expenses.',
+  loanPaymentHelp: 'Enter principal and interest only. Count property tax and insurance in your expenses.',
   errLoanPayment: 'Enter the monthly payment, above $0.',
   // Round 2 of the loan half's review: Save pressed straight from a figure's box holds the drawer once, the payoff
   // read-back under this line in the notice slot (`loanSaveHolds`), so the statement check is never skipped.
-  loanSaveCheckPrompt: 'Check the payoff month below against your statement, then Save again.',
-  loanPayoffLabel: 'Year it’s paid off early (optional)',
-  loanPayoffHelp:
-    'The year you plan to pay off what’s left, all in one payment. It isn’t for extra payments along the way. Leave it blank if it’s paid on schedule.',
+  loanSaveCheckPrompt: 'Check the payoff month below against your statement. Then press Save again.',
+  loanPayoffLabel: 'Year you’ll pay it off early (optional)',
+  loanPayoffHelp: 'The year you’ll pay off what’s left in one payment. If you won’t, leave this blank.',
   // KTD10: the payment is charged on its own, so it is left out of every figure that could already hold it. A household
   // with nobody working has no working-year cost, so its words name only the spending (an undefined referent is a bug).
-  loanLeaveOutWorking:
-    'This payment is counted on its own. Leave it out of Expenses while you work and Retirement expenses, or it counts twice.',
-  loanLeaveOutRetired: 'This payment is counted on its own. Leave it out of Retirement expenses, or it counts twice.',
+  loanLeaveOutWorking: 'B9 counts this payment for you. Leave it out of both expense cards, or it counts twice.',
+  loanLeaveOutRetired: 'B9 counts this payment for you. Leave it out of Retirement expenses, or it counts twice.',
   // D7's can't-know lines: future rates on a loan whose rate can change, and the pace of prices against a fixed payment.
-  loanVariableRate: 'If your rate can change, this uses today’s payment for every year: nobody can know what future rates will be.',
-  loanFixedDollars:
-    'Your payment stays the same number of dollars. If prices rise more slowly than expected, it costs more in today’s dollars than this plan shows.',
-  profileMixNone: 'No mix yet: your plan needs one before it can run.',
-  profileMixTickerNone: 'It holds a ticker B9 doesn’t know. Your plan needs to know what that is before it can run.',
+  loanVariableRate: 'If your rate can change, B9 uses today’s payment for every year. Nobody can know future rates.',
+  loanFixedDollars: 'Your payment never rises with prices. If prices rise slower than expected, it costs you more than B9 shows.',
+  profileMixNone: 'Not answered yet: what this account holds. Your answer waits for it.',
+  profileMixTickerNone: 'Not answered yet: what one ticker is, a fund or a stock. Your answer waits for it.',
+  // A brokerage account's missing cost basis, on its own line under the mix (his sit-down's note 41).
+  profileBasisNone: 'Not answered yet: its cost basis. Your answer waits for it.',
   // The drawer frame (`ProfileDrawer.tsx`).
   profileDrawerClose: 'Close',
   profileDrawerCancel: 'Cancel',
@@ -4500,40 +4498,40 @@ export const copy = {
   profileInvalidPercent: 'B9 can’t read that. Enter a percent, like 50.',
   profilePlaceOther: 'another card',
   // The account drawer's mix and deposits.
-  profileOwnerLabel: 'Owner',
+  profileOwnerLabel: 'Whose account is it?',
   profileKindLabel: 'Kind of account',
-  profileMixHow: 'How its mix is entered',
-  profileMixByHand: 'Typed in by hand',
+  profileMixHow: 'How do you want to enter what it holds?',
+  profileMixByHand: 'As stock, bond and cash percents',
   profileMixByTicker: 'One fund or stock',
   profileMixByLines: 'Several funds, stocks or cash',
   profileTickerLabel: 'Ticker',
-  profileTickerHelp: 'One fund or stock for the whole account, like VTI. B9 knows the mix of about 160 common funds.',
+  profileTickerHelp: 'Enter one ticker for the whole account, such as VTI. B9 knows the mix of about 160 common funds.',
   profileTickerUnknownLegend: 'How is this fund invested?',
-  profileTickerUnknownHelp: 'From the fund’s fact sheet. B9 uses this mix for every account that holds it.',
+  profileTickerUnknownHelp: 'Use the fund’s fact sheet. B9 uses this mix for every account that holds it.',
   errProfileTickerRequired: 'Enter the ticker.',
   // A ticker the fund table doesn't know (his sit-down, note 6).
   tickerWhatStock: 'A single stock',
   tickerWhatFund: 'A fund',
-  tickerStockNote: 'The plan treats it like the whole stock market. One company can swing far more. B9 uses this answer for every account that holds it.',
+  tickerStockNote: 'B9 treats it like the whole stock market, but one company can swing far more. B9 uses this answer for every account that holds it.',
   // An account's list of holdings (his sit-down, notes 2 and 4).
   holdingsLabel: 'What it holds',
-  holdingsHelp: 'Each fund or stock and its dollars today. B9 knows the mix of about 160 common funds.',
-  holdingDollarsLabel: 'Dollars today',
+  holdingsHelp: 'Enter each fund or stock and its balance today. B9 knows the mix of about 160 common funds.',
+  holdingDollarsLabel: 'Balance today',
   holdingAdd: 'Add another fund or stock',
   holdingAddFirst: 'Add a fund or stock',
-  holdingRemove: 'Remove',
+  holdingRemove: 'Delete',
   holdingCashLabel: 'Cash in the account',
-  holdingCashHelp: 'Bank, money market or sweep cash, CDs included. Leave it blank if there’s none.',
-  holdingCashBasisHelp: 'Its cost basis is its dollars.',
+  holdingCashHelp: 'Count bank cash, money market funds and CDs. If there’s none, leave this blank.',
+  holdingCashBasisHelp: 'Its cost basis is its balance.',
   // On a brokerage account each fund or stock also asks its own cost basis (his sit-down, note 8).
-  holdingsBasisHelp: 'Each cost basis is the figure on your statement, which normally counts reinvested dividends already. Only the growth above it is taxed.',
+  holdingsBasisHelp: 'Use the cost basis on your statement, which normally includes reinvested dividends. B9 taxes only the growth above it.',
   holdingCashWord: 'cash',
   errAccountMixRequired: 'Enter how it’s invested: stocks, bonds and cash.',
   errHoldingsNone: 'Enter at least one fund, stock or cash amount.',
-  profileDepositsHeading: 'What goes in while its owner works at their main job',
-  profileDepositsRetired: 'Its owner has stopped working, so nothing more goes in.',
+  profileDepositsHeading: 'Deposits from pay, until the main job ends',
+  profileDepositsRetired: 'Deposits stop when work stops, so there are none to enter.',
   // An owner whose work status is still blank (milestone 3's review, X9): deposits are set only for someone still working.
-  profileDepositsWorkUnanswered: 'Whether its owner still works isn’t answered yet. Answer it on Family; deposits are set here only while they work.',
+  profileDepositsWorkUnanswered: 'First answer this person’s work status, on Family. B9 counts deposits only in working years.',
   profileHoldingsHeading: 'What it holds',
   // The income drawer's choice words.
   profileIncomeTypeLabel: 'Kind of income',
@@ -7476,37 +7474,36 @@ export const slots = {
   yieldFormBalanceLabel: (year: number): string => `This account’s balance on December 31, ${year}`,
   /** The help under the December balance box (the U6 fix round, M13): where the figure is found and what it is for. */
   yieldFormBalanceHelp: (year: number): string =>
-    `From your December ${year} statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate. It then applies that rate to this account’s balance each year.`,
+    `It’s on your December ${year} statement, not on the 1099 forms. B9 uses it to turn these boxes into a yearly rate.`,
   /** The same box on a bank account's two-box form (his sit-down's note 29): one other box, beside it on a laptop. */
-  yieldFormBankBalanceHelp: (year: number): string => `From your December ${year} statement. B9 divides the interest by it to get this account’s rate.`,
+  yieldFormBankBalanceHelp: (year: number): string => `It’s on your December ${year} statement. B9 uses it to turn the interest into a yearly rate.`,
   /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
    *  codec's own), the floor pre-formatted bare of "$". */
   errYieldFormBalanceUnder: (floor: string): string => `This balance is too small for B9 to work out a rate. Enter at least $${floor}.`,
   /** The drawer's dollar sentence above the form on the estimate (R14), short since his sit-down's note 11: the figure at
    *  today's balance (`yieldDollars.ts`), what the plan does with it, the mix it reads (the blend over every entered
-   *  account, `householdYieldMix`) in whole percents, whether that mix is this account's own, and which way it misses. "Any
-   *  tax", since a year can owe none. Every figure pre-formatted by the caller, bare of "$" and "%". The three funds behind
-   *  it, their rates, their date and every other way it misses are `assumptionYieldLine`'s. */
-  accountYieldEstimate: (p: { readonly amount: string; readonly mix: YieldMixWords; readonly own: boolean }): string =>
-    `This account would pay about $${p.amount} a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. It’s an estimate from the mix across all your accounts together: about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. ${p.own ? 'The' : 'This account’s own mix is different, so the'} real figure could be higher or lower. It reads low for foreign-stock funds and funds that pay out gains. Adding this account’s year-end tax forms below would use its own figures instead.`,
-  /** The same sentence on a bank account (his sit-down's note 29): the figure, where it comes from, which way it can miss, and
-   *  what fixes it. "High-yield": the household mix pays less than cash for all but the most bond-heavy mixes, and a plain
-   *  savings account can pay less than either. */
+   *  account, `householdYieldMix`) in whole percents, and which way it misses. "Any tax", since a year can owe none. Every
+   *  figure pre-formatted by the caller, bare of "$" and "%". The three funds behind it, their rates, their date and every
+   *  other way it misses are `assumptionYieldLine`'s. */
+  accountYieldEstimate: (p: { readonly amount: string; readonly mix: YieldMixWords }): string =>
+    `B9 estimates that this account pays about $${p.amount} a year in interest and dividends, and counts any tax on it. The estimate uses the mix of all your accounts: ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. It can be too high or too low. It is usually too low for foreign-stock funds and funds that pay out gains. To use the real figures, enter your 1099 forms below.`,
+  /** The same sentence on a bank account (his sit-down's note 29): the figure, where it comes from, that it can miss either
+   *  way, and what fixes it. */
   accountYieldEstimateBank: (amount: string): string =>
-    `B9 estimates this account pays about $${amount} a year, and counts any tax on that. The estimate comes from the mix across all your accounts together. It can be too low for a high-yield savings account, or too high for a checking account that pays little. To use the real figure, type the interest from your bank’s 1099\u2060-\u2060INT below.`,
+    `B9 estimates that this account pays about $${amount} a year, and counts any tax on it. The estimate uses the mix of all your accounts, so it can be too high or too low. To use the real figure, enter the interest from your bank’s 1099\u2060-\u2060INT below.`,
   /** The drawer's dollar sentence on a complete form (M11), short since his sit-down's note 11 ("I don't understand what this
    *  is trying to tell me"): the figure first, what the plan does with it, then where it comes from. The boxes it used to
    *  recite sit right under it. "Any tax", since tax-exempt interest is in the figure and owes none. */
   accountYieldTyped: (year: number, amount: string): string =>
-    `This account pays about $${amount} a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. The figure comes from your ${year} forms, scaled to today’s balance.`,
+    `From your ${year} forms, this account pays about $${amount} a year at today’s balance. B9 counts any tax on it every year.`,
   /** The drawer's sentence while the form is partly typed or refused (M12), so a figure stays on screen. A refused Save
    *  writes nothing, so what the plan reads depends on what is saved: no saved form, the estimate (`amount` at today's
    *  balance); a saved form being re-edited, those saved forms (`saved`, their year and amount), with the estimate a
    *  blank form would use beside it (`estimate`, null where the mix does not resolve). */
   accountYieldPartialEstimate: (amount: string): string =>
-    `Until every box is filled in and saved, this account stays on the estimate. That’s about $${amount} a year at today’s balance.`,
+    `Until you enter every box and save, B9 uses its estimate: about $${amount} a year.`,
   accountYieldPartialSaved: (year: number, saved: string, estimate: string | null): string =>
-    `Until every box is filled in and saved, the plan keeps your saved ${year} forms. They come to about $${saved} a year at today’s balance.${estimate === null ? '' : ` With every box left blank, it would use the estimate instead: about $${estimate} a year.`}`,
+    `Until you enter every box and save, B9 keeps your saved ${year} forms: about $${saved} a year.${estimate === null ? '' : ` If you leave every box blank, B9 uses its estimate: about $${estimate} a year.`}`,
   /** The estimate line (KTD11) on the marketplace fact, the Medicare step card and Tax → Details' Medicare note, beside its
    *  link (`copy.yieldEstimateAdd`): `whose` is the account owner's possessive ("your", "Sam’s"); `holding`, the account's
    *  balance today, pre-formatted bare of "$", where that owner holds more than one brokerage account (null otherwise), so
@@ -8659,15 +8656,15 @@ export const slots = {
   // The inherited IRA's drawer questions that name the heir or a year (U13; the static words sit beside
   // `inheritedSectionHeading`). `mid` is the heir as named mid-sentence ("Alex", or "you" before names are entered), so
   // the verb follows `you`.
-  inheritedNeedsHeirBirthYear: (possessive: string): string => `These questions turn on ${possessive} birth year. Enter it on Family first.`,
+  inheritedNeedsHeirBirthYear: (possessive: string): string => `B9 needs ${possessive} birth year for these questions. Enter it on Family first.`,
   inheritedFromSpouseLegend: (mid: string): string => `Did ${mid} inherit it from a husband or wife?`,
   inheritedDisabledLegend: (mid: string, you: boolean): string => `When they died, ${you ? 'were you' : `was ${mid}`} disabled or chronically ill?`,
   inheritedChildLegend: (mid: string, you: boolean): string => `When they died, ${you ? 'were you' : `was ${mid}`} their child and under 21?`,
   // Asked only when the two birth years are exactly ten apart: the years are named, never "ten years" stated as the gap,
   // so a heir 10 years 9 months younger never reads the answer as settled No (gap 3's review, round 2).
   inheritedTenYearsLegend: (mid: string, you: boolean, ownerBorn: number, heirBorn: number): string =>
-    `The person who left it was born in ${ownerBorn} and ${you ? 'you were' : `${mid} was`} born in ${heirBorn}. By the two exact birthdays, ${you ? 'are you' : `is ${mid}`} more than ten years younger?`,
-  inheritedBirthHalfLegend: (year: number): string => `Were they born in the first half of ${year} or the second?`,
+    `${you ? 'Are you' : `Is ${mid}`} more than ten years younger, by the exact birthdays? They were born in ${ownerBorn}, and ${you ? 'you' : mid} in ${heirBorn}.`,
+  inheritedBirthHalfLegend: (year: number): string => `Which half of ${year} were they born in?`,
   inheritedBeforeApril1Legend: (year: number): string => `Did they die before April 1, ${year}?`,
   inheritedDecemberLabel: (year: number): string => `Its balance on December 31, ${year}`,
   // F1: the question before it, and its label when money moved in.
@@ -8676,7 +8673,7 @@ export const slots = {
   // F3: an owner who died in their required beginning year, on or after April 1, owed their first required withdrawal
   // (for the year before) by that April 1 too.
   inheritedFirstYearTooHelp: (firstYear: number): string =>
-    `Count their ${firstYear} required withdrawal too, if any of it was not taken by April 1, ${firstYear + 1}.`,
+    `If any of their ${firstYear} required withdrawal was not taken by April 1, ${firstYear + 1}, count it too.`,
   // An inherited IRA takes no new money, so $0 then beside money today is the wrong balance (`december-zero`).
   inheritedDecemberZero: (year: number): string =>
     `The account holds money today, so it can’t have held $0 on December 31, ${year}. Enter the balance it had then. Count it even if it was still in the name of the person who left it.`,
@@ -8699,40 +8696,37 @@ export const slots = {
   // goes in the taken-so-far box, which the engine counts against the two together), or it would count twice, rosy.
   inheritedHasDeathYearHelp: (year: number, atYearEnd: boolean, firstYear?: number): string =>
     (atYearEnd
-      ? `The custodian is the firm that holds the account. Use what was left on December 31, ${year}. Anything taken out in ${year + 1} goes under “Taken out so far in ${year + 1}”, not here. If all of it had come out by then, answer Yes and enter $0.`
-      : 'The custodian is the firm that holds the account. If all of it has already come out, answer Yes and enter $0.') +
-    (firstYear !== undefined ? ` Count their ${firstYear} required withdrawal too, if any of it was not taken by April 1, ${firstYear + 1}.` : ''),
+      ? `The custodian is the firm that holds the account. Enter anything taken out in ${year + 1} under “Taken out so far in ${year + 1}”, not here. If nothing was left, choose Yes and enter 0.`
+      : 'The custodian is the firm that holds the account. If all of it is already out, choose Yes and enter 0.') +
+    (firstYear !== undefined ? ` If any of their ${firstYear} required withdrawal was not taken by April 1, ${firstYear + 1}, count it too.` : ''),
   inheritedDeathYearLabel: (year: number, atYearEnd: boolean): string =>
-    atYearEnd ? `Not taken out of their ${year} required withdrawal by December 31, ${year}` : `Still to come out of their ${year} required withdrawal`,
-  // The "No" on the death-year figure question, naming the figure that question asked.
-  inheritedRefuseDeathYearUnknown: (year: number, atYearEnd: boolean): string =>
-    `Only the custodian knows how much of their ${year} required withdrawal ${atYearEnd ? `was left on December 31, ${year}` : 'is still to come out'}. This version can’t plan it without that figure, so this IRA can’t be added here.`,
+    atYearEnd ? `Left of their ${year} required withdrawal on December 31, ${year}` : `Still to come out of their ${year} required withdrawal`,
   inheritedTakenLabel: (year: number): string => `Taken out so far in ${year}`,
   inheritedMinimumsLegend: (from: number, to: number): string =>
     from === to
       ? `Was the required withdrawal for ${from} taken out by December 31, ${from}?`
       : `Was each year’s required withdrawal, ${from} through ${to}, taken out by December 31 of its year?`,
   inheritedNamedLegend: (mid: string, you: boolean): string =>
-    `${you ? 'Were you' : `Was ${mid}`} named on the account as its beneficiary, or did it come through a will, an estate or a trust?`,
+    `How did ${you ? 'you' : mid} inherit it?`,
   inheritedDeathYearInTimeLegend: (deathYear: number): string =>
     `If they owed a required withdrawal for ${deathYear}, was all of it taken out by December 31, ${deathYear + 1}?`,
   inheritedEarlierYearLabel: (year: number): string => `Taken out in ${year}`,
   inheritedLeftToLegend: (mid: string, you: boolean): string => `If ${mid} ${you ? 'die' : 'dies'} first, who gets it?`,
   inheritedSplitLabel: (other: string): string => `Split between ${other} and someone else`,
   inheritedRefusePastEnd: (last: number): string =>
-    `The law says it had to be empty by the end of ${last}. This version can’t plan an inherited IRA past that year, so it can’t be added here.`,
+    `By law it had to be empty by the end of ${last}. B9 can’t plan past that year, so you can’t add this IRA.`,
   // The custodian's figure off the heir's own divisor (KTD25's cross-check): the figure the heir's age gives, quoted, and
   // every cause the predicate covers (a typed figure, the birth year on Family, another person's life).
   inheritedRefuseFigureMismatch: (computed: string, possessive: string): string =>
-    `That figure doesn’t match the $${computed} that ${possessive} age gives for that balance. If both figures and the birth year on Family are right, the custodian may be using another person’s life. This version can’t plan that, so this IRA can’t be added here.`,
+    `For that balance, ${possessive} age gives $${computed}. Check both figures, and the birth year on Family. If they’re right, the custodian may use another person’s life. B9 can’t plan that, so you can’t add this IRA.`,
   // A shared account (KTD25): past its split deadline it stays figured on the other heir's age; before it, splitting in
   // time still lifts that, so the words say when.
   inheritedRefuseShared: (by: number, asked: number): string =>
     by < asked
-      ? 'An IRA shared with another heir and not split in time may be figured on the other heir’s age. This version can’t plan that yet, so this IRA can’t be added here.'
-      : `An IRA shared with another heir may be figured on the other heir’s age. Splitting it into separate accounts by December 31, ${by} avoids that. This version can’t plan a shared one yet, so it can’t be added here until it is split.`,
+      ? 'A shared IRA may use the other heir’s age. B9 can’t plan that yet, so you can’t add it.'
+      : `A shared IRA may use the other heir’s age. If you split it into separate accounts by December 31, ${by}, you can add your part.`,
   inheritedRefuseSplit: (other: string): string =>
-    `This version can’t yet plan an account split between ${other} and someone else, so this IRA can’t be added here.`,
+    `B9 can’t plan an account split between ${other} and someone else yet, so you can’t add this IRA.`,
   inheritedBirthYearRange: (from: number, to: number): string => `Enter a year from ${from} to ${to}.`,
   inheritedDiedAfterAsked: (year: number): string => `They can’t have died after ${year}. Check the year.`,
   inheritedPaceYearOutside: (paceYear: number, from: number, to: number): string =>
@@ -9201,7 +9195,7 @@ export const slots = {
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number, first = false): string => `if ${first ? 'one of you had' : 'you’d'} stopped in ${year}`,
   /** The Invested accounts card's premise on a plan saved in an earlier year (`agedBalancesYearFor`). */
-  snapshotInvestedAsEnteredIn: (year: number): string => `Balances as you entered them in ${year}; what you hold now may differ.`,
+  snapshotInvestedAsEnteredIn: (year: number): string => `Balances as you entered them in ${year}. What you hold now may differ.`,
   /** Balance Sheet's headline (RC16): the entered balances' total, a fact (no "~"); the premise line rides beside it. */
   balanceSheetTotal: (total: string): string => `Your invested accounts total ${total}`,
   /** A projected figure on a card or in a chart's tooltip: the `~` hedge on a pre-formatted figure. */
@@ -11312,7 +11306,7 @@ export const slots = {
   profileMovePaysAgain: (thing: string, endAge: number): string => `${thing} would be paying now, through age ${endAge}, instead of having ended.`,
   // An unanswered work status, where deposits would be (milestone 3's review, round 2): never read as "stopped".
   profileWorkUnanswered: (possessive: string): string =>
-    upperFirst(`${possessive} work status isn’t answered yet, and deposits go in only while working. Answer it on Family.`),
+    `First answer ${possessive} work status, on Family. B9 counts deposits only in working years.`,
   profileSalaryOf: (possessive: string): string => upperFirst(`${possessive} salary`),
   profileSocialSecurityOf: (possessive: string): string => upperFirst(`${possessive} Social Security`),
   /** Under the investment amount (note 24): `buildDateInput` sends the figure only while its person works. */
@@ -11335,20 +11329,20 @@ export const slots = {
   tickerWhat: (ticker: string): string => `B9 doesn’t know ${ticker}. What is it?`,
   holdingLine: (n: number): string => `Holding ${n}`,
   holdingNamed: (n: number): string => `holding ${n}`,
-  holdingRemove: (ticker: string): string => `Remove ${ticker}`,
-  holdingRemoveLine: (n: number): string => `Remove holding ${n}`,
+  holdingRemove: (ticker: string): string => `Delete ${ticker}`,
+  holdingRemoveLine: (n: number): string => `Delete holding ${n}`,
   /** What the lines add up to, which is the account's balance (his sit-down's note 9): said to be checked, since a line left
    *  out reads as money he doesn't have; the figure it replaces; and, while a line owes its dollars, no balance claimed. */
-  holdingsSum: (sum: string): string => `These add up to $${sum}. B9 uses that as the account’s balance, so check it against your statement.`,
+  holdingsSum: (sum: string): string => `Total: $${sum}. B9 uses it as the account’s balance, so check it against your statement.`,
   holdingsSumReplaces: (was: string): string => `It replaces the $${was} you had before.`,
-  holdingsSumSoFar: (sum: string): string => `These add up to $${sum} so far.`,
+  holdingsSumSoFar: (sum: string): string => `Total so far: $${sum}.`,
   /** The cost basis beside the lines: their sum; the total it replaces, where one was typed; else that total, which still
    *  counts; else which lines still owe one. */
-  holdingsBasisSum: (sum: string, cash: boolean): string => `The cost basis adds up to $${sum}${cash ? ', cash included' : ''}.`,
-  holdingsBasisReplaces: (typed: string): string => `It replaces the $${typed} you typed for the whole account.`,
-  holdingsBasisTyped: (typed: string): string => `B9 uses the $${typed} cost basis you typed for the whole account until every fund and stock has its own.`,
+  holdingsBasisSum: (sum: string, cash: boolean): string => `Total cost basis: $${sum}${cash ? ', cash included' : ''}.`,
+  holdingsBasisReplaces: (typed: string): string => `It replaces the $${typed} you entered for the whole account.`,
+  holdingsBasisTyped: (typed: string): string => `B9 uses the $${typed} you entered for the whole account until every fund and stock has its own cost basis.`,
   holdingsBasisOwed: (names: readonly string[]): string =>
-    `Still need the cost basis for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.`,
+    `Not answered yet: the cost basis for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.`,
   errHoldingTicker: (n: number): string => `Enter the ticker for holding ${n}.`,
   errHoldingDollars: (ticker: string): string => `Enter the dollars in ${ticker}.`,
   errHoldingTwice: (ticker: string): string => `${ticker} is listed twice. Put it all on one line.`,
@@ -11366,7 +11360,7 @@ export const slots = {
   loanRowLastPayment: (year: number): string => `Last payment in ${year}`,
   loanRowPaidOffEarly: (year: number): string => `Paid off early in ${year}`,
   /** The balance box's help when the balance was read in an earlier month (KTD7: a new figure re-stamps it). */
-  loanBalanceReadIn: (monthYear: string): string => `What you owed in ${monthYear}. Type what you owe now to update it.`,
+  loanBalanceReadIn: (monthYear: string): string => `You owed this in ${monthYear}. To update it, enter what you owe now.`,
   errLoanRate: (min: string, max: string): string => `Enter the yearly rate, from ${min}% to ${max}%.`,
   errLoanNeverPaidOff: (interest: string): string =>
     `With this payment, you never pay off the loan. The first month’s interest alone is $${interest}. Check the payment, the balance and the rate.`,
@@ -11377,24 +11371,25 @@ export const slots = {
   errLoanPayoffAfterNatural: (monthYear: string): string => `Your payments already pay it off in ${monthYear}. Enter an earlier year, or clear this box.`,
   /** KTD10's read-back: a payment typed with tax and insurance in it pays off years early, so the month names the check. */
   loanPayoffReadBack: (payment: string, monthYear: string): string =>
-    `At $${payment} a month, this is paid off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance: enter principal and interest only.`,
+    `At $${payment} a month, you pay this off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance. Take them out.`,
   // The lump is charged against the year's income first, savings paying what income does not (`homeSaleKeptHelpLoans`).
-  loanLumpReadBack: (year: number, lump: string): string => `In ${year} the $${lump} still owed is paid at once, from that year’s income first and then your savings.`,
+  loanLumpReadBack: (year: number, lump: string): string => `In ${year}, you pay the last $${lump} at once. B9 takes it from that year’s income first, then your savings.`,
   /** KTD10: a working-year cost typed before the loan was entered never goes stale on its own, so both figures are named. */
-  loanLeaveOutW: (w: string, payment: string, yearly: string): string =>
-    `Your working-year cost is $${w} a year. If it includes this $${payment} a month payment, lower it by $${yearly} a year.`,
+  loanLeaveOutW: (w: string, yearly: string): string =>
+    `Expenses while you work is $${w} a year. If that includes this payment, lower it by $${yearly} a year.`,
   /** The legal limit a deposit drawer prints (computed, never typed: `contributionCeilingFor`). `family` names whose
    *  accounts share it. */
   profileLimitShared: (owner: string, limit: string, family: string): string =>
-    `This year’s legal limit for ${owner}: ${limit} across ${family}.`,
-  profileLimitAdditions: (limit: string): string => `Deposits and the employer’s match into this plan together: up to ${limit}.`,
+    `${owner} can deposit up to ${limit} this year, across ${family}.`,
+  // The other person already has an HSA (his sit-down's note 36): said in the drawer, before he fills this one in.
+  accountHsaTaken: (possessive: string): string => `${upperFirst(possessive)} HSA is already in your plan. B9 can price only one, so with two it can’t give an answer.`,
   profileLimitFamilyPlan: (): string => 'every 401(k), 403(b) and Roth 401(k)',
   /** The later stop's years (the separate-stops build's U4): the card's row, and the drawer's refusal. */
   laterStopYearsValue: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'}`,
   laterStopYearsRange: (min: number, max: number): string => `Enter a whole number of years, ${min} to ${max}.`,
   profileLimitFamilyIra: (): string => 'every traditional and Roth IRA',
   profileLimitFamilyHsa: (): string => 'every HSA, the employer’s money included',
-  profileLimitNone: (): string => 'A taxable account has no legal limit on deposits.',
+  profileLimitNone: (): string => 'This account has no yearly limit.',
   /** A Save refused for a fact on another card: the edit would make it impossible there (insight 158: a drawer has no
    *  later Continue). */
   profileRefusedElsewhere: (place: string, message: string): string => `Not saved. This change causes a problem with ${place}. ${message}`,

@@ -154,6 +154,9 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/intake/intakeMap.ts | compare | a.kind !== 'inherited-ira'": { reason: 'safe: the missing-facts arm reads only inherited accounts' },
   "src/ui/screens/profile/drawers/ExpensesDrawers.tsx | compare | a.kind === 'hsa'": { reason: 'safe: the medical help names an HSA only where the plan holds one' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | k !== 'inherited-ira'": { reason: 'safe: no ordinary account can become an inherited IRA (its kind is locked)' },
+  // His sit-down's note 25: a bank account is a brokerage account holding only cash, read from the account.
+  "src/intake/accountKinds.ts | compare | a.kind === 'brokerage'": { reason: 'safe: a bank account is a brokerage account (note 25); every other kind is simply not one' },
+  "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | k === 'brokerage'": { reason: 'safe: the Kind menu puts Bank account beside Brokerage (note 25); every kind keeps its own item' },
   // The drawer's inherited-IRA arms (U13): the kind's own facts and questions, which no other kind carries.
   "src/intake/accountForm.ts | compare | form.kind === 'inherited-ira'": { reason: 'safe: the inherited facts, carried and required on that kind alone', count: 2 },
   "src/ui/screens/profile/drawers/accountFields.ts | compare | form.kind === 'inherited-ira'": { reason: 'safe: the inherited questions run on that kind alone' },

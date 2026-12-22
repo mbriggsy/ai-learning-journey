@@ -563,7 +563,7 @@ describe('a filled line is one closed row (note 34)', () => {
     expect(all().map((r) => r.hasAttribute('data-line-folded')), 'no amount yet: it may not close').toEqual([true, false, false])
     act(() => fireEvent.click(within(all()[1]!).getByRole('button', { name: copy.budgetLineDone + ' with ' + copy.budgetCatOther })))
     expect(all()[1]).not.toHaveAttribute('data-line-folded')
-    expect(within(all()[1]!).getByRole('alert')).toHaveTextContent(copy.errBudgetAmountNonFinite)
+    expect(within(all()[1]!).getByRole('alert')).toHaveTextContent(copy.errBudgetAmountBlank)
     typeInto(within(all()[1]!).getByLabelText(copy.budgetAmountLabel), '900')
     expect(all()[1], 'fixing it never closes it under the hand').not.toHaveAttribute('data-line-folded')
   })

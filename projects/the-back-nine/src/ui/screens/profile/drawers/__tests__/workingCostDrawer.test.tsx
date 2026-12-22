@@ -369,7 +369,7 @@ describe('the W question, line by line (note 30)', () => {
     add()
     save()
     expect(says()).toContain(copy.errWorkingCostLine)
-    expect(says()).toContain(copy.errBudgetAmountNonFinite)
+    expect(says()).toContain(copy.errBudgetAmountBlank)
     expect(model.getSnapshot().draft).toBe(start)
   })
 

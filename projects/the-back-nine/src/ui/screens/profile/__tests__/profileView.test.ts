@@ -126,7 +126,7 @@ describe('Savings', () => {
     expect(savingsView(working, true).add).toBeNull()
   })
 
-  // Milestone 3's review, X12: "Add one with Add saving" only where the Add menu is drawn.
+  // Milestone 3's review, X12: "Add one with Add account" only where the Add menu is drawn.
   it('a working household with no account of a working owner: the door words with an Add menu, none on a read-only tab', () => {
     const noAccounts = { ...working, enteredAccounts: [] }
     expect(savingsView(noAccounts, false).lines).toEqual([copy.profileSavingsNoAccounts])
@@ -231,7 +231,7 @@ describe('Net Worth', () => {
     expect(leaves(add).filter((t) => t.kind === 'new-account' && t.onSavings === true)).toEqual([])
   })
 
-  it('the Add saving menu offers each kind that takes deposits exactly once (all seven today), under the same four groups', () => {
+  it('the Savings page’s Add menu offers each kind that takes deposits exactly once (all seven today), under the same four groups', () => {
     const add = savingsView(working, false).add!
     expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.investBucketTaxable, copy.bankAccountAdd, copy.investBucketHsa])
     expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })

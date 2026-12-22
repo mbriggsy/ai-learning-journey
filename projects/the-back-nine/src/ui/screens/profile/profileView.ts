@@ -572,7 +572,7 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
       target: { kind: 'account', index, facet: 'deposits' },
     })
   })
-  // Door words ("Add one with Add saving") only where the Add menu is drawn (milestone 3's review, X12).
+  // Door words ("Add one with Add account") only where the Add menu is drawn (milestone 3's review, X12).
   const noAccounts = readOnly ? copy.profileSavingsNoAccountsReadOnly : copy.profileSavingsNoAccounts
   // Nobody working: "neither of you is working" only where both said retired; an unanswered work status is still needed,
   // on Family, never read as stopped (milestone 3's review, round 2).

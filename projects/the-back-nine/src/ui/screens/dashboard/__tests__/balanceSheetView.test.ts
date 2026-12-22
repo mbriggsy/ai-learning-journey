@@ -7,6 +7,7 @@ import { copy, slots } from '../../../copy'
 import { netWorthView } from '../../profile/profileView'
 import { balanceSheetView, type BalanceSheetView } from '../balanceSheetView'
 import { investedKinds } from '../snapshotView'
+import { balancesOwed } from '../../investment/investmentView'
 
 /**
  * Balance Sheet's composer (Act 6 · RC16, the plan's RC16 test scenarios): the total is the entered balances; no
@@ -156,6 +157,21 @@ describe('Balance Sheet: the edge plans', () => {
     const v = kindsOf(balanceSheetView(withAccounts([{ id: 'z', ownerIndex: 0, kind: 'brokerage', ticker: 'VTI', valueToday: 0 }] as ScenarioDraft['enteredAccounts']), undefined, false))
     expect(v.chart).toBeNull()
     expect(v.zeroWords).toBe(copy.balanceSheetZero)
+  })
+
+  it('an account still owing its balance (note 27) is named beside the total that leaves it out; owed alone, no $0 is printed', () => {
+    const owed = { id: 'o', ownerIndex: 0, kind: '401k' }
+    const roth = { id: 'r', ownerIndex: 1, kind: 'roth-ira', ticker: 'VTI', valueToday: 250_000 }
+    const both = withAccounts([owed, roth] as ScenarioDraft['enteredAccounts'])
+    const line = slots.balancesOwedLine(balancesOwed(both))
+    expect(line).toMatch(/401\(k\) has no balance yet, so it isn’t counted here\.$/)
+    const v = kindsOf(balanceSheetView(both, undefined, false))
+    expect(v.headline).toBe(slots.balanceSheetTotal('$250,000'))
+    expect(v.notes).toEqual([line, copy.snapshotInvestedStopgap])
+    expect(v.breakdown.notes).toEqual([copy.snapshotInvestedAsEntered, line, copy.snapshotInvestedStopgap])
+    const alone = balanceSheetView(withAccounts([owed] as ScenarioDraft['enteredAccounts']), undefined, false)
+    expect(alone).toMatchObject({ kind: 'empty', words: line, notes: [copy.snapshotInvestedStopgap] })
+    expect(JSON.stringify(alone)).not.toMatch(/\$\d/)
   })
 
   it('Details lists each kind’s accounts, the first person’s before the second’s', () => {

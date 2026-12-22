@@ -3628,6 +3628,10 @@ export interface EnteredAccount {
 export const countedBalance = (a: Pick<EnteredAccount, 'valueToday'>): number =>
   a.valueToday !== undefined && Number.isFinite(a.valueToday) ? a.valueToday : 0
 
+/** Whether an account still owes its balance (note 27). It counts $0 above, so no page may read a $0 total as "holds
+ *  nothing" while one does. */
+export const owesBalance = (a: Pick<EnteredAccount, 'valueToday'>): boolean => a.valueToday === undefined
+
 /** One line of what an account holds (schema version 17; a fund's own cost basis, 18). A fund or a stock is its ticker, read as `EnteredAccount.ticker`
  *  is: the fund table, else the household's answer for that ticker (a single stock is saved there as the `simple` choice
  *  `stocks`). Cash is all cash. `valueToday` is the line's dollars, a weight for the mix only. */

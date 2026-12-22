@@ -109,8 +109,8 @@ Result: the all-in vector equals the tax vector element by element, and its mean
   - the stamp is global, so leave-more records re-stale too. That over-re-run is accepted under the file's when-in-doubt rule.
 - Re-pin `pricingVersion.test.ts:150-200` to `{ solverCodeVersion: 10, newestRepriceRow: 7 }`, and retitle it "v8, v9 and v10 were ranking logic only". (Then; the 2026-10-09 survivor-medical lean, a scored pricing change, re-pinned it to `{ solverCodeVersion: 11, newestRepriceRow: 11 }`, and since the 2026-10-27 RIB-LIM order — scored, no ledger row — it reads `{ solverCodeVersion: 12, newestRepriceRow: 11 }`.)
 - **No ledger row** (`pricingVersion.ts:53-60`): no figure from a saved household's spine recompute moves. `FIRST_UNAMBIGUOUS_SAVE_DAY` stays put.
-- **No `FINGERPRINT_SCHEMA` bump and no objective tag** (`solverRunFingerprint.ts:63-65`). Either would add a false 'inputs-changed' cause, which renders "Your numbers have changed since then." (`copy.ts:2217`). Saved records must report ONE cause, 'solver-changed', which renders "The way strategies are worked out has changed since then." (the string is at `copy.ts:2220`, mapped from the cause at `savedRecordCopy.ts:22`). That sentence is true. Records persist no dollar figure (then; `model.ts:4455-4532` now: since schema version 6, 2026-11-23, the action also carries the crowned Roth conversion plan, its yearly amount included).
-- **Persisted id `'pay-less-tax'` stays.** It lives in `model.ts:439` RECOMMENDATION_GOALS, the codec needVocab gate (`:4303`) and the fingerprint canon (`solverRunFingerprint.ts:121`). Renaming it is a one-way door: memories dropped, plus a false 'inputs-changed'.
+- **No `FINGERPRINT_SCHEMA` bump and no objective tag** (`solverRunFingerprint.ts:63-65`). Either would add a false 'inputs-changed' cause, which renders "Your numbers have changed since then." (`copy.ts:2217`). Saved records must report ONE cause, 'solver-changed', which renders "The way strategies are worked out has changed since then." (the string is at `copy.ts:2220`, mapped from the cause at `savedRecordCopy.ts:22`). That sentence is true. Records persist no dollar figure (then; `model.ts:4459-4536` now: since schema version 6, 2026-11-23, the action also carries the crowned Roth conversion plan, its yearly amount included).
+- **Persisted id `'pay-less-tax'` stays.** It lives in `model.ts:439` RECOMMENDATION_GOALS, the codec needVocab gate (`:4307`) and the fingerprint canon (`solverRunFingerprint.ts:121`). Renaming it is a one-way door: memories dropped, plus a false 'inputs-changed'.
 - **v10 collision:** `council-log.md`'s 2026-10-04 *Adoption of the roster-recall fix* row and `backlog.md:1433-1442` earmark v10 for the unmerged gap-fill (`b9-v10-gapfill-wip`). Note in the register's recall entry: "v10 = the all-in objective; a revived gap-fill re-measures on all-in and takes a later version." The council rows stay as records.
 
 ## 2. Every site
@@ -130,12 +130,12 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - `solve.ts:249-259, :480-485` (deltaSkew wording).
 - `stateTaxDisclosure.ts:210-214`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2338` comment and `:7211`.
+- `copy.ts:2338` comment and `:7213`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7509-7510`, read), `goalPayLessTaxGloss` (`:2403`), `recDiscNiit` (`:2566-2567`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4547-4570`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:7511-7512`, read), `goalPayLessTaxGloss` (`:2403`), `recDiscNiit` (`:2566-2567`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4547-4570`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).

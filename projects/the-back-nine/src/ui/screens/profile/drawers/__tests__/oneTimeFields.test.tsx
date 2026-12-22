@@ -207,6 +207,11 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
     const broke = { ...RETIRED, enteredAccounts: RETIRED.enteredAccounts.map((a) => ({ ...a, valueToday: 0 })) }
     const { model: m2 } = profileStore(withGifts(broke, [gift()]))
     expect(open(m2, { kind: 'one-time', index: 0 }).querySelector('[data-one-time-readback]')).toHaveTextContent(copy.oneTimeNoSavings)
+    cleanup()
+    // A balance still owed (note 27) is not $0 in savings.
+    const owing = { ...RETIRED, enteredAccounts: RETIRED.enteredAccounts.map((a) => ({ ...a, valueToday: undefined })) }
+    const { model: m3 } = profileStore(withGifts(owing, [gift()]))
+    expect(open(m3, { kind: 'one-time', index: 0 }).querySelector('[data-one-time-readback]')).not.toHaveTextContent(copy.oneTimeNoSavings)
   })
 
   it('the card flags an item dated before the persisted save year and one in it, never one after; the persisted year wins over the draft’s stale stamp', () => {

@@ -31,7 +31,7 @@ import { buildYTicks, niceLattice, type YTick } from '@viz/bandData'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
 import { copy, slots } from '../../copy'
 import { formatEnteredDollar, mmAxisFormatterFor } from '../../money'
-import { BUCKET_LOOK } from '../investment/investmentView'
+import { BUCKET_LOOK, balancesOwed } from '../investment/investmentView'
 import { netWorthView } from '../profile/profileView'
 import { investedKinds, type InvestedKindId } from './snapshotView'
 
@@ -64,7 +64,7 @@ export interface BalanceDoor {
 
 export type BalanceSheetView =
   | {
-      /** No accounts entered: the words, the stopgap lines, the door. */
+      /** No accounts entered, or none with a balance yet: the words, the stopgap lines, the door. */
       readonly kind: 'empty'
       readonly intro: string
       readonly words: string
@@ -107,7 +107,11 @@ const dollars = (v: number): string => `$${formatEnteredDollar(v)}`
 export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean): BalanceSheetView {
   const worth = netWorthView(d, agedBalancesYear, readOnly)
   // Net Worth's lines: the premise first, then the stopgap lines (its own docblock's order).
-  const [asEntered, ...stopgaps] = worth.notes
+  const [asEntered, ...always] = worth.notes
+  // An account still owing its balance counts $0 in every figure here, so the page names it (note 27).
+  const owed = balancesOwed(d)
+  const owedLine = owed.length > 0 ? slots.balancesOwedLine(owed) : null
+  const stopgaps = owedLine === null ? always : [owedLine, ...always]
   const door = readOnly ? null : { label: copy.balanceSheetChangeAccounts }
   const loans: BalanceLoans | null =
     worth.loans.rows.length === 0
@@ -117,6 +121,10 @@ export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | un
     return { kind: 'empty', intro: copy.balanceSheetIntro, words: copy.profileNetWorthNoAccountsReadOnly, loans, notes: stopgaps, door }
   }
   const { kinds, total } = investedKinds(d)
+  // Nothing counted yet and a balance owed: never "your accounts total $0".
+  if (owedLine !== null && total === 0) {
+    return { kind: 'empty', intro: copy.balanceSheetIntro, words: owedLine, loans, notes: always, door }
+  }
   const max = Math.max(...kinds.map((k) => k.value))
   const lattice = niceLattice(max)
   const chart =

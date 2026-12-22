@@ -156,6 +156,12 @@ describe('Snapshot: Invested accounts, never net worth', () => {
     expect(tax.total).toBe(slots.workbenchFactDollars('30'))
   })
 
+  it('an account still owing its balance (note 27) is named under the total that leaves it out; none owed, no line', () => {
+    const owing = { ...RETIRED, enteredAccounts: [...RETIRED.enteredAccounts, { id: 'o', ownerIndex: 0, kind: '401k' }] } as ScenarioDraft
+    expect(snapshotView(input(snap(owing, headlineAnswer(RETIRED)))).invested.owed).toMatch(/401\(k\) has no balance yet, so it isn’t counted here\.$/)
+    expect(snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)))).invested.owed).toBeNull()
+  })
+
   it('a plan saved in an earlier year says which year its balances were entered in', () => {
     const view = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)), { agedBalancesYear: 2024 }))
     expect(view.invested.asEntered).toBe(slots.snapshotInvestedAsEnteredIn(2024))

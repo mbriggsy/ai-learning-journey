@@ -227,6 +227,11 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
             </div>
           </dl>
           <p className="text-label text-stone-600">{invested.asEntered}</p>
+          {invested.owed !== null ? (
+            <p className="text-label text-stone-600" data-invested-owed="">
+              {invested.owed}
+            </p>
+          ) : null}
           <p className="text-label text-stone-600">{invested.stopgap}</p>
         </Card>
 

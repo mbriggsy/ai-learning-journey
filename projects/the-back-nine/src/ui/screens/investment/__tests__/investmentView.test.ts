@@ -10,6 +10,7 @@ import {
   blendedMix,
   mixScopes,
   scopeAccounts,
+  balancesOwed,
   taxAllocationView,
   wholePercents,
   type AssetMixView,
@@ -280,6 +281,15 @@ describe('Tax Allocation', () => {
     expect(taxAllocationView(zero, null, undefined)).toEqual({ kind: 'words', words: [copy.taxAllocZero] })
     expect(copy.taxAllocNoAccounts).not.toMatch(/mix/)
     expect(copy.taxAllocZero).not.toMatch(/mix/)
+  })
+
+  it('an account still owing its balance (note 27): the words name it, never “$0” and never a split that leaves it out', () => {
+    const owed = acct({ kind: '401k', valueToday: undefined })
+    const alone = { ...base, enteredAccounts: [owed] }
+    const v = taxAllocationView(alone, null, undefined)
+    expect(v).toEqual({ kind: 'words', words: [slots.taxAllocOwed(balancesOwed(alone))] })
+    expect(v.kind === 'words' && v.words[0]).toMatch(/^\S.*401\(k\) has no balance yet, so B9 can’t split/)
+    expect(taxAllocationView({ ...mixed, enteredAccounts: [...mixed.enteredAccounts, owed] }, null, undefined).kind).toBe('words')
   })
 
   it('patterns and colours: the withdrawal stacks’ own, never colour alone', () => {

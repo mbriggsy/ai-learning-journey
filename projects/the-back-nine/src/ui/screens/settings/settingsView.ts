@@ -23,14 +23,14 @@
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
 import { staticDisclosures } from '../../entryCopy'
-import { isRothLinePlan, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
+import { isRothLinePlan, owesBalance, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
 import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
-import { draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { KIND_TO_BUCKET, draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { LEFT_OVER_FACE, leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -227,7 +227,8 @@ export function settingsRows(
     lines: [
       // Beside an inherited IRA, "no pre-tax savings" would be false and "until it holds some" would point at money
       // that can never convert (R24), so both arms name the household's own savings there.
-      draftPretaxTotal(d) <= 0
+      // A pre-tax account still owing its balance (note 27) is not "no pre-tax savings".
+      draftPretaxTotal(d) <= 0 && !d.enteredAccounts.some((a) => KIND_TO_BUCKET[a.kind] === 'pretax' && owesBalance(a))
         ? roth !== undefined
           ? d.enteredAccounts.some(isInheritedAccount)
             ? copy.settingsRothPlanInheritedOnly

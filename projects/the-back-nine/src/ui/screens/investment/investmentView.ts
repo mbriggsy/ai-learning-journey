@@ -25,7 +25,7 @@ import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap
 import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
 import { formatMoney } from '@intake/moneyFormat'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
-import { countedBalance } from '@shared/model'
+import { countedBalance, owesBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import { copy, slots } from '../../copy'
@@ -76,6 +76,9 @@ const cap = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + s.slice
 export function accountName(d: ScenarioDraft, a: EnteredAccount): string {
   return enteredAccountName(d, a)
 }
+
+/** The accounts still owing a balance, by name (note 27): what a page's total leaves out. */
+export const balancesOwed = (d: ScenarioDraft): readonly string[] => d.enteredAccounts.filter(owesBalance).map((a) => accountName(d, a))
 
 const money = (v: number): string => slots.workbenchFactDollars(formatMoney(Math.round(v)))
 
@@ -338,6 +341,9 @@ export type TaxAllocationView =
  *  `agedBalancesYear`: the aged-balances clause's year (IntakeApp's `agedBalancesYearFor`), as Snapshot reads it. */
 export function taxAllocationView(d: ScenarioDraft, picked: TaxBucketId | null, agedBalancesYear: number | undefined): TaxAllocationView {
   if (d.enteredAccounts.length === 0) return { kind: 'words', words: [copy.taxAllocNoAccounts] }
+  // A share of the savings can't be worked out while a balance is owed, as Asset Allocation draws no mix while one is.
+  const owed = balancesOwed(d)
+  if (owed.length > 0) return { kind: 'words', words: [slots.taxAllocOwed(owed)] }
   const value = (a: EnteredAccount) => Math.round(countedBalance(a))
   const all = d.enteredAccounts.reduce((s, a) => s + value(a), 0)
   if (!(all > 0)) return { kind: 'words', words: [copy.taxAllocZero] }

@@ -64,6 +64,7 @@ import { recommendationView } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStanding } from '../../recommendationSaveView'
 import { ringReading, type RingView } from '../../ringReading'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
+import { balancesOwed } from '../investment/investmentView'
 import { solveFactsFor } from '../../solveFacts'
 import { standingPickStop } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
@@ -136,6 +137,8 @@ export interface InvestedView {
   readonly rows: readonly { readonly label: string; readonly value: string }[]
   readonly total: { readonly label: string; readonly value: string }
   readonly asEntered: string
+  /** The accounts the total leaves out because their balance is still owed, or null. */
+  readonly owed: string | null
   readonly stopgap: string
 }
 
@@ -359,11 +362,13 @@ export function investedKinds(draft: MemoryModelSnapshot['draft']): {
 
 function investedView(draft: MemoryModelSnapshot['draft'], agedBalancesYear: number | undefined): InvestedView {
   const { kinds, total } = investedKinds(draft)
+  const owed = balancesOwed(draft)
   return {
     title: copy.snapshotInvestedTitle,
     rows: kinds.map((k) => ({ label: k.label, value: dollars(k.value) })),
     total: { label: copy.snapshotInvestedTotal, value: dollars(total) },
     asEntered: agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
+    owed: owed.length > 0 ? slots.balancesOwedLine(owed) : null,
     stopgap: (draft.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
   }
 }

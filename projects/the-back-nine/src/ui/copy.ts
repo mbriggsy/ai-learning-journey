@@ -4715,9 +4715,9 @@ export const copy = {
   setupIntroIncome:
     'Pay while you work, Social Security, and any other income, such as a pension, rent or an annuity. Pick a card to fill it in, and add other income with Add income.',
   // Steps 3 and 4 are headed by their page names, Savings and Net Worth (his sit-down's note 27). A new account on
-  // Savings is saved with its deposits; its balance is asked on Net Worth.
+  // Savings is saved with its deposits; its balance is asked on Net Worth, except a bank account's, asked right there.
   setupIntroSavings:
-    'What you put into each account from pay. Pick a card to fill it in, or add an account with Add saving. A new account here also shows on Net Worth, where you enter its balance.',
+    'What you put into each account from pay. Pick a card to fill it in, or add an account with Add saving. A new account here also shows on Net Worth. You’ll enter most balances there.',
   setupSavingsPremade:
     'Each card here starts as a 401(k) for one of you who still works. Pick it to fill it in; you can change its kind there, or add another account with Add saving.',
   setupIntroNetWorth: 'Every account you hold today: its balance and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
@@ -5616,6 +5616,8 @@ const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice
 /** A list in running text: "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
+/** The accounts still owing a balance, at a sentence's head. */
+const noBalanceYet = (accounts: readonly string[]): string => `${upperFirst(andList(accounts))} ${accounts.length > 1 ? 'have' : 'has'} no balance yet`
 
 /** A line plan's years (gap 6's KTD11), with their lead words: one year "in 2027"; one run "each year from 2026 to 2028";
  *  several runs "each year in 2026 to 2028 and 2031" (consecutive years run together). Never called with no years. */
@@ -11203,6 +11205,11 @@ export const slots = {
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
   assetOneMixLine: (stockPct: number): string =>
     `Your plan grows all your savings at one mix, about ${stockPct}% stocks, whichever account holds the money.`,
+  /** An account still owing its balance (his sit-down's note 27), on the pages whose totals leave it out. */
+  balancesOwedLine: (accounts: readonly string[]): string =>
+    `${noBalanceYet(accounts)}, so ${accounts.length > 1 ? 'they aren’t' : 'it isn’t'} counted here.`,
+  taxAllocOwed: (accounts: readonly string[]): string =>
+    `${noBalanceYet(accounts)}, so B9 can’t split your savings by how they’re taxed. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   taxAllocPoint: (bucket: string, figure: string): string => `${bucket}: ${figure}`,
   taxAllocListTitle: (bucket: string, n: number): string => `${bucket}: ${n === 1 ? 'one account' : `${n} accounts`}`,
   confidenceShareFewer: (): string => 'fewer than 1 in 100 futures',

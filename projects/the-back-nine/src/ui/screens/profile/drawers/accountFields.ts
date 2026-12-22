@@ -529,7 +529,9 @@ export function buildAccountEdit(
   // The 1099 form (KTD5): read only on a kind that carries one; its refusals stand beside any other this Save finds.
   const yieldRead: YieldFormRead = takesYieldForm(form.kind) ? readYieldForm(form.yieldForm) : { kind: 'blank' }
   const yieldRefused: FieldErrors<AccountField> = yieldRead.kind === 'refused' ? yieldRead.fields : {}
-  const heldRefused: FieldErrors<AccountField> = held !== null && held.refusal !== null ? { holdings: held.refusal } : {}
+  // A bank account has one box, its balance, so a blank one is refused in the balance's own words.
+  const heldRefused: FieldErrors<AccountField> =
+    held === null || held.refusal === null ? {} : form.bank === true ? { value: copy.errAccountValueRequired } : { holdings: held.refusal }
   const refuse = (fields: FieldErrors<AccountField>) => ({ ok: false as const, fields: { ...yieldRefused, ...heldRefused, ...fields } })
   const state: AccountFormState = {
     name: form.name,

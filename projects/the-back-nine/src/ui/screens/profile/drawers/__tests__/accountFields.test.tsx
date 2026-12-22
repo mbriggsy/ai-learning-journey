@@ -605,12 +605,26 @@ describe('a new account on Savings asks what goes in; its balance waits for Net 
     press(dialog, copy.profileDrawerSave)
     expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveAttribute('aria-invalid', 'true')
     expect(within(dialog).queryByText(slots.profileRefusedHidden(copy.holdingsLabel, copy.errHoldingsNone)), 'refused on its own box, never from the top').toBeNull()
+    expect(within(dialog).getByRole('alert'), 'in the balance’s own words, not a fund list’s').toHaveTextContent(copy.errAccountValueRequired)
     expect(model.getSnapshot().draft.enteredAccounts).toEqual([])
     type(within(dialog).getByLabelText(copy.accountValueLabel), '5,000')
+    expect(within(dialog).queryByRole('alert'), 'typing clears it').toBeNull()
     press(dialog, copy.profileDrawerSave)
     const saved = model.getSnapshot().draft.enteredAccounts[0]!
     expect(saved).toMatchObject({ kind: 'brokerage', valueToday: 5_000, holdings: [{ kind: 'cash', valueToday: 5_000 }] })
     expect(isBankAccount(saved)).toBe(true)
+  })
+
+  it('a bank balance typed on Savings stays on screen when the kind is changed, since Save keeps it', async () => {
+    const user = userEvent.setup()
+    const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0, bank: true, onSavings: true }, at61)
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '5,000')
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: '401(k)' }))
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveValue('5,000')
+    expect(within(dialog).queryByText(copy.accountBalanceOnNetWorth)).toBeNull()
+    press(dialog, copy.profileDrawerSave)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ kind: '401k', valueToday: 5_000 })
   })
 
   it('an account still owing its balance: its Savings card edits the deposit; its Net Worth drawer refuses Save until the balance is in', () => {

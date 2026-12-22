@@ -2668,6 +2668,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assetWhatIfFrom: slots.assetWhatIfFrom('New what-if'),
     assetUnresolved: slots.assetUnresolved(['your Roth IRA', 'Sam’s 401(k)'], true),
     assetOneMixLine: slots.assetOneMixLine(62),
+    balancesOwedLine: [slots.balancesOwedLine(['your 401(k)']), slots.balancesOwedLine(['your 401(k)', 'Sam’s Roth IRA'])].join(' '),
+    taxAllocOwed: [slots.taxAllocOwed(['your 401(k)']), slots.taxAllocOwed(['your 401(k)', 'Sam’s Roth IRA'])].join(' '),
     taxAllocPoint: slots.taxAllocPoint('Pre-tax', '$700,000'),
     taxAllocListTitle: slots.taxAllocListTitle('Roth', 2),
     confidenceCutNote: [slots.confidenceCutNote(93, 92, 2), slots.confidenceCutNote(93, 92, 1)].join(' '),

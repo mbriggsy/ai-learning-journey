@@ -38,7 +38,7 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { loanSchedule } from '@intake/loanSchedule'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
-import { canonicalIdentityToken, countedBalance } from '@shared/model'
+import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -134,6 +134,10 @@ export function oneTimeCardFlagWords(item: OneTimeInflow, saveYear: number, bala
 /** The other person of a couple's (who an item left to the other goes to). */
 const otherOf = (i: 0 | 1): 0 | 1 => (i === 0 ? 1 : 0)
 
+/** A plan nobody works in, with $0 saved: it runs out in its first year. Never while a balance is still owed (note 27). */
+const nothingSaved = (d: ScenarioDraft): boolean =>
+  !isDateRoute(d) && !d.enteredAccounts.some(owesBalance) && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0
+
 /**
  * R11's read-back over the form as it stands: the amount added at the end of its year, in today's dollars and that
  * year's (the household-figure deflator, `nominalDeflator`, the one the plan's other price frames read), on the paths
@@ -144,7 +148,7 @@ export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: 
   const { year, amountReal } = form
   if (year === undefined || amountReal === undefined || !(amountReal > 0)) return null
   if (!inOneTimeYearRange(year, ctx.range)) return null
-  if (!isDateRoute(d) && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0) return copy.oneTimeNoSavings
+  if (nothingSaved(d)) return copy.oneTimeNoSavings
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
   const nominal = deflator === 1 ? null : formatMoney(Math.round(amountReal * deflator))
   // KTD12: counted only while its heir is living, for a couple's one-person item left to someone else.
@@ -317,7 +321,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
     const kept = form.amountReal
     if (kept === undefined || !(kept >= 0)) return null
     if (kept === 0) return copy.homeSaleKeptNone
-    if (!dateRoute && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0) return copy.oneTimeNoSavings
+    if (nothingSaved(d)) return copy.oneTimeNoSavings
     return slots.homeSaleReadBackKept(formatMoney(Math.round(kept)), year, deflator === 1 ? null : formatMoney(Math.round(kept * deflator)))
   })()
   const { soldForReal, paidDollars, mainHome } = form

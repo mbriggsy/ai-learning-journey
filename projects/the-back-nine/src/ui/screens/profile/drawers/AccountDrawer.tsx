@@ -146,8 +146,10 @@ export function AccountDrawer({
   const [initial] = useState(() => (checkAtOpen === true && index !== 'new' ? openCheck(opened, ownAccountField(index)) : undefined))
   const edit = useDrawerEdit<AccountDrawerForm, AccountField>(seed, open, initial)
   const { form, check, set } = edit
-  // A bank account's one balance box shows on Savings too (`FACET_FIELDS`): it is the account's cash.
-  const shows = (k: AccountField) => FACET_FIELDS[facet].includes(k) || (facet === 'saving' && form.bank === true && (k === 'value' || k === 'holdings'))
+  // A bank account's one balance box shows on Savings too (`FACET_FIELDS`): it is the account's cash. So does a balance
+  // typed there before the kind was changed: Save would keep it, so it is never kept out of sight.
+  const balanceOnSavings = facet === 'saving' && (form.bank === true || form.valueToday !== undefined)
+  const shows = (k: AccountField) => FACET_FIELDS[facet].includes(k) || (balanceOnSavings && (k === 'value' || (k === 'holdings' && form.bank === true)))
   const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
@@ -274,7 +276,7 @@ export function AccountDrawer({
                 value={form.cash}
                 invalidMessage={copy.profileInvalidMoney}
                 readOnly={readOnly}
-                {...(check.fields.value !== undefined ? err('value') : err('holdings'))}
+                {...err('value')}
                 onCommit={(cash) => set('value', { cash })}
               />
               </Fact>
@@ -379,7 +381,7 @@ export function AccountDrawer({
           </DrawerFields>
           {shows('mixHow') ? (
             <p className="text-label text-stone-600">{copy.accountDividendsKept}</p>
-          ) : form.bank === true ? null : (
+          ) : balanceOnSavings ? null : (
             <p className="text-label text-stone-600" data-profile-balance-later="">
               {copy.accountBalanceOnNetWorth}
             </p>

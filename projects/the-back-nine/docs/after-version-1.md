@@ -154,8 +154,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    eats the full premium. The token has an ACA **legislative freshness** clause and **no ACA pricing-mode
    clause**.
    ⚑ **Audit corrections 2026-08-02 — three anchors were wrong and the fix shape is NOT Part B's:**
-   (a) `healthOverlay.ts:521` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3769` plus `taxOverlay.ts:4024-4032`
-   → `healthOverlay.ts:493`. (b) `copy.ts:1319` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
+   (a) `healthOverlay.ts:535` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3769` plus `taxOverlay.ts:4024-4032`
+   → `healthOverlay.ts:507`. (b) `copy.ts:1319` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
    the coupling is priced are **`copy.ts:1278-1281`**. (c) the excess-APTC field moved to
    `aca-last-verified.json:43` (was `:21`) and `scripts/verify-aca-status.ts:40-103` declares and REQUIRES the key
    (`adjacentButSharp` at `:90`, `needProse` at `:169`, since 2026-08-03) — **the gate is presence-only**: nothing checks that the prose models the uncapped clawback.
@@ -177,11 +177,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    **do NOT borrow `verdictResidualTail`'s "held flat in today's dollars"** — verbatim it is a NEW false
    claim on this surface. (c) the editable strings are **`copy.ts:1279` and `:1281`** (the key names sit one line
    above), and both must move together.
-   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:436`+`:519` give
+   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:450`+`:533` give
    under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:957-958` scale **both** streams by
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:755-756` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:261` invites.
-   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:525-531`, full enrolled premium).
+   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:539-545`, full enrolled premium).
    The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2530-2531`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
@@ -206,7 +206,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      `ai-learning-journey`. See the CI note under "Standing cadences".
    - **A false negation on the health sheet (XS).** `copy.ts:1309/960` list *"the benchmark premium itself"*
      under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:958` →
-     `healthOverlay.ts:427-437`) — the same false-negation shape O16 fixed on the Roth strings.
+     `healthOverlay.ts:441-451`) — the same false-negation shape O16 fixed on the Roth strings.
    </details>
 
    ⚑ **The open fork is his, and it is not the copy.** The Medicare council's standing law
@@ -283,7 +283,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 5. **Smaller, each self-contained** *(all four re-anchored by the 2026-08-02 audit)*:
 
    - **Post-65 non-qualified HSA money is silently forfeited.** ✅ The false *"(conservative, disclosed)"*
-     claim at `healthOverlay.ts:1180` is **corrected 2026-08-02** — it now says the direction is safe but
+     claim at `healthOverlay.ts:1194` is **corrected 2026-08-02** — it now says the direction is safe but
      the disclosure does **not** exist, and asks whoever adds it to fix the comment in the same change.
      **The disclosure itself is still OWED** (candidate home: the new "What this leaves out" section below).
    - **Account balances have no magnitude sanity rule** while spend and PIA each got one (real range
@@ -318,7 +318,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:3251` `terminalHsaReal = 0` →
      `objectiveHeadline.ts:66` bequest contribution **$0**. On the exact path the sentence names, the HSA
      adds nothing to the leave-more dollar the reader sees. **The sentence must say the balance is DROPPED.**
-     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1180-1183` (which says
+     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1194-1197` (which says
      fix-or-it-re-rots) **and** `taxOverlay.ts:4531-4533`, which still calls post-65 HSA-as-ordinary-income
      *"a DISCLOSED non-feature, the survivor-SS class"* — the same false claim, in the file that **owns** the
      mechanism.
@@ -332,7 +332,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
      `copy.ts:1573-1583` (keys `:1585-1823`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
-     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1179-1183` and
+     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1193-1197` and
      `src/engine/taxOverlay.ts:4530-4533` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1430-1431`) — the scope fork is self-resolving:
      HSA + LTC only. TRAP 1 — `Row` REQUIRES a `seat` from the CLOSED 22-member `AssumptionSeat` union
@@ -349,7 +349,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      `copyGuard.ts:256`; `FALSE_CERTAINTY_INTERNAL` (`copyGuard.ts:146-158`) is universal and
      non-suppressible — "can't run out while the HSA lasts" reds. TRAP 4 — `verify:doc-stats` reds on ANY
      added test until README `:82` + roadmap `:165` move in the same commit. Sweep THREE comment spans (the
-     `healthOverlay.ts:1180-1182` "a sweep found NO user-facing disclosure" clause becomes false the moment the
+     `healthOverlay.ts:1194-1196` "a sweep found NO user-facing disclosure" clause becomes false the moment the
      section ships — rewrite the whole `:900-909`). Caddie walk before "shipped".
 
    ⚑ **CLOSED AS PHANTOM — the date-route ACA clock does NOT over-alarm.** The date route simulates all 11

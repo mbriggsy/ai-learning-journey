@@ -2,11 +2,23 @@
 
 A live picture of the Claude Code sessions open on this laptop, and of the messages they send each other.
 
-```
-node tools/session-board/board.mjs
-```
+Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is there whenever the laptop is on.
 
-Then open **http://localhost:9010/**. Another port: `--port 9020`.
+## How it runs
+
+- **At sign-in**, from the `TheTower` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`:
+  `conhost.exe --headless "C:\Program Files\nodejs\node.exe" "C:\Users\brigg\ai-learning-journey\tools\session-board\board.mjs"`.
+  No session owns it, and no session's close should stop it.
+- **A change to `index.html` shows on the next page load.** A change to `board.mjs` needs the server started again.
+  From PowerShell:
+
+  ```
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*session-board*board.mjs*' -and $_.CommandLine -notlike '*--port*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').TheTower }
+  ```
+
+  An open page says it lost its feed for a couple of seconds, then picks up again by itself.
+- **By hand, or on another port:** `node tools/session-board/board.mjs --port 9020`.
 
 ## What the picture shows
 

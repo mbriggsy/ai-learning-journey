@@ -189,10 +189,12 @@ even after 8a killed the server binary underneath it.
    (`Get-NetTCPConnection -State Listen -LocalPort <port>`) and end the
    listening pid if it is still there. It is this session's own, so this
    half runs even when 8a was skipped.
-5. **Never stop port 9009, in 8a or 8b.** It is Briggsy's own Back Nine
-   (`http://localhost:9009/`), started by Windows at sign-in, where his real
-   plan is typed. Stopping a server he had open cost him everything on
-   2026-12-19.
+5. **Never stop port 9009 or port 9010, in 8a or 8b.** 9009 is Briggsy's
+   own Back Nine (`http://localhost:9009/`), started by Windows at sign-in,
+   where his real plan is typed. Stopping a server he had open cost him
+   everything on 2026-12-19. 9010 is The Tower (`tools/session-board`), his
+   live picture of the open sessions, also started at sign-in (2026-12-21):
+   no session owns it, so no session's close stops it.
 
 Better: when a test framework can spawn and kill the server itself
 (Playwright's `webServer`, Vitest's `globalSetup`), use that instead of

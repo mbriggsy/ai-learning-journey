@@ -420,15 +420,15 @@ export function outOfBank(was: AccountDrawerForm, kind: AccountKind, before: Hel
  *  with: a bank account is its cash alone, and only a brokerage account carries a cost basis and 1099 figures. Savings shows
  *  none of them, so it says so before he saves (note 36's review); on Net Worth he sees the boxes go. */
 export function dropsWithKind(saved: EnteredAccount, form: Pick<AccountDrawerForm, 'kind' | 'bank'>): readonly AccountDrop[] {
-  if (isBankAccount(saved)) return form.kind !== 'brokerage' && saved.yieldForm !== undefined ? ['forms'] : []
+  const losesForms = saved.yieldForm !== undefined && !takesYieldForm(form.kind)
+  if (isBankAccount(saved)) return losesForms ? ['forms'] : []
   const toBank = form.bank === true
-  const offBrokerage = saved.kind === 'brokerage' && form.kind !== 'brokerage'
   const drops: AccountDrop[] = []
   if (toBank && saved.holdings !== undefined) drops.push('funds')
   if (toBank && saved.ticker !== undefined) drops.push('ticker')
   if (toBank && saved.manualBlend !== undefined) drops.push('mix')
-  if ((toBank || offBrokerage) && (saved.basis !== undefined || (saved.holdings ?? []).some((h) => h.kind === 'fund' && h.basis !== undefined))) drops.push('basis')
-  if (offBrokerage && saved.yieldForm !== undefined) drops.push('forms')
+  if ((toBank || !takesBasis(form.kind)) && (saved.basis !== undefined || (saved.holdings ?? []).some((h) => h.kind === 'fund' && h.basis !== undefined))) drops.push('basis')
+  if (losesForms) drops.push('forms')
   return drops
 }
 

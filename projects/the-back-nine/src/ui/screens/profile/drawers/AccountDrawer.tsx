@@ -30,7 +30,7 @@ import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
-import { accountCardName, limitLines } from '../profileView'
+import { accountCardName, limitLines, treatmentIdOf } from '../profileView'
 import {
   accountBalanceOf,
   accountBasisOf,
@@ -201,7 +201,7 @@ export function AccountDrawer({
   const jointHelpId = useId()
   // Which of them to choose for an account they own together matters only for its deposits, so it is said only while
   // somebody's pay can go into it.
-  const jointHelp = kind === 'brokerage' && opened.people.some((p) => p.workStatus === 'working')
+  const jointHelp = kind !== undefined && treatmentIdOf(kind) === 'taxable' && opened.people.some((p) => p.workStatus === 'working')
   const hasBasis = takesBasis(kind)
   const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
   const isYieldField = (k: AccountField) => (YIELD_FORM_FIELDS as readonly AccountField[]).includes(k)

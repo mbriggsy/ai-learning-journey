@@ -146,7 +146,13 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/intake/accountForm.ts | compare | kind === 'brokerage'": {
     reason: 'safe: the brokerage-only 1099 figures (schema version 12; the codec refuses them on any other kind)',
   },
-  "src/ui/screens/profile/drawers/accountFields.ts | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field\'s error)' },
+  "src/ui/screens/profile/drawers/accountFields.ts | compare | form.kind === 'hsa'": {
+    reason: 'safe: HSA checks (the HSA employer field\'s error; the second person\'s HSA, as `intakeMap`\'s gate counts owners)',
+    count: 2,
+  },
+  "src/ui/screens/profile/drawers/accountFields.ts | compare | a.kind === 'hsa'": { reason: 'safe: the other half of the second person\'s HSA check' },
+  "src/ui/screens/profile/profileView.ts | compare | a.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (the row\'s missing-basis line, `intakeMap`\'s own condition)' },
+  "src/ui/screens/profile/profileView.ts | compare | a.kind === 'roth-ira'": { reason: 'safe: the income line under a Roth IRA\'s deposit limit, a rule of that kind alone' },
   "src/ui/screens/retirement/healthCareView.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA note when the household holds one)' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | kind === 'hsa'": { reason: 'safe: HSA checks (the HSA icon and the HSA employer field)', count: 2 },
   // U13 (schema version 7): each singles out the inherited kind itself, so no other kind is decided by its absence.

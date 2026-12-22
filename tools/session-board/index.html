@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Tower</title>
+<style>
+  :root {
+    /* colour: a midnight-blue lacquer, chrome type, sodium-lamp amber for work and messages, a pink flare for "needs you".
+       Every state also has its own SHAPE and its own words, so none of it rests on telling two colours apart. */
+    --lacquer: #0f1b36;
+    --lacquer-lit: #24386a;
+    --deep: #050915;
+    --chrome: #eef3fb;
+    --steel: #9fb1cf;
+    --rule: #33466e;
+    --sodium: #ffb84d;
+    --flare: #ff9ad5;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+    --s-1: clamp(0.25rem, 0.2rem + 0.2vw, 0.375rem);
+    --s-2: clamp(0.5rem, 0.42rem + 0.35vw, 0.75rem);
+    --s-3: clamp(0.75rem, 0.6rem + 0.7vw, 1.25rem);
+    --s-4: clamp(1rem, 0.75rem + 1.3vw, 2rem);
+
+    --t-0: clamp(0.75rem, 0.72rem + 0.14vw, 0.8125rem);
+    --t-1: clamp(0.875rem, 0.84rem + 0.16vw, 0.9375rem);
+    --t-2: clamp(1rem, 0.94rem + 0.3vw, 1.1875rem);
+    --t-3: clamp(1.625rem, 1.3rem + 1.5vw, 2.5rem);
+
+    --lamp: clamp(2.375rem, 1.9rem + 1.5vw, 3.125rem);
+    color-scheme: dark;
+    scrollbar-color: var(--rule) transparent;
+    scrollbar-width: thin;
+    --face: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { height: 100%; background: var(--deep); }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    color: var(--chrome);
+    font-family: var(--face);
+    font-size: var(--t-1);
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    /* the hood of the car: one soft light from upper left, one narrow band of reflection, falling off to black */
+    background:
+      linear-gradient(118deg, transparent 36%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.012) 51%, transparent 60%),
+      radial-gradient(110% 80% at 22% -12%, var(--lacquer-lit) 0%, transparent 58%),
+      radial-gradient(95% 95% at 50% 62%, var(--lacquer) 0%, var(--deep) 100%);
+    background-attachment: fixed;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "head feed" "board feed" "bench feed";
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  header { grid-area: head; padding: var(--s-3) var(--s-4) 0; }
+  h1 { margin: 0; font-size: var(--t-3); font-weight: 700; font-stretch: 78%; letter-spacing: 0.01em; line-height: 1; }
+  #sum { margin: var(--s-1) 0 0; color: var(--steel); font-size: var(--t-2); font-stretch: 90%; }
+  #sum b { color: var(--chrome); font-weight: 600; }
+  #lost { margin: var(--s-1) 0 0; color: var(--chrome); font-size: var(--t-1); }
+  #lost[hidden] { display: none; }
+
+  /* ---- the board ---- */
+  #board { grid-area: board; position: relative; min-height: 0; margin: 0 var(--s-3); }
+  #edges, #nodes, #pulses { position: absolute; inset: 0; }
+  #edges { width: 100%; height: 100%; overflow: visible; opacity: 1; transition: opacity 300ms ease; }
+  #edges.away { opacity: 0; transition: none; }
+  #nodes.snap .node { transition: none; }
+  #edges line { stroke: var(--steel); stroke-linecap: round; transition: opacity 600ms ease; }
+  #edges ellipse { fill: none; stroke: var(--rule); stroke-width: 1; stroke-dasharray: 1 7; stroke-linecap: round; opacity: 0.7; }
+  #pulses { pointer-events: none; }
+  #probe { position: absolute; width: var(--lamp); height: 0; visibility: hidden; }
+  #empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--steel); font-size: var(--t-2); padding: var(--s-4); }
+  #empty[hidden] { display: none; }
+
+  .node { --k: 1; }
+  #nodes .node {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    transition: transform 650ms var(--ease-in-out);
+  }
+  .node[data-hub] { --k: 1.4; }
+  .inner {
+    opacity: 1; transform: none;
+    transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out);
+    @starting-style { opacity: 0; transform: scale(0.92); }
+  }
+  .node[data-leaving] .inner { opacity: 0; transform: scale(0.96); transition-duration: 200ms; }
+  #nodes .inner { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 9.5rem; margin-left: -4.75rem; margin-top: calc(var(--lamp) * var(--k) / -2); }
+
+  .lamp {
+    position: relative;
+    width: calc(var(--lamp) * var(--k)); height: calc(var(--lamp) * var(--k));
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 40%),
+      radial-gradient(circle at 50% 62%, #2c427c, #0e1830 72%);
+    box-shadow: inset 0 -0.4em 0.7em rgba(0, 0, 0, 0.55), 0 0.4em 1.1em rgba(0, 0, 0, 0.5);
+    transition: box-shadow 400ms ease, background-color 400ms ease;
+  }
+  .ring { position: absolute; inset: -22%; width: 144%; height: 144%; overflow: visible; }
+  .ring circle { fill: none; stroke: var(--steel); stroke-width: 3; opacity: 0.55; transition: stroke 400ms ease, opacity 400ms ease; }
+  .ring .outer { display: none; }
+  .node[data-hub] .ring .outer { display: block; stroke-width: 1.5; opacity: 0.5; }
+  .diamond { position: absolute; inset: -8%; border: 0.16em solid var(--flare); transform: rotate(45deg); border-radius: 0.2em; display: none; }
+  .catch { position: absolute; inset: -22%; border-radius: 50%; border: 2px solid var(--sodium); opacity: 0; pointer-events: none; }
+  .pip {
+    position: absolute; right: -0.55em; top: -0.55em; min-width: 1.5em; height: 1.5em; padding: 0 0.35em;
+    display: none; place-items: center; border-radius: 0.3em;
+    background: var(--chrome); color: var(--deep); font-size: var(--t-0); font-weight: 700; line-height: 1;
+  }
+  .node[data-unread] .pip { display: grid; }
+
+  /* working: a lit amber lamp inside a dashed ring that turns */
+  .node[data-state="busy"] .lamp {
+    background:
+      radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 42%),
+      radial-gradient(circle at 50% 60%, #ffcf85, #c97a10 78%);
+    box-shadow: inset 0 -0.4em 0.7em rgba(90, 40, 0, 0.55), 0 0 1.6em rgba(255, 184, 77, 0.55), 0 0.4em 1.1em rgba(0, 0, 0, 0.5);
+  }
+  .node[data-state="busy"] .ring { animation: turn 7s linear infinite; }
+  .node[data-state="busy"] .ring .main { stroke: var(--sodium); stroke-dasharray: 13 9; opacity: 1; }
+  /* idle: a dark lamp inside a plain still ring (the default look above) */
+  /* needs you: the ring becomes a diamond, and blinks */
+  .node[data-state="waiting"] .ring { display: none; }
+  .node[data-state="waiting"] .diamond { display: block; animation: blink 1.1s ease-in-out infinite alternate; }
+  .node[data-state="waiting"] .lamp {
+    background:
+      radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 42%),
+      radial-gradient(circle at 50% 60%, #ffc4e6, #c0468f 80%);
+    box-shadow: inset 0 -0.4em 0.7em rgba(80, 0, 50, 0.5), 0 0 1.6em rgba(255, 154, 213, 0.5), 0 0.4em 1.1em rgba(0, 0, 0, 0.5);
+  }
+  /* ready: an empty outline, dotted, nothing lit */
+  .node[data-state="ready"] .lamp { background: transparent; box-shadow: none; }
+  .node[data-state="ready"] .ring .main { stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0.9; }
+
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @keyframes blink { from { opacity: 0.3; } to { opacity: 1; } }
+
+  /* a plate behind each label on the board, so a line between two lamps passes behind the words, never through them */
+  #nodes .tag { padding: 0 0.3em; border-radius: 0.3em; background: rgba(10, 18, 38, 0.86); }
+  .tag { width: max-content; max-width: 13rem; margin-top: calc(var(--lamp) * var(--k) * 0.3); text-align: center; text-shadow: 0 1px 3px var(--deep), 0 0 10px var(--deep); }
+  .name { display: block; font-size: var(--t-1); font-weight: 600; font-stretch: 88%; overflow-wrap: anywhere; }
+  .node[data-hub] .name { font-size: var(--t-2); }
+  .state, .win { display: block; color: var(--steel); font-size: var(--t-0); font-stretch: 88%; }
+  .node[data-state="busy"] .state { color: var(--chrome); }
+  .node[data-state="waiting"] .state {
+    display: inline-block; margin-top: 0.15em; padding: 0.1em 0.5em; border-radius: 0.25em;
+    background: var(--flare); color: #2a0a1e; font-weight: 700; text-shadow: none;
+  }
+
+  /* ---- standing by: sessions that have not messaged anyone today ---- */
+  #benchWrap { grid-area: bench; padding: var(--s-2) var(--s-4) var(--s-3); border-top: 1px solid var(--rule); }
+  #benchWrap[hidden] { display: none; }
+  #benchWrap h2 { margin: 0 0 var(--s-2); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
+  #bench { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); }
+  #bench .node { --lamp: 1.5rem; }
+  #bench .inner { display: flex; align-items: center; gap: 0.85rem; min-height: 2.75rem; }
+  #bench .tag { margin: 0; text-align: left; }
+  #bench .win { display: none; }
+
+  /* ---- the strip rack: the latest messages ---- */
+  aside {
+    grid-area: feed; min-height: 0; display: flex; flex-direction: column;
+    border-left: 1px solid var(--rule);
+    background: linear-gradient(180deg, rgba(5, 9, 21, 0.25), rgba(5, 9, 21, 0.6));
+  }
+  aside h2 { margin: 0; padding: var(--s-3) var(--s-3) var(--s-2); font-size: var(--t-2); font-weight: 600; font-stretch: 88%; }
+  #feed { list-style: none; margin: 0; padding: 0 0 var(--s-3); overflow-y: auto; }
+  #feed li {
+    padding: var(--s-2) var(--s-3); border-top: 1px solid var(--rule);
+    opacity: 1; transform: none; transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+    @starting-style { opacity: 0; transform: translateY(-0.4rem); }
+  }
+  .who { display: flex; justify-content: space-between; gap: var(--s-2); font-weight: 600; font-stretch: 88%; }
+  .who time { color: var(--steel); font-weight: 400; white-space: nowrap; }
+  .who i { font-style: normal; font-weight: 400; color: var(--steel); }
+  .what { margin: 0.15em 0 0; color: var(--steel); font-size: var(--t-0); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .unread { color: var(--chrome); }
+  #nofeed { padding: 0 var(--s-3); color: var(--steel); }
+
+  /* a message in flight: a short bright streak with its head at the leading end */
+  .pulse {
+    position: absolute; left: 0; top: 0; width: 3.75rem; height: 0.5rem; margin: -0.25rem 0 0 -3.75rem;
+    transform-origin: 100% 50%; border-radius: 0.25rem; opacity: 0; will-change: transform, opacity;
+    background: linear-gradient(90deg, rgba(255, 184, 77, 0), rgba(255, 184, 77, 0.65) 68%, #fff 100%);
+    filter: drop-shadow(0 0 0.375rem var(--sodium));
+  }
+
+  /* ---- phone: the board on top, standing by under it, then the messages ---- */
+  @media (max-width: 760px) {
+    body { display: block; height: auto; overflow: visible; background-attachment: scroll; }
+    header { padding: max(var(--s-3), env(safe-area-inset-top)) var(--s-3) 0; }
+    #board { height: 62dvh; min-height: 26rem; margin: 0 var(--s-1); }
+    #nodes .inner { width: 6.5rem; margin-left: -3.25rem; }
+    #nodes .tag { max-width: 7.25rem; }
+    #benchWrap { padding: var(--s-3); }
+    aside { border-left: 0; border-top: 1px solid var(--rule); }
+    #feed { overflow: visible; padding-bottom: max(var(--s-4), env(safe-area-inset-bottom)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .node[data-state="busy"] .ring, .node[data-state="waiting"] .diamond { animation: none; }
+    #nodes .node { transition: none; }
+    .inner, #feed li { transition: opacity 200ms ease; @starting-style { transform: none; } }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Tower</h1>
+  <p id="sum">Reading the sessions on this laptop.</p>
+  <p id="lost" hidden>The board lost its feed, so this picture may be old. It is trying again.</p>
+</header>
+
+<main id="board" aria-label="Sessions that have messaged each other today">
+  <svg id="edges" aria-hidden="true"></svg>
+  <div id="nodes" role="list"></div>
+  <div id="pulses" aria-hidden="true"></div>
+  <i id="probe" aria-hidden="true"></i>
+  <p id="empty" hidden>No open session has messaged another today. The next one that does shows up here.</p>
+</main>
+
+<section id="benchWrap" hidden>
+  <h2>Standing by: open, and not in today's conversation</h2>
+  <div id="bench" role="list"></div>
+</section>
+
+<aside>
+  <h2 id="feedHead">Messages today</h2>
+  <p id="nofeed">None yet.</p>
+  <ol id="feed"></ol>
+</aside>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const board = $('board'), nodesEl = $('nodes'), edgesEl = $('edges'), pulsesEl = $('pulses'), benchEl = $('bench'), feedEl = $('feed')
+const SVG = 'http://www.w3.org/2000/svg'
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+const KNOWN = new Set(['busy', 'idle', 'waiting'])
+
+let snap = { sessions: [], hub: null, pairs: [], total: 0, feed: [] }
+const nodes = new Map() // session id -> { root, inner, lamp, name, state, win, pip }
+const spots = new Map() // session id -> { x, y, r } on the board
+const lines = new Map() // pair key -> <line>
+let orbit = null
+
+function el(tag, cls, parent) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (parent) parent.appendChild(e)
+  return e
+}
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS(SVG, tag)
+  for (const k in attrs) e.setAttribute(k, attrs[k])
+  if (parent) parent.appendChild(e)
+  return e
+}
+
+function makeNode() {
+  const root = el('div', 'node')
+  root.setAttribute('role', 'listitem')
+  const inner = el('div', 'inner', root)
+  const lamp = el('div', 'lamp', inner)
+  const ring = svg('svg', { class: 'ring', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, lamp)
+  svg('circle', { class: 'main', cx: 50, cy: 50, r: 42 }, ring)
+  svg('circle', { class: 'outer', cx: 50, cy: 50, r: 49 }, ring)
+  el('div', 'diamond', lamp)
+  el('div', 'catch', lamp)
+  const pip = el('span', 'pip', lamp)
+  const tag = el('div', 'tag', inner)
+  return { root, inner, lamp, pip, name: el('span', 'name', tag), state: el('span', 'state', tag), win: el('span', 'win', tag) }
+}
+
+function howLong(since) {
+  const min = Math.floor(Math.max(0, Date.now() - since) / 60000)
+  if (min < 1) return 'under a minute'
+  if (min < 60) return min + ' min'
+  return Math.floor(min / 60) + ' hr ' + (min % 60) + ' min'
+}
+const lookOf = (s) => (s.ready ? 'ready' : KNOWN.has(s.status) ? s.status : 'unknown')
+function stateWords(s) {
+  const look = lookOf(s)
+  if (look === 'ready') return 'Ready'
+  if (look === 'waiting') return 'Needs you: ' + (s.waitingFor || 'waiting')
+  if (look === 'busy') return 'Working, ' + howLong(s.since)
+  if (look === 'idle') return 'Idle, ' + howLong(s.since)
+  return s.status
+}
+const windowWords = (s) => (typeof s.pct !== 'number' ? '' : 'Window ' + Math.round(s.pct) + '%' + (s.pct >= 60 ? ', time to wrap' : ''))
+
+function paint(n, s) {
+  const look = lookOf(s)
+  if (n.root.dataset.state !== look) n.root.dataset.state = look
+  n.root.toggleAttribute('data-hub', s.id === snap.hub)
+  n.root.toggleAttribute('data-unread', Boolean(s.unread))
+  n.name.textContent = s.name
+  n.state.textContent = stateWords(s)
+  n.win.textContent = windowWords(s)
+  n.pip.textContent = s.unread ? String(s.unread) : ''
+  n.pip.title = s.unread ? s.unread + ' sent to it and not read yet' : ''
+  n.root.setAttribute('aria-label', [s.name, stateWords(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
+  const home = s.talked ? nodesEl : benchEl
+  if (n.root.parentNode !== home) {
+    n.root.style.transform = ''
+    delete n.root.dataset.at
+    home.appendChild(n.root)
+  }
+}
+
+// The coordinator sits in the middle; everyone else it has talked with stands on an oval around it, in name order.
+function place(glide = true) {
+  const W = board.clientWidth, H = board.clientHeight
+  if (!glide && place.W === W && place.H === H) return // the size watcher, for a size already laid out
+  place.W = W; place.H = H
+  const lampPx = $('probe').offsetWidth || 44
+  const phone = W < 620
+  const padX = phone ? 54 : Math.max(84, W * 0.08)
+  const padTop = lampPx * 0.9
+  const padBottom = lampPx * 0.5 + 76
+  const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
+  const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
+
+  spots.clear()
+  const ringed = snap.sessions.filter((s) => s.talked && s.id !== snap.hub)
+  const hub = snap.sessions.find((s) => s.talked && s.id === snap.hub)
+  if (hub) spots.set(hub.id, { x: cx, y: cy, r: lampPx * 1.4 * 0.72 })
+  ringed.forEach((s, i) => {
+    const t = -Math.PI / 2 + (i * 2 * Math.PI) / ringed.length + (ringed.length % 2 ? 0 : Math.PI / ringed.length)
+    // equal angles bunch the lamps at the two flat ends of a wide oval; this spreads them evenly along it
+    const a = t + 0.5 * ((rx - ry) / (rx + ry)) * Math.sin(2 * t)
+    spots.set(s.id, { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a), r: lampPx * 0.72 })
+  })
+  // A resize snaps. A change of who is on the board glides, and the lines step aside until everyone has landed.
+  let moved = false
+  for (const [id, p] of spots) {
+    const root = nodes.get(id).root, to = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
+    if (root.dataset.at === to) continue
+    if (!root.dataset.at) {
+      // a newcomer appears on its spot; it does not fly in from the corner
+      root.style.transition = 'none'
+      root.style.transform = to
+      void root.offsetWidth
+      root.style.transition = ''
+    } else {
+      moved = true
+      root.style.transform = to
+    }
+    root.dataset.at = to
+  }
+  nodesEl.classList.toggle('snap', !glide || calm.matches)
+  if (moved && glide && !calm.matches) {
+    edgesEl.classList.add('away')
+    clearTimeout(place.back)
+    place.back = setTimeout(() => edgesEl.classList.remove('away'), 660)
+  }
+
+  if (!orbit) orbit = svg('ellipse', {}, edgesEl)
+  orbit.setAttribute('cx', cx); orbit.setAttribute('cy', cy); orbit.setAttribute('rx', rx); orbit.setAttribute('ry', ry)
+  orbit.style.display = ringed.length > 1 ? '' : 'none'
+
+  const now = Date.now(), keep = new Set()
+  for (const p of snap.pairs) {
+    const a = spots.get(p.a), b = spots.get(p.b)
+    if (!a || !b) continue
+    const key = p.a + '|' + p.b
+    keep.add(key)
+    let line = lines.get(key)
+    if (!line) lines.set(key, (line = svg('line', {}, edgesEl)))
+    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y)
+    line.setAttribute('stroke-width', (1 + Math.min(2.5, Math.log2(p.n + 1) / 2)).toFixed(2))
+    const age = now - p.last
+    line.style.opacity = age < 10 * 60000 ? 0.85 : age < 60 * 60000 ? 0.45 : 0.2
+  }
+  for (const [key, line] of lines) if (!keep.has(key)) { line.remove(); lines.delete(key) }
+  $('empty').hidden = spots.size > 0
+}
+
+function head() {
+  const n = { waiting: 0, busy: 0, idle: 0, ready: 0, unknown: 0 }
+  for (const s of snap.sessions) n[lookOf(s)]++
+  const sum = $('sum')
+  sum.textContent = ''
+  if (!snap.sessions.length) {
+    sum.textContent = 'No sessions are open on this laptop.'
+  } else {
+    const parts = []
+    if (n.waiting) parts.push([n.waiting + (n.waiting === 1 ? ' needs you' : ' need you'), true])
+    if (n.busy) parts.push([n.busy + ' working', false])
+    if (n.idle) parts.push([n.idle + ' idle', false])
+    if (n.ready) parts.push([n.ready + ' ready', false])
+    parts.forEach(([text, strong], i) => {
+      if (i) sum.append(', ')
+      if (strong) el('b', '', sum).textContent = text
+      else sum.append(text)
+    })
+    sum.append('. ')
+  }
+  document.title = (n.waiting ? '(' + n.waiting + ') ' : '') + 'The Tower'
+  $('feedHead').textContent = snap.total === 1 ? '1 message today' : snap.total + ' messages today'
+  $('benchWrap').hidden = !snap.sessions.some((s) => !s.talked)
+}
+
+function feed() {
+  const have = new Map([...feedEl.children].map((li) => [li.dataset.id, li]))
+  const want = new Set(snap.feed.map((m) => m.id))
+  for (const [id, li] of have) if (!want.has(id)) li.remove()
+  let before = feedEl.firstChild
+  for (const m of snap.feed) {
+    let li = have.get(m.id)
+    if (!li) {
+      li = document.createElement('li')
+      li.dataset.id = m.id
+      const who = el('div', 'who', li)
+      const names = el('span', '', who)
+      names.append(m.from)
+      el('i', '', names).textContent = ' to '
+      names.append(m.to)
+      const t = el('time', '', who)
+      t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      el('p', 'what', li)
+      feedEl.insertBefore(li, before)
+    } else if (li === before) before = li.nextSibling
+    const names = li.firstChild.firstChild // a renamed session is renamed in the list too
+    names.firstChild.data = m.from
+    names.lastChild.data = m.to
+    const what = li.lastChild
+    what.textContent = ''
+    if (!m.read) el('span', 'unread', what).textContent = 'Not read yet. '
+    what.append(m.summary || '')
+    what.hidden = m.read && !m.summary
+  }
+  $('nofeed').hidden = snap.feed.length > 0
+}
+
+function apply(next) {
+  snap = next
+  const ids = new Set(snap.sessions.map((s) => s.id))
+  for (const [id, n] of nodes) {
+    if (ids.has(id)) continue
+    nodes.delete(id)
+    n.root.setAttribute('data-leaving', '')
+    setTimeout(() => n.root.remove(), 220)
+  }
+  for (const s of snap.sessions) {
+    if (!nodes.has(s.id)) nodes.set(s.id, makeNode())
+    paint(nodes.get(s.id), s)
+  }
+  // standing by keeps name order; a row is only moved when the order really changed, since moving it restarts its motion
+  const row = snap.sessions.filter((s) => !s.talked).map((s) => nodes.get(s.id).root)
+  let at = benchEl.firstElementChild
+  for (const root of row) {
+    while (at?.hasAttribute('data-leaving')) at = at.nextElementSibling
+    if (root === at) at = at.nextElementSibling
+    else benchEl.insertBefore(root, at)
+  }
+  head(); place(); feed() // head() shows or hides the standing-by strip, which changes the board's height
+}
+
+// A message leaves the sender's rim and lands on the receiver's, which rings once as it catches it.
+const waiting = []
+function fly(m) {
+  const a = spots.get(m.from), b = spots.get(m.to)
+  if (!a || !b || edgesEl.classList.contains('away')) return false // not until the lamps have landed
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy)
+  if (d < 1) return true
+  const ux = dx / d, uy = dy / d, turn = Math.atan2(dy, dx)
+  const from = `translate(${a.x + ux * a.r}px, ${a.y + uy * a.r}px) rotate(${turn}rad)`
+  const to = `translate(${b.x - ux * b.r}px, ${b.y - uy * b.r}px) rotate(${turn}rad)`
+  const land = () => {
+    const ring = nodes.get(m.to)?.lamp.querySelector('.catch')
+    ring?.animate([{ opacity: 0.9, transform: 'scale(0.9)' }, { opacity: 0, transform: 'scale(1.7)' }], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  }
+  if (calm.matches) { land(); return true }
+  const streak = el('div', 'pulse', pulsesEl)
+  const flight = streak.animate(
+    [{ transform: from, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.86 }, { transform: to, opacity: 0 }],
+    { duration: Math.min(1500, Math.max(750, 500 + d * 1.3)), easing: 'cubic-bezier(0.77, 0, 0.175, 1)' },
+  )
+  flight.onfinish = () => { streak.remove(); land() }
+  flight.oncancel = () => streak.remove()
+  return true
+}
+function sent(m) {
+  if (document.hidden) return
+  waiting.push({ m, tries: 0 })
+}
+setInterval(() => {
+  // a message to a session that just joined the board waits a moment for its spot
+  for (let i = waiting.length - 1; i >= 0; i--) if (fly(waiting[i].m) || ++waiting[i].tries > 12) waiting.splice(i, 1)
+}, 250)
+
+new ResizeObserver(() => place(false)).observe(board)
+setInterval(() => {
+  for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) n.state.textContent = stateWords(s) }
+  place() // nobody moves; the lines between quiet sessions fade
+}, 15000)
+
+if (new URLSearchParams(location.search).has('demo')) demo()
+else {
+  const feedOfFacts = new EventSource('/events')
+  feedOfFacts.addEventListener('snapshot', (e) => apply(JSON.parse(e.data)))
+  feedOfFacts.addEventListener('sent', (e) => sent(JSON.parse(e.data)))
+  feedOfFacts.onopen = () => { $('lost').hidden = true }
+  feedOfFacts.onerror = () => { $('lost').hidden = false }
+}
+
+// ?demo : a made-up crew, so the page can be looked at (and pictured) without showing real sessions.
+function demo() {
+  const now = Date.now(), min = 60000
+  const s = (id, name, status, ago, extra) => Object.assign({ id, name, status, since: now - ago * min, talked: true, pct: 20 + ((id.charCodeAt(1) * 7) % 45) }, extra)
+  const crew = [
+    s('t1', 'tower-1', 'idle', 2), s('b1', 'build-1', 'busy', 14), s('b2', 'build-2', 'busy', 3), s('b3', 'build-3', 'idle', 9),
+    s('b4', 'build-4', 'waiting', 1, { waitingFor: 'permission prompt' }), s('b5', 'build-5', 'busy', 31, { pct: 61.2 }), s('b6', 'build-6', 'idle', 44),
+    s('n1', 'notes', 'idle', 95, { talked: false }), s('b7', 'build-7', 'idle', 0, { talked: false, ready: true, pct: undefined }),
+    s('b8', 'build-8', 'idle', 0, { talked: false, ready: true, pct: undefined }),
+  ]
+  const texts = ['Note 30 is built and live', 'Take the county picker next', 'Two checks failed, fixing them', 'Pictures are in the record folder', 'Hold: build-2 has that file', 'Done, pushed, nothing waiting']
+  const state = { sessions: crew, hub: 't1', total: 41, pairs: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((b, i) => ({ a: 'b' + (i + 1), b: 't1', n: 3 + i * 2, last: now - i * 9 * min })), feed: [] }
+  state.pairs.push({ a: 'b2', b: 'b3', n: 1, last: now - 50 * min })
+  let k = 0
+  const say = (from, to, read) => {
+    const name = (id) => crew.find((c) => c.id === id).name
+    state.feed.unshift({ id: 'm' + ++k, at: Date.now(), from: name(from), to: name(to), summary: texts[k % texts.length], read })
+    state.feed.length = Math.min(state.feed.length, 12)
+    state.total++
+    apply(structuredClone(state))
+    sent({ from, to })
+  }
+  say('t1', 'b3', true); say('b1', 't1', true); say('t1', 'b5', false)
+  crew[5].unread = 1
+  apply(structuredClone(state))
+  setInterval(() => {
+    const b = 'b' + (1 + Math.floor(Math.random() * 6))
+    Math.random() < 0.5 ? say('t1', b, true) : say(b, 't1', true)
+  }, 2600)
+}
+</script>
+</body>
+</html>

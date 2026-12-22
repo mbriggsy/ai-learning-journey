@@ -143,6 +143,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   // it (its value line) and opens its one editor, the W drawer (RC13b), which answers, corrects or re-confirms it and
   // shows the money picture. Gated on the date route (W is a working-household answer; the spine never reads it).
   workingYearCost: { kind: 'setting', seats: ['working-year-cost'] },
+  workingYearCostStarted: { kind: 'profile', why: 'The same card, started and not finished: no run reads it, and the card says what is still to enter.' },
   // Build 2's left-over answer. A household fact the run uses (a "saved" answer credits each working year's left over
   // while W is fresh): Settings shows its methodology line by shown state and opens the W drawer, where the question
   // sits in its own seat under W's, with its own gesture hold (KTD8). Gated like W, on the date route, where asked.

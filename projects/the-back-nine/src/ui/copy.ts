@@ -608,6 +608,11 @@ export const copy = {
   workingCostLeaveOutState: 'Federal and state income tax, Social Security tax and Medicare tax. B9 works them out.',
   workingCostLeaveOutSavings: 'Deposits to your savings. B9 has them from Savings.',
   workingCostTotalWaiting: 'Enter both figures. B9 adds them up.',
+  // The boxes a card saved half filled still owes, as `workingCostUnfinished` lists them (his sit-down's note 34).
+  workingCostOwedSpending: 'what you spend now',
+  workingCostOwedLines: 'your lines',
+  workingCostOwedMedical: 'your medical costs',
+  workingCostOwedPremiums: 'your health premiums',
   // Line by line (his sit-down's note 30): today's spending, in the retirement card's own rows.
   workingCostLinesIntro: 'Enter what you spend now, one line at a time.',
   workingCostLinesTotalWaiting: 'Enter your lines, medical costs and premiums. B9 adds them up.',
@@ -6888,6 +6893,9 @@ export const slots = {
    *  (`workingYearCostTypedBelowNote`), both figures yearly. The two side by side and nothing more: a couple who mean to
    *  spend more after they stop is right (his sit-down's note 20). The figure is used as given (D7: never block it). The
    *  Result's own line still says which way a low figure leans (`workingCostTypedBelowLean`). */
+  /** The working years' card saved half filled (note 34): it isn't an answer yet, and which boxes are still to enter. */
+  workingCostUnfinished: (owed: readonly string[]): string =>
+    `Not finished yet. Still to enter: ${owed.length < 2 ? owed.join('') : `${owed.slice(0, -1).join(', ')} and ${owed.at(-1)}`}.`,
   workingCostBelowSpending: (typedFormatted: string, quoteFormatted: string): string =>
     `You entered less for a working year ($${typedFormatted}) than for a retirement year ($${quoteFormatted}). Both can be right, so check them.`,
   /** `averaged` (`quoteIsAveraged`: the quote counts a repeat at its average or a rated line at its first-year price):

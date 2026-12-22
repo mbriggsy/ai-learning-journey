@@ -93,6 +93,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   medicareExtrasByPerson: shown('medicare'),
   retirementState: shown('state'),
   workingYearCost: shown('working-cost'),
+  workingYearCostStarted: shown('working-cost'),
   workingYearLeftOver: shown('working-cost'),
   filing: notAFact('Married filing jointly is the product’s precondition, never an answer the household gives.'),
   startCalendarYear: notAFact('The year the plan was built: a stamp of when, not something the household told the tool.'),

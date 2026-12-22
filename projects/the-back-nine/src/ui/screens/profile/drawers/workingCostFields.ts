@@ -17,6 +17,10 @@
  * Save, so a switch and back loses nothing. The unit belongs to the boxes on screen: a tap changes what THEIR digits mean,
  * and the box on the other side keeps its money.
  *
+ * HALF FILLED, IT SAVES (note 34), while the plan holds no finished answer: what is typed is kept apart
+ * (`workingYearCostStarted`), `w` stays absent, so no answer runs, and the card names the boxes still owed. A wrong line or a
+ * $0 is still refused, and over a finished answer so is a blank: a good answer is never swapped for a half.
+ *
  * SAVE IS THE W STEP'S CONTINUE: its gate (`working-cost-unanswered`: W absent or stale on the date route) is touched, so an
  * unanswered or stale W never saves silently, and the unit's own question is skipped only where the unit on screen is
  * answered (ruling 38; `TouchedAdjust`).
@@ -36,7 +40,8 @@ import {
   writeKeptWorkingYearCost,
 } from '@intake/workingYearQuote'
 import { bufferMoved } from '@intake/unsavedBuffer'
-import type { BudgetLineItem, SpendEntryPeriod } from '@shared/model'
+import { startedByLine, startedWorkingCost } from '@intake/workingCostStarted'
+import type { BudgetLineItem, SpendEntryPeriod, WorkingYearCostStartedV23 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors, TouchedAdjust } from './drawerSave'
 
@@ -62,6 +67,18 @@ export type WorkingCostBoxes = Pick<WorkingCostForm, 'approach' | 'spending' | '
 function boxesFrom(d: ScenarioDraft): WorkingCostBoxes {
   const w = d.workingYearCost
   const none = { approach: 'one', medical: undefined, lines: [] } as const
+  const half = startedWorkingCost(d)
+  if (half !== undefined) {
+    const shown = (v: number | undefined) => (v === undefined ? undefined : shownIn(v, half.entryPeriod))
+    return {
+      approach: startedByLine(half) ? 'lines' : 'one',
+      spending: shown(half.spendingReal),
+      medical: shown(half.medicalReal),
+      premiums: shown(half.premiumsReal),
+      period: half.entryPeriod,
+      lines: (half.lines ?? []).map((l, i) => plainLine(l, `work-line-${i + 1}`)),
+    }
+  }
   if (w === undefined || heldYesBelowQuote(d)) return { ...none, spending: undefined, premiums: undefined, period: 'month' }
   const period = w.kind === 'entered' ? w.entryPeriod : isWorkingYearCostStale(d) ? 'year' : workingYearQuote(d).period
   const itemized = w.kind === 'entered' ? w.itemized : undefined
@@ -79,13 +96,14 @@ function boxesFrom(d: ScenarioDraft): WorkingCostBoxes {
 
 export const workingCostFormFrom = (d: ScenarioDraft): WorkingCostForm => ({ w: d.workingYearCost, leftOver: d.workingYearLeftOver, ...boxesFrom(d) })
 
-/** `d` with the form's W and left-over answer (an absent one stripped, never an undefined-valued key: DND 009). */
+/** `d` with the form's W and left-over answer (an absent one stripped, never an undefined-valued key: DND 009). THE one
+ *  write that lands a finished answer in the store, so it drops a half beside it (note 34). */
 export function withWorkingCostForm(d: ScenarioDraft, form: Pick<WorkingCostForm, 'w' | 'leftOver'>): ScenarioDraft {
   if (d.workingYearCost === form.w && d.workingYearLeftOver === form.leftOver) return d
-  const { workingYearCost: _w, workingYearLeftOver: _l, ...rest } = d
+  const { workingYearCost: _w, workingYearLeftOver: _l, workingYearCostStarted: half, ...rest } = d
   return {
     ...rest,
-    ...(form.w !== undefined ? { workingYearCost: form.w } : {}),
+    ...(form.w !== undefined ? { workingYearCost: form.w } : half !== undefined ? { workingYearCostStarted: half } : {}),
     ...(form.leftOver !== undefined ? { workingYearLeftOver: form.leftOver } : {}),
   }
 }
@@ -127,6 +145,25 @@ export function listedSpending(form: Pick<WorkingCostForm, 'lines' | 'medical' |
   return form.lines.reduce((sum, l) => sum + l.annualAmountReal, 0) + annualOf(form.medical, form.period)
 }
 
+/** The parts typed wrong on the face on screen: a line in error, or spending that shows as $0. Never saved, half or whole. */
+function wrongParts(form: WorkingCostForm): FieldErrors<WorkingCostField> {
+  if (form.approach === 'one') return form.spending !== undefined && showsAsZero(form.spending) ? { spending: copy.errWorkingCostZero } : {}
+  if (form.lines.length === 0) return {}
+  if (validateBudgetItems(form.lines).errors.length > 0) return { lines: copy.errWorkingCostLine }
+  const listed = listedSpending(form)
+  return listed !== undefined && showsAsZero(listed) ? { lines: copy.errWorkingCostZero } : {}
+}
+
+/** The parts of the face on screen still blank, each in its own words. */
+const blankParts = (form: WorkingCostForm): FieldErrors<WorkingCostField> => ({
+  ...(form.approach === 'one'
+    ? form.spending === undefined
+      ? { spending: copy.errWorkingCostSpendRequired }
+      : {}
+    : { ...(form.lines.length === 0 ? { lines: copy.errWorkingCostNoLines } : {}), ...(form.medical === undefined ? { medical: copy.errOopBlank } : {}) }),
+  ...(form.premiums === undefined ? { premiums: copy.errWorkingCostPremiumsRequired } : {}),
+})
+
 /** The answer the face on screen makes, or undefined until every part of it is in. */
 function answerFrom(d: ScenarioDraft, form: WorkingCostForm): WorkingCostForm['w'] {
   const { premiums, period } = form
@@ -151,43 +188,45 @@ export function keptForm(d: ScenarioDraft, form: WorkingCostForm, named: Scenari
   }
 }
 
+/** What the face on screen holds so far, or undefined with nothing typed. The other face's boxes are never saved. */
+function startedFrom(form: WorkingCostForm): WorkingYearCostStartedV23 | undefined {
+  const year = (v: number | undefined) => (v === undefined ? undefined : annualOf(v, form.period))
+  const [spendingReal, medicalReal, premiumsReal] = form.approach === 'one' ? [year(form.spending), undefined, year(form.premiums)] : [undefined, year(form.medical), year(form.premiums)]
+  const lines = form.approach === 'lines' && form.lines.length > 0 ? form.lines.map(savedWorkingLine) : undefined
+  if (spendingReal === undefined && medicalReal === undefined && premiumsReal === undefined && lines === undefined) return undefined
+  return {
+    entryPeriod: form.period,
+    ...(spendingReal !== undefined ? { spendingReal } : {}),
+    ...(lines !== undefined ? { lines } : {}),
+    ...(medicalReal !== undefined ? { medicalReal } : {}),
+    ...(premiumsReal !== undefined ? { premiumsReal } : {}),
+  }
+}
+
+/** Whether a Save here keeps a half, or clears the one it opened with: neither is an answer, so the card's own gate, which
+ *  asks for one, has nothing to refuse. */
+export const savesHalf = (seed: WorkingCostForm, form: WorkingCostForm): boolean =>
+  form.w === undefined && seed.w === undefined && (startedFrom(form) !== undefined || startedFrom(seed) !== undefined)
+
 export function buildWorkingCost(
   d: ScenarioDraft,
   seed: WorkingCostForm,
   form: WorkingCostForm,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<WorkingCostField> } {
-  // Changed and not finished: each box that still owes a figure says so. A card nobody touched is the gate's to refuse.
-  const started = form.approach === 'lines' || form.spending !== undefined || form.premiums !== undefined
-  if (form.w === undefined && (seed.w !== undefined || started)) {
-    const premiums = form.premiums === undefined ? { premiums: copy.errWorkingCostPremiumsRequired } : {}
-    if (form.approach === 'lines') {
-      const listed = listedSpending(form)
-      return {
-        ok: false,
-        fields: {
-          ...(form.lines.length === 0
-            ? { lines: copy.errWorkingCostNoLines }
-            : validateBudgetItems(form.lines).errors.length > 0
-              ? { lines: copy.errWorkingCostLine }
-              : listed !== undefined && showsAsZero(listed)
-                ? { lines: copy.errWorkingCostZero }
-                : {}),
-          ...(form.medical === undefined ? { medical: copy.errOopBlank } : {}),
-          ...premiums,
-        },
-      }
+  // Not finished. A card nobody touched is the gate's to refuse.
+  if (form.w === undefined && (seed.w !== undefined || savesHalf(seed, form) || form.approach === 'lines')) {
+    const wrong = wrongParts(form)
+    // Over a finished answer each box still owed says so too: a good answer is never swapped for a half.
+    if (seed.w !== undefined) return { ok: false, fields: { ...blankParts(form), ...wrong } }
+    if (Object.keys(wrong).length > 0) return { ok: false, fields: wrong }
+    if (savesHalf(seed, form)) {
+      // Boxes as they opened: the half stays as it is, never worked out again from a month's share of it.
+      if (sameFace(form, seed)) return { ok: true, draft: withWorkingCostForm(d, form) }
+      const half = startedFrom(form)
+      const { workingYearCostStarted: _was, ...rest } = withWorkingCostForm(d, form)
+      return { ok: true, draft: half === undefined ? rest : { ...rest, workingYearCostStarted: half } }
     }
-    return {
-      ok: false,
-      fields: {
-        ...(form.spending === undefined
-          ? { spending: copy.errWorkingCostSpendRequired }
-          : showsAsZero(form.spending)
-            ? { spending: copy.errWorkingCostZero }
-            : {}),
-        ...premiums,
-      },
-    }
+    return { ok: false, fields: blankParts(form) }
   }
   if (form.w === seed.w && form.leftOver === seed.leftOver) return { ok: true, draft: d }
   return { ok: true, draft: withWorkingCostForm(d, form) }
@@ -196,10 +235,12 @@ export function buildWorkingCost(
 export const ownWorkingCostField = (field: FieldPath): WorkingCostField | null =>
   field === WORKING_COST_ANSWER_FIELD ? 'answer' : field === WORKING_COST_FIELD ? 'spending' : null
 
-/** The W step's touches (see the header): its gate, and the unit's question skipped only where the unit is answered. */
+/** The W step's touches (see the header): its gate, except over a card saved half filled (`savesHalf`), and the unit's
+ *  question skipped only where the unit is answered. */
 export const workingCostTouches =
-  (periodAnswered: boolean): TouchedAdjust =>
+  (periodAnswered: boolean, half = false): TouchedAdjust =>
   (touched) => {
-    touched.add(WORKING_COST_ANSWER_FIELD)
+    if (half) touched.delete(WORKING_COST_ANSWER_FIELD)
+    else touched.add(WORKING_COST_ANSWER_FIELD)
     if (!periodAnswered) touched.delete(WORKING_COST_PERIOD_FIELD)
   }

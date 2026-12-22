@@ -678,13 +678,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1013,6 +1013,33 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(refusalOf(mutated(WITH_V23, (o) => { delete (o.laterStop as Obj).payReal }))).toContain('only beside a smaller job')
     expect(refusalOf(mutated(WITH_V23, (o) => { o.stopTogether = true }))).toContain('never beside laterStop')
     expect(refusalOf(mutated(WITH_V23, (o) => { delete o.laterStop; o.stopTogether = false }))).toContain('scenario.stopTogether')
+  })
+
+  it('a working year’s cost not finished (added inside version 23, no step): each half opens and is carried, beside a finished answer too; a bad one is refused by name', () => {
+    const line = { category: 'food', label: '', annualAmountReal: 13_000, amountPeriod: 'month' }
+    const withHalf = (half: unknown) => mutated(WITH_V23, (o) => { o.workingYearCostStarted = half })
+    for (const half of [
+      { entryPeriod: 'month', spendingReal: 84_000 },
+      { entryPeriod: 'year', premiumsReal: 0 },
+      { entryPeriod: 'month', lines: [line] },
+      { entryPeriod: 'month', lines: [line], medicalReal: 3_600 },
+    ]) {
+      const read = decodeScenario(withHalf(half))
+      expect(read.ok && (read.scenario as CurrentScenario).workingYearCostStarted, JSON.stringify(half)).toEqual(half)
+      expect(read.ok && (read.scenario as CurrentScenario).workingYearCost, '[non-vacuity] a finished answer sits beside it').toBeDefined()
+    }
+    const p = 'scenario.workingYearCostStarted'
+    for (const [bad, words] of [
+      [7, p],
+      [{ entryPeriod: 'week', spendingReal: 1 }, `${p}.entryPeriod`],
+      [{ entryPeriod: 'month' }, 'holds nothing typed'],
+      [{ entryPeriod: 'month', spendingReal: null }, `${p}.spendingReal`],
+      [{ entryPeriod: 'month', premiumsReal: -1 }, `${p}.premiumsReal`],
+      [{ entryPeriod: 'month', medicalReal: 1e13 }, `${p}.medicalReal`],
+      [{ entryPeriod: 'month', lines: [] }, `${p}.lines`],
+      [{ entryPeriod: 'month', lines: [{ ...line, annualAmountReal: null }] }, `${p}.lines[0].annualAmountReal`],
+      [{ entryPeriod: 'month', lines: [line], spendingReal: 5 }, 'never beside the line-by-line parts'],
+    ] as const) expect(refusalOf(withHalf(bad)), JSON.stringify(bad)).toContain(words)
   })
 
   it('THE ABSOLUTE PIN AT 22: a plan labeled with the literal 22 opens in this build (the schema-v22 bump’s one typed literal here)', () => {

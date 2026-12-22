@@ -34,6 +34,7 @@ import { workLinesForRetirement } from '@intake/copyLines'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { isDateRoute } from '@intake/intakeMap'
 import { periodGateTrips } from '@intake/sanity'
+import { startedWorkingCost } from '@intake/workingCostStarted'
 import { stateTaxBelongsInW, stateTaxCountedIn } from '@intake/workingYearQuote'
 import { formatMoney } from '@intake/moneyFormat'
 import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
@@ -219,7 +220,14 @@ export function LivingDrawer({
   const spendHelpId = useId()
   const now = spendingNowFor(draft, form)
   // The working-years card's own list, offered here on either face (his sit-down's note 30): his card may hold one figure.
-  const working = dateRoute && draft.workingYearCost?.kind === 'entered' ? draft.workingYearCost.itemized : undefined
+  const half = startedWorkingCost(draft)
+  const working = !dateRoute
+    ? undefined
+    : draft.workingYearCost?.kind === 'entered'
+      ? draft.workingYearCost.itemized
+      : half?.lines !== undefined
+        ? { lines: half.lines, medicalReal: half.medicalReal }
+        : undefined
   const medicalQuestion = (
     <MedicalQuestion
       draft={draft}
@@ -305,14 +313,14 @@ export function LivingDrawer({
                 ...(seed.approach === 'one' && held.entered !== undefined ? [copy.livingCopyReplacesFigure] : []),
                 copy.livingCopiedAllEssential,
                 // Under the state they were given in, or today's: a move since then leaves the old tax in the lines.
-                ...(stateTaxCountedIn(draft.workingYearCost!) || stateTaxBelongsInW(draft) ? [copy.livingSpendNowTax] : []),
+                ...((draft.workingYearCost !== undefined && stateTaxCountedIn(draft.workingYearCost)) || stateTaxBelongsInW(draft) ? [copy.livingSpendNowTax] : []),
               ]),
               // Both choices show the medical box, so this stays with it.
-              always: [medicalCopiedWords(working.medicalReal, stagedMedical(held))],
+              always: working.medicalReal === undefined ? [] : [medicalCopiedWords(working.medicalReal, stagedMedical(held))],
             }
             set('lines', { approach: 'budget', lines })
             // Box to box, in this card's own unit; the other refusals go with the face or the figure they were about.
-            set('oop', { oop: shownIn(working.medicalReal, shownPeriod(held.period)) })
+            if (working.medicalReal !== undefined) set('oop', { oop: shownIn(working.medicalReal, shownPeriod(held.period)) })
             set('amount', {})
             set('hold', {})
             return said

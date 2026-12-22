@@ -91,6 +91,7 @@ import {
   withLeftOverWrite,
   withWorkingCostForm,
   workingCostFormFrom,
+  savesHalf,
   workingCostTouches,
   type WorkingCostApproach,
   type WorkingCostBoxes,
@@ -510,8 +511,9 @@ export function WorkingCostDrawer({
   const storeDraft = model.getSnapshot().draft
   const [seed] = useState<WorkingCostForm>(() => workingCostFormFrom(storeDraft))
   // Ruling 38's mark (the header), never part of the buffer: answering a unit changes no fact. A figure the drawer opened
-  // with has its unit answered; a list never asked it, so one figure typed after a list is asked.
-  const periodAnswered = useRef(seed.spending !== undefined && seed.approach === 'one')
+  // with has its unit answered; a list never asked it, so one figure typed after a list is asked, and neither did a card
+  // saved half filled.
+  const periodAnswered = useRef(seed.w !== undefined && seed.spending !== undefined && seed.approach === 'one')
   const periodTapped = useRef(false)
   const spendTyped = useRef(false)
   // Opened at the gate (the stepper's Next): the gate's refusal. The plan's own answer had its unit answered.
@@ -565,7 +567,7 @@ export function WorkingCostDrawer({
       onSave={() => {
         // The unit is asked of a figure typed here alone: the answer the plan already holds was asked before it was stored.
         const unitAnswered = periodAnswered.current || edit.read().w === seed.w
-        const res = saveEdit(model, (d) => buildWorkingCost(d, seed, edit.read()), ownWorkingCostField, workingCostTouches(unitAnswered))
+        const res = saveEdit(model, (d) => buildWorkingCost(d, seed, edit.read()), ownWorkingCostField, workingCostTouches(unitAnswered, savesHalf(seed, edit.read())))
         if (!res.saved) {
           edit.setCheck(res.check)
           setAttempted(lineIdsOf(edit.read().lines))
@@ -579,7 +581,7 @@ export function WorkingCostDrawer({
       errors={check.elsewhere}
     >
       {pictureOnly ? null : (
-        <Fact stamp="workingYearCost">
+        <Fact stamp="workingYearCost workingYearCostStarted">
           <WorkingCostFace
             draft={buffered}
             seed={seed}

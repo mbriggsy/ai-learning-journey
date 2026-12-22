@@ -1764,6 +1764,28 @@ function checkV3Fields(o: Obj): string[] {
       }
     }
   }
+  // The same card started and not finished (added inside schema version 23, with no step; his sit-down's note 34). Passed
+  // beside a finished answer too: a copy from before this field finishes the card and carries this along, and the answer
+  // wins (`startedWorkingCost`).
+  if (o.workingYearCostStarted !== undefined) {
+    const p = 'scenario.workingYearCostStarted'
+    const s = o.workingYearCostStarted
+    needObject(s, p)
+    needVocab(s, 'entryPeriod', SPEND_ENTRY_PERIODS, p)
+    const figures = ['spendingReal', 'medicalReal', 'premiumsReal'].filter((f) => s[f] !== undefined)
+    for (const f of figures) needDollar(s, f, p)
+    if (s.lines !== undefined) {
+      if (!Array.isArray(s.lines) || s.lines.length === 0) throw new Corrupt(`${p}.lines: expected at least one line (none is written as absence)`)
+      s.lines.forEach((line: unknown, i) => {
+        needObject(line, `${p}.lines[${i}]`)
+        checkLineAmount(line, `${p}.lines[${i}]`)
+      })
+    }
+    if (figures.length === 0 && s.lines === undefined) throw new Corrupt(`${p}: holds nothing typed (write its absence instead)`)
+    if (s.spendingReal !== undefined && (s.lines !== undefined || s.medicalReal !== undefined)) {
+      throw new Corrupt(`${p}.spendingReal: never beside the line-by-line parts (writer bug)`)
+    }
+  }
   // Build 2's left-over answer (`docs/plans/features/working-year-surplus-build-spec.md` R1, R2, KTD1),
   // the field the schema-v5 bump exists for. One kind-discriminated object over a CLOSED vocabulary,
   // optional, and ABSENT is the unanswered state: the codec writes nothing for it and reads nothing

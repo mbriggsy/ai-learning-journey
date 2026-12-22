@@ -5,6 +5,7 @@ import type { MethodologyArm } from '@ui/assumptionRegistry'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { isDateRoute, workingYearCostFigure, workingYearCostForRun } from './intakeMap'
 import { formatMoney } from './moneyFormat'
+import { startedWords } from './workingCostStarted'
 import { workingYearCostStaleness, workingYearQuote } from './workingYearQuote'
 
 /** Which arm the working-year row renders for a draft (the pay check's U9). The BUILT run decides
@@ -27,7 +28,7 @@ export function methodologyArmFor(d: ScenarioDraft): MethodologyArm {
  *  same answer two ways. */
 export function workingCostValueLine(d: ScenarioDraft): string {
   const w = d.workingYearCost
-  if (w === undefined) return copy.assumptionWorkingCostUnanswered
+  if (w === undefined) return startedWords(d) ?? copy.assumptionWorkingCostUnanswered
   const figure = formatMoney(workingYearCostFigure(w))
   if (workingYearCostStaleness(d) !== null) return slots.assumptionWorkingCostStale(figure)
   if (w.kind === 'confirmed') {

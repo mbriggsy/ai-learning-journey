@@ -683,6 +683,17 @@ describe('“Copy my working lines” (note 30)', () => {
     open({ ...DEV_SEEDS.retired, workingYearCost: listed.workingYearCost! })
     expect(screen.queryByRole('button', { name: copy.livingCopyFromWorking })).toBeNull()
   })
+
+  it('a working list saved half filled is offered too: its lines come over, and its blank medical stays blank here (note 34)', () => {
+    const { workingYearCost: _w, ...rest } = DEV_SEEDS.date
+    const lines = [{ category: 'food' as const, label: 'Groceries', annualAmountReal: 13_000 }]
+    const { model } = open({ ...rest, budget: undefined, health: { ...rest.health, oopMedicalAnnual: undefined }, workingYearCostStarted: { entryPeriod: 'month', lines } })
+    copyIn()
+    save()
+    expect(draftOf(model).budget).toEqual([expect.objectContaining({ label: 'Groceries', annualAmountReal: 13_000 })])
+    expect(draftOf(model).health.oopMedicalAnnual).toBeUndefined()
+    expect(draftOf(model).workingYearCostStarted, 'the working card is untouched by it').toEqual({ entryPeriod: 'month', lines })
+  })
 })
 
 // His sit-down's note 28 ("yes sir"): From year, Through year, Repeats every and How its cost changes fold behind "More

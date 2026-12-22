@@ -1227,6 +1227,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingCostStaleGateRoute: slots.workingCostStaleGateRoute('Update your figure for a working year'),
     workingCostStaleResultDoorUpdate: slots.workingCostStaleResultDoorUpdate('Update your figure for a working year'),
     workingCostStaleResultDoorConfirm: slots.workingCostStaleResultDoorConfirm('Confirm or change your figure'),
+    workingCostUnfinished: [slots.workingCostUnfinished([copy.workingCostOwedPremiums]), slots.workingCostUnfinished([copy.workingCostOwedLines, copy.workingCostOwedMedical, copy.workingCostOwedPremiums])].join(' '),
     workingCostBelowSpending: slots.workingCostBelowSpending('84,000', '90,000'),
     workingCostBelowBudget: [slots.workingCostBelowBudget('84,000', '90,000'), slots.workingCostBelowBudget('84,000', '90,000', true)].join(' '),
     workingCostTypedBelowCounts: slots.workingCostTypedBelowCounts('This', '84,000', '90,000'),

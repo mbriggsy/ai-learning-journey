@@ -50,5 +50,5 @@ export function retirementLinesForWork(budget: readonly BudgetLineItem[], mintId
   return { lines, leftOut }
 }
 
-export const workLinesForRetirement = (itemized: WorkingCostItemizedV22, mintId: () => string): readonly BudgetLineItem[] =>
+export const workLinesForRetirement = (itemized: Pick<WorkingCostItemizedV22, 'lines'>, mintId: () => string): readonly BudgetLineItem[] =>
   itemized.lines.map((line) => plainLine(line, mintId()))

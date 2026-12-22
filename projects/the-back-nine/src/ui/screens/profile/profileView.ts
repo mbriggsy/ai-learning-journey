@@ -16,6 +16,7 @@
 import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
+import { startedWords } from '@intake/workingCostStarted'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { countedBalance, INCOME_TYPES } from '@shared/model'
 import type { CatchUpAccountKind } from '@engine/constants/contributions'
@@ -645,7 +646,7 @@ export function medicalRow(d: ScenarioDraft): CardView['rows'][number] {
  *  as the retirement card prints its own. A stale, confirmed or kept answer keeps Settings' words (`workingCostValueLine`). */
 function workingCardValue(d: ScenarioDraft): string {
   const w = d.workingYearCost
-  if (w === undefined) return copy.profileNotAnswered
+  if (w === undefined) return startedWords(d) ?? copy.profileNotAnswered
   if (w.kind !== 'entered' || w.keptOverQuoteReal !== undefined || workingYearCostStaleness(d) !== null) return workingCostValueLine(d)
   const year = workingYearCostFigure(w)
   return slots.workbenchFactPerMonthAndYear(formatMoney(Math.round(year / 12)), formatMoney(Math.round(year)))

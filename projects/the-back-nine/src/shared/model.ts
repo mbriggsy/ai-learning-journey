@@ -4362,6 +4362,8 @@ export interface CurrentScenario {
    *  display unit only (the `spendEntryPeriod` precedent). TOP-LEVEL so the R7 registry compile
    *  gate reaches it (the `medicareExtrasByPerson` reasoning). */
   readonly workingYearCost?: WorkingYearCostV3
+  /** The same card, started and not finished ({@link WorkingYearCostStartedV23}). OPTIONAL; never an answer. */
+  readonly workingYearCostStarted?: WorkingYearCostStartedV23
   /** Build 2's answer: what happens to a working year's left-over pay
    *  (`docs/plans/features/working-year-surplus-build-spec.md` R1, R2, KTD1) — the field the
    *  schema-v5 bump exists for. OPTIONAL, and ABSENT means unanswered: nothing defaults it to a
@@ -4714,6 +4716,21 @@ export type WorkingCostLineV22 = Pick<BudgetLineItem, 'category' | 'label' | 'an
 export interface WorkingCostItemizedV22 {
   readonly lines: readonly WorkingCostLineV22[]
   readonly medicalReal: number
+}
+
+/** A working year's cost not finished yet (added inside schema version 23, with no step; his sit-down's note 34): what the
+ *  card's boxes hold so far, so a typed list is never lost to a figure he has to look up. Every figure is the year's.
+ *  NOT AN ANSWER: `workingYearCost` stays ABSENT beside it, so the answer waits, and nothing may read it as a figure. A
+ *  finished answer wins: the write that lands one drops this, and a plan holding both (a copy from before this field
+ *  finished the card) reads the answer. Read through `startedWorkingCost` (`src/intake/workingCostStarted.ts`), never raw. */
+export interface WorkingYearCostStartedV23 {
+  /** The boxes' unit; each line has its own. */
+  readonly entryPeriod: SpendEntryPeriod
+  /** One figure: what they spend. Never beside `lines` or `medicalReal`, the line-by-line parts. */
+  readonly spendingReal?: number
+  readonly lines?: readonly WorkingCostLineV22[]
+  readonly medicalReal?: number
+  readonly premiumsReal?: number
 }
 
 /** The persisted W answer (KTD4), discriminated on `kind`. Both figures are ANNUAL real dollars,
@@ -5164,6 +5181,7 @@ export const SCENARIO_V3_FIELDS = [
   'chosenGoal',
   'heirBracket',
   'workingYearCost',
+  'workingYearCostStarted',
   'workingYearLeftOver',
   'keptWhatIfs',
   'oneTimeInflows',

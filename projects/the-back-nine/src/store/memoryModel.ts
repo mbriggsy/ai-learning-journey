@@ -188,6 +188,9 @@ export interface ScenarioDraft
       // figure-less `entered` (KTD4: the type-a-figure choice lives in the W step's component
       // state until a valid figure commits), and a panel clear keeps the last committed answer.
       | 'workingYearCost'
+      // The same card started and not finished (added inside schema version 23; ABSENT = nothing typed, or finished). Carried
+      // via `...draft` at Save, never seeded, and no run reads it: the cost above stays absent beside it.
+      | 'workingYearCostStarted'
       // Build 2's left-over answer (schema version 5; ABSENT = unanswered, never defaulted to a
       // reply). A USER FACT carried via `...draft` at Save, never seeded and never re-stamped. It
       // is HELD through a W clear, a typed $0 and a route change, and stays inert until W is fresh

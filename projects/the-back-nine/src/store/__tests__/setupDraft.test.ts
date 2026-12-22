@@ -284,6 +284,21 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(21, listed).kind).toBe('unreadable')
   })
 
+  // Note 34: the working years' card half filled, added inside version 23. The kept setup carries it as typed, and beside a
+  // finished answer (a copy from before the field finished the card) it still opens.
+  it('a working year not finished comes back as typed through the keeper, still owed; beside a finished answer it opens too', async () => {
+    const typed: ScenarioDraft = { ...half, workingYearCostStarted: { entryPeriod: 'month', lines: [{ category: 'food', label: 'Groceries', annualAmountReal: 13_000 }] } }
+    const a = tab()
+    a.keep({ draft: typed, step: 'expenses', completed: false })
+    await settled(a)
+    const read = await tab().probe()
+    expect(read).toStrictEqual({ kind: 'kept', kept: { draft: typed, step: 'expenses', completed: false } })
+    expect(missingRequiredFacts(typed).map((m) => m.labelKey)).toContain('profileWorkingCostName')
+    const both: ScenarioDraft = { ...typed, workingYearCost: { kind: 'entered', amountReal: 94_800, entryPeriod: 'month', stateTaxReading: 'agi-derived', premiumsReal: 10_800 } }
+    expect(decodeSetupRecord({ schemaVersion: 23, token: 't', step: 'expenses', completed: false, draft: both })).toStrictEqual({ kind: 'kept', kept: { draft: both, step: 'expenses', completed: false } })
+    expect(missingRequiredFacts(both).map((m) => m.labelKey)).not.toContain('profileWorkingCostName')
+  })
+
   // Note 37: his entries sit at version 22 with nobody asked who works longer. They must come back as they were, never read
   // as his answer; "neither of us" opens only under version 23.
   it('a half-typed setup kept at version 22 opens as typed, with no answer read into it; "neither of us works longer" opens only under version 23', () => {

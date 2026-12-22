@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { intakeStepIds } from '@intake/steps'
-import { workingYearLedgerForRun } from '@intake/intakeMap'
+import { buildDateInput, missingRequiredFacts, workingYearLedgerForRun } from '@intake/intakeMap'
+import { expensesView } from '../../profileView'
 import { itemizedWorkingYearCost, writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
 import { formatMoney } from '@intake/moneyFormat'
 import { DEV_SEEDS } from '../../../../devSeeds'
@@ -197,30 +198,85 @@ describe('the W question — what they spend now and their health premiums, adde
     expect(stored(model)).toStrictEqual(twoPart(94_800, 10_800, 'month'))
   })
 
-  it('a 0 premium is an answer, and a blank one is not: the Save says so at the premium box and the store is untouched', () => {
-    const start = dateNoW()
-    const { model } = openW(start)
+  it('a 0 premium is an answer', () => {
+    const { model } = openW(dateNoW())
     typeInto(spendBox(), '7000')
-    save()
-    expectRefused(model, start, copy.errWorkingCostPremiumsRequired)
-    expect(premiumBox()).toHaveAttribute('aria-invalid', 'true')
-    expect(spendBox()).not.toHaveAttribute('aria-invalid', 'true')
     typeInto(premiumBox(), '0')
-    expect(screen.queryByRole('alert'), 'typing it forgives').toBeNull()
     save()
     expect(stored(model)).toStrictEqual(twoPart(84_000, 0, 'month'))
   })
 
-  it('a Save with nothing typed is refused at the first box; a premium with no spending is too, in its own words', () => {
+  it('a Save with nothing typed is refused at the first box', () => {
     const start = dateNoW()
     const { model } = openW(start)
     save()
     expectRefused(model, start, copy.errWorkingCostUnanswered)
     expect(spendBox()).toHaveAttribute('aria-invalid', 'true')
-    typeInto(premiumBox(), '900')
-    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  // Note 34: half filled, it saves. What is typed is kept, no answer runs on it, and the card says what is still to enter.
+  const half = (m: MemoryModel) => m.getSnapshot().draft.workingYearCostStarted
+  const cardSays = (m: MemoryModel) => expensesView(m.getSnapshot().draft).cards.find((c) => c.id === 'working-cost')!.rows[0]!.value
+  it.each([
+    ['spending with no premiums', () => typeInto(spendBox(), '7000'), { entryPeriod: 'month', spendingReal: 84_000 }, 'Not finished yet. Still to enter: your health premiums.', ['7,000', '']],
+    ['premiums with no spending', () => typeInto(premiumBox(), '900'), { entryPeriod: 'month', premiumsReal: 10_800 }, 'Not finished yet. Still to enter: what you spend now.', ['', '900']],
+  ] as const)('%s saves as typed: no answer runs, the card says what is owed, and it opens again on the same boxes', (_what, type, kept, words, boxes) => {
+    const { model } = openW(dateNoW())
+    type()
     save()
-    expectRefused(model, start, copy.errWorkingCostSpendRequired)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect([stored(model), half(model)]).toStrictEqual([undefined, kept])
+    const d = model.getSnapshot().draft
+    expect(missingRequiredFacts(d).map((m) => m.labelKey)).toEqual(['profileWorkingCostName'])
+    expect(buildDateInput(d)).toBeNull()
+    expect(cardSays(model)).toBe(words)
+    cleanup()
+    mount(model, true)
+    expect([spendBox(), premiumBox()].map((b) => (b as HTMLInputElement).value)).toEqual(boxes)
+    save()
+    expect(model.getSnapshot().draft, 'saved again untouched, nothing moves').toBe(d)
+  })
+
+  it('the box still owed finishes it: the answer lands and the half goes in the same write; cleared instead, the half goes and nothing is kept', () => {
+    const { model } = openW({ ...dateNoW(), workingYearCostStarted: { entryPeriod: 'month', spendingReal: 84_000 } })
+    let writes = 0
+    const both: boolean[] = []
+    const off = model.subscribe(() => { writes += 1; both.push(stored(model) !== undefined && half(model) !== undefined) })
+    typeInto(premiumBox(), '900')
+    save()
+    off()
+    expect([stored(model), 'workingYearCostStarted' in model.getSnapshot().draft]).toStrictEqual([twoPart(94_800, 10_800, 'month'), false])
+    expect(writes, '[non-vacuity] the store was written').toBeGreaterThan(0)
+    expect(both.some(Boolean), 'never both, at any write').toBe(false)
+    cleanup()
+    const cleared = openW({ ...dateNoW(), workingYearCostStarted: { entryPeriod: 'month', spendingReal: 84_000 } })
+    typeInto(spendBox(), '')
+    save()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect([stored(cleared.model), 'workingYearCostStarted' in cleared.model.getSnapshot().draft]).toStrictEqual([undefined, false])
+  })
+
+  it('a finished answer wins: over one a cleared box is refused as before, and a plan holding both reads the answer and drops the half at the next Save', () => {
+    const start: ScenarioDraft = { ...DEV_SEEDS.date, workingYearCost: twoPart(94_800, 10_800, 'month'), workingYearCostStarted: { entryPeriod: 'year', spendingReal: 12 } }
+    const { model } = openW(start)
+    expect([spendBox(), premiumBox()].map((b) => (b as HTMLInputElement).value)).toEqual(['7,000', '900'])
+    expect(cardSays(model)).toContain('$94,800')
+    expect(missingRequiredFacts(start)).toEqual([])
+    expect(JSON.stringify(buildDateInput(start)), 'no run reads the half').toBe(JSON.stringify(buildDateInput({ ...start, workingYearCostStarted: undefined })))
+    typeInto(premiumBox(), '')
+    save()
+    expectRefused(model, start, copy.errWorkingCostPremiumsRequired)
+    typeInto(premiumBox(), '1,000')
+    save()
+    expect([stored(model), 'workingYearCostStarted' in model.getSnapshot().draft]).toStrictEqual([twoPart(96_000, 12_000, 'month'), false])
+  })
+
+  it('a figure saved half filled was never asked its unit, so finishing it asks', () => {
+    const { model } = openW({ ...dateNoW(), workingYearCostStarted: { entryPeriod: 'month', spendingReal: 1_080_000 } })
+    typeInto(premiumBox(), '0')
+    save()
+    expect(screen.getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
+    expect(stored(model)).toBeUndefined()
   })
 
   it('$0 of spending is refused even beside a premium, which the total alone would let through', () => {
@@ -359,7 +415,29 @@ describe('the W question, line by line (note 30)', () => {
     expect(stored(first.model)).toMatchObject({ amountReal: 42_000, itemized: { lines: [{ annualAmountReal: 42_000 }], medicalReal: 0 } })
   })
 
-  it('a Save says what is still owed: no line, a line with no amount, the medical costs, the premiums; the store is untouched', () => {
+  it('a list with its medical and premiums still blank saves, is offered to the retirement card, and opens again on its lines (note 34)', () => {
+    const { model } = openW(noBudget())
+    byLine()
+    add()
+    typeInto(amount(), '1083.33')
+    save()
+    const d = model.getSnapshot().draft
+    expect(d.workingYearCost).toBeUndefined()
+    expect(d.workingYearCostStarted).toMatchObject({ entryPeriod: 'month', lines: [expect.objectContaining({ annualAmountReal: 1083.33 * 12 })] })
+    expect(Object.keys(d.workingYearCostStarted!).sort(), 'a blank is absent, never 0').toEqual(['entryPeriod', 'lines'])
+    expect(expensesView(d).cards.find((c) => c.id === 'working-cost')!.rows[0]!.value).toBe('Not finished yet. Still to enter: your medical costs and your health premiums.')
+    cleanup()
+    mount(model, true)
+    expect(document.querySelectorAll('[data-line-folded]')).toHaveLength(1)
+    typeInto(medicalBox(), '300')
+    typeInto(premiumBox(), '900')
+    save()
+    const w = stored(model)
+    expect(w?.kind === 'entered' && w.amountReal).toBeCloseTo((1083.33 + 300 + 900) * 12, 6)
+    expect('workingYearCostStarted' in model.getSnapshot().draft).toBe(false)
+  })
+
+  it('a Save with nothing on the list, or a line with no amount, says what is still owed; the store is untouched', () => {
     const start = noBudget()
     const { model } = openW(start)
     const says = () => screen.getAllByRole('alert').map((a) => a.textContent)
@@ -440,8 +518,6 @@ describe('the W question, line by line (note 30)', () => {
     try {
       openW(noBudget())
       byLine()
-      typeInto(medicalBox(), '0')
-      typeInto(premiumBox(), '0')
       save()
       await waitFor(() => expect(seen).toEqual([copy.errWorkingCostNoLines]))
     } finally {

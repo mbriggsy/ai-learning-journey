@@ -305,6 +305,26 @@ export interface AgeRatingFactor {
   readonly factor: number
 }
 
+/** One county: FIPS code, name, then its benchmark silver plan's monthly price at age 21: the part the discount reads
+ *  (essential health benefits), and the full price. */
+export type MarketplaceCountyRow = readonly [fips: string, name: string, benchmarkAt21: number, planAt21: number]
+
+/** The benchmark marketplace price by county, by two-letter state (`marketplacePrices.data.ts`, generated). */
+export interface MarketplaceCountyPrices {
+  readonly coverageYear: number
+  /** The day the files were read (ISO). */
+  readonly readOn: string
+  /** Counties (FIPS) whose benchmark differs by ZIP code. */
+  readonly splitCounties: readonly string[]
+  readonly states: Readonly<Record<string, readonly MarketplaceCountyRow[]>>
+}
+
+/** The average benchmark premium a month at age 40, by two-letter state. */
+export interface MarketplaceStateAverages {
+  readonly coverageYear: number
+  readonly monthlyAtAge40: Readonly<Record<string, number>>
+}
+
 // ---- Contribution-limit value shapes (C1) ------------------------------------
 
 /** One age-band catch-up tier. A band applies when the contributor's year-end age

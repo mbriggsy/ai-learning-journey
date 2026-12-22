@@ -28,6 +28,7 @@ import {
   earningsTestWithholdingRates,
   niit,
   yieldTableConstants,
+  marketplaceConstants,
   YIELD_TABLE_VERIFIED_ON,
   federalPovertyGuidelinesByCoverageYear,
   acaApplicablePercentageByCoverageYear,
@@ -467,7 +468,8 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
       Object.keys(socialSecurityConstants).length +
       Object.keys(solverConstants).length +
       Object.keys(workingYearsConstants).length +
-      Object.keys(yieldTableConstants).length
+      Object.keys(yieldTableConstants).length +
+      Object.keys(marketplaceConstants).length
     expect(Object.keys(ALL_CONSTANTS).length).toBe(expected)
   })
 
@@ -1027,6 +1029,9 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     // explicitly or the gate flags its own DISTINCTIVE_BLEND literals.
     const isThisGateFile = (f: string) => rel(f) === 'engine/constants/__tests__/constants.shape.test.ts'
 
+    // 2,019 county prices, generated from CMS's file: a price such as 537.67 holds a marker's digits by chance.
+    const isCountyPrices = (f: string) => rel(f) === 'engine/constants/marketplacePrices.data.ts'
+
     it('presence companion — every distinctive blend value exists in tickerBlend.ts (burned/027)', () => {
       const blob = norm(allTs.filter(inBlendHome).map((f) => readFileSync(f, 'utf-8')).join('\n'))
       for (const v of DISTINCTIVE_BLEND) {
@@ -1037,7 +1042,7 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     it('the blend gate — no distinctive blend value appears in any src file outside its home (burned/063)', () => {
       const offenders: string[] = []
       for (const f of allTs) {
-        if (inBlendHome(f) || isThisGateFile(f)) continue
+        if (inBlendHome(f) || isThisGateFile(f) || isCountyPrices(f)) continue
         const blob = norm(readFileSync(f, 'utf-8'))
         for (const v of DISTINCTIVE_BLEND) {
           if (blob.includes(v)) offenders.push(`${relative(SRC, f)} inlines ${v}`)

@@ -19,6 +19,7 @@ import { socialSecurityConstants } from './socialSecurity'
 import { solverConstants } from './solver'
 import { workingYearsConstants, WORKING_YEARS_VINTAGE } from './workingYears'
 import { yieldTableConstants, YIELD_TABLE_AS_OF } from './yieldTable'
+import { marketplaceConstants } from './marketplacePrices'
 import type { ConstantEntry } from './types'
 import { BLEND_SNAPSHOT_AS_OF } from '../reference/tickerBlend'
 import type { DateVintageV3 } from '@shared/model'
@@ -36,6 +37,7 @@ export * from './socialSecurity'
 export * from './solver'
 export * from './workingYears'
 export * from './yieldTable'
+export * from './marketplacePrices'
 
 /** Flattened registry: dotted key → entry. Derived from the structured tables. */
 export const ALL_CONSTANTS: Readonly<Record<string, ConstantEntry>> = Object.freeze({
@@ -54,6 +56,7 @@ export const ALL_CONSTANTS: Readonly<Record<string, ConstantEntry>> = Object.fre
   ),
   // The yearly yield build's estimate table (KTD3): a market snapshot, never under `tax.*` (the tax vintage digest).
   ...Object.fromEntries(Object.entries(yieldTableConstants).map(([k, v]) => [`yieldTable.${k}`, v])),
+  ...Object.fromEntries(Object.entries(marketplaceConstants).map(([k, v]) => [`marketplace.${k}`, v])),
 })
 
 /** The vintage these constants describe. */

@@ -290,6 +290,20 @@ export function marketplaceGrowthFactors(startCalendarYear: number, horizonYears
   return factors
 }
 
+/** A premium printed for `quoteYear`, as the quote a plan built in `startCalendarYear` would have typed. A plan's quote is
+ *  read at its own year's prices and grown from there ({@link marketplaceGrowthFactors}), so a later year's price is first
+ *  taken back over the same published steps; the growth then lands on the printed price in `quoteYear`. A quote for the
+ *  plan's own year, or an earlier one, is returned as it is, like a typed one. */
+export function quoteInPlanYear(monthly: number, quoteYear: number, startCalendarYear: number): number {
+  let quote = monthly
+  for (let year = priceFrameBase(startCalendarYear) + 1; year <= quoteYear; year += 1) {
+    const step = marketplaceCostTrend.value.publishedSteps.find((s) => s.calendarYear === year)
+    if (step === undefined) throw new Error(`[healthOverlay] no published premium step into ${year} (burned/062)`)
+    quote *= step.monthlyBefore / step.monthly
+  }
+  return quote
+}
+
 /** Medicare's cost sharing per person: one calendar year's step over prices (`personalMedicalTrend.costSharing`). */
 function costSharingRate(calendarYear: number): number {
   for (const row of personalMedicalTrend.value.costSharing) if (row.throughYear === null || calendarYear <= row.throughYear) return row.overPrices

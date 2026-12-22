@@ -310,6 +310,10 @@ const EXCLUDED_ROWS = [
   'magiDefinitions',
   'hsaFourthBucketRules',
   'obbbaHsa2026',
+  // Note 26b's prices: nothing reads them until the health drawer does; then each needs its witness row above.
+  'marketplaceCountyPrices',
+  'marketplaceStateAverages',
+  'marketplaceStateAgeCurves',
 ] as const
 
 /** Crude but sufficient: strip block + line comments so doc mentions can't fake consumption. */

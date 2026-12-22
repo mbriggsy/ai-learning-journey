@@ -1,0 +1,59 @@
+# Marketplace prices by county (note 26b)
+
+Read first-hand 2026-12-21. The code: `src/engine/constants/marketplacePrices.ts` (the readers), `marketplacePrices.data.ts` beside it
+(generated), `scripts/build-marketplace-prices.ts` (the yearly refresh), `quoteInPlanYear` in `src/engine/healthOverlay.ts`.
+
+## What CMS's file says
+- **The 2027 file is out.** QHP Landscape PY2027, individual market medical: data.healthcare.gov/datafile/py2027/individual_market_medical.zip,
+  modified 2026-12-01, "current as of November 24, 2026". 90,939 plan rows, 2,019 counties, 29 states. Oregon left for its own marketplace after 2026.
+- **Columns used:** state, FIPS county, county name, metal level, insurer ID, child-only offering, the essential-health-benefit (EHB) share of the
+  premium, and the price at age 21. One row per plan per county.
+- **Ages priced:** 0-14, 18, 21, 27, 30, 40, 50, 60, and couples (a couple is two singles).
+- **No rows to filter but metal level.** Every row "Allows Adult and Child-Only". Cost-sharing and tribal variants are not separate rows.
+- **Rating areas:** every county has exactly one. CMS: outside Alaska the price is for "a rating area that includes all county residents"; in Alaska,
+  the area with the most people. One rating area can hold several benchmarks (104 of 342 do), so the key is the county, never the rating area.
+- **ZIP splits:** the Landscape lists a plan if it covers any part of the county. The Service Area file says which insurers cover only some ZIP codes.
+  Five counties have one; in three the benchmark would change without it: Oscoda and Roscommon, MI, and Hays, TX (`splitCounties`). None in NC.
+
+## The benchmark rule (26 CFR 1.36B-3, eCFR at 2026-12-01)
+- (f)(1): the second-lowest-cost silver plan. (f)(8): the only one, if there is one (no county has fewer than two).
+- (j)(1): extras (adult dental, vision) come out of the price **before** ranking. This changes the plan picked in 492 of 2,019 counties and the
+  price by at most 2.2%. So each county carries two figures: the EHB part (the discount) and the full price (what he pays).
+- (f)(3), children's dental: $0 for adults (its Example 4).
+
+## Pricing by age
+- **NC uses the federal default curve.** CMS's state list names no NC exception, and all 1,629 NC silver rows fit the curve at every age printed.
+- Of the 29 states, Alabama and Mississippi differ only under 21, and **Utah has its own adult curve** (checked against the file at every adult age).
+- Off the file: New York and Vermont charge every adult the same; DC and Massachusetts have their own curves (CMS's newest posting; no 2027 price
+  to check against).
+- Stored at age 21, times the age factor. That lands within 5 cents a month of CMS's printed price per person.
+
+## Checks from a second source
+- KFF's 2027 state averages come from the same prices, weighted by sign-ups. Where one price covers a whole state the two must match, and do:
+  Arkansas $757 and Delaware $876 at age 40.
+- NC's plain county average is $743 against KFF's $660: the big counties are cheaper. In NC the county benchmark runs $557 to $996, so the state
+  average can miss by hundreds of dollars a month either way.
+
+## The year
+- The engine's 2027 poverty line (2026 guidelines) and 2027 discount table are already in, so 2027 prices line up for coverage year 2027.
+- **The trap:** the engine reads a typed quote at the plan's build year and grows it. A 2027 price in a plan built in 2026 would take the 2027 jump
+  (703/624, 12.7%) twice. `quoteInPlanYear` takes it back first, so 2027 lands on the printed price. Every use of a B9 price must go through it.
+
+## Left for pieces 4 to 6
+1. **County picker and defaults** (health drawer): `marketplaceCounties(state)`, then `countyMarketplaceQuote(fips, ages under 65)`. Benchmark box =
+   `benchmarkMonthly`, plan box = `planMonthly`, both through `quoteInPlanYear(…, coverageYear, startCalendarYear)`. No county list for the state:
+   `stateAverageMarketplaceQuote`. Say it is B9's estimate, and its year. Where `variesByZip`, say his ZIP code can change it.
+2. **Saved shape 20 to 21:** the county (FIPS) and the "this is B9's figure" marker.
+3. When intake first reads a price constant, `consumedConstants.test.ts` reds: move its row from `EXCLUDED_ROWS` to `WITNESSES` and give
+   `consumedConstants.ts` its presence rule.
+4. **`acaPtc`'s note** (`health.ts`: "Do NOT synthesize SLCSP", `slcspIsUserInput`) becomes false with step 1. Rewrite it in that commit.
+5. **Ages past today:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT are right today and drift as the
+   couple ages. Not his state.
+6. **Staleness gate:** due each November. Refresh = the script with the new year, KFF's new table, a new `publishedSteps` row, and the CMS age-curve
+   page. Then README's "Keeping B9 current" and the TODO row.
+
+## URLs
+- data.healthcare.gov/datafile/py2027/med-ind-lndscp-in.pdf (the file's instructions); cms.gov/files/document/servicearea-datadictionary-py27.pdf
+- cms.gov/cciio/programs-and-initiatives/health-insurance-market-reforms/state-rating (state age rules);
+  cms.gov/CCIIO/Programs-and-Initiatives/Health-Insurance-Market-Reforms/Downloads/StateSpecAgeCrv053117.pdf
+- kff.org/affordable-care-act/state-indicator/average-marketplace-premiums-by-metal-tier/ (corrected 2026-11-06; the page also carries 2026)

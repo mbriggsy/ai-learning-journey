@@ -25,7 +25,7 @@ This folder is the project's documentation. For the overview — what The Back N
 | The reasoning behind the hard engineering calls | [decisions/](decisions/) |
 | The Council of Elders' rulings, dated (the council was retired 2026-12-18; its rulings hold) | [council-log.md](council-log.md) |
 | The Caddie's cold-read record + the prediction tape it is scored on | [caddie/cold-read-log.md](caddie/cold-read-log.md) · [caddie/tape.md](caddie/tape.md) |
-| The verified reference numbers (Trinity/Bengen, tax, ACA/IRMAA, the Medicare cost trend) | [research/engine-validation-and-tax.md](research/engine-validation-and-tax.md) · [pre65-healthcare.md](research/pre65-healthcare.md) · [medicare-cost-trend.md](research/medicare-cost-trend.md) |
+| The verified reference numbers (Trinity/Bengen, tax, ACA/IRMAA, the Medicare cost trend) | [research/engine-validation-and-tax.md](research/engine-validation-and-tax.md) · [pre65-healthcare.md](research/pre65-healthcare.md) · [medicare-cost-trend.md](research/medicare-cost-trend.md) · [marketplace-prices.md](research/marketplace-prices.md) |
 | Any unfamiliar term (CRN, reduce-to-spine, MAGI, the fuck-off date…) | [glossary.md](glossary.md) |
 | Hard-won gotchas + lessons (wired to `/brief` and `/distill`) | [insights/](insights/) |
 

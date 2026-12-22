@@ -157,7 +157,7 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     expect(within(dialog).queryByText(/paid off in/), 'no payoff to read back').toBeNull()
     save(dialog)
     expect(within(dialog).getByText(slots.errLoanOutlivesWalk(100))).toBeInTheDocument()
-    expect(slots.errLoanOutlivesWalk(100)).toBe('At this payment the loan isn’t paid off within 100 years. Check the payment against your statement.')
+    expect(slots.errLoanOutlivesWalk(100)).toBe('This payment doesn’t pay off the loan within 100 years. Check it against your statement.')
     expect(within(dialog).queryByText(/first month’s interest/)).toBeNull()
     expect(loansOf(model)).toBeUndefined()
     expect(recompute).not.toHaveBeenCalled()

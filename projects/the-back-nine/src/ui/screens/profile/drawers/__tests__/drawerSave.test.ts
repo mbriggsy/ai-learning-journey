@@ -97,7 +97,7 @@ describe('a refused Save reaches nothing', () => {
     if (res.saved) return
     expect(res.check.fields).toEqual({})
     expect(res.check.elsewhere).toHaveLength(1)
-    expect(res.check.elsewhere[0]).toMatch(/^Not saved: this change would leave a problem with Alex’s 401\(k\)\. That’s more than this year’s legal contribution limit/)
+    expect(res.check.elsewhere[0]).toMatch(/^Not saved\. This change causes a problem with Alex’s 401\(k\)\. That is over the legal limit of \$/)
     expect(model.getSnapshot().draft).toBe(big)
   })
 })

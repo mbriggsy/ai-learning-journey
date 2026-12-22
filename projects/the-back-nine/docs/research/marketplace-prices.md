@@ -49,8 +49,14 @@ Read first-hand 2026-12-21. The code: `src/engine/constants/marketplacePrices.ts
 4. **`acaPtc`'s note** (`health.ts`: "Do NOT synthesize SLCSP", `slcspIsUserInput`) becomes false with step 1. Rewrite it in that commit.
 5. **Ages past today:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT are right today and drift as the
    couple ages. Not his state.
-6. **Staleness gate:** due each November. Refresh = the script with the new year, KFF's new table, a new `publishedSteps` row, and the CMS age-curve
-   page. Then README's "Keeping B9 current" and the TODO row.
+6. **The app's past-due line** (needs `copy.ts`): from `MARKETPLACE_PRICES_DUE_ON`, one line on the answer and on the health card, naming what is old and
+   that a B9 session updates it. Then cut the README's sentence that says the app stays quiet. The rest of piece 6 is built: the dated check
+   (`marketplacePrices.reverify.tripwire.test.ts`, whose message lists the refresh's steps), README's "Keeping B9 current" and the TODO row.
+
+## When CMS posts the next list
+- First postings, from data.healthcare.gov's catalogue ("issued", read 2026-12-21): 2013-11-27, 2014-11-13, 2015-10-28, 2016-11-07, 2017-10-24,
+  2018-10-24, 2019-10-16, 2020-10-21, and 2026-11-24 for 2027. Plan years 2022 to 2026 show only a later summer re-posting, so their first dates are
+  not known. Hence December 1. CMS re-posts after that (2027's on 2026-12-01).
 
 ## URLs
 - data.healthcare.gov/datafile/py2027/med-ind-lndscp-in.pdf (the file's instructions); cms.gov/files/document/servicearea-datadictionary-py27.pdf

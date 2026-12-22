@@ -19,6 +19,10 @@ export const marketplaceCountyPrices = sourced<MarketplaceCountyPrices>(marketpl
   note: 'The 29 states on HealthCare.gov. Alaska’s prices are for each county’s most populous rating area (the file’s own note).',
 })
 
+/** The day the next year's prices are due in B9: December 1 of the year these cover. CMS first posted this year's list on
+ *  2026-11-24, and no first posting its catalogue still shows came later than November 27 (`docs/research/marketplace-prices.md`). */
+export const MARKETPLACE_PRICES_DUE_ON = `${marketplaceCountyPrices.value.coverageYear}-12-01`
+
 /** The average benchmark at age 40 by state, for a state the county list leaves out. */
 export const marketplaceStateAverages = sourced<MarketplaceStateAverages>(
   {

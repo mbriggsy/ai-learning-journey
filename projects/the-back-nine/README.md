@@ -121,6 +121,28 @@ pnpm verify:doc-stats  # the doc numbers with a single home (test count, registe
 
 ---
 
+## Keeping B9 current
+
+Some of the numbers B9 carries go out of date on a schedule. **You don't have to remember any of them.** Each one below has a due date and an automatic check. A B9 session reads the dates in [`TODO.md`](TODO.md) when it starts work, and does the update. If one is missed, the check fails on GitHub until it's done.
+
+| What B9 carries | When it changes |
+|---|---|
+| Marketplace health plan prices, by county and by state | Each November, for the next year |
+| Tax brackets, contribution limits, Medicare premiums and surcharges, Social Security's limits on pay | Each fall, for January 1 |
+| The law behind the marketplace discount | Whenever Congress acts, so it is checked every 30 days |
+| The poverty guidelines, which set the marketplace discount's income limit | Each January |
+| Medicare's cost forecast, from its yearly Trustees Report | Each June |
+| State income tax for North Carolina, Pennsylvania and Florida | Checked each summer |
+| Social Security's share for a husband or wife | Set by law, checked each August |
+| The price index behind Medicare's surcharge lines | Each September |
+| What stock, bond and cash funds pay out | Checked each December |
+
+**What you do:** nothing. To have it done sooner, tell a session "bring B9's numbers up to date".
+
+**What the app shows today:** if the marketplace discount law hasn't been checked for 30 days, B9 holds back its recommendation for a plan that buys marketplace cover. For the rest, the app doesn't yet say when a number is past due.
+
+---
+
 ## Privacy & license
 
 Your data is entered manually, encrypted locally, and never transmitted — there is no server to transmit it to. This is a personal tool, **not for sale and not licensed for use**. It is published here as part of an AI-assisted engineering portfolio, not as a product or as financial advice.

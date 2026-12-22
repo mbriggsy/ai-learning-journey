@@ -7,6 +7,7 @@ import {
   FINAL_TIER_MS,
   COLD_DATE_FINAL_MS,
   unfoldLine,
+  unfoldStyle,
   FLOOR,
   gotoSeedFinal,
   gotoVaultFinal,
@@ -1200,7 +1201,7 @@ function headlinePlants(): readonly HeadlinePlant[] {
   const forms: readonly (readonly [string, StyledPriceForm])[] = [
     ['a measured count', { form: 'typical-low', ...typical, low: measured, level: '66%' }],
     ['a level nearly every future meets', { form: 'typical-low', ...typical, low: most, level: '66%' }],
-    ...([true, false] as const).map((budget) => [budget ? 'the essentials' : 'what has to hold', { form: 'typical-limit', ...typical, atLimit: most, limit: { kind: 'essentials', budget }, years: 17 }] as const),
+    ...([true, false] as const).map((budget) => [budget ? 'the essentials' : 'what can’t be cut', { form: 'typical-limit', ...typical, atLimit: most, limit: { kind: 'essentials', budget }, years: 17 }] as const),
     ['below plan', { form: 'typical-below', ...typical, below: most }],
     ['no typical share', { form: 'below-low', below: most, low: measured, level: '70%' }],
     ['no typical share, cuts', { form: 'below-cut', below: most, cut: most }],
@@ -5960,7 +5961,7 @@ for (const size of RC12_SIZES) {
       await rate.press('Tab')
       await expect(row.getByText(slots.budgetRepeatYears([0, 5], false, false), { exact: true })).toBeVisible()
       await expect(row.getByRole('textbox', { name: copy.budgetAmountLabelEach })).toBeVisible()
-      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than prices are expected to rise\. So in 2036 one would cost about \$[\d,]+ in today’s dollars\.$/)
+      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than B9 expects prices to rise\. In 2036, one would cost about \$[\d,]+ in today’s dollars\.$/)
       // Under "Goes up by" the note's first sentence alone (b9-56: a loan's payment never rises, so no loan advice).
       await expect(row.locator('[data-budget-end-note]')).toHaveText(copy.budgetDateRouteEndNoteRate)
       await row.locator('[data-budget-end-note]').scrollIntoViewIfNeeded()
@@ -6088,7 +6089,7 @@ for (const size of RC12_SIZES) {
       await expect(rule.getByRole('textbox', { name: copy.spendStyleRaiseSizeLabel })).toHaveValue('10')
       await expect(rule.getByRole('checkbox', { name: copy.spendStyleSkipLabel })).toBeChecked()
       // The first choice quotes this year's own share, handed down from the shell's steady rows (the Snapshot ring's figure).
-      await expect(rule.getByRole('radio', { name: /^Worked out from this year’s own figures: about \d+\.\d% of your savings$/ })).toBeChecked()
+      await expect(rule.getByRole('radio', { name: /^The share you draw this year: about \d+\.\d%$/ })).toBeChecked()
       await expect(dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('year') }), `${who}: no hold question under a budget`).toHaveCount(0)
       await expect(dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') })).toHaveCount(0)
       const ownChoice = rule.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
@@ -6117,6 +6118,7 @@ for (const size of RC12_SIZES) {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       const who = `retired U6 ${size.phone ? 'phone' : 'window'}`
       const dialog = await openLivingStyle(page, 'retired', copy.spendStyleNone, who, size.phone)
+      await unfoldStyle(dialog)
       await expect(dialog.getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
       const guardrails = dialog.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]')
       await guardrails.scrollIntoViewIfNeeded()
@@ -7199,6 +7201,8 @@ for (const size of RC12_SIZES) {
       await card.click()
       await assertDrawerFits(page, 'setup Living drawer', size.phone)
       const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+      await expect(dialog.locator('[data-spend-style]'), 'one line until he asks').toContainText(slots.spendStyleFolded(copy.spendStyleNone))
+      await unfoldStyle(dialog)
       const style = dialog.getByRole('group', { name: copy.spendStyleLegend })
       await expect(style.getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
       await expect(style.getByRole('radio', { name: copy.spendStyleGuardrails })).not.toBeChecked()

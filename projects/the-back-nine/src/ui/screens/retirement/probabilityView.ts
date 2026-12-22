@@ -1058,7 +1058,7 @@ const WIDE_ANY: RuleAnyCut = { futures: WIDE_FUTURES, plural: true }
 const pointerOf = (ctx: RuleWordsContext): string => (ctx.couple ? copy.probabilityRuleFactsBelowCouple : copy.probabilityRuleFactsBelowSingle)
 
 /** The floor R9's line promises names, from the side's OWN draft (a what-if's copy can move a budget's lines): the words
- *  that name it (a budget's essentials, or the part of the spending that has to hold, past any medical), the medical said
+ *  that name it (a budget's essentials, or the part of the spending that can’t be cut, past any medical), the medical said
  *  apart (its figure where above $0, else null), and whether it steps down once one of a couple is on their own (a budget's
  *  essential lines not all held whole, or a hold figure under a survivor share below 100%). Never its DOLLARS (pass 5):
  *  the draft's hold figure is not what the engine holds where the spending sits below it (`cashTermsForYear` holds the

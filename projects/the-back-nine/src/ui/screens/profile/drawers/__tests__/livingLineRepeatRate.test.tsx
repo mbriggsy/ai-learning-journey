@@ -211,6 +211,80 @@ describe('back to one figure from lines that repeat or change at their own rate'
     expect(within(dialog).getByRole('group', { name: copy.profileLivingApproachLegend })).toHaveAccessibleDescription(copy.budgetBackToSingleHint)
   })
 
+  // b9-153's find beside note 30: lines he had raised but not saved went back to their last SAVED total, the lower figure.
+  const toOne = (dialog: HTMLElement) => pick(dialog, copy.profileLivingApproachOne)
+  const toLines = (dialog: HTMLElement) => pick(dialog, copy.profileLivingApproachBudget)
+  const amountOf = (row: HTMLElement) => within(row).getByRole('textbox', { name: copy.budgetAmountLabel })
+  const figure = (dialog: HTMLElement) => within(dialog).getByRole<HTMLInputElement>('textbox', { name: copy.spendLabel })
+  const hint = (dialog: HTMLElement) => within(dialog).getByRole('group', { name: copy.profileLivingApproachLegend })
+
+  it('over raised lines the box holds what they and the medical come to now, and that is what saves, its unit never asked', () => {
+    const { model } = profileStore(RETIRED)
+    expect(RETIRED.annualSpendingReal, '[test setup] $59,600 of lines and $6,000 of medical').toBe(65_600)
+    const { dialog, row } = openLiving(model)
+    expect(amountOf(row), '[test setup] the first line').toHaveValue('18,000')
+    // $447,600 a year is $37,300 a month, past the $25,000 that asks month or year of one he types (`expensesGoalsSave`'s (b)).
+    type(amountOf(row), '400,000')
+    toOne(dialog)
+    save(dialog)
+    const after = model.getSnapshot().draft
+    expect(after.budget).toBeUndefined()
+    expect(after.annualSpendingReal).toBe(447_600)
+  })
+
+  it('blank while a line is unfinished; filled once it is finished; a figure he types there stays his', () => {
+    const { dialog, row } = openLiving(profileStore(RETIRED).model)
+    type(amountOf(row), '')
+    toOne(dialog)
+    expect(figure(dialog)).toHaveValue('')
+    toLines(dialog)
+    type(amountOf(dialog.querySelector<HTMLElement>('[data-budget-line]')!), '30,000')
+    toOne(dialog)
+    expect(figure(dialog)).not.toHaveValue('')
+    type(figure(dialog), '70,000')
+    toLines(dialog)
+    toOne(dialog)
+    expect(figure(dialog)).toHaveValue('70,000')
+  })
+
+  it('a blank box over saved lines is refused, so a Save never deletes the list and leaves no figure (the review’s first find)', () => {
+    const { model } = profileStore(RETIRED)
+    const { dialog, row } = openLiving(model)
+    type(amountOf(row), '')
+    toOne(dialog)
+    save(dialog)
+    expect(within(dialog).getByText(copy.errSpendBlankOverLines)).toBeInTheDocument()
+    expect(model.getSnapshot().draft).toBe(RETIRED)
+  })
+
+  it('a tap on the other unit keeps the money of a figure B9 put there; every line deleted keeps the saved total', () => {
+    const { model } = profileStore(RETIRED)
+    let { dialog } = openLiving(model)
+    toOne(dialog)
+    pick(dialog, copy.periodYear)
+    expect(figure(dialog)).toHaveValue('65,600')
+    pick(dialog, copy.periodMonth)
+    expect(figure(dialog)).toHaveValue('5,467')
+    save(dialog)
+    expect(model.getSnapshot().draft.annualSpendingReal).toBeCloseTo(65_600, 2)
+    cleanup()
+    ;({ dialog } = openLiving(profileStore(RETIRED).model))
+    for (const b of within(dialog).getAllByRole('button', { name: /^Delete / })) act(() => fireEvent.click(b))
+    toOne(dialog)
+    pick(dialog, copy.periodYear)
+    expect(figure(dialog)).toHaveValue('65,600')
+  })
+
+  it('the hint names the figure in the box, and stops once he types his own', () => {
+    const { dialog, row } = openLiving(profileStore(DEV_SEEDS.datefixed).model)
+    const was = Number((amountOf(row) as HTMLInputElement).value.replace(/,/g, ''))
+    type(amountOf(row), String(was + 12_000))
+    toOne(dialog)
+    expect(hint(dialog)).toHaveAccessibleDescription(`${copy.budgetBackToSingleHint} ${slots.budgetBackToSingleKeeps('90,000')}`)
+    type(figure(dialog), '5,000')
+    expect(hint(dialog)).toHaveAccessibleDescription(copy.budgetBackToSingleHint)
+  })
+
   // The line half's review (insight 180's sibling host): removing every line goes back to one figure too, so it says so.
   it('removing every line says the same words as the switch over a budget that departs; nothing over a plain one', () => {
     const removeAll = (dialog: HTMLElement) => {

@@ -730,21 +730,14 @@ export function workingYearCostKeepCondition(d: ScenarioDraft): string | null {
   return d.workingYearCost === undefined ? null : slots.workingCostKeepCondition(workingYearCostKeepLabel(d.workingYearCost))
 }
 
-/** The Tier 0 register entry's note (*A figure typed below today's spending clears W's stale line for good…*,
- *  prescription (1)) — the working-years card, on the draft the press holds (`WorkingCostDrawer.tsx`): a TYPED
- *  figure below today's quote (`workingYearCostTypedBelowQuote`), both figures yearly, then the lean for this answer.
- *  The whole answer leans rosy under a fresh typed figure, whatever the answer (a lower figure only cheapens the years
- *  and, under "All of it", credits more); a "saved" answer waiting on W — the typed figure stale on a state move — is
- *  credited at neither figure until a Keep or a new one, so no whole-answer lean holds and the year-level fact is said
- *  (the ONE predicate the stale note's lean rides, `savedWaitingOnW`; the round review of walk 5's round). `null`
- *  where no typed figure sits below the quote. */
+/** The working-years card's note, on the draft the press holds (`WorkingCostDrawer.tsx`): a TYPED figure below today's
+ *  quote (`workingYearCostTypedBelowQuote`), both figures yearly. `null` where none sits below it. */
 export function workingYearCostTypedBelowNote(d: ScenarioDraft): string | null {
   const t = workingYearCostTypedBelowQuote(d)
   if (t === null) return null
-  const answerLean = savedWaitingOnW(d) === null
   return t.source === 'budget'
-    ? slots.workingCostBelowBudget(t.typed, t.quote, answerLean, t.averaged)
-    : slots.workingCostBelowSpending(t.typed, t.quote, answerLean)
+    ? slots.workingCostBelowBudget(t.typed, t.quote, t.averaged)
+    : slots.workingCostBelowSpending(t.typed, t.quote)
 }
 
 // ── THE TYPED-BELOW LINE (U11 walk 6's R1; the Tier 0 entry *A figure typed below today's spending clears W's stale line

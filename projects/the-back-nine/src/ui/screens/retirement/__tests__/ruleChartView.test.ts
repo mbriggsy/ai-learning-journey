@@ -437,7 +437,7 @@ describe('fired is a RULE_FIRED bit on a present row, never events === 0', () =>
 
   it('the same on the engine’s own rows (borderline with Guardrails at a typed 12.1% start, rough): the cut and the skip of 2037 agree that the next year shows what it paid', () => {
     // Every share from 11.5% to 15% runs out in 2038, with the cut and the skip in 2037 (2026-12-19, medical growth).
-    // One spending figure and no budget, so the rule needs a figure that has to hold: 60% of it.
+    // One spending figure and no budget, so the rule needs a figure that can’t be cut: 60% of it.
     const draft = { ...S.borderline!, holdFigureReal: 0.6 * S.borderline!.annualSpendingReal!, spendingStyle: { ...GUARDRAILS, startingRate: 0.121 } } as ScenarioDraft
     const l = laneFor(headlineAnswer(draft), 'borderline at 12.1%')
     const r = readyOf(l.rows)

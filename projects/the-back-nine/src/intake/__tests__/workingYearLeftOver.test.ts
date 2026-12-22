@@ -971,21 +971,18 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
       ...DEV_SEEDS.datesavedrisen,
       workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: yes.stateTaxReading },
     }
-    const ANSWER_LEAN =
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So this answer can look better than it really is.'
-    const YEARS_LEAN =
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So your $84,000 figure makes any working year your pay doesn’t cover look cheaper than it really is.'
+    const NOTE = 'You entered less for a working year ($84,000) than for a retirement year ($90,000). Both can be right, so check them.'
     expect(workingYearLeftOverShownState(typed84), 'the premise: saved, fresh').toBe('saved')
-    expect(workingYearCostTypedBelowNote(typed84)).toBe(ANSWER_LEAN)
+    expect(workingYearCostTypedBelowNote(typed84)).toBe(NOTE)
     for (const answer of [undefined, { kind: 'spent' }, { kind: 'not-sure' }] as const) {
-      expect(workingYearCostTypedBelowNote(answered(typed84, answer)), answer?.kind ?? 'unanswered').toBe(ANSWER_LEAN)
+      expect(workingYearCostTypedBelowNote(answered(typed84, answer)), answer?.kind ?? 'unanswered').toBe(NOTE)
     }
-    // Then Florida picked: the typed figure goes stale on its reading, the stored answer waits on W and is credited
-    // at neither figure until a Keep or a new figure — so the whole answer leans neither way, and the year does.
+    // Then Florida picked: the typed figure goes stale on its reading and the stored answer waits on W. The two figures
+    // still stand side by side.
     const moved: ScenarioDraft = { ...typed84, retirementState: 'FL' }
     expect(isWorkingYearCostStale(moved), 'the premise: stale on the reading').toBe(true)
     expect(workingYearLeftOverShownState(moved), 'the premise: waiting on W').toBe('waiting-on-w')
-    expect(workingYearCostTypedBelowNote(moved)).toBe(YEARS_LEAN)
+    expect(workingYearCostTypedBelowNote(moved)).toBe(NOTE)
     // Null wherever the figure is not typed below the quote.
     expect(workingYearCostTypedBelowNote({ ...typed84, workingYearCost: { ...(typed84.workingYearCost as Extract<NonNullable<ScenarioDraft['workingYearCost']>, { kind: 'entered' }>), amountReal: 90_000 } })).toBeNull()
     expect(workingYearCostTypedBelowNote(DEV_SEEDS.datesavedrisen), 'a yes').toBeNull()

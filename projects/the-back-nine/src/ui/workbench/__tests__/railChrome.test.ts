@@ -261,7 +261,7 @@ describe('applyState — Apply is withheld for a spending style it would write t
       expect(applyState(plan, [aca, rule], BALANCES_YEAR, true)).toEqual(withheld)
     }
     // The words name the missing answer as the tray's notes line does, where it is asked, and the way back.
-    expect(copy.workbenchRailApplyWithheldStyle).toContain('how much of your spending has to hold')
+    expect(copy.workbenchRailApplyWithheldStyle).toContain('how much of your spending can’t be cut')
     expect(copy.workbenchRailApplyWithheldStyle).toContain('Retirement expenses, under Profile → Expenses')
     expect(copy.workbenchRailApplyWithheldStyle).toContain('the rest applies exactly as compared')
     // The what-if runs with no rule, so the stop year's and the mix's "can be tried here" would be false.

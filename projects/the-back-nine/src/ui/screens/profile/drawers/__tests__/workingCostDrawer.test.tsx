@@ -587,7 +587,7 @@ describe('the W question — an answer from before the premiums were asked apart
 
   it('an old typed figure under today’s spending keeps its calm note; an answer in two parts never draws it (note 20)', () => {
     const NOTE =
-      'Your $84,000 a year is below your spending figure of $90,000 a year. A working year almost always costs at least what you spend. So this answer can look better than it really is.'
+      'You entered less for a working year ($84,000) than for a retirement year ($90,000). Both can be right, so check them.'
     const { stateTaxReading } = DEV_SEEDS.datesavedrisen.workingYearCost!
     const old: WorkingYearCostV3 = { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading }
     openW({ ...DEV_SEEDS.datesavedrisen, workingYearCost: old })
@@ -595,7 +595,7 @@ describe('the W question — an answer from before the premiums were asked apart
     expect(screen.queryByRole('alert'), 'calm: never an alert').toBeNull()
     cleanup()
     openW({ ...DEV_SEEDS.datesavedrisen, workingYearCost: { ...old, premiumsReal: 6_000 } })
-    expect(screen.queryByText(/is below your spending figure/)).toBeNull()
+    expect(screen.queryByText(/You entered less for a working year/)).toBeNull()
   })
 })
 

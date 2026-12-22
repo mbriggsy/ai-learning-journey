@@ -28,10 +28,10 @@
 import { useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { BudgetLineItem, SpendEntryPeriod } from '@shared/model'
 import { idsInUse } from '@shared/stableIds'
-import { validateBudgetItems } from '@budget/budgetModel'
+import { isRampedBudget, validateBudgetItems } from '@budget/budgetModel'
 import { budgetReadout, spendLeaveOutFor } from '@intake/budgetForm'
 import { workLinesForRetirement } from '@intake/copyLines'
-import { shownIn } from '@intake/entryPeriod'
+import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { isDateRoute } from '@intake/intakeMap'
 import { periodGateTrips } from '@intake/sanity'
 import { stateTaxBelongsInW, stateTaxCountedIn } from '@intake/workingYearQuote'
@@ -41,7 +41,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { ProfileIcon } from '../profileIcons'
-import { buildLiving, holdCrossingWords, livingFormFrom, livingSpendingStaged, ownLivingField, shownPeriod, spendingNowFor, stagedMedical, withLivingPeriod, type LivingApproach, type LivingField, type LivingForm } from './expensesFields'
+import { buildLiving, holdCrossingWords, livingFormFrom, livingSpendingStaged, oneFigureFromLines, ownLivingField, shownPeriod, spendingNowFor, stagedMedical, withLivingPeriod, type LivingApproach, type LivingField, type LivingForm } from './expensesFields'
 import { openCheck, saveEdit, type SpendPeriodSetup } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { BudgetLineList, lineIdsOf } from './BudgetLines'
@@ -78,6 +78,9 @@ function LeaveOut({ draft, face }: { readonly draft: ScenarioDraft; readonly fac
   )
 }
 
+/** The one figure on screen, by the year. */
+const stagedSpendYearly = (form: LivingForm): number | undefined => (form.entered === undefined ? undefined : annualOf(form.entered, shownPeriod(form.period)))
+
 /** The medical costs they pay themselves, under the spending (his sit-down's note 18): a part of the one figure, or on top
  *  of a budget's lines. In the spending figure's unit, with the other unit said under the box. The typical figure fills the
  *  box on a press; it is never assumed. */
@@ -100,14 +103,13 @@ function MedicalQuestion({
   const budget = form.approach === 'budget'
   const month = shownPeriod(form.period) === 'month'
   const yearly = stagedMedical(form)
-  const spendYearly = form.entered === undefined ? undefined : month ? form.entered * 12 : form.entered
+  const spendYearly = stagedSpendYearly(form)
   const exceeds = !budget && yearly !== undefined && spendYearly !== undefined && yearly > spendYearly
   const typical = month ? OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual / 12 : OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual
   const items = [
     ...(budget ? [copy.oopHelpOnTop] : []),
     copy.oopHelpGrowth,
     ...(draft.enteredAccounts.some((a) => a.kind === 'hsa') ? [copy.oopHelpHsa] : []),
-    copy.oopHelpSurvivor,
   ]
   return (
     <Fact stamp="health.oopMedicalAnnual">
@@ -183,12 +185,19 @@ export function LivingDrawer({
   // setup's Complete said: its next figure past the floor asks for the unit until it is tapped (96,000 under the
   // pre-checked month was $1,152,000 a year, unasked).
   const [figureCleared] = useState(() => seed.approach === 'one' && periodGateTrips(draft))
-  const periodNow = (approach: LivingApproach): SpendPeriodSetup =>
-    setup === null
-      ? { periodConfirmed: figureCleared, spendPeriodAnswered: unitTapped || approach === 'budget' }
-      : { periodConfirmed: setup.periodConfirmed && figureCleared, spendPeriodAnswered: setup.spendPeriodAnswered || unitTapped || approach === 'budget' }
+  // The figure B9 put in the box when the lines became one figure, by the year; and whether he has typed his own there. B9
+  // worked it out in the unit on screen, so while it stands the unit is answered; one he types over it asks again.
+  const [filled, setFilled] = useState<number | undefined>()
+  const spendTyped = useRef(false)
+  const fillStands = (f: LivingForm): boolean => filled !== undefined && f.approach === 'one' && f.entered !== undefined && Math.round(stagedSpendYearly(f)! * 100) === Math.round(filled * 100)
+  const periodNow = (f: LivingForm): SpendPeriodSetup => {
+    const answered = unitTapped || fillStands(f) || f.approach === 'budget'
+    return setup === null
+      ? { periodConfirmed: figureCleared, spendPeriodAnswered: answered }
+      : { periodConfirmed: setup.periodConfirmed && figureCleared, spendPeriodAnswered: setup.spendPeriodAnswered || answered }
+  }
   const [initial] = useState(() => {
-    const atOpen = checkAtOpen === true ? openCheck(draft, ownLivingField, undefined, periodNow(seed.approach)) : undefined
+    const atOpen = checkAtOpen === true ? openCheck(draft, ownLivingField, undefined, periodNow(seed)) : undefined
     // A hold figure a later edit elsewhere left above the spending or below the medical (KTD13: that edit is never
     // refused) is said here at open, by its field, in the words this drawer's Save refuses it with.
     const crossed = holdCrossingWords(draft)
@@ -233,11 +242,11 @@ export function LivingDrawer({
   // on screen. Harsh for a repeat charged in year 0 or a line that stays the same dollar amount; rosy for a line rising
   // faster than prices or a repeat first charged after year 0, which the kept first-year figure leaves out (the review of
   // gap 4's line half corrected the plan readers' "harsh").
-  const seedDeparts = seed.lines.some((l) => l.everyYears !== undefined || l.growthRate !== undefined)
-  const backToSingleHint =
-    seedDeparts && draft.annualSpendingReal !== undefined
-      ? `${copy.budgetBackToSingleHint} ${slots.budgetBackToSingleKeeps(formatMoney(Math.round(draft.annualSpendingReal)))}`
-      : copy.budgetBackToSingleHint
+  const seedDeparts = isRampedBudget(seed.lines)
+  const backToSingle = (keeps: number | undefined) =>
+    keeps === undefined ? copy.budgetBackToSingleHint : `${copy.budgetBackToSingleHint} ${slots.budgetBackToSingleKeeps(formatMoney(Math.round(keeps)))}`
+  // Switched to one figure: the hint names the figure in the box while it is the one B9 put there, never one he typed.
+  const switchedHint = backToSingle(isRampedBudget(form.lines.length > 0 ? form.lines : seed.lines) && fillStands(form) ? filled : undefined)
   return (
     <ProfileDrawer
       open={open}
@@ -246,7 +255,7 @@ export function LivingDrawer({
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildLiving(d, seed, edit.read()), ownLivingField, undefined, periodNow(edit.read().approach))
+        const res = saveEdit(model, (d) => buildLiving(d, seed, edit.read()), ownLivingField, undefined, periodNow(edit.read()))
         if (!res.saved) {
           edit.setCheck(res.check)
           setAttempted(lineIdsOf(edit.read().lines))
@@ -268,14 +277,20 @@ export function LivingDrawer({
         value={form.approach}
         disabled={readOnly}
         onValueChange={(approach) => {
-          set('lines', { approach })
+          const held = edit.read()
+          if (approach === 'one' && held.approach === 'budget' && seed.approach === 'budget' && !spendTyped.current) {
+            // What the lines come to now, or a blank box while a line is unfinished.
+            const entered = oneFigureFromLines(seed, held)
+            setFilled(entered === undefined ? undefined : annualOf(entered, shownPeriod(held.period)))
+            set('lines', { approach, entered })
+          } else set('lines', { approach })
           // The amount's refusal belongs to the face that drew it: the worksheet never shows "tap Each month…" (milestone
           // 3's review, round 2). The next Save checks again. So does the hold figure's: the question is the one-figure
           // face's alone (R8), so its refusal goes with the face that drew it.
           set('amount', {})
           set('hold', {})
         }}
-        {...(seed.approach === 'budget' && form.approach === 'one' ? { description: backToSingleHint } : {})}
+        {...(seed.approach === 'budget' && form.approach === 'one' ? { description: switchedHint } : {})}
       />
       {working !== undefined && !readOnly ? (
         <CopyLinesOffer
@@ -310,11 +325,15 @@ export function LivingDrawer({
             <MoneyInput
               label={copy.spendLabel}
               describedByIds={spendHelpId}
+              description={periodWords(stagedSpendYearly(form), shownPeriod(form.period))}
               value={form.entered}
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
               {...(check.fields.amount !== undefined ? { error: check.fields.amount } : {})}
-              onCommit={(entered) => set('amount', { entered })}
+              onCommit={(entered) => {
+                spendTyped.current = true
+                set('amount', { entered })
+              }}
             />
             <ChoiceGroup<SpendEntryPeriod>
               legend={copy.periodLegend}
@@ -324,7 +343,10 @@ export function LivingDrawer({
               disabled={readOnly}
               onValueChange={(period) => {
                 setUnitTapped(true)
-                set('amount', withLivingPeriod(seed, edit.read(), period))
+                const held = edit.read()
+                const moved = withLivingPeriod(seed, held, period)
+                // Nobody typed B9's own figure, so its money stays and its digits move.
+                set('amount', filled !== undefined && fillStands(held) ? { ...moved, entered: shownIn(filled, period) } : moved)
               }}
             />
           </DrawerFields>
@@ -338,6 +360,7 @@ export function LivingDrawer({
                   variant="secondary"
                   size="sm"
                   onClick={() => {
+                    spendTyped.current = true
                     // The offer names its unit, so it answers the unit's question too.
                     setUnitTapped(true)
                     set('amount', now)
@@ -366,7 +389,7 @@ export function LivingDrawer({
               // Every line removed over a budget whose lines repeat or change at their own rate: the Save goes back to one
               // figure, the same as the switch above, so it says the same (the review of gap 4's line half; insight 180).
               <p className="text-label text-stone-600" data-budget-back-to-single="">
-                {backToSingleHint}
+                {backToSingle(draft.annualSpendingReal)}
               </p>
             ) : null}
             <BudgetLineList

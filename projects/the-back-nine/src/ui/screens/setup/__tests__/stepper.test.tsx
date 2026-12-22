@@ -679,6 +679,9 @@ describe('the Expenses step opens the same Living drawer, its spending style sec
     expect(title()).toBe(setupTitle('expenses'))
     expect(card('living'), 'the Living card names the style').toHaveTextContent(copy.spendStyleNone)
     await open('living')
+    // One line until he asks, in setup as in Profile (his sit-down's note 41).
+    expect(within(dialog()).queryByRole('group', { name: copy.spendStyleLegend })).toBeNull()
+    fireEvent.click(within(dialog()).getByRole('button', { name: copy.spendStyleChangeName }))
     const style = within(dialog()).getByRole('group', { name: copy.spendStyleLegend })
     expect(within(style).getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
     expect(within(style).getByRole('radio', { name: copy.spendStyleGuardrails })).not.toBeChecked()

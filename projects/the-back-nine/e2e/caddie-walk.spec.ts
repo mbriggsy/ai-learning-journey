@@ -1,7 +1,7 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, typeLivingStart, unfoldLine } from './reviewSurface'
+import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
@@ -2296,7 +2296,7 @@ const typedTrigger = (kind: 'cut' | 'raise'): string[] =>
 /** The same on a still-working plan: the typed share's move in words, in each future (no figure). */
 const typedMovesWorking = (kind: 'cut' | 'raise'): string => slots.spendStyleTriggerTimes(kind, 'NaN', { kind: 'moves', start: TYPED_START, working: true })
 
-/** Profile → Expenses → the Living drawer opened, "A share you choose" picked and `share` typed (`TYPED_START` by default),
+/** Profile → Expenses → the Living drawer opened, "A share you enter" picked and `share` typed (`TYPED_START` by default),
  *  left unsaved: a caller saves it or cancels. */
 async function openDrawerTypedStart(page: Page, share: string = TYPED_START): Promise<Locator> {
   await showPage(page, hashOf('profile-expenses'), 'profile-expenses')
@@ -2408,7 +2408,7 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
     const dialog = await openLivingDrawer(page)
     if (own === undefined) {
       await pickLivingGuardrails(dialog)
-      // A plan with no budget is asked what has to hold: six tenths of its spending, as the measurement held.
+      // A plan with no budget is asked what can’t be cut: six tenths of its spending, as the measurement held.
       const draft = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as { annualSpendingReal?: number; budget?: unknown }
       if (draft.budget === undefined) await answerLivingHold(dialog, 0.6 * draft.annualSpendingReal!)
     }
@@ -3228,6 +3228,7 @@ async function walkIntakeNew(page: Page, outDir: string): Promise<void> {
       const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
       await expect(dialog, 'the Living card opened no drawer').toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(600)
+      await unfoldStyle(dialog)
       await dialog.locator('[data-spend-style]').evaluate((n) => n.scrollIntoView({ block: 'start' }))
       await page.waitForTimeout(300)
       await captureProved(page, path.join(outDir, 'setup-expenses-drawer-living'), 'The Expenses step’s Retirement expenses drawer at its spending style, keeps pace chosen', [copy.spendStyleLegend, copy.spendStyleNone, copy.spendStyleNoneRunOut], dialog)

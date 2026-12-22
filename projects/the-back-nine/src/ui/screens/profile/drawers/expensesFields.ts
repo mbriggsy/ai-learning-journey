@@ -23,6 +23,7 @@ import { writeOopMedical, writeSpendEntered, writeSpendPeriod } from '@intake/st
 import { bufferMoved } from '@intake/unsavedBuffer'
 import { withBudgetItems, withoutBudget } from '@intake/whatIf'
 import { budgetGoverns, validateBudgetItems } from '@budget/budgetModel'
+import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { BudgetLineItem, FloorCeilingStyleV15, GuardrailsStyleV15, SpendEntryPeriod, SpendingStyleKind, SpendingStyleV15 } from '@shared/model'
 import {
   lowerShareInRange,
@@ -180,7 +181,7 @@ export function livingFormFrom(d: ScenarioDraft): LivingForm {
   }
 }
 
-/** What the working-years card says they spend now, for this drawer's "About the same as now" (his sit-down's note 20), or
+/** What the working-years card says they spend now, for this drawer's "Use the same amount" (his sit-down's note 20), or
  *  null where nothing can be offered: only an answer in two parts says it apart from the premiums, and only while it still
  *  stands. In the unit it was typed in, or this drawer's own once the medical or the hold figure is typed here: those share
  *  the unit, so the offer must never change what their digits mean. */
@@ -189,6 +190,20 @@ export function spendingNowFor(d: ScenarioDraft, form: Pick<LivingForm, 'oop' | 
   if (!isDateRoute(d) || w?.kind !== 'entered' || w.premiumsReal === undefined || isWorkingYearCostStale(d)) return null
   const period = form.oop === undefined && form.hold === undefined ? w.entryPeriod : shownPeriod(form.period)
   return { entered: shownIn(workingYearSpendingPart(w), period), period }
+}
+
+/** The one figure the lines on screen become, in the unit on screen: what they and the medical costs come to in the first
+ *  year, never what they came to when they were saved (the working card's `listedSpending`, note 30's twin). `undefined`
+ *  while a line is unfinished or the medical is blank. Where nothing moved it is the saved figure's own digits. */
+export function oneFigureFromLines(seed: LivingForm, form: LivingForm): number | undefined {
+  const medical = stagedMedical(form)
+  // With every line deleted, the saved ones: what a Save on the list keeps too (`buildLiving`'s escape).
+  const lines = form.lines.length > 0 ? form.lines : seed.lines
+  if (lines.length === 0 || medical === undefined || validateBudgetItems(lines).errors.length > 0) return undefined
+  const listed = budgetYearZeroFullTotal(lines, medical)
+  const period = shownPeriod(form.period)
+  const asSaved = seed.entered !== undefined && shownPeriod(seed.period) === period && roundCents(annualOf(seed.entered, period)) === roundCents(listed)
+  return asSaved ? seed.entered : shownIn(listed, period)
 }
 
 /** A percent box's commit, staged at the grain the box shows (gap 4's leftover (e)): a figure the box can show saves as
@@ -300,7 +315,12 @@ function withStyle(next: ScenarioDraft, seed: LivingForm, form: LivingForm): { r
     const period = shownPeriod(d.spendEntryPeriod)
     if (form.hold === undefined) fields.hold = copy.errSpendStyleHoldBlank
     else {
-      yearlyHold = holdMoved || !holdFigureAnswered(d.holdFigureReal) ? (period === 'month' ? form.hold * 12 : form.hold) : d.holdFigureReal
+      // The boxes show whole dollars, so a figure that shows the same as the spending, or as the medical, IS that figure:
+      // $5,467 beside a spending of $5,466.67 is all of it, never "more than" it.
+      const typed = annualOf(form.hold, period)
+      const shows = (v: number): string => formatMoney(shownIn(v, period))
+      const sameAs = [d.annualSpendingReal, d.health.oopMedicalAnnual].find((v) => v !== undefined && shows(v) === shows(typed))
+      yearlyHold = holdMoved || !holdFigureAnswered(d.holdFigureReal) ? (sameAs ?? typed) : d.holdFigureReal
       // The two lines are `holdFigureNotes`' own (the one reader of "above the spending" and "below the medical"), read
       // on the plan as this Save would leave it. Only a style's presence matters to that reader, so a style whose own
       // settings refused stands in at its defaults: the hold figure's refusal shows beside theirs.
@@ -336,6 +356,10 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
   // Every line removed is back to one figure, which spends too.
   const spends = form.approach === 'budget' ? form.lines.length > 0 || seed.approach === 'budget' : form.entered !== undefined
   const owed: FieldErrors<LivingField> = spends && form.oop === undefined ? { oop: copy.errOopBlank } : {}
+  // One figure over saved lines, its box blank: a Save would delete the list and leave no figure in its place.
+  if (form.approach === 'one' && seed.approach === 'budget' && form.entered === undefined) {
+    return { ok: false, fields: { ...(form.oop === undefined ? { oop: copy.errOopBlank } : {}), amount: copy.errSpendBlankOverLines } }
+  }
   if (form.approach === 'budget') {
     if (form.approach !== seed.approach || bufferMoved(form.lines, seed.lines)) {
       const outcome = budgetApplyFor(form.lines, budgetGoverns(d.budget), validateBudgetItems(form.lines).errors.length > 0)

@@ -311,7 +311,7 @@ describe('a Profile drawer through the real phase machine (RC13b, in place of th
     goToFacts()
     fireEvent.click(card('living'))
     const drawer = await screen.findByRole('dialog', { name: copy.profileKindLiving })
-    const field = within(drawer).getByLabelText(/^Medical, dollars a/)
+    const field = within(drawer).getByLabelText(/^Medical costs a (month|year)/)
     act(() => field.focus())
     fireEvent.change(field, { target: { value: text } })
     if (!keepFocus) act(() => field.blur())

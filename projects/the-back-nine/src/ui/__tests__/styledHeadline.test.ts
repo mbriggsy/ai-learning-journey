@@ -458,7 +458,7 @@ describe('still working, Probability’s key-metric column: what the lead and it
   it('the notes joined, on each host in its own voice: the edge, then the earlier years; the earlier years, then the essentials', () => {
     const EDGE = 'This is as far out as the window reaches, at the edge of what the math can confirm.'
     const years = (plan: string) =>
-      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.`
+      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what can’t be cut, typically for 13 years. Without Guardrails it reads 5 of 10.`
     const edge = hosts(STYLED_WORKING.onlyWithEarlier.answer)
     const [strip, full] = [`${EDGE} ${years('plan in 2058')}`, `${EDGE} ${years('your plan when Alex is 90')}`]
     expect([edge.intro.lines, edge.card.view.kind === 'reading' && edge.card.view.lines, edge.pinned.second]).toEqual([{ here: [strip], elsewhere: [strip] }, [full], full])
@@ -543,7 +543,7 @@ describe('the plan’s acceptance examples, typed by hand', () => {
     expect(h.ring).toEqual({ arc: 9, centre: 'better than 9 in 10', caption: 'Well on track' })
     expect([h.card.basis, h.card.price?.words]).toEqual([
       'With your Guardrails, the money lasts in better than 9 in 10 futures. Without it, in 3 of 10.',
-      'The cost is less spending: typically 61% of your plan when Sam is 90; about 87 in 100 fall to what has to hold, typically for 9 years.',
+      'The cost is less spending: typically 61% of your plan when Sam is 90; about 87 in 100 fall to what can’t be cut, typically for 9 years.',
     ])
   })
 
@@ -584,7 +584,7 @@ describe('the plan’s acceptance examples, typed by hand', () => {
   it('AE6 (R12), dateborder at a 6% start: no date with Guardrails, and the years from 2029 to 2034 that read 9 of 10 are named, with their cost; why only on Probability', () => {
     const h = hosts(STYLED_WORKING.noneWith.answer)
     const years = (plan: string) =>
-      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of ${plan}; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.`
+      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of ${plan}; about 21 in 100 fall to what can’t be cut, typically for 5 years. Without Guardrails it reads 4 of 10.`
     const FULL = years('your plan when Alex is 90')
     expect([h.card.view.kind === 'reading' && h.card.view.lines, h.pinned.second]).toEqual([[FULL], FULL])
     const STRIP = years('plan in 2058')
@@ -756,11 +756,11 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     expect(half(v.halves.alternative)).toEqual({
       ring: ['9 of 10', 'On track'],
       row: 'Without Guardrails: 6 of 10',
-      price: 'The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what has to hold, typically for 18 years.',
+      price: 'The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.',
       caption: 'About 13 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what’s left of your income. It reacts to the markets. Four facts below, one for when one of you is on your own.',
     })
     expect(v.ruleSpoken.alternative).toBe(
-      'New what-if: 9 of 10 with Guardrails. Without it, 6 of 10. The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what has to hold, typically for 18 years.',
+      'New what-if: 9 of 10 with Guardrails. Without it, 6 of 10. The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.',
     )
     // The price and each caption it can stand over are held from the press, at their widest: this one, then the
     // never-below sentence for each side the half can name.
@@ -816,7 +816,7 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     const { spendingStyle, ...bare } = a.draft
     const plan = { ...a, draft: bare } as ModelAnswer
     const bundle = [LESS, lever(spendingStyle!)]
-    const PRICE = 'The cost is less spending: typically 81% of this what-if’s spending when Sam is 85; about 19 in 100 fall to what has to hold, typically for 18 years.'
+    const PRICE = 'The cost is less spending: typically 81% of this what-if’s spending when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.'
     const view = landedOn(f.answer)
     const landed = probability(plan, { whatIf: { pick: 'new', bundle, view } })
     expect(half(landed.halves.alternative).price).toBe(PRICE)

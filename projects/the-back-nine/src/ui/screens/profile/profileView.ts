@@ -40,7 +40,7 @@ import { marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@inta
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
-import { workingYearCostStaleness } from '@intake/workingYearQuote'
+import { workingYearCostFigure, workingYearCostStaleness } from '@intake/workingYearQuote'
 import { leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { laterLines } from '@intake/workingYearLines'
 import { showsAsZero } from '@intake/sanity'
@@ -642,6 +642,16 @@ export function medicalRow(d: ScenarioDraft): CardView['rows'][number] {
   }
 }
 
+/** The working-years card's figure: blank as every card says it, and the household's own figure by the month and the year,
+ *  as the retirement card prints its own. A stale, confirmed or kept answer keeps Settings' words (`workingCostValueLine`). */
+function workingCardValue(d: ScenarioDraft): string {
+  const w = d.workingYearCost
+  if (w === undefined) return copy.profileNotAnswered
+  if (w.kind !== 'entered' || w.keptOverQuoteReal !== undefined || workingYearCostStaleness(d) !== null) return workingCostValueLine(d)
+  const year = workingYearCostFigure(w)
+  return slots.workbenchFactPerMonthAndYear(formatMoney(Math.round(year / 12)), formatMoney(Math.round(year)))
+}
+
 export function expensesView(d: ScenarioDraft): CardsPageView {
   const governs = budgetGoverns(d.budget)
   const split = governs ? budgetTierSplitAtZero(d.budget) : null
@@ -663,7 +673,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       icon: 'living',
       name: copy.profileKindLiving,
       rows: [
-        { label: governs ? copy.profileRowBudget : copy.profileRowSpending, value: spendingValue(d) },
+        { label: copy.profileRowSpending, value: spendingValue(d) },
         medicalRow(d),
         // The spending style the plan holds, by name (the reacting-spending plan's U6, R17): keeps pace with inflation where
         // the plan holds none (R3).
@@ -685,9 +695,11 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       icon: 'working-cost',
       name: copy.profileWorkingCostName,
       rows: [
-        { label: copy.profileRowWorkingYear, value: workingCostValueLine(d) },
-        { label: copy.profileRowLeftOver, value: leftOverValue(d) },
+        { label: copy.profileRowWorkingYear, value: workingCardValue(d) },
+        // Goals asks where the money left over goes, and says so there: no row here until it has asked (note 33).
+        ...(workingYearLeftOverShownState(d) === 'not-asked' ? [] : [{ label: copy.profileRowLeftOver, value: leftOverValue(d) }]),
       ],
+      note: copy.profileWorkingWhen,
       target: { kind: 'working-cost' },
     })
   }

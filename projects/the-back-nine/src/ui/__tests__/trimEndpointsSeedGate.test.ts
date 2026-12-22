@@ -46,7 +46,7 @@ describe('the trim clause on the walk’s worsened `retired` frame, through the 
   }, 120_000)
 
   it('$10,000 a month entered ⇒ off-track trim; the clause quotes ONLY the 10,000 — the unsolved proxy target/delta ride nowhere (council 2026-09-25)', () => {
-    // The walk's edit: 10,000 typed into "Household spending, all in" on an "Each month" household.
+    // The walk's edit: 10,000 typed into "Spending in retirement" on an "Each month" household.
     const worsened: ScenarioDraft = { ...DEV_SEEDS.retired, annualSpendingReal: 120_000, spendEntryPeriod: 'month' }
     const { wire, reading } = readingOf(worsened)
     expect(wire.dollar.direction).toBe('trim')

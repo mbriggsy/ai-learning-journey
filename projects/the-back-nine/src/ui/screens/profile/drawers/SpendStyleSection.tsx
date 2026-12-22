@@ -3,7 +3,11 @@
  * reacting-spending plan's U6; R4, R8, R9, R17; RightCapital's Retirement Expense strategy select and its Models form,
  * read from `docs/research/rightcapital-spending-strategies.md`, never its words).
  *
- * A choice of three, every one on screen (the kit's ChoiceGroup): keeps pace with inflation (the plan with no style, R3),
+ * ONE LINE UNTIL HE ASKS (his sit-down's note 41): on a plan with no style the section is "Spending style: Keeps pace with
+ * inflation" and a Change button, in setup and in Profile alike; a plan that holds a style opens on its settings. One way,
+ * as a budget line's "More options" (note 28): once open it stays open while the drawer does.
+ *
+ * Open, a choice of three, every one on screen (the kit's ChoiceGroup): keeps pace with inflation (the plan with no style, R3),
  * Guardrails, Floor and Ceiling. The chosen rule's settings follow as one fieldset whose legend is the rule's sentence,
  * each box labelled with its whole clause (RightCapital's form is two sentences with boxes in them; here the cut's and
  * the raise's clauses each sit in their own group). Fields a choice reveals follow the drawer's own reveal: the style's
@@ -15,8 +19,7 @@
  * by its field.
  *
  * U10's walk (b9-100) added, each from the staged form: what "a steady market" means after each rule's help; R9's
- * run-out sentence after the essentials line, and on the budget path what the rule never moves; each trigger's multiple
- * under its box and the raise's level line with both its ends; Floor and Ceiling's lower limit in dollars on a one-figure
+ * run-out sentence after the essentials line, and on the budget path what the rule never moves; and the raise's level line with both its ends; Floor and Ceiling's lower limit in dollars on a one-figure
  * plan (`floorCeilingDollars`); and which way a typed starting share pushes.
  *
  * U10's second read (b9-101) added, each from the staged form too: on a budget whose lines do not vary by year, the rule's
@@ -25,16 +28,15 @@
  * lower limit they sit; what a lower limit of 0 does; this year's share beside a typed start's level line; what the skip
  * off costs; and, under the three choices, that keeping pace can run out too.
  *
- * U10's small read (b9-103) added: under the three choices while a rule is picked, where it shows once saved (Settings'
- * own words); a typed start's trigger lines from its scale, never the box's multiple; the raise's dollars and Floor and
+ * U10's small read (b9-103) added: under the three choices while a rule is picked, where it shows once saved; a typed start's trigger lines from its scale, never the box's multiple; the raise's dollars and Floor and
  * Ceiling's upper limit in dollars; a one-figure couple's blank medical card named; what the rule never moves in its own
  * paragraph.
  */
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
+import { Button, Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../../floorCeilingDollars'
 import { essentialsStepDown, levelBudgetOf, triggerReadingOf, wholeDollars, type LevelBudget } from '../../../spendStyleFigures'
@@ -85,6 +87,14 @@ const pctOrNull = (v: number): string | null => (Number.isFinite(v) ? formatPerc
 const timesOf = (n: number): string => String(Math.round(n * 10_000) / 10_000)
 
 export function SpendStyleSection({ draft, form, fields, readOnly, set, startRateNow }: SpendStyleSectionProps) {
+  const [opened, setOpened] = useState(form.style !== 'none')
+  const [focusChoice, setFocusChoice] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (!focusChoice) return
+    setFocusChoice(false)
+    sectionRef.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
+  }, [focusChoice])
   const budget = form.approach === 'budget'
   const couple = draft.people.length > 1
   // A budget whose staged lines do not vary by year (U10's second read, A-W1 fork (a)): its lines, essential lines and
@@ -156,9 +166,31 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
       lines: { total: formatMoney(Math.round(level.lines)), medical: medical !== undefined && medical > 0 ? formatMoney(Math.round(medical)) : null },
     })
   })()
+  if (!opened && form.style === 'none')
+    return (
+      <Fact stamp="spendingStyle">
+        <section className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stone-300 pt-6" data-spend-style="folded">
+          <p className="text-body text-stone-900">{slots.spendStyleFolded(copy.spendStyleNone)}</p>
+          {readOnly ? null : (
+            <Button
+              variant="neutral"
+              size="sm"
+              aria-label={copy.spendStyleChangeName}
+              data-spend-style-change=""
+              onClick={() => {
+                setOpened(true)
+                setFocusChoice(true)
+              }}
+            >
+              {copy.spendStyleChange}
+            </Button>
+          )}
+        </section>
+      </Fact>
+    )
   return (
     <Fact stamp="spendingStyle">
-      <section className="flex flex-col gap-6 border-t border-stone-300 pt-6" data-spend-style="">
+      <section ref={sectionRef} className="flex flex-col gap-6 border-t border-stone-300 pt-6" data-spend-style="">
         <div className="flex flex-col gap-3">
           <ChoiceGroup<StyleChoice>
             legend={copy.spendStyleLegend}
@@ -171,14 +203,14 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
             onValueChange={(style) => set('style', { style })}
           />
           {/* Keeps pace runs out too (U10's second read, A-H4 fork (b)), said where the two rules say theirs; while a rule is
-              picked, where that style shows once saved, in Settings' row 1's own words (U10's small read, L-H2 fork (a)). */}
+              picked, where that style shows once saved (U10's small read, L-H2 fork (a)). */}
           {form.style === 'none' ? (
             <p className="text-label text-stone-600" data-spend-style-none-runout="">
               {copy.spendStyleNoneRunOut}
             </p>
           ) : (
             <p className="text-label text-stone-600" data-spend-style-shown="">
-              {slots.spendStyleShown(styleName(form.style), isDateRoute(draft))}
+              {slots.spendStyleShown(styleName(form.style))}
             </p>
           )}
         </div>

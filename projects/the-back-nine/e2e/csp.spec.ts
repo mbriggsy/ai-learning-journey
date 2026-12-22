@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { SETUP_DRAFT_KEY, VAULT_DB_NAME, VAULT_STORE_NAME } from '../src/shared/model'
-import { SETTLED_RESULT } from './reviewSurface'
+import { SETTLED_RESULT, unfoldStyle } from './reviewSurface'
 import { driveIntakeToResult } from './intakeDrive'
 import { copy, slots } from '../src/ui/copy'
 import { roughWindow, ROUGH_WINDOW_YEARS } from '../src/engine/reference/roughSequence'
@@ -322,6 +322,7 @@ test.describe('CSP — real browser enforcement', () => {
     const spendBox = living.getByRole('textbox', { name: copy.spendLabel })
     const spendFigure = Number((await spendBox.inputValue()).replace(/[^0-9.]/g, ''))
     expect(spendFigure, '[test setup] the spending figure reads').toBeGreaterThan(100)
+    await unfoldStyle(living)
     await living.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
     const holdBox = living.locator('[data-spend-style-hold] input[type="text"]')
     await holdBox.click()
@@ -640,6 +641,7 @@ test.describe('CSP — real browser enforcement', () => {
     await page.locator('[data-profile-card="living"]').click()
     const livingAgain = page.getByRole('dialog', { name: copy.profileKindLiving })
     await expect(livingAgain, 'the Retirement expenses drawer never opened').toBeVisible()
+    await unfoldStyle(livingAgain)
     await livingAgain.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
     await expect(livingAgain.locator('[data-spend-style-settings="guardrails"]'), 'the Guardrails settings never drew').toBeVisible()
     await livingAgain.locator('[data-choice-group="living-approach"] label[data-choice="budget"]').click()

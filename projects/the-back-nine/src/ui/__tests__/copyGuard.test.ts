@@ -208,15 +208,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       expect(item, `${item}: a leave-out names no cost to count here`).not.toMatch(/\bPart A\b|\bcount\b|isn’t priced/)
     }
     // DELETION GUARD: the set the run prices is still named, whole.
-    expect(copy.spendLeaveOutMedicare).toMatch(/Part B, its income surcharge, and any Part D, Medigap or Medicare Advantage premium$/)
+    expect(copy.spendLeaveOutMedicare).toMatch(/Part B, Part D, Medigap, Medicare Advantage, and any income surcharge$/)
     // "Under 65" is the run's own gate; a worker past 65 is asked no premium.
-    expect(copy.spendLeaveOutPre65).toContain('anyone under 65')
+    expect(copy.spendLeaveOutPre65).toContain('before 65')
     // Out-of-pocket medical is SENT to its card, never just left out: with the card unanswered the run adds nothing.
-    expect(copy.spendLeaveOutMedical, 'sent to its own question, never just left out').toContain('which have their own question under the lines')
+    expect(copy.spendLeaveOutMedical, 'sent to its own question, never just left out').toContain('They have their own box below.')
     // The two costs the run never adds. It prices NO Part A premium for anyone (healthOverlay's medicareAnnualCost scope
     // note), so a household that left one out would drop $311 to $565 a month out of both the figure and the run.
-    expect(copy.spendCountPartA).toBe('If you pay a premium for Medicare Part A, count it here. Almost nobody does.')
-    expect(copy.spendCountState).toBe('State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.')
+    expect(copy.spendCountPartA).toBe('B9 doesn’t add dental, vision or Medicare Part A premiums. If you pay any, count them here.')
+    expect(copy.spendCountState).toBe('B9 doesn’t work out your state’s income tax yet. If your state taxes retirement income, count that tax here.')
     // THE OTHER HALF. If the verdict clause is deleted or reworded off the spending figure, the ask
     // above becomes orphaned instruction — so pin the pair where both are visible. (The lead is a
     // verbatim prefix of the shipped monolith; stateTaxDisclosure.test holds that.)
@@ -312,9 +312,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     }
     // NON-VACUITY, two ways. (1) The axis must still be NAMED — silencing the copy is not a
     // pass, or the gate would reward deleting the strings it guards.
-    expect(copy.budgetSheetIntro, 'the axis survives: what could give').toContain('what could give')
-    expect(copy.budgetSheetIntro, 'the axis survives: has to hold').toContain('has to hold')
-    expect(copy.budgetSheetIntro, 'the axis survives: each on its own terms').toContain('on its own terms')
+    expect(copy.budgetSheetIntro, 'the axis survives: the two kinds').toContain('Essential or Extra')
+    expect(copy.budgetSheetIntro, 'the axis survives: what could give').toContain('you’d cut in a bad year')
     // (2) The regex must be able to BITE. `dateFloorInversionNote` is the engine's own
     // opposite-direction disclosure — it MUST match, proving this is a live net and not a
     // pattern that happens to find nothing. It is also why the sweep is key-scoped: directional
@@ -334,7 +333,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       copy.oopHelpOnTop,
       copy.oopHelpGrowth,
       copy.oopHelpHsa,
-      copy.oopHelpSurvivor,
       slots.oopHint('3,000', '3,400'),
       copy.assumptionSurvivorRatioHelp,
       slots.oopExceedsSpend('6,500', '5,000'),
@@ -358,11 +356,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(copy.oopHelpOnTop, 'never "inside": a medical line would count twice').not.toMatch(/inside/i)
     for (const s of [slots.oopHint('3,000', '3,400'), copy.oopBlankHelp, copy.errOopBlank]) expect(s).not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
     expect(copy.oopHelpLead).toMatch(/Leave out premiums/)
-    // The 2026-10-09 Caddie read: the hold is the TOOL's choice, never a research finding.
-    expect(copy.oopHelpSurvivor).toMatch(/B9 keeps this amount whole, to be cautious/)
-    // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
+    // The survivor-ratio help names the held-whole medical as B9's own choice, never a research finding (the 2026-10-09
+    // read; the medical box said it a second time until note 33), and claims nothing about "the rest" (a
     // budget's sticky lines do not take the share either).
-    expect(copy.assumptionSurvivorRatioHelp).toMatch(/The tool keeps any out-of-pocket health costs you entered whole/)
+    expect(copy.assumptionSurvivorRatioHelp).toMatch(/B9 keeps the medical costs you enter at the full amount/)
     expect(copy.assumptionSurvivorRatioHelp, 'never the passive research-voiced draft').not.toMatch(/are held whole/)
     expect(copy.assumptionSurvivorRatioHelp).not.toMatch(/\bthe rest\b/i)
     // The M > S note is a NOTE: no directive, no figure in the template, both quoted figures annual.
@@ -1231,8 +1228,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingCostStaleGateRoute: slots.workingCostStaleGateRoute('Update your figure for a working year'),
     workingCostStaleResultDoorUpdate: slots.workingCostStaleResultDoorUpdate('Update your figure for a working year'),
     workingCostStaleResultDoorConfirm: slots.workingCostStaleResultDoorConfirm('Confirm or change your figure'),
-    workingCostBelowSpending: slots.workingCostBelowSpending('84,000', '90,000', true),
-    workingCostBelowBudget: [slots.workingCostBelowBudget('84,000', '90,000', true), slots.workingCostBelowBudget('84,000', '90,000', true, true)].join(' '),
+    workingCostBelowSpending: slots.workingCostBelowSpending('84,000', '90,000'),
+    workingCostBelowBudget: [slots.workingCostBelowBudget('84,000', '90,000'), slots.workingCostBelowBudget('84,000', '90,000', true)].join(' '),
     workingCostTypedBelowCounts: slots.workingCostTypedBelowCounts('This', '84,000', '90,000'),
     workingCostTypedBelowCountsBudget: [slots.workingCostTypedBelowCountsBudget('Your', '84,000', '90,000'), slots.workingCostTypedBelowCountsBudget('Your', '84,000', '90,000', true)].join(' '),
     workingCostTypedBelowAdds: slots.workingCostTypedBelowAdds('16,985'),
@@ -1566,10 +1563,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleYearsOnLimit: [
       slots.probabilityRuleYearsOnLimit(12, 'lower', 'your essentials'),
       slots.probabilityRuleYearsOnLimit(9, 'essentials', 'your essentials'),
-      slots.probabilityRuleYearsOnLimit(7, 'lowest', 'the part of your spending that has to hold'),
-      slots.probabilityRuleYearsOnLimit(1, 'essentials', 'the part of your spending that has to hold'),
+      slots.probabilityRuleYearsOnLimit(7, 'lowest', 'the part of your spending that can’t be cut'),
+      slots.probabilityRuleYearsOnLimit(1, 'essentials', 'the part of your spending that can’t be cut'),
     ].join(' '),
-    probabilityRuleSkipToEssentials: [slots.probabilityRuleSkipToEssentials('your essentials'), slots.probabilityRuleSkipToEssentials('the part of your spending that has to hold')].join(' '),
+    probabilityRuleSkipToEssentials: [slots.probabilityRuleSkipToEssentials('your essentials'), slots.probabilityRuleSkipToEssentials('the part of your spending that can’t be cut')].join(' '),
     probabilityRuleOwnSettings: slots.probabilityRuleOwnSettings('Guardrails'),
     probabilityRuleUnreadUnder: [slots.probabilityRuleUnreadUnder('Floor and Ceiling', 'New what-if'), slots.probabilityRuleUnreadUnder('Guardrails', copy.probabilityRuleSideAsPlan)].join(' '),
     probabilityRuleDeepestTie: [
@@ -1589,14 +1586,14 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         slots.probabilityRulePinned('Floor and Ceiling', 'about 50 in 100 futures', true, { lead: { kind: 'lower', share: '85%', self: 'your plan', thatYear: false }, couple: level('66,300', '78,000'), alone: null, twoPeople: false }, false),
         slots.probabilityRulePinned('Guardrails', 'about 75 in 100 futures', true, { lead: { kind: 'essentials', cut: false, essentials: 'your essentials' }, couple: { ...level('41,600', '46,600'), planHigh: '71,600' }, alone: level('38,000', '41,750'), twoPeople: true }, true),
         slots.probabilityRulePinned('Floor and Ceiling', 'about 54 in 100 futures', true, { lead: { kind: 'lower', share: '85%', self: 'your plan', thatYear: true }, couple: { limitLow: '35,360', limitHigh: '50,660', planLow: '41,600', planHigh: '59,600' }, alone: { limitLow: '28,475', limitHigh: '43,775', planLow: '33,500', planHigh: '51,500' }, twoPeople: true }, true),
-        slots.probabilityRulePinned('Floor and Ceiling', 'about 56 in 100 futures', true, { lead: { kind: 'either', share: '85%', self: 'this what-if', essentials: 'the part of your spending that has to hold', thatYear: true }, couple: { limitLow: '41,600', limitHigh: '64,260', planLow: '45,600', planHigh: '75,600' }, alone: null, twoPeople: false }, true),
+        slots.probabilityRulePinned('Floor and Ceiling', 'about 56 in 100 futures', true, { lead: { kind: 'either', share: '85%', self: 'this what-if', essentials: 'the part of your spending that can’t be cut', thatYear: true }, couple: { limitLow: '41,600', limitHigh: '64,260', planLow: '45,600', planHigh: '75,600' }, alone: null, twoPeople: false }, true),
         slots.probabilityRulePinned(null, 'about 12 in 100 futures', true, { lead: { kind: 'essentials', cut: false, essentials: 'your essentials' }, couple: level('41,600', '59,600'), alone: level('41,600', '59,600'), twoPeople: true }, false),
         slots.probabilityRulePinned('Floor and Ceiling', 'fewer than 1 in 100 futures', false, { lead: { kind: 'either', share: null, self: 'your plan', essentials: 'your essentials', thatYear: false }, couple: null, alone: null, twoPeople: true }, false),
       ].join(' ')
     })(),
     probabilityRuleLimitMovesEnds: [slots.probabilityRuleLimitMovesEnds(['Mortgage & taxes'], [2034]), slots.probabilityRuleLimitMovesEnds(['Travel', 'Mortgage & taxes'], [2034, 2030])].join(' '),
     probabilityRuleLimitMovesEndsSwitch: [slots.probabilityRuleLimitMovesEndsSwitch(['See the kids'], [2034]), slots.probabilityRuleLimitMovesEndsSwitch(['Travel', 'See the kids'], [2034, 2030])].join(' '),
-    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true),slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that has to hold', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true), slots.probabilityRuleLimitMoves('switch', 'your essentials', true)].join(' '),
+    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true),slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that can’t be cut', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true), slots.probabilityRuleLimitMoves('switch', 'your essentials', true)].join(' '),
     probabilityRulePairCuts: [
       slots.probabilityRulePairCuts('Guardrails', 'about 25 in 100 futures', true, 'guardrails'),
       slots.probabilityRulePairCuts('Guardrails', 'about 36 in 100 futures', true, 'guardrails', true),
@@ -1741,12 +1738,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     probabilityRulePromiseAfter: [slots.probabilityRulePromiseAfter('alone', '11,400'), slots.probabilityRulePromiseAfter('couple', '21,100'), slots.probabilityRulePromiseAfter(null, null)].join(' '),
     probabilityRuleNeverAsksFigure: [
-      slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that has to hold', '48,000', true, null),
+      slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that can’t be cut', '48,000', true, null),
       slots.probabilityRuleNeverAsksFigure('Floor and Ceiling', 'your essentials', '41,600', false, '6,000'),
-      slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that has to hold, not counting your out-of-pocket medical', '40,800', true, '6,000'),
-      slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that has to hold', '46,800', true, null, '35,100'),
+      slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that can’t be cut, not counting your out-of-pocket medical', '40,800', true, '6,000'),
+      slots.probabilityRuleNeverAsksFigure('Guardrails', 'the part of your spending that can’t be cut', '46,800', true, null, '35,100'),
       slots.probabilityRuleNeverAsksFigure('Guardrails', 'your essentials', '46,000', true, '6,000', '42,000'),
-      slots.probabilityRuleNeverAsksFigure('Floor and Ceiling', 'the part of your spending that has to hold', '46,800', true, null, '35,100', slots.probabilityRuleLowerAbove('85%', 'your plan', '66,300', '49,725', true)),
+      slots.probabilityRuleNeverAsksFigure('Floor and Ceiling', 'the part of your spending that can’t be cut', '46,800', true, null, '35,100', slots.probabilityRuleLowerAbove('85%', 'your plan', '66,300', '49,725', true)),
     ].join(' '),
     probabilityRuleFactDrift: [
       slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 in 100 futures', true),
@@ -1782,7 +1779,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     probabilityRuleFactCuts: [slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true, true), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true, false), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, false, true)].join(' '),
     probabilityRuleFactLimitAny: [
-      slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that has to hold', undefined),
+      slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that can’t be cut', undefined),
       slots.probabilityRuleFactLimitAny('about 4 in 100 futures', true, 'your essentials', 'essentials'),
       slots.probabilityRuleFactLimitAny('about 8 in 100 futures', true, 'your essentials', 'lower'),
       slots.probabilityRuleFactLimitAny('about 8 in 100 futures', true, 'your essentials', 'lower', { futures: 'about 85 in 100 futures', plural: true }),
@@ -2128,6 +2125,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.spendStyleEssentials(false, false),
       slots.spendStyleEssentials(false, true, null, true, true),
     ].join(' '),
+    spendStyleFolded: slots.spendStyleFolded('Keeps pace with inflation'),
     spendStyleAgesWhose: slots.spendStyleAgesWhose('Alex’s', 'Sam', 'Sam’s'),
     spendStyleAgePast: [
       slots.spendStyleAgePast('cut', 'Alex', false, 68, 'Sam', 'Sam’s', null),
@@ -2165,7 +2163,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.spendStyleUpperReadBack({ high: '71,520', about: false, period: 'year', couple: true, lines: { total: '59,600', medical: '6,000' } }),
       slots.spendStyleUpperReadBack({ high: '71,520', about: false, period: 'year', couple: false, lines: { total: '59,600', medical: null } }),
     ].join(' '),
-    spendStyleShown: [slots.spendStyleShown('Guardrails', false), slots.spendStyleShown('Guardrails', true)].join(' '),
+    spendStyleShown: slots.spendStyleShown('Guardrails'),
     spendStyleLowerReadBack: [
       slots.spendStyleLowerReadBack({ low: '5,525', about: false, period: 'month', couple: true, stop: null, lines: null }),
       slots.spendStyleLowerReadBack({ low: '66,300', about: true, period: 'year', couple: false, stop: { dollars: '70,000', above: true }, lines: null }),
@@ -2357,7 +2355,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.rdRuleHeldWhy('cut', [2036, 2037, 2038, 2039], ['watched-covered', 'landing-covered'], undefined, true, 'your essentials'),
       slots.rdRuleHeldWhy('cut', [2042], ['cut-size-zero', 'landing-covered', 'essentials'], undefined, false, 'your essentials'),
       slots.rdRuleHeldWhy('skip', [2029], ['landing-covered'], undefined, true, 'your essentials'),
-      slots.rdRuleHeldWhy('skip', [2041], ['no-price-rise'], undefined, true, 'the part of your spending that has to hold'),
+      slots.rdRuleHeldWhy('skip', [2041], ['no-price-rise'], undefined, true, 'the part of your spending that can’t be cut'),
       slots.rdRuleHeldWhy('skip', [2037, 2041], ['last-year'], undefined, true, 'your essentials'),
       slots.rdRuleHeldWhy('cut', [2050], ['no-living-next-year'], undefined, true, 'your essentials'),
       slots.rdRuleHeldWhy('cut', [2044], [], 'skip-instead', true, 'your essentials'),
@@ -2382,7 +2380,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleSteadySame: [slots.rdRuleSteadySame('Guardrails', '1,370,000', 2026, 2049), slots.rdRuleSteadySame('Guardrails', '60,000', 2026, 2026)].join(' '),
     rdRuleSteadyOut: [slots.rdRuleSteadyOut('Guardrails', null), slots.rdRuleSteadyOut('Guardrails', { year: 2043, ages: 'ages 85 and 83', runsTo: null }), slots.rdRuleSteadyOut('Guardrails', { year: 2043, ages: 'ages 85 and 83', runsTo: { ages: 'Alex’s age 91', year: 2049 } })].join(' '),
     rdRuleFired: [slots.rdRuleFired('cut', true, [2034, 2035], '10'), slots.rdRuleFired('raise', false, [2050]), slots.rdRuleFired('cut', true, [2034, 2037], '10', [{ next: 'ran-out', years: [2037] }]), slots.rdRuleFired('raise', false, [2034, 2037], '', [{ next: 'ran-out', years: [2037] }]), slots.rdRuleFired('raise', false, [2037], '', [{ next: 'ran-out', years: [2037] }]), slots.rdRuleFired('skip', false, [2026, 2029, 2033, 2034, 2035, 2036]), slots.rdRuleFired('skip', true, [2026]), slots.rdRuleFired('skip', false, [2026, 2029, 2037, 2041, 2043, 2046], '', [{ next: 'raise', years: [2026] }, { next: 'cut', years: [2037] }, { next: 'ran-out', years: [2041] }, { next: 'entered', years: [2043] }, { next: 'part', years: [2046] }])].join(' '),
-    rdRuleAtEssentials: [slots.rdRuleAtEssentials([2038, 2039, 2040, 2041, 2042], 'your essentials', '38,000', '41,600'), slots.rdRuleAtEssentials([2039], 'the part of your spending that has to hold', '35,100', '35,100')].join(' '),
+    rdRuleAtEssentials: [slots.rdRuleAtEssentials([2038, 2039, 2040, 2041, 2042], 'your essentials', '38,000', '41,600'), slots.rdRuleAtEssentials([2039], 'the part of your spending that can’t be cut', '35,100', '35,100')].join(' '),
     rdRuleHeld: [slots.rdRuleHeld('cut', [2036, 2037, 2038, 2039]), slots.rdRuleHeld('raise', [2050]), slots.rdRuleHeld('skip', [2037, 2041])].join(' '),
     rdRuleBlocked: [
       slots.rdRuleBlocked([{ year: 2047, pct: '5.1', value: 0.051 }], '4.6', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan' }),
@@ -2460,7 +2458,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleLowerLimit: slots.rdRuleLowerLimit('85'),
     rdRuleUpperLimit: slots.rdRuleUpperLimit('120'),
     rdRuleAtLimit: [slots.rdRuleAtLimit('lower', [2031, 2032, 2034, 2035, 2036]), slots.rdRuleAtLimit('upper', [2027]), slots.rdRuleAtLimit('lower', [2031, 2032], { low: '49,725', high: '66,300' }), slots.rdRuleAtLimit('lower', [2031], { low: '66,300', high: '66,300' })].join(' '),
-    rdRuleEssentialsKept: [slots.rdRuleEssentialsKept([2040], 'your essentials', '41,600', '41,600'), slots.rdRuleEssentialsKept([2040, 2041], 'the part of your spending that has to hold, not counting your out-of-pocket medical', '26,400', '29,100')].join(' '),
+    rdRuleEssentialsKept: [slots.rdRuleEssentialsKept([2040], 'your essentials', '41,600', '41,600'), slots.rdRuleEssentialsKept([2040, 2041], 'the part of your spending that can’t be cut, not counting your out-of-pocket medical', '26,400', '29,100')].join(' '),
     savThisYearOf: slots.savThisYearOf('Your plan'),
     savPerYearOf: slots.savPerYearOf('Your plan'),
     savShareOf: slots.savShareOf('New what-if'),
@@ -3031,7 +3029,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       `${slots.xOfTen(9)} ${copy.floorReadoutCoverage}`, // "9 of 10 futures your essentials are covered"
       copy.floorReadoutTrimNote, // "That’s if you live on just the essentials starting now…" (the count's own assumption)
       copy.goalPickerIntro, // "With the basics covered…" — gated on the FULL displayed state
-      copy.budgetSheetIntro, // "Essentials are the part that has to hold…"
+      copy.budgetSheetIntro, // "Mark each line Essential or Extra…"
       copy.bandPricesEssentialsNote,
       copy.dateFloorInversionNote, // R27's inversion disclosure — the floor can land LATER
       slots.dateFloorCovered(0, slots.withOdds(slots.xOfTen(9)), false),
@@ -3703,11 +3701,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.workingCostStaleGateRoute(S),
       slots.workingCostStaleResultDoorUpdate(S),
       slots.workingCostStaleResultDoorConfirm(S),
-      slots.workingCostBelowSpending(S, S, true),
-      slots.workingCostBelowSpending(S, S, false),
+      slots.workingCostBelowSpending(S, S),
+      slots.workingCostBelowBudget(S, S),
       slots.workingCostBelowBudget(S, S, true),
-      slots.workingCostBelowBudget(S, S, false),
-      slots.workingCostBelowBudget(S, S, true, true),
       slots.workingCostTypedBelowCounts('This', S, S),
       slots.workingCostTypedBelowCounts('Your', S, S),
       slots.workingCostTypedBelowCountsBudget('This', S, S),

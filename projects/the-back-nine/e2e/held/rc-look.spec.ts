@@ -2025,7 +2025,7 @@ async function dropDrawer(page: Page): Promise<void> {
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
 }
 
-/** In the open drawer: "A share you choose", then `typed` in its box. */
+/** In the open drawer: "A share you enter", then `typed` in its box. */
 async function typeStart(page: Page, typed: string): Promise<void> {
   const dialog = page.getByRole('dialog')
   const choice = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')

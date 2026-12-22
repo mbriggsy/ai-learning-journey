@@ -199,7 +199,7 @@ describe('the spending figure', () => {
 
 describe('the medical question inside Retirement expenses (his sit-down’s note 18)', () => {
   const hint = slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
-  const box = () => screen.getByLabelText<HTMLInputElement>(/^Medical, dollars a/)
+  const box = () => screen.getByLabelText<HTMLInputElement>(/^Medical costs a (month|year)/)
   const monthly: ScenarioDraft = { ...retired, spendEntryPeriod: 'month', annualSpendingReal: 78_000 }
 
   it('a spending figure with no medical answer is refused at the question; 0 is an answer', () => {
@@ -255,7 +255,7 @@ describe('the medical question inside Retirement expenses (his sit-down’s note
 
   it('the M > S note quotes both yearly figures, clears at M = S, and never blocks Save (the engine clamps)', () => {
     const d = open({ kind: 'living' }, { ...monthly, annualSpendingReal: 6_000 })
-    const NOTE = /is more than your whole spending figure/
+    const NOTE = /are more than all your spending/
     expect(screen.queryByText(NOTE)).toBeNull()
     type(box(), '550')
     expect(screen.getByText(slots.oopExceedsSpend('6,600', '6,000'))).toBeInTheDocument()
@@ -327,13 +327,13 @@ describe('the home state (a changeable best guess)', () => {
 describe('the budget’s leave-out list: what the tool adds on top never gets a line', () => {
   const budget = DEV_SEEDS.budget // a retired couple of 68 and 70 on a budget, $6,000 of out-of-pocket medical, no state picked
   const split = DEV_SEEDS.datesplit // two workers of 58 and 59 on a budget, $8,000 of out-of-pocket medical, no state picked
-  const LEAD = 'Leave these out. B9 adds them itself:'
-  const MEDICARE = 'Medicare premiums: Part B, its income surcharge, and any Part D, Medigap or Medicare Advantage premium'
-  const PRE_65 = 'Health insurance for anyone under 65, which has its own question'
+  const LEAD = 'Leave these out. B9 adds them:'
+  const MEDICARE = 'Medicare premiums: Part B, Part D, Medigap, Medicare Advantage, and any income surcharge'
+  const PRE_65 = 'Health premiums before 65. B9 asks for them on Goals.'
   const MEDICAL = copy.spendLeaveOutMedical
   const FEDERAL = 'Federal income tax'
-  const PART_A = 'If you pay a premium for Medicare Part A, count it here. Almost nobody does.'
-  const COUNT_STATE = 'State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.'
+  const PART_A = 'B9 doesn’t add dental, vision or Medicare Part A premiums. If you pay any, count them here.'
+  const COUNT_STATE = 'B9 doesn’t work out your state’s income tax yet. If your state taxes retirement income, count that tax here.'
   const items = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-spend-leave-out] li')].map((li) => li.textContent)
 
   it('an unpriced or unanswered state: the costs to leave out, and the state’s tax is the one to keep as a line', () => {
@@ -366,7 +366,7 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
   it('a priced state: its tax joins the list, and no line asks to count it', () => {
     const { dialog } = open({ kind: 'living' }, { ...budget, retirementState: 'NC' })
     expect(items(dialog)).toEqual([MEDICARE, MEDICAL, 'Federal and state income tax'])
-    expect(within(dialog).queryByText(/isn’t priced yet/)).toBeNull()
+    expect(within(dialog).queryByText(/doesn’t work out your state’s income tax/)).toBeNull()
   })
 
   // The order setup asks in: the lines come before the Out-of-pocket medical card, so the readout's "carried
@@ -374,11 +374,11 @@ describe('the budget’s leave-out list: what the tool adds on top never gets a 
   it('with no out-of-pocket figure entered yet, the list still sends medical costs to their own question', () => {
     const { oopMedicalAnnual: _none, ...health } = budget.health
     const { dialog } = open({ kind: 'living' }, { ...budget, health })
-    expect(dialog.querySelector('[data-budget-readout]')?.textContent, 'no carried line yet').not.toMatch(/out-of-pocket medical on top/)
+    expect(dialog.querySelector('[data-budget-readout]')?.textContent, 'no carried line yet').not.toMatch(/a year of medical costs/)
     expect(items(dialog)).toContain(MEDICAL)
     cleanup()
     const entered = open({ kind: 'living' }, budget).dialog
-    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('B9 adds your $6,000 a year of out-of-pocket medical on top, and grows it faster than prices. It needs no line here.')
+    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('B9 adds your $6,000 a year of medical costs. Don’t give them a line.')
   })
 
   it('the one figure’s face shows the same list under both boxes, read out with the amount box; its medical costs are counted, not sent to the card', () => {

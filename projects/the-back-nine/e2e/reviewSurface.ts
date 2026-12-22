@@ -435,7 +435,7 @@ export async function advanceIntakeTo(page: Page, title: string, who: string): P
  * THE RETIREMENT EXPENSES DRAWER, step by step: a spending style set by hand on a seed that has none, the one way some states
  * (a rule whose money runs out early) are reached in a browser. Shared by the Caddie walk and the rule charts' run-out arm
  * in rc-screens.spec.ts, which each get to Profile → Expenses their own way first. In order: open, pick Guardrails, answer
- * the amount that has to hold (asked only of a plan with no budget), type the starting share, save.
+ * the amount that can’t be cut (asked only of a plan with no budget), type the starting share, save.
  */
 
 /** His sit-down's note 28: a budget line at its defaults folds From year, Through year, Repeats every and How its cost
@@ -446,6 +446,13 @@ export async function unfoldLine(row: Locator): Promise<void> {
   if ((await edit.count()) > 0) await edit.click()
   const more = row.locator('[data-budget-more-options]')
   if ((await more.count()) > 0) await more.click()
+}
+
+/** His sit-down's note 41: on a plan with no spending style the drawer's style section is one line and a Change button.
+ *  Pressed here where it shows; a plan that holds a style opens on its settings, with no button. */
+export async function unfoldStyle(dialog: Locator): Promise<void> {
+  const change = dialog.locator('[data-spend-style-change]')
+  if ((await change.count()) > 0) await change.click()
 }
 
 /** The Living card pressed on Profile → Expenses, its drawer open and at rest. */
@@ -459,10 +466,11 @@ export async function openLivingDrawer(page: Page): Promise<Locator> {
 
 /** Guardrails picked in the open drawer. */
 export async function pickLivingGuardrails(dialog: Locator): Promise<void> {
+  await unfoldStyle(dialog)
   await dialog.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
 }
 
-/** The amount that has to hold, `annual` dollars a year, typed by the month where the drawer asks by the month. */
+/** The amount that can’t be cut, `annual` dollars a year, typed by the month where the drawer asks by the month. */
 export async function answerLivingHold(dialog: Locator, annual: number): Promise<void> {
   const hold = dialog.getByRole('textbox', { name: new RegExp(`^(${slots.spendStyleHoldLabel('month')}|${slots.spendStyleHoldLabel('year')})`) })
   await expect(hold, 'no hold question on a plan with no budget').toBeVisible()
@@ -471,7 +479,7 @@ export async function answerLivingHold(dialog: Locator, annual: number): Promise
   await hold.press('Tab')
 }
 
-/** "A share you choose" picked as the rule's starting share, and `share` (a percent) typed. */
+/** "A share you enter" picked as the rule's starting share, and `share` (a percent) typed. */
 export async function typeLivingStart(dialog: Locator, share: string): Promise<void> {
   const own = dialog.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
   await own.scrollIntoViewIfNeeded()
@@ -485,7 +493,7 @@ export async function typeLivingStart(dialog: Locator, share: string): Promise<v
 /** The medical question answered with 0 where the plan leaves it blank: a Save beside a spending figure is refused without
  *  an answer, and 0 runs the same as a blank does on a plan with no budget. */
 export async function answerLivingMedical(dialog: Locator): Promise<void> {
-  const box = dialog.getByRole('textbox', { name: /^Medical, dollars a/ })
+  const box = dialog.getByRole('textbox', { name: /^Medical costs a (month|year)/ })
   if ((await box.inputValue()) !== '') return
   await box.fill('0')
   await box.press('Tab')

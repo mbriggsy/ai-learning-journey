@@ -251,7 +251,7 @@ describe('a line’s amount by the month or the year (his sit-down’s note 16)'
   })
 })
 
-describe('“About the same as now” (his sit-down’s note 20)', () => {
+describe('“Use the same amount” (his sit-down’s note 20)', () => {
   const W = { kind: 'entered', amountReal: 130_800, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 10_800 } as const
   const { annualSpendingReal: _s, ...blank } = DEV_SEEDS.date
   const working = (over?: Partial<ScenarioDraft>): ScenarioDraft => ({ ...blank, workingYearCost: W, ...over })
@@ -491,7 +491,7 @@ describe('line identity (schema version 6)', () => {
 describe('the medical question under a budget', () => {
   it('under a governing budget, Save re-reconciles the total in the same write ($30,000 at year 0 + $24,000)', () => {
     const { model } = open(TWO)
-    typeInto(screen.getByLabelText(/^Medical, dollars a/), TWO.spendEntryPeriod === 'month' ? '2,000' : '24,000')
+    typeInto(screen.getByLabelText(/^Medical costs a (month|year)/), TWO.spendEntryPeriod === 'month' ? '2,000' : '24,000')
     save()
     expect(draftOf(model).health.oopMedicalAnnual).toBe(24_000)
     expect(draftOf(model).budget).toHaveLength(2)

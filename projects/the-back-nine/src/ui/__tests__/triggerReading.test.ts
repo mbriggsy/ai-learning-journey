@@ -85,14 +85,14 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     expect(yearOne(0.05, OWN, raiseAt * (1 - 1e-6))).toBe(0)
     // The words, both hosts.
     expect(slots.spendStyleTriggerTimes('cut', '1.2', cut)).toBe(
-      'Because the rule starts from 5% and your plan draws about 4.2% this year, a cut needs the spending share to be more than about 1.43 times the savings share, not 1.2 times. While the spending share is at 100%, as it starts, that is savings more than about 30% behind where a steady market would have left them.',
+      'You chose to start from 5%, and your plan draws about 4.2% this year. So a cut needs the spending share to be more than about 1.43 times the savings share. Before the rule first changes your spending, that is savings more than about 30% behind a steady market.',
     )
     expect(slots.spendStyleTriggerTimes('raise', '0.8', raise)).toBe(
-      'Because the rule starts from 5% and your plan draws about 4.2% this year, a raise needs the spending share to be less than about 0.95 times the savings share, not 0.8 times. While the spending share is at 100%, as it starts, that is savings more than about 5% ahead of where a steady market would have left them.',
+      'You chose to start from 5%, and your plan draws about 4.2% this year. So a raise needs the spending share to be less than about 0.95 times the savings share. Before the rule first changes your spending, that is savings more than about 5% ahead of a steady market.',
     )
     expect(slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', '1.2', cut)).toBe(
       // U11's A4: the scaled multiple leads, the box's setting named in the brackets.
-      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is more than about 1.43 times the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, the 20% you set works out to that, not 1.2 times it: while the spending share is at 100%, as it starts, savings more than about 30% behind where a steady market would have left them).',
+      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is more than about 1.43 times the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, the 20% you set works out to that, not 1.2 times it: while the spending share is at 100%, as it starts, savings more than about 30% behind a steady market).',
     )
   })
 
@@ -107,7 +107,7 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     expect(yearOne(0.03, OWN, 1)).toBe(RULE_EVENT.cut) // the steady market itself cuts
     expect(yearOne(0.03, OWN, cutAt * (1 - 1e-6))).toBe(RULE_EVENT.cut)
     expect(yearOne(0.03, OWN, cutAt * (1 + 1e-6))).toBe(0)
-    expect(slots.spendStyleTriggerTimes('cut', '1.2', cut)).toContain('that is savings less than about 17% ahead of where a steady market would have left them.')
+    expect(slots.spendStyleTriggerTimes('cut', '1.2', cut)).toContain('that is savings less than about 17% ahead of a steady market.')
   })
 
   it('6% typed: the raise line sits behind the steady market (a raise can come with savings behind it)', () => {
@@ -130,18 +130,18 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     const near = triggerReadingOf('cut', 0.2, 0.042, OWN, false)
     expect(near).toMatchObject({ kind: 'typed', times: '1.2', same: true })
     expect(slots.spendStyleTriggerTimes('cut', '1.2', near)).toBe(
-      'That’s more than about 1.2 times it. While the spending share is at 100%, as it starts, that is savings more than about 17% behind where a steady market would have left them.',
+      'Before the rule first changes your spending, that is savings more than about 17% behind a steady market.',
     )
     for (const r of [triggerReadingOf('cut', 0.2, 0.05, undefined, false), triggerReadingOf('cut', 0.2, 0.05, OWN, true), triggerReadingOf('cut', 0.2, 0.05, OWN, false)]) {
-      expect(slots.spendStyleTriggerTimes('cut', '1.2', r)).not.toMatch(/That’s more than 1\.2 times it/)
+      expect(slots.spendStyleTriggerTimes('cut', '1.2', r)).not.toMatch(/ 1\.2 times/)
     }
     expect(slots.spendStyleTriggerTimes('cut', '1.2', triggerReadingOf('cut', 0.2, 0.05, OWN, true))).toBe(
-      'The 5% you chose moves this line in each future: where it is above what that future draws in its first year with no one working, a cut comes later there; where it is below, sooner.',
+      'You chose to start from 5%. In a future that draws less than that in its first year with no one working, a cut comes later. In one that draws more, it comes sooner.',
     )
     expect(slots.spendStyleTriggerTimes('raise', '0.8', triggerReadingOf('raise', 0.2, Number.NaN, OWN, false))).toBe(
-      'A share you choose moves this line: where it is above what your plan draws this year, a raise comes sooner; where it is below, later.',
+      'The share you enter moves this line. If your plan draws less than that this year, a raise comes sooner. If it draws more, it comes later.',
     )
-    expect(copy.spendStyleStartOwnHelp).toContain('A share above what your plan really draws means fewer cuts and earlier raises')
+    expect(copy.spendStyleStartOwnHelp).toContain('If you enter more than your plan draws, cuts come later and raises come sooner.')
   })
 
   it('the first-year sentence’s two shares are where the first year’s check flips (A-H6, L-W5)', () => {

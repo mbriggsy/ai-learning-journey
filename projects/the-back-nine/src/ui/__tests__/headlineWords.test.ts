@@ -241,15 +241,15 @@ describe('earlier years that clear with the style (S8)', () => {
     later:
       'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2031 doesn’t. Stopping in 2026 comes with less spending: about 53 in 100 have a year below your plan. Without Guardrails it reads 9 of 10.',
     noneWith:
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of your plan when Alex is 90; about 21 in 100 fall to what can’t be cut, typically for 5 years. Without Guardrails it reads 4 of 10.',
     noneWithGap:
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031, 2032 and 2034 reads 9 of 10 or better with your Guardrails; stopping in 2033, 2035 or 2036 doesn’t. Stopping in 2031 comes with less spending: typically 89% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 7 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031, 2032 and 2034 reads 9 of 10 or better with your Guardrails; stopping in 2033, 2035 or 2036 doesn’t. Stopping in 2031 comes with less spending: typically 89% of your plan when Alex is 90; about 21 in 100 fall to what can’t be cut, typically for 13 years. Without Guardrails it reads 7 of 10.',
     neitherEarlier:
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2032 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2032 comes with less spending: typically 74% of your plan when Alex is 90; about 39 in 100 fall to what has to hold, typically for 12 years. Without Guardrails it reads 6 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2032 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2032 comes with less spending: typically 74% of your plan when Alex is 90; about 39 in 100 fall to what can’t be cut, typically for 12 years. Without Guardrails it reads 6 of 10.',
     neitherLower:
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2032 reads 9 of 10 or better with your Guardrails; stopping in 2033 to 2036 doesn’t. Stopping in 2032 comes with less spending: typically 90% of your plan when Alex is 90; about 21 in 100 fall to what has to hold, typically for 12 years. Without Guardrails it reads 7 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2032 reads 9 of 10 or better with your Guardrails; stopping in 2033 to 2036 doesn’t. Stopping in 2032 comes with less spending: typically 90% of your plan when Alex is 90; about 21 in 100 fall to what can’t be cut, typically for 12 years. Without Guardrails it reads 7 of 10.',
     onlyWithEarlier:
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of your plan when Alex is 90; about 39 in 100 fall to what has to hold, typically for 13 years. Without Guardrails it reads 5 of 10.',
+      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of your plan when Alex is 90; about 39 in 100 fall to what can’t be cut, typically for 13 years. Without Guardrails it reads 5 of 10.',
     soonerEarlier:
       'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below your plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10.',
     sameFewer:
@@ -269,7 +269,7 @@ describe('earlier years that clear with the style (S8)', () => {
   it('the cause only on Probability, and only where the style’s date is later or missing: `dip`’s years dip for another reason', () => {
     const strip = (key: keyof typeof STYLED_WORKING, host: HeadlineHost) => ruled(STYLED_WORKING[key], host).earlier!
     expect(strip('noneWith', PROBABILITY)).toBe(
-      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of plan in 2058; about 21 in 100 fall to what has to hold, typically for 5 years. Without Guardrails it reads 4 of 10. ${CAUSE_STOP}`,
+      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of plan in 2058; about 21 in 100 fall to what can’t be cut, typically for 5 years. Without Guardrails it reads 4 of 10. ${CAUSE_STOP}`,
     )
     for (const key of ['later', 'noneWithGap', 'neitherEarlier', 'neitherLower'] as const) expect(strip(key, PROBABILITY).endsWith(` ${CAUSE}`), key).toBe(true)
     // Keyed on the run's own two deposit reads (`buildDateInput`'s): every household above but `dateborder` puts money in.
@@ -338,7 +338,7 @@ describe('the answer stays as entered', () => {
     expect(lead('failed', { kind: 'tabs', tab: 'other', planHalf: 'none' }).why).toBe('Your plan’s reading with Guardrails is on Probability, with Your plan on the right.')
     expect(lead('failed', { kind: 'tabs', tab: 'probability', planHalf: 'none' }).why).toBe('Your plan’s reading with Guardrails shows with Your plan picked on the right.')
     expect(lead('failed', SNAPSHOT).why).toBe('Guardrails isn’t worked out in this run.')
-    expect(lead('hold', SNAPSHOT).why).toBe('Guardrails isn’t worked out. With no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Retirement expenses asks it, under Profile → Expenses.')
+    expect(lead('hold', SNAPSHOT).why).toBe('Guardrails isn’t worked out. With no budget, it needs to know how much of your spending can’t be cut, and that isn’t answered yet. Retirement expenses asks it, under Profile → Expenses.')
     expect(lead('noSavings', SNAPSHOT).why).toBe('Guardrails isn’t worked out: this plan has no savings for it to work on.')
     expect(lead('noSavings', PROBABILITY).lead).toBe('Already short: 0 of 10 futures your plan covers with spending as entered. Guardrails isn’t worked out.')
   })
@@ -417,8 +417,8 @@ describe('the price: one gate, one function', () => {
   it('counts at their ends: “more than 99” in full and “over 99” beside the tabs, and a part under 1 in 100 stands whole', () => {
     const half = pairOf(STYLED_RETIRED.higherAllCut)
     const most = { ...half, dateGained: false, facts: { ...half.facts, yearOnLimitFutures: 1_995, yearBelowPlanFutures: 1_999 } }
-    expect(stylePrice(most, half.draft, 'full')).toBe('The cost is less spending: typically 61% of your plan when Sam is 90; more than 99 in 100 fall to what has to hold, typically for 9 years.')
-    expect(stylePrice(most, half.draft, 'row')).toBe('Less spending: typically 61% of plan in 2051; over 99 in 100 fall to what has to hold.')
+    expect(stylePrice(most, half.draft, 'full')).toBe('The cost is less spending: typically 61% of your plan when Sam is 90; more than 99 in 100 fall to what can’t be cut, typically for 9 years.')
+    expect(stylePrice(most, half.draft, 'row')).toBe('Less spending: typically 61% of plan in 2051; over 99 in 100 fall to what can’t be cut.')
     const fc = pairOf(STYLED_RETIRED.higherFloorCeiling)
     const at = (below: number, limit: number) => stylePrice({ ...fc, dateGained: false, facts: { ...fc.facts, yearBelowPlanFutures: below, yearOnLimitFutures: limit } }, fc.draft, 'full')
     expect(at(1_702, 8)).toBe('The cost is less spending: about 85 in 100 are cut, fewer than 1 in 100 to 85% of your plan, typically for 7 years.')
@@ -461,10 +461,10 @@ describe('the price: one gate, one function', () => {
     const r = pairOf(STYLED_RETIRED.higherAllCut)
     const like = (over: Partial<SpendingRuleFacts>) => stylePrice({ ...r, dateGained: true, facts: { ...r.facts, ...over } }, r.draft, 'full', 'plan', 'like-for-like')
     // The nested form, its part "N of them" beside an "about", one as "1 of them falls".
-    expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 520, yearsOnLimitMedian: 11 })).toBe('The cost is less spending: about 83 in 100 have a year below your plan, 26 of them fall to what has to hold, typically for 11 years.')
-    expect(like({ yearBelowPlanFutures: 680, yearOnLimitFutures: 22, yearsOnLimitMedian: 6 })).toBe('The cost is less spending: about 34 in 100 have a year below your plan, 1 of them falls to what has to hold, typically for 6 years.')
+    expect(like({ yearBelowPlanFutures: 1_666, yearOnLimitFutures: 520, yearsOnLimitMedian: 11 })).toBe('The cost is less spending: about 83 in 100 have a year below your plan, 26 of them fall to what can’t be cut, typically for 11 years.')
+    expect(like({ yearBelowPlanFutures: 680, yearOnLimitFutures: 22, yearsOnLimitMedian: 6 })).toBe('The cost is less spending: about 34 in 100 have a year below your plan, 1 of them falls to what can’t be cut, typically for 6 years.')
     // Every future below the plan: the part stands whole in its own words.
-    expect(like({ yearBelowPlanFutures: 2_000, yearOnLimitFutures: 440, yearsOnLimitMedian: 9 })).toBe('The cost is less spending: every future has a year below your plan, about 22 in 100 fall to what has to hold, typically for 9 years.')
+    expect(like({ yearBelowPlanFutures: 2_000, yearOnLimitFutures: 440, yearsOnLimitMedian: 9 })).toBe('The cost is less spending: every future has a year below your plan, about 22 in 100 fall to what can’t be cut, typically for 9 years.')
     // Under 1 in 100 at the essentials prints no count there: the low year as a part, where it is a level; else the count alone.
     // By hand, the 200 at or below each with a year below the plan: every run-out on this run went below it first.
     const level = { ratio: 0.72, year: 20, ruleLiving: 43_200, planLiving: 60_000, futuresAtOrBelow: 200, futuresAtOrBelowBelowPlan: 200, atLimit: 'none', alone: false, limit: undefined } as const

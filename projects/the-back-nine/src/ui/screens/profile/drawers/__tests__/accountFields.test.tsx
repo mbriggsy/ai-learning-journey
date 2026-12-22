@@ -1472,6 +1472,19 @@ describe('a bank account’s 1099 section (note 29): the interest and the Decemb
     expect(r.drawn()).toEqual(YIELD_BOXES)
   })
 
+  it('a brokerage account’s refused form changed to a bank account leaves no refusal on two blank boxes', async () => {
+    const d: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-b', ownerIndex: 0, kind: 'brokerage', valueToday: 9_000, basis: 9_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 } }] }
+    const r = open(d)
+    type(r.box('ordinaryDividends')!, '0')
+    r.press(copy.profileDrawerSave)
+    expect(r.box('interest'), '[test setup] refused on the blanks').toHaveAttribute('aria-invalid', 'true')
+    const user = userEvent.setup()
+    await user.click(within(r.dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.bankAccountAdd }))
+    expect(r.drawn()).toEqual(['interest', 'decemberBalance'])
+    for (const b of ['interest', 'decemberBalance'] as const) expect(r.box(b), b).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('changed to another kind, it is the full form with its figures kept', async () => {
     const r = open(bankOf(TWO))
     const user = userEvent.setup()

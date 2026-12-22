@@ -29,6 +29,7 @@
  */
 import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
 import { conversionRequested, isRothLinePlan, MARKETPLACE_LIMIT_LINE, planAsEntered } from '@shared/model'
+import { marketplacePlaceName } from './screens/profile/profileView'
 import { conversionLineName, lineAbsentRuns, lineYears, linePlanOf, type CommittedPlanRows } from './rothLinePlan'
 import {
   cliffMagiFor,
@@ -757,11 +758,15 @@ export function composeHealthSheet(
     // net premium only rises with income, so the median income's premium is the median premium), so the coverage line says
     // so rather than "after the income-based discount" (the U6 card's M17).
     const past = cliff !== null && anchor.acaMagiP50 > cliff
+    // Whose price the cost starts from: B9's, where the plan's own box is blank beside a picked place.
+    const b9 = draft.health.enrolledPremiumMonthlyToday === undefined ? marketplaceFigures(draft).b9 : null
     facts.push({
       id: 'coverage',
       eyebrow: copy.healthFactCoverage,
       figure: slots.healthFigPerYear(formatDollar(anchor.acaNetPremiumP50)),
-      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor))],
+      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)),
+        ...(b9 !== null ? [slots.healthPriceBehindCost(marketplacePlaceName(draft.retirementState, b9), b9.county === null)] : []),
+      ],
     })
 
     // The over-cliff frequency: the WORST quotable priced year (a cliff smeared into an

@@ -418,7 +418,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
       'A cut never asks you to spend less than the lines you marked essential: $41,600 a year. Once one of you is on your own, every essential line but Housing, Utilities and Other steps down, and so does that limit. A future can still run out of money.',
     )
     expect(paras).toContain(
-      'The rule cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums that you entered on their own, and the income tax the tool works out, are never what it cuts or raises. A loan payment, premium or tax you gave a budget line is living spending to the rule: a raise lifts it too, and a cut can take it if you marked it extra. That income tax, and any health premium that depends on your income, still follow what you draw.',
+      'The rule cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums with a box of their own, and the income tax the tool works out, are never what it cuts or raises. A loan payment, premium or tax you gave a budget line is living spending to the rule: a raise lifts it too, and a cut can take it if you marked it extra. That income tax, and any health premium that depends on your income, still follow what you draw.',
     )
     // Where the style shows once saved, under the three choices (U10's small read, L-H2 fork (a)), in Settings' own words.
     expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(slots.settingsSpendRuleShown('Guardrails', false))

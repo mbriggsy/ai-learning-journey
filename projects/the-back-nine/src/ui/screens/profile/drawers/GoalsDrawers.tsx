@@ -8,7 +8,7 @@
 import { useId, useRef, useState } from 'react'
 import { anyRetiredPre65WhileAnotherWorks, isDateRoute, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
-import { marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
+import { listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -72,15 +72,24 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
             ? [{ value: places.state as string, label: slots.healthPricesStateAverage(stateLabel(places.state)) }]
             : places.counties.map((c) => ({ value: c.fips, label: slots.healthPricesCounty(c.name) }))),
         ]
-  // The prices typed before a place was picked, given back when he goes back to typing them.
+  // The first pick fills both boxes and keeps what was typed, given back when he goes back to typing them. After it, a price
+  // typed over is his ("Your price"): another county, or going back to typing, never takes it.
   const typedBefore = useRef<Pick<HealthForm, 'enrolled' | 'slcsp'>>({ enrolled: undefined, slcsp: undefined })
   const pickPlace = (value: string) => {
     const was = edit.read()
-    if (was.area === undefined) typedBefore.current = { enrolled: was.enrolled, slcsp: was.slcsp }
-    set('area', value === OWN_PRICES ? { area: undefined, ...typedBefore.current } : { area: value, enrolled: undefined, slcsp: undefined })
+    if (value === OWN_PRICES) {
+      set('area', { area: undefined, enrolled: was.enrolled ?? typedBefore.current.enrolled, slcsp: was.slcsp ?? typedBefore.current.slcsp })
+    } else if (was.area === undefined) {
+      typedBefore.current = { enrolled: was.enrolled, slcsp: was.slcsp }
+      set('area', { area: value, enrolled: undefined, slcsp: undefined })
+    } else set('area', { area: value })
     set('enrolled', {})
     set('slcsp', {})
   }
+  // Quotes are already for the next year while the plan starts in this one, so the help says which year's price to type.
+  const ahead = listYearAhead(draft)
+  const yearHelp = ahead === null ? [] : [slots.healthQuoteYear(draft.startCalendarYear, ahead)]
+  const tooYoung = draft.people.some((p) => p.currentAge !== undefined && p.currentAge < 21)
   const priceHelp = (typed: number | undefined) => (ofB9 ? { description: typed === undefined ? copy.healthPriceB9 : copy.healthPriceYours } : {})
   // Note 26a: the discount's limit in today's dollars, from the engine's own table (none under the enhanced what-if).
   const limit = cliffMagiFor(acaTableForCoverageYear(draft.enhancedSubsidies === true, draft.startCalendarYear), fplForHousehold(draft.people.length, draft.startCalendarYear, 0))
@@ -124,7 +133,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         </div>
       ) : (
         <p className="text-label text-stone-600" data-health-places="">
-          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : copy.healthPricesNeedFamily}
+          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : tooYoung ? copy.healthPricesTooYoung : copy.healthPricesNeedFamily}
         </p>
       )}
       {/* Above both boxes and across the drawer: what to type comes before typing it (his sit-down's note 21). With B9's prices
@@ -134,14 +143,16 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           lead={isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
           items={
             ofB9
-              ? [copy.healthQuoteBenchmark, copy.healthQuoteFullPrice]
-              : [copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, copy.healthQuoteBenchmark, copy.healthQuoteKff]
+              ? [copy.healthQuoteBenchmark, copy.healthQuoteFullPrice, ...yearHelp]
+              : [copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, copy.healthQuoteKff]
           }
         />
       </div>
       <DrawerFields>
         <Fact stamp="health.enrolledPremiumMonthlyToday">
+          {/* Keyed by the place: a pick fills the box even over text it couldn't read, which the kit's box would keep. */}
           <MoneyInput
+            key={form.area ?? OWN_PRICES}
             label={copy.enrolledPremiumLabel}
             describedByIds={quoteHelpId}
             value={figures.enrolled}
@@ -154,6 +165,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         </Fact>
         <Fact stamp="health.slcspMonthlyToday">
           <MoneyInput
+            key={form.area ?? OWN_PRICES}
             label={copy.slcspLabel}
             describedByIds={quoteHelpId}
             value={figures.slcsp}
@@ -173,6 +185,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
             year: figures.b9.coverageYear,
             monthly: formatMoney(Math.round(figures.b9.listBenchmarkMonthly)),
             who: draft.people.length < 2 ? 'you' : figures.b9.covers > 1 ? 'both' : 'one',
+            agesIn: draft.startCalendarYear,
           })}
           {figures.b9.takenBackTo !== null ? ` ${slots.healthPriceTakenBack(figures.b9.takenBackTo)}` : ''}
         </p>

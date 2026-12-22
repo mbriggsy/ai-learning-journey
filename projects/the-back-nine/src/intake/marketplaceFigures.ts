@@ -16,6 +16,7 @@ import {
   countyMarketplaceQuote,
   MARKETPLACE_PRICES_DUE_ON,
   marketplaceCounties,
+  marketplaceCountyPrices,
   stateAverageMarketplaceQuote,
   type MarketplaceCounty,
   type MarketplaceQuote,
@@ -64,11 +65,18 @@ export function marketplaceAges(d: Pick<MarketplaceInputs, 'people'>): readonly 
   return ages.length > 0 ? ages : null
 }
 
+/** The year B9's lists are for, while the plan starts before it; null once the plan has caught up. In that gap a price quoted
+ *  now is next year's, and the run, which reads a typed price at the plan's own year, raises it for that year again. */
+export const listYearAhead = (d: Pick<MarketplaceInputs, 'startCalendarYear'>): number | null => {
+  const { coverageYear } = marketplaceCountyPrices.value
+  return d.startCalendarYear < coverageYear ? coverageYear : null
+}
+
 /** B9's own prices for a plan. */
 export interface B9Prices {
   /** The county's name, or null for the state's average. */
   readonly county: string | null
-  /** The year the list is for, and the benchmark it gives for these ages, before it is taken back. */
+  /** The year the list is for, and the benchmark it gives for the ages in the plan's own year, before it is taken back. */
   readonly coverageYear: number
   readonly listBenchmarkMonthly: number
   /** How many people it prices. */

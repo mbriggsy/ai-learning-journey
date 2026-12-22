@@ -486,7 +486,7 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(d.plan()).toHaveValue('2,288')
     expect(d.benchmark()).toHaveValue('2,288')
     expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent(
-      'The benchmark in Mecklenburg County is $2,577 a month in 2027, for both of you at your ages today. B9 raises prices each year itself, so the box holds that price taken back to 2026.',
+      'The benchmark in Mecklenburg County is $2,577 a month in 2027, for both of you at your 2026 ages. B9 raises prices each year itself, so its prices above are taken back to 2026.',
     )
     expect(within(d.dialog).queryByRole('button', { name: copy.healthSameAsBenchmark }), 'the plan’s box already holds it').toBeNull()
     expect(d.dialog).not.toHaveTextContent(copy.healthQuoteKff)
@@ -520,6 +520,30 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(d.saved().marketplaceArea).toBeUndefined()
   })
 
+  // The review's first find: "I'll type the prices" wiped a price marked "Your price", and Save kept the blank.
+  it('a price typed over B9’s stays his: through another county, and back to typing them', async () => {
+    const d = open(nc({ marketplaceArea: '37119', enrolledPremiumMonthlyToday: 1_900 }))
+    await d.pick(copy.healthPricesCountyLabel, 'Wake County')
+    expect(d.plan()).toHaveValue('1,900')
+    expect(d.benchmark(), 'B9’s own moves with the county').not.toHaveValue('2,288')
+    await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
+    expect(d.plan()).toHaveValue('1,900')
+    expect(d.benchmark()).toHaveValue('')
+    d.save()
+    expect(d.saved().enrolledPremiumMonthlyToday).toBe(1_900)
+  })
+
+  it('a pick fills a box holding text it couldn’t read; until the plan reaches the list’s year the help says which year’s price to type', async () => {
+    const d = open(nc())
+    expect(d.dialog).toHaveTextContent(slots.healthQuoteYear(2026, 2027))
+    d.type(d.plan(), '1,2,3')
+    await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
+    expect(d.plan()).toHaveValue('2,288')
+    expect(d.plan()).not.toHaveAttribute('data-typed-refused')
+    cleanup()
+    expect(open({ ...nc(), startCalendarYear: 2027 }).dialog).not.toHaveTextContent('makes your costs read high')
+  })
+
   it('with no state or an age missing it says what Family owes; in a state B9 has no prices for it says so', () => {
     const base = nc()
     open({ ...base, retirementState: undefined })
@@ -527,6 +551,9 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     cleanup()
     open({ ...base, people: [{ ...base.people[0], currentAge: undefined }, base.people[1]] })
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesNeedFamily)
+    cleanup()
+    open({ ...base, people: [base.people[0], { ...base.people[1], currentAge: 20 }] })
+    expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesTooYoung)
     cleanup()
     open({ ...base, retirementState: 'elsewhere' })
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesElsewhere)

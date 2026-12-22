@@ -279,6 +279,9 @@ export function AccountDrawer({
                 else if (was.bank === true) set('kind', { kind: k, bank: false, mixHow: 'hand', valueToday: was.cash, cash: undefined, lines: [newHoldingLine([])] })
                 else set('kind', { kind: k })
                 set('value', {})
+                // Into a bank account or out of one the 1099 section changes size, so a refusal from before names a box or a
+                // rule that no longer stands. Any other change keeps it (`hidden`, above).
+                if (k === 'bank' || was.bank === true) for (const f of YIELD_FORM_FIELDS) set(f, {})
               }}
             />
             </Fact>

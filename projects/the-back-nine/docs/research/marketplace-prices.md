@@ -46,6 +46,9 @@ Read first-hand 2026-12-21. The code: `src/engine/constants/marketplacePrices.ts
 - **Who gets what:** the state picker offers NC, FL, PA and "elsewhere". NC and FL pick a county. PA runs its own marketplace, so it gets KFF's average.
   Elsewhere types both. The other 27 states' counties are carried and not yet offered. No county in NC or FL is split by ZIP (`variesByZip`), so no
   screen says a ZIP code can change the price; say it if Michigan or Texas is ever offered.
+- **A typed price is read at the plan's own year**, so while the plan starts before the list's year a price quoted now is raised once too often (12.7% high for
+  2027, the cautious side, `marketplaceCostTrend`'s known lean). The drawer says which year's price to type (`listYearAhead`); it goes quiet once the plan starts
+  in the list's year.
 - **Out of date:** from `MARKETPLACE_PRICES_DUE_ON`, a plan that reads a B9 price says so on the answer and on its health care card (`overdueMarketplaceYear`).
 - **Ages past today:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT would be right today and drift as the
   couple ages. None of them is offered.
@@ -56,6 +59,8 @@ Read first-hand 2026-12-21. The code: `src/engine/constants/marketplacePrices.ts
   not known. Hence December 1. CMS re-posts after that (2027's on 2026-12-01).
 - The list prices plans now, so a new one is a priced change: every plan on a picked county moves the day it lands. Follow the order in `TODO.md`'s landmines (*A
   priced change goes in this order*), and add the new year's step to `marketplaceCostTrend.publishedSteps` in the same commit.
+- A saved recommendation on a picked county will then say "Your numbers have changed since then" (`copy.ts`), though he changed nothing: the saved match is on
+  the built run. Reword that line for a new price list in the same commit (the 2026-12-21 review's suspicion; it can't be shown until a second list exists).
 
 ## URLs
 - data.healthcare.gov/datafile/py2027/med-ind-lndscp-in.pdf (the file's instructions); cms.gov/files/document/servicearea-datadictionary-py27.pdf

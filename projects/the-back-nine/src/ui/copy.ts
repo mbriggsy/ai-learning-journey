@@ -280,6 +280,7 @@ export const copy = {
   healthPricesAverageHelp: 'Pick the average and B9 fills in both prices for your ages. Your own county’s price can be higher or lower.',
   healthPricesNeedFamily: 'B9 can fill in both prices once Family has your state and birth years.',
   healthPricesElsewhere: 'B9 has prices for North Carolina, Florida and Pennsylvania only. Type your own below.',
+  healthPricesTooYoung: 'B9’s prices start at age 21, so type your own below.',
   healthPriceB9: 'B9’s price. Type over it if you have your own.',
   healthPriceYours: 'Your price. Clear the box to go back to B9’s.',
   // Note 26a: no plan picked yet, the benchmark stands in for the plan you'd buy.
@@ -778,7 +779,7 @@ export const copy = {
   //     D2 builds the full state-adaptive surface over U6/U7) ---
   answerIncomplete: 'Your answer takes shape as you go.',
   answerStillNeeded: 'Still needed:',
-  answerNoSynthesis: 'The tool never guesses these — it prices only what you enter.',
+  answerNoSynthesis: 'The tool never guesses these.',
   // The UNREPRESENTABLE arm. Written from the PREDICATE, not from either poster-child household
   // (insight 101): its whole extension is "you answered, and this version of the tool has no way
   // to carry that answer" — true of the two-HSA household and of the household buying its own
@@ -7261,12 +7262,16 @@ export const slots = {
   /** The fold's button, by its line (his sit-down's note 28), its visible words first. */
   /** Note 26b: the state's average, where B9 has no county list for it. */
   healthPricesStateAverage: (state: string): string => `${state}’s average`,
-  /** B9's price as its list prints it, under the picker: `average` for a state's, `who` it covers (both of them, the one still
-   *  under 65, or a household of one). */
-  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you' }): string =>
-    `The ${p.average ? 'average benchmark' : 'benchmark'} in ${p.place} is $${p.monthly} a month in ${p.year}, for ${{ both: 'both of you', one: 'the one of you under 65', you: 'you' }[p.who]} at your ages today.`,
-  /** Why the box holds less than the list's price: the run raises premiums each year itself (`quoteInPlanYear`). */
-  healthPriceTakenBack: (planYear: number): string => `B9 raises prices each year itself, so the box holds that price taken back to ${planYear}.`,
+  /** B9's price as its list prints it, under the boxes: `average` for a state's, `who` it covers (both of them, the one still
+   *  under 65, or a household of one). `agesIn`: the plan's own year, whose ages it priced; a saved plan keeps that year, so
+   *  "today" would go false at the next New Year. */
+  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you'; readonly agesIn: number }): string =>
+    `The ${p.average ? 'average benchmark' : 'benchmark'} in ${p.place} is $${p.monthly} a month in ${p.year}, for ${{ both: 'both of you', one: 'the one of you under 65', you: 'you' }[p.who]} at your ${p.agesIn} ages.`,
+  /** Why B9's boxes hold less than the list's price: the run raises premiums each year itself (`quoteInPlanYear`). */
+  healthPriceTakenBack: (planYear: number): string => `B9 raises prices each year itself, so its prices above are taken back to ${planYear}.`,
+  /** Which year's price to type, while quotes are already for the year after the plan's (`listYearAhead`): the run raises a
+   *  typed price for that year too, the cautious side. */
+  healthQuoteYear: (planYear: number, listYear: number): string => `Type a ${planYear} price if you can. B9 raises prices for ${listYear} itself, so a ${listYear} price makes your costs read high.`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>
@@ -7901,12 +7906,14 @@ export const slots = {
     `Figured as if the bigger marketplace discount returns — a what-if, not current law. Congress may yet restore it; as of ${checkedOn} it hadn’t, and that check is now overdue, so this what-if rests on our last confirmed reading rather than a fresh one.`,
   /** The middle-of-the-road pre-65 net coverage cost (the empirical median, humane-rounded).
    *  Round 7 (cold-read 2026-07-03: "Household? Where is the number coming from?"): the figure's
-   *  SOURCE is named — it is the user's own entered marketplace plan (the household-premium
-   *  intake question), net of the computed discount — never a national average. It names its YEAR (2026-12-19): the cost
+   *  SOURCE is named — it is "the plan you'd buy", the Goals card's own name for it, net of the computed discount — never a
+   *  national average; whose price it is, where B9 filled it in, is `healthPriceBehindCost`'s. It names its YEAR (2026-12-19): the cost
    *  moves every year with age and premium growth, and can fall where the plan costs less than the benchmark. One hedge, "could … ~" (Briggsy
    *  2026-12-09: "around ~" hedged twice; the five `subsidyRegimeCost*` forms went the same way at b9-33). */
+  /** After either line below, where the plan's price is B9's own (his sit-down's note 26: wherever it shows, it says so). */
+  healthPriceBehindCost: (place: string, average: boolean): string => `That starts from B9’s ${average ? 'average ' : ''}price for ${place}.`,
   acaCostNet: (amountFormatted: string, year: number): string =>
-    `In ${year}, before Medicare, the health plan you entered could run your household ~$${amountFormatted} after the income-based discount.`,
+    `In ${year}, before Medicare, the plan you’d buy could run your household ~$${amountFormatted} after the income-based discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
    *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
    *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
@@ -7914,7 +7921,7 @@ export const slots = {
    *  sentence says it climbs and why (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount. On the middle-of-the-road path, your income is past the line where the discount stops. Each person’s price climbs every year until Medicare, with age and because premiums rise faster than other prices.`,
+    `Before Medicare, the plan you’d buy could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount. On the middle-of-the-road path, your income is past the line where the discount stops. Each person’s price climbs every year until Medicare, with age and because premiums rise faster than other prices.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -10299,8 +10306,8 @@ export const slots = {
    *  budget branch names what "one" was. */
   settingsSpendRuleLivingOnly: (oneFigure: boolean, lead = 'It'): string =>
     oneFigure
-      ? `${lead} cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums that you entered on their own, and the income tax the tool works out, are never what it cuts or raises. That income tax, and any health premium that depends on your income, still follow what you draw.`
-      : `${lead} cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums that you entered on their own, and the income tax the tool works out, are never what it cuts or raises. A loan payment, premium or tax you gave a budget line is living spending to the rule: a raise lifts it too, and a cut can take it if you marked it extra. That income tax, and any health premium that depends on your income, still follow what you draw.`,
+      ? `${lead} cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums with a box of their own, and the income tax the tool works out, are never what it cuts or raises. That income tax, and any health premium that depends on your income, still follow what you draw.`
+      : `${lead} cuts and raises your living spending only. Loan payments, out-of-pocket medical and health premiums with a box of their own, and the income tax the tool works out, are never what it cuts or raises. A loan payment, premium or tax you gave a budget line is living spending to the rule: a raise lifts it too, and a cut can take it if you marked it extra. That income tax, and any health premium that depends on your income, still follow what you draw.`,
   /** 1.6 (R7, R9) with a budget. `essentials` (U10's second read, A-W1 fork (a)): on a budget whose lines do not vary by
    *  year, the essential lines' yearly total (`essentialLinesAtYearZero`, every year's while everyone is living), else
    *  null. `stepsDown` (A-W6): some essential line steps down once one of a couple is alone (a survivor share under 100%

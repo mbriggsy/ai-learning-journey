@@ -542,7 +542,8 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   if (limit === null) return []
   const line = slots.profileLimitShared(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[ceiling]())
   // The table's HSA limit is the family plan's, asked nowhere, so the line says so (words-1's finding 9).
-  return ceiling === 'hsa' ? [line, copy.profileLimitHsaFamily] : [line]
+  if (ceiling === 'hsa') return [line, copy.profileLimitHsaFamily]
+  return a.kind === 'roth-ira' ? [line, copy.profileLimitRothIncome] : [line]
 }
 
 /** A Savings card's Limit row: "No limit" for an uncapped kind, else the limit this year, or not answered where the

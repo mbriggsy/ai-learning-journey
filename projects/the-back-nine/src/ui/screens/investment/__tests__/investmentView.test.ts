@@ -221,6 +221,12 @@ describe('Asset Allocation — honesty', () => {
     expect(v).toEqual({ kind: 'words', words: [slots.assetUnresolved(['Sam’s Brokerage account'], false)] })
   })
 
+  it('an account with its mix and no balance yet: the words name it, never “your accounts hold $0”', () => {
+    const owed = acct({ kind: '401k', valueToday: undefined, manualBlend: exact(60, 40, 0) })
+    const d: ScenarioDraft = { ...mixed, enteredAccounts: [...mixed.enteredAccounts, owed] }
+    expect(assetAllocationView({ draft: d, scope: 'all', whatIf: whatIf() })).toEqual({ kind: 'words', words: [slots.assetOwed(balancesOwed(d))] })
+  })
+
   it('no accounts, or accounts holding $0: the words, no donut', () => {
     expect(assetAllocationView({ draft: { ...base, enteredAccounts: [] }, scope: 'all', whatIf: whatIf() })).toEqual({ kind: 'words', words: [copy.assetNoAccounts] })
     const zero = { ...base, enteredAccounts: [acct({ kind: 'roth-ira', valueToday: 0, manualBlend: exact(60, 40, 0) })] }

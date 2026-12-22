@@ -9,7 +9,7 @@ import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { enteredAccountName } from '../../../workbench/tableRun'
 import { copy, slots } from '../../../copy'
-import { cardIdOf, expensesView, familyView, goalsView, incomeView, leftOverValue, netWorthView, savingsView, type AddMenuView, type DrawerTarget } from '../profileView'
+import { cardIdOf, expensesView, familyView, goalsView, incomeView, leftOverValue, limitLines, netWorthView, savingsView, type AddMenuView, type DrawerTarget } from '../profileView'
 
 /**
  * Profile → Family, Income, Savings and Net Worth's composer (Act 6 · RC13a; plan RC13's cards and test scenarios): the cards
@@ -252,6 +252,15 @@ describe('Net Worth', () => {
     expect(kindsOf(add).sort()).toEqual(['401k', '403b', 'brokerage', 'hsa', 'roth-401k', 'roth-ira', 'traditional-ira'])
     // Every account added here opens on what goes in; its balance waits for Net Worth (his sit-down's note 27).
     expect(leaves(add).every((t) => t.kind === 'new-account' && t.onSavings === true)).toBe(true)
+  })
+})
+
+describe('the lines under a deposit', () => {
+  it('an HSA says its limit is the family plan’s, and a Roth IRA that a high income lowers it; a 401(k) has the limit alone', () => {
+    const lines = (kind: 'hsa' | 'roth-ira' | '401k') => limitLines(working, { kind, ownerIndex: 0 })
+    expect(lines('hsa')).toEqual([expect.stringContaining('can deposit up to'), copy.profileLimitHsaFamily])
+    expect(lines('roth-ira')).toEqual([expect.stringContaining('can deposit up to'), copy.profileLimitRothIncome])
+    expect(lines('401k')).toHaveLength(1)
   })
 })
 

@@ -70,7 +70,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors } from './drawerSave'
 import { fieldErrorText } from '@intake/fieldErrors'
-import { copy, slots } from '../../../copy'
+import { copy, slots, type AccountDrop } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
 import { estimateDollars, formDollars, mixWords } from '../../../yieldDollars'
 
@@ -416,6 +416,22 @@ export function outOfBank(was: AccountDrawerForm, kind: AccountKind, before: Hel
   return { kind, bank: false, ...before, ...(before.mixHow !== 'lines' ? { valueToday: was.cash ?? before.valueToday } : {}) }
 }
 
+/** What a Save would take off a saved account because its kind was changed, by the words `slots.accountKindDrops` names it
+ *  with: a bank account is its cash alone, and only a brokerage account carries a cost basis and 1099 figures. Savings shows
+ *  none of them, so it says so before he saves (note 36's review); on Net Worth he sees the boxes go. */
+export function dropsWithKind(saved: EnteredAccount, form: Pick<AccountDrawerForm, 'kind' | 'bank'>): readonly AccountDrop[] {
+  if (isBankAccount(saved)) return form.kind !== 'brokerage' && saved.yieldForm !== undefined ? ['forms'] : []
+  const toBank = form.bank === true
+  const offBrokerage = saved.kind === 'brokerage' && form.kind !== 'brokerage'
+  const drops: AccountDrop[] = []
+  if (toBank && saved.holdings !== undefined) drops.push('funds')
+  if (toBank && saved.ticker !== undefined) drops.push('ticker')
+  if (toBank && saved.manualBlend !== undefined) drops.push('mix')
+  if ((toBank || offBrokerage) && (saved.basis !== undefined || (saved.holdings ?? []).some((h) => h.kind === 'fund' && h.basis !== undefined))) drops.push('basis')
+  if (offBrokerage && saved.yieldForm !== undefined) drops.push('forms')
+  return drops
+}
+
 /** The first-run stepper's pre-made card with nothing filled in (note 36: Save then adds no account): its owner and kind
  *  as it opened, and every box blank. How often is no box: with no deposit it says nothing. */
 export const starterBlank = (form: AccountDrawerForm, seed: AccountDrawerForm): boolean =>
@@ -580,10 +596,8 @@ export function buildAccountEdit(
   // A list that can't be summed yet is refused by name below (`readHoldings`), never as a missing balance: it has no box.
   const balance = form.mixHow === 'lines' ? holdingsTotal(form) : form.valueToday
   // Nothing edited: nothing written. But two accounts still owe what the drawer now shows, so this Save writes it: one that
-  // holds only cash, saved before its lines gave its basis, and one whose saved lines miss its saved balance. A balance
-  // still owed (note 27) is never "nothing edited" where the drawer asks it: Save refuses it below.
-  const owedHere = balance === undefined && !balanceMayWait
-  if (initial !== undefined && !owedHere && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis && balance === initial.valueToday) {
+  // holds only cash, saved before its lines gave its basis, and one whose saved lines miss its saved balance.
+  if (initial !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis && balance === initial.valueToday) {
     return { ok: true, draft: d }
   }
   const fund = form.mixHow === 'fund'

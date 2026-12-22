@@ -20,7 +20,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AccountKind, SpendEntryPeriod } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
-import { kindLabel } from '@intake/accountKinds'
+import { isBankAccount, kindLabel } from '@intake/accountKinds'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { takesYieldForm } from '@intake/accountForm'
@@ -39,6 +39,7 @@ import {
   bankYieldShort,
   buildAccountEdit,
   deleteAccount,
+  dropsWithKind,
   FACET_FIELDS,
   holdingsBlank,
   holdsOtherYieldFigure,
@@ -194,6 +195,9 @@ export function AccountDrawer({
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
   const kind = form.kind
   const hsaTaken = otherHasHsa(opened, index, form)
+  const kindDrops = onSavings && account !== undefined ? dropsWithKind(account, form) : []
+  // A saved bank account made another kind: its cash was what it held, so the mix is asked, on Net Worth.
+  const leftBank = onSavings && account !== undefined && isBankAccount(account) && form.bank !== true
   const jointHelpId = useId()
   // Which of them to choose for an account they own together matters only for its deposits, so it is said only while
   // somebody's pay can go into it.
@@ -443,6 +447,12 @@ export function AccountDrawer({
               {slots.accountHsaTaken(tablePerson(opened, form.ownerIndex === 0 ? 1 : 0, 0, 0).possessive)}
             </p>
           ) : null}
+          {kindDrops.length > 0 ? (
+            <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-profile-kind-drops="">
+              {slots.accountKindDrops(kindDrops, account?.valueToday !== undefined)}
+            </p>
+          ) : null}
+          {leftBank ? <p className="text-label text-stone-600">{copy.accountHoldsOnNetWorth}</p> : null}
           {shows('mixHow') ? (
             <p className="text-label text-stone-600">{copy.accountDividendsKept}</p>
           ) : balanceOnSavings || account?.valueToday !== undefined ? null : (

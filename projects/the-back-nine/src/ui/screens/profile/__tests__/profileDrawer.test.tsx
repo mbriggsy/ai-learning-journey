@@ -22,6 +22,15 @@ import { profileStore } from './profileStore'
  */
 afterEach(cleanup)
 
+it('a brokerage account’s row on Net Worth draws the cost basis it owes under its mix (his sit-down’s note 41)', () => {
+  const [first] = DEV_SEEDS.date.enteredAccounts
+  const { model } = profileStore({ ...DEV_SEEDS.date, enteredAccounts: [{ id: 'b', ownerIndex: 0, kind: 'brokerage', valueToday: 1_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 } }, first!] })
+  render(<Host model={model} screen="profile-net-worth" />)
+  const owed = (id: string) => document.querySelector(`[data-profile-card="${id}"] [data-networth-owed]`)
+  expect(owed('account-0')).toHaveTextContent(copy.profileBasisNone)
+  expect(owed('account-1')).toBeNull()
+})
+
 function Host({ model, screen: s, readOnly = false, leaveAsk }: { readonly model: MemoryModel; readonly screen: ProfileScreenId; readonly readOnly?: boolean; readonly leaveAsk?: DrawerLeaveAsk }) {
   const snap = useSyncExternalStore(model.subscribe, model.getSnapshot)
   const headingRef = createRef<HTMLHeadingElement>()

@@ -255,6 +255,9 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
   if (d.enteredAccounts.length === 0) return { kind: 'words', words: [copy.assetNoAccounts] }
   const unresolved = d.enteredAccounts.filter((a) => accountMix(a, d.tickerClassifications) === null)
   if (unresolved.length > 0) return { kind: 'words', words: [slots.assetUnresolved(unresolved.map((a) => accountName(d, a)), unresolved.length > 1)] }
+  // A mix with no balance beside it (Net Worth lets an account that owes one save again) weighs nothing yet, never $0.
+  const owed = balancesOwed(d)
+  if (owed.length > 0) return { kind: 'words', words: [slots.assetOwed(owed)] }
   const scopes = mixScopes(d)
   const scope = scopes.some((s) => s.value === input.scope) ? input.scope : 'all'
   const current = blendedMix(scopeAccounts(d, scope), d.tickerClassifications)

@@ -684,9 +684,15 @@ describe('an account on Savings asks what goes in; its balance waits for Net Wor
       await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
       await user.click(await screen.findByRole('option', { name: kind }))
     }
+    expect(dialog.querySelector('[data-profile-kind-drops]')).toBeNull()
     await pick(copy.bankAccountAdd)
     expect(within(dialog).getByLabelText(copy.accountValueLabel), 'a bank account’s one box, its whole balance').toHaveValue('90,000')
+    // Saved now, it would lose what only Net Worth shows, so Savings says so first.
+    expect(within(dialog).getByText('If you save this change, B9 deletes this account’s funds and cost basis. Its balance stays.')).toBeInTheDocument()
+    await pick(copy.kindRoth401k)
+    expect(within(dialog).getByText('If you save this change, B9 deletes this account’s cost basis and 1099 figures. Its balance stays.')).toBeInTheDocument()
     await pick(copy.kindBrokerage)
+    expect(dialog.querySelector('[data-profile-kind-drops]'), 'back to its own kind: nothing is lost').toBeNull()
     expect(within(dialog).queryByLabelText(copy.accountValueLabel)).toBeNull()
     type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '600')
     press(dialog, copy.profileDrawerSave)
@@ -699,6 +705,8 @@ describe('an account on Savings asks what goes in; its balance waits for Net Wor
     const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, bank)
     await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
     await user.click(await screen.findByRole('option', { name: copy.kindRothIra }))
+    expect(within(dialog).getByText(copy.accountHoldsOnNetWorth)).toBeInTheDocument()
+    expect(dialog.querySelector('[data-profile-kind-drops]')).toBeNull()
     press(dialog, copy.profileDrawerSave)
     const after = model.getSnapshot().draft
     expect(after.enteredAccounts).toEqual([{ id: 'acct-bank', ownerIndex: 0, kind: 'roth-ira', valueToday: 9_000 }])
@@ -744,6 +752,19 @@ describe('an account on Savings asks what goes in; its balance waits for Net Wor
     r = renderDrawer({ kind: 'new-account', accountKind: '401k', onSavings: true }, at61)
     press(r.dialog, copy.profileDrawerSave)
     expect(count(r), 'picked from the menu, so asked for').toBe(1)
+  })
+
+  it('a brokerage or bank account says which owner to choose for one they own together, tied to that box; not once nobody works, nor on another kind', () => {
+    const helpOf = (dialog: HTMLElement) => within(dialog).queryByText(copy.accountOwnerHelp)
+    for (const bank of [{}, { bank: true }] as const) {
+      const { dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0, ...bank }, at61)
+      expect(within(dialog).getByRole('combobox', { name: copy.profileOwnerLabel }).getAttribute('aria-describedby') ?? '').toContain(helpOf(dialog)!.id)
+      cleanup()
+    }
+    expect(helpOf(renderDrawer({ kind: 'new-account', accountKind: 'roth-ira', ownerIndex: 0 }, at61).dialog)).toBeNull()
+    cleanup()
+    const retired: ScenarioDraft = { ...at61, people: [{ ...at61.people[0], workStatus: 'retired' }, at61.people[1]] }
+    expect(helpOf(renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, retired).dialog)).toBeNull()
   })
 
   it('a second person’s HSA says at once that B9 can price only one; a second one of the same person’s doesn’t', () => {
@@ -1258,6 +1279,7 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
     cleanup()
     r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typed)
     for (const box of YIELD_BOXES) type(within(r.dialog).getByLabelText(label(box)), '')
+    expect(within(r.dialog).getByLabelText(label('interest')), 'the last figure cleared never folds the boxes under him').toBeInTheDocument()
     save(r.dialog)
     expect(r.model.getSnapshot().draft.enteredAccounts[0]).not.toHaveProperty('yieldForm')
   })

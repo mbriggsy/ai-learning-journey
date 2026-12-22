@@ -384,6 +384,8 @@ export const copy = {
   accountDividendsKept: 'B9 reinvests interest and dividends in this account.',
   // The Savings drawer asks only what goes in (his sit-down's note 27): the balance is asked on Net Worth.
   accountBalanceOnNetWorth: 'You’ll enter its balance on Net Worth.',
+  // A saved bank account changed to another kind on Savings: what it holds is asked on Net Worth.
+  accountHoldsOnNetWorth: 'You’ll enter what it holds on Net Worth.',
   // A deposit into an account that lists what it holds (his sit-down's note 14: "how does b9 know where to put it?").
   accountDepositWhole: 'B9 invests deposits in the same mix as all your savings, not in one fund or stock.',
   // A bank account (his sit-down's note 13): the Add menus' own item, and the name its drawer starts with.
@@ -4336,6 +4338,8 @@ export const copy = {
   profileNotAnswered: 'Not answered yet',
   profileNoLimit: 'No limit',
   // B9's one HSA limit is the family plan's (`contributions.ts`), and it never asks which plan he has.
+  // Income is never read against a deposit limit, so "can deposit" would be false for a high earner's Roth IRA.
+  profileLimitRothIncome: 'If your income is high, your limit for a Roth IRA is lower, or zero.',
   profileLimitHsaFamily: 'That is the limit for a family health plan. If your plan covers only one of you, your limit is lower.',
   profileRowAgainstInflation: 'Against inflation',
   profileHomeStateName: 'Where you live in retirement',
@@ -5649,6 +5653,9 @@ const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice
 /** A list in running text: "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
+/** What a changed kind can take off a saved account, and each one's words. */
+export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
+const ACCOUNT_DROP_WORDS: Readonly<Record<AccountDrop, string>> = { funds: 'funds', ticker: 'ticker', mix: 'mix', basis: 'cost basis', forms: '1099 figures' }
 /** The accounts still owing a balance, at a sentence's head. */
 const noBalanceYet = (accounts: readonly string[]): string => `${upperFirst(andList(accounts))} ${accounts.length > 1 ? 'have' : 'has'} no balance yet`
 
@@ -7487,10 +7494,10 @@ export const slots = {
    *  other way it misses are `assumptionYieldLine`'s. */
   accountYieldEstimate: (p: { readonly amount: string; readonly mix: YieldMixWords }): string =>
     `B9 estimates that this account pays about $${p.amount} a year in interest and dividends, and counts any tax on it. The estimate uses the mix of all your accounts: ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. It can be too high or too low. It is usually too low for foreign-stock funds and funds that pay out gains. To use the real figures, enter your 1099 forms below.`,
-  /** The same sentence on a bank account (his sit-down's note 29): the figure, where it comes from, that it can miss either
-   *  way, and what fixes it. */
+  /** The same sentence on a bank account (his sit-down's note 29): the figure, where it comes from, which account it misses
+   *  which way (too low is too little tax, a plan that looks too good), and what fixes it. */
   accountYieldEstimateBank: (amount: string): string =>
-    `B9 estimates that this account pays about $${amount} a year, and counts any tax on it. The estimate uses the mix of all your accounts, so it can be too high or too low. To use the real figure, enter the interest from your bank’s 1099\u2060-\u2060INT below.`,
+    `B9 estimates that this account pays about $${amount} a year, and counts any tax on it. The estimate uses the mix of all your accounts. It can be too low for a high-yield savings account, or too high for a checking account. To use the real figure, enter the interest from your bank’s 1099\u2060-\u2060INT below.`,
   /** The drawer's dollar sentence on a complete form (M11), short since his sit-down's note 11 ("I don't understand what this
    *  is trying to tell me"): the figure first, what the plan does with it, then where it comes from. The boxes it used to
    *  recite sit right under it. "Any tax", since tax-exempt interest is in the figure and owes none. */
@@ -11263,6 +11270,9 @@ export const slots = {
   /** An account still owing its balance (his sit-down's note 27), on the pages whose totals leave it out. */
   balancesOwedLine: (accounts: readonly string[]): string =>
     `${noBalanceYet(accounts)}, so ${accounts.length > 1 ? 'they aren’t' : 'it isn’t'} counted here.`,
+  /** Asset Allocation's words while an account that has its mix still owes its balance: never "$0" (note 36's review). */
+  assetOwed: (accounts: readonly string[]): string =>
+    `${noBalanceYet(accounts)}, so B9 can’t draw your mix. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   taxAllocOwed: (accounts: readonly string[]): string =>
     `${noBalanceYet(accounts)}, so B9 can’t split your savings by how they’re taxed. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   taxAllocPoint: (bucket: string, figure: string): string => `${bucket}: ${figure}`,
@@ -11381,6 +11391,9 @@ export const slots = {
    *  accounts share it. */
   profileLimitShared: (owner: string, limit: string, family: string): string =>
     `${owner} can deposit up to ${limit} this year, across ${family}.`,
+  // What a kind changed on Savings takes off a saved account (`dropsWithKind`): Savings shows none of it, so it is said.
+  accountKindDrops: (drops: readonly AccountDrop[], hasBalance: boolean): string =>
+    `If you save this change, B9 deletes this account’s ${andList(drops.map((d) => ACCOUNT_DROP_WORDS[d]))}.${hasBalance ? ' Its balance stays.' : ''}`,
   // The other person already has an HSA (his sit-down's note 36): said in the drawer, before he fills this one in.
   accountHsaTaken: (possessive: string): string => `${upperFirst(possessive)} HSA is already in your plan. B9 can price only one, so with two it can’t give an answer.`,
   profileLimitFamilyPlan: (): string => 'every 401(k), 403(b) and Roth 401(k)',

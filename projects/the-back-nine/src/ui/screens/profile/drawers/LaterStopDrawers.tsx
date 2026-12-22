@@ -1,5 +1,5 @@
 /**
- * src/ui/screens/profile/drawers/LaterStopDrawers.tsx: Income's "After the first of you stops" and Goals' "Retirement
+ * src/ui/screens/profile/drawers/LaterStopDrawers.tsx: Income's "If one of you works longer" and Goals' "Retirement
  * accounts before 59½" (the separate-stops build's U4). Each opens on what the plan does today: they stop in the same year,
  * and the accounts can be used. The pure half is `laterStopFields.ts`.
  */
@@ -11,6 +11,7 @@ import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
+import { firstToStop } from '../profileView'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -45,6 +46,7 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
     { value: '0', label: tablePerson(draft, 0, 0, 0).label },
     { value: '1', label: tablePerson(draft, 1, 0, 0).label },
   ] as const satisfies readonly { value: 'nobody' | '0' | '1'; label: string }[]
+  const first = form.who === 'nobody' ? copy.laterStopFirst : firstToStop(draft, form.who)
   return (
     <ProfileDrawer
       open={open}
@@ -78,9 +80,9 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
             <DrawerFields>
               <WholeInput
                 label={copy.laterStopYearsLabel}
-                description={copy.laterStopYearsHelp}
+                description={slots.laterStopYearsHelp(first)}
                 value={form.years}
-                invalidMessage={copy.laterStopYearsInvalid}
+                invalidMessage={copy.profileInvalidYearOffset}
                 readOnly={readOnly}
                 {...(check.fields.years !== undefined ? { error: check.fields.years } : {})}
                 onCommit={(years) => set('years', { years })}
@@ -117,7 +119,7 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
               {...(check.fields.covers !== undefined ? { error: check.fields.covers } : {})}
               onValueChange={(v) => set('covers', { covers: v === 'yes' })}
             />
-            {form.covers === false ? <p className="text-label text-stone-600">{copy.laterStopCoversNoNote}</p> : null}
+            {form.covers === false ? <p className="text-label text-stone-600">{slots.laterStopCoversNoNote(first)}</p> : null}
           </>
         )}
       </Fact>

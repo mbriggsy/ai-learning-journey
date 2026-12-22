@@ -303,7 +303,7 @@ describe('Expenses and Goals (RC13b)', () => {
     const d: ScenarioDraft = { ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 3, coversBoth: true } }
     const cards = goalsView(d).cards
     expect(cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
-    expect(cards[1]!.rows[0]!.value).toBe(slots.bpKeepsWorking(3))
+    expect(cards[1]!.rows[0]!.value).toBe(slots.bpKeepsWorking(3, 'Alex'))
     for (const card of cards.slice(0, 2)) expect(card.target).toEqual({ kind: 'later-stop' })
     const answered = { ...d, workingYearLeftOver: { kind: 'spent' as const } }
     expect(workingYearLeftOverShownState(answered), '[test setup]').toBe('spent')
@@ -317,6 +317,12 @@ describe('Expenses and Goals (RC13b)', () => {
     const picture = goalsView(noW).cards.find((c) => c.id === 'money-picture')!
     expect(picture.rows).toEqual([])
     expect(picture.note).toBe(copy.profileMoneyPictureNoW)
+    expect(picture.target, 'no figure yet: the card asks for it').toEqual({ kind: 'working-cost' })
+    // His sit-down's note 38: with the figure in, another missing fact never reopens the Expenses question.
+    const noPrices = { ...DEV_SEEDS.date, health: { ...DEV_SEEDS.date.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: undefined } }
+    const waiting = goalsView(noPrices).cards.find((c) => c.id === 'money-picture')!
+    expect(waiting.rows, '[test setup] no picture without the prices').toEqual([])
+    expect(waiting.target).toEqual({ kind: 'working-cost', pictureOnly: true })
   })
 
   // Milestone 3's review, X3: a stale W draws no ledger (it read "Left over in 2026: $16,985" where year 0 runs short).
@@ -327,6 +333,7 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(picture.rows).toEqual([])
     expect(picture.note).toBe(workingYearCostStaleNote(d))
     expect(picture.note).not.toContain('16,985')
+    expect(picture.target, 'a figure to confirm: the card opens that question').toEqual({ kind: 'working-cost' })
   })
 
   it('a governing budget: the card says the budget sets the figure, with its tier split; a blank medical figure says the answer waits for it (with no budget it reads "Left blank")', () => {

@@ -5,10 +5,11 @@
  * what the form changed from its seed. The Retirement card opens the Family person drawer (the work status and the stop
  * age have one home, `familyFields.ts`).
  */
-import type { FieldPath } from '@intake/sanity'
+import { showsAsZero, type FieldPath } from '@intake/sanity'
 import { marketplaceAreaOf } from '@intake/marketplaceFigures'
 import { writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { copy } from '../../../copy'
 import type { FieldErrors } from './drawerSave'
 
 type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
@@ -32,7 +33,15 @@ export const healthFormFrom = (d: ScenarioDraft): HealthForm => ({
   covered: d.health.employerPlanCoversRetiredMember,
 })
 
+/** His own price under half the benchmark: likely one with the discount already off, so the drawer asks him to check it. A
+ *  note, never a refusal: a cheap Bronze plan can be a real answer. */
+export const healthPriceReadsLow = (typed: number | undefined, benchmark: number | undefined): boolean =>
+  typed !== undefined && benchmark !== undefined && !showsAsZero(typed) && typed < benchmark / 2
+
 export function buildHealth(d: ScenarioDraft, seed: HealthForm, form: HealthForm): Built<HealthField> {
+  // healthcare.gov can show a plan at $0 after its discount, and the run reads 0 as no cost for cover at all (his sit-down's
+  // note 39). A $0 benchmark may stay: it means no discount, the cautious side.
+  if (form.enrolled !== undefined && showsAsZero(form.enrolled)) return { ok: false, fields: { enrolled: copy.errHealthPriceZero } }
   let next = d
   if (form.area !== seed.area) next = writeMarketplaceArea(next, form.area)
   if (form.enrolled !== seed.enrolled) next = writeHealthQuote(next, 'enrolled', form.enrolled)

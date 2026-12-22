@@ -86,11 +86,11 @@ const valueOf = (label: string) => {
 }
 
 describe('the money picture — year 0 (R16)', () => {
-  it('groups the lines under legends that each say "a year", every outflow with a minus sign, the bottom line with a word AND a sign', () => {
+  it('groups the lines under legends that each say "each year", every outflow with a minus sign, the bottom line with a word AND a sign', () => {
     renderPicture({ year0: year0(), laterYears: [] })
     for (const legend of [copy.workingLedgerComingIn, copy.workingLedgerGoingOut, copy.workingLedgerBottomLine]) {
       expect(screen.getByRole('heading', { level: 4, name: legend })).toBeInTheDocument()
-      expect(legend).toMatch(/a year$/)
+      expect(legend).toMatch(/each year$/)
     }
     expect(valueOf(copy.workingLedgerPay)).toBe('$60,000')
     expect(valueOf(copy.workingLedgerPayrollTax)).toBe('−$4,590')
@@ -289,7 +289,7 @@ describe('the money picture — year 0 (R16)', () => {
     expect(valueOf(copy.workingLedgerLoanPayments)).toBe('−$6,960')
     expect(valueOf(copy.workingLedgerShort)).toBe('−$8,750')
     const row = screen.getByText(copy.workingLedgerLoanPayments).closest('[data-ledger-row]') as HTMLElement
-    expect(within(row).getByText('Your payments on “Car loan”, on top of your figure for a working year. Leave them out of that figure, or they count twice.')).toBeInTheDocument()
+    expect(within(row).getByText('These are your payments on “Car loan”. Leave them out of “Expenses while you work”, or B9 counts them twice.')).toBeInTheDocument()
     // After the W row, in the Going-out group's order.
     const labels = [...document.querySelectorAll('dt')].map((dt) => dt.textContent)
     expect(labels.indexOf(copy.workingLedgerLoanPayments)).toBe(labels.indexOf(copy.workingLedgerCost) + 1)
@@ -419,7 +419,7 @@ describe('the money picture — later working years (KTD12)', () => {
     const ends = screen.getByText(slots.workingLedgerLaterYear(2031)).closest('[data-ledger-row]') as HTMLElement
     expect(within(ends).getByText('“Car loan” is paid off. Its last payment is in 2030.')).toBeInTheDocument()
     const paidOff = screen.getByText(slots.workingLedgerLaterYear(2029)).closest('[data-ledger-row]') as HTMLElement
-    expect(within(paidOff).getByText('“Mortgage” is paid off early this year: what’s still owed on it is paid all at once.')).toBeInTheDocument()
+    expect(within(paidOff).getByText('You pay off the rest of “Mortgage” this year, all at once.')).toBeInTheDocument()
   })
 
   it('a loan event whose index the draft does not hold adds no line (intake builds every one from the draft’s own list)', () => {

@@ -379,7 +379,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       name: copy.laterStopName,
       rows:
         later === undefined
-          ? [{ label: copy.laterStopRowWho, value: copy.laterStopNobody }]
+          ? [{ label: copy.laterStopRowWho, value: copy.laterStopRowNobody }]
           : [
               { label: copy.laterStopRowWho, value: person(d, later.personIndex).label },
               { label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) },
@@ -696,6 +696,13 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
 
 const perMonth = (v: number | undefined): string => (v === undefined ? copy.profileNotAnswered : slots.workbenchFactPerMonth(formatMoney(Math.round(v))))
 
+/** Who stops first when `later` works on, for a line that counts from that stop: their name, else words that take the same
+ *  verb ("the first of you stops", never "You stops"). */
+export function firstToStop(d: ScenarioDraft, later: 0 | 1): string {
+  const first = person(d, later === 0 ? 1 : 0)
+  return first.you ? copy.laterStopFirst : first.mid
+}
+
 /** One person's Medicare extras, from the run's own read (`medicareExtrasView`: an affirmed zero reads "$0 a month", an
  *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. A budget's
  *  out-of-pocket figure still owed is read past (it decides nothing about Medicare), on either route. Past that, a chosen
@@ -724,17 +731,25 @@ export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
   return typical !== undefined ? slots.workbenchFactExtrasToolFigure(formatMoney(typical)) : copy.profileNotAnswered
 }
 
-/** The money picture card's rows: year 0's bottom line, then each later working year that changes or runs short (the
- *  picture's own lines, `workingYearLedgerRows.ts`), or the one line saying why none can be drawn. A STALE W draws no
+/** The money picture card's rows: year 0's bottom line, then each later working year that runs short (the picture's own
+ *  lines, `workingYearLedgerRows.ts`; the drawer lists the years that only change), or the one line saying why none can be drawn. A STALE W draws no
  *  rows (milestone 3's review, X3): the ledger would read a W the household no longer stands by ("Left over in 2026:
  *  $16,985" where year 0 at today's spending runs $4,015 short), so the card says what the W drawer says, which withholds
  *  its picture too (`WorkingCostDrawer.tsx`'s `MoneyPicture`). */
 function moneyPictureCard(d: ScenarioDraft): CardView {
-  const base = { id: 'money-picture', kind: copy.profileKindMoneyPicture, icon: 'money-picture', name: copy.profileMoneyPictureName, target: { kind: 'working-cost' } } as const
+  const base = {
+    id: 'money-picture',
+    kind: copy.profileKindMoneyPicture,
+    icon: 'money-picture',
+    name: copy.profileMoneyPictureName,
+    target: { kind: 'working-cost', pictureOnly: true },
+  } as const
   // No W that rides (absent, or a typed $0: the carriage rule, as the W drawer's picture reads it): on the date route it is
-  // a missing fact, and the card says where to give it.
-  if (!carriesWorkingYearCost(d)) return { ...base, rows: [], note: copy.profileMoneyPictureNoW }
-  if (workingYearCostStaleness(d) !== null) return { ...base, rows: [], note: workingYearCostStaleNote(d) ?? workingCostValueLine(d) }
+  // a missing fact, so the card says where to give it and opens that question, as it does for a W to confirm or change (the
+  // picture alone would be empty). Past those, only the picture (note 38).
+  const asksW = { kind: 'working-cost' } as const
+  if (!carriesWorkingYearCost(d)) return { ...base, target: asksW, rows: [], note: copy.profileMoneyPictureNoW }
+  if (workingYearCostStaleness(d) !== null) return { ...base, target: asksW, rows: [], note: workingYearCostStaleNote(d) ?? workingCostValueLine(d) }
   const ledger = workingYearLedgerForRun(d)
   if (ledger === 'unknown') return { ...base, rows: [], note: ledgerUnknownLines(d).join(' ') }
   const y0 = ledger.year0
@@ -743,7 +758,7 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
       label: y0.bottomLine < 0 ? slots.profileShortIn(y0.calendarYear) : slots.profileLeftOverIn(y0.calendarYear),
       value: y0.bottomLine < 0 ? slots.workingLedgerOutflow(formatMoney(-y0.bottomLine)) : slots.workingLedgerAmount(formatMoney(y0.bottomLine)),
     },
-    ...laterLines(ledger.laterYears).map((line) => {
+    ...laterLines(ledger.laterYears).filter((line) => line.kind === 'run' || line.year.bottomLine < 0).map((line) => {
       const r = laterRow(line, d, ledger)
       return { label: r.label, value: r.value }
     }),
@@ -755,7 +770,7 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
   // The question waiting comes first; with nothing waiting, where the picture stops (the first stop: `workingYearLedger.ts`).
   const later = laterStopFor(d)
   const note = leftOver === 'absent' ? copy.profileLeftOverWaiting : later !== undefined ? slots.moneyPictureEnds(person(d, later.personIndex).label) : undefined
-  return { ...base, target: { kind: 'working-cost', pictureOnly: true }, rows, ...(note !== undefined ? { note } : {}) }
+  return { ...base, rows, ...(note !== undefined ? { note } : {}) }
 }
 
 /** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day. */
@@ -765,7 +780,7 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
   // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
   const later = laterStopFor(d)
   const workRow = (i: 0 | 1): string =>
-    later?.personIndex === i ? slots.bpKeepsWorking(later.years) : d.people[i].workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
+    later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i].workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
   const cards: CardView[] = BOTH.map((i) => ({
     id: `retirement-${i}`,
     kind: copy.profileKindRetirement,
@@ -832,8 +847,8 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
       ...BOTH.map((i) => ({ label: slots.profileExtrasOf(person(d, i).possessive), value: extrasValue(d, i) })),
       ...(steps.includes('irmaa-seed')
         ? [
-            { label: copy.irmaaSeedTwoBackLabel, value: seed?.[0] === undefined ? copy.profileNotAnswered : dollars(seed[0]) },
-            { label: copy.irmaaSeedOneBackLabel, value: seed?.[1] === undefined ? copy.profileNotAnswered : dollars(seed[1]) },
+            { label: slots.irmaaSeedLabel(d.startCalendarYear - 2), value: seed?.[0] === undefined ? copy.profileNotAnswered : dollars(seed[0]) },
+            { label: slots.irmaaSeedLabel(d.startCalendarYear - 1), value: seed?.[1] === undefined ? copy.profileNotAnswered : dollars(seed[1]) },
           ]
         : []),
     ],

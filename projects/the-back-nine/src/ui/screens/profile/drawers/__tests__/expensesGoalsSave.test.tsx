@@ -423,10 +423,10 @@ describe('the W drawer’s left-over seat under one hold with the W face (ported
 
 // His sit-down's note 26, the words-and-a-button part (26a): no plan picked yet, the benchmark stands in for it, and the
 // drawer says where the discount stops, from the engine's own table.
-describe('Health care before Medicare: Same as the benchmark, and the marketplace limit (note 26a)', () => {
+describe('Health care before Medicare: Use the benchmark price, and the marketplace limit (note 26a)', () => {
   const two: ScenarioDraft = { ...DEV_SEEDS.retired, startCalendarYear: 2026, health: { ...DEV_SEEDS.retired.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: 1_900 } }
 
-  it('the button copies the benchmark into the plan you’d buy; it waits while the benchmark is blank', () => {
+  it('the button copies the benchmark into the plan you’d buy; with the benchmark blank it says to enter that first', () => {
     const store = profileStore(two)
     render(<DrawerFor target={{ kind: 'health' }} model={store.model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     const dialog = screen.getByRole('dialog', { name: copy.profileHealthName })
@@ -436,7 +436,51 @@ describe('Health care before Medicare: Same as the benchmark, and the marketplac
     expect(store.model.getSnapshot().draft.health.enrolledPremiumMonthlyToday).toBe(1_900)
     cleanup()
     render(<DrawerFor target={{ kind: 'health' }} model={profileStore({ ...two, health: { ...two.health, slcspMonthlyToday: undefined } }).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: copy.healthSameAsBenchmark })).toBeDisabled()
+    const blank = within(screen.getByRole('dialog'))
+    act(() => fireEvent.click(blank.getByRole('button', { name: copy.healthSameAsBenchmark })))
+    expect(blank.getByLabelText(copy.slcspLabel)).toHaveAccessibleDescription(expect.stringContaining(copy.errHealthBenchmarkFirst))
+    expect(blank.getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('')
+  })
+
+  // His sit-down's note 39: a switched-off button never moved the cursor, so the figure never landed and the press did nothing.
+  it('a real press works while the cursor is still in the benchmark box', async () => {
+    render(<DrawerFor target={{ kind: 'health' }} model={profileStore({ ...two, health: { ...two.health, slcspMonthlyToday: undefined } }).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = within(screen.getByRole('dialog'))
+    const user = userEvent.setup()
+    await user.type(dialog.getByLabelText(copy.slcspLabel), '2100')
+    await user.click(dialog.getByRole('button', { name: copy.healthSameAsBenchmark }))
+    expect(dialog.getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('2,100')
+  })
+
+  // Note 39: healthcare.gov can show $0 after its discount, and the run read it as free cover before 65.
+  it('a $0 price is refused under its box and saves nothing; a $0 benchmark saves; a price under half the benchmark gets a note and still saves', () => {
+    const store = profileStore({ ...two, health: { ...two.health, enrolledPremiumMonthlyToday: 1_800 } })
+    render(<DrawerFor target={{ kind: 'health' }} model={store.model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = within(screen.getByRole('dialog'))
+    const plan = dialog.getByLabelText(copy.enrolledPremiumLabel)
+    const type = (box: HTMLElement, text: string) => {
+      act(() => box.focus())
+      fireEvent.change(box, { target: { value: text } })
+      act(() => box.blur())
+    }
+    const save = () => act(() => fireEvent.click(dialog.getByRole('button', { name: copy.profileDrawerSave })))
+    const low = () => document.querySelector('[data-health-price-low]')
+    for (const zero of ['0', '0.40']) {
+      type(plan, zero)
+      expect(low(), 'the refusal speaks, not the note').toBeNull()
+      save()
+      expect(plan, zero).toHaveAccessibleDescription(expect.stringContaining(copy.errHealthPriceZero))
+      expect(store.model.getSnapshot().draft.health.enrolledPremiumMonthlyToday, zero).toBe(1_800)
+    }
+    type(plan, '950')
+    expect(low(), 'half of 1,900 is not under half').toBeNull()
+    type(plan, '900')
+    expect(low()).toHaveTextContent(copy.healthPriceLow)
+    expect(plan).toHaveAccessibleDescription(expect.stringContaining(copy.healthPriceLow))
+    type(dialog.getByLabelText(copy.slcspLabel), '0')
+    expect(low()).toBeNull()
+    save()
+    expect(store.model.getSnapshot().draft.health).toMatchObject({ enrolledPremiumMonthlyToday: 900, slcspMonthlyToday: 0 })
   })
 
   it('a couple in 2026 reads about $85,000 (4 × the 2025 poverty line for two, $21,150); the enhanced what-if has no limit', () => {
@@ -480,6 +524,24 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     }
   }
 
+  // His sit-down's note 38: it opened on "I'll type the prices", above eight lines about getting a quote.
+  it('opens on "Choose your county" with no boxes and no quote help; either choice opens them, and a price typed before is one', async () => {
+    const d = open(nc())
+    const picker = within(d.dialog).getByRole('combobox', { name: copy.healthPricesCountyLabel })
+    expect(picker).toHaveTextContent(copy.healthPricesChoose)
+    expect(within(d.dialog).queryByLabelText(copy.enrolledPremiumLabel)).toBeNull()
+    expect(within(d.dialog).queryByLabelText(copy.slcspLabel)).toBeNull()
+    expect(d.dialog.querySelector('[data-health-quote-help]')).toBeNull()
+    expect(d.dialog.querySelector('[data-health-limit]'), 'the discount’s limit stays').not.toBeNull()
+    await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
+    expect(d.plan()).toHaveValue('')
+    expect(d.dialog).toHaveTextContent(copy.healthQuoteKff)
+    cleanup()
+    const typed = open(nc({ enrolledPremiumMonthlyToday: 1_500 }))
+    expect(within(typed.dialog).getByRole('combobox', { name: copy.healthPricesCountyLabel })).toHaveTextContent(copy.healthPricesOwn)
+    expect(typed.plan()).toHaveValue('1,500')
+  })
+
   it('a county fills both boxes, says what the list prints and why the box holds less, and saves the county alone', async () => {
     const d = open(nc())
     await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
@@ -487,10 +549,12 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(d.plan()).toHaveValue('2,288')
     expect(d.benchmark()).toHaveValue('2,288')
     expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent(
-      'The benchmark in Mecklenburg County is $2,577 a month in 2027, for both of you at your 2026 ages. B9 raises prices each year itself, so its prices above are taken back to 2026.',
+      'At your 2026 ages, the benchmark plan in Mecklenburg County costs $2,577 a month in 2027. That is for both of you. In the boxes, B9 takes that back to 2026, because it adds each yearly rise itself.',
     )
     expect(within(d.dialog).queryByRole('button', { name: copy.healthSameAsBenchmark }), 'the plan’s box already holds it').toBeNull()
     expect(d.dialog).not.toHaveTextContent(copy.healthQuoteKff)
+    expect(d.dialog).toHaveTextContent(slots.healthPriceChange(2026))
+    expect(d.dialog, 'the picker’s own help went with the choice').not.toHaveTextContent(copy.healthPricesHelp)
     d.save()
     expect(d.saved().marketplaceArea).toBe('37119')
     expect(d.saved().enrolledPremiumMonthlyToday, 'B9’s price is never saved as his').toBeUndefined()
@@ -536,13 +600,17 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
 
   it('a pick fills a box holding text it couldn’t read; until the plan reaches the list’s year the help says which year’s price to type', async () => {
     const d = open(nc())
+    await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
     expect(d.dialog).toHaveTextContent(slots.healthQuoteYear(2026, 2027))
     d.type(d.plan(), '1,2,3')
     await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
     expect(d.plan()).toHaveValue('2,288')
     expect(d.plan()).not.toHaveAttribute('data-typed-refused')
     cleanup()
-    expect(open({ ...nc(), startCalendarYear: 2027 }).dialog).not.toHaveTextContent('makes your costs read high')
+    const caughtUp = open({ ...nc(), startCalendarYear: 2027 })
+    await caughtUp.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
+    expect(caughtUp.dialog).toHaveTextContent(copy.healthQuoteKff)
+    expect(caughtUp.dialog).not.toHaveTextContent('makes your costs look too high')
   })
 
   it('with no state or an age missing it says what Family owes; in a state B9 has no prices for it says so', () => {

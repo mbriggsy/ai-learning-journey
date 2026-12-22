@@ -53,9 +53,27 @@ describe('the later stop', () => {
 
   it('its card shows while both work, and says each answer', () => {
     const card = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'later-stop')
-    expect(card(dip)!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNobody }])
+    expect(card(dip)!.rows, 'unanswered: what B9 assumes, never his answer').toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopRowNobody }])
     expect(card(saved)!.rows.map((r) => r.value)).toEqual(['Sam', '4 more years', '$20,000', copy.profileYes])
     expect(card({ ...saved, people: [{ ...dip.people[0], workStatus: 'retired' }, dip.people[1]] })).toBeUndefined()
+  })
+
+  // The words name who stops first; with no name typed they say "the first of you", never "You stops".
+  it('in the drawer: the years and the "No" note count from the other one’s stop, by name, or "the first of you"', () => {
+    const open = (d: ScenarioDraft, who: string) => {
+      render(<DrawerFor target={{ kind: 'later-stop' }} model={profileStore(d).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+      fireEvent.click(screen.getByRole('radio', { name: who }))
+      fireEvent.click(screen.getByRole('radio', { name: copy.laterStopCoversNo }))
+      return screen.getByRole('dialog')
+    }
+    const named = open(dip, 'Sam')
+    expect(named).toHaveTextContent('Count from the year Alex stops.')
+    expect(named).toHaveTextContent(slots.laterStopCoversNoNote('Alex'))
+    cleanup()
+    const [{ name: _a, ...alex }, { name: _s, ...sam }] = dip.people
+    expect(open({ ...dip, people: [alex, sam] }, copy.personSpouse)).toHaveTextContent('Count from the year the first of you stops.')
+    cleanup()
+    expect(open({ ...dip, people: [alex, sam] }, copy.personYou)).toHaveTextContent('Count from the year your spouse stops.')
   })
 
   it('in the drawer: choosing a person asks the rest, and Save with nothing else answered saves nothing', () => {

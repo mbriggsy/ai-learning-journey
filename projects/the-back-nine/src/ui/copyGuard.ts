@@ -433,7 +433,8 @@ export function lintCopy(text: string, gates: readonly CopyGate[]): CopyViolatio
         if (m) out.push({ gate, match: m[0] })
       }
     } else if (gate === 'free-numeral') {
-      const m = /\d/.exec(t)
+      // The app's own name is no figure (his sit-down's note 40: "B9" in place of "we" and "the tool").
+      const m = /\d/.exec(t.replace(/\bB9\b/g, 'B-'))
       if (m) out.push({ gate, match: m[0] })
     } else if (gate === 'survival-claim') {
       for (const re of SURVIVAL_CLAIMS) {

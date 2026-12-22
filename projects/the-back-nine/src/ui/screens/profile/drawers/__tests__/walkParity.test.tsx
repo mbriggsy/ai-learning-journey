@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { copy } from '../../../../copy'
+import { copy, slots } from '../../../../copy'
 import { accountFormFromDraft, buildAccountEdit } from '../accountFields'
 import { buildPerson, buildState, personFormFrom, stateFormFrom } from '../familyFields'
 import { buildSalary, buildSocialSecurity, buildWorkInvest, salaryFormFrom, socialSecurityFormFrom, workInvestFormFrom } from '../incomeFields'
@@ -214,8 +214,8 @@ describe('Goals', () => {
       () => fireEvent.click(document.querySelector<HTMLElement>('[data-extras-person="0"] input[value="entered"]')!),
       () => typeInto(screen.getByLabelText(copy.medicareExtrasAmountLabel), '250'),
       () => {
-        typeInto(screen.getByLabelText(copy.irmaaSeedTwoBackLabel), '180,000')
-        typeInto(screen.getByLabelText(copy.irmaaSeedOneBackLabel), '175,000')
+        typeInto(screen.getByLabelText(slots.irmaaSeedLabel(start.startCalendarYear - 2)), '180,000')
+        typeInto(screen.getByLabelText(slots.irmaaSeedLabel(start.startCalendarYear - 1)), '175,000')
       },
     )
     expect(factsOf(saved)).toEqual(factsOf(walked))

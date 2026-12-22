@@ -266,29 +266,37 @@ export const copy = {
   enrolledPremiumLabel: 'Plan you’d buy, full monthly price',
   slcspLabel: 'Benchmark plan, full monthly price',
   healthQuoteLead: 'B9 uses these prices until each of you turns 65.',
-  healthQuoteLeadWorking: 'B9 uses these prices from the year cover at work ends until each of you turns 65.',
+  healthQuoteLeadWorking: 'When cover at work ends, B9 uses these prices until each of you turns 65.',
   healthQuoteWho: 'Get one quote for everyone under 65, at your ages today.',
   // His sit-down's note 26 (26a): a discounted price typed here would be discounted twice, so the help says so.
-  healthQuoteFullPrice: 'Type the full price, before any discount. B9 takes the discount off itself, so a discounted price would be discounted twice.',
+  healthQuoteFullPrice:
+    'Enter the full price, before any discount. B9 takes off the discount itself, so a discounted price makes your answer look too good.',
   healthQuoteTaxCredit: 'healthcare.gov calls that discount a premium tax credit.',
-  healthQuoteBenchmark: 'The benchmark is the second-cheapest Silver plan where you live. It sets your discount.',
+  healthQuoteBenchmark: 'The benchmark plan is the second-cheapest Silver plan where you live. It sets your discount.',
   // KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
-  healthQuoteKff: 'KFF’s calculator, linked below, gives the benchmark in two minutes. Enter your ZIP, any income and your ages. Use its price without financial help.',
+  healthQuoteKff:
+    'The KFF calculator below gives the benchmark price. Enter your ZIP, your ages and any income. Use the price “without financial help”.',
   // Note 26b: he picks his county and B9 fills in both prices (`src/intake/marketplaceFigures.ts`). A blank box is B9's own.
   healthPricesCountyLabel: 'Your county',
-  healthPricesAverageLabel: 'Where the prices come from',
-  healthPricesOwn: 'I’ll type the prices',
-  healthPricesHelp: 'Pick your county and B9 fills in both prices for your ages. You can type over either one.',
-  healthPricesAverageHelp: 'Pick the average and B9 fills in both prices for your ages. Your own county’s price can be higher or lower.',
-  healthPricesNeedFamily: 'B9 can fill in both prices once Family has your state and birth years.',
-  healthPricesElsewhere: 'B9 has prices for North Carolina, Florida and Pennsylvania only. Type your own below.',
-  healthPricesTooYoung: 'B9’s prices start at age 21, so type your own below.',
-  healthPriceB9: 'B9’s price. Type over it if you have your own.',
-  healthPriceYours: 'Your price. Clear the box to go back to B9’s.',
+  healthPricesAverageLabel: 'Prices to use',
+  /** The county picker before a choice (his sit-down's note 38). */
+  healthPricesChoose: 'Choose your county',
+  healthPricesOwn: 'I’ll enter my own prices',
+  healthPricesHelp: 'Choose your county. B9 then enters both prices for your ages. You can change either one.',
+  healthPricesAverageHelp: 'Choose the average. B9 then enters both prices for your ages. Prices in your own county can be higher or lower.',
+  healthPricesNeedFamily: 'To have B9 enter the prices, first enter your state and birth years on Family.',
+  healthPricesElsewhere: 'B9 has prices for North Carolina, Florida and Pennsylvania only. Enter your own prices below.',
+  healthPricesTooYoung: 'B9’s prices start at age 21. Enter your own prices below.',
+  healthPriceB9: 'This is B9’s price. You can change it.',
+  healthPriceYours: 'This is your price. To use B9’s price again, clear the box.',
   // Note 26a: no plan picked yet, the benchmark stands in for the plan you'd buy.
-  healthSameAsBenchmark: 'Same as the benchmark',
-  healthSameAsBenchmarkHelp: 'A fine choice when you haven’t picked a plan yet.',
+  healthSameAsBenchmark: 'Use the benchmark price',
+  healthSameAsBenchmarkHelp: 'Use this if you haven’t chosen a plan yet.',
   healthDiscountFromIncome: 'B9 works out your discount each year from your income.',
+  // His sit-down's note 39: healthcare.gov can show a plan at $0 after its discount, and the run would charge nothing for cover.
+  errHealthPriceZero: 'The full price can’t be $0. Enter the price before any discount.',
+  healthPriceLow: 'This is less than half the benchmark price. Check that it’s the full price, before any discount.',
+  errHealthBenchmarkFirst: 'Enter the benchmark price first.',
   // --- the employer-coverage premise (the mixed-household pre-65 gap) ---
   // Asked ONLY when someone is still working and someone else has already stopped before 65
   // (`anyRetiredPre65WhileAnotherWorks`). Until this question existed the tool ASSUMED the
@@ -298,9 +306,9 @@ export const copy = {
   // the household's own frame. NOT "marketplace"/"ACA"/"exchange" on the question face — the
   // reader is a spouse with no finance background, and the plain contrast (a plan at work vs
   // buying your own) is the whole distinction the engine turns on.
-  employerCoverageLegend: 'Coverage for the one who has stopped working',
-  employerCoverageCovered: 'Covered by the other one’s plan at work',
-  employerCoverageOwn: 'Buying their own coverage',
+  employerCoverageLegend: 'What health plan does the one who has stopped working have?',
+  employerCoverageCovered: 'The other one’s plan at work',
+  employerCoverageOwn: 'A plan they buy themselves',
   // Re-worded with the pay check (insight 086, Phase B): the old "counts no health costs for the one
   // who has already stopped" became false once W can carry that spouse's share of the plan at work.
   // The tool prices no premium of its own for her BEFORE her Medicare starts; from then the run bills
@@ -308,7 +316,7 @@ export const copy = {
   // b9-3 review's catch: "adds no health cost of its own" had no end). What the plan costs from pay is
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
-    'While one of you still works, the tool adds no health cost of its own for whoever has stopped. This lasts until their Medicare starts. It’s only right if a plan at work covers you both. Once their Medicare starts, the tool adds it, paid from savings. What the plan at work costs from pay belongs in your figure for a working year. That has its own question under Expenses.',
+    'If a plan at work covers you both, B9 adds no health costs for the one who stopped. That lasts until their Medicare starts. Then your savings pay for Medicare. Enter what the plan at work costs under “Expenses while you work”. If they buy their own plan, B9 can’t give an answer yet.',
   // MEDICAL COSTS THEY PAY THEMSELVES, asked inside Retirement expenses (his sit-down's note 18: on a card of its own it read as a
   // third cost). Beside one figure it is a PART of that figure, and the run adds only its rise over prices; beside a budget
   // the compile adds it on top of the lines (`compileBudget`), so a line for it would count twice. It also sizes the HSA's
@@ -341,11 +349,9 @@ export const copy = {
   workInvestmentAmountLabel: 'How much a year?',
   workInvestmentJoint: 'In today’s dollars. If you own it together, enter it once, under whoever stops working last.',
   errWorkInvestYesBlank: 'Enter how much a year, or pick No.',
-  qIrmaaSeedHeading: 'Your last two tax returns',
-  irmaaSeedTwoBackLabel: 'Income, two years back',
-  irmaaSeedOneBackLabel: 'Income, last year',
+  qIrmaaSeedHeading: 'Income from your last two tax returns',
   irmaaSeedHelp:
-    'Medicare premiums look back two years — these anchor the early years.',
+    'Enter the adjusted gross income on that year’s tax return, plus any tax-exempt interest. Medicare sets each year’s premium from your income two years before.',
   // --- The ask-for-Medicare-extras step (wf_efc6ece2-675 F1 — the payment fork). Asked of any
   // household with a member near 65 or older; a younger household is never asked and simply
   // funds the conservative typical at each 65-crossing (never a silent $0 — forbidden shape
@@ -353,15 +359,13 @@ export const copy = {
   // plurality lands honestly on an AFFIRMED $0. The fork starts with NOTHING selected —
   // never pre-filled with the high anchor. ---
   medicareExtrasIntro:
-    'The tool adds the Part B premium and its income surcharge by itself. Most people also pay something for extra coverage: a Part D drug plan, a Medigap supplement plan, or Medicare Advantage. Enter what each of you pays a month for those, and the tool adds that on top too. Keep it out of your spending figure.',
-  medicareExtrasForkLegend: 'Beyond Part B, this is…',
-  medicareExtrasForkNone: 'About nothing beyond Part B (common on Medicare Advantage)',
-  medicareExtrasForkEntered: 'A monthly premium — entered below',
-  medicareExtrasAmountLabel: 'Monthly premium, all in',
-  medicareExtrasAmountHelp:
-    'Everything this person pays each month for coverage beyond Part B, added together. That’s a drug plan, a supplement plan, or a Medicare Advantage premium.',
+    'B9 adds your Part B premium, and the extra charge for a high income. Enter what each of you pays beyond that: a drug plan (Part D), Medigap or Medicare Advantage. Leave these premiums out of your expenses, or B9 counts them twice.',
+  medicareExtrasForkLegend: 'Premiums beyond Part B',
+  medicareExtrasForkNone: 'Nothing, or almost nothing (common with Medicare Advantage)',
+  medicareExtrasForkEntered: 'A monthly premium',
+  medicareExtrasAmountLabel: 'Monthly total of these premiums',
   medicareExtrasTypicalPicked:
-    'A typical figure, not a bill — it assumes the pricier supplement-plus-drug-plan path. Real costs sit higher or lower, including next to nothing on many Medicare Advantage plans. Swap in your own number any time.',
+    'This assumes Medigap and a drug plan, the higher-cost choice. Your own cost can be higher or lower. Many Medicare Advantage plans cost almost nothing.',
   // --- the account loop (D1 — variable-length, single entry pass) ---
   addAccount: 'Add an account',
   kind401k: '401(k)',
@@ -632,10 +636,10 @@ export const copy = {
   // working year that changes or runs short. Grouped `<dl>`s, each under a legend that says "a year";
   // outflows carry a minus sign as well as their group, and the bottom line carries a word AND a
   // sign — never color alone.
-  workingLedgerComingIn: 'Coming in, a year',
-  workingLedgerGoingOut: 'Going out, a year',
-  workingLedgerBottomLine: 'The bottom line, a year',
-  workingLedgerAlsoFromSavings: 'Also paid from savings, a year',
+  workingLedgerComingIn: 'Coming in each year',
+  workingLedgerGoingOut: 'Going out each year',
+  workingLedgerBottomLine: 'What’s left each year',
+  workingLedgerAlsoFromSavings: 'Also paid from savings each year',
   workingLedgerPay: 'Pay',
   workingLedgerSocialSecurity: 'Social Security',
   workingLedgerOtherIncome: 'Pensions and other income',
@@ -649,24 +653,22 @@ export const copy = {
   // …and where the W step asked the household to fold its state's tax on pay into W, where it went: an
   // unpriced state (the tool can't say whether it taxes pay), then a class-based one (PA taxes pay; the
   // line may still hold its tax on the other income, which the run prices).
-  workingLedgerIncomeTaxStateInW:
-    'If your state taxes pay, that tax isn’t in this line: it belongs in your figure for a working year, below.',
-  workingLedgerIncomeTaxStatePayInW:
-    'Your state’s tax on pay isn’t in this line: it belongs in your figure for a working year, below.',
+  workingLedgerIncomeTaxStateInW: 'If your state taxes pay, this leaves that tax out. Count it in “Expenses while you work”.',
+  workingLedgerIncomeTaxStatePayInW: 'This leaves out your state’s tax on pay. Count it in “Expenses while you work”.',
   // …and the same two where there IS no tax line to sit under (no federal tax on the outside income that
   // year): said on the W line itself, so the reminder never vanishes with the tax row (the whole-file
   // review, 2026-10-30 — ruling 37's "whatever the slice").
-  workingLedgerCostStateInW: 'If your state taxes pay, that tax belongs in this figure: the tool doesn’t work it out.',
-  workingLedgerCostStatePayInW: 'Your state’s tax on pay belongs in this figure: the tool doesn’t work it out.',
-  workingLedgerDeposits: 'What you put into savings',
-  workingLedgerCost: 'Your figure for a working year',
+  workingLedgerCostStateInW: 'If your state taxes pay, count that tax in this figure. B9 doesn’t work it out.',
+  workingLedgerCostStatePayInW: 'Count your state’s tax on pay in this figure. B9 doesn’t work it out.',
+  workingLedgerDeposits: 'Your deposits into savings',
+  workingLedgerCost: 'Expenses while you work',
   // Under that figure in every picture (build 2's filed finding (l), decided 2026-12-09 with the Tier 0 premium entry):
   // the picture has no line for a premium paid through work or by a worker (its only premium rows are a retired
   // spouse's Medicare, which the run does charge), so a premium the figure leaves out
   // sits inside "left over". Measured through the app's own date search (b9-59, `premium2.mts`): on `datesaved`, "All of
   // it" at $84,000 read 7 years, and 8 to 9 years once $600 to $1,200 a month of premium was in the figure. The state
   // line's form (`workingLedgerCostStatePayInW`): where the cost belongs, and that the tool does not add it.
-  workingLedgerCostPremiumsInW: 'Health premiums for anyone still working, or covered by a plan at their work, belong in this figure: the tool doesn’t add them while cover from work lasts.',
+  workingLedgerCostPremiumsInW: 'Count your health premiums in this figure. B9 adds none while a plan at work covers you.',
   // Gap 4's U12 (KTD8): the year's loan payments, their own line beside the figure for a working year, never inside it.
   // Its detail names the loans (`slots.workingLedgerLoanOn`).
   workingLedgerLoanPayments: 'Loan payments',
@@ -674,13 +676,13 @@ export const copy = {
   workingLedgerShort: 'Short',
   // The bottom line's own explanation for a short year (D7: show how the answer is reached). A year left over
   // carries no note here: build 2's left-over question, right after the picture, says what happens to it.
-  workingLedgerShortNote: 'A short year is taken from savings, in your withdrawal order, like any other withdrawal.',
+  workingLedgerShortNote: 'Your savings cover a short year, in your withdrawal order.',
   // Build 2's left-over question (`docs/plans/features/working-year-surplus-build-spec.md` R5, R6; the
   // council's draft labels, shipped flagged for the Caddie walk). The legend and labels read the same under
   // every answer (R6); the figure and the check sentence are the group's described-by lines; one line in
   // dollars, chosen by the shown state, sits below the group (the `…Line` slots). Every key and slot is
   // named under `workingLedger…` so the copy guard's working-year checks read it (R14).
-  workingLedgerLeftOverLegend: 'What happens to the money left over in a working year?',
+  workingLedgerLeftOverLegend: 'Where does the money left over go?',
   workingLedgerLeftOverSaved: 'All of it goes into savings or investments',
   workingLedgerLeftOverSpent: 'Spent, or kept as cash',
   workingLedgerLeftOverNotSure: 'Some of it, or not sure',
@@ -688,10 +690,8 @@ export const copy = {
   // The panel seat's face while W is stale (R5): no radios, so no "saved" is stored against a stale W. In the act's
   // verb with the reader acting (U11 walk 5's (bn): "is checked" made a retype's silence read as "my figure passed";
   // `WORKING_COST_ACT_COPY` picks one). "Waiting on W" needs a stale W, so no third form for an unanswered one.
-  workingLedgerLeftOverWaitingUpdate:
-    'This question waits until you update your figure for a working year, above. Until then, no money left over is added to your savings.',
-  workingLedgerLeftOverWaitingConfirm:
-    'This question waits until you confirm or change your figure for a working year, above. Until then, no money left over is added to your savings.',
+  workingLedgerLeftOverWaitingUpdate: 'Update “Expenses while you work” first. Until then, B9 adds no money left over to your savings.',
+  workingLedgerLeftOverWaitingConfirm: 'Confirm or change “Expenses while you work” first. Until then, B9 adds no money left over to your savings.',
   // U11 walk 6's R3 (the sheet's half), B only: where a working year at today's quote leaves year 0 nothing over (short
   // or at $0, under ANY answer: `workingYearLeftOverWaitingWords`), "waits until you update" and "Until then" promised
   // what updating takes away — at the quote or above the question isn't asked and nothing is carried (the round
@@ -755,33 +755,30 @@ export const copy = {
   workingCostStaleDoorCounted: 'The tool counts them in a working year only if you add them.',
   // What this answer does with the stored figure today is a slot in the act's verb since U11 walk 5's (bh)
   // (`slots.workingCostStaleLeftOverNoneUpdate` / `…Confirm`): with no reason, "adds none of it" read as a bug.
-  workingLedgerHeldBackNote:
-    'Each month Social Security holds back raises the benefit later, starting after full retirement age.',
+  workingLedgerHeldBackNote: 'Social Security raises the benefit later for each month it holds back. The raise starts after full retirement age.',
   // Where not every held-back month earns that raise in the run (the earnings-test schedule's own
   // crediting rule, KTD11): each reason says what the run does, then "the rest" for any that do (the
   // b9-3 review: the one sentence above read on every held-back row, false for both reasons below).
   workingLedgerHeldBackNoteUntilBirthMonth:
-    'Until the tool asks your birth month, it counts no later raise for months held back in the year someone reaches full retirement age.',
-  workingLedgerHeldBackNotePastFra:
-    'What’s held back from someone already past full retirement age never raises their benefit later.',
-  workingLedgerHeldBackNoteRest: 'The rest raises the benefit later, starting after full retirement age.',
+    'B9 doesn’t ask your birth month. So it counts no raise for months held back in the year someone reaches full retirement age.',
+  workingLedgerHeldBackNotePastFra: 'Money held back after full retirement age never raises the benefit.',
+  workingLedgerHeldBackNoteRest: 'The rest raises the benefit after full retirement age.',
   workingLedgerMedicare: 'Medicare Part B',
   workingLedgerMedicareExtras: 'Part D, Medigap or Medicare Advantage',
   // "or earns" (the yearly yield build's U5): a brokerage account's reinvested yield is taxed every year, earned, never
   // paid out.
-  workingLedgerSavingsTax: 'Plus any income tax on what savings pays out or earns, which the answer counts too.',
-  workingLedgerLaterHeading: 'In later working years',
+  workingLedgerSavingsTax: 'Your answer also counts income tax on what your savings earn and pay out.',
+  workingLedgerLaterHeading: 'Later working years that change',
   // A later year in the full-retirement-age year (KTD11's stopgap, K10): its bottom line reads the
   // most that year can hold back.
-  workingLedgerLaterAtMost: 'That year holds back the most Social Security it can, until the tool asks your birth month.',
+  workingLedgerLaterAtMost: 'B9 counts the most Social Security can hold back that year. It doesn’t ask your birth month.',
   // A short year that no single event explains (KTD12's `erosion`).
-  workingLedgerErosion: 'No single change causes it — small shifts from year to year add up.',
+  workingLedgerErosion: 'Small changes from year to year add up to this.',
   // The household-wide later-year reasons (KTD12's household event codes); the per-member ones are
   // slots that take `who` — the entered name, or one of these two when no name was given.
   // One code covers three moves (KTD12's `earningsTestStep`): the held-back amount moves, the hold-back
   // stops, or the raise for months already held back begins — so the words name both halves.
-  workingLedgerEventEarningsTest:
-    'Social Security changes because of pay: what it holds back moves, or the raise for months it held back begins.',
+  workingLedgerEventEarningsTest: 'Social Security changes because of pay. It holds back a different amount, or its later raise begins.',
   workingLedgerEventStateRate: 'Your state’s income-tax rate changes.',
   // The 2025 law's temporary senior deduction (`seniorBonusFor`) ending — never the standing extra
   // deduction for 65 and over, which the plain "extra deduction … ends" read as (the whole-file review).
@@ -790,11 +787,11 @@ export const copy = {
   workingLedgerWhoYou: 'you',
   workingLedgerWhoSpouse: 'your spouse',
   // The `'unknown'` face: no `<dl>`, no zeros — one calm line, then the strip's own names.
-  workingLedgerUnknownLead: 'There’s no money picture to show yet.',
+  workingLedgerUnknownLead: 'B9 can’t show this yet.',
   // …where nothing left to enter would draw one (every blocker is one this version cannot price, or
   // the engine refused the run): "yet" there promised an unlock the strip beside it rules out.
-  workingLedgerUnknownLeadFinal: 'There’s no money picture to show.',
-  workingLedgerUnknownRefused: 'The tool can’t work out a working year from these answers.',
+  workingLedgerUnknownLeadFinal: 'B9 can’t show this.',
+  workingLedgerUnknownRefused: 'B9 can’t work out a working year from your answers.',
   // The panel's W row (U8): its name, the value line for the two faces with no figure, and the one
   // announcement when an edit in the open panel makes the answer stale (KTD21).
   assumptionWorkingCostName: 'What a year costs while you’re working',
@@ -1158,7 +1155,7 @@ export const copy = {
   // self-contradictory state — named at the field, blocking advance. The engine-side
   // resolution would fund the TYPICAL for it (conservative, never a silent $0), but the
   // honest surface makes the user finish the answer or unsay it.
-  errMedicareExtrasBlank: 'Enter the monthly amount — or pick one of the other choices.',
+  errMedicareExtrasBlank: 'Enter the monthly total, or choose another answer.',
 
   // ==========================================================================
   // U8 — the first-Save ceremony + decrypt-on-return (the trust handoff).
@@ -4584,7 +4581,7 @@ export const copy = {
   profileRowWorkingYear: 'A working year',
   profileRowLeftOver: 'Left over',
   profileKindRetirement: 'Retirement',
-  profileFindsDate: 'Still working: B9 finds your work-optional date',
+  profileFindsDate: 'Still working. B9 finds the date you can stop.',
   profileKindHealth: 'Before Medicare',
   profileHealthName: 'Health care before Medicare',
   profileRowPremium: 'Plan you’d buy',
@@ -4592,55 +4589,52 @@ export const copy = {
   profileRowPricesFrom: 'Prices from',
   profileRowCoverage: 'While the other works',
   // --- Who keeps working after the first stop, and the 59½ rule (the separate-stops build's U4; D1 to D7). ---
-  laterStopName: 'After the first of you stops',
-  laterStopWhoLegend: 'Who keeps working?',
-  laterStopNobody: 'Nobody: you stop in the same year',
-  laterStopYearsLabel: 'For how many more years?',
-  laterStopYearsHelp: 'Count from the year the first of you stops.',
-  laterStopYearsInvalid: 'Enter a whole number of years.',
+  laterStopName: 'If one of you works longer',
+  /** Who stops first, where no name was given (`firstToStop`, `profileView.ts`): it takes the same verb a name does. */
+  laterStopFirst: 'the first of you',
+  laterStopWhoLegend: 'Who works longer?',
+  laterStopNobody: 'Neither: you stop in the same year',
+  laterStopYearsLabel: 'How many years longer?',
   laterStopJobLegend: 'At which job?',
   laterStopJobSame: 'The same job, at the same pay',
   laterStopJobSmaller: 'A smaller job',
   laterStopJobNeeded: 'Choose which job.',
-  laterStopPayLabel: 'What the smaller job pays a year',
-  laterStopPayHelp: 'Before taxes, in today’s dollars. Deposits from pay and the employer match stop when the main job does.',
+  laterStopPayLabel: 'Yearly pay at the smaller job, before tax',
+  laterStopPayHelp: 'Use today’s dollars. Deposits and the employer match stop when the main job ends.',
   laterStopPayNeeded: 'Enter the yearly pay, above $0.',
   laterStopCoversLegend: 'Will that job’s health plan cover you both?',
   laterStopCoversYes: 'Yes',
   laterStopCoversNo: 'No',
   laterStopCoversNeeded: 'Choose yes or no.',
-  // The separate-stops build's U6. The last sentence is the double count the run carries: the working-year figure holds the
-  // premiums paid today, and the marketplace premium is charged on top of it.
-  laterStopCoversNoNote:
-    'The tool adds marketplace cover for whoever is under 65, from the year the first of you stops. Anyone 65 or older starts Medicare then. Savings pay that premium, and its discount counts the job’s pay. Premiums already in your working-year figure stay counted too, which leans cautious.',
-  laterStopRowWho: 'Keeps working',
+  laterStopRowWho: 'Works longer',
+  /** The Income card's row until he answers: what B9 assumes, never his answer. */
+  laterStopRowNobody: 'Neither, unless you change it',
   laterStopRowYears: 'For',
   laterStopRowCovers: 'Health plan covers both',
   laterStopSamePay: 'The same as now',
   retirementHoldName: 'Retirement accounts before 59½',
-  retirementHoldLegend: 'Can the plan spend from them before then?',
-  retirementHoldYes: 'No: leave them alone until 59½',
-  retirementHoldNo: 'Yes: use them when the plan needs them',
+  retirementHoldLegend: 'Can B9 spend from these accounts before you turn 59½?',
+  retirementHoldYes: 'No, leave them alone',
+  retirementHoldNo: 'Yes, use them when needed',
   // Under the choice picked (his sit-down's note 21). "Yes" is the starting answer, and the run charges no early-withdrawal
   // penalty (the register's *Money taken from retirement accounts before age 59½ is never charged…*), so it says which way
   // that leans. "No": the years are `retirementOpensIn`'s, the run's own line (`retirementHeldAt`, `src/engine/taxOverlay.ts`).
-  retirementHoldOpenHelp: 'B9 doesn’t charge the 10% early-withdrawal penalty. So “Yes” can make your answer look better than it is.',
+  retirementHoldOpenHelp: 'B9 leaves out the 10% early-withdrawal penalty, so your answer can look better than it is.',
   retirementHoldShutHelp: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60.',
-  retirementHoldShutBills: 'Until then, your other money and any pay left over have to cover the bills. A future where they can’t counts as run out.',
-  retirementHoldShutStillOpen: 'An HSA and an inherited IRA can still be used.',
-  retirementHoldShutRoth: 'Roth money, conversions included, waits until everyone who owns some is 60.',
-  retirementHoldRow: 'Before 59½',
-  retirementHoldRowYes: 'Left alone',
-  retirementHoldRowNo: 'Used when needed, no penalty counted',
+  retirementHoldShutBills: 'Until then, your other money and your pay must cover your expenses. If they can’t, B9 counts that future as run out.',
+  retirementHoldShutStillOpen: 'B9 can still use an HSA or an inherited IRA.',
+  retirementHoldShutRoth: 'Roth money waits until everyone who owns some is 60. That includes money you convert.',
+  retirementHoldRow: 'Can B9 use them?',
+  retirementHoldRowYes: 'No',
+  retirementHoldRowNo: 'Yes, and B9 leaves out the 10% penalty',
   profileKindMedicare: 'Medicare',
   profileMedicareName: 'Medicare',
   profileKindMoneyPicture: 'Working years',
-  profileMoneyPictureName: 'Your money while working',
+  profileMoneyPictureName: 'Your money while you work',
   // The left-over question sits inside this card, and unanswered it adds nothing to savings (his sit-down's note 21).
   profileRowGoesToSavings: 'Goes into savings?',
-  profileLeftOverWaiting: 'B9 adds none of the money left over to your savings until you answer. The question is inside this card.',
-  profileMoneyPictureNoW:
-    'Not drawn yet: it needs what a year costs while either of you still works. Give that figure on the “Expenses while you work” card.',
+  profileLeftOverWaiting: 'This card has one question for you. Until you answer it, B9 adds none of the money left over to your savings.',
+  profileMoneyPictureNoW: 'B9 needs your expenses first. Enter them on the “Expenses while you work” card, under Expenses.',
   // --- Profile → Blueprint (Act 6 · RC15; `blueprintView.ts`, `Blueprint.tsx`): the plan on one page, as tiles that each
   // open the same drawer as their Profile card. Every figure is one the household entered (a fact, so no "~"), except
   // the work-optional date, which is the answer's own sentence (`heroLead`). ---
@@ -4735,10 +4729,10 @@ export const copy = {
   budgetMoreOptions: 'More options',
   profileBudgetRemove: 'Delete',
   // The working-years drawer's two parts below W (the money picture's own words do the rest).
-  profileWorkingPictureHeading: 'Your first working year, and the years that change',
-  profileWorkingLeftOverHeading: 'Money left over in a working year',
+  profileWorkingPictureHeading: 'Your first working year',
+  profileWorkingLeftOverHeading: 'Money left over',
   // The Medicare drawer's look-back part.
-  profileMedicareIncomeHeading: 'Income Medicare looks back at',
+  profileMedicareIncomeHeading: 'Your income in the last two years',
   // The Health care before Medicare drawer's coverage part.
   profileHealthCoverageHeading: 'While one of you still works',
   // --- The first-run stepper (Act 6 · RC14; `src/ui/screens/setup/`; ref 2.3, `rc-shell/dataentry-03.png` to `-09.png`):
@@ -6028,11 +6022,11 @@ const lessClose = (source: TypedBelowQuoteSource, less: string, atMost: boolean,
  *  the spans below the radios name today's quote, "At your spending of $Q a year…", beside this answer's credits, so this
  *  figure wears its definition too, back-nine-design's round-6 law). `slots.workingLedgerLeftOverRoseLine` / `…FellLine` and their `…At` twins share every other word. */
 const leftOverNow = (liveFormatted: string, typedFormatted: string | null): string =>
-  typedFormatted === null ? `It’s $${liveFormatted} now` : `At your figure of $${typedFormatted} a year, it’s $${liveFormatted} now`
+  typedFormatted === null ? `Now it’s $${liveFormatted}` : `With expenses of $${typedFormatted} a year, it’s now $${liveFormatted}`
 const leftOverRoseLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
-  `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}. So each working year adds at most $${storedFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} now goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. Each working year then adds at most $${liveFormatted}. If at least $${storedFormatted} of the $${liveFormatted} still goes in, but not all of it, leave this as it is: each working year still adds at most the $${storedFormatted} you said goes in. If less than $${storedFormatted} of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
+  `When you answered, $${storedFormatted} was left over. ${leftOverNow(liveFormatted, typedFormatted)}. B9 still adds only up to $${storedFormatted} a year. If all $${liveFormatted} now goes into savings each year, choose “All of it” again. If less than $${storedFormatted} goes in, choose “Some of it, or not sure”.`
 const leftOverFellLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
-  `You chose this when the left over was $${storedFormatted}. ${leftOverNow(liveFormatted, typedFormatted)}. So each working year adds at most $${liveFormatted} of its left over to your savings, the smaller of the two. If all of this $${liveFormatted} still goes into your savings or investments each year, on top of what you already put in, choose “All of it” once more. If less of it goes in, choose “Some of it, or not sure”, which adds none of it for now.`
+  `When you answered, $${storedFormatted} was left over. ${leftOverNow(liveFormatted, typedFormatted)}. So B9 adds only up to $${liveFormatted} a year. If all of that still goes into savings, choose “All of it” again. If less does, choose “Some of it, or not sure”.`
 
 /** The gate's door (U11 walk 5's (bj); its place since council `wf_22858e04-f7a` (2): `section.reentry-door`, the next
  *  sibling after the gate's buttons, so the names sit under the buttons they name). All four walk-5 cold looks hunted
@@ -7041,29 +7035,23 @@ export const slots = {
   workingCostTypedBelowSurvivorLess: (f: TypedBelowSurvivorFrame, mostFormatted: string, glossYears: number | null): string =>
     lessClose(f.source, `$${mostFormatted} a year less in your savings`, true, glossYears),
   /** The picture's lead (KTD12, the plan clock): an aged plan says it shows its first year as entered. */
-  workingLedgerLead: (year: number): string =>
-    `Your plan’s first year, ${year}, with the pay and figures you entered, in today’s dollars.`,
-  workingLedgerLeadAged: (year: number): string =>
-    `Your plan’s first year as you entered it, ${year}, in that year’s dollars.`,
+  workingLedgerLead: (year: number): string => `This is ${year}, from the figures you entered, in today’s dollars.`,
+  workingLedgerLeadAged: (year: number): string => `This is ${year}, your plan’s first year, in that year’s dollars.`,
   workingLedgerAmount: (amountFormatted: string): string => `$${amountFormatted}`,
   workingLedgerOutflow: (amountFormatted: string): string => `−$${amountFormatted}`,
   /** The Social Security row's own words when the earnings test holds some back (R16): the row's
    *  figure is what is PAID, and the held-back amount is named inside the row, never in the sum.
    *  The FRA-year arm carries the stopgap words (K10). */
-  workingLedgerSsHeldBack: (heldFormatted: string): string =>
-    `This is what’s paid after $${heldFormatted} is held back this year because of pay.`,
-  workingLedgerSsHeldBackAtMost: (heldFormatted: string): string =>
-    `This is what’s paid after $${heldFormatted} is held back this year because of pay. That’s the most that year can hold back, until the tool asks your birth month.`,
+  workingLedgerSsHeldBack: (heldFormatted: string): string => `Social Security holds back $${heldFormatted} this year because of pay. This is what’s left.`,
+  workingLedgerSsHeldBackAtMost: (heldFormatted: string): string => `Social Security can hold back up to $${heldFormatted} this year because of pay. B9 counts the most, because it doesn’t ask your birth month.`,
   /** The tax line's detail when the run carries working-year investment income (R5 keeps that income
    *  out of Coming in, but its tax is in this line's figure). b9-7's U10 Caddie card: the missing reason
    *  read as a dropped cushion (three seats; the refuter kept it, medium, gloomy). A two-branch rewrite
    *  was withdrawn the same session — `date` enters only a 401(k) and a Roth, where such income is never
    *  taxed, so "from the savings you entered" could not be true there. The words wait on the register's
    *  *Investment income is asked only of whoever still works…* (which money). */
-  workingLedgerIncomeTaxInvestment: (investmentFormatted: string): string =>
-    `Includes the tax on the $${investmentFormatted} a year of investment income you entered, which isn’t counted as coming in.`,
-  workingLedgerMedicareSurcharge: (surchargeFormatted: string): string =>
-    `Including $${surchargeFormatted} of income surcharge`,
+  workingLedgerIncomeTaxInvestment: (investmentFormatted: string): string => `This includes tax on the $${investmentFormatted} a year of other investment income you entered. B9 doesn’t count that income as money coming in.`,
+  workingLedgerMedicareSurcharge: (surchargeFormatted: string): string => `This includes $${surchargeFormatted} extra for a high income.`,
   /** A W the household gave monthly, echoed in its own unit beside the yearly line. */
   workingLedgerMonthlyEcho: (monthlyFormatted: string): string => `$${monthlyFormatted} a month, as you gave it`,
   /** A CONFIRMED quote's monthly echo — no "as you gave it": its unit is the quote's, not a choice the
@@ -7105,14 +7093,12 @@ export const slots = {
     `You said all the money left over in a working year goes into your savings. When you said it, your first working year had $${storedFormatted} left over. At your figure of $${typedFormatted} a year, it has $${liveFormatted} left over now. So each working year adds at most $${smallerFormatted} of its left over to your savings, the smaller of the two.`,
   // Build 2's left-over question: its figure (a described-by line above the group), then the one line in
   // dollars below it, by shown state (R6). None says which way the answer moves (R16).
-  workingLedgerLeftOverFigure: (amountFormatted: string): string =>
-    `After everything above, your first working year has $${amountFormatted} left over.`,
+  workingLedgerLeftOverFigure: (amountFormatted: string): string => `You have $${amountFormatted} left over in your first working year.`,
   // …and its twin where a fresh TYPED figure sits below today's spending (U11 walk 7's R2, the refuter's words): "After
   // everything above" reached past the "$105,000" question on TM's sheet, so $26,985 could read as the left over at the
   // spending, and the spans below the radios name figures at today's spending beside it. Above the radios, so
   // it reads no answer (R6): keyed on the typed figure alone (`workingYearLeftOverTypedBelow`).
-  workingLedgerLeftOverFigureAt: (typedFormatted: string, amountFormatted: string): string =>
-    `After everything above, at your figure of $${typedFormatted} a year, your first working year has $${amountFormatted} left over.`,
+  workingLedgerLeftOverFigureAt: (typedFormatted: string, amountFormatted: string): string => `With expenses of $${typedFormatted} a year, you have $${amountFormatted} left over in your first working year.`,
   // The seat's B face where year 0 at the quote comes up SHORT (U11 walk 7's R5): "has nothing left over" read as
   // breaking even where every year 2026–2032 draws $3,652 to $4,015, and the only word on updating was what it won't
   // do. The run in the one amount rule (`TypedBelowAmount`, as the Result's B arm names it: the walk-9 form council's call
@@ -7157,14 +7143,11 @@ export const slots = {
   // reason market growth is excluded, with a named figure for "it". It reads the picture only, never the answer
   // (R6: the text above the group is the same under every answer), so the partial saver's reply lives in the lines
   // below the group: walk 4 found a partial-saver sentence here contradicting the moved line's own way out.
-  workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string =>
-    `Choose “All of it” only if all of this $${leftOverFormatted} goes into your savings each year. That’s on top of the $${depositsFormatted} of your pay you already put in, so about $${totalFormatted} in all. Check your account statements, not your budget: did that much go in, and stay in? Leave out market gains and anything your employer adds.`,
-  workingLedgerLeftOverCheckNoDeposits: (leftOverFormatted: string): string =>
-    `Choose “All of it” only if all of this $${leftOverFormatted} of your pay goes into your savings each year. Check your account statements, not your budget: did that much go in, and stay in? Leave out market gains and anything your employer adds.`,
+  workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. That’s on top of your $${depositsFormatted} in deposits, so $${totalFormatted} in all. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
+  workingLedgerLeftOverCheckNoDeposits: (leftOverFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
   // The cap's reason is the household's own answer (walk 3: "the figure you chose “All of it” at" read as choosing a
   // figure, when the reader chose a reply).
-  workingLedgerLeftOverSavedLine: (amountFormatted: string): string =>
-    `You said all of this $${amountFormatted} goes into your savings. So each working year adds at most $${amountFormatted} of its left over to your savings. A later year above that shows more left over still adds only $${amountFormatted}: that’s the amount you said goes in.`,
+  workingLedgerLeftOverSavedLine: (amountFormatted: string): string => `B9 adds up to $${amountFormatted} to your savings in each working year. If a later year has more left over, B9 still adds only $${amountFormatted}.`,
   // Its door asks the check's question at today's figure (b9-6's walk 2: "Choose “All of it” again to use $X" read as
   // a refresh, and never asked whether the raise is saved). Split by direction (walk 3): where the left over ROSE, the
   // stored figure is the one credited, so the door says what a re-tap on the checked reply counts (the copy-law seat:
@@ -7193,30 +7176,24 @@ export const slots = {
     leftOverFellLine(storedFormatted, liveFormatted, typedFormatted),
   // The partial saver's reply, and its zero, before the pick (walks 3 and 4: the zero showed only after it, so an
   // honest partial saver met it too late, and "All of it" was the only way to count anything).
-  workingLedgerLeftOverAbsentLine: (amountFormatted: string): string =>
-    `Until you pick one, none of this $${amountFormatted} is added to your savings. No later year’s left over is either. If only part of it goes in, “Some of it, or not sure” adds none of it for now. The tool doesn’t ask how much yet.`,
-  workingLedgerLeftOverSpentLine: (amountFormatted: string): string =>
-    `None of this $${amountFormatted} is added to your savings, and no later year’s left over is either.`,
-  workingLedgerLeftOverNotSureLine: (amountFormatted: string): string =>
-    `The tool doesn’t ask how much yet. So none of this $${amountFormatted} is added to your savings, and no later year’s left over is either.`,
+  workingLedgerLeftOverAbsentLine: (_amountFormatted: string): string => 'Until you choose, B9 adds none of it to your savings, this year or later. If only part of it goes in, choose “Some of it, or not sure”. For now, B9 adds none of that either.',
+  workingLedgerLeftOverSpentLine: (_amountFormatted: string): string => 'B9 adds none of it to your savings, this year or later.',
+  workingLedgerLeftOverNotSureLine: (_amountFormatted: string): string => 'B9 can’t count part of it yet. So it adds none of it to your savings, this year or later.',
   workingLedgerEventClaim: (who: string): string => `Social Security starts for ${who}.`,
   workingLedgerEventSpousalStart: (who: string): string => `A spousal benefit starts for ${who}.`,
   workingLedgerEventMedicareStarts: (who: string): string => `Medicare starts for ${who}, paid from savings.`,
   workingLedgerEventTurns65: (who: string): string => `A larger tax deduction at 65 starts for ${who}.`,
-  workingLedgerEventCatchUpStepDown: (who: string): string =>
-    `Savings deposits step down for ${who} as a catch-up limit ends.`,
+  workingLedgerEventCatchUpStepDown: (who: string): string => `Deposits go down for ${who}, because a catch-up limit ends.`,
   workingLedgerEventIncomeStarts: (who: string): string => `A pension or other income starts for ${who}.`,
   workingLedgerEventIncomeEnds: (who: string): string => `A pension or other income ends for ${who}.`,
   /** Gap 4's U12 (R10, KTD12): a loan's end, in the year after its last payment (`lastYear` is that payment's year), and
    *  an early payoff, in its own year (which pays what is still owed at once). Each names the loan by the household's
    *  own name for it, quoted as the one-time items are. */
   workingLedgerEventLoanEnds: (name: string, lastYear: number): string => `“${name}” is paid off. Its last payment is in ${lastYear}.`,
-  workingLedgerEventLoanPaidOff: (name: string): string =>
-    `“${name}” is paid off early this year: what’s still owed on it is paid all at once.`,
+  workingLedgerEventLoanPaidOff: (name: string): string => `You pay off the rest of “${name}” this year, all at once.`,
   /** Gap 4's U12 (KTD8, KTD10): the year-0 loan line's detail — which loans it holds, and that it sits beside the figure
    *  for a working year, never inside it, so a payment already in that figure would count twice. */
-  workingLedgerLoanOn: (names: readonly string[]): string =>
-    `Your payments on ${andList(names.map((n) => `“${n}”`))}, on top of your figure for a working year. Leave them out of that figure, or they count twice.`,
+  workingLedgerLoanOn: (names: readonly string[]): string => `These are your payments on ${andList(names.map((n) => `“${n}”`))}. Leave them out of “Expenses while you work”, or B9 counts them twice.`,
   /** The panel's W row value line (ruling 12: a one-line summary above each face). */
   assumptionWorkingCostConfirmed: (amountFormatted: string): string =>
     `$${amountFormatted} a year — your spending figure, confirmed`,
@@ -7312,20 +7289,21 @@ export const slots = {
   /** B9's price as its list prints it, under the boxes: `average` for a state's, `who` it covers (both of them, the one still
    *  under 65, or a household of one). `agesIn`: the plan's own year, whose ages it priced; a saved plan keeps that year, so
    *  "today" would go false at the next New Year. */
-  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you'; readonly agesIn: number }): string =>
-    `The ${p.average ? 'average benchmark' : 'benchmark'} in ${p.place} is $${p.monthly} a month in ${p.year}, for ${{ both: 'both of you', one: 'the one of you under 65', you: 'you' }[p.who]} at your ${p.agesIn} ages.`,
+  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you'; readonly agesIn: number }): string => `At your ${p.agesIn} ages, the ${p.average ? 'average ' : ''}benchmark plan in ${p.place} costs $${p.monthly} a month in ${p.year}. That is for ${{ both: 'both of you', one: 'the one of you under 65', you: 'you' }[p.who]}.`,
   /** Why B9's boxes hold less than the list's price: the run raises premiums each year itself (`quoteInPlanYear`). */
-  healthPriceTakenBack: (planYear: number): string => `B9 raises prices each year itself, so its prices above are taken back to ${planYear}.`,
+  healthPriceTakenBack: (planYear: number): string => `In the boxes, B9 takes that back to ${planYear}, because it adds each yearly rise itself.`,
   /** Which year's price to type, while quotes are already for the year after the plan's (`listYearAhead`): the run raises a
    *  typed price for that year too, the cautious side. */
-  healthQuoteYear: (planYear: number, listYear: number): string => `Type a ${planYear} price if you can. B9 raises prices for ${listYear} itself, so a ${listYear} price makes your costs read high.`,
+  healthQuoteYear: (planYear: number, listYear: number): string => `Enter a ${planYear} price if you have one. A ${listYear} price makes your costs look too high, because B9 adds the ${listYear} rise itself.`,
+  /** Beside B9's prices, in place of the quote's two lines. */
+  healthPriceChange: (planYear: number): string => `If you change a price, enter the full ${planYear} price, before any discount.`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>
     `${p.average ? `B9’s ${p.year} average for ${p.place}` : `B9’s ${p.year} list, ${p.place}`}${p.typed === null ? '' : p.typed === 'plan' ? '. The plan’s price is yours.' : '. The benchmark’s price is yours.'}`,
   /** The price list is past due (his ruling, 2026-12-21: B9 never runs on out-of-date numbers without saying so), on the
    *  answer and on the Goals card. */
-  marketplacePricesOverdue: (year: number): string => `B9’s marketplace prices are for ${year}, and newer ones should be out. A B9 session updates them.`,
+  marketplacePricesOverdue: (year: number): string => `B9’s marketplace prices are for ${year}. Newer ones should be out now. Ask a B9 session to update them.`,
   budgetMoreOptionsFor: (label: string): string => `More options for ${label}`,
   // --- R19 ceiling errors (F10) — the calm error grammar, QUOTING the statutory limit ----------
   // Rendered by FieldError through the SlottedErrorKey channel (params ⇔ slot). The limit is
@@ -8392,14 +8370,12 @@ export const slots = {
   // --- The ask-for-Medicare-extras figures (templates carry NO digit — the slot law; the
   //     dollar is the single-sourced constant, medicareExtrasTypicalMonthly(), pre-formatted). ---
   /** The intake fork's typical-arm label. */
-  medicareExtrasForkTypical: (monthlyFormatted: string): string =>
-    `Not sure — use a typical figure (about $${monthlyFormatted} a month)`,
+  medicareExtrasForkTypical: (monthlyFormatted: string): string => `Not sure: B9 uses about $${monthlyFormatted} a month`,
   /** The assumptions panel's UNANSWERED-fork standing line (the extras pre-walk's confirmed
    *  finding, 2026-07-12): the details home must let the reader CONFIRM the dollar the
    *  verdict quotes (rule 38) without pre-checking an arm the user never chose (rule 14).
    *  One fact + the refine invitation — the bi-directional caveat lives in the residual. */
-  medicareExtrasPanelStanding: (monthlyFormatted: string): string =>
-    `No answer yet — the plan prices a typical figure meanwhile, about $${monthlyFormatted} a month. Pick a choice to make it your own.`,
+  medicareExtrasPanelStanding: (monthlyFormatted: string): string => `Until you choose, B9 uses about $${monthlyFormatted} a month.`,
   /** The hero's on-typical disclosure, ONE person (bi-directional + mechanism-named, corpus
    *  rule 37; `who` = the person's name or the You/Your-spouse fallback). Appended inside the
    *  residual paragraph — no new block on the tallest frame. */
@@ -8988,8 +8964,7 @@ export const slots = {
   workbenchFactPercent: (pct: string): string => `${pct}%`,
   /** An account or a stream, by whose it is: "Sam’s 401(k)", "Your pension". */
   workbenchFactOwned: (possessive: string, noun: string): string => upperFirst(`${possessive} ${noun}`),
-  workbenchFactLeftOverSaved: (amount: string): string =>
-    `All of it goes into savings or investments (you answered against $${amount} a year left over)`,
+  workbenchFactLeftOverSaved: (amount: string): string => `All of it, up to $${amount} a year`,
   /** A custom withdrawal order, first to last: "Brokerage, then Pre-tax, then Roth". */
   workbenchFactOrder: (buckets: readonly string[]): string => buckets.join(', then '),
   workbenchFactRoth: (amount: string, startYear: number, startPassed: boolean, years: number): string =>
@@ -9021,7 +8996,7 @@ export const slots = {
   trayRothLineDetailMarketplace: (value: string, year: number, discount: string): string =>
     `In today’s dollars: $${value} of income for the marketplace in ${year}; one dollar over it ends that year’s whole discount, about $${discount}.`,
   /** The Medicare extras the run prices with the tool's own figure (no figure of the household's own). */
-  workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, the tool’s own figure, not one you gave`,
+  workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, B9’s own figure`,
   /** The budget line's window help on the all-retired route, where year 0 is the plan's first year. */
   budgetWindowHelpRetired: (year: number): string =>
     `Count from ${year}, which is year 0. If the cost never ends, leave the end blank.`,
@@ -11352,8 +11327,7 @@ export const slots = {
   workInvestOnlyWhileWorks: (who: string, you: boolean): string =>
     `B9 counts it only while ${who} ${you ? 'work' : 'works'}. If it keeps paying after that, tax and health costs can look lower than they will be.`,
   /** Note 26a: the marketplace limit in today's dollars (`cliffMagiFor` × `fplForHousehold`), rounded to $1,000. */
-  healthQuoteLimit: (limit: string, couple: boolean): string =>
-    `Above the marketplace limit, about $${limit} a year for ${couple ? 'two' : 'one'} in today’s dollars, there is none.`,
+  healthQuoteLimit: (limit: string, couple: boolean): string => `If your income is above about $${limit} a year, you get no discount. That limit is for ${couple ? 'two people' : 'one person'}, in today’s dollars.`,
   profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} other investment income while working`),
   profileNewAccountTitle: (kind: string): string => `New account: ${kind}`,
   profileNewIncomeTitle: (type: string): string => `New income: ${type}`,
@@ -11653,8 +11627,15 @@ export const slots = {
     years === 0 ? 'The first retirement year' : `${years === 1 ? 'One year' : `${years} years`} after the first retirement year`,
   /** The one who keeps working past the first stop, before the answer gives either year. */
   /** Under the working years' money picture, and on its card, where one of them works on after the first stop. */
-  moneyPictureEnds: (name: string): string => `This ends when the first of you stops. Cash Flows shows the years only ${name} works.`,
-  bpKeepsWorking: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'} after the first of you stops`,
+  moneyPictureEnds: (name: string): string => `This covers the years you both work. Cash Flows shows the years only ${name} works.`,
+  bpKeepsWorking: (years: number, first: string): string => `${years} more ${years === 1 ? 'year' : 'years'} after ${first} stops`,
+  laterStopYearsHelp: (first: string): string => `Count from the year ${first} stops.`,
+  // The separate-stops build's U6; the last two sentences are the double count the run carries: the working-year figure holds
+  // the premiums paid today, and the marketplace premium is charged on top of it.
+  laterStopCoversNoNote: (first: string): string =>
+    `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. Your savings pay for both. B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.`,
+  /** The look-back income, by the tax return's own year. */
+  irmaaSeedLabel: (year: number): string => `Income in ${year}`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one

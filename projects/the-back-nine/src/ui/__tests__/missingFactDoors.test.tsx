@@ -119,7 +119,7 @@ describe('a budget’s out-of-pocket figure is asked, never run as nothing', () 
     const seeded = DEV_SEEDS.pabudgetone
     const blank = oopAt(seeded, undefined)
     expect(missingRequiredFacts(blank).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
-    expect(extrasValue(seeded, 0), '[non-vacuity] the tool’s figure, said as the tool’s').toContain('tool')
+    expect(extrasValue(seeded, 0), '[non-vacuity] B9’s figure, said as B9’s').toContain('B9’s own figure')
     expect(extrasValue(seeded, 0)).not.toBe(copy.profileNotAnswered)
     for (const i of [0, 1] as const) expect(extrasValue(blank, i)).toBe(extrasValue(seeded, i))
   })
@@ -280,7 +280,7 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
     ['enrolledPremiumLabel', () => ({ ...HEALTH, health: { ...HEALTH.health, enrolledPremiumMonthlyToday: undefined } }) as ScenarioDraft, { kind: 'health' }, copy.enrolledPremiumLabel],
     ['slcspLabel', () => ({ ...HEALTH, health: { ...HEALTH.health, slcspMonthlyToday: undefined } }) as ScenarioDraft, { kind: 'health' }, copy.slcspLabel],
     ['employerCoverageLegend', () => ({ ...DATE, health: { ...DATE.health, employerPlanCoversRetiredMember: undefined } }) as ScenarioDraft, { kind: 'health' }, copy.employerCoverageLegend],
-    // The line names it "Your last two tax returns" (the walk's question); the drawer's section for the two figures has its own heading.
+    // The line names it "Income from your last two tax returns" (the walk's question); the drawer's section for the two figures has its own heading.
     ['qIrmaaSeedHeading', () => ({ ...RETIRED, health: { ...RETIRED.health, irmaaMagiSeed: undefined } }) as ScenarioDraft, { kind: 'medicare' }, copy.profileMedicareIncomeHeading],
   ]
 

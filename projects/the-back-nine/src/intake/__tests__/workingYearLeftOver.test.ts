@@ -1020,7 +1020,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
   /** C's seat (W8-R10 (a)): the act's waiting words, then the later run at the quote and the years' lean, in the answer
    *  page's words, then the survivor part. */
   const C_LATER_SEAT =
-    'This question waits until you update your figure for a working year, above. Until then, no money left over is added to your savings. ' +
+    'Update “Expenses while you work” first. Until then, B9 adds no money left over to your savings. ' +
     'At $105,000 a year, from 2029 through 2032, each working year you’re both alive comes up at most $4,212 short. ' +
     'Your $84,000 figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is. ' +
     SEAT_SURVIVOR_105

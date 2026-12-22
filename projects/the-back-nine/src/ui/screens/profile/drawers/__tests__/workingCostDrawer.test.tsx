@@ -939,18 +939,19 @@ describe('the left-over question (build 2’s U7; R5, R6, KTD8)', () => {
     expect(textBeside(leftOverGroup(), 'above')).not.toBe(above[0])
   })
 
-  it('absent’s line differs from not sure’s, and both name the $16,985', () => {
+  it('absent’s line differs from not sure’s, and the question names the $16,985 above both', () => {
     const absentLine = slots.workingLedgerLeftOverAbsentLine('16,985')
     const notSureLine = slots.workingLedgerLeftOverNotSureLine('16,985')
     openAll(withLeftOver(DEV_SEEDS.date, undefined))
     expect(screen.getByText(absentLine)).toBeInTheDocument()
     expect(screen.queryByText(notSureLine)).toBeNull()
+    expect(screen.getByText(slots.workingLedgerLeftOverFigure('16,985'))).toBeInTheDocument()
     cleanup()
     openAll(withLeftOver(DEV_SEEDS.date, { kind: 'not-sure' }))
     expect(screen.getByText(notSureLine)).toBeInTheDocument()
     expect(screen.queryByText(absentLine)).toBeNull()
     expect(absentLine).not.toBe(notSureLine)
-    for (const l of [absentLine, notSureLine]) expect(l).toContain('$16,985')
+    expect(screen.getByText(slots.workingLedgerLeftOverFigure('16,985'))).toBeInTheDocument()
   })
 
   it('on `datesavedmoved`, a re-tap on the already-checked "All of it" saves the live $27,537 and the moved line goes', () => {
@@ -1021,7 +1022,7 @@ describe('the left-over question — a typed figure below the spending (the rebu
     const { model } = openAll(withLeftOver(DEV_SEEDS.datesavedtypedmoved, undefined))
     const group = leftOverGroup()
     expect(describedTextsOf(group)).toEqual([slots.workingLedgerLeftOverFigureAt('84,000', '26,985'), slots.workingLedgerLeftOverCheck('26,985', '20,000', '46,985')])
-    expect(slots.workingLedgerLeftOverFigureAt('84,000', '26,985')).toBe('After everything above, at your figure of $84,000 a year, your first working year has $26,985 left over.')
+    expect(slots.workingLedgerLeftOverFigureAt('84,000', '26,985')).toBe('With expenses of $84,000 a year, you have $26,985 left over in your first working year.')
     const above = textBeside(group, 'above')
     const seat = () => document.querySelector<HTMLElement>('[data-left-over-seat]')!
     expect(seat().querySelector('.note-parts'), 'no runs before an answer').toBeNull()
@@ -1087,12 +1088,12 @@ describe('the left-over question — a typed figure below the spending (the rebu
     openAll(DEV_SEEDS.datesavedtypedmoved)
     // min($16,985 stored, $26,985 live at $84,000) = $16,985.
     expect(movedLine()).toBe(slots.workingLedgerLeftOverRoseLineAt('84,000', '16,985', '26,985'))
-    expect(movedLine()).toContain('At your figure of $84,000 a year, it’s $26,985 now. So each working year adds at most $16,985')
+    expect(movedLine()).toContain('With expenses of $84,000 a year, it’s now $26,985. B9 still adds only up to $16,985 a year.')
   })
 
   it('`datesavedrisen` with $86,000 typed ("All of it" at $16,985; $16,985 − $2,000 = $14,985 now): the line names the figure, and today’s smaller $14,985 as the most a year adds', () => {
     openAll(writeEnteredWorkingYearCost(DEV_SEEDS.datesavedrisen, 86_000, 'year'))
     expect(movedLine()).toBe(slots.workingLedgerLeftOverFellLineAt('86,000', '16,985', '14,985'))
-    expect(movedLine()).toContain('At your figure of $86,000 a year, it’s $14,985 now. So each working year adds at most $14,985')
+    expect(movedLine()).toContain('With expenses of $86,000 a year, it’s now $14,985. So B9 adds only up to $14,985 a year.')
   })
 })

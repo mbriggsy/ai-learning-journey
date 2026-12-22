@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { copy } from '../src/ui/copy'
+import { copy, slots } from '../src/ui/copy'
 
 /**
  * e2e/intakeDrive.ts: the one REAL first run, from the cold start through the first-run stepper to the home, shared by the
@@ -102,13 +102,15 @@ export async function driveIntakeToResult(page: Page): Promise<void> {
 
   // Goals: the ACA quote pair (63 < 65); Medicare's extras (an affirmed nothing beyond Part B) and the look-back income.
   await card(page, 'health')
+  await choose(page, copy.healthPricesCountyLabel, copy.healthPricesOwn)
   await typeIn(page, copy.enrolledPremiumLabel, '950')
   await typeIn(page, copy.slcspLabel, '880')
   await save(page)
   await card(page, 'medicare')
   for (const i of [0, 1]) await drawer(page).locator(`[data-extras-person="${i}"] label[data-choice="none"]`).click()
-  await typeIn(page, copy.irmaaSeedTwoBackLabel, '120000')
-  await typeIn(page, copy.irmaaSeedOneBackLabel, '110000')
+  const planYear = await page.evaluate(() => new Date().getFullYear())
+  await typeIn(page, slots.irmaaSeedLabel(planYear - 2), '120000')
+  await typeIn(page, slots.irmaaSeedLabel(planYear - 1), '110000')
   await save(page)
 
   // Complete: the draft goes to the store (provisional, then final) and the home opens. The module worker constructs

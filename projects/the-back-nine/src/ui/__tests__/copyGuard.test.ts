@@ -1091,6 +1091,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthPriceTakenBack: slots.healthPriceTakenBack(2026),
     healthPricesCounty: slots.healthPricesCounty('Wake'),
     healthQuoteYear: slots.healthQuoteYear(2026, 2027),
+    healthPriceChange: slots.healthPriceChange(2026),
     healthPriceBehindCost: [true, false].map((average) => slots.healthPriceBehindCost('Pennsylvania', average)).join(' '),
     profilePricesFromB9: ([null, 'plan', 'benchmark'] as const).flatMap((typed) => [true, false].map((average) => slots.profilePricesFromB9({ place: 'Wake County', average, year: 2027, typed }))).join(' '),
     marketplacePricesOverdue: slots.marketplacePricesOverdue(2027),
@@ -2095,6 +2096,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileLimitFamilyPlan: slots.profileLimitFamilyPlan(),
     laterStopYearsValue: slots.laterStopYearsValue(4),
     laterStopYearsRange: slots.laterStopYearsRange(1, 20),
+    laterStopYearsHelp: [slots.laterStopYearsHelp('Alex'), slots.laterStopYearsHelp(copy.laterStopFirst)].join(' '),
+    laterStopCoversNoNote: slots.laterStopCoversNoNote('Alex'),
+    irmaaSeedLabel: slots.irmaaSeedLabel(2024),
     profileLimitFamilyIra: slots.profileLimitFamilyIra(),
     profileLimitFamilyHsa: slots.profileLimitFamilyHsa(),
     profileLimitNone: slots.profileLimitNone(),
@@ -2192,7 +2196,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bpLineEveryOnward: slots.bpLineEveryOnward('40,000', 5),
     bpLineEveryTimesAfter: slots.bpLineEveryTimesAfter('40,000', 5, 3),
     bpLineOnce: slots.bpLineOnce('40,000'),
-    bpKeepsWorking: [slots.bpKeepsWorking(1), slots.bpKeepsWorking(3)].join(' '),
+    bpKeepsWorking: [slots.bpKeepsWorking(1, 'Alex'), slots.bpKeepsWorking(3, copy.laterStopFirst)].join(' '),
     bpAfterStop: [slots.bpAfterStop(0), slots.bpAfterStop(1), slots.bpAfterStop(3)].join(' '),
     bpHidden: slots.bpHidden(['Roth', 'HSA']),
     // Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs.
@@ -2876,7 +2880,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(copy.workInvestmentLabel).toBe('Other investment income each year')
     expect(slots.profileWorkInvestOf('Alex’s')).toBe('Alex’s other investment income while working')
     // The money picture's line says savings' tax is on what it pays out OR earns (a reinvested yield is earned).
-    expect(copy.workingLedgerSavingsTax).toBe('Plus any income tax on what savings pays out or earns, which the answer counts too.')
+    expect(copy.workingLedgerSavingsTax).toBe('Your answer also counts income tax on what your savings earn and pay out.')
   })
 
   // --- the ADVERSARIAL COVERAGE CORPUS: the threat CLASS, not the lexicon tokens (burned/070) ---
@@ -3562,7 +3566,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     for (const k of moved) expect(SLOT_RENDER[k], k).not.toMatch(NAMES_AN_ANSWER)
     // Non-vacuous: the clause it retires reds, beside the clause that replaced it, which passes.
     expect('…but not all of it, leave this as it is: your answer still counts the $16,985 you said goes in.', 'the plant').toMatch(NAMES_AN_ANSWER)
-    expect(SLOT_RENDER.workingLedgerLeftOverRoseLineAt, 'the control').toContain('leave this as it is: each working year still adds at most the $16,985 you said goes in.')
+    expect(SLOT_RENDER.workingLedgerLeftOverRoseLineAt, 'the control').toContain('B9 still adds only up to $16,985 a year.')
   })
 
   it('below today’s spending (no Keep door, ruling 34) no line, gate line or door says “confirm or change your” or “checking your figure”; where the Keep door is real, “confirm or change” is the act', () => {

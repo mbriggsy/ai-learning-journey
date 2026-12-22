@@ -58,6 +58,7 @@ import { loanEndWords, monthYearWords } from './drawers/loanFields'
 import {
   accountCardName,
   expensesView,
+  firstToStop,
   incomeAddItems,
   incomeView,
   netWorthView,
@@ -442,7 +443,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         placed.push(
           stop.kind === 'calendar' && stop.last !== undefined
             ? { tile: { ...stopBase, value: slots.snapshotRingLastStop(stop.last.who, stop.last.year) }, at: { kind: 'year', year: stop.last.year }, rank: 0 }
-            : { tile: { ...stopBase, value: slots.bpKeepsWorking(later.years) }, at: { kind: 'after', years: 0 }, rank: 0 },
+            : { tile: { ...stopBase, value: slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: 0 }, rank: 0 },
         )
       } else if (stop.kind === 'calendar') {
         // Everyone else still working stops in the one year, so the price stands once, on the first of them.

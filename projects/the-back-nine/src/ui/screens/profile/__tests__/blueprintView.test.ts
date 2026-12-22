@@ -342,7 +342,7 @@ describe('Goals', () => {
     expect(tile('medicare-0').value, 'no cover for both: Medicare follows the first stop').toBe(copy.blueprintMedicareFirstStop)
     // Before the answer: no year for either, and only the last stop opens the retired years.
     const waiting = goals(later)
-    expect(waiting.after!.groups.flatMap((g) => g.tiles).find((t) => t.id === 'retirement-0')!.value).toBe('3 more years after the first of you stops')
+    expect(waiting.after!.groups.flatMap((g) => g.tiles).find((t) => t.id === 'retirement-0')!.value).toBe('3 more years after Sam stops')
     expect(waiting.after!.groups.flatMap((g) => g.tiles).some((t) => t.id === 'retirement-1')).toBe(false)
   })
 

@@ -27,6 +27,8 @@ const PRICES_2026_TO_2036 = Math.pow(1 + medicareCostTrend.value.cpiNearTermAvg,
 function openLiving(model: MemoryModel) {
   render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
   const dialog = screen.getByRole('dialog', { name: copy.profileKindLiving })
+  // His sit-down's note 34: a filled line is one closed row until Edit.
+  for (const edit of dialog.querySelectorAll<HTMLElement>('[data-line-edit]')) act(() => fireEvent.click(edit))
   // His sit-down's note 28: each line's year, repeat and cost-change boxes fold behind "More options" at the defaults.
   for (const more of dialog.querySelectorAll<HTMLElement>('[data-budget-more-options]')) act(() => fireEvent.click(more))
   const row = dialog.querySelector<HTMLElement>('[data-budget-line]')!
@@ -212,7 +214,7 @@ describe('back to one figure from lines that repeat or change at their own rate'
   // The line half's review (insight 180's sibling host): removing every line goes back to one figure too, so it says so.
   it('removing every line says the same words as the switch over a budget that departs; nothing over a plain one', () => {
     const removeAll = (dialog: HTMLElement) => {
-      for (const b of within(dialog).getAllByRole('button', { name: /^Remove / })) act(() => fireEvent.click(b))
+      for (const b of within(dialog).getAllByRole('button', { name: /^Delete / })) act(() => fireEvent.click(b))
     }
     let { dialog } = openLiving(profileStore(DEV_SEEDS.datefixed).model)
     removeAll(dialog)

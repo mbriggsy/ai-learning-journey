@@ -10,7 +10,8 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
 import { buildSpineParams, buildTableBase } from '../intakeMap'
 import { applyStress, applyStresses, planFacts, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
-import { isWorkingYearCostStale } from '../workingYearQuote'
+import { isWorkingYearCostStale, itemizedWorkingYearCost } from '../workingYearQuote'
+import { itemizedWorkingCostReal } from '@shared/workingCostParts'
 
 /**
  * Act 6 · RC11's stress writers (plan RC11, "Test scenarios"): each changes ONLY its own input on a copy of the plan's
@@ -119,6 +120,15 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
     const figure = (d: ScenarioDraft) => (d.workingYearCost!.kind === 'confirmed' ? d.workingYearCost!.quotedReal : d.workingYearCost!.amountReal)
     expect(figure(copy) - figure(datesplit)).toBeCloseTo(datesplit.health.oopMedicalAnnual! * 0.5, 6)
     expect(isWorkingYearCostStale(copy)).toBe(isWorkingYearCostStale(datesplit))
+  })
+
+  it('an itemized pay check raises its medical part with the total, so the parts still add up (his sit-down’s note 30)', () => {
+    const listed: ScenarioDraft = { ...datesplit, workingYearCost: itemizedWorkingYearCost(datesplit, { lines: [{ category: 'food', label: '', annualAmountReal: 80_000 }], medicalReal: 6_000 }, 9_000, 'year') }
+    const w = copyOf(listed, { id: 'out-of-pocket', size: 50 }, workingFacts(5)).workingYearCost
+    if (w?.kind !== 'entered') throw new Error('[test setup] an entered answer')
+    const rise = datesplit.health.oopMedicalAnnual! * 0.5
+    expect(w.amountReal).toBeCloseTo(95_000 + rise, 6)
+    expect(itemizedWorkingCostReal(w.itemized!, w.premiumsReal!)).toBeCloseTo(w.amountReal, 6)
   })
 
   it('refuses by name where the plan has no out-of-pocket figure', () => {

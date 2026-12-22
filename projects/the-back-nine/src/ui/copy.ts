@@ -166,8 +166,8 @@ export const copy = {
   spendCountState: 'State income tax isn’t priced yet. If your state taxes retirement income, count that bill here.',
   periodMonth: 'Each month',
   periodYear: 'Each year',
-  periodLegend: 'That figure is…',
-  periodLegendBoth: 'Both figures are…',
+  periodLegend: 'How often?',
+  periodLegendBoth: 'How often, for both?',
   // (U12: the spatial "below" was dropped — the same prompt now also renders in the
   //  AssumptionPanel, where the period control sits ABOVE the spend field.)
   periodConfirmPrompt:
@@ -207,10 +207,10 @@ export const copy = {
   budgetTierLegend: 'Which kind is it?',
   budgetTierEssentials: 'Essential',
   budgetTierDiscretionary: 'Extra',
-  budgetWindowFromLabel: 'From year',
-  budgetWindowThroughLabel: 'Through year',
+  budgetWindowFromLabel: 'Starts in retirement year',
+  budgetWindowThroughLabel: 'Ends after retirement year',
   budgetWindowHelp:
-    'Counted from the first retirement year — year 0. Leave “through” blank for always.',
+    'Count from your first year of retirement, which is year 0. If the cost never ends, leave the end blank.',
   // The ramped-budget anchor disclosure (shared: the sheet readout + the governed spend step).
   budgetAnchorRampNote:
     'Some lines start later, end, repeat or don’t go up with prices. So the first-year figure is an anchor for the math, not every year’s spending.',
@@ -220,6 +220,8 @@ export const copy = {
   errBudgetWindowNonInteger: 'Years here are whole numbers — 0, 1, 2…',
   errBudgetWindowNegativeStart: 'The start year can’t sit before year 0.',
   errBudgetWindowReversed: 'The end year sits before the start — mind swapping them?',
+  // A calendar year in either box saved a cost that never started, or never ended (his sit-down's note 32).
+  errBudgetWindowCalendarYear: 'Enter a count of years, not a calendar year. Year 0 is your first year of retirement.',
   errBudgetRepeatRange: 'A repeat is a whole number of years, from 2 to 50. Leave it blank for every year.',
   // Gap 4's U8, the Living drawer's repeat and rate (the pilot's drafts, shipped flagged). A repeat's box: blank is every
   // year. How a line's dollars change: with prices (no rate stored), the same dollar amount every year (0), or up by a
@@ -313,12 +315,13 @@ export const copy = {
   // tax-free draw and is held whole for a survivor (`simulate.ts` `budgetlessSurvivorSpending`): the tool's own cautious
   // choice, never a research finding, and never a claim that medical costs don't fall.
   oopAskInside: 'How much of that is medical you pay yourselves?',
-  oopAskOnTop: 'What do you pay yourselves for medical?',
+  oopAskOnTop: 'What medical costs do you pay yourself?',
   oopLabelMonth: 'Medical, dollars a month',
   oopLabelYear: 'Medical, dollars a year',
-  oopBlankHelp: 'Enter 0 if you pay none.',
-  oopHelpLead: 'Doctor, dentist, eyes and prescriptions, but never premiums.',
-  oopHelpOnTop: 'B9 adds this on top of your lines. If a line already holds it, enter 0 here.',
+  oopBlankHelp: 'If you pay none, enter 0.',
+  oopHelpLead: 'Count doctors, dentists, eye care and prescriptions. Leave out premiums.',
+  // Never "enter 0 here": at 0 the run drops the faster rise in medical costs, and the plan looks too good.
+  oopHelpOnTop: 'B9 adds this to your lines. If a line holds medical costs, take them out of that line.',
   oopHelpGrowth: 'Medical costs rise faster than other prices, so B9 tracks them apart.',
   oopHelpHsa: 'It sets how much your HSA pays tax-free.',
   oopHelpSurvivor: 'If one of you is on your own later, B9 keeps this amount whole, to be cautious.',
@@ -571,20 +574,46 @@ export const copy = {
   // Each label says its unit, as a deposit's and the medical figure's do: a month's premium typed under a year is 12 times low.
   workingCostSpendLabel: 'What do you spend a year now?',
   workingCostSpendLabelMonth: 'What do you spend a month now?',
-  workingCostPremiumsLabel: 'Health premiums a year while you work',
-  workingCostPremiumsLabelMonth: 'Health premiums a month while you work',
-  workingCostSpendHelp: 'Count everything the two of you spend, with the medical costs you pay yourselves. Health premiums go in their own box.',
-  workingCostSpendAlso: 'Add these too, if you pay them:',
-  workingCostPremiumsHelp: 'Count premiums for either of you: what comes out of your pay, and what you pay yourselves. Enter 0 if you have none.',
+  workingCostPremiumsLabel: 'Health premiums a year',
+  workingCostPremiumsLabelMonth: 'Health premiums a month',
+  workingCostSpendHelp: 'Count everything the two of you spend: housing, food, fun, and the medical costs you pay yourself.',
+  // B9 takes only tax, deposits, loans and this figure out of pay, so any other deduction must be counted here.
+  workingCostSpendAlso: 'Also count anything else taken from your pay, such as life insurance, parking or a city tax.',
+  workingCostSpendStateTax: 'If your state taxes pay, count that tax too. B9 doesn’t work it out yet.',
+  workingCostPremiumsHelp: 'Health premiums: count both people’s, whether they come from your pay or you pay them yourself.',
   // A worker past 65: the run charges a worker no Medicare until their cover from work ends (`medicareOnsetForPerson`).
-  workingCostPremiumsMedicare: 'Include Medicare premiums for anyone still working. B9 adds those only once that person’s cover from work ends.',
+  workingCostPremiumsMedicare: 'Count Medicare premiums for anyone still working. B9 adds them only after their cover from work ends.',
   workingCostPremiumsStopped: 'Leave out Medicare premiums for anyone who has stopped working. B9 adds those itself.',
   // A figure saved before the two were asked apart: whether it holds a premium is not known, so it is never guessed.
   workingCostPremiumsNotAsked:
-    'You gave this figure before B9 asked for premiums on their own. If it leaves them out, enter them in the second box. If it already holds them, take them out of the first.',
-  workingCostLeaveOut: 'Leave out federal tax on your pay, and what you put into savings. B9 works those out.',
-  workingCostLeaveOutState: 'Leave out federal and state tax on your pay, and what you put into savings. B9 works those out.',
-  workingCostTotalWaiting: 'Enter both figures, and B9 adds them up.',
+    'You entered this before B9 asked for premiums apart. If the first box holds your premiums, take them out of it. Then enter them in the second box.',
+  // One list, whichever way the spending is given. The two payroll taxes are named: a pay stub lists them apart, and B9
+  // charges them (`payrollTax.ts`), so counting them here would charge them twice.
+  workingCostLeaveOutLead: 'Leave these out:',
+  workingCostLeaveOutPremiums: 'Health premiums. They have their own box.',
+  workingCostLeaveOutOwnBoxes: 'Health premiums and medical costs. They have their own boxes.',
+  workingCostLeaveOut: 'Federal income tax, Social Security tax and Medicare tax. B9 works them out.',
+  workingCostLeaveOutState: 'Federal and state income tax, Social Security tax and Medicare tax. B9 works them out.',
+  workingCostLeaveOutSavings: 'Deposits to your savings. B9 has them from Savings.',
+  workingCostTotalWaiting: 'Enter both figures. B9 adds them up.',
+  // Line by line (his sit-down's note 30): today's spending, in the retirement card's own rows.
+  workingCostLinesIntro: 'Enter what you spend now, one line at a time.',
+  workingCostLinesTotalWaiting: 'Enter your lines, medical costs and premiums. B9 adds them up.',
+  errWorkingCostNoLines: 'Add at least one line, or choose “One figure” above.',
+  errWorkingCostLine: 'One of your lines needs an amount.',
+  // Copying a list between the two expense cards: a press, never automatic, and the two are separate after it.
+  workingCostCopyFromRetirement: 'Copy my retirement lines',
+  livingCopyFromWorking: 'Copy my working lines',
+  livingCopiedAllEssential: 'Every line came over as Essential. Change the ones you’d cut in a bad year to Extra.',
+  livingCopyReplacesFigure: 'When you save, these lines replace your one figure.',
+  workingCostOneReplacesLines: 'When you save, this one figure replaces your lines.',
+  linesReplaceYes: 'Replace them',
+  linesReplaceNo: 'Keep mine',
+  // A closed line, and the lines' own total under “Add a line” (note 34).
+  budgetLineEdit: 'Edit',
+  budgetLineDone: 'Done',
+  lineStaysSame: 'It stays the same dollar amount.',
+  linesTotalWaiting: 'Your lines add up here.',
   // The Result door's cost list past what they spend (`workingCostExtras`); the last two are the card's own list too.
   workingCostHelpCountPremiums:
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
@@ -2242,7 +2271,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1441-1445 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1452-1456 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -4638,9 +4667,9 @@ export const copy = {
   blueprintSpendingOneFigure:
     'Your spending is one yearly figure, so it has no start or end year. A budget, line by line, on the Expenses page gives each line its own years.',
   // The Retirement expenses drawer: one figure, or a budget line by line (RightCapital's "Expense approach").
-  profileLivingApproachLegend: 'How you give your spending',
+  profileLivingApproachLegend: 'How do you want to enter it?',
   profileLivingApproachOne: 'One figure',
-  profileLivingApproachBudget: 'A budget, line by line',
+  profileLivingApproachBudget: 'Line by line',
   profileLivingBudgetHeading: 'Your budget',
   profileLivingSurvivorHeading: 'If one of you is on your own',
   // The Retirement expenses drawer's spending style (map gap 9, the reacting-spending plan's U6; R4, R8, R9, R17; RightCapital's
@@ -4704,7 +4733,7 @@ export const copy = {
   errSpendStyleHoldBlank: 'Still need how much has to hold. A spending style isn’t saved without it.',
   // His sit-down's note 28: a line at its defaults folds its year, repeat and cost-change boxes behind this.
   budgetMoreOptions: 'More options',
-  profileBudgetRemove: 'Remove',
+  profileBudgetRemove: 'Delete',
   // The working-years drawer's two parts below W (the money picture's own words do the rest).
   profileWorkingPictureHeading: 'Your first working year, and the years that change',
   profileWorkingLeftOverHeading: 'Money left over in a working year',
@@ -6831,20 +6860,20 @@ export const slots = {
    *  words, or a retype. */
   errWorkingCostStaleKeep: (keepLabel: string): string => `To go on, choose “${keepLabel}” above, or type a new figure.`,
   /** The two boxes added up (his sit-down's note 19), in both units. */
-  workingCostTotal: (monthFormatted: string, yearFormatted: string): string => `That’s $${monthFormatted} a month in all, or $${yearFormatted} a year.`,
+  workingCostTotal: (monthFormatted: string, yearFormatted: string): string => `Total: $${monthFormatted} a month, or $${yearFormatted} a year.`,
   /** The loans on Net Worth, charged beside this figure in every working year (gap 4's U13, KTD10). */
   workingCostLeaveOutLoans: (names: readonly string[]): string =>
-    `Leave out your payments on ${andList(names.map((n) => `“${n}”`))} too. They come from Net Worth.`,
+    `Payments on ${andList(names.map((n) => `“${n}”`))}. B9 has them from Net Worth.`,
   /** Beside the premium box, where a premium is entered on Goals → Health care before Medicare and that card shows. The
    *  run zeroes it in every year someone still works and charges it from the year the last worker stops (`windowGate`,
    *  `src/engine/healthcareStreams.ts`). It is a quote for cover bought once work stops, so it is never called what the
    *  household pays now (insight 163), and the tool never adds it to this figure itself. */
-  workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string, premiumYearlyFormatted: string): string =>
-    `“${copy.profileHealthName}” holds $${premiumMonthlyFormatted} a month ($${premiumYearlyFormatted} a year). The tool charges that only once cover from work ends. If you pay it today, count it in this box too.`,
+  workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string): string =>
+    `B9 charges the $${premiumMonthlyFormatted} a month on “${copy.profileHealthName}” only after cover from work ends. If you pay it today, count it here too.`,
   /** KTD17's W-below-M note — calm, non-blocking, both figures in-sentence (the `oopExceedsSpend`
    *  precedent); the engine uses W as given. */
   workingCostBelowMedical: (costFormatted: string, medicalFormatted: string): string =>
-    `You spend $${costFormatted} a year now, not counting health premiums. That’s less than the $${medicalFormatted} a year you said you pay out of pocket for medical costs. Those costs belong inside what you spend, so one of the two may be worth a second look. The tool uses your figure as given.`,
+    `You entered $${costFormatted} a year here, but $${medicalFormatted} a year of medical costs. Medical is part of what you spend, so check both. B9 uses your figure as it is.`,
   /** The Tier 0 register entry *A figure typed below today's spending clears W's stale line for good…*, prescription
    *  (1), the minimum: a calm, non-blocking note under the W row and on the step wherever a TYPED figure sits below
    *  today's quote (`workingYearCostTypedBelowQuote`), both figures yearly and the lean (a working year almost never
@@ -7258,7 +7287,25 @@ export const slots = {
   budgetBackToSingleKeeps: (totalFormatted: string): string =>
     `Your first year’s $${totalFormatted} becomes your one spending figure. Lines that repeat or change at their own rate no longer count on their own.`,
   /** The remove-line control's accessible name (icon-only button). */
-  budgetRemoveLine: (label: string): string => `Remove ${label}`,
+  budgetRemoveLine: (label: string): string => `Delete ${label}`,
+  /** A closed line (his sit-down's note 34): its amount in its unit, what it leaves the defaults on, and its buttons' names. */
+  budgetEditLine: (label: string): string => `Edit ${label}`,
+  budgetDoneWithLine: (label: string): string => `Done with ${label}`,
+  lineAmountIn: (amountFormatted: string, month: boolean): string => `$${amountFormatted} a ${month ? 'month' : 'year'}`,
+  lineAmountRepeats: (amountFormatted: string, everyYears: number): string => `$${amountFormatted} every ${everyYears}\u00a0years`,
+  lineStartsIn: (year: number): string => `It starts in retirement year ${year}.`,
+  lineEndsAfter: (year: number): string => `It ends after retirement year ${year}.`,
+  /** The same two once retired, where each count has a calendar year. */
+  lineStartsInYear: (year: number): string => `It starts in ${year}.`,
+  lineEndsAfterYear: (year: number): string => `It ends after ${year}.`,
+  lineGoesUp: (percentFormatted: string): string => `It goes up ${percentFormatted} a year.`,
+  /** Lines copied from the other expense card (note 30), and each one left behind, by name and why. */
+  linesCopied: (n: number): string => `B9 copied ${n} ${n === 1 ? 'line' : 'lines'}. A change here won’t change the other card.`,
+  linesCopiedMedical: (yearFormatted: string, wasFormatted: string | null): string =>
+    `Your medical costs came too: $${yearFormatted} a year${wasFormatted === null ? '' : `, in place of $${wasFormatted}`}.`,
+  lineNotCopiedStarts: (name: string): string => `B9 left out “${name}”. It starts after your first year of retirement.`,
+  lineNotCopiedRepeats: (name: string, everyYears: number): string => `B9 left out “${name}”. It comes back only every ${everyYears}\u00a0years.`,
+  linesReplaceAsk: (n: number): string => (n === 1 ? 'This replaces the line on this card.' : `This replaces the ${n} lines on this card.`),
   /** The fold's button, by its line (his sit-down's note 28), its visible words first. */
   /** Note 26b: the state's average, where B9 has no county list for it. */
   healthPricesStateAverage: (state: string): string => `${state}’s average`,
@@ -8977,7 +9024,9 @@ export const slots = {
   workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, the tool’s own figure, not one you gave`,
   /** The budget line's window help on the all-retired route, where year 0 is the plan's first year. */
   budgetWindowHelpRetired: (year: number): string =>
-    `Counted from this plan’s first year, ${year} — year 0. Leave “through” blank for always.`,
+    `Count from ${year}, which is year 0. If the cost never ends, leave the end blank.`,
+  /** A calendar year typed where a count belongs, once retired (his sit-down's note 32). */
+  errBudgetWindowCalendarYearFrom: (year: number): string => `Enter a count of years, not a calendar year. Year 0 is ${year}.`,
   /** Under a budget line's From or Through box on the all-retired route: the calendar year its count lands on, so "3"
    *  is never left for the household to add up (the register pass of milestone 3's review). */
   budgetWindowYearIs: (year: number): string => `That’s ${year}.`,
@@ -11389,7 +11438,7 @@ export const slots = {
   profileExtrasOf: (possessive: string): string => upperFirst(`${possessive} Medicare beyond Part B`),
   profileLeftOverIn: (year: number): string => `Left over in ${year}`,
   profileShortIn: (year: number): string => `Short in ${year}`,
-  profileBudgetLineOf: (n: number): string => `Budget line ${n}`,
+  profileBudgetLineOf: (n: number): string => `Line ${n}`,
   // The Retirement expenses drawer's spending style (the reacting-spending plan's U6): the figures and names its words carry.
   /** An age clause names the person whose age the rule reads (R5g: the first person's). `you`: the first person has no
    *  name entered, so the clause speaks to "you". */

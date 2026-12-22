@@ -271,4 +271,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(21, picked)).toStrictEqual({ kind: 'kept', kept: { draft: picked, step: 'goals', completed: false } })
     expect(read(20, picked).kind).toBe('unreadable')
   })
+
+  // Note 30: his entries sit at version 21, the working year one figure in two parts or not answered. Both must come back as
+  // they were, with no list read into them.
+  it('a half-typed setup kept at version 21 opens as typed; a working year line by line opens only under version 22', () => {
+    const cost = { kind: 'entered', amountReal: 94_800, entryPeriod: 'month', stateTaxReading: 'agi-derived', premiumsReal: 10_800 } as const
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'expenses', completed: false, draft })
+    const typed: ScenarioDraft = { ...half, workingYearCost: cost }
+    for (const draft of [half, typed]) expect(read(21, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'expenses', completed: false } })
+    const listed = { ...half, workingYearCost: { ...cost, itemized: { lines: [{ category: 'food', label: '', annualAmountReal: 78_000 }], medicalReal: 6_000 } } }
+    expect(read(22, listed)).toStrictEqual({ kind: 'kept', kept: { draft: listed, step: 'expenses', completed: false } })
+    expect(read(21, listed).kind).toBe('unreadable')
+  })
 })

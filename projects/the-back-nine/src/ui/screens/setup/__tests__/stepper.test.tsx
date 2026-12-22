@@ -371,7 +371,7 @@ describe('Next always moves; Complete checks for wrong figures', () => {
   })
 
   it('a wrong figure still stops Complete: it lands on the step, with the drawer open at the refusal', async () => {
-    const model = freshModel({ ...DEV_SEEDS.retired, annualSpendingReal: 120_000, spendEntryPeriod: 'month', budget: undefined })
+    const model = freshModel({ ...DEV_SEEDS.retired, annualSpendingReal: 480_000, spendEntryPeriod: 'month', budget: undefined })
     const { onComplete } = mount(model)
     for (let i = 0; i < 5; i += 1) next()
     expect(title(), 'Next moved past it').toBe(setupTitle('goals'))
@@ -435,13 +435,13 @@ describe('the spending period in setup (the walk’s force-confirm, kept)', () =
     mount(model)
     for (let i = 0; i < 4; i += 1) next()
     await open('living')
-    type(copy.spendLabel, '9,000')
+    type(copy.spendLabel, '30,000')
     act(() => fireEvent.click(within(dialog()).getByRole('button', { name: copy.profileDrawerSave })))
     expect(within(dialog()).getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
     expect(model.getSnapshot().draft.annualSpendingReal, 'nothing refused reached the plan').toBeUndefined()
     radio(copy.periodMonth)
     await save()
-    expect(model.getSnapshot().draft.annualSpendingReal).toBe(108_000)
+    expect(model.getSnapshot().draft.annualSpendingReal).toBe(360_000)
     // Answered for the session: a later figure in the same unit is not asked again, and Next passes.
     await open('living')
     type(copy.spendLabel, '9,500')
@@ -480,7 +480,7 @@ describe('the spending period in setup (the walk’s force-confirm, kept)', () =
     mount(model, { periodConfirmed: true })
     for (let i = 0; i < 4; i += 1) next()
     await open('living')
-    type(copy.spendLabel, '9,000')
+    type(copy.spendLabel, '30,000')
     act(() => fireEvent.click(within(dialog()).getByRole('button', { name: copy.profileDrawerSave })))
     expect(within(dialog()).getByRole('alert')).toHaveTextContent(copy.periodConfirmPrompt)
     expect(model.getSnapshot().draft.annualSpendingReal, 'nothing refused reached the plan').toBe(78_000)

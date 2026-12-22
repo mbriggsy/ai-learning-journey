@@ -3,7 +3,7 @@
  * this household could owe, and what to leave out. The card asks what they spend now and their health premiums, and B9 adds
  * them; every line here follows the draft, so nobody reads about a cost that can't be theirs.
  */
-import { copy, slots, workingCostTaxItems } from '@ui/copy'
+import { copy, slots } from '@ui/copy'
 import type { WorkingYearStateTaxReading } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
@@ -11,8 +11,9 @@ import { anyPre65OrUnknown } from './intakeMap'
 import { marketplaceFigures } from './marketplaceFigures'
 import { stateTaxBelongsInW, workerNearMedicare, workingYearStateTaxReading } from './workingYearQuote'
 
-/** Under the spending box's help: what pay may lose that the run never prices. */
-export const spendAlsoItems = (d: ScenarioDraft): readonly string[] => workingCostTaxItems(stateTaxBelongsInW(d))
+/** Under the spending, whichever way it is given: what else pay loses that the run never prices. It takes out tax, deposits,
+ *  loans and this figure alone, so any other deduction must be counted here. */
+export const spendAlsoLines = (d: ScenarioDraft): readonly string[] => [copy.workingCostSpendAlso, ...(stateTaxBelongsInW(d) ? [copy.workingCostSpendStateTax] : [])]
 
 /** Under the premium box: what it holds, a worker's Medicare premiums where a worker is near 65, a stopped member's left
  *  out where someone has stopped, and the premium on Goals → Health care before Medicare, which the run charges
@@ -23,7 +24,7 @@ export function premiumHelpLines(d: ScenarioDraft): readonly string[] {
     copy.workingCostPremiumsHelp,
     ...(workerNearMedicare(d) ? [copy.workingCostPremiumsMedicare] : []),
     ...(d.people.some((p) => p.workStatus !== 'working') ? [copy.workingCostPremiumsStopped] : []),
-    ...(later !== undefined && later > 0 ? [slots.workingCostEnteredPremiumLater(formatMoney(later), formatMoney(later * 12))] : []),
+    ...(later !== undefined && later > 0 ? [slots.workingCostEnteredPremiumLater(formatMoney(later))] : []),
   ]
 }
 
@@ -36,12 +37,15 @@ const STATE_TAX_WORKED_OUT: Readonly<Record<WorkingYearStateTaxReading, boolean>
   unpriced: false,
 }
 
-/** What to leave out of both boxes: the taxes B9 works out and the savings; and the loans on Net Worth, by name, since each
- *  is charged beside this figure in every working year (gap 4's U13, KTD10). */
-export function leaveOutLines(d: ScenarioDraft): readonly string[] {
+/** What to leave out of the spending: what has a box of its own (`listed`: line by line, medical has one too), the taxes B9
+ *  works out, the savings, and the loans on Net Worth, by name, since each is charged beside this figure in every working
+ *  year (gap 4's U13, KTD10). */
+export function leaveOutItems(d: ScenarioDraft, listed: boolean): readonly string[] {
   const loans = (d.loans ?? []).map((l) => l.name)
   return [
+    listed ? copy.workingCostLeaveOutOwnBoxes : copy.workingCostLeaveOutPremiums,
     STATE_TAX_WORKED_OUT[workingYearStateTaxReading(d)] ? copy.workingCostLeaveOutState : copy.workingCostLeaveOut,
+    copy.workingCostLeaveOutSavings,
     ...(loans.length > 0 ? [slots.workingCostLeaveOutLoans(loans)] : []),
   ]
 }

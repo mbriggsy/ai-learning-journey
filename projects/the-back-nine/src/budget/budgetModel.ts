@@ -76,6 +76,10 @@ export interface BudgetItemError {
     | 'non-integer-window'
     | 'negative-start'
     | 'reversed-window'
+    /** A calendar year where a count belongs (his sit-down's note 32): 2035 in the first box was a cost never charged, in
+     *  the last one a cost that never ended. */
+    | 'calendar-year-start'
+    | 'calendar-year-end'
     /** A repeat (schema version 8) that is not a whole number of years from 2 to 50 (`spendingBounds.ts`). */
     | 'repeat-out-of-range'
     /** A yearly rate (schema version 8) that is not a figure from 0 to 15 % (`spendingBounds.ts`). The Living drawer's
@@ -102,6 +106,10 @@ export interface BudgetValidation {
   readonly warnings: readonly BudgetWarning[]
 }
 
+/** The most years after the first one a line's window may name (his sit-down's note 32): past any retirement, and far below
+ *  any calendar year. Typed figures only: a saved plan is never refused for it (the codec doesn't read this). */
+export const WINDOW_YEARS_MAX = 60
+
 /** Pure R19 pass over the itemized budget. Errors block a commit (validate-before-
  *  mutate — burned/021); warnings surface calmly and never block. */
 export function validateBudgetItems(items: readonly BudgetLineItem[]): BudgetValidation {
@@ -113,6 +121,9 @@ export function validateBudgetItems(items: readonly BudgetLineItem[]): BudgetVal
       errors.push({ index, kind: 'non-integer-window' })
     } else if (item.startYear < 0) {
       errors.push({ index, kind: 'negative-start' })
+    } else if (item.startYear > WINDOW_YEARS_MAX || (item.endYear ?? 0) > WINDOW_YEARS_MAX) {
+      if (item.startYear > WINDOW_YEARS_MAX) errors.push({ index, kind: 'calendar-year-start' })
+      if ((item.endYear ?? 0) > WINDOW_YEARS_MAX) errors.push({ index, kind: 'calendar-year-end' })
     } else if (item.endYear !== undefined && item.endYear < item.startYear) {
       errors.push({ index, kind: 'reversed-window' })
     }

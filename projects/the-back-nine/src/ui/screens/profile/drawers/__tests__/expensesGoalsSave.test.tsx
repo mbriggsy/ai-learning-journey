@@ -74,6 +74,7 @@ describe('the budget worksheet', () => {
     const start = retired.startCalendarYear
     render(<DrawerFor target={{ kind: 'living' }} model={profileStore(retired).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     const row = screen.getByRole('dialog').querySelector<HTMLElement>('[data-budget-line]')!
+    act(() => fireEvent.click(row.querySelector<HTMLElement>('[data-line-edit]')!))
     const from = within(unfold(row)).getByLabelText(copy.budgetWindowFromLabel)
     const through = within(unfold(row)).getByLabelText(copy.budgetWindowThroughLabel)
     expect(from).toHaveAccessibleDescription(slots.budgetWindowYearIs(start))
@@ -108,7 +109,7 @@ describe('the budget worksheet', () => {
       const { model, recompute } = profileStore(start)
       render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
       const dialog = screen.getByRole('dialog', { name: copy.profileKindLiving })
-      const remove = () => within(dialog).queryAllByRole('button', { name: /^Remove / })
+      const remove = () => within(dialog).queryAllByRole('button', { name: /^Delete / })
       expect(remove().length, '[test setup] the worksheet draws its lines').toBeGreaterThan(0)
       while (remove().length > 0) act(() => fireEvent.click(remove()[0]!))
       act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
@@ -188,7 +189,7 @@ describe('the Living drawer’s 12× check after setup keys on the plan at open'
   })
 
   it('(c) a plan opened with a one-figure amount the period gate would ask about saves an edit with no ask (its unit was answered on the road in)', () => {
-    // $78,000 shown as a year's figure: at or past the $8,000 floor in its unit, so every road in asked its unit.
+    // $78,000 shown as a year's figure: at or past the $25,000 floor in its unit, so every road in asked its unit.
     const start: ScenarioDraft = { ...DEV_SEEDS.retired, spendEntryPeriod: 'year' }
     expect(start.annualSpendingReal, '[test setup] a one-figure amount').toBe(78_000)
     expect(start.budget, '[test setup] no budget governs').toBeUndefined()
@@ -286,14 +287,14 @@ describe('The working-years drawer: Save is the W step’s Continue', () => {
   })
 
   it('a figure typed in the month view and its unit never answered asks the unit (ruling 38); answered, it saves', () => {
-    // 12,000 in the month view: as likely a year's figure typed in the wrong box as a month's (the floor's own case).
-    const monthly = { spending: 12_000, premiums: 0, period: 'month' } as const
+    // 60,000 in the month view: a year's figure typed in the wrong box (the floor's own case).
+    const monthly = { spending: 60_000, premiums: 0, period: 'month' } as const
     const unasked = save(DEV_SEEDS.date, monthly, false)
     expect(unasked.res.saved || unasked.res.check.fields.spending).toBe(copy.periodConfirmPrompt)
     expect(unasked.model.getSnapshot().draft).toBe(DEV_SEEDS.date)
     const asked = save(DEV_SEEDS.date, monthly, true)
     expect(asked.res.saved).toBe(true)
-    expect(asked.model.getSnapshot().draft.workingYearCost).toEqual({ kind: 'entered', amountReal: 144_000, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 0 })
+    expect(asked.model.getSnapshot().draft.workingYearCost).toEqual({ kind: 'entered', amountReal: 720_000, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 0 })
   })
 })
 

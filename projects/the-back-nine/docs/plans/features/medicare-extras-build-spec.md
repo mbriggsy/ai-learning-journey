@@ -49,7 +49,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
 - **Optional-with-average, never a required fact** (a required fact strands the non-finance
   survivor and blocks the calm first pass — U12 doctrine; R5 never-gate). Nothing on the step
   blocks advance except the self-contradictory entered-with-no-dollar half-answer, which the R19
-  sanity rule `medicare-extras-entered-blank` (`src/intake/sanity.ts:377-392`) names at the field.
+  sanity rule `medicare-extras-entered-blank` (`src/intake/sanity.ts:381-396`) names at the field.
 - **WHO:** the step is gated on `anyNearMedicare` (`src/intake/steps.ts:97-98`) — any
   member aged 64 or older, the same cohort gate as the IRMAA seed
   (`src/intake/steps.ts:121` pushes both under the one predicate). That covers the all-65+
@@ -90,7 +90,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   adopted the old figure. No official national Medigap average exists to pin to; the constant's
   `pinTo` says so explicitly rather than naming a source that isn't published.
 - **Per-person explicit persisted provenance stamp.** `MedicareExtrasEntryV3`
-  (`src/shared/model.ts:4657`) discriminates on `kind` — `'none' | 'entered' | 'typical' |
+  (`src/shared/model.ts:4658`) discriminates on `kind` — `'none' | 'entered' | 'typical' |
   'unanswered'` — with `adoptionVintage` recording the era adopted, keyed to the SAVED era and
   never re-derived from `value == current-typical` (the `src/shared/appDefaults.ts:8-15`
   saved-era inversion trap). `'unanswered'` is the honest persisted hole: it funds the typical
@@ -235,8 +235,8 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
 
 ## Ship gates (all met at close)
 
-- **Codec.** The persisted per-person entry is range-gated in `src/shared/scenarioCodec.ts:1538-1567`:
-  the `'entered'` dollar runs `needFinite` → `needNonNegativeDollar` (`scenarioCodec.ts:909`,
+- **Codec.** The persisted per-person entry is range-gated in `src/shared/scenarioCodec.ts:1549-1578`:
+  the `'entered'` dollar runs `needFinite` → `needNonNegativeDollar` (`scenarioCodec.ts:914`,
   throws `Corrupt`) — deliberately NOT the siblings' `optFinite` / finite-only
   `checkFiniteArray`, because a negative extras premium inside the funding sum is the insight-046
   optimistic class the engine cannot backstop. Both biconditionals are enforced in both

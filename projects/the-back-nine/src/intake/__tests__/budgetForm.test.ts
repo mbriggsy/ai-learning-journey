@@ -24,6 +24,8 @@ import {
   freshLine,
   lineChangeOf,
   lineErrorSlot,
+  lineErrorWords,
+  linesTotalWords,
   rateReadBack,
   repeatReadBack,
   withLineChange,
@@ -92,6 +94,8 @@ describe('each line error names its own rule', () => {
       ['non-integer-window', copy.errBudgetWindowNonInteger, 'window'],
       ['negative-start', copy.errBudgetWindowNegativeStart, 'window'],
       ['reversed-window', copy.errBudgetWindowReversed, 'window'],
+      ['calendar-year-start', copy.errBudgetWindowCalendarYear, 'window'],
+      ['calendar-year-end', copy.errBudgetWindowCalendarYear, 'windowEnd'],
       ['repeat-out-of-range', copy.errBudgetRepeatRange, 'repeat'],
       ['rate-out-of-range', copy.errBudgetRateRange, 'rate'],
     ]
@@ -108,6 +112,13 @@ describe('each line error names its own rule', () => {
     expect(kinds({ startYear: 2.5 })).toEqual(['non-integer-window'])
     expect(kinds({ startYear: 5, endYear: 2 })).toEqual(['reversed-window'])
     expect(kinds({ endYear: 2.5 })).toEqual(['non-integer-window'])
+    // His sit-down's note 32: 60 is the last count taken; past it, a calendar year.
+    expect(kinds({ startYear: 60, endYear: 60 })).toEqual([])
+    expect(kinds({ startYear: 61 })).toEqual(['calendar-year-start'])
+    expect(kinds({ endYear: 2035 })).toEqual(['calendar-year-end'])
+    expect(kinds({ startYear: 2030, endYear: 2035 })).toEqual(['calendar-year-start', 'calendar-year-end'])
+    expect(lineErrorWords('calendar-year-end', 2026), 'once retired, year 0 has a year').toBe(slots.errBudgetWindowCalendarYearFrom(2026))
+    expect(lineErrorWords('calendar-year-end', null)).toBe(copy.errBudgetWindowCalendarYear)
     expect(kinds({ endYear: -3 }).length, 'a negative through-year is an error, not lifelong').toBeGreaterThan(0)
   })
 })
@@ -125,7 +136,6 @@ describe('the box under the lines (his sit-down’s note 22): the lines lead, an
 
   it('lines that come to another figure: their own total leads, and the old figure is last', () => {
     expect(texts(withSM(S, M), [line({ annualAmountReal: 30_000 })])).toEqual([
-      slots.budgetRunningTotal('2,500', '30,000'),
       slots.budgetTierSplit('30,000', '0'),
       slots.budgetMedicalCarried('8,000'),
       untilSaved,
@@ -135,7 +145,7 @@ describe('the box under the lines (his sit-down’s note 22): the lines lead, an
   it('lines that come, with the medical, to the figure the plan holds: the lines’ total alone', () => {
     const items = [line({ annualAmountReal: S - M })]
     expect(texts({ ...withSM(S, M), budget: items }, items)).not.toContain(untilSaved)
-    expect(texts({ ...withSM(S, M), budget: items }, items)[0]).toBe(slots.budgetRunningTotal('6,000', '72,000'))
+    expect(linesTotalWords(items)).toBe(slots.budgetRunningTotal('6,000', '72,000'))
   })
 
   it('every saved line removed: a Save keeps the figure, so nothing says "until"', () => {
@@ -153,18 +163,18 @@ describe('the box under the lines (his sit-down’s note 22): the lines lead, an
   })
 
   it('the running total sums ONLY the year-0-active finite lines; the tier split reads the same lines', () => {
-    const out = texts(withSM(30_000, undefined), [line({ annualAmountReal: 30_000 }), line({ category: 'travel', annualAmountReal: 6_000, startYear: 2 }), freshLine('x')])
-    expect(out).toContain(slots.budgetRunningTotal('2,500', '30,000'))
-    expect(out).toContain(slots.budgetTierSplit(formatMoney(30_000), formatMoney(0)))
+    const items = [line({ annualAmountReal: 30_000 }), line({ category: 'travel', annualAmountReal: 6_000, startYear: 2 }), freshLine('x')]
+    expect(linesTotalWords(items)).toBe(slots.budgetRunningTotal('2,500', '30,000'))
+    expect(texts(withSM(30_000, undefined), items)).toContain(slots.budgetTierSplit(formatMoney(30_000), formatMoney(0)))
   })
 
   it('a fresh untouched line keeps the running total and tier split ABSENT; the first real dollar starts them (Briggsy live read 2026-07-11)', () => {
     const d = withSM(78_000, undefined)
     const untouched = texts(d, [freshLine('x')])
-    expect(untouched.some((t) => t === slots.budgetRunningTotal(formatMoney(0), formatMoney(0)))).toBe(false)
+    expect(linesTotalWords([freshLine('x')]), 'never a spoken $0 for a line nobody valued').toBe(copy.linesTotalWaiting)
     expect(untouched.some((t) => t === slots.budgetTierSplit(formatMoney(0), formatMoney(0)))).toBe(false)
     const typed = texts(d, [{ ...freshLine('x'), annualAmountReal: 12_000 }])
-    expect(typed).toContain(slots.budgetRunningTotal('1,000', '12,000'))
+    expect(linesTotalWords([{ ...freshLine('x'), annualAmountReal: 12_000 }])).toBe(slots.budgetRunningTotal('1,000', '12,000'))
     expect(typed).toContain(slots.budgetTierSplit(formatMoney(12_000), formatMoney(0)))
   })
 
@@ -257,12 +267,11 @@ describe('the readout with a repeat charged in the first year (gap 4’s U8)', (
     const d = DEV_SEEDS.daterepeat
     const items = d.budget!
     const said = texts(d, items)
-    expect(said).toContain(slots.budgetRunningTotalFirstYear('118,000'))
+    expect(linesTotalWords(items)).toBe(slots.budgetRunningTotalFirstYear('118,000'))
     expect(said).toContain(slots.budgetRepeatInFirstYear('A new car', '40,000', 5, 0))
-    expect(said.some((t) => t === slots.budgetRunningTotal('9,833', '118,000')), 'never "a year" over a first-year repeat').toBe(false)
     const later = items.map((l) => (l.everyYears !== undefined ? { ...l, startYear: 2 } : l))
     expect(texts(d, later).some((t) => t.startsWith('That includes')), 'a repeat that starts later is not in the first year').toBe(false)
-    expect(texts(d, later)).toContain(slots.budgetRunningTotal('6,500', '78,000'))
+    expect(linesTotalWords(later)).toBe(slots.budgetRunningTotal('6,500', '78,000'))
   })
 
   // The line half's review: the plan's own figure is S, which the SAVED budget reconciled (round 2: keyed on the staged
@@ -272,7 +281,7 @@ describe('the readout with a repeat charged in the first year (gap 4’s U8)', (
     expect(texts(d, d.budget!).some((t) => t.startsWith('Until')), 'at rest nothing differs').toBe(false)
     const mid = texts(d, d.budget!.filter((l) => l.everyYears === undefined))
     expect(mid).toContain(slots.budgetUntilSaved('118,000', true))
-    expect(mid, 'the staged lines hold no repeat: their own total is "a year"').toContain(slots.budgetRunningTotal('6,500', '78,000'))
+    expect(linesTotalWords(d.budget!.filter((l) => l.everyYears === undefined)), 'the staged lines hold no repeat: their own total is "a year"').toBe(slots.budgetRunningTotal('6,500', '78,000'))
     const car: BudgetLineItem = { id: 'line-car', category: 'transportation', label: 'A new car', annualAmountReal: 40_000, tier: 'essentials', startYear: 0, everyYears: 5 }
     expect(texts(DEV_SEEDS.dip, [...DEV_SEEDS.dip.budget!, car])).toContain(slots.budgetUntilSaved('78,000', false))
   })

@@ -757,8 +757,8 @@ describe('IntakeApp — the completed-intake period disarm (the council-ratified
   })
 
   it('a budget household’s completion proves no period answer: a budget asks no unit, so its total under the default month never disarms a re-walk (the review’s D4)', async () => {
-    // A budget whose year-0 total is $120,000 (at or past $96,000, so $10,000+ a month under the untouched month).
-    appModel.update(() => ({ ...DEV_SEEDS.budget, annualSpendingReal: 120_000, spendEntryPeriod: 'month' as const }))
+    // A budget whose year-0 total is $360,000 (at or past $300,000, so $25,000+ a month under the untouched month).
+    appModel.update(() => ({ ...DEV_SEEDS.budget, annualSpendingReal: 360_000, spendEntryPeriod: 'month' as const }))
     const d = appModel.getSnapshot().draft
     expect(
       validateDraft(d, new Set(['annualSpendingReal'] as const), {}).some((v) => v.rule === 'spend-period-unconfirmed'),

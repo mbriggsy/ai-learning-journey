@@ -29,7 +29,7 @@ loan's `interestRate`) and in the field's own docblock (`src/shared/model.ts:998
 module, `src/shared/spendingBounds.ts`, written as the literals `parsePercent` makes (`parsePercent('15') === 0.15`), and
 every check reads it: the codec, `validateBudgetItems` and the Living drawer. An end-to-end test types "5" into the
 drawer and follows it to the engine: saved as 0.05, priced at sim year 10 as 1.05^10 divided by prices' growth
-(`src/ui/screens/profile/drawers/__tests__/livingLineRepeatRate.test.tsx:79-91`). The loan's bound (a fraction, at most
+(`src/ui/screens/profile/drawers/__tests__/livingLineRepeatRate.test.tsx:81-93`). The loan's bound (a fraction, at most
 0.30) and its typed-percent-to-monthly-rate test wait for the loan half, deferred until a plan needs a loan.
 
 > **Out of date (corrected 2026-12-09):** the loan's bound landed with gap 4's U14 (`86c96e0b`, schema version 14). It

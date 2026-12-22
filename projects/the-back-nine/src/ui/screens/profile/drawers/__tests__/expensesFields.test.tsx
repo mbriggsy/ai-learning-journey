@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { budgetTierSplitAtZero } from '@intake/steps'
 import { formatMoney } from '@intake/moneyFormat'
+import { itemizedWorkingYearCost } from '@intake/workingYearQuote'
 import type { BudgetLineItem } from '@shared/model'
 import { idsInUse } from '@shared/stableIds'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
@@ -72,7 +73,14 @@ function typeInto(el: HTMLElement, text: string): void {
   fireEvent.blur(el)
 }
 
-const rows = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('[data-budget-line]'))
+/** His sit-down's note 34: a filled line is one closed row; these arms are about its boxes, so they open every line first. */
+const openLines = (): void => {
+  for (const edit of document.querySelectorAll<HTMLElement>('[data-line-edit]')) act(() => fireEvent.click(edit))
+}
+const rows = (): HTMLElement[] => {
+  openLines()
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-budget-line]'))
+}
 const pickBudget = () => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachBudget }))
 const addLine = () => fireEvent.click(screen.getByRole('button', { name: copy.budgetAddLine }))
 const save = () => act(() => fireEvent.click(screen.getByRole('button', { name: copy.profileDrawerSave })))
@@ -180,7 +188,7 @@ describe('the Retirement expenses drawer: nothing reaches the store until Save, 
     addLine()
     expect(readout()).not.toHaveTextContent(slots.budgetRunningTotal(formatMoney(0), formatMoney(0)))
     typeInto(within(rows()[0]!).getByLabelText(copy.budgetAmountLabelMonth), '1,000')
-    expect(readout()).toHaveTextContent(slots.budgetRunningTotal('1,000', '12,000'))
+    expect(document.querySelector('[data-lines-total]')).toHaveTextContent(slots.budgetRunningTotal('1,000', '12,000'))
     expect(readout()).toHaveTextContent(slots.budgetTierSplit(formatMoney(12_000), formatMoney(0)))
   })
 })
@@ -309,7 +317,7 @@ describe('the medical figure beside the spending (the review of the medical ques
 
   it('every line removed from a budget whose medical is blank still asks for it', () => {
     const { model } = open(governed([line({ id: 'line-food' })], { health: { ...DEV_SEEDS.budget.health, oopMedicalAnnual: undefined } }))
-    for (const b of screen.getAllByRole('button', { name: /^Remove/ })) fireEvent.click(b)
+    for (const b of screen.getAllByRole('button', { name: /^Delete/ })) fireEvent.click(b)
     save()
     expect(screen.getByText(copy.errOopBlank)).toBeInTheDocument()
     expect(draftOf(model).budget).toBeDefined()
@@ -507,6 +515,172 @@ describe('the Expenses card’s tier readback and ramp note (the governed face, 
   it('a lifelong-at-0 budget carries no ramp note', () => {
     const note = expensesView(governed([line({ id: 'a' })])).cards.find((c) => c.id === 'living')!.note
     expect(note).not.toContain(copy.budgetAnchorRampNote)
+  })
+})
+
+// His sit-down's note 34: ten open lines were nine laptop screens.
+describe('a filled line is one closed row (note 34)', () => {
+  const closed = () => Array.from(document.querySelectorAll<HTMLElement>('[data-line-folded]'))
+  const three = () => governed([line({ id: 'a', label: 'Home', amountPeriod: 'month' }), line({ id: 'b', label: 'Trips', tier: 'discretionary', startYear: 3, endYear: 9 }), line({ id: 'c', label: 'Car', annualAmountReal: 40_000, everyYears: 5 })])
+
+  it('each says its name, its amount in its unit, its kind and whatever leaves the defaults; the total stands right under Add a line', () => {
+    const { model } = open(three())
+    expect(closed()).toHaveLength(3)
+    expect(closed()[0]).toHaveTextContent('$2,500 a month')
+    expect(closed().map((r) => r.querySelector('[data-line-kind]')!.textContent)).toEqual([copy.budgetTierEssentials, copy.budgetTierDiscretionary, copy.budgetTierEssentials])
+    const year0 = draftOf(model).startCalendarYear
+    expect(closed()[1], 'once retired, the calendar years the open line names').toHaveTextContent(`${slots.lineStartsInYear(year0 + 3)} ${slots.lineEndsAfterYear(year0 + 9)}`)
+    expect(closed()[2]).toHaveTextContent('$40,000 every 5 years')
+    const add = document.querySelector('[data-line-add]')!
+    const total = document.querySelector('[data-lines-total]')!
+    expect(total).toHaveTextContent(slots.budgetRunningTotalFirstYear('70,000'))
+    expect(add.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(total.compareDocumentPosition(screen.getByText(copy.oopAskOnTop)) & Node.DOCUMENT_POSITION_FOLLOWING, 'above the medical question').toBeTruthy()
+  })
+
+  it('Edit opens it and puts focus in its first box; Done closes it onto Edit; Delete goes to Add a line', () => {
+    open(three())
+    act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetEditLine('Home') })))
+    const row = document.querySelector<HTMLElement>('[data-budget-line="a"]')!
+    expect(row).not.toHaveAttribute('data-line-folded')
+    expect(row.contains(document.activeElement) && document.activeElement!.matches('[role="combobox"], input')).toBe(true)
+    act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetDoneWithLine('Home') })))
+    expect(closed()).toHaveLength(3)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: slots.budgetEditLine('Home') }))
+    act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetRemoveLine('Trips') })))
+    expect(closed()).toHaveLength(2)
+    expect(document.activeElement).toBe(document.querySelector('[data-line-add]'))
+  })
+
+  it('adding a line closes the finished ones and opens the new one with focus in it; an unfinished line stays open, and Done will not close it', () => {
+    open(governed([line({ id: 'a', label: 'Home' })]))
+    act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetEditLine('Home') })))
+    act(() => addLine())
+    const all = () => Array.from(document.querySelectorAll<HTMLElement>('[data-budget-line]'))
+    expect(all().map((r) => r.hasAttribute('data-line-folded'))).toEqual([true, false])
+    expect(all()[1]!.contains(document.activeElement)).toBe(true)
+    act(() => addLine())
+    expect(all().map((r) => r.hasAttribute('data-line-folded')), 'no amount yet: it may not close').toEqual([true, false, false])
+    act(() => fireEvent.click(within(all()[1]!).getByRole('button', { name: copy.budgetLineDone + ' with ' + copy.budgetCatOther })))
+    expect(all()[1]).not.toHaveAttribute('data-line-folded')
+    expect(within(all()[1]!).getByRole('alert')).toHaveTextContent(copy.errBudgetAmountNonFinite)
+    typeInto(within(all()[1]!).getByLabelText(copy.budgetAmountLabel), '900')
+    expect(all()[1], 'fixing it never closes it under the hand').not.toHaveAttribute('data-line-folded')
+  })
+
+  it('a box holding text it could not read keeps its line open through Done and Add', () => {
+    open(governed([line({ id: 'a', label: 'Home' })]))
+    act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetEditLine('Home') })))
+    const row = document.querySelector<HTMLElement>('[data-budget-line="a"]')!
+    typeInto(within(row).getByLabelText(copy.budgetAmountLabel), '12abc')
+    expect(row.querySelector('[data-typed-refused]'), '[test setup] the box refused it').not.toBeNull()
+    act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetDoneWithLine('Home') })))
+    expect(row).not.toHaveAttribute('data-line-folded')
+    act(() => addLine())
+    expect(row).not.toHaveAttribute('data-line-folded')
+  })
+})
+
+// His sit-down's note 32: 2035 in the first box was a cost never charged; in the last one, a cost that never ended.
+describe('a calendar year in a line’s year boxes (note 32)', () => {
+  it.each([
+    ['the first year', copy.budgetWindowFromLabel],
+    ['the last year', copy.budgetWindowThroughLabel],
+  ])('2035 in %s is refused under that box, and Save is held; 60 saves', (_what, label) => {
+    const { model } = open(governed([line({ id: 'a', label: 'Home' })]))
+    const start = draftOf(model)
+    const row = unfold(rows()[0]!)
+    typeInto(within(row).getByLabelText(label), '2035')
+    const box = within(row).getByLabelText(label)
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+    expect(within(row).getAllByRole('alert')).toHaveLength(1)
+    save()
+    expect(draftOf(model)).toBe(start)
+    typeInto(box, '60')
+    expect(within(row).queryByRole('alert')).toBeNull()
+    save()
+    expect(draftOf(model)).not.toBe(start)
+  })
+})
+
+// His sit-down's note 30, his own case: the retirement card holds one figure, and the working-years card a list.
+describe('“Copy my working lines” (note 30)', () => {
+  const listed: ScenarioDraft = {
+    ...DEV_SEEDS.date,
+    budget: undefined,
+    annualSpendingReal: 90_000,
+    spendEntryPeriod: 'month',
+    health: { ...DEV_SEEDS.date.health, oopMedicalAnnual: 3_000 },
+    workingYearCost: itemizedWorkingYearCost(DEV_SEEDS.date, { lines: [{ category: 'housing', label: 'Home', annualAmountReal: 24_000, amountPeriod: 'month' }, { category: 'food', label: '', annualAmountReal: 9_600 }], medicalReal: 6_000 }, 10_800, 'month'),
+  }
+  const copyIn = () => act(() => fireEvent.click(screen.getByRole('button', { name: copy.livingCopyFromWorking })))
+
+  it('over one figure: the card goes to line by line with both lines Essential and the medical in its box, the figure it replaces is said, and nothing is saved until Save', () => {
+    const { model } = open(listed)
+    copyIn()
+    expect(draftOf(model)).toBe(listed)
+    expect(screen.getByRole('radio', { name: copy.profileLivingApproachBudget })).toBeChecked()
+    for (const words of [slots.linesCopied(2), copy.livingCopyReplacesFigure, copy.livingCopiedAllEssential, slots.linesCopiedMedical('6,000', '3,000')]) expect(screen.getByText(words)).toBeInTheDocument()
+    save()
+    const after = draftOf(model)
+    expect(after.budget!.map(({ id: _id, ...l }) => l)).toStrictEqual([
+      { category: 'housing', label: 'Home', annualAmountReal: 24_000, amountPeriod: 'month', tier: 'essentials', startYear: 0 },
+      { category: 'food', label: '', annualAmountReal: 9_600, tier: 'essentials', startYear: 0 },
+    ])
+    expect(after.health.oopMedicalAnnual).toBe(6_000)
+    expect(after.annualSpendingReal, 'lines and medical, once each; the premiums never copy').toBe(24_000 + 9_600 + 6_000)
+    expect(after.workingYearCost, 'the other card is untouched').toBe(listed.workingYearCost)
+  })
+
+  it('over lines already here it says how many it replaces and asks in place; Keep mine changes nothing', () => {
+    const start: ScenarioDraft = { ...listed, budget: [line({ id: 'a' }), line({ id: 'b', label: 'Trips' })], annualSpendingReal: 63_000 }
+    const { model } = open(start)
+    copyIn()
+    expect(screen.getByText(slots.linesReplaceAsk(2))).toBeInTheDocument()
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.linesReplaceNo })))
+    expect(rows()).toHaveLength(2)
+    expect(document.querySelector('[data-budget-line="a"]')).not.toBeNull()
+    copyIn()
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.linesReplaceYes })))
+    expect(document.querySelector('[data-budget-line="a"]')).toBeNull()
+    save()
+    expect(draftOf(model).budget!.map((l) => l.label)).toEqual(['Home', ''])
+  })
+
+  it('medical comes over as the same yearly dollars onto a card kept by the year', () => {
+    const { model } = open({ ...listed, spendEntryPeriod: 'year' })
+    copyIn()
+    expect(screen.getByLabelText(copy.oopLabelYear)).toHaveValue('6,000')
+    save()
+    expect(draftOf(model).health.oopMedicalAnnual).toBe(6_000)
+  })
+
+  it('the build’s review: a copy over lines kept behind “One figure” asks too, on the answer that loses nothing; what it said about the lines goes when they do', () => {
+    const start: ScenarioDraft = { ...listed, budget: [line({ id: 'a' }), line({ id: 'b', label: 'Trips' })], annualSpendingReal: 63_000 }
+    open(start)
+    act(() => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachOne })))
+    copyIn()
+    expect(screen.getByText(slots.linesReplaceAsk(2))).toBeInTheDocument()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: copy.linesReplaceNo }))
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.linesReplaceYes })))
+    expect(screen.queryByText(copy.livingCopyReplacesFigure), 'saved lines are what it replaced').toBeNull()
+    act(() => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachOne })))
+    expect(screen.queryByText(copy.livingCopiedAllEssential)).toBeNull()
+    expect(screen.getByText(slots.linesCopiedMedical('6,000', '3,000')), 'the medical box is still on screen').toBeInTheDocument()
+  })
+
+  it('lines given in a state whose tax was counted say to take it out, after a move too', () => {
+    open({ ...listed, retirementState: 'NC' })
+    copyIn()
+    expect(screen.getByText(copy.livingSpendNowTax)).toBeInTheDocument()
+  })
+
+  it('is not offered where the other card holds one figure, or once both have stopped', () => {
+    open({ ...listed, workingYearCost: { kind: 'entered', amountReal: 80_000, entryPeriod: 'year', stateTaxReading: 'unpriced', premiumsReal: 0 } })
+    expect(screen.queryByRole('button', { name: copy.livingCopyFromWorking })).toBeNull()
+    cleanup()
+    open({ ...DEV_SEEDS.retired, workingYearCost: listed.workingYearCost! })
+    expect(screen.queryByRole('button', { name: copy.livingCopyFromWorking })).toBeNull()
   })
 })
 

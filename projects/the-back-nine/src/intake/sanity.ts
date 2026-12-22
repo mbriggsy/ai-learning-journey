@@ -88,8 +88,12 @@ export const PIA_CEILING_ANNUAL = 100_000
  *  engine sees $660k/yr), is exactly the 12× silent misentry this line exists to
  *  catch; an honest $55k/MONTH household taps the unit once and is never nagged
  *  again (the explicit-declaration disarm). Below the floor a spend is
- *  unambiguously monthly (an annual figure under $8k is implausibly low). */
-const SPEND_AMBIGUOUS_MIN = 8_000
+ *  unambiguously monthly: almost no couple lives on less than $25,000 a year, so a
+ *  yearly figure typed as a month's still lands at or above it. It was 8,000 until his
+ *  sit-down's note 31: that refused an ordinary $9,000 a month with "Each month" already
+ *  picked. A slip under the floor reads spending too HIGH, the cautious side, and the
+ *  year it comes to is said under the box. */
+const SPEND_AMBIGUOUS_MIN = 25_000
 
 /** Deposits over a legal limit, by 50 cents or more: the limit is in whole dollars, and its twelfth typed to the cent
  *  (716.67 a month into an $8,600 IRA) comes back a few cents over. One home for the drawer's check and the plan's rules. */
@@ -663,7 +667,8 @@ const RULES: readonly SanityRule[] = [
     check: (d, touched) => {
       const w = d.workingYearCost
       if (w?.kind !== 'entered' || !Number.isFinite(w.amountReal)) return []
-      if (touched.has(WORKING_COST_PERIOD_FIELD)) return []
+      // Line by line, every box names its own unit, so there is no one figure to ask about (his sit-down's note 30).
+      if (w.itemized !== undefined || touched.has(WORKING_COST_PERIOD_FIELD)) return []
       const entered = w.entryPeriod === 'month' ? w.amountReal / 12 : w.amountReal
       return entered >= SPEND_AMBIGUOUS_MIN
         ? [{ rule: 'working-cost-period-unconfirmed', field: WORKING_COST_FIELD, messageKey: 'periodConfirmPrompt' }]

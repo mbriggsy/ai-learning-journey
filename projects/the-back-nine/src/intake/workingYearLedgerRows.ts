@@ -215,7 +215,8 @@ const STATE_TAX_IN_W: Readonly<
 /** The W line's monthly echo. A TYPED figure echoes its own stored unit, "as you gave it" — the one
  *  unit the draft records the household choosing. A KEPT figure (build 2's KTD10 stamp) echoes a month
  *  plainly: its money is the quote the household kept, yearly, so "$7,000 a month, as you gave it" would name a figure it
- *  never gave. So does an answer in two parts with a premium in it: the sum is B9's, not a figure they typed.
+ *  never gave. So does an answer in two parts with a premium in it, or one given line by line: the sum is B9's, not a
+ *  figure they typed.
  *  A CONFIRMED quote has no stored unit (the spend period can be relabelled after it), so it echoes only
  *  while the quote itself reads monthly, and never claims "as you gave it" (the b9-3 review: a relabel
  *  made that sentence false). `null` for a yearly answer. */
@@ -225,7 +226,7 @@ function monthlyEcho(d: ScenarioDraft): string | null {
   const monthly = formatMoney(workingYearCostFigure(w) / 12)
   if (w.kind === 'entered') {
     if (w.entryPeriod !== 'month') return null
-    return w.keptOverQuoteReal !== undefined || (w.premiumsReal ?? 0) > 0 ? slots.workingLedgerMonthlyPlain(monthly) : slots.workingLedgerMonthlyEcho(monthly)
+    return w.keptOverQuoteReal !== undefined || (w.premiumsReal ?? 0) > 0 || w.itemized !== undefined ? slots.workingLedgerMonthlyPlain(monthly) : slots.workingLedgerMonthlyEcho(monthly)
   }
   const quote = workingYearQuote(d)
   return quote.source === 'spending' && quote.period === 'month' ? slots.workingLedgerMonthlyPlain(monthly) : null

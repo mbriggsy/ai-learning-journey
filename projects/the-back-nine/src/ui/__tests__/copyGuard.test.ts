@@ -346,10 +346,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The question says where the cost sits: a part of the one figure, on top of a budget's lines (his sit-down's note 18). A
     // blank is refused at Save, so nothing here says what one does, and nothing calls one fine.
     expect(copy.oopAskInside).toMatch(/of that is medical/)
-    expect(copy.oopHelpOnTop).toMatch(/on top of your lines\. If a line already holds it, enter 0/)
+    // Never "enter 0 here" (the entry-screens audit): at 0 the run drops the faster rise in medical costs, the rosy side.
+    expect(copy.oopHelpOnTop).toMatch(/adds this to your lines\. If a line holds medical costs, take them out of that line/)
+    expect(copy.oopHelpOnTop).not.toMatch(/enter 0/)
     expect(copy.oopHelpOnTop, 'never "inside": a medical line would count twice').not.toMatch(/inside/i)
     for (const s of [slots.oopHint('3,000', '3,400'), copy.oopBlankHelp, copy.errOopBlank]) expect(s).not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
-    expect(copy.oopHelpLead).toMatch(/never premiums/)
+    expect(copy.oopHelpLead).toMatch(/Leave out premiums/)
     // The 2026-10-09 Caddie read: the hold is the TOOL's choice, never a research finding.
     expect(copy.oopHelpSurvivor).toMatch(/B9 keeps this amount whole, to be cautious/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a
@@ -765,6 +767,21 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     budgetBackToSingleKeeps: slots.budgetBackToSingleKeeps('118,000'),
     budgetRemoveLine: slots.budgetRemoveLine('Groceries'),
+    budgetEditLine: slots.budgetEditLine('Groceries'),
+    budgetDoneWithLine: slots.budgetDoneWithLine('Groceries'),
+    lineAmountIn: slots.lineAmountIn('1,200', true),
+    lineAmountRepeats: slots.lineAmountRepeats('40,000', 5),
+    lineStartsIn: slots.lineStartsIn(3),
+    lineEndsAfter: slots.lineEndsAfter(9),
+    lineStartsInYear: slots.lineStartsInYear(2029),
+    lineEndsAfterYear: slots.lineEndsAfterYear(2035),
+    lineGoesUp: slots.lineGoesUp('4%'),
+    linesCopied: slots.linesCopied(6),
+    linesCopiedMedical: slots.linesCopiedMedical('6,000', '3,000'),
+    lineNotCopiedStarts: slots.lineNotCopiedStarts('Trips'),
+    lineNotCopiedRepeats: slots.lineNotCopiedRepeats('A new car', 5),
+    linesReplaceAsk: slots.linesReplaceAsk(6),
+    errBudgetWindowCalendarYearFrom: slots.errBudgetWindowCalendarYearFrom(2026),
     budgetMoreOptionsFor: slots.budgetMoreOptionsFor('Groceries'),
     healthQuoteLimit: [slots.healthQuoteLimit('85,000', true), slots.healthQuoteLimit('63,000', false)].join(' '),
     stepDownNote: slots.stepDownNote(2030),
@@ -1234,7 +1251,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingCostTypedBelowSurvivorCharges: slots.workingCostTypedBelowSurvivorCharges(SURVIVOR_SPENDING, ['63,000', '67,500']),
     workingCostTypedBelowSurvivorWholeGap: slots.workingCostTypedBelowSurvivorWholeGap(SURVIVOR_BUDGET),
     workingCostTypedBelowSurvivorLess: slots.workingCostTypedBelowSurvivorLess(SURVIVOR_BUDGET, '15,000', null),
-    workingCostEnteredPremiumLater: slots.workingCostEnteredPremiumLater('1,100', '13,200'),
+    workingCostEnteredPremiumLater: slots.workingCostEnteredPremiumLater('1,100'),
     stalenessLeftOverMoved: slots.stalenessLeftOverMoved('16,985', '27,537', '16,985'),
     stalenessLeftOverClause: slots.stalenessLeftOverClause('16,985', '27,537', '16,985'),
     stalenessLeftOverMovedAt: slots.stalenessLeftOverMovedAt('84,000', '16,985', '26,985', '16,985'),
@@ -3693,7 +3710,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       // NaN never equals itself, so it renders the run arm; Infinity does, and prints no digit either: the one-year arm.
       slots.workingCostTypedBelowSpanLabel(Number.NaN, Number.NaN),
       slots.workingCostTypedBelowSpanLabel(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY),
-      slots.workingCostEnteredPremiumLater(S, S),
+      slots.workingCostEnteredPremiumLater(S),
       slots.stalenessLeftOverMoved(S, S, S),
       slots.stalenessLeftOverClause(S, S, S),
       slots.stalenessLeftOverMovedAt(S, S, S, S),
@@ -3704,7 +3721,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.assumptionWorkingCostKept(S),
       slots.assumptionWorkingCostStale(S),
     ]) {
-      expect(lintCopy(rendered, ['free-numeral']), rendered).toEqual([])
+      // The app's own name carries a digit, and it is the word list's name for the app (the entry-screens audit, 2026-12-21).
+      expect(lintCopy(rendered.replaceAll('B9', 'the app'), ['free-numeral']), rendered).toEqual([])
     }
   })
 

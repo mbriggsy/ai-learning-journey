@@ -25,6 +25,8 @@ import { Undo2 } from 'lucide-react'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type WhatIfBudgetLineV6, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
+import { WINDOW_YEARS_MAX } from '@budget/budgetModel'
+import { lineErrorWords } from '@intake/budgetForm'
 import { AddMenu, Button, Checkbox, Drawer, DrawerFields, MoneyInput, Select, Slider, Tray, TrayColumn, TrayRefresh, TrayRow, TraySection, WholeInput, cn } from '../../kit'
 import { copy, slots } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
@@ -1347,6 +1349,10 @@ function LineDrawer({
       onSave={() => {
         const now = lineRef.current
         const { amount, startYear, endYear } = now
+        if (Math.max(startYear ?? 0, endYear ?? 0) > WINDOW_YEARS_MAX) {
+          setError(lineErrorWords('calendar-year-start', anyWorking ? null : draft.startCalendarYear))
+          return false
+        }
         if (amount === undefined || startYear === undefined || (endYear !== undefined && endYear < startYear)) {
           setError(endYear !== undefined && startYear !== undefined && endYear < startYear ? copy.errBudgetWindowReversed : copy.workbenchRailAddLineNeeds)
           return false

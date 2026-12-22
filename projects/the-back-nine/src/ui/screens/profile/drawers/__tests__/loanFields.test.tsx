@@ -351,10 +351,10 @@ describe('where the spending is given, the loans are named and left out (U13)', 
 
   it('the working-years card names the loans to leave out; without one, nothing about them', () => {
     const dialog = open(profileStore(DEV_SEEDS.dateloan).model, { kind: 'working-cost' })
-    expect(within(dialog).getByText('Leave out your payments on “Car loan” too. They come from Net Worth.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Payments on “Car loan”. B9 has them from Net Worth.')).toBeInTheDocument()
     cleanup()
     const plain = open(profileStore(DEV_SEEDS.dip).model, { kind: 'working-cost' })
-    expect(within(plain).queryByText(/Leave out your payments/)).toBeNull()
+    expect(within(plain).queryByText(/^Payments on/)).toBeNull()
   })
 })
 

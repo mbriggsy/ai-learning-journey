@@ -12,7 +12,7 @@ import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
 import { budgetOopOwed } from '@budget/budgetToSpending'
 import { periodWords } from './entryPeriod'
-import { formatMoney } from './moneyFormat'
+import { formatMoney, formatPercent } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
 import { anyPre65OrUnknown, isDateRoute, oneTimeYearRange, spendStatePriced } from './intakeMap'
@@ -77,24 +77,59 @@ export function lineAmountWords(line: BudgetLine): string {
   return line.everyYears !== undefined ? copy.budgetAmountHelpEach : periodWords(line.annualAmountReal, linePeriodOf(line))
 }
 
+/** A closed line's amount (his sit-down's note 34): in the unit it was typed in, or each time for one that repeats. */
+export function foldedLineAmount(line: BudgetLine): string {
+  const amount = formatMoney(lineAmountShown(line) ?? 0)
+  return line.everyYears !== undefined ? slots.lineAmountRepeats(amount, line.everyYears) : slots.lineAmountIn(amount, linePeriodOf(line) === 'month')
+}
+
+/** Whatever a closed retirement line leaves the defaults on, so nothing it holds is hidden by the fold. `yearOf`: the
+ *  calendar year a count lands on, once retired (year 0 is then the plan's first year, not their first of retirement). */
+export function foldedLineNotes(line: BudgetLine, yearOf: ((offset: number) => number) | null): readonly string[] {
+  const change = lineChangeOf(line)
+  return [
+    ...(line.startYear > 0 ? [yearOf === null ? slots.lineStartsIn(line.startYear) : slots.lineStartsInYear(yearOf(line.startYear))] : []),
+    ...(line.endYear !== undefined ? [yearOf === null ? slots.lineEndsAfter(line.endYear) : slots.lineEndsAfterYear(yearOf(line.endYear))] : []),
+    ...(change === 'same' ? [copy.lineStaysSame] : []),
+    ...(change === 'rate' && line.growthRate !== undefined ? [slots.lineGoesUp(formatPercent(line.growthRate))] : []),
+  ]
+}
+
+/** The lines' own total, right under "Add a line" (note 34): always one line. The figures typed so far, in the first year;
+ *  before any, what will show here. A first year with a repeat in it has no month's figure to give. */
+export function linesTotalWords(items: readonly BudgetLine[]): string {
+  if (!items.some((it) => Number.isFinite(it.annualAmountReal))) return copy.linesTotalWaiting
+  const running = items.reduce((sum, it) => (Number.isFinite(it.annualAmountReal) && isActiveAt(it, 0) ? sum + it.annualAmountReal : sum), 0)
+  return firstYearRepeatOf(items) === null ? slots.budgetRunningTotal(formatMoney(running / 12), formatMoney(running)) : slots.budgetRunningTotalFirstYear(formatMoney(running))
+}
+
 export const BUDGET_ERROR_COPY: Record<BudgetItemError['kind'], CopyKey> = {
   'non-finite-amount': 'errBudgetAmountNonFinite',
   'negative-amount': 'errBudgetAmountNegative',
   'non-integer-window': 'errBudgetWindowNonInteger',
   'negative-start': 'errBudgetWindowNegativeStart',
   'reversed-window': 'errBudgetWindowReversed',
+  'calendar-year-start': 'errBudgetWindowCalendarYear',
+  'calendar-year-end': 'errBudgetWindowCalendarYear',
   'repeat-out-of-range': 'errBudgetRepeatRange',
   'rate-out-of-range': 'errBudgetRateRange',
 }
 
-/** Where a line shows each error: under its amount, its From year (the window's), its repeat or its rate box. */
-export type LineErrorSlot = 'amount' | 'window' | 'repeat' | 'rate'
+/** A line error's words. `yearZero`: the calendar year year 0 is, where it has one (once retired), named in place of "your
+ *  first year of retirement". */
+export const lineErrorWords = (kind: BudgetItemError['kind'], yearZero: number | null): string =>
+  (kind === 'calendar-year-start' || kind === 'calendar-year-end') && yearZero !== null ? slots.errBudgetWindowCalendarYearFrom(yearZero) : copy[BUDGET_ERROR_COPY[kind]]
+
+/** Where a line shows each error: under its amount, its first year (the window's), its last one, its repeat or its rate box. */
+export type LineErrorSlot = 'amount' | 'window' | 'windowEnd' | 'repeat' | 'rate'
 const ERROR_SLOT: Record<BudgetItemError['kind'], LineErrorSlot> = {
   'non-finite-amount': 'amount',
   'negative-amount': 'amount',
   'non-integer-window': 'window',
   'negative-start': 'window',
   'reversed-window': 'window',
+  'calendar-year-start': 'window',
+  'calendar-year-end': 'windowEnd',
   'repeat-out-of-range': 'repeat',
   'rate-out-of-range': 'rate',
 }
@@ -333,8 +368,8 @@ export function essentialLinesAtYearZero(items: readonly BudgetLine[]): number {
 }
 
 /**
- * THE BOX UNDER THE LINES (his sit-down's note 22): the lines' own total first, by the month and the year, then the tier
- * split, then the out-of-pocket medical, which compileBudget adds on top of the typed lines (so nobody gives it a line
+ * THE BOX UNDER THE MEDICAL QUESTION (his sit-down's note 22; the lines' own total stands above it, right under "Add a
+ * line", since note 34: `linesTotalWords`): the tier split, then the out-of-pocket medical, which compileBudget adds on top of the typed lines (so nobody gives it a line
  * too). The figure the plan holds comes last, and only while saving these lines would change it: shown first, beside the
  * lines' total, he could not tell which one counted. When the medical alone is above a figure typed with none of it in
  * lines yet, the exceeds line says so (F10). The total and the split wait for the FIRST real dollar anywhere in the list
@@ -355,11 +390,7 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
   const essentialsAt0 = essentialLinesAtYearZero(items)
   const anyDollar = items.some((it) => Number.isFinite(it.annualAmountReal))
   if (anyDollar) {
-    // By the month and the year, to check against a monthly spreadsheet (note 16); a first year with a repeat in it has no
-    // month's figure to give.
-    const total = repeatNote === null ? slots.budgetRunningTotal(formatMoney(running / 12), formatMoney(running)) : slots.budgetRunningTotalFirstYear(formatMoney(running))
     const split = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear
-    out.push({ text: total, muted: false })
     out.push({ text: split(formatMoney(essentialsAt0), formatMoney(running - essentialsAt0)), muted: false })
     if (repeatNote !== null) out.push({ text: repeatNote, muted: false })
   }

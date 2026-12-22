@@ -52,9 +52,11 @@
 import {
   type BudgetLineItem,
   type SpendEntryPeriod,
+  type WorkingCostItemizedV22,
   type WorkingYearCostV3,
   type WorkingYearStateTaxReading,
 } from '@shared/model'
+import { itemizedWorkingCostReal } from '@shared/workingCostParts'
 import type { StateBaseSystem } from '@engine/constants'
 import { STATE_TAX_PROFILES, isPricedState } from '@engine/constants/stateTax'
 import { budgetGoverns, isActiveAt } from '@budget/budgetModel'
@@ -224,6 +226,18 @@ export function twoPartWorkingYearCost(
   return { ...enteredWorkingYearCost(d, spendingReal + premiumsReal, entryPeriod), premiumsReal }
 }
 
+/** The answer given line by line (his sit-down's note 30): the lines, the medical costs and the premiums, stored beside the
+ *  one total the engine reads, which is their sum (`workingCostParts.ts`). `entryPeriod` is the medical and premium boxes'
+ *  unit: each line carries its own. The caller refuses a blank part and a list that shows as $0 (`workingCostFields.ts`). */
+export function itemizedWorkingYearCost(
+  d: ScenarioDraft,
+  itemized: WorkingCostItemizedV22,
+  premiumsReal: number,
+  entryPeriod: SpendEntryPeriod,
+): Extract<WorkingYearCostV3, { kind: 'entered' }> {
+  return { ...enteredWorkingYearCost(d, itemizedWorkingCostReal(itemized, premiumsReal), entryPeriod), premiumsReal, itemized }
+}
+
 // ── THE WRITES — draft → draft, each read off the draft it is HANDED. The hosts call them inside
 //    their mutate, on the store's CURRENT draft (insight 036), so a write never lands on a
 //    render-captured snapshot. ──
@@ -262,7 +276,8 @@ export function writeEnteredWorkingYearCost(
  *  figure cannot be made fresh forever by the keep that guards it (the deepen's F1). The other fates:
  *  a typed figure drops it (`writeEnteredWorkingYearCost`);
  *  "yes" replaces the answer with a fresh yes. The health premiums inside a figure ride a keep too (his sit-down's note
- *  19): the card's Keep door is drawn over a two-part answer alone (`workingYearCostKeepable`). */
+ *  19): the card's Keep door is drawn over a two-part answer alone (`workingYearCostKeepable`). So do its lines (note 30):
+ *  the total is kept as it stands, so the parts still add up to it. */
 export function writeKeptWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
   const w = d.workingYearCost
   if (w === undefined) return d
@@ -273,6 +288,7 @@ export function writeKeptWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
         ...enteredWorkingYearCost(d, w.amountReal, w.entryPeriod),
         ...(w.keptOverQuoteReal !== undefined ? { keptOverQuoteReal: w.keptOverQuoteReal } : {}),
         ...(w.premiumsReal !== undefined ? { premiumsReal: w.premiumsReal } : {}),
+        ...(w.itemized !== undefined ? { itemized: w.itemized } : {}),
       },
     }
   }
@@ -448,6 +464,9 @@ const STATE_TAX_IN_W: Readonly<Record<WorkingYearStateTaxReading, boolean>> = {
 export function stateTaxBelongsInW(d: ScenarioDraft): boolean {
   return STATE_TAX_IN_W[workingYearStateTaxReading(d)]
 }
+
+/** Was the state's tax on pay asked for inside this answer when it was given? The household may have moved since. */
+export const stateTaxCountedIn = (w: WorkingYearCostV3): boolean => STATE_TAX_IN_W[w.stateTaxReading]
 
 /** Could someone still working owe a Medicare premium this year or next: 64 or older now, or of an age not given yet?
  *  The run charges a worker none until their cover from work ends, so the premium belongs in W. */

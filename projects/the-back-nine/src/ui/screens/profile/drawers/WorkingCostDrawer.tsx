@@ -9,8 +9,10 @@
  * them and said in each label, and B9 adds the two. No quote and no yes or no: what they spend today is the number they know.
  *  - The stale note (KTD21: `role="note"`, there before any tap) stands until the answer is given again, with a one-tap
  *    Keep, its condition above it, only over an answer in two parts (`workingYearCostKeepable`).
- *  - Under the boxes, always one line with the sum in both units; then the help, across the drawer and tied to its box for
- *    a screen reader (his note 15).
+ *  - One figure or line by line, the retirement card's own choice, rows and Add button (his note 30: `BudgetLines.tsx`), and
+ *    its lines copied in on a press. Line by line, the medical costs get a box of their own beside the premiums.
+ *  - Each box's help sits under its own row, across the drawer and tied to its box for a screen reader (his notes 15 and
+ *    33); last, always one line with the sum in both units.
  *  - RULING 38, THE UNIT'S ANSWERED STATE HAS ONE HOME, THIS DRAWER: a figure the plan opened with has its unit answered, and
  *    a tap answers it until the drawer closes. A first box cleared with no tap and no premium beside it drops it, back to
  *    the untapped month. Save reads it (`workingCostTouches`): a figure at or above the floor typed in the month view and
@@ -32,7 +34,9 @@ import { epochDayToCalendarYear } from '@store/staleness'
 import { useGestureHold } from '@intake/gestureHold'
 import { laterStopFor } from '@intake/laterStop'
 import { periodWords, shownIn, annualOf } from '@intake/entryPeriod'
-import { leaveOutLines, premiumHelpLines, spendAlsoItems, withWorkingYearCost } from '@intake/workingCostFace'
+import { budgetGoverns, validateBudgetItems } from '@budget/budgetModel'
+import { retirementLinesForWork } from '@intake/copyLines'
+import { leaveOutItems, premiumHelpLines, spendAlsoLines, withWorkingYearCost } from '@intake/workingCostFace'
 import {
   workingCostBelowMedical,
   workingYearCostKeepable,
@@ -72,6 +76,8 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { openCheck, saveEdit, type FieldErrors } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
+import { BudgetLineList, lineIdsOf } from './BudgetLines'
+import { copiedWords, CopyLinesOffer, idMinter, medicalCopiedWords, type CopySaid } from './CopyLines'
 import { Fact } from './Fact'
 import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
@@ -79,12 +85,15 @@ import { useDrawerEdit } from './useDrawerBuffer'
 import {
   buildWorkingCost,
   keptForm,
+  listedSpending,
   ownWorkingCostField,
   withBoxes,
   withLeftOverWrite,
   withWorkingCostForm,
   workingCostFormFrom,
   workingCostTouches,
+  type WorkingCostApproach,
+  type WorkingCostBoxes,
   type WorkingCostField,
   type WorkingCostForm,
 } from './workingCostFields'
@@ -93,6 +102,12 @@ const PERIOD_ITEMS = [
   { value: 'month', label: copy.periodMonth },
   { value: 'year', label: copy.periodYear },
 ] as const satisfies readonly { value: SpendEntryPeriod; label: string }[]
+
+/** The retirement card's own choice, its own words (his sit-down's note 30). */
+const APPROACH_ITEMS = [
+  { value: 'one', label: copy.profileLivingApproachOne },
+  { value: 'lines', label: copy.profileLivingApproachBudget },
+] as const satisfies readonly { value: WorkingCostApproach; label: string }[]
 
 const LEFT_OVER_ITEMS = LEFT_OVER_OPTIONS.map((o) => ({ value: o.value, label: copy[o.labelKey] }))
 
@@ -109,21 +124,29 @@ interface FaceProps {
   readonly rootRef: RefObject<HTMLDivElement | null>
   readonly readOnly: boolean
   readonly errors: FieldErrors<WorkingCostField>
+  /** The lines a refused Save found: their errors show. */
+  readonly attempted: ReadonlySet<string>
+  readonly onApproach: (a: WorkingCostApproach) => void
   readonly onSpending: (v: number | undefined) => void
+  readonly onLines: (lines: WorkingCostForm['lines']) => void
+  readonly onMedical: (v: number | undefined) => void
   readonly onPremiums: (v: number | undefined) => void
+  /** Copies the retirement card's lines in, and hands back what to say; absent where that card has none to copy. */
+  readonly onCopy: (() => CopySaid) | undefined
   readonly onPeriod: (p: SpendEntryPeriod) => void
   /** The stale note's Keep, for the answer it names. */
   readonly onKeep: (named: ScenarioDraft['workingYearCost']) => void
 }
 
 /** The W question over the buffered draft (the header). */
-function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, onSpending, onPremiums, onPeriod, onKeep }: FaceProps) {
+function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempted, onApproach, onSpending, onLines, onMedical, onPremiums, onCopy, onPeriod, onKeep }: FaceProps) {
   const id = useId()
   const staleId = `${id}-stale`
   const keepConditionId = `${id}-keep-condition`
   const spendHelpId = `${id}-spend`
   const premiumHelpId = `${id}-premiums`
   const leaveOutId = `${id}-leave-out`
+  const medicalHelpId = `${id}-medical`
   const keepTapped = useRef(false)
 
   // THE NOTE IS DRAWN FROM THE W THE PRESS SAW (the header; only W is held: the quote and the reading stay live). Between
@@ -144,7 +167,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, onSpend
     const active = document.activeElement
     const lostFocus = !(active instanceof Node) || rootRef.current?.contains(active) !== true
     if (wasShown.current && !noteShown && keepTapped.current && lostFocus) {
-      rootRef.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
+      rootRef.current?.querySelector<HTMLInputElement>('[data-choice-group="working-cost-period"] input[type="radio"]:checked')?.focus()
     }
     keepTapped.current = false
     wasShown.current = noteShown
@@ -155,17 +178,42 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, onSpend
   const keepable = workingYearCostKeepable(noteDraft)
   const keepCondition = keepable ? workingYearCostKeepCondition(noteDraft) : null
   const typedBelowNote = workingYearCostTypedBelowNote(withWorkingYearCost(draft, noteW))
-  const box = (v: number | undefined) => ({
+  const listed = form.approach === 'lines'
+  const validation = useMemo(() => validateBudgetItems(form.lines), [form.lines])
+  /** `blank`: under an empty box where 0 is an answer. */
+  const box = (v: number | undefined, blank?: string) => ({
     value: v,
-    description: periodWords(v === undefined ? undefined : annualOf(v, form.period), form.period),
+    description: v === undefined && blank !== undefined ? blank : periodWords(v === undefined ? undefined : annualOf(v, form.period), form.period),
     invalidMessage: copy.profileInvalidMoney,
     readOnly,
   })
   // The gate's message sits at the box still to answer: the premiums, once the spending is in.
   const premiumOwed = form.spending !== undefined && form.premiums === undefined
-  const spendError = errors.spending ?? (premiumOwed ? undefined : errors.answer)
+  const spendError = errors.spending ?? (premiumOwed || listed ? undefined : errors.answer)
+  const linesError = errors.lines ?? (premiumOwed ? undefined : errors.answer)
   const premiumError = errors.premiums ?? (premiumOwed ? errors.answer : undefined)
   const figure = w === undefined ? undefined : workingYearCostFigure(w)
+  // The same three parts on either face: the unit, what else to count, and the one list of what to leave out.
+  const unit = (
+    <ChoiceGroup<SpendEntryPeriod>
+      legend={copy.periodLegendBoth}
+      name="working-cost-period"
+      items={PERIOD_ITEMS}
+      value={form.period}
+      disabled={readOnly}
+      onValueChange={onPeriod}
+    />
+  )
+  const also = spendAlsoLines(draft).map((line) => (
+    <p key={line} className="text-label text-stone-600">
+      {line}
+    </p>
+  ))
+  const leaveOut = (
+    <div id={leaveOutId}>
+      <HelpList lead={copy.workingCostLeaveOutLead} items={leaveOutItems(draft, listed)} />
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-4" ref={rootRef} data-working-cost-face="">
@@ -199,41 +247,86 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, onSpend
           ) : null}
         </div>
       ) : null}
+      <ChoiceGroup<WorkingCostApproach>
+        legend={copy.profileLivingApproachLegend}
+        name="working-cost-approach"
+        items={APPROACH_ITEMS}
+        value={form.approach}
+        disabled={readOnly}
+        onValueChange={(approach) => {
+          // A press on the choice already checked is reported too (the kit's): it changes nothing.
+          if (approach !== form.approach) onApproach(approach)
+        }}
+        {...(seed.approach === 'lines' && !listed ? { description: copy.workingCostOneReplacesLines } : {})}
+      />
+      {onCopy !== undefined && !readOnly ? <CopyLinesOffer label={copy.workingCostCopyFromRetirement} held={form.lines.length} listed={listed} onCopy={onCopy} /> : null}
+      {listed ? (
+        <section className="flex flex-col gap-4" aria-label={copy.profileLivingApproachBudget} data-working-cost-lines="">
+          <div className="flex flex-col gap-2">
+            <p className="text-body text-stone-900">{copy.workingCostLinesIntro}</p>
+            {also}
+          </div>
+          {leaveOut}
+          <BudgetLineList
+            lines={form.lines}
+            validation={validation}
+            attempted={attempted}
+            readOnly={readOnly}
+            mintId={idMinter(new Set(form.lines.map((l) => l.id!)))}
+            onChange={onLines}
+          />
+          {linesError !== undefined ? (
+            <p role="alert" className="flex items-start gap-1.5 text-label text-stone-900" data-working-lines-refused="">
+              <NoteMark />
+              <span>{linesError}</span>
+            </p>
+          ) : null}
+          <h3 className="text-body font-medium text-stone-900">{copy.oopAskOnTop}</h3>
+          <DrawerFields>
+            <MoneyInput
+              label={form.period === 'month' ? copy.oopLabelMonth : copy.oopLabelYear}
+              describedByIds={medicalHelpId}
+              {...box(form.medical, copy.oopBlankHelp)}
+              {...(errors.medical !== undefined ? { error: errors.medical } : {})}
+              onCommit={onMedical}
+            />
+            {unit}
+          </DrawerFields>
+          <p id={medicalHelpId} className="text-label text-stone-600">
+            {copy.oopHelpLead}
+          </p>
+        </section>
+      ) : (
+        <>
+          <DrawerFields>
+            <MoneyInput
+              label={form.period === 'month' ? copy.workingCostSpendLabelMonth : copy.workingCostSpendLabel}
+              describedByIds={[...(noteShown ? [staleId] : []), spendHelpId, leaveOutId].join(' ')}
+              {...box(form.spending)}
+              {...(spendError !== undefined ? { error: spendError } : {})}
+              onCommit={onSpending}
+            />
+            {unit}
+          </DrawerFields>
+          <div id={spendHelpId} className="flex flex-col gap-2">
+            <p className="text-label text-stone-600">{copy.workingCostSpendHelp}</p>
+            {also}
+          </div>
+          {leaveOut}
+        </>
+      )}
       <DrawerFields>
-        <MoneyInput
-          label={form.period === 'month' ? copy.workingCostSpendLabelMonth : copy.workingCostSpendLabel}
-          describedByIds={[...(noteShown ? [staleId] : []), spendHelpId, leaveOutId].join(' ')}
-          {...box(form.spending)}
-          {...(spendError !== undefined ? { error: spendError } : {})}
-          onCommit={onSpending}
-        />
-        <ChoiceGroup<SpendEntryPeriod>
-          legend={copy.periodLegendBoth}
-          name="working-cost-period"
-          items={PERIOD_ITEMS}
-          value={form.period}
-          disabled={readOnly}
-          onValueChange={onPeriod}
-        />
         <MoneyInput
           label={form.period === 'month' ? copy.workingCostPremiumsLabelMonth : copy.workingCostPremiumsLabel}
           describedByIds={premiumHelpId}
-          {...box(form.premiums)}
+          {...box(form.premiums, copy.oopBlankHelp)}
           {...(premiumError !== undefined ? { error: premiumError } : {})}
           onCommit={onPremiums}
         />
       </DrawerFields>
-      {/* Always one line, so the sum arriving on a blur moves nothing under the press that caused it (insight 035). */}
-      <p role="status" className="rounded-card bg-stone-100 p-4 text-body text-stone-900 tabular-nums" data-working-cost-total="">
-        {figure === undefined ? copy.workingCostTotalWaiting : slots.workingCostTotal(formatMoney(shownIn(figure, 'month')), formatMoney(figure))}
-      </p>
-      <div id={spendHelpId} className="flex flex-col gap-2">
-        <p className="text-label text-stone-600">{copy.workingCostSpendHelp}</p>
-        <HelpList lead={copy.workingCostSpendAlso} items={spendAlsoItems(draft)} />
-      </div>
       <div id={premiumHelpId} className="flex flex-col gap-2" data-working-cost-premium-help="">
-        {/* Keyed to the answer the drawer opened on, so it never leaves under a press. */}
-        {seed.spending !== undefined && seed.premiums === undefined ? (
+        {/* Keyed to the answer the drawer opened on, so it never leaves under a press; it names the one-figure face's two boxes. */}
+        {!listed && seed.spending !== undefined && seed.premiums === undefined ? (
           <p className="text-label text-stone-900">{copy.workingCostPremiumsNotAsked}</p>
         ) : null}
         {premiumHelpLines(draft).map((line) => (
@@ -242,14 +335,16 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, onSpend
           </p>
         ))}
       </div>
-      <div id={leaveOutId} className="flex flex-col gap-2">
-        {leaveOutLines(draft).map((line) => (
-          <p key={line} className="text-label text-stone-600">
-            {line}
-          </p>
-        ))}
-      </div>
-      {w !== undefined && medical !== undefined && workingCostBelowMedical(draft) ? (
+      {/* Always one line, so the sum arriving on a blur moves nothing under the press that caused it (insight 035). */}
+      <p role="status" className="rounded-card bg-stone-100 p-4 text-body text-stone-900 tabular-nums" data-working-cost-total="">
+        {figure === undefined
+          ? listed
+            ? copy.workingCostLinesTotalWaiting
+            : copy.workingCostTotalWaiting
+          : slots.workingCostTotal(formatMoney(shownIn(figure, 'month')), formatMoney(figure))}
+      </p>
+      {/* One figure's alone: line by line, the medical costs have a box of their own. */}
+      {!listed && w !== undefined && medical !== undefined && workingCostBelowMedical(draft) ? (
         <p className="text-label text-stone-600">{slots.workingCostBelowMedical(formatMoney(workingYearSpendingPart(w)), formatMoney(medical))}</p>
       ) : null}
       {typedBelowNote !== null ? <p className="text-label text-stone-600">{typedBelowNote}</p> : null}
@@ -415,26 +510,50 @@ export function WorkingCostDrawer({
   const storeDraft = model.getSnapshot().draft
   const [seed] = useState<WorkingCostForm>(() => workingCostFormFrom(storeDraft))
   // Ruling 38's mark (the header), never part of the buffer: answering a unit changes no fact. A figure the drawer opened
-  // with has its unit answered.
-  const periodAnswered = useRef(seed.spending !== undefined)
+  // with has its unit answered; a list never asked it, so one figure typed after a list is asked.
+  const periodAnswered = useRef(seed.spending !== undefined && seed.approach === 'one')
   const periodTapped = useRef(false)
+  const spendTyped = useRef(false)
   // Opened at the gate (the stepper's Next): the gate's refusal. The plan's own answer had its unit answered.
   const [initial] = useState(() =>
     checkAtOpen === true ? openCheck(storeDraft, ownWorkingCostField, workingCostTouches(true)) : undefined,
   )
   const edit = useDrawerEdit<WorkingCostForm, WorkingCostField>(seed, open, initial)
   const { form, check, set } = edit
+  const [attempted, setAttempted] = useState<ReadonlySet<string>>(() => new Set())
   const buffered = useMemo(() => withWorkingCostForm(storeDraft, form), [storeDraft, form])
   const faceRef = useRef<HTMLDivElement | null>(null)
   const seatRef = useRef<HTMLElement | null>(null)
   // THE ONE HOLD over the face and the seat (KTD8): the picture and the seat draw the buffered draft the press saw.
   const shown = useGestureHold(faceRef, buffered, seatRef)
   const [aged] = useState(() => planClockAnchor(storeDraft.startCalendarYear, epochDayToCalendarYear(currentEpochDay())).yearsSincePlanBuilt > 0)
+  // What the boxes go back to: the answer the drawer opened with, or the one Keep confirmed since (the build's review).
+  const base = useRef(seed)
   const live = () => model.getSnapshot().draft
-  /** A box or the unit changed: its own refusal and the gate's are forgiven until the next Save. */
-  const boxes = (field: 'spending' | 'premiums', change: Partial<Pick<WorkingCostForm, 'spending' | 'premiums' | 'period'>>) => {
-    set(field, withBoxes(live(), seed, edit.read(), change))
+  /** A box, a line or the unit changed: its own refusal and the gate's are forgiven until the next Save. */
+  const boxes = (field: Exclude<WorkingCostField, 'answer'>, change: Partial<WorkingCostBoxes>) => {
+    set(field, withBoxes(live(), base.current, edit.read(), change))
     set('answer', {})
+  }
+  // The retirement card's saved lines, offered here on either face (his sit-down's note 30), where a working year can carry
+  // any of them.
+  const retirement = budgetGoverns(storeDraft.budget) ? storeDraft.budget! : []
+  const copies = retirementLinesForWork(retirement, () => '').lines.length > 0
+  const copyIn = (): CopySaid => {
+    const held = edit.read()
+    const { lines, leftOut } = retirementLinesForWork(retirement, idMinter(new Set(held.lines.map((l) => l.id!))))
+    // Box to box, never as a line: that is what stops a double count. Not answered there stays not answered here.
+    const medical = storeDraft.health.oopMedicalAnnual
+    const was = held.approach === 'lines' && held.medical !== undefined ? annualOf(held.medical, held.period) : undefined
+    boxes('lines', { approach: 'lines', lines, ...(medical !== undefined ? { medical: shownIn(medical, held.period) } : {}) })
+    set('medical', {})
+    set('spending', {})
+    return {
+      lines: copiedWords(lines.length, leftOut, [
+        ...(seed.approach === 'one' && held.spending !== undefined ? [copy.livingCopyReplacesFigure] : []),
+        ...(medical !== undefined ? [medicalCopiedWords(medical, was)] : []),
+      ]),
+    }
   }
   return (
     <ProfileDrawer
@@ -447,7 +566,10 @@ export function WorkingCostDrawer({
         // The unit is asked of a figure typed here alone: the answer the plan already holds was asked before it was stored.
         const unitAnswered = periodAnswered.current || edit.read().w === seed.w
         const res = saveEdit(model, (d) => buildWorkingCost(d, seed, edit.read()), ownWorkingCostField, workingCostTouches(unitAnswered))
-        if (!res.saved) edit.setCheck(res.check)
+        if (!res.saved) {
+          edit.setCheck(res.check)
+          setAttempted(lineIdsOf(edit.read().lines))
+        }
         return res.saved
       }}
       onClose={() => onClose()}
@@ -465,7 +587,24 @@ export function WorkingCostDrawer({
             rootRef={faceRef}
             readOnly={readOnly}
             errors={check.fields}
+            attempted={attempted}
+            onCopy={copies ? copyIn : undefined}
+            onApproach={(approach) => {
+              // Over saved lines, the box he never typed in holds what the lines come to now, never what they came to when
+              // they were saved (the build's review: raised lines went back to the old, lower figure); blank while a line is
+              // unfinished.
+              const now = edit.read()
+              const fromLines = approach === 'one' && seed.approach === 'lines' && !spendTyped.current
+              const listed = fromLines ? listedSpending(now) : undefined
+              boxes('spending', { approach, ...(fromLines ? { spending: listed === undefined ? undefined : shownIn(listed, now.period) } : {}) })
+              // Each face's refusals go with the face that drew them.
+              set('lines', {})
+              set('medical', {})
+            }}
+            onLines={(lines) => boxes('lines', { lines })}
+            onMedical={(medical) => boxes('medical', { medical })}
             onSpending={(spending) => {
+              spendTyped.current = true
               // Cleared, with nothing else on the card answering the unit: back to the untapped month.
               const reset = spending === undefined && !periodTapped.current && edit.read().premiums === undefined
               if (reset) periodAnswered.current = false
@@ -480,7 +619,8 @@ export function WorkingCostDrawer({
             }}
             onKeep={(named) => {
               periodAnswered.current = true
-              set('answer', keptForm(live(), edit.read(), named))
+              base.current = keptForm(live(), edit.read(), named)
+              set('answer', base.current)
             }}
           />
         </Fact>

@@ -1,3 +1,4 @@
+import type { WorkingYearCostV3 } from '@shared/model'
 import { describe, expect, it } from 'vitest'
 import {
   accountField,
@@ -234,8 +235,15 @@ describe('sanity — the spend period force-confirm (R19 line one; D1 review AB1
   })
 
   it('does NOT fire below the floor (an unambiguously-monthly small figure)', () => {
-    const d = draft({}, {}, { annualSpendingReal: 60_000, spendEntryPeriod: 'month' }) // entered = 5k < 8k
+    const d = draft({}, {}, { annualSpendingReal: 60_000, spendEntryPeriod: 'month' }) // entered = 5k < 25k
     expect(validateDraft(d, touchedSpend)).toEqual([])
+  })
+
+  // His sit-down's note 31: at 8,000 the floor refused an ordinary month's figure with "Each month" already picked.
+  it('an ordinary month saves unasked, and the floor asks: 24,999 a month passes, 25,000 is asked', () => {
+    const at = (month: number) => validateDraft(draft({}, {}, { annualSpendingReal: month * 12, spendEntryPeriod: 'month' }), touchedSpend).map((v) => v.rule)
+    for (const month of [8_000, 9_000, 20_000, 24_999]) expect(at(month), String(month)).toEqual([])
+    expect(at(25_000)).toEqual(['spend-period-unconfirmed'])
   })
 
   it('clears the instant the period is explicitly declared (the disarm)', () => {
@@ -286,7 +294,7 @@ describe('sanity — the spend period force-confirm honors hydration provenance 
   })
 
   it('provenance never MANUFACTURES a violation: a below-floor spend stays clean with periodConfirmed either way', () => {
-    const d = draft({}, {}, { annualSpendingReal: 60_000, spendEntryPeriod: 'month' }) // entered = 5k < 8k floor
+    const d = draft({}, {}, { annualSpendingReal: 60_000, spendEntryPeriod: 'month' }) // entered = 5k < 25k floor
     expect(validateDraft(d, revisitTouched, { periodConfirmed: true })).toEqual([])
     expect(validateDraft(d, revisitTouched, { periodConfirmed: false })).toEqual([])
   })
@@ -604,22 +612,29 @@ describe('sanity — the pay check’s W rules (KTD3, KTD17)', () => {
     expect(validateDraft(dateDraft({ workingYearCost: entered(0.5, 'year') }), figureTouched)).toEqual([])
   })
 
-  it('the W period rule: a month-view figure at the floor asks the unit; below it passes (the spend rule’s 8,000 floor)', () => {
-    // $9,000 typed under the untapped month → stored 108,000 a year → asked.
-    expect(validateDraft(dateDraft({ workingYearCost: entered(108_000, 'month') }), figureTouched)).toEqual([
+  it('the W period rule: a month-view figure at the floor asks the unit; below it passes (the spend rule’s 25,000 floor)', () => {
+    // $90,000 typed under the untapped month → stored 1,080,000 a year → asked.
+    expect(validateDraft(dateDraft({ workingYearCost: entered(1_080_000, 'month') }), figureTouched)).toEqual([
       { rule: 'working-cost-period-unconfirmed', field: WORKING_COST_FIELD, messageKey: 'periodConfirmPrompt' },
     ])
-    // Exactly the floor (8,000 a month) is asked; one dollar under passes.
-    expect(validateDraft(dateDraft({ workingYearCost: entered(96_000, 'month') }), figureTouched)).toHaveLength(1)
-    expect(validateDraft(dateDraft({ workingYearCost: entered(95_988, 'month') }), figureTouched)).toEqual([])
+    // Exactly the floor (25,000 a month) is asked; one dollar under passes.
+    expect(validateDraft(dateDraft({ workingYearCost: entered(300_000, 'month') }), figureTouched)).toHaveLength(1)
+    expect(validateDraft(dateDraft({ workingYearCost: entered(299_988, 'month') }), figureTouched)).toEqual([])
     // $7,000 a month (84,000 a year) passes.
     expect(validateDraft(dateDraft({ workingYearCost: entered(84_000, 'month') }), figureTouched)).toEqual([])
     // A yearly 40,000 is at the floor in the month view, so it is asked too.
     expect(validateDraft(dateDraft({ workingYearCost: entered(40_000, 'year') }), figureTouched)).toHaveLength(1)
   })
 
+  // Note 30: line by line, every box names its own unit, so there is no one figure to ask about.
+  it('an itemized W is never asked its unit, whatever it comes to', () => {
+    const lines = [{ category: 'housing', label: '', annualAmountReal: 1_080_000 }] as const
+    const itemized = { ...entered(1_080_000, 'month'), premiumsReal: 0, itemized: { lines, medicalReal: 0 } } as WorkingYearCostV3
+    expect(validateDraft(dateDraft({ workingYearCost: itemized }), figureTouched)).toEqual([])
+  })
+
   it('the W period rule is disarmed only by ITS period path in touched (the W face’s mark) — never by the spend flag', () => {
-    const d = dateDraft({ workingYearCost: entered(108_000, 'month') })
+    const d = dateDraft({ workingYearCost: entered(1_080_000, 'month') })
     expect(validateDraft(d, new Set([WORKING_COST_FIELD, WORKING_COST_PERIOD_FIELD]))).toEqual([])
     // The spend period's provenance says nothing about W's unit.
     expect(validateDraft(d, figureTouched, { periodConfirmed: true }).map((v) => v.rule)).toEqual([
@@ -632,7 +647,7 @@ describe('sanity — the pay check’s W rules (KTD3, KTD17)', () => {
   })
 
   it('the zero and period rules never fire together (they would share one error id)', () => {
-    for (const amount of [0, 1, 95_988, 96_000, 108_000]) {
+    for (const amount of [0, 1, 299_988, 300_000, 1_080_000]) {
       for (const period of ['month', 'year'] as const) {
         const v = validateDraft(dateDraft({ workingYearCost: entered(amount, period) }), figureTouched)
         expect(v.length, `${amount} ${period}`).toBeLessThanOrEqual(1)

@@ -239,6 +239,7 @@ describe('choosing Guardrails', () => {
     // [test setup] the saved lines: 5 ÷ 4.19674 scales the cut's 1.2 to about 1.43 (the U10 walk's arm above).
     expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toContain('your plan draws about 4.2% this year, a cut needs the spending share to be more than about 1.43 times')
     expect(level()).toContain('This year your plan draws about 4.2%, above that line.')
+    act(() => fireEvent.click(dialog.querySelector<HTMLElement>('[data-line-edit]')!))
     const amount = within(dialog).getAllByRole('textbox', { name: copy.budgetAmountLabel })[0]!
     const saved = (amount as HTMLInputElement).value
     type(amount, '30,000')

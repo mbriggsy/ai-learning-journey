@@ -454,6 +454,20 @@ const WITH_V20: CurrentScenario = { ...byMonth(WITH_V19), workingYearCost: TWO_P
 /** Version 21: the marketplace prices come from a county (his sit-down's note 26). */
 const withArea = (base: CurrentScenario): CurrentScenario => ({ ...base, health: { ...base.health, marketplaceArea: '37119' } })
 const WITH_V21: CurrentScenario = withArea(WITH_V20)
+/** Version 22: the working year line by line (his sit-down's note 30), in cents by the month, where float dust lives. */
+const LISTED_W = {
+  ...TWO_PART_W,
+  itemized: {
+    lines: [
+      { category: 'housing', label: 'Home', annualAmountReal: 7_083.33 * 12 - 12_000, amountPeriod: 'month' },
+      { category: 'food', label: '', annualAmountReal: 6_000.04 },
+    ],
+    medicalReal: 5_000,
+  },
+  amountReal: 7_083.33 * 12 - 12_000 + 6_000.04 + 5_000 + 10_800,
+} as const
+const withListedCost = (base: CurrentScenario): CurrentScenario => ({ ...base, workingYearCost: LISTED_W })
+const WITH_V22: CurrentScenario = withListedCost(WITH_V21)
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -938,12 +952,54 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":${CURRENT_SCHEMA_VERSION},${atEighteen.slice('{"schemaVersion":18,'.length)}`)
   })
 
-  // The schema-v21 bump's own literal (his sit-down, note 26). Under a reverted constant (20) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 21: a plan labeled with the literal 21 decodes as version 21 (the schema-v21 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  // The schema-v22 bump's own literal (his sit-down, note 30). Under a reverted constant (21) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 22: a plan labeled with the literal 22 decodes as version 22 (the schema-v22 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V22, 22))
+    expect(decoded.ok, 'a version-22 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(22)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 22 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V22)
+  })
+
+  it('a plan whose DISK label is 20 or 21 and that holds a working year line by line is refused as a writer bug naming the field — its version-22 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    expect(decodeScenario(asVersion(WITH_V22, 22)).ok, 'the version-22 twin opens').toBe(true)
+    for (const [label, base] of [[21, WITH_V21], [20, WITH_V20]] as const) {
+      expect(decodeScenario(asVersion(withListedCost(base), label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `scenario.workingYearCost.itemized: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  it('an itemized working year: every part is a real figure, there is at least one line, and the parts add up to the total', () => {
+    const w = (mutate: (w: Obj, itemized: Obj, line: Obj) => void) =>
+      mutated(WITH_V22, (o) => {
+        const cost = o.workingYearCost as Obj
+        const itemized = cost.itemized as Obj
+        mutate(cost, itemized, (itemized.lines as Obj[])[0]!)
+      })
+    expect(decodeScenario(w(() => {})).ok, 'cents by the month: float dust is not damage').toBe(true)
+    const AT = 'scenario.workingYearCost.itemized'
+    for (const bad of [null, '5000', -1]) {
+      expect(refusalOf(w((_c, _i, line) => { line.annualAmountReal = bad })), `a line of ${String(bad)}`).toContain(`${AT}.lines[0].annualAmountReal`)
+      expect(refusalOf(w((_c, i) => { i.medicalReal = bad })), `medical of ${String(bad)}`).toContain(`${AT}.medicalReal`)
+    }
+    expect(refusalOf(w((_c, _i, line) => { line.category = 'boats' }))).toContain(`${AT}.lines[0].category`)
+    expect(refusalOf(w((_c, _i, line) => { line.amountPeriod = 'year' }))).toContain(`${AT}.lines[0].amountPeriod`)
+    expect(refusalOf(w((_c, i) => { i.lines = [] }))).toContain('at least one line')
+    expect(refusalOf(w((c) => { c.amountReal = (c.amountReal as number) + 1 })), 'a total raised without a part').toContain('must add up to amountReal')
+    expect(refusalOf(w((c) => { delete c.premiumsReal }))).toContain('never without premiumsReal')
+    const yes = mutated(WITH_V22, (o) => { o.workingYearCost = { kind: 'confirmed', quotedReal: 90_000, stateTaxReading: 'unpriced', itemized: LISTED_W.itemized } })
+    expect(refusalOf(yes)).toContain(`${AT}: only meaningful when kind is 'entered'`)
+  })
+
+  it('THE ABSOLUTE PIN AT 21: a plan labeled with the literal 21 opens in this build (the schema-v21 bump’s one typed literal here)', () => {
     const decoded = decodeScenario(asVersion(WITH_V21, 21))
     expect(decoded.ok, 'a version-21 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(21)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 21 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V21)
   })
@@ -1363,7 +1419,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -2537,8 +2593,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1841`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2437`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1873`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:2489`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.

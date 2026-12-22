@@ -439,8 +439,11 @@ export async function advanceIntakeTo(page: Page, title: string, who: string): P
  */
 
 /** His sit-down's note 28: a budget line at its defaults folds From year, Through year, Repeats every and How its cost
- *  changes behind "More options". Pressed here where it shows; a line that leaves a default has no button. */
+ *  changes behind "More options". Pressed here where it shows; a line that leaves a default has no button. Since note 34 a
+ *  filled line is one closed row, so Edit comes first. */
 export async function unfoldLine(row: Locator): Promise<void> {
+  const edit = row.locator('[data-line-edit]')
+  if ((await edit.count()) > 0) await edit.click()
   const more = row.locator('[data-budget-more-options]')
   if ((await more.count()) > 0) await more.click()
 }

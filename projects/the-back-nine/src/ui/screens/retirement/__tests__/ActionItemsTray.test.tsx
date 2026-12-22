@@ -683,6 +683,7 @@ describe('the Edit drawer and an added spending line', () => {
   })
 
   /** Open the line drawer on the budgeted seed, its name and amount filled (the amount blurred). */
+  const CALENDAR_YEAR = budgeted.people.some((q) => q.workStatus === 'working') ? copy.errBudgetWindowCalendarYear : slots.errBudgetWindowCalendarYearFrom(budgeted.startCalendarYear)
   async function openLineDrawer() {
     openTray(budgeted)
     fireEvent.click(within(tray()).getByRole('button', { name: copy.trayEdit }))
@@ -699,6 +700,9 @@ describe('the Edit drawer and an added spending line', () => {
   it.each([
     ['Through year "2.5", typed and not blurred', copy.budgetWindowThroughLabel, '2.5', copy.profileInvalidYearOffset],
     ['From year "1.5", typed and not blurred', copy.budgetWindowFromLabel, '1.5', copy.profileInvalidYearOffset],
+    // His sit-down's note 32: a calendar year in either box.
+    ['a first year of 2035', copy.budgetWindowFromLabel, '2035', CALENDAR_YEAR],
+    ['a last year of 2035', copy.budgetWindowThroughLabel, '2035', CALENDAR_YEAR],
     // The edited-amount arm: 9,000 already held, then "9,000x" typed over it; without the kit's stop Save staged 9,000.
     ['an amount "9,000x" typed over a held 9,000, not blurred', copy.budgetAmountLabel, '9,000x', copy.errBudgetAmountNonFinite],
   ])('Save stages nothing past a refused box: %s', async (_name, label, text, words) => {

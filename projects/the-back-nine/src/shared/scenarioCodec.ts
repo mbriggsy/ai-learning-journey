@@ -93,8 +93,11 @@
  *   · 20 → 21 (his sit-down's note 26: where B9 takes the marketplace prices from, `health.marketplaceArea`), LABEL ONLY:
  *     it refuses first a plan whose disk label is 3 to 20 and that carries it (a writer bug, named), then relabels to its
  *     LITERAL successor, 21, and reads version 20 forever.
+ *   · 21 → 22 (his sit-down's note 30: a working year's cost line by line, `workingYearCost.itemized`), LABEL ONLY: it
+ *     refuses first a plan whose disk label is 3 to 21 and that carries it (a writer bug, named), then relabels to its
+ *     LITERAL successor, 22, and reads version 21 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 21 carry, plus the fields versions 5 to 21 added).
+ *     field GENERATION, which versions 4 to 22 carry, plus the fields versions 5 to 22 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -130,6 +133,7 @@ import {
   WHAT_IF_ONE_TIME_OPS,
   WORK_STATUSES,
   WORKING_YEAR_COST_KINDS,
+  type WorkingCostItemizedV22,
   WORKING_YEAR_LEFT_OVER_KINDS,
   WORKING_YEAR_STATE_TAX_READINGS,
   INHERITED_ASKED_FIGURE_KINDS,
@@ -151,6 +155,7 @@ import {
   type WhatIfSpendingOp,
   type WhatIfOneTimeOp,
 } from './model'
+import { itemizedWorkingCostReal, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
 import {
   EVERY_YEARS_MAX,
@@ -318,7 +323,7 @@ function needUnitFraction(o: Obj, field: string, path: string): void {
 function needColaRate(o: Obj, field: string, path: string): void {
   needFinite(o, field, path)
   const n = o[field] as number
-  // Reuse the ONE shared predicate the two intake gates use (sanity.ts:608, incomeForm.ts:124)
+  // Reuse the ONE shared predicate the two intake gates use (sanity.ts:612, incomeForm.ts:124)
   // so all THREE gates run byte-identical range logic — the band's inclusivity can never silently
   // desync via a hand-copied comparison (insight 020). needFinite ran first (colaRateInRange assumes a
   // finite caller — a NaN passes every relational compare, insights 008/010).
@@ -967,6 +972,22 @@ function checkIncomeStreamV3(v: unknown, peopleCount: number, path: string): voi
   }
 }
 
+/** What every line of a list holds, a budget's or an itemized working year's (schema version 22): its category, its name,
+ *  its yearly dollars and how they are shown. */
+function checkLineAmount(v: Obj, path: string): void {
+  needVocab(v, 'category', BUDGET_CATEGORIES, path)
+  needString(v, 'label', path)
+  needFinite(v, 'annualAmountReal', path)
+  if ((v.annualAmountReal as number) < 0) {
+    throw new Corrupt(`${path}.annualAmountReal: must be ≥ 0 (an offsetting negative nets past the engine's post-summation gate)`)
+  }
+  needAtMostMaxDollar(v, 'annualAmountReal', path)
+  // How the amount is shown (his sit-down's note 16): by the month, or absent for by the year. Display only.
+  if (v.amountPeriod !== undefined && v.amountPeriod !== 'month') {
+    throw new Corrupt(`${path}.amountPeriod: expected 'month' (by the year is written as absence)`)
+  }
+}
+
 /** One {@link BudgetLineItem} (P3·U9) — shape PLUS the one amount-domain rule the engine
  *  cannot backstop: NON-NEGATIVITY is checked HERE because the engine's gate sees only
  *  the POST-SUMMATION profile — an offsetting pair (+200/−100, same tier + window) nets
@@ -989,17 +1010,7 @@ function checkIncomeStreamV3(v: unknown, peopleCount: number, path: string): voi
 function checkBudgetLineItemV3(v: unknown, path: string): void {
   needObject(v, path)
   if (v.id !== undefined) needId(v, 'id', path)
-  needVocab(v, 'category', BUDGET_CATEGORIES, path)
-  needString(v, 'label', path)
-  needFinite(v, 'annualAmountReal', path)
-  if ((v.annualAmountReal as number) < 0) {
-    throw new Corrupt(`${path}.annualAmountReal: must be ≥ 0 (an offsetting negative nets past the engine's post-summation gate)`)
-  }
-  needAtMostMaxDollar(v, 'annualAmountReal', path)
-  // How the amount is shown (his sit-down's note 16): by the month, or absent for by the year. Display only.
-  if (v.amountPeriod !== undefined && v.amountPeriod !== 'month') {
-    throw new Corrupt(`${path}.amountPeriod: expected 'month' (by the year is written as absence)`)
-  }
+  checkLineAmount(v, path)
   needVocab(v, 'tier', BUDGET_TIERS, path)
   needInteger(v, 'startYear', path)
   const start = v.startYear as number
@@ -1686,6 +1697,9 @@ function checkV3Fields(o: Obj): string[] {
       if (w.premiumsReal !== undefined) {
         throw new Corrupt(`${p}.premiumsReal: only meaningful when kind is 'entered' (writer bug)`)
       }
+      if (w.itemized !== undefined) {
+        throw new Corrupt(`${p}.itemized: only meaningful when kind is 'entered' (writer bug)`)
+      }
     } else {
       if (w.quotedReal !== undefined) {
         throw new Corrupt(`${p}.quotedReal: only meaningful when kind is 'confirmed' (writer bug)`)
@@ -1707,6 +1721,24 @@ function checkV3Fields(o: Obj): string[] {
         }
         if (w.keptOverQuoteReal !== undefined) {
           throw new Corrupt(`${p}.premiumsReal: never beside keptOverQuoteReal (a figure kept from a yes has no parts)`)
+        }
+      }
+      // The spending line by line (schema version 22). The engine reads the total alone, so nothing after this would ever
+      // see a bad line: each part is checked here, and the parts must come to the total.
+      if (w.itemized !== undefined) {
+        const at = `${p}.itemized`
+        needObject(w.itemized, at)
+        const lines: unknown = w.itemized.lines
+        if (!Array.isArray(lines) || lines.length === 0) throw new Corrupt(`${at}.lines: expected at least one line (one figure is written as absence)`)
+        lines.forEach((line: unknown, i) => {
+          needObject(line, `${at}.lines[${i}]`)
+          checkLineAmount(line, `${at}.lines[${i}]`)
+        })
+        needDollar(w.itemized, 'medicalReal', at)
+        if (w.premiumsReal === undefined) throw new Corrupt(`${at}: never without premiumsReal (the premiums are asked beside the lines)`)
+        const sum = itemizedWorkingCostReal(w.itemized as unknown as WorkingCostItemizedV22, w.premiumsReal as number)
+        if (!sameYearlyTotal(sum, w.amountReal as number)) {
+          throw new Corrupt(`${at}: the lines, the medical costs and the premiums must add up to amountReal`)
         }
       }
     }
@@ -2070,6 +2102,12 @@ function versionTwentyOneFieldIn(o: Obj): string | undefined {
   return isObj(o.health) && o.health.marketplaceArea !== undefined ? 'health.marketplaceArea' : undefined
 }
 
+/** The path of the field only version 22 writes (a working year's cost line by line) — `undefined` when the plan doesn't
+ *  carry it. Read by the 21 → 22 step BEFORE any field is checked, so the access is guarded. */
+function versionTwentyTwoFieldIn(o: Obj): string | undefined {
+  return isObj(o.workingYearCost) && o.workingYearCost.itemized !== undefined ? 'scenario.workingYearCost.itemized' : undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2370,6 +2408,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 21
     version = 21
+  }
+  // 21 → 22, LABEL ONLY (his sit-down's note 30): version 22 adds a working year's cost line by line, so a version-21 plan
+  // is a version-22 plan that gave one figure, and the step writes nothing into it. Before the relabel, a plan whose DISK
+  // label is 3 to 21 and that carries the lines is refused: no build writing those labels writes them, and a version-21
+  // drawer rebuilds the answer without them (§7.3's rule (c)). The LITERAL successor again. Read forever.
+  if (version === 21) {
+    const newer = versionTwentyTwoFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 22
+    version = 22
   }
   return { version, stepDrops }
 }

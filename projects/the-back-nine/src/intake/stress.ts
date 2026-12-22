@@ -403,9 +403,12 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
   }
 }
 
-/** W, the pay check's yearly cost, raised by `dollars` (its own figure, whichever kind it is). */
+/** W, the pay check's yearly cost, raised by `dollars` of medical (its own figure, whichever kind it is). An itemized one
+ *  raises its medical part with the total, so the parts still add up to it (his sit-down's note 30). */
 function raisedW(w: WorkingYearCostV3, dollars: number): WorkingYearCostV3 {
-  return w.kind === 'confirmed' ? { ...w, quotedReal: cents(w.quotedReal + dollars) } : { ...w, amountReal: cents(w.amountReal + dollars) }
+  if (w.kind === 'confirmed') return { ...w, quotedReal: cents(w.quotedReal + dollars) }
+  const raised = { ...w, amountReal: cents(w.amountReal + dollars) }
+  return w.itemized === undefined ? raised : { ...raised, itemized: { ...w.itemized, medicalReal: cents(w.itemized.medicalReal + dollars) } }
 }
 
 /** The params with one more stock drop: `shock` (its `drop` a fraction, at the opening of sim year `year`), after any the

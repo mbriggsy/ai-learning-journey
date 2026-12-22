@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { intakeStepIds } from '@intake/steps'
 import { workingYearLedgerForRun } from '@intake/intakeMap'
-import { writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
+import { itemizedWorkingYearCost, writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
 import { formatMoney } from '@intake/moneyFormat'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
@@ -178,7 +178,8 @@ describe('the W question — what they spend now and their health premiums, adde
     expect(spendBox()).toHaveValue('')
     expect(premiumBox()).toHaveValue('')
     expect(screen.getByRole('radio', { name: copy.periodMonth })).toBeChecked()
-    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([copy.periodMonth, copy.periodYear])
+    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([copy.profileLivingApproachOne, copy.profileLivingApproachBudget, copy.periodMonth, copy.periodYear])
+    expect(screen.getByRole('radio', { name: copy.profileLivingApproachOne }), 'one figure until they say otherwise, as on the retirement card').toBeChecked()
     expect(total()).toHaveTextContent(copy.workingCostTotalWaiting)
     expect(screen.getByText(copy.workingCostCovers)).toBeInTheDocument()
     expect(screen.queryByText(copy.workingCostPremiumsNotAsked), 'nothing was ever answered').toBeNull()
@@ -190,7 +191,7 @@ describe('the W question — what they spend now and their health premiums, adde
     typeInto(spendBox(), '7000')
     expect(total(), 'one box in: still waiting').toHaveTextContent(copy.workingCostTotalWaiting)
     typeInto(premiumBox(), '900')
-    expect(total()).toHaveTextContent('That’s $7,900 a month in all, or $94,800 a year.')
+    expect(total()).toHaveTextContent('Total: $7,900 a month, or $94,800 a year.')
     save()
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(stored(model)).toStrictEqual(twoPart(94_800, 10_800, 'month'))
@@ -248,16 +249,18 @@ describe('the W question — what they spend now and their health premiums, adde
   })
 
   it.each([
-    [undefined, [copy.workingCostHelpCountLocalTax, copy.workingCostDoorItemStateTax], copy.workingCostLeaveOut],
-    ['elsewhere', [copy.workingCostHelpCountLocalTax, copy.workingCostDoorItemStateTax], copy.workingCostLeaveOut],
-    ['PA', [copy.workingCostHelpCountLocalTax, copy.workingCostDoorItemStateTax], copy.workingCostLeaveOut],
-    ['NC', [copy.workingCostHelpCountLocalTax], copy.workingCostLeaveOutState],
-    ['FL', [copy.workingCostHelpCountLocalTax], copy.workingCostLeaveOut],
-  ] as const)('what to add and leave out follows the state (%s): its tax on pay is asked for exactly where B9 does not work it out', (state, items, leaveOut) => {
+    [undefined, true, copy.workingCostLeaveOut],
+    ['elsewhere', true, copy.workingCostLeaveOut],
+    ['PA', true, copy.workingCostLeaveOut],
+    ['NC', false, copy.workingCostLeaveOutState],
+    ['FL', false, copy.workingCostLeaveOut],
+  ] as const)('what to add and leave out follows the state (%s): its tax on pay is asked for exactly where B9 does not work it out', (state, countIt, leaveOut) => {
     const { retirementState: _s, ...rest } = dateNoW()
     openW(state === undefined ? rest : { ...rest, retirementState: state })
-    const list = screen.getByText(copy.workingCostSpendAlso).nextElementSibling as HTMLElement
-    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([...items])
+    expect(screen.getByText(copy.workingCostSpendAlso)).toBeInTheDocument()
+    expect(screen.queryByText(copy.workingCostSpendStateTax) !== null).toBe(countIt)
+    const list = screen.getByText(copy.workingCostLeaveOutLead).nextElementSibling as HTMLElement
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([copy.workingCostLeaveOutPremiums, leaveOut, copy.workingCostLeaveOutSavings])
     expect(screen.getByText(leaveOut)).toBeInTheDocument()
     // Each box reads its own help to a screen reader.
     expect(describedTextsOf(spendBox()).join(' ')).toContain(copy.workingCostSpendHelp)
@@ -283,8 +286,8 @@ describe('the W question — what they spend now and their health premiums, adde
     const base = dateNoW()
     const premium = (n: number, d: ScenarioDraft = base): ScenarioDraft => ({ ...d, health: { ...d.health, enrolledPremiumMonthlyToday: n } })
     openW(premium(900))
-    expect(premiumHelp().at(-1)).toBe(slots.workingCostEnteredPremiumLater('900', '10,800'))
-    expect(premiumHelp().at(-1)).toContain(`“${copy.profileHealthName}” holds $900 a month ($10,800 a year).`)
+    expect(premiumHelp().at(-1)).toBe(slots.workingCostEnteredPremiumLater('900'))
+    expect(premiumHelp().at(-1)).toContain(`the $900 a month on “${copy.profileHealthName}”`)
     cleanup()
     openW(premium(0))
     expect(premiumHelp().join(' ')).not.toContain(copy.profileHealthName)
@@ -302,18 +305,219 @@ describe('the W question — what they spend now and their health premiums, adde
   })
 })
 
+// His sit-down's note 30: "why can't I itemize?"
+describe('the W question, line by line (note 30)', () => {
+  const byLine = () => act(() => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachBudget })))
+  const byOne = () => act(() => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachOne })))
+  const medicalBox = () => screen.getByLabelText(eitherLabel(copy.oopLabelYear, copy.oopLabelMonth))
+  const add = () => act(() => fireEvent.click(screen.getByRole('button', { name: copy.budgetAddLine })))
+  const lastRow = () => [...document.querySelectorAll<HTMLElement>('[data-budget-line]')].at(-1)!
+  const amount = () => within(lastRow()).getByLabelText(eitherLabel(copy.budgetAmountLabel, copy.budgetAmountLabelMonth))
+  const noBudget = (): ScenarioDraft => ({ ...dateNoW(), budget: undefined })
+
+  it('lines, medical and premiums add up to the one stored total, each kept beside it; a line has no kind and no More options', () => {
+    const { model } = openW(noBudget())
+    byLine()
+    expect(total()).toHaveTextContent(copy.workingCostLinesTotalWaiting)
+    add()
+    typeInto(amount(), '2000')
+    typeInto(within(lastRow()).getByLabelText(copy.budgetLineLabelLabel), 'Home')
+    expect(within(lastRow()).queryByRole('group', { name: copy.budgetTierLegend })).toBeNull()
+    expect(lastRow().querySelector('[data-budget-more-options]')).toBeNull()
+    add()
+    act(() => fireEvent.click(within(lastRow()).getByRole('radio', { name: copy.periodYear })))
+    typeInto(amount(), '6000')
+    typeInto(medicalBox(), '500')
+    typeInto(premiumBox(), '900')
+    expect(total()).toHaveTextContent(slots.workingCostTotal('3,900', '46,800'))
+    save()
+    expect(stored(model)).toStrictEqual({
+      ...twoPart(46_800, 10_800, 'month'),
+      itemized: { lines: [{ category: 'other', label: 'Home', annualAmountReal: 24_000, amountPeriod: 'month' }, { category: 'other', label: '', annualAmountReal: 6_000 }], medicalReal: 6_000 },
+    })
+  })
+
+  it('it opens again on its lines; one line changed moves the total; a Save with nothing changed writes nothing', () => {
+    const first = openW(noBudget())
+    byLine()
+    add()
+    typeInto(amount(), '3000')
+    typeInto(medicalBox(), '0')
+    typeInto(premiumBox(), '0')
+    save()
+    const saved = first.model.getSnapshot().draft
+    cleanup()
+    mount(first.model, true)
+    expect(document.querySelectorAll('[data-line-folded]')).toHaveLength(1)
+    save()
+    expect(first.model.getSnapshot().draft, 'nothing changed, nothing written').toBe(saved)
+    cleanup()
+    mount(first.model, true)
+    act(() => fireEvent.click(document.querySelector<HTMLElement>('[data-line-edit]')!))
+    typeInto(amount(), '3500')
+    save()
+    expect(stored(first.model)).toMatchObject({ amountReal: 42_000, itemized: { lines: [{ annualAmountReal: 42_000 }], medicalReal: 0 } })
+  })
+
+  it('a Save says what is still owed: no line, a line with no amount, the medical costs, the premiums; the store is untouched', () => {
+    const start = noBudget()
+    const { model } = openW(start)
+    const says = () => screen.getAllByRole('alert').map((a) => a.textContent)
+    byLine()
+    save()
+    expect(says()).toEqual([copy.errWorkingCostNoLines, copy.errOopBlank, copy.errWorkingCostPremiumsRequired])
+    add()
+    save()
+    expect(says()).toContain(copy.errWorkingCostLine)
+    expect(says()).toContain(copy.errBudgetAmountNonFinite)
+    expect(model.getSnapshot().draft).toBe(start)
+  })
+
+  it('switching keeps what was typed on each side until Save, and the unit’s tap leaves the other side’s money alone', () => {
+    openW(noBudget())
+    typeInto(spendBox(), '7000')
+    byLine()
+    add()
+    typeInto(amount(), '100')
+    typeInto(medicalBox(), '50')
+    act(() => fireEvent.click(within(screen.getByRole('group', { name: copy.periodLegendBoth })).getByRole('radio', { name: copy.periodYear })))
+    expect(medicalBox(), 'its own digits stay').toHaveValue('50')
+    byOne()
+    expect(spendBox(), '$7,000 a month, now shown by the year').toHaveValue('84,000')
+    byLine()
+    expect(document.querySelectorAll('[data-budget-line]')).toHaveLength(1)
+    expect(medicalBox()).toHaveValue('50')
+  })
+
+  it('$30,000 a month in lines saves unasked: every line says its own unit', () => {
+    const { model } = openW(noBudget())
+    byLine()
+    add()
+    typeInto(amount(), '30000')
+    typeInto(medicalBox(), '0')
+    typeInto(premiumBox(), '0')
+    save()
+    expect(stored(model)).toMatchObject({ amountReal: 360_000 })
+  })
+
+  /** Two saved lines, $3,300 a month with the medical, and $900 of premiums. */
+  const listedW = (): ScenarioDraft => ({
+    ...noBudget(),
+    workingYearCost: itemizedWorkingYearCost(noBudget(), { lines: [{ category: 'housing', label: 'Home', annualAmountReal: 24_000, amountPeriod: 'month' }, { category: 'food', label: 'Food', annualAmountReal: 9_600 }], medicalReal: 6_000 }, 10_800, 'month'),
+  })
+
+  it('the build’s review: “One figure” over saved lines holds what they come to NOW, says they go, and is blank while a line is unfinished', () => {
+    openW(listedW())
+    /** Home opened, its amount typed: the list closes its rows each time it comes back on screen. */
+    const home = (amount: string) => {
+      act(() => fireEvent.click(screen.getByRole('button', { name: slots.budgetEditLine('Home') })))
+      typeInto(within(document.querySelector<HTMLElement>('[data-budget-line]')!).getByLabelText(copy.budgetAmountLabelMonth), amount)
+    }
+    home('5000')
+    expect(total()).toHaveTextContent(slots.workingCostTotal('7,200', '86,400'))
+    byOne()
+    expect(spendBox()).toHaveValue('6,300')
+    expect(total()).toHaveTextContent(slots.workingCostTotal('7,200', '86,400'))
+    expect(screen.getByText(copy.workingCostOneReplacesLines)).toBeInTheDocument()
+    byLine()
+    expect(screen.queryByText(copy.workingCostOneReplacesLines)).toBeNull()
+    home('')
+    byOne()
+    expect(spendBox()).toHaveValue('')
+  })
+
+  it('the build’s review: one figure typed after a list is asked its unit, and a refusal under the lines is what the drawer scrolls to', async () => {
+    const start = listedW()
+    const { model } = openW(start)
+    byOne()
+    typeInto(spendBox(), '90000')
+    save()
+    expectRefused(model, start, copy.periodConfirmPrompt)
+    cleanup()
+    const seen: string[] = []
+    const was = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.textContent ?? '') }
+    try {
+      openW(noBudget())
+      byLine()
+      typeInto(medicalBox(), '0')
+      typeInto(premiumBox(), '0')
+      save()
+      await waitFor(() => expect(seen).toEqual([copy.errWorkingCostNoLines]))
+    } finally {
+      HTMLElement.prototype.scrollIntoView = was
+    }
+  })
+
+  it('the build’s review: a line added after a refused Save says nothing until it is edited', () => {
+    openW(noBudget())
+    save()
+    byLine()
+    add()
+    expect(within(lastRow()).queryByRole('alert')).toBeNull()
+  })
+
+  it('the build’s review: Keep stands through a look at the other choice', () => {
+    const stale: ScenarioDraft = { ...listedW(), retirementState: 'NC' }
+    const { model } = openW(stale)
+    const keep = document.querySelector<HTMLElement>('[data-working-cost-note] button')!
+    act(() => fireEvent.click(keep))
+    expect(document.querySelector('[data-working-cost-note]')).toBeNull()
+    byOne()
+    byLine()
+    expect(document.querySelector('[data-working-cost-note]')).toBeNull()
+    save()
+    expect(stored(model)).toMatchObject({ amountReal: 50_400, stateTaxReading: 'agi-derived', itemized: { medicalReal: 6_000 } })
+  })
+
+  it('medical comes over as the same yearly dollars onto a card kept by the year', () => {
+    const start: ScenarioDraft = {
+      ...dateNoW(),
+      budget: [{ id: 'a', category: 'food', label: 'Food', annualAmountReal: 12_000, tier: 'essentials', startYear: 0 }],
+      health: { ...dateNoW().health, oopMedicalAnnual: 5_000 },
+      workingYearCost: twoPart(70_000, 6_000, 'year'),
+    }
+    const { model } = openW(start)
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.workingCostCopyFromRetirement })))
+    expect(medicalBox()).toHaveValue('5,000')
+    expect(screen.getByText(copy.livingCopyReplacesFigure)).toBeInTheDocument()
+    save()
+    expect(stored(model)).toMatchObject({ amountReal: 23_000, premiumsReal: 6_000, itemized: { medicalReal: 5_000 } })
+  })
+
+  it('“Copy my retirement lines”: only with lines there to copy; the medical goes box to box, once, and each line left behind is named', () => {
+    openW(noBudget())
+    expect(screen.queryByRole('button', { name: copy.workingCostCopyFromRetirement })).toBeNull()
+    cleanup()
+    const line = (id: string, over: object) => ({ id, category: 'food', label: 'Food', annualAmountReal: 12_000, tier: 'discretionary', startYear: 0, ...over }) as const
+    const start: ScenarioDraft = {
+      ...dateNoW(),
+      budget: [line('a', {}), line('b', { label: 'Trips', startYear: 4 }), line('c', { label: 'Car', everyYears: 5 })],
+      annualSpendingReal: 29_000,
+      health: { ...dateNoW().health, oopMedicalAnnual: 5_000 },
+    }
+    const { model } = openW(start)
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.workingCostCopyFromRetirement })))
+    for (const words of [slots.linesCopied(1), slots.lineNotCopiedStarts('Trips'), slots.lineNotCopiedRepeats('Car', 5).replace('\u00a0', ' '), slots.linesCopiedMedical('5,000', null)]) expect(screen.getByText(words)).toBeInTheDocument()
+    typeInto(premiumBox(), '0')
+    save()
+    expect(stored(model)).toMatchObject({ amountReal: 17_000, itemized: { lines: [{ category: 'food', label: 'Food', annualAmountReal: 12_000 }], medicalReal: 5_000 } })
+    expect(model.getSnapshot().draft.budget, 'the other card is untouched').toBe(start.budget)
+  })
+})
+
 describe('the W question — the unit asked (ruling 38)', () => {
-  it('a month is untapped: 9,000 asks the unit until it is tapped, the one already checked included', () => {
+  it('a month is untapped: 90,000 asks the unit until it is tapped, the one already checked included', () => {
     const start = dateNoW()
     const { model } = openW(start)
-    typeInto(spendBox(), '9000')
+    typeInto(spendBox(), '90000')
     typeInto(premiumBox(), '0')
     save()
     expectRefused(model, start, copy.periodConfirmPrompt)
     fireEvent.click(screen.getByRole('radio', { name: copy.periodMonth }))
     expect(screen.queryByRole('alert'), 'the tap forgives').toBeNull()
     save()
-    expect(stored(model)).toStrictEqual(twoPart(108_000, 0, 'month'))
+    expect(stored(model)).toStrictEqual(twoPart(1_080_000, 0, 'month'))
   })
 
   it('a tap never outlives the drawer, and a saved figure’s unit stands on reopening', () => {

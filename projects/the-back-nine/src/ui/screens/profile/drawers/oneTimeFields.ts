@@ -29,6 +29,7 @@ import {
   type OneTimeInflowContext,
   type OneTimeInflowField,
   type OneTimeInflowForm,
+  type OneTimeRefusals,
 } from '@intake/oneTimeInflow'
 import { oneTimeYearRange, isDateRoute } from '@intake/intakeMap'
 import { withOneTimeInflows } from '@intake/whatIf'
@@ -78,6 +79,10 @@ export function oneTimeContext(d: ScenarioDraft, handed: BalancesYear | undefine
   return { range: oneTimeYearRange(d), couple: d.people.length > 1, saveYear: oneTimeSaveYear(d, handed), balancesNow: oneTimeBalancesNow(handed) }
 }
 
+/** Every refusal in words, under its own field. */
+const refusedFields = <K extends string>(refusals: OneTimeRefusals<K>): FieldErrors<K> =>
+  Object.fromEntries(refusals.map((r) => [r.field, fieldErrorText(r.message)])) as FieldErrors<K>
+
 /**
  * Save: the item built by intake's one tree, an edit in its own place, a new one on the list's end. `id` is the item's
  * own on an edit, freshly minted by the drawer for a new one. A Save with nothing changed writes nothing.
@@ -91,7 +96,7 @@ export function buildOneTime(
   id: string,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<OneTimeField> } {
   const built = buildOneTimeInflow(form, ctx, id)
-  if (!built.ok) return { ok: false, fields: { [built.field]: fieldErrorText(built.message) } }
+  if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   // Nothing changed past R17's answer (never saved): the stored item stands as it was.
   if (index !== 'new' && canonicalIdentityToken({ ...form, arrivedBySave: undefined }) === canonicalIdentityToken({ ...seed, arrivedBySave: undefined })) {
     return { ok: true, draft: d }
@@ -113,7 +118,7 @@ export function deleteOneTime(d: ScenarioDraft, index: number): ScenarioDraft {
  *  A sale's words never say delete (U10's review): with money kept they point at R17's question; counting $0 kept, only
  *  its tax can count twice. */
 const FLAG_WORDS: Readonly<Record<OneTimeFlagKind, (year: number, saveYear: number, balancesNow: boolean) => string>> = {
-  gift: (year, saveYear, now) => (year < saveYear ? slots.oneTimeFlagBefore(saveYear) : now ? copy.oneTimeFlagInYearNow : slots.oneTimeFlagInYear(saveYear)),
+  gift: (year, saveYear, now) => (year === saveYear && now ? copy.oneTimeFlagInYearNow : slots.oneTimeFlagSaved(saveYear)),
   'sale-open': (year, saveYear, now) =>
     year < saveYear ? slots.homeSaleFlagOpenBefore(saveYear) : now ? copy.homeSaleFlagOpenInYearNow : slots.homeSaleFlagOpenInYear(saveYear),
   'sale-tax': (_year, saveYear) => slots.homeSaleFlagTax(saveYear),
@@ -151,9 +156,8 @@ export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: 
   if (nothingSaved(d)) return copy.oneTimeNoSavings
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
   const nominal = deflator === 1 ? null : formatMoney(Math.round(amountReal * deflator))
-  // KTD12: counted only while its heir is living, for a couple's one-person item left to someone else.
-  const heir = ctx.couple && form.whose !== undefined && form.whose !== 'both' && form.leftTo === 'someone-else' ? tablePerson(d, form.whose, 0, 0) : null
-  return slots.oneTimeReadBack(formatMoney(Math.round(amountReal)), year, nominal, heir?.mid ?? null, heir?.you ?? false)
+  // KTD12's condition (counted only while its heir is living) is said where it is answered: the still-comes question's help.
+  return slots.oneTimeReadBack(formatMoney(Math.round(amountReal)), year, nominal)
 }
 
 /** The leftTo question's words for the heir `i` (KTD12). */
@@ -229,7 +233,7 @@ export function buildSale(
   id: string,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<HomeSaleDrawerField> } {
   const built = buildHomeSale(form, ctx, id)
-  if (!built.ok) return { ok: false, fields: { [built.field]: fieldErrorText(built.message) } }
+  if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   const stored = index === 'new' ? undefined : d.oneTimeInflows?.[index]
   if (stored !== undefined && canonicalIdentityToken(stored) === canonicalIdentityToken(built.item)) return { ok: true, draft: d }
   const list = [...(d.oneTimeInflows ?? [])]
@@ -311,7 +315,7 @@ export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): P
 export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): HomeSaleReadBackLines {
   const dateRoute = isDateRoute(d)
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
-  const housing = slots.homeSaleHousingLine(year ?? null, dateRoute)
+  const housing = slots.homeSaleHousingLine(dateRoute)
   const none = { money: null, gain: [], state: [], housing, ...homeSaleLoanWords(d, year) }
   if (year === undefined) return none
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
@@ -360,7 +364,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   // The state speaks only where some part is taxed (a gain all left out is taxed by none of the priced states).
   const anyTaxed = rb.gain.taxedReal > 0 || (rb.survivorGain?.taxedReal ?? 0) > 0
   const state = d.retirementState
-  const stateLines = state !== undefined && isPricedState(state) ? [STATE_LINE[state](STATE_NAME[state], rb.excludable), copy.homeSaleOtherStateNote] : [copy.homeSaleStateUnpriced]
+  const stateLines = state !== undefined && isPricedState(state) ? [STATE_LINE[state](STATE_NAME[state], rb.excludable), copy.homeSaleOtherStateNote] : [state === undefined ? copy.homeSaleStateUnanswered : copy.homeSaleStateUnpriced]
   return {
     ...none,
     money,

@@ -6,6 +6,7 @@
  */
 import { personField, type FieldPath } from '@intake/sanity'
 import { writeWorkingYearInvestment } from '@intake/steps'
+import type { SpendEntryPeriod } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors } from './drawerSave'
 import { copy } from '../../../copy'
@@ -18,17 +19,28 @@ function withPerson(d: ScenarioDraft, i: 0 | 1, patch: Partial<PersonDraft>): Sc
   return { ...d, people }
 }
 
-// ── Salary: the income step's one figure, `earnedIncomeReal` ─────────────────────────────────────────────────────────
+/** How one of a person's yearly figures is shown (schema version 23): 'month' beside a figure, else the key gone. */
+function withShown(d: ScenarioDraft, i: 0 | 1, field: 'payPeriod' | 'workInvestPeriod', period: SpendEntryPeriod, hasFigure: boolean): ScenarioDraft {
+  const { [field]: _was, ...person } = d.people[i]
+  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]]
+  people[i] = period === 'month' && hasFigure ? { ...person, [field]: 'month' } : person
+  return { ...d, people }
+}
+
+// ── Salary: the income step's one figure, `earnedIncomeReal`, the year's however its box shows it ───────────────────
 
 export interface SalaryForm {
   readonly pay: number | undefined
+  readonly period: SpendEntryPeriod
 }
 export type SalaryField = 'pay'
 
-export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({ pay: d.people[i].earnedIncomeReal })
+/** Pay starts by the year (his sit-down's note 37). */
+export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({ pay: d.people[i].earnedIncomeReal, period: d.people[i].payPeriod ?? 'year' })
 
 export function buildSalary(d: ScenarioDraft, i: 0 | 1, seed: SalaryForm, form: SalaryForm): Built<SalaryField> {
-  return { ok: true, draft: form.pay === seed.pay ? d : withPerson(d, i, { earnedIncomeReal: form.pay }) }
+  if (form.pay === seed.pay && form.period === seed.period) return { ok: true, draft: d }
+  return { ok: true, draft: withShown(withPerson(d, i, { earnedIncomeReal: form.pay }), i, 'payPeriod', form.period, form.pay !== undefined) }
 }
 
 // ── Social Security: the statement's MONTHLY figure (stored ×12 as `pia`) and the AGE it starts, stored as typed
@@ -72,6 +84,8 @@ export interface WorkInvestForm {
   readonly amount: number | undefined
   /** Absent means the pick follows the amount (the builders' tests, the walk's parity). */
   readonly pick?: WorkInvestPick | null
+  /** How the amount, always the year's, is shown. */
+  readonly period: SpendEntryPeriod
 }
 export type WorkInvestField = 'amount'
 
@@ -79,11 +93,13 @@ export const workInvestPickOf = (amount: number | undefined): WorkInvestPick | n
 
 export const workInvestFormFrom = (d: ScenarioDraft, i: 0 | 1): WorkInvestForm => {
   const amount = d.health.workingYearInvestmentByPerson?.[i]
-  return { amount, pick: workInvestPickOf(amount) }
+  return { amount, pick: workInvestPickOf(amount), period: d.people[i].workInvestPeriod ?? 'year' }
 }
 
 /** Yes with no amount is refused on the box: written through, a blank would quietly un-answer a saved No. */
 export function buildWorkInvest(d: ScenarioDraft, i: 0 | 1, seed: WorkInvestForm, form: WorkInvestForm): Built<WorkInvestField> {
   if (form.pick === 'yes' && form.amount === undefined) return { ok: false, fields: { amount: copy.errWorkInvestYesBlank } }
-  return { ok: true, draft: form.amount === seed.amount ? d : writeWorkingYearInvestment(d, i, form.amount) }
+  if (form.amount === seed.amount && form.period === seed.period) return { ok: true, draft: d }
+  const next = form.amount === seed.amount ? d : writeWorkingYearInvestment(d, i, form.amount)
+  return { ok: true, draft: withShown(next, i, 'workInvestPeriod', form.period, form.amount !== undefined && form.amount > 0) }
 }

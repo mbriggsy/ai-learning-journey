@@ -28,12 +28,27 @@ describe('the later stop', () => {
   })
 
   it('what is saved reads back into the same form, and an untouched Save returns the same plan', () => {
-    expect(laterStopFormFrom(saved)).toEqual({ who: 1, years: 4, job: 'smaller', pay: 20_000, covers: true })
+    expect(laterStopFormFrom(saved)).toEqual({ who: 1, years: 4, job: 'smaller', pay: 20_000, payPeriod: 'year', covers: true })
     expect(build(saved, {})).toEqual({ ok: true, draft: saved })
   })
 
-  it('nobody clears the key', () => {
-    expect(build(saved, { who: 'nobody' })).toEqual({ ok: true, draft: dip })
+  // His sit-down's note 37: nobody asked and "neither of us" were the same thing, so the card showed an answer he never gave.
+  it('"neither of us" is an answer, saved and read back; a person clears it; unanswered stays unanswered', () => {
+    const together: ScenarioDraft = { ...dip, stopTogether: true }
+    expect(laterStopFormFrom(dip).who).toBeUndefined()
+    expect(build(dip, {})).toEqual({ ok: true, draft: dip })
+    expect(build(dip, { who: 'nobody' })).toEqual({ ok: true, draft: together })
+    expect(build(saved, { who: 'nobody' })).toEqual({ ok: true, draft: together })
+    expect(laterStopFormFrom(together).who).toBe('nobody')
+    expect(build(together, { who: 1, years: 4, job: 'smaller', pay: 20_000, covers: true })).toEqual({ ok: true, draft: saved })
+  })
+
+  it('pay by the month is saved as the year’s, with how it is shown; the same job drops both', () => {
+    const monthly = build(saved, { payPeriod: 'month' })
+    expect(monthly).toEqual({ ok: true, draft: { ...dip, laterStop: { ...SMALLER, payPeriod: 'month' } } })
+    if (!monthly.ok) return
+    expect(laterStopFormFrom(monthly.draft).payPeriod).toBe('month')
+    expect(build(monthly.draft, { job: 'same' })).toEqual({ ok: true, draft: { ...dip, laterStop: { personIndex: 1, years: 4, coversBoth: true } } })
   })
 
   it('a half answer is refused, each gap under its own field', () => {
@@ -47,13 +62,16 @@ describe('the later stop', () => {
     const seed = personFormFrom(saved, i)
     const moved = buildPerson(saved, i, seed, { ...seed, workStatus: 'retired', retirementAge: 60 })
     expect(moved.ok && 'laterStop' in moved.draft).toBe(false)
+    const together = buildPerson({ ...dip, stopTogether: true }, i, seed, { ...seed, workStatus: 'retired', retirementAge: 60 })
+    expect(together.ok && 'stopTogether' in together.draft).toBe(false)
     const renamed = buildPerson(saved, i, seed, { ...seed, name: 'Lee' })
     expect(renamed.ok && renamed.draft.laterStop, 'another edit keeps it').toEqual(SMALLER)
   })
 
   it('its card shows while both work, and says each answer', () => {
     const card = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'later-stop')
-    expect(card(dip)!.rows, 'unanswered: what B9 assumes, never his answer').toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopRowNobody }])
+    expect(card(dip)!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNotAnswered }])
+    expect(card({ ...dip, stopTogether: true })!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNobody }])
     expect(card(saved)!.rows.map((r) => r.value)).toEqual(['Sam', '4 more years', '$20,000', copy.profileYes])
     expect(card({ ...saved, people: [{ ...dip.people[0], workStatus: 'retired' }, dip.people[1]] })).toBeUndefined()
   })
@@ -79,7 +97,7 @@ describe('the later stop', () => {
   it('in the drawer: choosing a person asks the rest, and Save with nothing else answered saves nothing', () => {
     const { model, recompute } = profileStore(dip)
     render(<DrawerFor target={{ kind: 'later-stop' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
-    expect(screen.getByRole('radio', { name: copy.laterStopNobody })).toBeChecked()
+    for (const radio of screen.getAllByRole('radio')) expect(radio, 'nobody has answered').not.toBeChecked()
     expect(screen.queryByText(copy.laterStopJobLegend)).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Sam' }))
     expect(screen.getByText(copy.laterStopJobLegend)).toBeInTheDocument()

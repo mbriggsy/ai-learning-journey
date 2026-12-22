@@ -321,8 +321,9 @@ const INCOME_NOUN: Readonly<Record<IncomeType, CopyKey>> = {
   other: 'incomeTypeOther',
 }
 
-/** An income stream's card name ("Sam’s pension"). */
+/** An income stream's card name: what the household calls it, else its owner and kind ("Sam’s pension"). */
 export const incomeCardName = (d: ScenarioDraft, s: IncomeStream): string =>
+  s.name ??
   slots.workbenchFactOwned(person(d, s.ownerIndex).possessive, copy[INCOME_NOUN[s.type]].toLowerCase())
 
 /** When a stream pays, with its end (milestone 3's review, X8: the deleted facts page printed both): "Now, through age 70",
@@ -382,7 +383,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       name: copy.laterStopName,
       rows:
         later === undefined
-          ? [{ label: copy.laterStopRowWho, value: copy.laterStopRowNobody }]
+          ? [{ label: copy.laterStopRowWho, value: d.stopTogether === true ? copy.laterStopNobody : copy.laterStopNotAnswered }]
           : [
               { label: copy.laterStopRowWho, value: person(d, later.personIndex).label },
               { label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) },
@@ -395,8 +396,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
   for (const i of BOTH) {
     const p = d.people[i]
     const claimYear = p.birthYear !== undefined && p.socialSecurityClaimAge !== undefined ? p.birthYear + p.socialSecurityClaimAge : undefined
-    // Unknown where either age is (milestone 3's review, B7): never a "No" the draft can't back.
-    const claimed = p.currentAge === undefined || p.socialSecurityClaimAge === undefined ? undefined : p.currentAge >= p.socialSecurityClaimAge
+    const started = p.currentAge !== undefined && p.socialSecurityClaimAge !== undefined && p.currentAge >= p.socialSecurityClaimAge
     cards.push({
       id: `ss-${i}`,
       kind: copy.profileKindSocialSecurity,
@@ -405,7 +405,8 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       rows: [
         { label: copy.profileRowMonthlyAtFra, value: p.pia === undefined ? copy.profileNotAnswered : dollars(p.pia / 12) },
         { label: copy.profileRowStarts, value: claimYear === undefined || p.socialSecurityClaimAge === undefined ? copy.profileNotAnswered : slots.profileStartsAt(p.socialSecurityClaimAge, claimYear) },
-        { label: copy.profileRowClaiming, value: claimed === undefined ? copy.profileNotAnswered : claimed ? copy.profileYes : copy.profileNo },
+        // Worked out from the start age, and no box asks it: drawn only when it has started, never "Not answered yet".
+        ...(started ? [{ label: copy.profileRowClaiming, value: copy.profileYes }] : []),
       ],
       target: { kind: 'social-security', index: i },
     })
@@ -457,14 +458,12 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
     })
   })
   const add: AddMenuView | null = readOnly ? null : { label: copy.profileAddIncome, items: incomeAddItems() }
-  const anyWorking = BOTH.some((i) => working(d, i))
   const anyOneTime = (d.oneTimeInflows?.length ?? 0) > 0
   return {
     intro: copy.profileIncomeIntro,
     cards,
     add,
     lines: [
-      ...(anyWorking ? [copy.profileSalaryStopgap] : []),
       // Door words only where the Add menu is drawn (milestone 3's review, X12).
       // With an inheritance or gift's card on the page, "no other income" would be false: the line names ongoing income.
       ...(d.incomeStreams.length === 0

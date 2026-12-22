@@ -10,13 +10,19 @@ import type { ScenarioDraft } from '@store/memoryModel'
 
 export const bothWork = (d: Pick<ScenarioDraft, 'people'>): boolean => d.people.every((p) => p.workStatus === 'working')
 
-/** The later stop this plan runs with, or undefined: they stop in the same year. */
-export const laterStopFor = (d: Pick<ScenarioDraft, 'people' | 'laterStop'>): LaterStop | undefined => (d.laterStop !== undefined && bothWork(d) ? d.laterStop : undefined)
+/** The later stop this plan runs with, or undefined: they stop in the same year. How its pay is shown (`payPeriod`) is the
+ *  card's alone, so it never reaches a run. */
+export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'laterStop'>): LaterStop | undefined {
+  if (d.laterStop === undefined || !bothWork(d)) return undefined
+  if (d.laterStop.payPeriod === undefined) return d.laterStop
+  const { payPeriod: _shown, ...run } = d.laterStop
+  return run
+}
 
-/** The plan with no later stop: the key gone, never a stored "no" (D8). */
+/** The plan with the question of a later stop not answered: neither a later stop nor "neither of us" (`stopTogether`). */
 export function withoutLaterStop(d: ScenarioDraft): ScenarioDraft {
-  if (d.laterStop === undefined) return d
-  const { laterStop: _gone, ...rest } = d
+  if (d.laterStop === undefined && d.stopTogether === undefined) return d
+  const { laterStop: _gone, stopTogether: _answer, ...rest } = d
   return rest
 }
 

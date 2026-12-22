@@ -97,7 +97,7 @@ export function placeOf(d: ScenarioDraft, field: FieldPath): string {
   if (head === 'enteredAccounts' && d.enteredAccounts[i] !== undefined) return accountName(d, d.enteredAccounts[i]!)
   if (head === 'incomeStreams' && d.incomeStreams[i] !== undefined) {
     const s = d.incomeStreams[i]!
-    return slots.workbenchFactOwned(tablePerson(d, s.ownerIndex, 0, 0).possessive, incomeTypeLabel(s.type).toLowerCase())
+    return s.name ?? slots.workbenchFactOwned(tablePerson(d, s.ownerIndex, 0, 0).possessive, incomeTypeLabel(s.type).toLowerCase())
   }
   return copy.profilePlaceOther
 }

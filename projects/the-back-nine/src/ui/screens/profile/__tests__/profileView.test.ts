@@ -25,7 +25,7 @@ const ids = (v: { readonly cards: readonly { readonly id: string }[] }) => v.car
 const leaves = (add: AddMenuView): DrawerTarget[] => add.items.flatMap((i) => ('items' in i ? i.items.map((l) => l.target) : [i.target]))
 
 describe('Family', () => {
-  it('the Client and Co-client cards, then the home state; a retired person shows the age they stopped', () => {
+  it('the two people’s cards, then the home state; a retired person shows the age they stopped', () => {
     const v = familyView(retired)
     expect(ids(v)).toEqual(['person-0', 'person-1', 'state'])
     expect(v.cards[0]!.kind).toBe(copy.profileKindClient)
@@ -54,20 +54,20 @@ describe('Income', () => {
     expect(ids(incomeView(withPension, false))).toEqual(['salary-0', 'ss-0', 'ss-1', 'invest-0', 'income-0'])
   })
 
-  it('Already claiming reads the engine’s own test (the current age has reached the claim age)', () => {
+  it('Already started reads the engine’s own test (the current age has reached the claim age), and is drawn only on a yes', () => {
     const claimed = { ...retired, people: [{ ...retired.people[0], socialSecurityClaimAge: 65 }, retired.people[1]] as const }
     const v = incomeView(claimed, false)
     expect(v.cards[0]!.rows.find((r) => r.label === copy.profileRowClaiming)?.value).toBe(copy.profileYes)
-    expect(v.cards[1]!.rows.find((r) => r.label === copy.profileRowClaiming)?.value).toBe(copy.profileNo)
+    expect(v.cards[1]!.rows.map((r) => r.label)).toEqual([copy.profileRowMonthlyAtFra, copy.profileRowStarts])
   })
 
-  // Milestone 3's review, B7: unknown where either age is, never a "No" the draft can't back.
-  it('Already claiming reads "Not answered yet" when the claim age or the current age is unknown', () => {
+  // Milestone 3's review, B7: unknown where either age is. No box asks it, so it is never "Not answered yet" (his
+  // sit-down's note 42): the row isn't drawn.
+  it('no Already started row when the claim age or the current age is unknown', () => {
     const { socialSecurityClaimAge: _c, ...noClaim } = retired.people[0]
     const { currentAge: _a, ...noAge } = retired.people[1]
     const v = incomeView({ ...retired, people: [noClaim, noAge] }, false)
-    expect(v.cards[0]!.rows.find((r) => r.label === copy.profileRowClaiming)?.value).toBe(copy.profileNotAnswered)
-    expect(v.cards[1]!.rows.find((r) => r.label === copy.profileRowClaiming)?.value).toBe(copy.profileNotAnswered)
+    for (const c of v.cards) expect(c.rows.some((r) => r.label === copy.profileRowClaiming)).toBe(false)
   })
 
   // Milestone 3's review, X8: the card carries the start and end and the raise rule the deleted facts page printed.

@@ -5,6 +5,7 @@
  */
 import { useId, useState } from 'react'
 import { KIND_TO_BUCKET } from '@intake/intakeMap'
+import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { retirementOpensIn } from '@intake/laterStop'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
@@ -16,6 +17,7 @@ import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
 import { buildHold, buildLaterStop, holdFormFrom, laterStopFormFrom, type HoldField, type HoldForm, type LaterStopField, type LaterStopForm } from './laterStopFields'
+import { PeriodChoice } from './PeriodChoice'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -41,12 +43,13 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
   const [seed] = useState<LaterStopForm>(() => laterStopFormFrom(draft))
   const edit = useDrawerEdit<LaterStopForm, LaterStopField>(seed, open)
   const { form, check, set } = edit
+  const payHelpId = useId()
   const whoItems = [
     { value: 'nobody', label: copy.laterStopNobody },
     { value: '0', label: tablePerson(draft, 0, 0, 0).label },
     { value: '1', label: tablePerson(draft, 1, 0, 0).label },
   ] as const satisfies readonly { value: 'nobody' | '0' | '1'; label: string }[]
-  const first = form.who === 'nobody' ? copy.laterStopFirst : firstToStop(draft, form.who)
+  const first = form.who === undefined || form.who === 'nobody' ? copy.laterStopFirst : firstToStop(draft, form.who)
   return (
     <ProfileDrawer
       open={open}
@@ -66,16 +69,18 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
       errors={check.elsewhere}
     >
       <Fact stamp="laterStop">
-        <ChoiceGroup<'nobody' | '0' | '1'>
-          legend={copy.laterStopWhoLegend}
-          name="later-stop-who"
-          vertical
-          items={whoItems}
-          value={form.who === 'nobody' ? 'nobody' : form.who === 0 ? '0' : '1'}
-          disabled={readOnly}
-          onValueChange={(v) => set('who', { who: v === 'nobody' ? 'nobody' : v === '0' ? 0 : 1 })}
-        />
-        {form.who === 'nobody' ? null : (
+        <Fact stamp="stopTogether">
+          <ChoiceGroup<'nobody' | '0' | '1'>
+            legend={copy.laterStopWhoLegend}
+            name="later-stop-who"
+            vertical
+            items={whoItems}
+            value={form.who === undefined ? null : form.who === 'nobody' ? 'nobody' : form.who === 0 ? '0' : '1'}
+            disabled={readOnly}
+            onValueChange={(v) => set('who', { who: v === 'nobody' ? 'nobody' : v === '0' ? 0 : 1 })}
+          />
+        </Fact>
+        {form.who === undefined || form.who === 'nobody' ? null : (
           <>
             <DrawerFields>
               <WholeInput
@@ -99,15 +104,33 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
               onValueChange={(v) => set('job', { job: v })}
             />
             {form.job === 'smaller' ? (
-              <MoneyInput
-                label={copy.laterStopPayLabel}
-                description={copy.laterStopPayHelp}
-                value={form.pay}
-                invalidMessage={copy.profileInvalidMoney}
-                readOnly={readOnly}
-                {...(check.fields.pay !== undefined ? { error: check.fields.pay } : {})}
-                onCommit={(pay) => set('pay', { pay })}
-              />
+              <>
+                <DrawerFields>
+                  <PeriodChoice
+                    name="later-stop-pay-period"
+                    value={form.payPeriod}
+                    readOnly={readOnly}
+                    onPeriod={(payPeriod) => {
+                      const now = edit.read()
+                      if (payPeriod !== now.payPeriod) set('pay', { payPeriod, pay: rereadOrBlank(now.pay, now.payPeriod, payPeriod) })
+                    }}
+                  />
+                  <MoneyInput
+                    label={form.payPeriod === 'month' ? copy.laterStopPayLabelMonth : copy.laterStopPayLabel}
+                    description={periodWords(form.pay, form.payPeriod)}
+                    describedByIds={payHelpId}
+                    value={form.pay === undefined ? undefined : shownIn(form.pay, form.payPeriod)}
+                    invalidMessage={copy.profileInvalidMoney}
+                    readOnly={readOnly}
+                    {...(check.fields.pay !== undefined ? { error: check.fields.pay } : {})}
+                    onCommit={(v) => set('pay', { pay: v === undefined ? undefined : annualOf(v, edit.read().payPeriod) })}
+                  />
+                </DrawerFields>
+                <p id={payHelpId} className="text-label text-stone-600">
+                  {copy.laterStopPayHelp}
+                </p>
+                {form.payPeriod === 'month' ? <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p> : null}
+              </>
             ) : null}
             <ChoiceGroup<'yes' | 'no'>
               legend={copy.laterStopCoversLegend}

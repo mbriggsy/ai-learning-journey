@@ -283,4 +283,14 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(22, listed)).toStrictEqual({ kind: 'kept', kept: { draft: listed, step: 'expenses', completed: false } })
     expect(read(21, listed).kind).toBe('unreadable')
   })
+
+  // Note 37: his entries sit at version 22 with nobody asked who works longer. They must come back as they were, never read
+  // as his answer; "neither of us" opens only under version 23.
+  it('a half-typed setup kept at version 22 opens as typed, with no answer read into it; "neither of us works longer" opens only under version 23', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    expect(read(22, half)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    const answered = { ...half, stopTogether: true }
+    expect(read(23, answered)).toStrictEqual({ kind: 'kept', kept: { draft: answered, step: 'income', completed: false } })
+    expect(read(22, answered).kind).toBe('unreadable')
+  })
 })

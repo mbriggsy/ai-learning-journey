@@ -11,7 +11,7 @@
  * A closed sale (R17) hides the kept question: its money is in the balances. Answering yes clears any kept figure, so
  * answering no again, or moving the year past the save year, brings the question back blank (the plan's U11, step 3).
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { asksSaleClosedBySave, homeSaleFormFrom, type HomeSaleForm } from '@intake/oneTimeInflow'
 import { ChoiceGroup, DrawerFields, MoneyInput, TextInput, WholeInput } from '../../../kit'
@@ -30,6 +30,7 @@ import {
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -59,6 +60,7 @@ export function HomeSaleDrawer({
   const [id] = useState(() => stored?.id ?? freshStableId(idsInUse(opened)))
   const edit = useDrawerEdit<HomeSaleForm, HomeSaleDrawerField>(seed, open)
   const { form, check, set } = edit
+  const paidHelpId = useId()
   const err = (k: HomeSaleDrawerField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const title = stored !== undefined ? stored.name : copy.homeSaleNewTitle
   const asked = asksSaleClosedBySave(form.year, ctx.saveYear)
@@ -66,7 +68,8 @@ export function HomeSaleDrawer({
   const flag = homeSaleDrawerFlag(form, ctx)
   const lines = homeSaleReadBackLines(opened, form, ctx, id)
   // R4's last question refuses a yes in place, at once: no answer below can make such a sale's tax right.
-  const rentedError = form.rentedOrDepreciated === true ? { error: copy.errOneTimeRentedYes } : err('rentedOrDepreciated')
+  const cantAdd = form.rentedOrDepreciated === true
+  const rentedError = cantAdd ? { error: copy.errOneTimeRentedYes } : err('rentedOrDepreciated')
   return (
     <ProfileDrawer
       open={open}
@@ -171,16 +174,20 @@ export function HomeSaleDrawer({
           </Fact>
         )}
         <Fact stamp="inflow.paidDollars">
-          <MoneyInput
-            label={copy.homeSalePaidLabel}
-            description={copy.homeSalePaidHelp}
-            value={form.paidDollars}
-            invalidMessage={copy.profileInvalidMoney}
-            className="wide:col-span-2"
-            readOnly={readOnly}
-            {...err('paidDollars')}
-            onCommit={(paidDollars) => set('paidDollars', { paidDollars })}
-          />
+          <div className="flex flex-col gap-1 wide:col-span-2">
+            <MoneyInput
+              label={copy.homeSalePaidLabel}
+              describedByIds={paidHelpId}
+              value={form.paidDollars}
+              invalidMessage={copy.profileInvalidMoney}
+              readOnly={readOnly}
+              {...err('paidDollars')}
+              onCommit={(paidDollars) => set('paidDollars', { paidDollars })}
+            />
+            <div id={paidHelpId}>
+              <HelpList lead={copy.homeSalePaidHelp} items={[copy.homeSalePaidOffCredit, copy.homeSalePaidOffDamage, copy.homeSalePaidOffRolled]} />
+            </div>
+          </div>
         </Fact>
         <Fact stamp="inflow.mainHome">
           <ChoiceGroup<YesNo>
@@ -214,40 +221,46 @@ export function HomeSaleDrawer({
           onValueChange={(v) => set('rentedOrDepreciated', { rentedOrDepreciated: v === 'yes' })}
         />
       </DrawerFields>
-      {flag !== null ? (
-        <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-one-time-flag="">
-          {flag}
-        </p>
-      ) : null}
-      {lines.money !== null ? (
-        <p className="text-body text-stone-900 tabular-nums" data-home-sale-money="">
-          {lines.money}
-        </p>
-      ) : null}
-      {/* A loan still charging after the sale year (b9-56): never ended by the sale, so it is named here. */}
-      {lines.loans.map((line, k) => (
-        <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-loan="">
-          {line}
-        </p>
-      ))}
-      {lines.gain.map((line, k) => (
-        <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-gain="">
-          {line}
-        </p>
-      ))}
-      {lines.state.map((line, k) => (
-        <p key={k} className="text-body text-stone-900" data-home-sale-state="">
-          {line}
-        </p>
-      ))}
-      <p className="text-body text-stone-900" data-home-sale-housing="">
-        {lines.housing}
-      </p>
-      {/* D7's unknowable is a sale still ahead: a closed sale's price is known (U11's Caddie pre-walk). */}
-      {closed ? null : (
-        <p className="text-label text-stone-600" data-one-time-estimate="">
-          {copy.homeSaleEstimateNote}
-        </p>
+      {/* Every line below says what the plan does with this sale. A sale B9 can't add draws none of them: it said the tax
+          can't be worked out, then printed one (his sit-down's note 42). */}
+      {cantAdd ? null : (
+        <>
+          {flag !== null ? (
+            <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-one-time-flag="">
+              {flag}
+            </p>
+          ) : null}
+          {lines.money !== null ? (
+            <p className="text-body text-stone-900 tabular-nums" data-home-sale-money="">
+              {lines.money}
+            </p>
+          ) : null}
+          {/* A loan still charging after the sale year (b9-56): never ended by the sale, so it is named here. */}
+          {lines.loans.map((line, k) => (
+            <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-loan="">
+              {line}
+            </p>
+          ))}
+          {lines.gain.map((line, k) => (
+            <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-gain="">
+              {line}
+            </p>
+          ))}
+          {lines.state.map((line, k) => (
+            <p key={k} className="text-body text-stone-900" data-home-sale-state="">
+              {line}
+            </p>
+          ))}
+          <p className="text-body text-stone-900" data-home-sale-housing="">
+            {lines.housing}
+          </p>
+          {/* D7's unknowable is a sale still ahead: a closed sale's price is known (U11's Caddie pre-walk). */}
+          {closed ? null : (
+            <p className="text-label text-stone-600" data-one-time-estimate="">
+              {copy.homeSaleEstimateNote}
+            </p>
+          )}
+        </>
       )}
     </ProfileDrawer>
   )

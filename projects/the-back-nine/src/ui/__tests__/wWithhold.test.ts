@@ -30,9 +30,9 @@ function switchToWorking(model: MemoryModel, i: 0 | 1): void {
 /** Income's two Saves for a working person: the pay, then the investment income while working (`IncomeDrawers.tsx`). */
 function givePayAndInvestment(model: MemoryModel, i: 0 | 1, pay: number, investment: number): void {
   const pSeed = salaryFormFrom(model.getSnapshot().draft, i)
-  expect(saveEdit(model, (d) => buildSalary(d, i, pSeed, { pay }), ownNothing).saved, '[test setup] the pay saves').toBe(true)
+  expect(saveEdit(model, (d) => buildSalary(d, i, pSeed, { ...pSeed, pay }), ownNothing).saved, '[test setup] the pay saves').toBe(true)
   const iSeed = workInvestFormFrom(model.getSnapshot().draft, i)
-  expect(saveEdit(model, (d) => buildWorkInvest(d, i, iSeed, { amount: investment }), ownNothing).saved, '[test setup] the investment income saves').toBe(true)
+  expect(saveEdit(model, (d) => buildWorkInvest(d, i, iSeed, { amount: investment, period: 'year' }), ownNothing).saved, '[test setup] the investment income saves').toBe(true)
 }
 
 /** The working-years drawer's Save with no tap on its face (`WorkingCostDrawer.tsx`). */

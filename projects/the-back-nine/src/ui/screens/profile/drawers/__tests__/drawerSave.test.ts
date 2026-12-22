@@ -241,7 +241,7 @@ describe('the income drawer', () => {
     const missing = buildOtherIncome(retired, 'new', seed, { ...seed, annualRealToday: 12_000, receivingNow: true, colaMode: 'real-flat' })
     expect(missing).toEqual({ ok: false, fields: { survivorPct: copy.errIncomeSurvivorRequired } })
     const ok = buildOtherIncome(retired, 'new', seed, { ...seed, annualRealToday: 12_000, receivingNow: true, colaMode: 'real-flat', survivorPct: 0.5 })
-    expect(ok.ok && ok.draft.incomeStreams).toEqual([{ ownerIndex: 0, annualRealToday: 12_000, startAge: 66, colaMode: 'real-flat', survivorPct: 0.5, type: 'pension' }])
+    expect(ok.ok && ok.draft.incomeStreams).toEqual([{ ownerIndex: 0, annualRealToday: 12_000, amountPeriod: 'month', startAge: 66, colaMode: 'real-flat', survivorPct: 0.5, type: 'pension' }])
     expect(ok.ok && draftIdentityKey({ ...ok.draft, incomeStreams: [] }) === draftIdentityKey(retired)).toBe(true)
   })
 })

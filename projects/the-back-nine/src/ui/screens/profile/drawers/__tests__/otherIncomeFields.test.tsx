@@ -153,6 +153,19 @@ describe('no safe default: a Save commits a whole stream or nothing (R40.7)', ()
     expect(saveNew(newForm('pension')).refusal).toEqual(refusedOn({ survivorPct: 'errIncomeSurvivorRequired' }))
   })
 
+  // His sit-down's note 37: a blank pension named one box a press.
+  it('an empty form names every question its kind draws, at once', () => {
+    const empty = (type: IncomeType, p: Partial<IncomeFormState> = {}) => saveNew({ ...otherIncomeFormFrom(retired, { type }), ...p }).refusal
+    const always = { amount: 'errIncomeAmountRequired', timing: 'errIncomeTimingRequired', colaMode: 'errIncomeColaModeRequired' } as const
+    expect(empty('pension')).toEqual(refusedOn({ ...always, survivorPct: 'errIncomeSurvivorRequired' }))
+    expect(empty('alimony')).toEqual(refusedOn({ ...always, alimonyDate: 'errIncomeAlimonyDateRequired' }))
+    expect(empty('annuity')).toEqual(refusedOn({ ...always, survivorPct: 'errIncomeSurvivorRequired', annuityKind: 'errIncomeAnnuityKindRequired' }))
+    // Each answer that opens a box names that box beside the rest.
+    expect(empty('annuity', { receivingNow: false, colaMode: 'fixed-pct', annuityQualified: false })).toEqual(
+      refusedOn({ amount: 'errIncomeAmountRequired', startAge: 'errIncomeStartAgeRequired', colaPct: 'errIncomeColaPct', survivorPct: 'errIncomeSurvivorRequired', exclusionFraction: 'errIncomeExclusionRequired' }),
+    )
+  })
+
   // Milestone 3's review, X8: a last paying age before the first is no stream; refused under the end age, drawn.
   it('an end age before the start age never commits, its refusal under the end age (paying now starts at today’s age)', () => {
     expect(saveNew(newForm('pension', { receivingNow: false, startAge: 70, endAge: 68, survivorPct: 0.5 })).refusal).toEqual(refusedOn({ endAge: 'errIncomeEndBeforeStart' }))
@@ -261,6 +274,12 @@ describe('the range gate: a share outside 0 to 100% is refused under its field, 
 
   it('a taxable part of 150% never commits, its field in plain view (no folded tier to hide it)', () => {
     expectRefusedOnField(withStreams(PENSION), copy.incomeTaxableLabel, '150', 'errIncomeTaxableRange')
+  })
+
+  it('a taxed share out of range, left from before a change of kind, never blocks a kind that doesn’t ask it (its refusal had no box to show in)', () => {
+    const annuity = newForm('annuity', { colaMode: 'nominal-flat', survivorPct: 0.5, annuityQualified: true, taxableFraction: 1.5 })
+    expect(saveNew(annuity).stream).toMatchObject({ type: 'annuity', qualified: true })
+    expect(saveNew(newForm('rental', { survivorPct: 0.5, taxableFraction: 1.5 })).refusal).toEqual(refusedOn({ taxableFraction: 'errIncomeTaxableRange' }))
   })
 
   it('a Save with the survivor share cleared names the missing fact under its field, never a silent dead button', () => {

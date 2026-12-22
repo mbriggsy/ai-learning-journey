@@ -166,6 +166,7 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await socialSecurity(1, '1,800', '67')
     await menu(copy.profileAddIncome, copy.incomeTypePension)
     await pick(copy.incomeOwnerLegend, 'Lee')
+    radio(copy.periodYear) // a new pension starts by the month; the walk this must match took the year's figure
     type(copy.incomeAmountLabel, '18,000')
     await pick(copy.incomeTimingLegend, copy.incomeTimingLater)
     type(copy.incomeStartAgeLabel, '70')
@@ -635,7 +636,7 @@ describe('the stepper itself writes nothing: keeping the setup is IntakeApp’s 
     act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupPrevious })))
     next()
     await menu(copy.profileAddIncome, copy.incomeTypePension)
-    type(copy.incomeAmountLabel, '30,000')
+    type(copy.incomeAmountLabelMonth, '2,500')
     await pick(copy.incomeTimingLegend, copy.incomeTimingNow)
     await pick(copy.incomeColaLegend, copy.incomeColaReal)
     type(copy.incomeSurvivorLabel, '50')
@@ -664,7 +665,7 @@ describe('a re-walk of a saved plan reads the balances’ year handed down (gap 
     next()
     expect(title()).toBe(setupTitle('income'))
     // MUTANT: setupPage(draft, step) without the frame (Stepper's page): the note goes missing: this reds.
-    expect(card('one-time-0')).toHaveTextContent(slots.oneTimeFlagInYear(item.year))
+    expect(card('one-time-0')).toHaveTextContent(slots.oneTimeFlagSaved(item.year))
     // MUTANT: host.render without the frame (Stepper's drawer host): R17 is never asked of the gift's year: this reds.
     await open('one-time-0')
     expect(within(dialog()).getByRole('group', { name: slots.oneTimeArrivedLegend(item.year) })).toBeInTheDocument()

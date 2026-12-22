@@ -1045,9 +1045,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     oneTimeLeftToHelp: slots.oneTimeLeftToHelp('you', true),
     oneTimeLeftToYes: slots.oneTimeLeftToYes('Alex'),
     oneTimeComesIn: slots.oneTimeComesIn('250,000', 2030),
-    oneTimeReadBack: slots.oneTimeReadBack('250,000', 2030, '281,400', 'Sam', false),
-    oneTimeFlagBefore: slots.oneTimeFlagBefore(2028),
-    oneTimeFlagInYear: slots.oneTimeFlagInYear(2028),
+    oneTimeReadBack: slots.oneTimeReadBack('250,000', 2030, '281,400'),
+    oneTimeFlagSaved: slots.oneTimeFlagSaved(2028),
     stalenessOneTimeLine: slots.stalenessOneTimeLine('Mom’s estate', '250,000', 2027, 2028, false),
     // Gap 5's U10 (and its review): a home sale at the gate, of its tax when it counts $0 kept, else "say it had closed".
     stalenessOneTimeClosedLine: slots.stalenessOneTimeClosedLine('Selling the house', 2027, 2028),
@@ -1070,7 +1069,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleStateNoneOfMainHome: slots.homeSaleStateNoneOfMainHome('Pennsylvania'),
     homeSaleStateAll: slots.homeSaleStateAll('Pennsylvania'),
     homeSaleStateNoIncomeTax: slots.homeSaleStateNoIncomeTax('Florida'),
-    homeSaleHousingLine: slots.homeSaleHousingLine(2030, true),
+    homeSaleHousingLine: slots.homeSaleHousingLine(true),
     homeSaleKeptHelpLoans: slots.homeSaleKeptHelpLoans(['Mortgage', 'Car loan'], ['Mortgage'], 2030),
     homeSaleLoanRunsPast: slots.homeSaleLoanRunsPast('Mortgage', 2030),
     homeSaleFlagOpenBefore: slots.homeSaleFlagOpenBefore(2028),
@@ -2859,14 +2858,16 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // (c) the explicit none is the No choice, never a blank (the drawer's test: No stores 0)
     // (d) no completeness assertion / no double-count-inviting "everything"
     expect(card.join(' '), 'asserts no completeness / invites no double-count').not.toMatch(/the figure medicare looks at|all of it|everything you/i)
-    // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose), on the card that asks the pay
-    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/holds pay steady/)
+    // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose), on the card that asks the pay: a one-time
+    //     bonus's later Medicare premiums are left out, and it says so
+    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/B9 doesn’t count that/)
     // (g) the steady-pay risk is sized in words, never calmed (M14: one high year can cost hundreds or thousands)
-    expect(disclosure).toMatch(/hundreds or thousands of dollars per person/)
+    expect(disclosure).toMatch(/hundreds or thousands of dollars/)
     expect(disclosure).not.toMatch(/a little/)
     // The only-while-working line says which way it leans, never calms it.
-    expect(slots.workInvestOnlyWhileWorks('Alex', false)).toMatch(/look lower than they will be/)
-    expect(slots.workInvestOnlyWhileWorks('you', true)).toMatch(/^B9 counts it only while you work\. /)
+    expect(slots.workInvestOnlyWhileWorks('Alex', false)).toMatch(/can be higher than B9 shows/)
+    // …and that the run taxes it but never adds the money itself (`taxOverlay.ts`: "never money in").
+    expect(slots.workInvestOnlyWhileWorks('you', true)).toMatch(/^B9 counts the tax on it, not the money itself, and only while you work\. /)
   })
 
   // --- R16 (the yearly yield build's U5): the tool counts what the entered accounts pay, so the working-year question asks
@@ -2875,16 +2876,16 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   it('the working-year investment question asks only for money outside the entered accounts (R16), on every face', () => {
     // On the first-run stepper this card comes before Savings and Net Worth, so the words never lean on accounts
     // "already entered" (U5's review). His sit-down's note 24's words, pinned whole.
-    expect(copy.workInvestmentQuestion).toBe('Do you get interest or dividends from money you won’t add as an account in B9?')
+    expect(copy.workInvestmentQuestion).toBe('Do you get interest or dividends from money you won’t add to B9?')
     expect(copy.workInvestmentExamples).toBe(
-      'For example, savings bonds, or interest on a loan you made to family. Accounts you add in B9, bank accounts included, count their own.',
+      'For example, savings bonds, or a loan you made to family. B9 already counts the interest on accounts you add, bank accounts included.',
     )
-    expect(copy.workInvestmentJoint).toBe('In today’s dollars. If you own it together, enter it once, under whoever stops working last.')
+    expect(copy.workInvestmentJoint).toBe('Enter it in today’s dollars. If you own it together, enter it once, under whoever stops working last.')
     for (const v of [copy.workInvestmentQuestion, copy.workInvestmentExamples, copy.workInvestmentJoint, copy.salaryBonusMedicare]) {
       expect(v).not.toMatch(/accounts you’ve entered|your entered accounts|entered earlier|separately later|such as a bank account/)
     }
-    expect(copy.workInvestmentLabel).toBe('Other investment income each year')
-    expect(slots.profileWorkInvestOf('Alex’s')).toBe('Alex’s other investment income while working')
+    expect(copy.workInvestmentLabel).toBe('Other interest and dividends')
+    expect(slots.profileWorkInvestOf('Alex’s')).toBe('Alex’s other interest and dividends')
     // The money picture's line says savings' tax is on what it pays out OR earns (a reinvested yield is earned).
     expect(copy.workingLedgerSavingsTax).toBe('Your answer also counts income tax on what your savings earn and pay out.')
   })

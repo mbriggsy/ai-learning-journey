@@ -121,6 +121,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   holdFigureReal: shown('living'),
   // The separate-stops build's U4: Income's card while both work, and Goals' card while either is under 60.
   laterStop: shown('later-stop'),
+  stopTogether: shown('later-stop'),
   retirementAccountsHeld: shown('retirement-hold'),
 }
 
@@ -132,6 +133,8 @@ export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {
   workStatus: shown('person'),
   retirementAge: shown('person'),
   earnedIncomeReal: shown('salary'),
+  payPeriod: shown('salary'),
+  workInvestPeriod: shown('work-invest'),
   pia: shown('social-security'),
   // A claim age not yet reached is a lever too (KTD15): tried in the Action Items tray; its one fact home is this drawer.
   socialSecurityClaimAge: shown('social-security'),
@@ -216,6 +219,8 @@ export const INCOME_FACTS: Record<IncomeFactKey, FactDisposition> = {
   modifiedAdoptsPost2018Rules: shown(...INCOME_DRAWERS),
   qualified: shown(...INCOME_DRAWERS),
   exclusionFraction: shown(...INCOME_DRAWERS),
+  name: shown(...INCOME_DRAWERS),
+  amountPeriod: shown(...INCOME_DRAWERS),
 }
 
 /** One-time money's facts, every kind's fields (gap 5's U4; the home sale's at U7, its drawer at U11): an inheritance or

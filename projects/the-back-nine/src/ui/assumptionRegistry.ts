@@ -122,6 +122,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   spendingStyle: { kind: 'profile', why: 'How spending reacts to the markets, and each of its settings: Profile → Expenses → Retirement expenses.' },
   holdFigureReal: { kind: 'profile', why: 'How much of the spending figure can’t be cut under a spending style: Profile → Expenses → Retirement expenses.' },
   laterStop: { kind: 'profile', why: 'Who keeps working after the first of them stops, and at what job: Profile → Income.' },
+  stopTogether: { kind: 'profile', why: 'That neither of them works longer than the other, an answer on the same card: Profile → Income.' },
   retirementAccountsHeld: { kind: 'profile', why: 'Whether retirement accounts stay shut before 59½: Profile → Goals.' },
   tickerClassifications: {
     kind: 'internal',

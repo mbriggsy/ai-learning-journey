@@ -21,6 +21,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 export type OtherIncomeField =
   | 'owner'
   | 'type'
+  | 'name'
   | 'amount'
   | 'timing'
   | 'startAge'
@@ -67,12 +68,14 @@ export function buildOtherIncome(
   if (index !== 'new' && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
   const built = buildIncomeStream(form, d)
   if (!built.ok) {
-    // "Paying now" with no birth year: the start age box isn't drawn, so the refusal goes under the timing it came from,
-    // naming the birth year it needs (milestone 3's review, X7).
-    if (built.error === 'errIncomeStartAgeRequired' && form.receivingNow === true) {
-      return { ok: false, fields: { timing: slots.profileBirthYearFirst(tablePerson(d, form.ownerIndex, 0, 0).possessive) } }
+    const fields: { -readonly [K in OtherIncomeField]?: string } = {}
+    for (const error of built.errors) {
+      // "Paying now" with no birth year: the start age box isn't drawn, so the refusal goes under the timing it came from,
+      // naming the birth year it needs (milestone 3's review, X7).
+      if (error === 'errIncomeStartAgeRequired' && form.receivingNow === true) fields.timing = slots.profileBirthYearFirst(tablePerson(d, form.ownerIndex, 0, 0).possessive)
+      else fields[ERROR_FIELD[error] ?? 'type'] = copy[error]
     }
-    return { ok: false, fields: { [ERROR_FIELD[built.error] ?? 'type']: copy[built.error] } }
+    return { ok: false, fields }
   }
   const next = [...d.incomeStreams]
   if (index === 'new') next.push(built.stream)

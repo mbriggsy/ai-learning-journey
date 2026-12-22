@@ -5,6 +5,8 @@
  * `ProfileDrawer.tsx`. Every field the engine reads, and no other (D7).
  */
 import { useState } from 'react'
+import { isPricedState } from '@engine/constants/stateTax'
+import { stateTaxBelongsInW } from '@intake/workingYearQuote'
 import { NAME_CEILING } from '@shared/nameBounds'
 import type { RetirementState, Sex, WorkStatus } from '@shared/model'
 import { DrawerFields, Select, TextInput, WholeInput } from '../../../kit'
@@ -132,6 +134,10 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
 export function StateDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
   const [seed] = useState<StateForm>(() => stateFormFrom(model.getSnapshot().draft))
   const edit = useDrawerEdit<StateForm, 'state'>(seed, open)
+  const draft = model.getSnapshot().draft
+  const state = edit.form.state
+  const payTaxException =
+    state !== undefined && isPricedState(state) && draft.people.some((p) => p.workStatus === 'working') && stateTaxBelongsInW({ ...draft, retirementState: state })
   return (
     <ProfileDrawer
       open={open}
@@ -162,6 +168,11 @@ export function StateDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed
         onValueChange={(state) => edit.set('state', { state })}
       />
       </Fact>
+      {payTaxException ? (
+        <p role="status" className="text-body text-stone-900" data-state-pay-tax="">
+          {copy.statePayTaxException}
+        </p>
+      ) : null}
       <p className="text-label text-stone-600">{copy.stateResidenceHelp}</p>
     </ProfileDrawer>
   )

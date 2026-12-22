@@ -6199,7 +6199,7 @@ for (const size of RC12_SIZES) {
       await dialog.getByText(copy.oneTimeArrivedNo, { exact: true }).click()
       await dialog.getByText('Sam', { exact: true }).click()
       await dialog.getByText(copy.oneTimeLeftToNo, { exact: true }).click()
-      await expect(dialog.locator('[data-one-time-readback]')).toHaveText(/^The answer adds \$250,000 to your taxable account at the end of \d{4}\. That’s in every future where your savings last through \d{4} and Sam is living that year\. It joins at the end of the year, so none of it pays that year’s costs\.$/)
+      await expect(dialog.locator('[data-one-time-readback]')).toHaveText(/^B9 adds \$250,000 to your taxable account at the end of \d{4}\. If your savings run out before then, B9 doesn’t count it\. It can’t pay that year’s costs\.$/)
       await dialog.locator('[data-one-time-estimate]').scrollIntoViewIfNeeded()
       await settleLayout(page)
       const body = dialog.locator('[data-profile-drawer-body]')

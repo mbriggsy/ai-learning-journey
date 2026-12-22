@@ -28,6 +28,15 @@ describe('who keeps working after the first stop', () => {
     expect(laterStopFor({ ...oneRetired, laterStop: SMALLER })).toBeUndefined()
   })
 
+  // Schema version 23: how the pay is shown, and "neither of us works longer", are the card's alone.
+  it('the run never sees how the pay is shown, and "neither of us works longer" runs as no answer does', () => {
+    expect(laterStopFor({ ...dip, laterStop: { ...SMALLER, payPeriod: 'month' } })).toStrictEqual(SMALLER)
+    expect(buildDateInput({ ...dip, laterStop: { ...SMALLER, payPeriod: 'month' } })).toEqual(buildDateInput({ ...dip, laterStop: SMALLER }))
+    expect(buildDateInput({ ...dip, stopTogether: true })).toEqual(buildDateInput(dip))
+    const shown: ScenarioDraft = { ...dip, people: [{ ...dip.people[0], payPeriod: 'month', workInvestPeriod: 'month' }, dip.people[1]] }
+    expect(buildDateInput(shown)).toEqual(buildDateInput(dip))
+  })
+
   it('a job whose plan doesn’t cover both owes nothing more, and its years buy marketplace cover from the first stop (U6)', () => {
     const uncovered: ScenarioDraft = { ...dip, laterStop: { ...SMALLER, coversBoth: false } }
     expect(missingRequiredFacts(uncovered)).toEqual([])
@@ -38,6 +47,7 @@ describe('who keeps working after the first stop', () => {
 
   it('cleared, the key is gone and the rest of the plan is the same object’s fields', () => {
     expect(withoutLaterStop({ ...dip, laterStop: SMALLER })).toEqual(dip)
+    expect(withoutLaterStop({ ...dip, stopTogether: true })).toEqual(dip)
     expect(withoutLaterStop(dip)).toBe(dip)
   })
 

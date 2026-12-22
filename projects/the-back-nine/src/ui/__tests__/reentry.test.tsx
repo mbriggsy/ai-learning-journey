@@ -1076,7 +1076,7 @@ describe('ReEntry — the surface', () => {
       const staleOwed = { ...DATE_STALE_W, health: healthOwed }
       const owes = missingRequiredFacts(staleOwed as ScenarioDraft)
       expect(owes.length, '[test setup] the stale-W couple owes one other fact').toBe(1)
-      expect(missingFactLines(owes).stillNeeded).toBe('Still needed: Other investment income each year')
+      expect(missingFactLines(owes).stillNeeded).toBe('Still needed: Other interest and dividends')
       const stale = savedDraft(staleOwed as ScenarioDraft)
       const report = deriveStaleness(stale, TODAY, exposureForDraft(staleOwed as ScenarioDraft), { costStale: true, leftOverStale: false })
       expect(report.workingYear.costStale, '[test setup] the report fires W’s fact on an owed plan').toBe(true)

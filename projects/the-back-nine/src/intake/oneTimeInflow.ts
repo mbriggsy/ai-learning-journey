@@ -121,8 +121,12 @@ export const inOneTimeYearRange = (year: number, range: OneTimeYearRange): boole
   Number.isInteger(year) && year >= range.first && (range.last === undefined || year <= range.last)
 const inRange = inOneTimeYearRange
 
+/** Everything that blocks a Save, one refusal a field, in the drawer's field order (his sit-down's note 37: every blank is
+ *  named at once, as the loan drawer does, never one a press). */
+export type OneTimeRefusals<K extends string> = readonly { readonly field: K; readonly message: CatalogMessage }[]
+
 /**
- * Build the saved item, or the first thing that blocks it, in the drawer's field order: a name; a year, inside the plan's
+ * Build the saved item, or name everything that blocks it, in the drawer's field order: a name; a year, inside the plan's
  * years; for a year that is the save year, whether the money had already come in (a yes is refused: that money belongs in
  * the account balances, or it counts twice); an amount above $0; and for a couple, whose it is and, for one person's,
  * whether it would still come to the other (KTD12: never inferred, never defaulted to both). A discriminated result, so a
@@ -135,30 +139,33 @@ export function buildOneTimeInflow(
   id: string,
 ):
   | { readonly ok: true; readonly item: OneTimeGift }
-  | { readonly ok: false; readonly field: OneTimeInflowField; readonly message: CatalogMessage } {
-  const refuse = (field: OneTimeInflowField, message: CatalogMessage) => ({ ok: false, field, message }) as const
+  | { readonly ok: false; readonly refusals: OneTimeRefusals<OneTimeInflowField> } {
+  const refusals: { field: OneTimeInflowField; message: CatalogMessage }[] = []
+  const refuse = (field: OneTimeInflowField, message: CatalogMessage): void => void refusals.push({ field, message })
   const key = (messageKey: CopyKey): CatalogMessage => ({ messageKey })
+  const { year, amountReal } = form
   const name = form.name?.trim() ?? ''
-  if (name === '') return refuse('name', key('errOneTimeNameRequired'))
-  if (form.year === undefined) return refuse('year', key('errOneTimeYearRequired'))
-  if (!inRange(form.year, ctx.range)) return refuse('year', yearRangeMessage(ctx.range))
-  if (asksArrivedBySave(form.year, ctx.saveYear)) {
-    if (form.arrivedBySave === undefined) return refuse('arrivedBySave', key(ctx.balancesNow === true ? 'errOneTimeArrivedRequiredNow' : 'errOneTimeArrivedRequired'))
-    if (form.arrivedBySave) return refuse('arrivedBySave', key('errOneTimeArrivedGift'))
+  if (name === '') refuse('name', key('errOneTimeNameRequired'))
+  if (year === undefined) refuse('year', key('errOneTimeYearRequired'))
+  else if (!inRange(year, ctx.range)) refuse('year', yearRangeMessage(ctx.range))
+  else if (asksArrivedBySave(year, ctx.saveYear)) {
+    if (form.arrivedBySave === undefined) refuse('arrivedBySave', key(ctx.balancesNow === true ? 'errOneTimeArrivedRequiredNow' : 'errOneTimeArrivedRequired'))
+    else if (form.arrivedBySave) refuse('arrivedBySave', key('errOneTimeArrivedGift'))
   }
-  if (form.amountReal === undefined) return refuse('amountReal', key('errOneTimeAmountRequired'))
-  if (!(form.amountReal > 0)) return refuse('amountReal', key('errOneTimeAmountZero'))
+  if (amountReal === undefined) refuse('amountReal', key('errOneTimeAmountRequired'))
+  else if (!(amountReal > 0)) refuse('amountReal', key('errOneTimeAmountZero'))
   let heir: { readonly heirIndex: number; readonly leftTo: InheritedLeftTo } | undefined
   if (ctx.couple) {
-    if (form.whose === undefined) return refuse('whose', key('errOneTimeWhoseRequired'))
-    if (form.whose !== 'both') {
-      if (form.leftTo === undefined) return refuse('leftTo', key('errOneTimeLeftToRequired'))
-      heir = { heirIndex: form.whose, leftTo: form.leftTo }
+    if (form.whose === undefined) refuse('whose', key('errOneTimeWhoseRequired'))
+    else if (form.whose !== 'both') {
+      if (form.leftTo === undefined) refuse('leftTo', key('errOneTimeLeftToRequired'))
+      else heir = { heirIndex: form.whose, leftTo: form.leftTo }
     }
   }
+  if (refusals.length > 0 || year === undefined || amountReal === undefined) return { ok: false, refusals }
   return {
     ok: true,
-    item: { id, kind: 'gift', name, year: form.year, amountReal: form.amountReal, ...(heir ?? {}) },
+    item: { id, kind: 'gift', name, year, amountReal, ...(heir ?? {}) },
   }
 }
 
@@ -329,7 +336,7 @@ export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleFor
 }
 
 /**
- * Build the saved home sale, or the first thing that blocks it, in the drawer's field order (R4, R17): a name; a year
+ * Build the saved home sale, or name everything that blocks it, in the drawer's field order (R4, R17): a name; a year
  * inside the plan's years; for a year in or before the save year ({@link asksSaleClosedBySave}), whether the sale had
  * closed by then (a yes saves it `closed`, its kept money $0, its gain's figures kept: the tax still counts); what it
  * would sell for, above $0; unless closed, what is kept, from $0 to what it sells for (the drawer pairs the two today's-
@@ -343,43 +350,51 @@ export function buildHomeSale(
   id: string,
 ):
   | { readonly ok: true; readonly item: OneTimeHomeSale }
-  | { readonly ok: false; readonly field: HomeSaleField; readonly message: CatalogMessage } {
-  const refuse = (field: HomeSaleField, message: CatalogMessage) => ({ ok: false, field, message }) as const
+  | { readonly ok: false; readonly refusals: OneTimeRefusals<HomeSaleField> } {
+  const refusals: { field: HomeSaleField; message: CatalogMessage }[] = []
+  const refuse = (field: HomeSaleField, message: CatalogMessage): void => void refusals.push({ field, message })
   const key = (messageKey: CopyKey): CatalogMessage => ({ messageKey })
+  const { year, soldForReal, amountReal, paidDollars, mainHome } = form
   const name = form.name?.trim() ?? ''
-  if (name === '') return refuse('name', key('errOneTimeNameRequired'))
-  if (form.year === undefined) return refuse('year', key('errOneTimeSaleYearRequired'))
-  if (!inRange(form.year, ctx.range)) return refuse('year', saleYearRangeMessage(ctx.range))
-  const asked = asksSaleClosedBySave(form.year, ctx.saveYear)
+  if (name === '') refuse('name', key('errOneTimeNameRequired'))
+  if (year === undefined) refuse('year', key('errOneTimeSaleYearRequired'))
+  else if (!inRange(year, ctx.range)) refuse('year', saleYearRangeMessage(ctx.range))
+  // The closed question is drawn for any year at or before the save year, one before the plan's first included, so it is
+  // refused beside that year's own refusal.
+  const asked = asksSaleClosedBySave(year, ctx.saveYear)
   if (asked && form.arrivedBySave === undefined) {
-    return refuse('arrivedBySave', key(ctx.balancesNow === true ? 'errOneTimeClosedRequiredNow' : 'errOneTimeClosedRequired'))
+    refuse('arrivedBySave', key(ctx.balancesNow === true ? 'errOneTimeClosedRequiredNow' : 'errOneTimeClosedRequired'))
   }
   const closed = asked && form.arrivedBySave === true
-  if (form.soldForReal === undefined) return refuse('soldForReal', key('errOneTimeSoldForRequired'))
+  if (soldForReal === undefined) refuse('soldForReal', key('errOneTimeSoldForRequired'))
   // A closed sale is never sent to Delete: that would drop the tax its gain still owes (R15's rule; the home-sale half's
   // whole-file review).
-  if (!(form.soldForReal > 0)) return refuse('soldForReal', key(closed ? 'errOneTimeSoldForZeroClosed' : 'errOneTimeSoldForZero'))
+  else if (!(soldForReal > 0)) refuse('soldForReal', key(closed ? 'errOneTimeSoldForZeroClosed' : 'errOneTimeSoldForZero'))
   if (!closed) {
-    if (form.amountReal === undefined || !(form.amountReal >= 0)) return refuse('amountReal', key('errOneTimeKeptRequired'))
-    if (form.amountReal > form.soldForReal) {
-      return refuse('amountReal', { messageKey: 'errOneTimeKeptAboveSoldFor', params: { limitFormatted: formatMoney(form.soldForReal) } })
+    if (amountReal === undefined || !(amountReal >= 0)) refuse('amountReal', key('errOneTimeKeptRequired'))
+    // Judged only against a price that stands: a $0 price already names itself.
+    else if (soldForReal !== undefined && soldForReal > 0 && amountReal > soldForReal) {
+      refuse('amountReal', { messageKey: 'errOneTimeKeptAboveSoldFor', params: { limitFormatted: formatMoney(soldForReal) } })
     }
   }
-  if (form.paidDollars === undefined || !(form.paidDollars >= 0)) return refuse('paidDollars', key('errOneTimePaidRequired'))
-  if (form.mainHome === undefined) return refuse('mainHome', key('errOneTimeMainHomeRequired'))
-  if (form.rentedOrDepreciated === undefined) return refuse('rentedOrDepreciated', key('errOneTimeRentedRequired'))
-  if (form.rentedOrDepreciated) return refuse('rentedOrDepreciated', key('errOneTimeRentedYes'))
+  if (paidDollars === undefined || !(paidDollars >= 0)) refuse('paidDollars', key('errOneTimePaidRequired'))
+  if (mainHome === undefined) refuse('mainHome', key('errOneTimeMainHomeRequired'))
+  if (form.rentedOrDepreciated === undefined) refuse('rentedOrDepreciated', key('errOneTimeRentedRequired'))
+  else if (form.rentedOrDepreciated) refuse('rentedOrDepreciated', key('errOneTimeRentedYes'))
+  if (refusals.length > 0 || year === undefined || soldForReal === undefined || paidDollars === undefined || mainHome === undefined) {
+    return { ok: false, refusals }
+  }
   return {
     ok: true,
     item: {
       id,
       kind: 'homeSale',
       name,
-      year: form.year,
-      amountReal: closed ? 0 : form.amountReal!,
-      soldForReal: form.soldForReal,
-      paidDollars: form.paidDollars,
-      mainHome: form.mainHome,
+      year,
+      amountReal: closed ? 0 : amountReal!,
+      soldForReal,
+      paidDollars,
+      mainHome,
       ...(closed ? { closed: true as const } : {}),
     },
   }

@@ -96,31 +96,38 @@ describe('the drawer: add, edit, delete (R1, R4)', () => {
     expect(card.rows).toEqual([{ label: copy.profileRowKept, value: slots.oneTimeComesIn('400,000', Y + 4) }])
   })
 
-  it('Save refuses each problem under its own field, in the tree’s order, and writes nothing; the price-paid help never speaks of today’s dollars', () => {
+  it('one Save names every blank, each under its own field, and writes nothing; the price-paid help never speaks of today’s dollars', () => {
     const { model } = profileStore(RETIRED)
     const dialog = open(model, { kind: 'new-home-sale' })
-    const refusal = (text: string) => {
-      save(dialog)
+    save(dialog)
+    // His sit-down's note 37: a blank sale named one box a press.
+    for (const text of [
+      copy.errOneTimeNameRequired,
+      copy.errOneTimeSaleYearRequired,
+      copy.errOneTimeSoldForRequired,
+      copy.errOneTimeKeptRequired,
+      copy.errOneTimePaidRequired,
+      copy.errOneTimeMainHomeRequired,
+      copy.errOneTimeRentedRequired,
+    ]) {
       expect(within(dialog).getByText(text)).toBeInTheDocument()
     }
-    refusal(copy.errOneTimeNameRequired)
+    expect(box(dialog, copy.oneTimeNameLabel)).toHaveAccessibleDescription(expect.stringContaining(copy.errOneTimeNameRequired))
     type(box(dialog, copy.oneTimeNameLabel), 'Selling the house')
-    refusal(copy.errOneTimeSaleYearRequired)
     type(box(dialog, copy.homeSaleYearFieldLabel), String(Y + 4))
-    refusal(copy.errOneTimeSoldForRequired)
     type(box(dialog, copy.homeSaleSoldForLabel), '900000')
-    refusal(copy.errOneTimeKeptRequired)
     type(box(dialog, copy.homeSaleKeptLabel), '950000')
-    refusal(slots.errOneTimeKeptAboveSoldFor('900,000'))
-    type(box(dialog, copy.homeSaleKeptLabel), '400000')
-    refusal(copy.errOneTimePaidRequired)
     type(box(dialog, copy.homeSalePaidLabel), '300000')
-    refusal(copy.errOneTimeMainHomeRequired)
     pickIn(dialog, copy.homeSaleMainHomeLegendCouple, copy.profileNo)
-    refusal(copy.errOneTimeRentedRequired)
+    pickIn(dialog, copy.homeSaleRentedLegend, copy.profileNo)
+    save(dialog)
+    expect(within(dialog).getAllByRole('alert').map((el) => el.textContent)).toEqual([expect.stringContaining(slots.errOneTimeKeptAboveSoldFor('900,000'))])
     expect(model.getSnapshot().draft.oneTimeInflows, 'nothing written').toBeUndefined()
     // The price paid is the dollars actually paid, never re-priced (U10's review: R4's full basis wording).
-    expect(box(dialog, copy.homeSalePaidLabel)).toHaveAccessibleDescription(expect.stringContaining('never adjusted for prices since'))
+    expect(box(dialog, copy.homeSalePaidLabel)).toHaveAccessibleDescription(expect.stringContaining('Don’t adjust it for inflation'))
+    for (const item of [copy.homeSalePaidOffCredit, copy.homeSalePaidOffDamage, copy.homeSalePaidOffRolled]) {
+      expect(box(dialog, copy.homeSalePaidLabel)).toHaveAccessibleDescription(expect.stringContaining(item))
+    }
     expect(copy.homeSalePaidLabel + copy.homeSalePaidHelp).not.toMatch(/today/i)
   })
 
@@ -131,6 +138,19 @@ describe('the drawer: add, edit, delete (R1, R4)', () => {
     expect(within(dialog).getByText(copy.errOneTimeRentedYes)).toBeInTheDocument()
     pickIn(dialog, copy.homeSaleRentedLegend, copy.profileNo)
     expect(within(dialog).queryByText(copy.errOneTimeRentedYes)).toBeNull()
+  })
+
+  // His sit-down's note 42: the drawer said it can't work out this sale's tax, then printed one under it.
+  it('a yes to the last question draws no money, gain, state or estimate line: B9 can’t add that sale; a no brings them back', () => {
+    const { model } = profileStore(withItems(RETIRED, [sale()]))
+    const dialog = open(model, { kind: 'home-sale', index: 0 })
+    const LINES = '[data-home-sale-money], [data-home-sale-gain], [data-home-sale-state], [data-home-sale-housing], [data-home-sale-loan], [data-one-time-flag], [data-one-time-estimate]'
+    const before = texts(dialog, LINES)
+    expect(before.length).toBeGreaterThan(3)
+    pickIn(dialog, copy.homeSaleRentedLegend, copy.profileYes)
+    expect(texts(dialog, LINES)).toEqual([])
+    pickIn(dialog, copy.homeSaleRentedLegend, copy.profileNo)
+    expect(texts(dialog, LINES)).toEqual(before)
   })
 
   it('an edit replaces the sale in place with its own id; a Save with nothing changed writes nothing; Delete takes the last item and the key', () => {
@@ -206,7 +226,7 @@ describe('the read-back (R11)', () => {
     expect(texts(dialog, '[data-home-sale-state]')).toEqual([slots.homeSaleStateSamePart(copy.stateOptionNC), copy.homeSaleOtherStateNote])
     expect(dialog.querySelector('[data-home-sale-surtax]')).toBeNull()
     expect(dialog.textContent, 'no sentence says the surtax isn’t counted').not.toMatch(/surtax/i)
-    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(item.year, false)])
+    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(false)])
     expect(dialog.querySelector('[data-one-time-estimate]')).toHaveTextContent(copy.homeSaleEstimateNote)
     // Never a dollar of tax: the read-back names gains, never what the tax comes to.
     expect(texts(dialog, '[data-home-sale-gain]').join(' ')).not.toMatch(/tax (is|of|comes to) about \$/)
@@ -220,7 +240,7 @@ describe('the read-back (R11)', () => {
     expect(dialog.querySelector('[data-home-sale-state]')).toBeNull()
     cleanup()
     dialog = open(profileStore(withItems(HOMESALE, [sale({ mainHome: false })])).model, { kind: 'home-sale', index: 0 })
-    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax\. About \$[\d,]+ is taxed as a long-term capital gain in \d{4}, about \$[\d,]+ in today’s dollars\.$/)
+    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^You answered No to the main-home question, so B9 taxes the whole gain\. About \$[\d,]+ is taxed as a long-term capital gain in \d{4}, about \$[\d,]+ in today’s dollars\.$/)
     expect(dialog.querySelector('[data-home-sale-state]'), 'a taxed gain names the state').not.toBeNull()
   })
 
@@ -237,7 +257,7 @@ describe('the read-back (R11)', () => {
     expect(texts(dialog, '[data-home-sale-state]')[0]).toBe(slots.homeSaleStateSamePart(copy.stateOptionNC))
   })
 
-  it('Pennsylvania taxes none of a main home’s gain and all of another; an unpriced state says no state tax is counted', () => {
+  it('Pennsylvania taxes none of a main home’s gain and all of another; an unpriced state says no state tax is counted, and one not chosen says where to choose it', () => {
     const pa = (mainHome: boolean) => withItems({ ...HOMESALE, retirementState: 'PA' }, [sale({ mainHome, soldForReal: 1_100_000, paidDollars: 250_000 })])
     let dialog = open(profileStore(pa(true)).model, { kind: 'home-sale', index: 0 })
     expect(texts(dialog, '[data-home-sale-state]')[0]).toBe(slots.homeSaleStateNoneOfMainHome(copy.stateOptionPA))
@@ -245,16 +265,20 @@ describe('the read-back (R11)', () => {
     dialog = open(profileStore(pa(false)).model, { kind: 'home-sale', index: 0 })
     expect(texts(dialog, '[data-home-sale-state]')[0]).toBe(slots.homeSaleStateAll(copy.stateOptionPA))
     cleanup()
-    const { retirementState: _gone, ...unpriced } = HOMESALE
-    dialog = open(profileStore(unpriced).model, { kind: 'home-sale', index: 0 })
+    dialog = open(profileStore({ ...HOMESALE, retirementState: 'elsewhere' }).model, { kind: 'home-sale', index: 0 })
     expect(texts(dialog, '[data-home-sale-state]')).toEqual([copy.homeSaleStateUnpriced])
+    cleanup()
+    // Not chosen yet is not a state B9 can't tax: one answer fixes it, so the line says where.
+    const { retirementState: _none, ...noState } = pa(false)
+    dialog = open(profileStore(noState).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-state]')).toEqual([copy.homeSaleStateUnanswered])
   })
 
   it('each priced state’s sentence says what its sourced treatment taxes, so a re-verified treatment cannot leave the words behind', () => {
     // The home-sale half's whole-file review: the drawer picks its state line by state (`STATE_LINE`), never off the
     // profile the engine prices by, so each sentence is pinned here to the profile's two treatments (KTD7).
     const words: Readonly<Record<'taxed-ordinary' | 'exempt' | 'none', RegExp>> = {
-      'taxed-ordinary': /taxes (the part the federal tax does|all of the gain)\.$/,
+      'taxed-ordinary': /taxes (the same part of the gain|all of the gain)\.$/,
       exempt: /taxes none of a main home’s gain\.$/,
       none: /has no income tax\.$/,
     }
@@ -273,9 +297,9 @@ describe('the read-back (R11)', () => {
 
   it('the housing sentence on the date route adds that a line’s years count from when work stops', () => {
     const dialog = open(profileStore(withItems(INHERIT, [sale()])).model, { kind: 'home-sale', index: 0 })
-    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(Y + 4, true)])
-    expect(slots.homeSaleHousingLine(Y + 4, true)).toContain('count from when work stops')
-    expect(slots.homeSaleHousingLine(Y + 4, false)).not.toContain('work stops')
+    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(true)])
+    expect(slots.homeSaleHousingLine(true)).toContain('count years from when you stop working')
+    expect(slots.homeSaleHousingLine(false)).not.toContain('stop working')
   })
 
   it('nothing kept says no money comes from the sale and its tax still counts; a spine plan with $0 saved says none of it counts', () => {
@@ -379,7 +403,6 @@ describe('Blueprint (R13) and the Add menus', () => {
     expect(leaves(v.add!.items)).toContainEqual({ kind: 'new-home-sale' })
     expect(leaves(incomeView(RETIRED, false).add!.items)).toContainEqual({ kind: 'new-home-sale' })
     expect(incomeView({ ...RETIRED, incomeStreams: [] }, false).lines).toContain(copy.profileIncomeOtherNone)
-    expect(copy.profileIncomeOtherNone).toContain('a home sale')
   })
 })
 
@@ -392,14 +415,14 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(MORTGAGE, Y + 4)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], Y + 4))
     expect(words.keptHelp).toBe(
-      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 4}. It’s then paid once that year, from that year’s income first and then your savings. That comes before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+      `Take off the price of your next home, and any other loan on this one. Don’t take off “Mortgage”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 4}. B9 then pays it from your income and savings, before the sale’s money arrives. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
     )
     expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
     expect(homeSaleLoanWords(MORTGAGE, Y + 29).loans, 'nothing charged after a sale in its last year').toEqual([])
     // Round 2: a loan whose last charge is in or before the sale year is told only not to take it off.
     expect(homeSaleLoanWords(MORTGAGE, Y + 29).keptHelp, 'ends in the sale year: no payoff instruction').toBe(
-      'What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth. Take off any other loan on it. $0 if nothing is left.',
+      'Take off the price of your next home, and any other loan on this one. Don’t take off “Mortgage”: you entered it on Net Worth. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.',
     )
     const paidAtSale: ScenarioDraft = { ...MORTGAGE, loans: [{ ...loan, payoffYear: Y + 4 }] }
     expect(homeSaleLoanWords(paidAtSale, Y + 4).loans, 'an early payoff in the sale year ends it there').toEqual([])
@@ -410,7 +433,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     expect(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], null)).toContain('to the year it closes')
     // Two loans, the car loan ending before Y + 4: both named not to take off, only the mortgage told the sale year.
     const two: ScenarioDraft = { ...MORTGAGE, loans: [loan, { ...loan, id: 'loan-car', name: 'Car loan', balance: 20_000, monthlyPayment: 500 }] }
-    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain(`Don’t take off “Mortgage” and “Car loan”, entered on Net Worth. If “Mortgage” is on this home, set its early payoff year there to ${Y + 4}`)
+    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain(`Don’t take off “Mortgage” and “Car loan”: you entered them on Net Worth. If “Mortgage” is on this home, set its early payoff year there to ${Y + 4}`)
     expect(homeSaleLoanWords(two, Y + 4).loans, 'the car loan ends before Y + 4').toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(homeSaleLoanWords(two, undefined).keptHelp, 'no year yet: both told').toContain('If one of them is on this home, set its early payoff year there to the year it closes')
   })
@@ -422,13 +445,13 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(noW, Y + 1)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Car loan'], ['Car loan'], Y + 1))
     expect(words.keptHelp).toBe(
-      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Car loan”, entered on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 1}. It’s then paid once that year, from that year’s income first and then your savings. That comes before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+      `Take off the price of your next home, and any other loan on this one. Don’t take off “Car loan”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 1}. B9 then pays it from your income and savings, before the sale’s money arrives. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
     )
     expect(homeSaleLoanWords(DEV_SEEDS.dateloan, Y + 1).keptHelp, 'W carried: the same words').toBe(words.keptHelp)
   })
-  it('a plan with no loan keeps today’s words exactly', () => {
+  it('a plan with no loan is told to take off any loan it pays off', () => {
     expect(homeSaleLoanWords(HOMESALE, Y + 4)).toEqual({ keptHelp: copy.homeSaleKeptHelp, loans: [] })
-    expect(copy.homeSaleKeptHelp).toBe('What’s left after paying off any loan on it and buying the next home, before any income tax on the sale. $0 if nothing is left.')
+    expect(copy.homeSaleKeptHelp).toBe('Take off any loan you pay off and the price of your next home. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.')
   })
   it('the drawer shows the loan help under the kept figure and the loan line under the fields', () => {
     const { model } = profileStore(withItems(MORTGAGE, [sale()]))

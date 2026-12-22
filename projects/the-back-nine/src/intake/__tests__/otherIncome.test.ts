@@ -360,12 +360,12 @@ describe('survivorNoteFor — the widow’s-picture wording (golden-pinned, amou
 
   it('100% → "would keep all of this"', () => {
     const s: IncomeStream = { ownerIndex: 1, type: 'rental', annualRealToday: 18_000, startAge: 64, colaMode: 'real-flat', survivorPct: 1 }
-    expect(survivorNoteFor(draft(), s)).toBe('Jim would keep all of this if Jane passes.')
+    expect(survivorNoteFor(draft(), s)).toBe('Jim would keep all of this if Jane passes first.')
   })
 
   it('a partial share → "would keep N%" (the rounded percent, never a raw fraction)', () => {
     const s: IncomeStream = { ownerIndex: 1, type: 'pension', annualRealToday: 30_000, startAge: 65, colaMode: 'real-flat', survivorPct: 0.5 }
-    expect(survivorNoteFor(draft(), s)).toBe('Jim would keep 50% of this if Jane passes.')
+    expect(survivorNoteFor(draft(), s)).toBe('Jim would keep 50% of this if Jane passes first.')
   })
 
   it('an OUT-OF-RANGE input (>1) renders the documented clamp — the DISPLAY backstop behaves intentionally, not by accident', () => {
@@ -374,6 +374,6 @@ describe('survivorNoteFor — the widow’s-picture wording (golden-pinned, amou
     // for a value that could only arrive via a corrupt restore: it collapses to the
     // calm "all of this" note (the >=100% branch), NOT a nonsensical "150%" string.
     // Pinning it makes the chosen behavior a DECISION, not an oversight.
-    expect(slots.incomeSurvivorNote('Jim', 'Jane', 1.5)).toBe('Jim would keep all of this if Jane passes.')
+    expect(slots.incomeSurvivorNote('Jim', 'Jane', 1.5)).toBe('Jim would keep all of this if Jane passes first.')
   })
 })

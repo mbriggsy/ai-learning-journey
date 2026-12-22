@@ -147,7 +147,7 @@ describe('the pages', () => {
       return p.view.cards.find((c) => c.id === 'one-time-0')?.note
     }
     expect(note(), 'the draft’s stamp alone predates the gift').toBeUndefined()
-    expect(note({ year: item.year, enteredNow: false })).toBe(slots.oneTimeFlagInYear(item.year))
+    expect(note({ year: item.year, enteredNow: false })).toBe(slots.oneTimeFlagSaved(item.year))
   })
 })
 

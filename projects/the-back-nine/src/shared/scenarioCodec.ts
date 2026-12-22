@@ -96,8 +96,12 @@
  *   · 21 → 22 (his sit-down's note 30: a working year's cost line by line, `workingYearCost.itemized`), LABEL ONLY: it
  *     refuses first a plan whose disk label is 3 to 21 and that carries it (a writer bug, named), then relabels to its
  *     LITERAL successor, 22, and reads version 21 forever.
+ *   · 22 → 23 (his sit-down's note 37: "neither of us works longer" as an answer, `stopTogether`; an income's own name;
+ *     how pay, a smaller job's pay, outside interest and an income's amount are shown), LABEL ONLY: it refuses first a plan
+ *     whose disk label is 3 to 22 and that carries any of them (a writer bug, named), then relabels to its LITERAL
+ *     successor, 23, and reads version 22 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 22 carry, plus the fields versions 5 to 22 added).
+ *     field GENERATION, which versions 4 to 23 carry, plus the fields versions 5 to 23 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -457,6 +461,15 @@ function checkPersonV3(v: unknown, path: string): void {
   needFinite(v, 'pia', path) // the live SS field (v3) — never socialSecurityReal
   needFinite(v, 'socialSecurityClaimAge', path)
   needString(v, 'name', path)
+  needMonthOrAbsent(v, 'payPeriod', path)
+  needMonthOrAbsent(v, 'workInvestPeriod', path)
+}
+
+/** How a yearly figure is shown (schema version 23): by the month, or absent for by the year. Display only. */
+function needMonthOrAbsent(v: Obj, field: string, path: string): void {
+  if (v[field] !== undefined && v[field] !== 'month') {
+    throw new Corrupt(`${path}.${field}: expected 'month' (by the year is written as absence)`)
+  }
 }
 
 /** The ticker-classification discriminated union ({@link TickerClassification}): the calm 3-choice
@@ -838,6 +851,8 @@ function checkLaterStopV16(v: unknown, peopleCount: number, path: string): void 
     needDollar(v, 'payReal', path)
     if ((v.payReal as number) <= 0) throw new Corrupt(`${path}.payReal: a smaller job pays above $0 (the same job writes no pay)`)
   }
+  needMonthOrAbsent(v, 'payPeriod', path)
+  if (v.payPeriod !== undefined && v.payReal === undefined) throw new Corrupt(`${path}.payPeriod: only beside a smaller job's pay (writer bug)`)
   needBoolean(v, 'coversBoth', path)
 }
 
@@ -970,6 +985,12 @@ function checkIncomeStreamV3(v: unknown, peopleCount: number, path: string): voi
     needBoolean(v, 'qualified', path)
     if (v.qualified === false) needUnitFraction(v, 'exclusionFraction', path) // qualified ⇒ no exclusion field
   }
+  // Schema version 23: its own name (never blank, as an account's), and how its amount is shown.
+  if (v.name !== undefined) {
+    needString(v, 'name', path)
+    if ((v.name as string).trim() === '') throw new Corrupt(`${path}.name: a name is never blank (leave it out instead)`)
+  }
+  needMonthOrAbsent(v, 'amountPeriod', path)
 }
 
 /** What every line of a list holds, a budget's or an itemized working year's (schema version 22): its category, its name,
@@ -1824,6 +1845,12 @@ function checkV3Fields(o: Obj): string[] {
   // Who keeps working after the first stop, and the 59½ rule (schema version 16; the separate-stops build's D8), each
   // optional. The rule is `true` or absent: a `false` would be a second spelling of no rule.
   if (o.laterStop !== undefined) checkLaterStopV16(o.laterStop, peopleCount, 'scenario.laterStop')
+  // "Neither of us works longer", an answer (schema version 23): two answers to one question would leave the card saying
+  // one thing and the run doing the other.
+  if (o.stopTogether !== undefined) {
+    if (o.stopTogether !== true) throw new Corrupt('scenario.stopTogether: expected true (not answered is written as absence)')
+    if (o.laterStop !== undefined) throw new Corrupt('scenario.stopTogether: never beside laterStop (writer bug)')
+  }
   if (o.retirementAccountsHeld !== undefined && o.retirementAccountsHeld !== true) {
     throw new Corrupt('scenario.retirementAccountsHeld: expected true, or no field at all')
   }
@@ -2106,6 +2133,23 @@ function versionTwentyOneFieldIn(o: Obj): string | undefined {
  *  carry it. Read by the 21 → 22 step BEFORE any field is checked, so the access is guarded. */
 function versionTwentyTwoFieldIn(o: Obj): string | undefined {
   return isObj(o.workingYearCost) && o.workingYearCost.itemized !== undefined ? 'scenario.workingYearCost.itemized' : undefined
+}
+
+/** The path of the first field only version 23 writes ("neither works longer", an income's name, how an income figure is
+ *  shown) — `undefined` when the plan carries none. Read by the 22 → 23 step BEFORE any field is checked, so every access
+ *  is guarded. */
+function versionTwentyThreeFieldIn(o: Obj): string | undefined {
+  if (o.stopTogether !== undefined) return 'scenario.stopTogether'
+  if (isObj(o.laterStop) && o.laterStop.payPeriod !== undefined) return 'scenario.laterStop.payPeriod'
+  const inList = (list: unknown, name: string, fields: readonly string[]): string | undefined => {
+    if (!Array.isArray(list)) return undefined
+    for (const [i, item] of list.entries()) {
+      const field = isObj(item) ? fields.find((f) => item[f] !== undefined) : undefined
+      if (field !== undefined) return `${name}[${i}].${field}`
+    }
+    return undefined
+  }
+  return inList(o.people, 'people', ['payPeriod', 'workInvestPeriod']) ?? inList(o.incomeStreams, 'incomeStreams', ['name', 'amountPeriod'])
 }
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
@@ -2422,6 +2466,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 22
     version = 22
+  }
+  // 22 → 23, LABEL ONLY (his sit-down's note 37): version 23 adds "neither of us works longer" as an answer, an income's
+  // own name and how each income figure is shown, so a version-22 plan is a version-23 plan that gave none of them, and the
+  // step writes nothing into it: a plan with no later stop opens as not answered, and runs as it did. Before the relabel, a
+  // plan whose DISK label is 3 to 22 and that carries one is refused: no build writing those labels writes them, and a
+  // version-22 drawer rebuilds the record without it (§7.3's rule (c)). The LITERAL successor again. Read forever.
+  if (version === 22) {
+    const newer = versionTwentyThreeFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 23
+    version = 23
   }
   return { version, stepDrops }
 }

@@ -76,7 +76,7 @@ describe('Family', () => {
 describe('Income', () => {
   it('a salary: the income step’s write', () => {
     const { start, walked } = at('salary')
-    const drawer = buildSalary(start, 0, salaryFormFrom(start, 0), { pay: 160_000 })
+    const drawer = buildSalary(start, 0, salaryFormFrom(start, 0), { pay: 160_000, period: 'year' })
     expect(drawer.ok && drawer.draft).toEqual(walked)
   })
 
@@ -88,14 +88,14 @@ describe('Income', () => {
 
   it('investment income while working: the working-income step’s write', () => {
     const { start, walked } = at('workInvest')
-    const drawer = buildWorkInvest(start, 0, workInvestFormFrom(start, 0), { amount: 35_000 })
+    const drawer = buildWorkInvest(start, 0, workInvestFormFrom(start, 0), { amount: 35_000, period: 'year' })
     expect(drawer.ok && drawer.draft).toEqual(walked)
   })
 
   it('a new pension: the other-income entry’s stream, put where the walk’s loop puts it', () => {
     const { start, walked } = at('pension')
     const seed = otherIncomeFormFrom(start, { type: 'pension' })
-    const drawer = buildOtherIncome(start, 'new', seed, { ...seed, annualRealToday: 18_000, receivingNow: false, startAge: 70, colaMode: 'nominal-flat', survivorPct: 0.5 })
+    const drawer = buildOtherIncome(start, 'new', seed, { ...seed, annualRealToday: 18_000, period: 'year', receivingNow: false, startAge: 70, colaMode: 'nominal-flat', survivorPct: 0.5 })
     expect(drawer.ok && drawer.draft).toEqual(walked)
   })
 })

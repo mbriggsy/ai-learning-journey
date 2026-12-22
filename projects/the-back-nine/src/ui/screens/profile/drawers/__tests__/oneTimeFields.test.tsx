@@ -89,18 +89,17 @@ describe('the drawer: add, edit, delete (R1 to R3)', () => {
     expect(card.target).toEqual({ kind: 'one-time', index: 0 })
   })
 
-  it('Save refuses each problem under its own field, in the tree’s order, and writes nothing', () => {
+  it('one Save names every blank, each under its own field, and writes nothing', () => {
     const { model } = profileStore(RETIRED)
     const dialog = open(model, { kind: 'new-one-time' })
     const shows = (words: string) => expect(within(dialog).getByText(words)).toBeInTheDocument()
     save(dialog)
-    shows(copy.errOneTimeNameRequired)
+    // His sit-down's note 37: a blank item named one box a press.
+    for (const words of [copy.errOneTimeNameRequired, copy.errOneTimeYearRequired, copy.errOneTimeAmountRequired, copy.errOneTimeWhoseRequired]) shows(words)
     type(box(dialog, copy.oneTimeNameLabel), 'Gift from Dad')
-    save(dialog)
-    shows(copy.errOneTimeYearRequired)
     type(box(dialog, copy.oneTimeYearFieldLabel), String(Y - 1))
     save(dialog)
-    expect(within(dialog).getAllByText(/the years this plan covers\.$/).length).toBeGreaterThan(0)
+    expect(within(dialog).getAllByText(/Enter a year in that range\.$/).length).toBeGreaterThan(0)
     type(box(dialog, copy.oneTimeYearFieldLabel), String(Y + 2))
     type(box(dialog, copy.oneTimeAmountLabel), '0')
     save(dialog)
@@ -193,16 +192,16 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
     const dialog = open(model, { kind: 'one-time', index: 0 })
     const nominal = formatMoney(Math.round(built.cashReal * nominalDeflator(INHERIT.startCalendarYear, built.year - INHERIT.startCalendarYear, 0)))
     expect(nominal, '[non-vacuity] a later year’s dollars differ from today’s').not.toBe(formatMoney(built.cashReal))
-    expect(dialog.querySelector('[data-one-time-readback]')).toHaveTextContent(slots.oneTimeReadBack(formatMoney(built.cashReal), built.year, nominal, null, false))
-    // R6 in words, typed out (the slot above is the renderer under test): a future where both died first is never credited.
-    expect(dialog.querySelector('[data-one-time-readback]')?.textContent).toMatch(/last through \d{4} and one of you is living that year\./)
+    expect(dialog.querySelector('[data-one-time-readback]')).toHaveTextContent(slots.oneTimeReadBack(formatMoney(built.cashReal), built.year, nominal))
+    // R6 in words, typed out (the slot above is the renderer under test): a future whose savings ran out is never credited.
+    expect(dialog.querySelector('[data-one-time-readback]')?.textContent).toMatch(/If your savings run out before then, B9 doesn’t count it\./)
     expect(dialog.querySelector('[data-one-time-estimate]')).toHaveTextContent(copy.oneTimeEstimateNote)
   })
 
-  it('an item left to someone else reads back the heir’s condition; a spine plan with $0 saved says none of it counts', () => {
+  it('an item left to someone else says the heir’s condition where it is answered; a spine plan with $0 saved says none of it counts', () => {
     const { model } = profileStore(withGifts(RETIRED, [gift({ heirIndex: 1, leftTo: 'someone-else' })]))
     const dialog = open(model, { kind: 'one-time', index: 0 })
-    expect(dialog.querySelector('[data-one-time-readback]')?.textContent).toMatch(/and Sam is living that year\./)
+    expect(within(dialog).getByText(slots.oneTimeLeftToHelp('Sam', false))).toBeInTheDocument()
     cleanup()
     const broke = { ...RETIRED, enteredAccounts: RETIRED.enteredAccounts.map((a) => ({ ...a, valueToday: 0 })) }
     const { model: m2 } = profileStore(withGifts(broke, [gift()]))
@@ -218,9 +217,9 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
     // The draft was loaded from a 2026 save (its own stamp); the household re-saved in Y + 3 this session.
     const d = withGifts({ ...RETIRED, savedAt: dayIn(Y) }, [gift({ year: Y + 2 }), gift({ id: 'g2', year: Y + 3 }), gift({ id: 'g3', year: Y + 4 })])
     const notes = (balances?: BalancesYear) => incomeView(d, false, balances).cards.filter((c) => c.id.startsWith('one-time-')).map((c) => c.note)
-    expect(notes({ year: Y + 3, enteredNow: false })).toEqual([slots.oneTimeFlagBefore(Y + 3), slots.oneTimeFlagInYear(Y + 3), undefined])
+    expect(notes({ year: Y + 3, enteredNow: false })).toEqual([slots.oneTimeFlagSaved(Y + 3), slots.oneTimeFlagSaved(Y + 3), undefined])
     // Balances changed this session are this year's: the in-year words name no year (review round 1, the yearly update).
-    expect(notes({ year: Y + 3, enteredNow: true })).toEqual([slots.oneTimeFlagBefore(Y + 3), copy.oneTimeFlagInYearNow, undefined])
+    expect(notes({ year: Y + 3, enteredNow: true })).toEqual([slots.oneTimeFlagSaved(Y + 3), copy.oneTimeFlagInYearNow, undefined])
     // With no persisted year handed down the draft's own stamp is the reading (here the older save: nothing flagged).
     expect(notes()).toEqual([undefined, undefined, undefined])
   })
@@ -228,7 +227,7 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
   it('the drawer flags a year before the save year, and asks R17 for the save year itself, refusing a yes', () => {
     const { model } = profileStore(withGifts(RETIRED, [gift({ year: Y + 2 })]))
     let dialog = open(model, { kind: 'one-time', index: 0 }, { year: Y + 3, enteredNow: false })
-    expect(dialog.querySelector('[data-one-time-flag]')).toHaveTextContent(slots.oneTimeFlagBefore(Y + 3))
+    expect(dialog.querySelector('[data-one-time-flag]')).toHaveTextContent(slots.oneTimeFlagSaved(Y + 3))
     expect(within(dialog).queryByRole('group', { name: slots.oneTimeArrivedLegend(Y + 3) })).toBeNull()
     type(box(dialog, copy.oneTimeYearFieldLabel), String(Y + 3))
     expect(dialog.querySelector('[data-one-time-flag]'), 'the save year itself draws the question instead').toBeNull()
@@ -373,7 +372,7 @@ describe('Blueprint (R13) and the Add menus', () => {
     expect(leaves(incomeView(RETIRED, false).add!.items)).toContainEqual({ kind: 'new-one-time' })
   })
 
-  it('the Income page’s empty line names the new entry, and with a gift but no ongoing income says no ongoing income is entered', () => {
+  it('the Income page’s empty line says no other income yet, and with a gift but no ongoing income names only the ongoing kinds', () => {
     const none = { ...RETIRED, incomeStreams: [] }
     expect(incomeView(none, false).lines).toContain(copy.profileIncomeOtherNone)
     expect(incomeView(withGifts(none, [gift()]), false).lines).toContain(copy.profileIncomeOngoingNone)

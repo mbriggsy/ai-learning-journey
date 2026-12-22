@@ -51,8 +51,8 @@ const filled: OneTimeInflowForm = {
 }
 const refusal = (form: OneTimeInflowForm, ctx: OneTimeInflowContext = CTX) => {
   const r = buildOneTimeInflow(form, ctx, 'gift-new')
-  if (r.ok) throw new Error('expected a refusal')
-  return { field: r.field, words: fieldErrorText(r.message) }
+  if (r.ok || r.refusals.length !== 1) throw new Error(`expected one refusal, got ${r.ok ? 'a built item' : r.refusals.map((p) => p.field).join(', ')}`)
+  return { field: r.refusals[0]!.field, words: fieldErrorText(r.refusals[0]!.message) }
 }
 const withItems = (d: ScenarioDraft, items: readonly OneTimeInflow[]): ScenarioDraft => ({ ...d, oneTimeInflows: items })
 
@@ -280,8 +280,8 @@ const saleForm: HomeSaleForm = {
 }
 const saleRefusal = (form: HomeSaleForm, ctx: OneTimeInflowContext = CTX) => {
   const r = buildHomeSale(form, ctx, 'sale-new')
-  if (r.ok) throw new Error('expected a refusal')
-  return { field: r.field, words: fieldErrorText(r.message) }
+  if (r.ok || r.refusals.length !== 1) throw new Error(`expected one refusal, got ${r.ok ? 'a built sale' : r.refusals.map((p) => p.field).join(', ')}`)
+  return { field: r.refusals[0]!.field, words: fieldErrorText(r.refusals[0]!.message) }
 }
 
 describe('a home sale’s form and its one decision tree (R4)', () => {
@@ -329,7 +329,21 @@ describe('a home sale’s form and its one decision tree (R4)', () => {
 
   it('with an age unknown, a year before the first is named from the first year alone, in the sale’s words', () => {
     const noLast = { ...CTX, range: { first: 2026, last: undefined } }
-    expect(saleRefusal({ ...saleForm, year: 2025 }, noLast)).toEqual({ field: 'year', words: 'Your plan starts in 2026. Enter that year or later.' })
+    expect(saleRefusal({ ...saleForm, year: 2025, arrivedBySave: false }, noLast)).toEqual({ field: 'year', words: 'Your plan starts in 2026. Enter that year or later.' })
+  })
+
+  // His sit-down's note 37: a blank form named one box a press.
+  it('an empty form names every question it draws, at once, in the drawer’s order', () => {
+    const empty = homeSaleFormFrom(undefined)
+    const r = buildHomeSale(empty, CTX, 's')
+    expect(!r.ok && r.refusals.map((p) => p.field)).toEqual(['name', 'year', 'soldForReal', 'amountReal', 'paidDollars', 'mainHome', 'rentedOrDepreciated'])
+    // Dated in the save year, the closed question is drawn, so it is named too; closed, the kept question is not drawn.
+    const inYear = buildHomeSale({ ...empty, year: 2026 }, CTX, 's')
+    expect(!inYear.ok && inYear.refusals.map((p) => p.field)).toEqual(['name', 'arrivedBySave', 'soldForReal', 'amountReal', 'paidDollars', 'mainHome', 'rentedOrDepreciated'])
+    const closed = buildHomeSale({ ...empty, year: 2026, arrivedBySave: true }, CTX, 's')
+    expect(!closed.ok && closed.refusals.map((p) => p.field)).toEqual(['name', 'soldForReal', 'paidDollars', 'mainHome', 'rentedOrDepreciated'])
+    const gift = buildOneTimeInflow(oneTimeInflowFormFrom(undefined, true), CTX, 'g')
+    expect(!gift.ok && gift.refusals.map((p) => p.field)).toEqual(['name', 'year', 'amountReal', 'whose'])
   })
 
   it('kept equal to what it sells for is allowed', () => {

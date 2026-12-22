@@ -1,12 +1,13 @@
 /**
  * src/ui/screens/profile/drawers/IncomeDrawers.tsx: Income's person drawers (Act 6 · RC13a): a working person's Salary
- * (pay, with the one-steady-figure stopgap, map gap 12), each person's Social Security (the statement's monthly figure at
+ * (pay, by the month or the year, with the line that B9 adds no raises, map gap 12), each person's Social Security (the statement's monthly figure at
  * full retirement age and the year it starts, with the walk's own help: full retirement age echoed, the claim window, the
  * spousal note), and a working person's investment income while working. Fields, words and writes are the walk's
  * (`incomeFields.ts`).
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
+import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
 import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
@@ -33,6 +34,7 @@ import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
 import { OutLink } from '../../../kit/OutLink'
 import { EXTERNAL_LINKS } from '@intake/links'
+import { PeriodChoice } from './PeriodChoice'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -41,6 +43,8 @@ const ownNothing = (): null => null
 export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<SalaryForm>(() => salaryFormFrom(model.getSnapshot().draft, index))
   const edit = useDrawerEdit<SalaryForm, SalaryField>(seed, open)
+  const { pay, period } = edit.form
+  const helpId = useId()
   return (
     <ProfileDrawer
       open={open}
@@ -60,17 +64,33 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       errors={edit.check.elsewhere}
     >
       <DrawerFields>
+        <Fact stamp="person.payPeriod">
+        <PeriodChoice
+          name="salary-period"
+          value={period}
+          readOnly={readOnly}
+          onPeriod={(to) => {
+            const now = edit.read()
+            if (to !== now.period) edit.set('pay', { period: to, pay: rereadOrBlank(now.pay, now.period, to) })
+          }}
+        />
+        </Fact>
         <Fact stamp="person.earnedIncomeReal">
         <MoneyInput
-          label={copy.salaryLabel}
-          description={copy.salaryHelp}
-          value={edit.form.pay}
+          label={period === 'month' ? copy.salaryLabelMonth : copy.salaryLabel}
+          description={periodWords(pay, period)}
+          describedByIds={helpId}
+          value={pay === undefined ? undefined : shownIn(pay, period)}
           invalidMessage={copy.profileInvalidMoney}
           readOnly={readOnly}
-          onCommit={(pay) => edit.set('pay', { pay })}
+          onCommit={(v) => edit.set('pay', { pay: v === undefined ? undefined : annualOf(v, edit.read().period) })}
         />
         </Fact>
       </DrawerFields>
+      <p id={helpId} className="text-label text-stone-600">
+        {copy.salaryHelp}
+      </p>
+      {period === 'month' ? <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p> : null}
       <p className="text-label text-stone-600">{copy.salaryBonusMedicare}</p>
       <p className="text-label text-stone-600" data-profile-stopgap="">
         {copy.profileSalaryStopgap}
@@ -149,6 +169,8 @@ export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClo
   const edit = useDrawerEdit<WorkInvestForm, WorkInvestField>(seed, open)
   const person = tablePerson(model.getSnapshot().draft, index, 0, 0)
   const pick = edit.form.pick ?? null
+  const { amount, period } = edit.form
+  const helpId = useId()
   // No stores 0; Yes keeps a figure already above 0 and otherwise opens the box blank (a 0 typed there reopens on No).
   const choose = (v: WorkInvestPick) =>
     edit.set('amount', { pick: v, amount: v === 'no' ? 0 : seed.amount !== undefined && seed.amount > 0 ? seed.amount : undefined })
@@ -188,15 +210,34 @@ export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClo
               onValueChange={choose}
             />
             {pick === 'yes' ? (
-              <MoneyInput
-                label={copy.workInvestmentAmountLabel}
-                description={`${copy.workInvestmentJoint} ${slots.workInvestOnlyWhileWorks(person.mid, person.you)}`}
-                value={edit.form.amount}
-                invalidMessage={copy.profileInvalidMoney}
-                readOnly={readOnly}
-                {...(edit.check.fields.amount !== undefined ? { error: edit.check.fields.amount } : {})}
-                onCommit={(amount) => edit.set('amount', { amount })}
-              />
+              <>
+                <DrawerFields>
+                  <Fact stamp="person.workInvestPeriod">
+                    <PeriodChoice
+                      name="work-invest-period"
+                      value={period}
+                      readOnly={readOnly}
+                      onPeriod={(to) => {
+                        const now = edit.read()
+                        if (to !== now.period) edit.set('amount', { period: to, amount: rereadOrBlank(now.amount, now.period, to) })
+                      }}
+                    />
+                  </Fact>
+                  <MoneyInput
+                    label={period === 'month' ? copy.workInvestmentAmountLabelMonth : copy.workInvestmentAmountLabel}
+                    description={periodWords(amount, period)}
+                    describedByIds={helpId}
+                    value={amount === undefined ? undefined : shownIn(amount, period)}
+                    invalidMessage={copy.profileInvalidMoney}
+                    readOnly={readOnly}
+                    {...(edit.check.fields.amount !== undefined ? { error: edit.check.fields.amount } : {})}
+                    onCommit={(v) => edit.set('amount', { amount: v === undefined ? undefined : annualOf(v, edit.read().period) })}
+                  />
+                </DrawerFields>
+                <p id={helpId} className="text-label text-stone-600">
+                  {copy.workInvestmentJoint} {slots.workInvestOnlyWhileWorks(person.mid, person.you)}
+                </p>
+              </>
             ) : null}
           </div>
         </Fact>

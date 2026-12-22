@@ -56,10 +56,12 @@ export function buildPerson(
   }
   if (changed(form, seed, 'sex')) p = { ...p, sex: form.sex }
   if (changed(form, seed, 'workStatus') && form.workStatus !== undefined) {
+    // How the pay and the outside interest were shown goes with the figures this move clears (schema version 23).
+    const { payPeriod: _pay, workInvestPeriod: _interest, ...bare } = p
     p =
       form.workStatus === 'working'
-        ? { ...p, workStatus: 'working', retirementAge: undefined, earnedIncomeReal: undefined }
-        : { ...p, workStatus: 'retired', earnedIncomeReal: 0 }
+        ? { ...bare, workStatus: 'working', retirementAge: undefined, earnedIncomeReal: undefined }
+        : { ...bare, workStatus: 'retired', earnedIncomeReal: 0 }
   }
   const status = form.workStatus ?? p.workStatus
   if (status === 'retired' && (changed(form, seed, 'retirementAge') || changed(form, seed, 'workStatus'))) {

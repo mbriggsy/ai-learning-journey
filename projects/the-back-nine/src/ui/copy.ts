@@ -104,44 +104,47 @@ export const copy = {
   sexLegend: 'Sex',
   sexMale: 'Male',
   sexFemale: 'Female',
-  sexHelp: 'The Social Security survival tables are split this way.',
+  sexHelp: 'B9 uses this to estimate how long each of you may live.',
   workStatusLegend: 'Work status',
   workStatusWorking: 'Still working',
-  workStatusRetired: 'Already retired',
-  stopAgeLabel: 'The age work stopped',
-  stopAgeHelp: 'The age this person actually stopped working — even if Social Security came later.',
-  salaryLabel: 'Yearly pay, before tax',
-  salaryHelp: 'A steady figure in today’s dollars is enough.',
-  // The steady-pay disclosure (C3, M14), moved here from the investment card by note 24: sized in words, never a figure.
+  workStatusRetired: 'Stopped working',
+  stopAgeLabel: 'Age when work stopped',
+  stopAgeHelp: 'Enter the age when paid work ended, even if Social Security started later.',
+  salaryLabel: 'Yearly pay, before anything is taken out',
+  salaryLabelMonth: 'Monthly pay, before anything is taken out',
+  salaryHelp: 'Enter your gross pay. Include a bonus only if you get one every year.',
+  // The bonus disclosure (C3, M14), moved here from the investment card by note 24: sized in words, never a figure.
   salaryBonusMedicare:
-    'B9 holds pay steady. Medicare sets premiums from your income two years earlier. So a bonus in the two years before Medicare can raise them. One high year can add hundreds or thousands of dollars per person.',
+    'A big one-time bonus can raise your Medicare premiums two years later, by hundreds or thousands of dollars. B9 doesn’t count that.',
   ssAmountLabel: 'Monthly benefit at full retirement age',
   ssAmountHelp:
-    'The figure your statement shows at full retirement age — not the one for age 62 or 70. If you start earlier or later, the tool adjusts from there.',
+    'Use your statement’s figure for full retirement age, not the one for 62 or 70. B9 adjusts it for the age you start.',
   ssClaimLabel: 'The age you’ll start Social Security',
   ssStopEarlyNote:
-    'Your statement assumes you keep working until you claim. If you’ll stop sooner, your benefit may be lower. The retirement calculator in your ssa.gov account can show it: set your future pay to $0, and enter that figure here. It reads a little low if you still have working years left.',
-  ssSpousalNote:
-    'Spousal and survivor benefits are worked out from both of these — there’s nothing extra to enter.',
+    'If you stop working before you start Social Security, your benefit can be lower. Your statement doesn’t count that. For a closer figure, use the calculator in your ssa.gov account and set future pay to $0. That figure is a little low while you still work.',
+  ssSpousalNote: 'B9 works out spousal and survivor benefits. You don’t enter them.',
   // --- the retirement-state question (the state-tax unit, S3). A HOUSEHOLD-level single step
   //     placed BEFORE spend (so the spending's leave-out list can branch on the answered state). Framed as a
   //     changeable best guess — non-blocking, never a hard wall, never a silent default. The lead
-  //     names WHY it matters (state income tax on withdrawals) in plain words; the help line is
-  //     honest that only a few states are priced so far and that nothing is assumed for an unpriced
-  //     one. This is the ONLY state-tax disclosure copy S3 owns (S5 owns the verdict, the omission and the spending's leave-out list). ---
+  //     says the ONE state is charged in every year, the working ones too (pay taxed more where they live now makes the
+  //     answer look too good); the help line says an unpriced state's tax is left out, and which way that leans. This is
+  //     the ONLY state-tax disclosure copy S3 owns (S5 owns the verdict, the omission and the spending's leave-out list). ---
   stateResidenceLead:
-    'Where you settle sets the state income tax on the money you take from savings each year. Some states tax it, some don’t. A best guess is fine; you can change it whenever your plans firm up.',
+    'A best guess is fine. B9 uses this state’s income tax in every year of your plan, starting now. If the state you live in now taxes pay more, your answer can look too good.',
   // Tense-neutral (council F3, 2026-07-17): the old "Where you’ll retire" stayed future-tense for
   // an ALREADY-retired household while the heading above route-swaps — and the legend IS the
   // fieldset's accessible name. Preserved dissent (⚑ digest): route-swap it like the heading if
   // Briggsy's eye reads neutral as flat.
   stateResidenceLegend: 'Your retirement state',
+  // Under the state's box, for a state whose tax B9 has but not its tax on pay (Pennsylvania), while someone works: the
+  // lead's "every year" is false of that tax, and the working years' figure is where it is counted (`stateTaxBelongsInW`).
+  statePayTaxException: 'One exception: B9 doesn’t work out this state’s tax on pay yet. Count that tax in “Expenses while you work”.',
   stateOptionNC: 'North Carolina',
   stateOptionPA: 'Pennsylvania',
   stateOptionFL: 'Florida',
-  stateOptionElsewhere: 'Somewhere else — not priced yet',
+  stateOptionElsewhere: 'Somewhere else (B9 doesn’t have its tax yet)',
   stateResidenceHelp:
-    'So far the tool prices a few states in full. If yours isn’t here yet, pick “Somewhere else”. Its state tax stays out of these numbers for now, and nothing is assumed in its place.',
+    'If your state isn’t listed, choose “Somewhere else”. B9 then leaves out its income tax, so your answer can look too good.',
   spendLabel: 'Spending in retirement',
   // WHAT TO COUNT AND WHAT TO LEAVE OUT OF THE SPENDING, ONE HOME for the two ways of giving it, one figure or a budget
   // (`spendLeaveOutFor`, `src/intake/budgetForm.ts`): the run adds the same costs on top of either, so the two faces show
@@ -341,13 +344,15 @@ export const copy = {
   // for the usual answer (it stores 0), Yes opening the amount. Since note 13 a bank account is entered as an account and
   // counts its own interest, so the question never names one. The steady-pay disclosure moved to the salary card
   // (`salaryBonusMedicare`); the only-while-working line sits under the amount (`slots.workInvestOnlyWhileWorks`).
-  workInvestmentLabel: 'Other investment income each year',
-  workInvestmentQuestion: 'Do you get interest or dividends from money you won’t add as an account in B9?',
+  workInvestmentLabel: 'Other interest and dividends',
+  workInvestmentQuestion: 'Do you get interest or dividends from money you won’t add to B9?',
   workInvestmentExamples:
-    'For example, savings bonds, or interest on a loan you made to family. Accounts you add in B9, bank accounts included, count their own.',
-  workInvestmentAmountLabel: 'How much a year?',
-  workInvestmentJoint: 'In today’s dollars. If you own it together, enter it once, under whoever stops working last.',
-  errWorkInvestYesBlank: 'Enter how much a year, or choose No.',
+    'For example, savings bonds, or a loan you made to family. B9 already counts the interest on accounts you add, bank accounts included.',
+  workInvestmentAmountLabel: 'How much each year?',
+  workInvestmentAmountLabelMonth: 'How much each month?',
+  workInvestmentJoint:
+    'Enter it in today’s dollars. If you own it together, enter it once, under whoever stops working last.',
+  errWorkInvestYesBlank: 'Enter the amount, or choose No.',
   qIrmaaSeedHeading: 'Income from your last two tax returns',
   irmaaSeedHelp:
     'Enter the adjusted gross income on that year’s tax return, plus any tax-exempt interest. Medicare sets each year’s premium from your income two years before.',
@@ -461,49 +466,46 @@ export const copy = {
   incomeTypeAlimony: 'Alimony',
   incomeTypeAnnuity: 'Annuity',
   incomeTypeOther: 'Other',
-  incomeAmountLabel: 'Amount each year, in today’s dollars',
+  incomeAmountLabel: 'Amount each year, before tax',
+  incomeAmountLabelMonth: 'Amount each month, before tax',
   incomeAmountHelp:
-    'Before tax, in today’s money — a steady yearly figure is enough.',
+    'If it pays now, enter what it pays today. If it starts later and stays flat, enter the dollars it will pay. Otherwise, enter the amount in today’s dollars.',
+  incomeAmountHelpRental:
+    'Enter the rent left after repairs, insurance and property tax. If it has a loan, enter the loan on Net Worth. Don’t take it off here: B9 counts its payments.',
   incomeTimingLegend: 'When does it pay?',
-  incomeTimingNow: 'Receiving it now',
-  incomeTimingLater: 'Starts later',
-  incomeStartAgeLabel: 'The age it starts',
-  incomeStartAgeHelp:
-    'The age this person starts receiving it — the tool grows today’s figure forward to then.',
-  incomeColaLegend: 'Does it keep up with inflation?',
-  incomeColaReal: 'Holds its value',
-  incomeColaNominal: 'Stays flat (loses ground to inflation)',
-  incomeColaFixed: 'Rises a set percent each year',
+  incomeTimingNow: 'It pays now',
+  incomeTimingLater: 'It starts later',
+  incomeStartAgeLabel: 'Age it starts',
+  incomeStartAgeHelp: 'Use the age of the person who gets it.',
+  incomeColaLegend: 'Does it rise each year?',
+  incomeColaReal: 'Rises with prices',
+  incomeColaNominal: 'Stays flat, the same dollars every year',
+  incomeColaFixed: 'Rises by a set percent each year',
   incomeColaPctLabel: 'How much it rises each year',
-  incomeColaPctHelp:
-    'The yearly raise written into the plan — a teacher’s pension often lands near 2 to 3 percent.',
-  incomeSurvivorLabel: 'How much continues to the survivor',
-  incomeSurvivorHelp:
-    'If the person receiving it passes first, how much of it keeps paying their spouse. A pension’s survivor share is set by the election made at retirement — there’s no safe guess, so the tool asks.',
+  incomeColaPctHelp: 'Enter the raise your plan sets. B9 starts it today, even if the income starts later.',
+  // "Passes", not "dies": a survivor key keeps the calm words (`CATASTROPHE_LEXICON`, `src/ui/copyGuard.ts`).
+  incomeSurvivorLabel: 'If this person passes first, how much keeps paying?',
+  incomeSurvivorHelp: 'Enter 100 if all of it goes on, or 0 if it stops. For a pension, use its survivor share.',
   incomeAlimonyDateLegend: 'When was the agreement signed?',
-  incomeAlimonyPre2019: 'On or before Dec 31, 2018',
+  incomeAlimonyPre2019: 'Before 2019',
   incomeAlimonyPost2018: 'In 2019 or later',
   incomeAlimonyDateHelp:
-    'The date matters for tax. An agreement from 2019 on isn’t taxed to the person receiving it, and an older one is. There’s no safe guess, so the tool asks.',
-  incomeAlimonyModifiedLegend: 'Was it changed to follow the newer tax rules?',
-  incomeAlimonyModifiedYes: 'Yes, expressly',
+    'The date decides the tax. Alimony is taxed if the agreement is from before 2019, and not taxed if it is later.',
+  incomeAlimonyModifiedLegend: 'Was it changed after 2018 to follow the newer tax rules?',
+  incomeAlimonyModifiedYes: 'Yes, it says so',
   incomeAlimonyModifiedNo: 'No',
-  incomeAlimonyModifiedHelp:
-    'A pre-2019 agreement changed after 2018 follows the newer rules only if the change expressly says so.',
+  incomeAlimonyModifiedHelp: 'Choose Yes only if the change itself says so.',
   incomeAnnuityKindLegend: 'What kind of annuity?',
   incomeAnnuityQualified: 'Qualified (from a retirement account)',
   incomeAnnuityNonQualified: 'Non-qualified (bought with after-tax money)',
-  incomeAnnuityKindHelp:
-    'A qualified annuity is fully taxed; a non-qualified one returns part of what was paid in tax-free.',
-  incomeExclusionLabel: 'The tax-free part each year',
+  incomeAnnuityKindHelp: 'All of a qualified annuity is taxed. Part of a non-qualified one isn’t.',
+  incomeExclusionLabel: 'How much of it is tax-free?',
   incomeExclusionHelp:
-    'For a non-qualified annuity, the share that’s a tax-free return of what was paid in. From the issuer’s exclusion-ratio figure.',
-  incomeEndAgeLabel: 'The age it stops (leave blank if for life)',
-  incomeEndAgeHelp:
-    'Blank means it pays for life. Set an age only if it ends earlier — a term-certain annuity, say.',
-  incomeTaxableLabel: 'The taxable part each year',
+    'Enter the exclusion ratio from the insurance company. B9 keeps it for life, so later years can look a little too good.',
+  incomeEndAgeLabel: 'Last age it pays (blank if for life)',
+  incomeTaxableLabel: 'How much of it is taxed? (blank for all)',
   incomeTaxableHelp:
-    'Leave blank to treat it as fully taxable (the safe default). Lower it only if part of it is a tax-free return of what was paid in. The tool holds that share steady for life. That reads a little better than reality once the paid-in amount would have been recovered.',
+    'Enter less only if part of it is your own taxed money coming back. B9 keeps that share for life, so later years can look a little too good.',
   // Setup's line beside Next, by what the keeper last did (`setupDraft.ts` `KeepStatus`).
   setupKept: 'B9 keeps your entries in this browser as you go. They have no passphrase until you save your plan.',
   setupKeepFailed: 'This browser couldn’t keep your last entry. Leave this page open. B9 tries again with your next entry.',
@@ -518,10 +520,10 @@ export const copy = {
   // blocked Save always names what's missing in plain text (WCAG 3.3.1, never a
   // silent dead button). Declarative, calm — the form asks, it never scolds.
   errIncomeTypeRequired: 'Choose the kind of income.',
-  errIncomeAmountRequired: 'Enter the yearly amount.',
+  errIncomeAmountRequired: 'Enter the amount.',
   errIncomeTimingRequired: 'Choose whether it pays now or starts later.',
   errIncomeStartAgeRequired: 'Enter the age it starts.',
-  errIncomeColaModeRequired: 'Choose how it keeps up with inflation.',
+  errIncomeColaModeRequired: 'Choose whether it rises each year.',
   errIncomeSurvivorRequired: 'Enter the percent that goes on to the survivor. If none does, enter 0.',
   errIncomeAlimonyDateRequired: 'Choose when the agreement was signed.',
   errIncomeAnnuityKindRequired: 'Choose the kind of annuity.',
@@ -4315,18 +4317,18 @@ export const copy = {
   profileAddIncome: 'Add income',
   profileAddSaving: 'Add account',
   profileAddAccount: 'Add account',
-  profileKindClient: 'Client',
-  profileKindCoClient: 'Co-client',
+  profileKindClient: 'You',
+  profileKindCoClient: 'Your spouse',
   profileKindHomeState: 'Home state',
   profileKindSalary: 'Salary',
   profileKindSocialSecurity: 'Social Security',
-  profileKindWorkInvest: 'Investment income',
+  profileKindWorkInvest: 'Interest and dividends',
   profileRowBorn: 'Born',
   profileRowWork: 'Work',
   profileRowYearlyPay: 'Yearly pay',
   profileRowMonthlyAtFra: 'Monthly at full retirement age',
   profileRowStarts: 'Starts',
-  profileRowClaiming: 'Already claiming',
+  profileRowClaiming: 'Already started',
   profileRowEachYear: 'Each year',
   profileRowPays: 'Pays',
   profileRowWhileWorking: 'Each year while working',
@@ -4340,9 +4342,9 @@ export const copy = {
   // Income is never read against a deposit limit, so "can deposit" would be false for a high earner's Roth IRA.
   profileLimitRothIncome: 'If your income is high, your limit for a Roth IRA is lower, or zero.',
   profileLimitHsaFamily: 'That is the limit for a family health plan. If your plan covers only one of you, your limit is lower.',
-  profileRowAgainstInflation: 'Against inflation',
+  profileRowAgainstInflation: 'Raises',
   profileHomeStateName: 'Where you live in retirement',
-  profileStateUnanswered: 'Not answered yet: no state’s income tax is in your numbers until you pick one.',
+  profileStateUnanswered: 'Not answered yet. B9 counts no state income tax until you choose one.',
   profileSavingsNoneWorking: 'Neither of you works, so there are no deposits to enter.',
   profileSavingsNoAccounts: 'This page shows the accounts of anyone who still works. Add one with Add account.',
   // The same lines on a view-only tab, which has no Add menu to name (milestone 3's review, X12).
@@ -4350,9 +4352,9 @@ export const copy = {
   profileIncomeOtherNoneReadOnly: 'No other income is entered.',
   profileNetWorthNoAccountsReadOnly: 'No accounts yet.',
   profileSavingsLimitsNote: 'Each yearly limit covers all of one person’s accounts of that kind.',
-  profileIncomeOtherNone: 'No other income is entered. Add a pension, rental, annuity, other income, an inheritance or gift, or a home sale with Add income.',
+  profileIncomeOtherNone: 'No other income yet.',
   // With an inheritance or gift's card on the page and no ongoing income (gap 5's U4): "no other income" would be false.
-  profileIncomeOngoingNone: 'No pension, rental, annuity or other ongoing income is entered. Add one with Add income.',
+  profileIncomeOngoingNone: 'No pension, rent or annuity yet.',
   profileIncomeOngoingNoneReadOnly: 'No pension, rental, annuity or other ongoing income is entered.',
   // --- AN INHERITANCE OR GIFT ON INCOME (gap 5's U4; `profileView.ts`'s card, `drawers/OneTimeDrawer.tsx`, the fields'
   //     pure half `drawers/oneTimeFields.ts`; R1 to R3, R11, R14, R15, R17). The drawer's refusals are U3's `errOneTime*`
@@ -4362,8 +4364,8 @@ export const copy = {
   profileRowComesIn: 'Comes in',
   profileRowFor: 'For',
   oneTimeNameLabel: 'Name',
-  oneTimeNameHelp: 'Your own name for it, such as “Mom’s estate”.',
-  oneTimeYearFieldLabel: 'Year it comes in',
+  oneTimeNameHelp: 'For example, “Mom’s estate”.',
+  oneTimeYearFieldLabel: 'Year you get it',
   oneTimeArrivedYes: 'Yes, it had',
   oneTimeArrivedNo: 'No, not yet',
   // R17 while the balances on screen are being entered now (a plan never saved, or balances changed since the last
@@ -4372,27 +4374,30 @@ export const copy = {
   oneTimeArrivedLegendNow: 'Has this money already come in?',
   oneTimeArrivedYesNow: 'Yes, it has',
   // R15's in-year flag in that same case: the balances are this year's, so no year is named.
-  oneTimeFlagInYearNow: 'If this money has already come in, your account balances hold it. It then counts twice until this item is deleted.',
+  oneTimeFlagInYearNow:
+    'If you already have this money, your account balances hold it. B9 then counts it twice until you delete it here.',
   oneTimeAmountLabel: 'Amount, in today’s dollars',
   // R3: what belongs in the amount, and the kinds that don't (taxed as money comes out; the giver's cost kept; a home
-  // sale, whose gain can be taxed, until the plan's home-sale half is built: the gift half's review, round 1).
+  // sale, which has its own entry). The lead of a list (`HelpList`), one bullet a kind.
   oneTimeAmountHelp:
-    'The cash or investments you expect to receive, after any estate or inheritance tax, or a gift of cash. An IRA, 401(k), 403(b) or annuity doesn’t go here, because it’s taxed as money comes out of it. Shares given by someone living don’t go here either: they keep the giver’s cost. Money from selling a home goes in a home sale instead, under Add income. The tax on its gain is counted there.',
-  oneTimeWhoseLegend: 'Who is it coming to?',
+    'Enter the cash or investments you expect, after any estate or inheritance tax. Leave these out:',
+  oneTimeAmountOutAccounts: 'An IRA, 401(k), 403(b) or annuity. You pay tax on those as you take money out.',
+  oneTimeAmountOutShares: 'Shares from someone living. They keep what that person paid for them.',
+  oneTimeAmountOutHome: 'Money from selling a home. Add a home sale instead.',
+  oneTimeWhoseLegend: 'Who gets it?',
   oneTimeLeftToNo: 'No, it would go to someone else',
   // R14 with D7's one unknowable: the household's own year and amount are counted as entered.
-  oneTimeEstimateNote:
-    'When an estate settles, and what it leaves, nobody can know ahead of time. The year and amount are your own estimate, and the answer counts them as you enter them.',
+  oneTimeEstimateNote: 'Nobody can know the year or the amount ahead of time. B9 uses what you enter.',
   // R11's no-savings arm: a $0 plan runs out in its first year (`stepYear`: nothing left after the year's draw), so the
   // year-end credit is never reached. The spine route only: the date route asks for an account first (`addAccount`).
-  oneTimeNoSavings: 'With $0 in savings, the plan runs out in its first year, so the answer counts none of this money.',
+  oneTimeNoSavings: 'With $0 in savings, your plan runs out in its first year. B9 then counts none of this money.',
   // --- A HOME SALE ON INCOME (gap 5's U11; `profileView.ts`'s card, `drawers/HomeSaleDrawer.tsx`, the pure half in
   //     `drawers/oneTimeFields.ts`; R1, R4, R11, R14, R15, R17). The refusals are U10's `errOneTime*` (above); every
   //     figure rides a slot (`slots.homeSale*`), the exclusion's amounts from `homeSaleExclusion`, never typed here.
   //     Shipped flagged for Briggsy's later read. ---
   homeSaleKind: 'Home sale',
   homeSaleNewTitle: 'New home sale',
-  homeSaleNameHelp: 'Your own name for it, such as “Selling the house”.',
+  homeSaleNameHelp: 'For example, “Selling the house”.',
   homeSaleYearFieldLabel: 'Year it closes',
   // R17 for a sale, asked of a sale dated in or before the year the balances were saved; the help says why it matters,
   // so the drawer needs no separate flag for a sale with money kept (the card's flag points here).
@@ -4400,31 +4405,42 @@ export const copy = {
   homeSaleClosedYes: 'Yes, it had',
   homeSaleClosedYesNow: 'Yes, it has',
   homeSaleClosedNo: 'No, not yet',
-  homeSaleClosedHelp: 'If it had, the answer adds none of its money and counts only what those balances hold. It still counts the tax on the gain.',
-  homeSaleClosedHelpNow: 'If it has, the answer adds none of its money and counts only what your balances hold. It still counts the tax on the gain.',
-  homeSaleSoldForLabel: 'What it would sell for, in today’s dollars',
-  homeSaleSoldForHelp: 'What it would bring now, after agent fees and closing costs. The answer grows it with prices to the year it closes.',
-  // R4's price paid in full (U10's review): the basis the law reads, in the dollars actually paid, never re-priced.
-  homeSalePaidLabel: 'What you paid for it, in the dollars you paid',
+  homeSaleClosedHelp:
+    'If it had, those balances already hold the money, so B9 adds none. B9 still counts the tax on the gain.',
+  homeSaleClosedHelpNow:
+    'If it has, your balances already hold the money, so B9 adds none. B9 still counts the tax on the gain.',
+  homeSaleSoldForLabel: 'Sale price today, after agent fees and closing costs',
+  homeSaleSoldForHelp: 'B9 raises it with prices until the year it closes.',
+  // R4's price paid in full (U10's review): the basis the law reads, in the dollars actually paid, never re-priced. The
+  // lead of a list (`HelpList`), one bullet for each thing to take off.
+  homeSalePaidLabel: 'What you paid for it, improvements included',
   homeSalePaidHelp:
-    'The price, plus the closing costs you paid when buying it and what any improvements cost. Use the dollars actually paid back then, never adjusted for prices since. Take off any home energy tax credit claimed on the home or its improvements. Take off any insurance money for damage (or casualty loss deducted) not spent on repairs. Take off any gain rolled into it from a home sold before May 1997.',
-  homeSaleKeptLabel: 'Kept to invest, in today’s dollars',
-  homeSaleKeptHelp: 'What’s left after paying off any loan on it and buying the next home, before any income tax on the sale. $0 if nothing is left.',
+    'Enter the price, plus your closing costs when you bought it and any improvements. Don’t adjust it for inflation. Take these off:',
+  homeSalePaidOffCredit: 'Any home energy tax credit.',
+  homeSalePaidOffDamage:
+    'Insurance money for damage, or a casualty loss you deducted, if you didn’t spend it on repairs.',
+  homeSalePaidOffRolled: 'Gain you rolled in from a home sold before May 1997.',
+  homeSaleKeptLabel: 'Money left to invest, in today’s dollars',
+  homeSaleKeptHelp:
+    'Take off any loan you pay off and the price of your next home. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.',
   // R4: the law's joint test, §121(b)(2)(A): everyone lived in it, either of them owned it (a home only one of them lived
   // in answers no: the gloomy side, the plan's non-goals). "Owned and lived in" by everyone (U11 as built) sent a couple
   // with one name on the deed to "no" and $0 left out (U11's Caddie pre-walk, 2026-11-28).
-  homeSaleMainHomeLegend: 'Think of the 5 years before the sale. Will you have owned it and lived in it as your main home for at least 2 of them?',
-  homeSaleMainHomeLegendCouple: 'Think of the 5 years before the sale. For at least 2 of them, will both of you have lived in it as your main home? And will at least one of you have owned it for at least 2 of them? Answer Yes only if both are true.',
-  homeSaleMainHomeHelp: 'And no gain on another main home left out of tax in the 2 years before it. If so, part of this gain is left out of tax.',
+  homeSaleMainHomeLegend:
+    'Will it be your main home for 2 of the 5 years before the sale? Will you own it for 2 of them? Choose Yes only if both are true.',
+  homeSaleMainHomeLegendCouple:
+    'Will it be the main home of both of you for 2 of the 5 years before the sale? Will at least one of you own it for 2 of them? Choose Yes only if both are true.',
+  homeSaleMainHomeHelp: 'Choose No if you left gain on another home out of tax in the 2 years before this sale.',
   homeSaleRentedLegend:
-    'Was any part of it ever rented out or used for work, such as a home office? Or was it a rental or second home after 2008, before it became the main home?',
+    'Did you ever rent out any of it, or use part of it for work? Choose Yes too if it was a rental or second home after 2008, before it was your main home.',
   // R14 with D7's one unknowable for a sale.
-  homeSaleEstimateNote:
-    'What a home will sell for, nobody can know ahead of time. The year and figures are your own estimate, and the answer counts them as you enter them.',
-  homeSaleKeptNone: 'With nothing kept to invest, the answer adds no money from this sale. The tax on its gain still counts.',
+  homeSaleEstimateNote: 'Nobody can know the sale price ahead of time. B9 uses the year and figures you enter.',
+  homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
-  homeSaleStateUnpriced: 'State income tax on the gain isn’t counted: the tool doesn’t work out this plan’s state yet.',
-  homeSaleOtherStateNote: 'If the home is in another state, that state can tax this gain too. That tax isn’t counted, so the sale year’s tax may read low.',
+  homeSaleStateUnpriced: 'B9 doesn’t have your state’s tax yet, so it counts no state tax on the gain.',
+  homeSaleStateUnanswered: 'You haven’t chosen your state yet, so B9 counts no state tax on the gain. Choose it on Family.',
+  homeSaleOtherStateNote:
+    'If the home is in another state, that state can tax this gain too. B9 doesn’t count that, so your tax that year can be too low.',
   // The card (R17): a closed sale says it closed and that its gain's tax counts, never "Adds $0".
   profileRowKept: 'Kept to invest',
   profileRowClosed: 'Closed',
@@ -4432,11 +4448,10 @@ export const copy = {
   homeSaleTileClosed: 'Closed; its tax still counts',
   // R15 on a sale's card with money kept, dated the save year while the balances are this session's (the gift's
   // `oneTimeFlagInYearNow` arm): no year named. Never "delete" (U10's review).
-  homeSaleFlagOpenInYearNow: 'If this sale has already closed, open it and say so. Its money then counts once, and its tax still counts.',
+  homeSaleFlagOpenInYearNow: 'If this sale has already closed, open it and say so. B9 then counts its money once.',
   // Blueprint's Goals legend on a plan holding both kinds (each tile still prints its own kind's word).
   blueprintCatOneTimeBoth: 'One-time money',
-  profileSalaryStopgap:
-    'B9 holds pay as one steady yearly figure in today’s dollars until the main job ends. Raises come with a later build.',
+  profileSalaryStopgap: 'B9 raises your pay with prices, and adds no other raises.',
   profileNetWorthInvestment: 'Accounts',
   profileNetWorthNoAccounts: 'No accounts yet. Add one with Add account.',
   profileNetWorthCategoriesLabel: 'Kinds of account',
@@ -4540,7 +4555,7 @@ export const copy = {
   profileIncomeTypeLabel: 'Kind of income',
   profileIncomeWhen: 'When it pays',
   // The person drawer.
-  profileStateLabel: 'Your home state',
+  profileStateLabel: 'Which state will you live in?',
   // --- Profile → Expenses and Goals (Act 6 · RC13b; `profileView.ts`'s `expensesView` and `goalsView`, the drawers in
   // `ExpensesDrawers.tsx`, `WorkingCostDrawer.tsx` and `GoalsDrawers.tsx`). A drawer's fields reuse the walk's labels and
   // help (written once, above), the out-of-pocket figure's containment law with them; these are the pages' and cards' own
@@ -4592,16 +4607,17 @@ export const copy = {
   laterStopJobSame: 'The same job, at the same pay',
   laterStopJobSmaller: 'A smaller job',
   laterStopJobNeeded: 'Choose which job.',
-  laterStopPayLabel: 'Yearly pay at the smaller job, before tax',
+  laterStopPayLabel: 'Yearly pay at the smaller job, before anything is taken out',
+  laterStopPayLabelMonth: 'Monthly pay at the smaller job, before anything is taken out',
   laterStopPayHelp: 'Use today’s dollars. Deposits and the employer match stop when the main job ends.',
-  laterStopPayNeeded: 'Enter the yearly pay, above $0.',
+  laterStopPayNeeded: 'Enter that job’s pay, above $0.',
   laterStopCoversLegend: 'Will that job’s health plan cover you both?',
   laterStopCoversYes: 'Yes',
   laterStopCoversNo: 'No',
   laterStopCoversNeeded: 'Choose yes or no.',
   laterStopRowWho: 'Works longer',
-  /** The Income card's row until he answers: what B9 assumes, never his answer. */
-  laterStopRowNobody: 'Neither, unless you change it',
+  /** The card's row until they answer: what B9 assumes, never shown as their answer (his sit-down's note 37). */
+  laterStopNotAnswered: 'Not answered yet: B9 has you both stopping in the same year',
   laterStopRowYears: 'For',
   laterStopRowCovers: 'Health plan covers both',
   laterStopSamePay: 'The same as now',
@@ -5649,6 +5665,9 @@ const rangeNotBuilt = (rule: string): string => `The range with your ${rule} isn
 /** A phrase set at a sentence's head. */
 const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 
+/** A card's name inside a sentence: an unnamed person's "Your pension" reads "your pension"; a first name stays as it is. */
+const midSentence = (thing: string): string => thing.replace(/^Your\b/, 'your')
+
 /** A list in running text: "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
@@ -6252,8 +6271,8 @@ export const slots = {
     const passes = `${owner} ${ownerIsYou ? 'pass' : 'passes'}`
     if (survivorPct <= 0) return `This ends if ${passes}.`
     const pct = Math.round(survivorPct * 100)
-    if (pct >= 100) return `${keeper} would keep all of this if ${passes}.`
-    return `${keeper} would keep ${pct}% of this if ${passes}.`
+    if (pct >= 100) return `${keeper} would keep all of this if ${passes} first.`
+    return `${keeper} would keep ${pct}% of this if ${passes} first.`
   },
   /** The band household-clock ages at a marker — both spouses, " / " separated (rendered
    *  tabular-nums). A factual age echo, not a claim. */
@@ -7330,7 +7349,7 @@ export const slots = {
   errOneTimeSaleYearFrom: (firstYear: string): string => `Your plan starts in ${firstYear}. Enter that year or later.`,
   /** Gap 5's U4: the year box's help, the range named as the refusal names it (the plan's first year through its last). */
   oneTimeYearHelp: (firstYear: number, lastYear: number | undefined): string =>
-    lastYear === undefined ? `A calendar year, ${firstYear} or later.` : `A calendar year from ${firstYear} to ${lastYear}, the years this plan covers.`,
+    lastYear === undefined ? `Enter ${firstYear} or later.` : `Enter a year from ${firstYear} to ${lastYear}.`,
   /** R17: asked only of an item dated in the year the balances were last saved (the plan's first year if never saved). */
   oneTimeArrivedLegend: (saveYear: number): string =>
     `Had this money already come in when you entered your account balances in ${saveYear}?`,
@@ -7339,24 +7358,19 @@ export const slots = {
   oneTimeLeftToLegend: (heirMid: string, heirIsYou: boolean, otherMid: string): string =>
     `If ${heirMid} ${heirIsYou ? 'die' : 'dies'} before it comes, would it still come to ${otherMid}?`,
   oneTimeLeftToHelp: (heirMid: string, heirIsYou: boolean): string =>
-    `If not, the answer counts it only in futures where ${heirMid} ${heirIsYou ? 'are' : 'is'} living that year.`,
+    `If not, B9 counts it only in futures where ${heirMid} ${heirIsYou ? 'are' : 'is'} alive that year.`,
   oneTimeLeftToYes: (other: string): string => `Yes, to ${other}`,
   /** The card's "Comes in" row: the amount, in today's dollars as entered, and its calendar year. */
   oneTimeComesIn: (amount: string, year: number): string => `$${amount} in ${year}`,
   /** R11's read-back, in the household's own numbers: the amount added at the end of its year in today's dollars and,
    *  past the price index's base year, in that year's dollars (`nominal`, null in the base year itself, where the two
-   *  are one figure); on the paths where it still comes (R6, KTD12: `heirMid` only for an item left to someone else). */
-  oneTimeReadBack: (amount: string, year: number, nominal: string | null, heirMid: string | null, heirIsYou: boolean): string =>
-    // R6: a future where both people died first never reaches the year (the plan ends at the last death), so the clause
-    // names who must be living, the heir or either of them (the gift half's review, round 1).
-    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. That’s in every future where your savings last through ${year} and ${heirMid === null ? 'one of you is' : `${heirMid} ${heirIsYou ? 'are' : 'is'}`} living that year. It joins at the end of the year, so none of it pays that year’s costs.`,
+   *  are one figure); on the paths where it still comes (R6). KTD12's heir condition is the still-comes question's help. */
+  oneTimeReadBack: (amount: string, year: number, nominal: string | null): string =>
+    `B9 adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. If your savings run out before then, B9 doesn’t count it. It can’t pay that year’s costs.`,
   /** R15 on the card and in the drawer: an item dated before the year the balances were last saved (the plan's first
-   *  year if never saved) … */
-  oneTimeFlagBefore: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, after this money’s year. If it came, those balances already hold it, and it counts twice until this item is deleted.`,
-  /** …and one dated in that year. */
-  oneTimeFlagInYear: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, this money’s year. If it came in before you entered them, they already hold it. It then counts twice until this item is deleted.`,
+   *  year if never saved), or in it. */
+  oneTimeFlagSaved: (saveYear: number): string =>
+    `Your account balances are from ${saveYear}. If they already hold this money, B9 counts it twice until you delete it here.`,
   // --- A home sale (gap 5's U11): its card, its drawer's read-back (R11) and its flags (R15). Every figure arrives
   //     pre-formatted: the read-back's from the engine's own `homeSaleTaxableGain`, the exclusion's from its constant. ---
   /** The card of a sale that had closed by the save (R17): it says the sale closed in its year, never "Adds $0". */
@@ -7369,12 +7383,10 @@ export const slots = {
   /** R11: the money kept, added at the end of its year (the gift's read-back with the sale's own tax named among the
    *  year's costs it does not pay: U9 found the sale's tax drawn from savings before the money lands). */
   homeSaleReadBackKept: (amount: string, year: number, nominal: string | null): string =>
-    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. That’s in every future where your savings last through ${year} and one of you is living that year. It joins at the end of the year, so none of it pays that year’s costs, the tax on this sale included. Those come out of your other savings that year.`,
+    `B9 adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. If your savings run out before then, B9 doesn’t count it. It can’t pay that year’s costs or the tax on this sale.`,
   /** R17's closed sale: its money is in the balances; its tax still counts (`now`: the balances were entered this session). */
   homeSaleReadBackClosed: (year: number, now: boolean): string =>
-    now
-      ? `This sale has already closed, so the answer adds none of its money. It counts only what your account balances hold. The tax on its gain still counts, in ${year}.`
-      : `This sale had closed by the time your account balances were entered, so the answer adds none of its money. It counts only what those balances hold. The tax on its gain still counts, in ${year}.`,
+    `${now ? 'This sale has closed, so your account balances already hold its money.' : 'This sale had closed when you entered your balances, so they already hold its money.'} B9 adds none, and still counts the tax on the gain, in ${year}.`,
   /** R11: what it brings in its year (exact where the year's dollars are today's) and the gain over what was paid; `gain`
    *  null when there is none. A closed sale (R17) speaks in the past tense. */
   homeSaleGainLine: (year: number, soldFor: string, exact: boolean, paid: string, gain: string | null, closed = false): string =>
@@ -7384,24 +7396,24 @@ export const slots = {
    *  (U11's Caddie pre-walk: $497,700 in the drawer beside ~$438,785 on Cash Flows read as two different gains). */
   homeSaleLeftOutLine: (excluded: string, taxed: string | null, year: number, taxedToday: string | null = null): string =>
     taxed === null
-      ? 'Because it was your main home, all of the gain is left out of tax. None of it is taxed.'
+      ? 'Because it was your main home, none of the gain is taxed.'
       : `Because it was your main home, $${excluded} of the gain is left out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   /** …a couple's survivor two or more years on (KTD6's single amount): on their own by the year before the sale (the
    *  first year on one's own takes the couple's amount). Calm survivor words, never the catastrophe lexicon. It says
    *  which way it errs: the law can keep the couple's amount for a sale up to 2 years after a death and resets the late
    *  spouse's half of the home, neither counted (KTD6, the plan's Scope Boundaries). */
   homeSaleSurvivorLine: (aloneByYear: number, excluded: string, taxed: string): string =>
-    `In a future where one of you is on your own by ${aloneByYear}, $${excluded} is left out. About $${taxed} is taxed. That can read high: the law can leave out more for a survivor than this tool counts.`,
+    `If one of you is on your own by ${aloneByYear}, $${excluded} is left out and about $${taxed} is taxed. That can be too high: the law can leave out more for a survivor.`,
   /** …a sale that leaves nothing out: not the main home, or another main-home sale on the plan within 2 years before it. */
   homeSaleNotMainLine: (taxed: string, year: number, taxedToday: string | null = null): string =>
-    `It wasn’t your main home, so none of the gain is left out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
+    `You answered No to the main-home question, so B9 taxes the whole gain. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   homeSaleTwoYearLine: (taxed: string, year: number, taxedToday: string | null = null): string =>
-    `Another main-home sale on this plan closes the same year or within 2 years before it. So none of this gain is left out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
+    `Another main-home sale in your plan closes the same year, or in the 2 years before. So B9 leaves none of this gain out of tax. About $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   /** R11's state line, by the plan's priced state (R9). */
-  homeSaleStateSamePart: (state: string): string => `${state}, this plan’s state, taxes the part the federal tax does.`,
-  homeSaleStateNoneOfMainHome: (state: string): string => `${state}, this plan’s state, taxes none of a main home’s gain.`,
-  homeSaleStateAll: (state: string): string => `${state}, this plan’s state, taxes all of the gain.`,
-  homeSaleStateNoIncomeTax: (state: string): string => `${state}, this plan’s state, has no income tax.`,
+  homeSaleStateSamePart: (state: string): string => `${state} taxes the same part of the gain.`,
+  homeSaleStateNoneOfMainHome: (state: string): string => `${state} taxes none of a main home’s gain.`,
+  homeSaleStateAll: (state: string): string => `${state} taxes all of the gain.`,
+  homeSaleStateNoIncomeTax: (state: string): string => `${state} has no income tax.`,
   /** The kept question's help when the plan holds a loan (b9-56, the loan half's review): a loan entered on Net Worth
    *  keeps charging after a sale, or charges what is still owed as a lump in its early payoff year, so the kept figure
    *  must not take it off as well, or the payoff counts twice. `names` is every loan (never take it off); `payoffNames`
@@ -7416,36 +7428,34 @@ export const slots = {
    *  PILOT-DRAFTED, shipped flagged for Briggsy's read. */
   homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null): string => {
     const quoted = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
-    const head = `What’s left after buying the next home, before any income tax on the sale. Don’t take off ${quoted(names)}, entered on Net Worth`
-    const tail = 'Take off any other loan on it. $0 if nothing is left.'
-    if (payoffNames.length === 0) return `${head}. ${tail}`
+    const head = `Take off the price of your next home, and any other loan on this one. Don’t take off ${quoted(names)}: you entered ${names.length > 1 ? 'them' : 'it'} on Net Worth.`
+    const tail = 'Don’t take off income tax: B9 counts it. If nothing is left, enter 0.'
+    if (payoffNames.length === 0) return `${head} ${tail}`
     const who =
       payoffNames.length === names.length
         ? names.length > 1 ? 'one of them is' : 'it’s'
         : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
-    return `${head}. If ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}. It’s then paid once that year, from that year’s income first and then your savings. That comes before the sale’s money arrives at the year’s end. ${tail}`
+    return `${head} If ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}. B9 then pays it from your income and savings, before the sale’s money arrives. ${tail}`
   },
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
     `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth. Otherwise its payments keep coming after the sale.`,
-  /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
-  homeSaleHousingLine: (year: number | null, dateRoute: boolean): string =>
-    `Selling a home can end some housing costs, such as property tax or home insurance. It can start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells. Change those costs, or add new ones, in Expenses.${
-      dateRoute
-        ? ` A spending line’s years count from when work stops. So a line can’t yet be set to start or end in ${year === null ? 'the year it closes' : year}. It may start or end in a different year on each stop the answer tries.`
-        : ''
+  /** R11's housing sentence, by route; gap 4's `budgetDateRouteEndNote` the pattern. */
+  homeSaleHousingLine: (dateRoute: boolean): string =>
+    `B9 doesn’t change your spending when the home sells. If your housing costs will change, change them on Expenses.${
+      dateRoute ? ' Lines there count years from when you stop working, so they can’t match the sale’s year exactly.' : ''
     }`,
   /** R15 on a sale's card (`OneTimeFlagKind` in `src/store/staleness.ts`): never "delete" (U10's review). With money kept,
    *  dated before the save year… */
   homeSaleFlagOpenBefore: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, after this sale’s year. If it had closed by then, open it and say so. Its money then counts once, and its tax still counts.`,
+    `Your account balances are from ${saveYear}. If this sale had closed by then, open it and say so. B9 then counts its money once.`,
   /** …dated in the save year (balances entered then)… */
   homeSaleFlagOpenInYear: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, this sale’s year. If it closed before you entered them, open it and say so. Its money then counts once, and its tax still counts.`,
+    `Your account balances are from ${saveYear}. If this sale closed before you entered them, open it and say so. B9 then counts its money once.`,
   /** …and counting $0 kept, dated before the save year: only its tax can count twice (no remedy yet: the register's
    *  *A closed home sale whose tax was paid…*). The drawer shows it too. */
   homeSaleFlagTax: (saveYear: number): string =>
-    `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment. The plan then counts that tax twice.`,
+    `Your account balances are from ${saveYear}. If you had already paid the tax on this sale, B9 counts it twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
   settingsOneTimeSaleLine: (joint: string, single: string): string =>
     `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax. That’s $${joint} while you’re both living and in the first year one of you is on your own. After that it’s $${single}. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death. It also resets the late spouse’s half of the home to its value at that time. This tool does neither, so a survivor’s taxed gain can read high.`,
@@ -11298,11 +11308,11 @@ export const slots = {
   // What a birth year moved would shift, named in the person drawer before Save (milestone 3's review, round 2): the
   // typed ages stay, so their calendar years move. `thing` is the card's own name ("Sam’s pension").
   profileMoveClaimYear: (thing: string, year: number, was: number, age: number): string =>
-    `${thing} would start in ${year} instead of ${was}, still at age ${age}. If ${was} is what you meant, change the age on Income.`,
-  profileMoveStartsLater: (thing: string, year: number): string => `${thing} would start in ${year} instead of paying now.`,
-  profileMovePaysNow: (thing: string, was: number): string => `${thing} would be paying now instead of starting in ${was}.`,
-  profileMoveEnded: (thing: string, endAge: number): string => `${thing} would have ended at age ${endAge} instead of paying now.`,
-  profileMovePaysAgain: (thing: string, endAge: number): string => `${thing} would be paying now, through age ${endAge}, instead of having ended.`,
+    `With this birth year, ${midSentence(thing)} starts in ${year}, not ${was}. The start age stays ${age}. If you want ${was}, change the start age on Income.`,
+  profileMoveStartsLater: (thing: string, year: number): string => `With this birth year, ${midSentence(thing)} starts in ${year}. It doesn’t pay now.`,
+  profileMovePaysNow: (thing: string, was: number): string => `With this birth year, ${midSentence(thing)} pays now. It doesn’t wait until ${was}.`,
+  profileMoveEnded: (thing: string, endAge: number): string => `With this birth year, ${midSentence(thing)} ended at age ${endAge}. It doesn’t pay now.`,
+  profileMovePaysAgain: (thing: string, endAge: number): string => `With this birth year, ${midSentence(thing)} pays now, through age ${endAge}.`,
   // An unanswered work status, where deposits would be (milestone 3's review, round 2): never read as "stopped".
   profileWorkUnanswered: (possessive: string): string =>
     `First answer ${possessive} work status, on Family. B9 counts deposits only in working years.`,
@@ -11310,10 +11320,10 @@ export const slots = {
   profileSocialSecurityOf: (possessive: string): string => upperFirst(`${possessive} Social Security`),
   /** Under the investment amount (note 24): `buildDateInput` sends the figure only while its person works. */
   workInvestOnlyWhileWorks: (who: string, you: boolean): string =>
-    `B9 counts it only while ${who} ${you ? 'work' : 'works'}. If it keeps paying after that, tax and health costs can look lower than they will be.`,
+    `B9 counts the tax on it, not the money itself, and only while ${who} ${you ? 'work' : 'works'}. If it pays after that, your tax and health costs can be higher than B9 shows.`,
   /** Note 26a: the marketplace limit in today's dollars (`cliffMagiFor` × `fplForHousehold`), rounded to $1,000. */
   healthQuoteLimit: (limit: string, couple: boolean): string => `If your income is above about $${limit} a year, you get no discount. That limit is for ${couple ? 'two people' : 'one person'}, in today’s dollars.`,
-  profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} other investment income while working`),
+  profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} other interest and dividends`),
   profileNewAccountTitle: (kind: string): string => `New account: ${kind}`,
   profileNewIncomeTitle: (type: string): string => `New income: ${type}`,
   profileMixLine: (stock: number, bond: number, cash: number): string => `Mix: ${stock}% stocks, ${bond}% bonds, ${cash}% cash`,

@@ -6,7 +6,7 @@
  * still comes to the other. Each refusal shows under the field it names. Under the fields: R15's flag where it stands,
  * the read-back in the household's own numbers, and the estimate line. Delete removes the item.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { InheritedLeftTo } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { oneTimeInflowFormFrom, asksArrivedBySave, type OneTimeInflowForm } from '@intake/oneTimeInflow'
@@ -18,6 +18,7 @@ import { buildOneTime, deleteOneTime, oneTimeContext, oneTimeFlagWords, oneTimeL
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -44,6 +45,7 @@ export function OneTimeDrawer({
   // A new item's id, minted once per open (never shared with any id the plan holds).
   const [id] = useState(() => stored?.id ?? freshStableId(idsInUse(opened)))
   const edit = useDrawerEdit<OneTimeInflowForm, OneTimeField>(seed, open)
+  const amountHelpId = useId()
   const { form, check, set } = edit
   const err = (k: OneTimeField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const title = stored !== undefined ? stored.name : copy.oneTimeNewTitle
@@ -127,15 +129,20 @@ export function OneTimeDrawer({
           />
         ) : null}
         <Fact stamp="inflow.amountReal">
-          <MoneyInput
-            label={copy.oneTimeAmountLabel}
-            description={copy.oneTimeAmountHelp}
-            value={form.amountReal}
-            invalidMessage={copy.profileInvalidMoney}
-            readOnly={readOnly}
-            {...err('amountReal')}
-            onCommit={(amountReal) => set('amountReal', { amountReal })}
-          />
+          <div className="flex flex-col gap-1 wide:col-span-2">
+            <MoneyInput
+              label={copy.oneTimeAmountLabel}
+              describedByIds={amountHelpId}
+              value={form.amountReal}
+              invalidMessage={copy.profileInvalidMoney}
+              readOnly={readOnly}
+              {...err('amountReal')}
+              onCommit={(amountReal) => set('amountReal', { amountReal })}
+            />
+            <div id={amountHelpId}>
+              <HelpList lead={copy.oneTimeAmountHelp} items={[copy.oneTimeAmountOutAccounts, copy.oneTimeAmountOutShares, copy.oneTimeAmountOutHome]} />
+            </div>
+          </div>
         </Fact>
         {ctx.couple ? (
           <Fact stamp="inflow.heirIndex">

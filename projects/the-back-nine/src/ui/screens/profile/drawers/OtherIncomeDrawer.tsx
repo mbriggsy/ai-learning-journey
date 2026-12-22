@@ -5,12 +5,13 @@
  * under the field each names. The walk folds the end age and the taxable part under "Fine-tuning"; the drawer shows them
  * plainly (it has the room, and a hidden field's refusal would point at nothing). Delete removes the record.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ColaMode, IncomeType } from '@shared/model'
 import { INCOME_TYPES } from '@shared/model'
+import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { incomeTypeLabel } from '@intake/otherIncome'
 import { isContinuingType, type IncomeFormState } from '@intake/incomeForm'
-import { DrawerFields, MoneyInput, PercentInput, Select, WholeInput } from '../../../kit'
+import { DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
@@ -19,6 +20,7 @@ import { buildOtherIncome, deleteOtherIncome, otherIncomeFormFrom, ownOtherIncom
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { PeriodChoice } from './PeriodChoice'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -60,6 +62,7 @@ export function OtherIncomeDrawer({
   const index = 'index' in at ? at.index : ('new' as const)
   const edit = useDrawerEdit<IncomeFormState, OtherIncomeField>(seed, open)
   const { form, check, set } = edit
+  const amountHelpId = useId()
   const err = (k: OtherIncomeField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
   const stream = index === 'new' ? undefined : opened.incomeStreams[index]
@@ -119,17 +122,43 @@ export function OtherIncomeDrawer({
           onValueChange={(type) => set('type', { type })}
         />
         </Fact>
+        <Fact stamp="income.name">
+        <TextInput
+          label={copy.accountNameLabel}
+          value={form.name}
+          maxLength={80}
+          readOnly={readOnly}
+          className="wide:col-span-2"
+          onCommit={(name) => set('name', { name })}
+        />
+        </Fact>
+        <Fact stamp="income.amountPeriod">
+        <PeriodChoice
+          name="income-period"
+          value={form.period}
+          readOnly={readOnly}
+          onPeriod={(to) => {
+            const now = edit.read()
+            if (to !== now.period) set('amount', { period: to, annualRealToday: rereadOrBlank(now.annualRealToday, now.period, to) })
+          }}
+        />
+        </Fact>
         <Fact stamp="income.annualRealToday">
         <MoneyInput
-          label={copy.incomeAmountLabel}
-          description={copy.incomeAmountHelp}
-          value={form.annualRealToday}
+          label={form.period === 'month' ? copy.incomeAmountLabelMonth : copy.incomeAmountLabel}
+          description={periodWords(form.annualRealToday, form.period)}
+          describedByIds={amountHelpId}
+          value={form.annualRealToday === undefined ? undefined : shownIn(form.annualRealToday, form.period)}
           invalidMessage={copy.profileInvalidMoney}
           readOnly={readOnly}
           {...err('amount')}
-          onCommit={(annualRealToday) => set('amount', { annualRealToday })}
+          onCommit={(v) => set('amount', { annualRealToday: v === undefined ? undefined : annualOf(v, edit.read().period) })}
         />
         </Fact>
+        <div id={amountHelpId} className="flex flex-col gap-1 text-label text-stone-600 wide:col-span-2">
+          {form.type === 'rental' ? <p>{copy.incomeAmountHelpRental}</p> : null}
+          <p>{copy.incomeAmountHelp}</p>
+        </div>
         <Select<'now' | 'later'>
           label={copy.incomeTimingLegend}
           items={TIMING_ITEMS}
@@ -156,7 +185,6 @@ export function OtherIncomeDrawer({
         <Fact stamp="income.endAge">
         <WholeInput
           label={copy.incomeEndAgeLabel}
-          description={copy.incomeEndAgeHelp}
           value={form.endAge}
           invalidMessage={copy.profileInvalidAge}
           readOnly={readOnly}

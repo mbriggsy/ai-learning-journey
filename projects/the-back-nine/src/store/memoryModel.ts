@@ -214,6 +214,8 @@ export interface ScenarioDraft
       // Who keeps working after the first stop, and the 59½ rule (schema version 16; the separate-stops build's D8; ABSENT
       // = they stop together, and no rule). USER FACTS carried via `...draft` at Save, never seeded and never re-stamped.
       | 'laterStop'
+      // "Neither of us works longer", an answer (schema version 23; ABSENT = not answered, and the run is the same).
+      | 'stopTogether'
       | 'retirementAccountsHeld'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState

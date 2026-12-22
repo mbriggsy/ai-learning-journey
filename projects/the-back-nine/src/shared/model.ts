@@ -136,6 +136,10 @@ export interface LaterStop {
   readonly coversBoth: boolean
 }
 
+/** {@link LaterStop} as it is saved (schema version 23): how the smaller job's pay is shown, by the month, or absent for by
+ *  the year. Display only, and present only beside `payReal`; `laterStopFor` takes it off before a run. */
+export type LaterStopV23 = LaterStop & { readonly payPeriod?: 'month' }
+
 /** The FROZEN v1/v2 persisted person shape — carries the pre-swap, already-claim-adjusted
  *  `socialSecurityReal` scalar (NOT `pia`, NOT `birthYear`: a v1/v2 blob never had them). The live
  *  {@link PersonInputs} now carries `pia` + `birthYear`; `Scenario`(v1) and {@link ScenarioV2}
@@ -3523,6 +3527,11 @@ export type WorkStatus = (typeof WORK_STATUSES)[number]
  *  {@link PersonInputs} now (it keys the SS FRA lookup + the per-person mortality cohort) — it is no
  *  longer re-declared here (single-source on the base). */
 export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'laterPay'> {
+  /** How this person's pay, and their interest and dividends outside B9 (`health.workingYearInvestmentByPerson`), are
+   *  shown (schema version 23, his sit-down's note 37): by the month, or absent for by the year. Display only: both
+   *  figures stay the year's, and `buildPeople` never copies these. */
+  readonly payPeriod?: 'month'
+  readonly workInvestPeriod?: 'month'
   /** Display name for the paired two-person screens (PII — encrypted at rest, R39). */
   readonly name: string
   readonly workStatus: WorkStatus
@@ -3923,6 +3932,12 @@ export type IncomeStream = {
    *  distinct from the household `survivorSpendingRatio` NEEDS figure — they compose at seam 1). No-safe-
    *  default for any continuing stream (R40.7); alimony is 0 by law (§71(b)(1)(D)). */
   readonly survivorPct: number
+  /** What the household calls it (schema version 23, his sit-down's note 37), so two pensions read apart. Never blank;
+   *  ABSENT = named by its owner and kind. */
+  readonly name?: string
+  /** How `annualRealToday` is shown (schema version 23): by the month, or absent for by the year. Display only: the
+   *  figure stays the year's, and no params builder reads this. */
+  readonly amountPeriod?: 'month'
 } & IncomeTaxTreatment
 
 /** The kinds of one-time money in (gap 5's plan, KTD10), a list as {@link INCOME_TYPES} is. Version 9 holds the
@@ -4126,7 +4141,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21 and 21 → 22), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22 and 22 → 23), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4137,10 +4152,10 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 22
+export const CURRENT_SCHEMA_VERSION = 23
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 21 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 22 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4148,8 +4163,9 @@ export const CURRENT_SCHEMA_VERSION = 22
  *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15; who
  *  keeps working after the first stop and the 59½ rule at 16; an account's name and its lines at 17; a line's own cost
  *  basis at 18; the single-stock lever at 19; how an account's deposits are shown, and the health premiums inside a
- *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22
- *  — and relabel at decode).
+ *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22;
+ *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
+ *  at 23 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4398,10 +4414,15 @@ export interface CurrentScenario {
    *  must never make a plan unsaveable). TOP-LEVEL, beside the spending figure in both registries. */
   readonly holdFigureReal?: number
   /** Who keeps working after the first of them stops, for how long, at what pay, and whether that job's health plan covers
-   *  them both (schema version 16; the separate-stops build's D1 to D5). The engine's own input type, saved as it is.
-   *  OPTIONAL, and ABSENT means they stop in the same year: 0 years is never written (D8). A USER FACT carried through
+   *  them both (schema version 16; the separate-stops build's D1 to D5). The engine's own input type, with how its pay is
+   *  shown beside it ({@link LaterStopV23}). OPTIONAL, and ABSENT runs them stopping in the same year: 0 years is never
+   *  written (D8). A USER FACT carried through
    *  `...draft` at Save. Intake runs it only while both people work (`laterStopFor`), and a move to retired clears it. */
-  readonly laterStop?: LaterStop
+  readonly laterStop?: LaterStopV23
+  /** They answered that neither of them works longer (schema version 23, his sit-down's note 37). The run is the same with
+   *  or without it (absent `laterStop` already stops them together); it tells their answer from a question nobody has
+   *  answered. `true` or ABSENT, never `false`, and never beside `laterStop`. A move to retired clears it. */
+  readonly stopTogether?: true
   /** The household's own rule that no retirement account pays for anything before its owner turns 60, "nothing before
    *  59½" (schema version 16; the separate-stops build's D6 and D7). `true` or ABSENT, never `false`: a plan with no rule
    *  writes no key (D8). A USER FACT carried through `...draft` at Save. */
@@ -5150,6 +5171,7 @@ export const SCENARIO_V3_FIELDS = [
   'spendingStyle',
   'holdFigureReal',
   'laterStop',
+  'stopTogether',
   'retirementAccountsHeld',
   'savedRecommendation',
 ] as const

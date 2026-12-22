@@ -137,6 +137,9 @@ for await (const cells of sheetRows(unzip(outer, 'individual_market_medical.xlsx
   if (fips === '') continue
   rows += 1
   if (get('Metal Level') !== 'Silver') continue
+  // Both go into the generated source as they are, so nothing but a county and a state code may pass.
+  need(/^\d{5}$/.test(fips), `not a FIPS county code: ${JSON.stringify(fips)}`)
+  need(/^[A-Z]{2}$/.test(get('State Code')), `not a state code: ${JSON.stringify(get('State Code'))}`)
   need(get('Child Only Offering') === 'Allows Adult and Child-Only', `a plan in ${fips} does not take adults: rank without it`)
   const full = Number(get('Premium Adult Individual Age 21').replace(/[$,]/g, ''))
   const share = Number(get('EHB Percent of Total Premium').replace('%', '')) / 100

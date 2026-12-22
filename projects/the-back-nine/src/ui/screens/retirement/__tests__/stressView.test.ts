@@ -883,7 +883,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
   it('`health` at the starting sizes, in the seed’s own dollars (each figure worked by hand from the seed)', () => {
     // $1,950,000 entered across the accounts, $1,185,000 of it in stocks (the household blend); the statement figures
     // $28,000 and $22,000 a year, spoken a month; $4,000 a year out of pocket; the market's 5%, 1% and 3%.
-    expect(DEV_SEEDS.health.enteredAccounts.reduce((sum, a) => sum + a.valueToday, 0)).toBe(1_950_000)
+    expect(DEV_SEEDS.health.enteredAccounts.reduce((sum, a) => sum + a.valueToday!, 0)).toBe(1_950_000)
     expect(sizeBase('drop-now', 20, health)).toBe(
       'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 20% drop in stocks takes about $237,000. Stocks then earn nothing more that year, not even enough to keep up with prices.',
     )

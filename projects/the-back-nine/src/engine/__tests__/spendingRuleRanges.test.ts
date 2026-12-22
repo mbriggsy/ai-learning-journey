@@ -110,13 +110,13 @@ const HOUSEHOLDS: Record<string, ScenarioDraft> = {
   bgtyped5_noskip: bgTyped,
   // U11 round 2, item P1: `floorceiling` with every account at 60% (the round 2 reviewer's household), where most futures
   // with one of them on their own at the drift's age had already run out, so fact 4's recount binds.
-  fc_x06: { ...DEV_SEEDS.floorceiling, enteredAccounts: DEV_SEEDS.floorceiling.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday * 0.6 })) } as ScenarioDraft,
+  fc_x06: { ...DEV_SEEDS.floorceiling, enteredAccounts: DEV_SEEDS.floorceiling.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday! * 0.6 })) } as ScenarioDraft,
   // The after-run-out review: every budget line's last year is 26, savings at 60% (the rule seat's household), so some
   // years after a run-out ask nothing for living.
-  bg_x06_ends: { ...bg, enteredAccounts: bg.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday * 0.6 })), budget: bg.budget!.map((l) => ({ ...l, endYear: 26 })) } as ScenarioDraft,
+  bg_x06_ends: { ...bg, enteredAccounts: bg.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday! * 0.6 })), budget: bg.budget!.map((l) => ({ ...l, endYear: 26 })) } as ScenarioDraft,
   // The same review: the mortgage line ends in year 10, savings at 80% (the probability seat's adversary's household), so
   // every year after a run-out holds the lower essentials.
-  bg_x08_mortgage: { ...bg, enteredAccounts: bg.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday * 0.8 })), budget: bg.budget!.map((l) => (l.category === 'housing' ? { ...l, endYear: 10 } : l)) } as ScenarioDraft,
+  bg_x08_mortgage: { ...bg, enteredAccounts: bg.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday! * 0.8 })), budget: bg.budget!.map((l) => (l.category === 'housing' ? { ...l, endYear: 10 } : l)) } as ScenarioDraft,
 }
 
 /** What a year SPENT at, read here from its own terms: a cent or more under its plan, then Floor and Ceiling's lower limit

@@ -236,7 +236,8 @@ export function composeReentry(
     hsa: 0,
     inherited: 0,
   }
-  for (const a of scenario.enteredAccounts) sums[KIND_TO_BUCKET[a.kind]] += a.valueToday
+  // A saved plan always holds every balance (the codec requires it).
+  for (const a of scenario.enteredAccounts) sums[KIND_TO_BUCKET[a.kind]] += a.valueToday ?? 0
   const balanceRows = READBACK_ORDER.flatMap((bucket) =>
     scenario.enteredAccounts.some((a) => KIND_TO_BUCKET[a.kind] === bucket)
       ? [{ label: copy[BUCKET_LABEL_KEY[bucket]], value: `$${formatDollar(sums[bucket])}` }]

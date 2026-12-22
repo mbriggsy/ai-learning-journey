@@ -105,6 +105,7 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
             kind: target.accountKind,
             ...(target.ownerIndex !== undefined ? { ownerIndex: target.ownerIndex } : {}),
             ...(target.bank === true ? { bank: true } : {}),
+            ...(target.onSavings === true ? { onSavings: true } : {}),
           }}
           {...props}
         />

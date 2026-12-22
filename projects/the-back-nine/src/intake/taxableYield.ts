@@ -103,7 +103,7 @@ export function taxableYieldProfileFrom(
   const estimatedAccounts: EstimatedAccount[] = []
   const typedAccounts: EstimatedAccount[] = []
   d.enteredAccounts.forEach((a, index) => {
-    if (isBrokerage(a) && a.valueToday > 0) {
+    if (isBrokerage(a) && (a.valueToday ?? 0) > 0) {
       ;(a.yieldForm === undefined ? estimatedAccounts : typedAccounts).push(a.id !== undefined ? { index, id: a.id } : { index })
     }
   })
@@ -111,13 +111,14 @@ export function taxableYieldProfileFrom(
   let total = 0
   const sums = { ordinary: 0, qualified: 0, capitalGainDistributions: 0, taxFree: 0 }
   for (const a of d.enteredAccounts) {
-    if (!isBrokerage(a) || !(a.valueToday > 0)) continue
+    const v = a.valueToday
+    if (!isBrokerage(a) || v === undefined || !(v > 0)) continue
     const rates = a.yieldForm !== undefined ? formRates(a.yieldForm) : built
-    total += a.valueToday
-    sums.ordinary += rates.ordinary * a.valueToday
-    sums.qualified += rates.qualified * a.valueToday
-    sums.capitalGainDistributions += rates.capitalGainDistributions * a.valueToday
-    sums.taxFree += rates.taxFree * a.valueToday
+    total += v
+    sums.ordinary += rates.ordinary * v
+    sums.qualified += rates.qualified * v
+    sums.capitalGainDistributions += rates.capitalGainDistributions * v
+    sums.taxFree += rates.taxFree * v
   }
   const pool: TaxableYieldRates = {
     ordinary: sums.ordinary / total,

@@ -1323,7 +1323,7 @@ describe('U11’s part B: the rule charts', () => {
       const base = S.budgetguardrails!
       const scaled = base.enteredAccounts.map((a) => {
         const basis = (a as { basis?: number }).basis
-        return { ...a, valueToday: Math.round(a.valueToday * 0.7), ...(basis !== undefined ? { basis: Math.round(basis * 0.7) } : {}) }
+        return { ...a, valueToday: Math.round(a.valueToday! * 0.7), ...(basis !== undefined ? { basis: Math.round(basis * 0.7) } : {}) }
       })
       const draft = { ...base, enteredAccounts: scaled, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.08, skipInflationAfterLoss: false } } as ScenarioDraft
       return laneFor(headlineAnswer(draft), 'budgetguardrails typed 8% skip off x0.7')

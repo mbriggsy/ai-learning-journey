@@ -174,6 +174,8 @@ function openYearFigureOf(owner: InheritedAccountOwner, f: InheritedIraV7): numb
 export function inheritedLedgerParams(d: ScenarioDraft, a: InheritedAccount): InheritedLedgerParams {
   const owner = inheritedOwnerOf(d, a)
   if (owner === undefined) throw new Error(`inheritedIra: the heir (person ${a.ownerIndex}) has no birth year`)
+  if (a.valueToday === undefined) throw new Error('inheritedIra: the account owes its balance')
+  const balance = a.valueToday
   const f = a.inherited
   const asked = new Set(earlierYearsAsked(owner, f.askedYear, d.startCalendarYear))
   return {
@@ -182,7 +184,7 @@ export function inheritedLedgerParams(d: ScenarioDraft, a: InheritedAccount): In
     ownerDeathYear: owner.ownerDeathYear,
     ...(owner.ownerDiedBeforeApril1 !== undefined ? { ownerDiedBeforeApril1: owner.ownerDiedBeforeApril1 } : {}),
     heirIndex: a.ownerIndex,
-    balance: a.valueToday,
+    balance,
     openYear: f.askedYear,
     openYearFigure: openYearFigureOf(owner, f),
     takenInOpenYear: f.takenInAskedYear,

@@ -153,7 +153,7 @@ describe('the pool (R8)', () => {
     expectRates(out.pool, { ordinary: 0.0125275, qualified: 0.008985, capitalGainDistributions: 0, taxFree: 0 })
     expectRates(out.built, { ordinary: 0.02011, qualified: 0.00594, capitalGainDistributions: 0, taxFree: 0 })
     expect(out.estimatedAccounts).toEqual([{ index: 1, id: 'untyped' }])
-    const onEstimate = out.estimatedAccounts.reduce((t, a) => t + d.enteredAccounts[a.index]!.valueToday, 0)
+    const onEstimate = out.estimatedAccounts.reduce((t, a) => t + d.enteredAccounts[a.index]!.valueToday!, 0)
     expect(onEstimate / 400_000, 'a quarter of the pool rests on the estimate').toBe(0.25)
   })
 

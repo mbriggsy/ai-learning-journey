@@ -50,7 +50,7 @@ const refusal = (draft: ScenarioDraft, ...bundle: readonly WhatIfLeverV6[]) => {
   const out = applyBundle(draft, bundle, BALANCES_YEAR)
   return out.ok ? null : out.refusal
 }
-const gain = (a: EnteredAccount) => a.valueToday - a.basis!
+const gain = (a: EnteredAccount) => a.valueToday! - a.basis!
 
 describe('a single stock falls: the dollars, the mix and the cost basis move together', () => {
   it('by half: $40,000 comes off the line and the account, and a stock still worth more than was paid keeps its whole cost basis', () => {
@@ -157,7 +157,7 @@ describe('a single stock falls: the cases that would break the run or read calm'
     const d = household(retired, [{ ...listed(50_000), yieldForm: form }, plan401k])
     const paid = (x: ScenarioDraft) => {
       const pool = buildSpineParams(x)!.overlay!.taxableYield!.pool
-      const dollars = x.enteredAccounts[0]!.valueToday
+      const dollars = x.enteredAccounts[0]!.valueToday!
       return [pool.ordinary, pool.qualified, pool.capitalGainDistributions, pool.taxFree].map((rate) => Math.round(rate * dollars))
     }
     // Ordinary: $6,000 less the $5,000 qualified, and $2,000 of interest.

@@ -146,7 +146,8 @@ export interface AccountSources extends Readonly<Record<KindBucket, readonly Sou
 export function accountSources(d: ScenarioDraft): AccountSources {
   const pick = (keep: (a: EnteredAccount) => boolean): SourceAccount[] =>
     d.enteredAccounts.flatMap((a, index) =>
-      keep(a) ? [{ index, ...(a.name !== undefined ? { name: a.name } : {}), kind: a.kind, ownerIndex: a.ownerIndex, valueToday: a.valueToday }] : [],
+      // A balance still owed (note 27) counts $0 in a total shown; no run reads these while one is owed (`buildParams`).
+      keep(a) ? [{ index, ...(a.name !== undefined ? { name: a.name } : {}), kind: a.kind, ownerIndex: a.ownerIndex, valueToday: a.valueToday ?? 0 }] : [],
     )
   const inBucket = (bucket: KindBucket) => (a: EnteredAccount) => KIND_TO_BUCKET[a.kind] === bucket
   return {
@@ -305,9 +306,17 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // with the accumulation construct present — simulate.ts §C2); a $0-balance
   // account would pass a presence check yet every candidate would reject → an
   // empty-missing dead-end. Require a positive total. The spine's $0 flows to an
-  // honest 0-of-10 instead (no construct ⇒ no reject).
-  if (dateRoute && d.enteredAccounts.reduce((s, a) => s + (a.valueToday || 0), 0) <= 0)
+  // honest 0-of-10 instead (no construct ⇒ no reject). An account still owing its balance is named below instead, so a
+  // lone one added on Savings never reads as "add an account" too.
+  const owesBalance = d.enteredAccounts.some((a) => a.valueToday === undefined)
+  if (dateRoute && !owesBalance && d.enteredAccounts.reduce((s, a) => s + (a.valueToday || 0), 0) <= 0)
     out.push({ labelKey: 'addAccount' })
+
+  // An account added on Savings is saved with its deposits and no balance (his sit-down's note 27): the balance is owed,
+  // asked on Net Worth, and no run starts without it.
+  d.enteredAccounts.forEach((a, accountIndex) => {
+    if (a.valueToday === undefined) out.push({ labelKey: 'accountValueLabel', personIndex: a.ownerIndex as 0 | 1, accountIndex })
+  })
 
   // Brokerage basis: required per entered taxable account (no safe default).
   d.enteredAccounts.forEach((a, accountIndex) => {
@@ -492,9 +501,10 @@ export function householdStockWeight(d: ScenarioDraft): number | null {
   let total = 0
   for (const a of d.enteredAccounts) {
     const w = resolveBlend(a, d.tickerClassifications)
-    if (w === null || !Number.isFinite(a.valueToday)) return null
-    weighted += w * a.valueToday
-    total += a.valueToday
+    const v = a.valueToday
+    if (w === null || v === undefined || !Number.isFinite(v)) return null
+    weighted += w * v
+    total += v
   }
   return total > 0 ? weighted / total : null
 }
@@ -991,7 +1001,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
   if (missingRequiredFacts(d).length > 0) return null
   const horizonYears = horizonFor(d)
   const stockWeight = householdStockWeight(d)
-  const portfolio = d.enteredAccounts.reduce((s, a) => s + a.valueToday, 0)
+  // Every balance is in: an owed one is a missing fact, and the gate above returned.
+  const portfolio = d.enteredAccounts.reduce((s, a) => s + (a.valueToday ?? 0), 0)
   const overlay = buildOverlay(d, horizonYears, priceShift)
   const ruleBuild = spendingRuleBuild(d, overlay)
   return {
@@ -1101,7 +1112,7 @@ function spineParamsAt(d: ScenarioDraft, priceShift: PriceShift): SimulationPara
  *  mirrors the engine's own indeterminate closure — the UI just decides which calm face shows). */
 export function draftPretaxTotal(d: ScenarioDraft): number {
   return d.enteredAccounts.reduce(
-    (s, a) => (KIND_TO_BUCKET[a.kind] === 'pretax' ? s + a.valueToday : s),
+    (s, a) => (KIND_TO_BUCKET[a.kind] === 'pretax' ? s + (a.valueToday ?? 0) : s),
     0,
   )
 }
@@ -1434,7 +1445,7 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
 export function blendTableReadForRun(d: ScenarioDraft): boolean {
   if (builtRunParams(d) === null) return false
   if (householdStockWeight(d) === null) return false
-  return d.enteredAccounts.some((a) => a.valueToday > 0 && readsFundTable(a))
+  return d.enteredAccounts.some((a) => (a.valueToday ?? 0) > 0 && readsFundTable(a))
 }
 
 /** "Does the run the Roth preview describes price the ACA discount?" — the O16 council's

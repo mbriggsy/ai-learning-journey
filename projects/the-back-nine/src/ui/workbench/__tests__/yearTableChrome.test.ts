@@ -577,7 +577,7 @@ describe('the table on a real run (the engine’s own rows through the composer)
     }
     const draft = {
       ...seed,
-      enteredAccounts: seed.enteredAccounts.map((a) => ({ ...a, valueToday: Math.round(a.valueToday / 100) })),
+      enteredAccounts: seed.enteredAccounts.map((a) => ({ ...a, valueToday: Math.round(a.valueToday! / 100) })),
       oneTimeInflows: [sale],
     }
     // The sale drains savings at every offset, so no date clears: both tracks are no-date, and the table runs at the

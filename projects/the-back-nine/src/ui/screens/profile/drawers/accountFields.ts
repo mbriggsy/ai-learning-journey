@@ -73,7 +73,9 @@ import { copy, slots } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
 import { estimateDollars, formDollars, mixWords } from '../../../yieldDollars'
 
-export type AccountFacet = 'deposits' | 'holdings' | 'all'
+/** Which part of the account a drawer shows: its deposits (an account's card on Savings), what it holds (Net Worth), what
+ *  goes in and into which account (`saving`: a new account added on Savings, his sit-down's note 27), or all of it. */
+export type AccountFacet = 'deposits' | 'holdings' | 'saving' | 'all'
 
 /** One of the 1099 form's seven dollar boxes (every figure of the saved form but its tax year). */
 export type YieldBox = Exclude<keyof YieldFormV12, 'taxYear'>
@@ -168,9 +170,12 @@ export type AccountField =
   | InheritedQuestionId
 
 /** The fields each facet shows (the rest of the record is the other card's). An inherited IRA's questions sit with its
- *  holdings: it takes no deposits, so Savings never opens it. */
+ *  holdings: it takes no deposits, so Savings never opens it. A new account on Savings asks its name, owner and kind
+ *  with its deposits, and no balance or mix; a bank account keeps its one balance box there too (`AccountDrawer`'s
+ *  `shows`): its cash is the only thing that says it is a bank account once saved (`isBankAccount`). */
 export const FACET_FIELDS: Readonly<Record<AccountFacet, readonly AccountField[]>> = {
   deposits: ['deposit', 'match', 'hsaEmployer'],
+  saving: ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer'],
   holdings: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, ...INHERITED_QUESTION_IDS],
   all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', ...INHERITED_QUESTION_IDS],
 }
@@ -497,19 +502,25 @@ function legsRefusal(legs: Legs): string | null {
   return r.reason === 'range' ? copy.errClassifierNumber : copy.errClassifierSum
 }
 
+/** Save's one rule for the account drawer. `balanceMayWait`: the drawer shows no balance box (a Savings facet), so an
+ *  account still owing its balance saves without one, and the plan's still-needed list names it on Net Worth (his
+ *  sit-down's note 27). A bank account's box is shown on Savings too, and its blank cash is still refused there. */
 export function buildAccountEdit(
   d: ScenarioDraft,
   index: number | 'new',
   seed: AccountDrawerForm,
   form: AccountDrawerForm,
+  { balanceMayWait = false }: { readonly balanceMayWait?: boolean } = {},
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<AccountField> } {
   const initial: EnteredAccount | undefined = index === 'new' ? undefined : d.enteredAccounts[index]
   const basis = accountBasisOf(form)
   // A list that can't be summed yet is refused by name below (`readHoldings`), never as a missing balance: it has no box.
   const balance = form.mixHow === 'lines' ? holdingsTotal(form) : form.valueToday
   // Nothing edited: nothing written. But two accounts still owe what the drawer now shows, so this Save writes it: one that
-  // holds only cash, saved before its lines gave its basis, and one whose saved lines miss its saved balance.
-  if (initial !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis && balance === initial.valueToday) {
+  // holds only cash, saved before its lines gave its basis, and one whose saved lines miss its saved balance. A balance
+  // still owed (note 27) is never "nothing edited" where the drawer asks it: Save refuses it below.
+  const owedHere = balance === undefined && !balanceMayWait
+  if (initial !== undefined && !owedHere && canonicalIdentityToken(form) === canonicalIdentityToken(seed) && basis === initial.basis && balance === initial.valueToday) {
     return { ok: true, draft: d }
   }
   const fund = form.mixHow === 'fund'
@@ -560,7 +571,7 @@ export function buildAccountEdit(
   // without a word. A mix never yet given still saves blank, and the plan's still-needed list names it.
   const dropsHeld: FieldErrors<AccountField> =
     hand?.kind === 'blank' && (initial?.holdings !== undefined || initial?.ticker !== undefined) ? { mix: copy.errAccountMixRequired } : {}
-  const built = buildAccount(state, d, initial)
+  const built = buildAccount(state, d, initial, { balanceMayWait })
   if (!built.ok) {
     const b = built.block
     if (b.kind === 'missing') return refuse(b.error === 'errAccountKindRequired' ? { kind: copy[b.error] } : { value: copy[b.error] })

@@ -130,7 +130,7 @@ describe('composeReentry — the read-back', () => {
     expect(view.balanceRows.map((r) => r.label)).toEqual([copy.reentryBucketPretax])
     const pretaxTotal = s.enteredAccounts
       .filter((a) => ['401k', '403b', 'traditional-ira'].includes(a.kind))
-      .reduce((t, a) => t + a.valueToday, 0)
+      .reduce((t, a) => t + a.valueToday!, 0)
     expect(view.balanceRows[0]!.value).toBe(`$${Math.round(pretaxTotal).toLocaleString('en-US')}`)
     // The date seed carries a 401k + a roth-ira — two rows, grouped by the engine's own map.
     const d = readySave('date')
@@ -178,7 +178,7 @@ describe('composeReentry — the read-back', () => {
     } as CurrentScenario
     const view = composeReentry(doctored, reportFor(doctored), NO_SENTENCES)
     expect(view.noteLines).toContain(copy.stalenessTax)
-    // U17 §S4 — `coverageYear` dates the ACA/IRMAA tables (model.ts:5030), so for THIS all-65+
+    // U17 §S4 — `coverageYear` dates the ACA/IRMAA tables (model.ts:5037), so for THIS all-65+
     // household it names the Medicare half and only that: they price the IRMAA ladder every
     // year and zero marketplace years. Not the old collapsed "Health-coverage rules" line, and
     // not the nameless aggregate the first cut mis-bucketed it to.

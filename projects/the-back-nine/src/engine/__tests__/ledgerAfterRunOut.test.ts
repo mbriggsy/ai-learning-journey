@@ -704,7 +704,7 @@ describe('a year someone still works (R12): its income and no cost figure', () =
   const STOP = 4
   const couple4 = (share: number): { readonly params: SimulationParams; readonly future: NamedFuture } => {
     const draft = DEV_SEEDS.dateshort
-    const input = buildDateInput({ ...draft, enteredAccounts: draft.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday * share })) })
+    const input = buildDateInput({ ...draft, enteredAccounts: draft.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday! * share })) })
     if (input === null) throw new Error('[test] dateshort builds no date input')
     const params = buildCandidateParams(input, STOP, 1)
     return { params, future: steadyFuture(params) }

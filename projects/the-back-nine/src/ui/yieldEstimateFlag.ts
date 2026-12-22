@@ -51,20 +51,22 @@ export interface YieldEstimateFlag {
 /** The flags for a readout run from `draft`: a line each (the estimated accounts, then the typed ones), and a link each
  *  unless the tab is read-only. */
 export function yieldEstimateFlags(draft: ScenarioDraft, readOnly: boolean): readonly YieldEstimateFlag[] {
-  const withDollars = draft.enteredAccounts.filter((a) => KIND_TO_BUCKET[a.kind] === 'taxable' && a.valueToday > 0)
+  const withDollars = draft.enteredAccounts.filter((a) => KIND_TO_BUCKET[a.kind] === 'taxable' && (a.valueToday ?? 0) > 0)
   const reading = taxableYieldProfile(draft)
   const flag = (source: YieldEstimateFlag['source'], { index, id }: EstimatedAccount): YieldEstimateFlag => {
     const account = draft.enteredAccounts[index]!
+    // Only an account with dollars is flagged (`taxableYieldProfile`), so its balance is in.
+    const balance = account.valueToday ?? 0
     // Two that would read alike: one owner's, or (named by the household) two given one name.
     const twins = withDollars.filter((a) => (account.name === undefined ? a.ownerIndex === account.ownerIndex : a.name === account.name)).length > 1
     const whose = tablePerson(draft, account.ownerIndex, 0, 0).possessive
-    const holding = twins ? formatMoney(account.valueToday) : null
+    const holding = twins ? formatMoney(balance) : null
     const door: AccountDoor = { kind: 'account', index, facet: 'holdings', section: 'yield-form', ...(id !== undefined ? { accountId: id } : {}) }
     const form = account.yieldForm
     const line =
       source === 'typed' && form !== undefined
-        ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, account.valueToday), account.name)
-        : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, account.valueToday)?.amount ?? null, account.name)
+        ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, balance), account.name)
+        : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, balance)?.amount ?? null, account.name)
     const link = source === 'typed' ? copy.yieldTypedChange : copy.yieldEstimateAdd
     return { source, line, ...(readOnly ? {} : { add: { link, door } }) }
   }

@@ -4,7 +4,10 @@
  * match, an HSA's employer money, and this year's legal limits, computed from the one ceiling table); Net Worth opens it
  * on what it holds (its name, owner, kind, balance, a brokerage account's cost basis, and its mix: typed in, by its one
  * ticker, or by its list of holdings, `HoldingsFields.tsx`).
- * A new account (either page's Add menu) shows both. An inherited IRA (U13) shows who inherited it, its balance and mix,
+ * A new account from Net Worth's Add menu shows both. A new one from Savings (its Add menu, or the first-run stepper's
+ * pre-made 401(k) card) asks what goes in and into which account: its name, owner, kind and deposits, and no balance or
+ * mix (his sit-down's note 27); Save keeps it with its balance owed, which Net Worth asks. A bank account keeps its one
+ * balance box there, since its cash is what says it is a bank account. An inherited IRA (U13) shows who inherited it, its balance and mix,
  * and its questions (`InheritedIraFields.tsx`), with its kind locked and no deposits. A brokerage account shows, under its
  * mix, what it would pay in a year and its optional 1099 form (`YieldFormFields.tsx`, the yearly yield build's U5); a
  * readout's "Add them" opens it there (the target's `section`, focus on the form's heading; the host finds the account by
@@ -121,7 +124,7 @@ export function AccountDrawer({
 }: DrawerBodyProps & {
   readonly at:
     | { readonly index: number; readonly facet: Exclude<AccountFacet, 'all'>; readonly section?: 'yield-form' }
-    | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true }
+    | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true; readonly onSavings?: true }
 }) {
   const [opened] = useState(() => model.getSnapshot().draft)
   // The account's place in the live list: a readout's door that names an id was resolved by the host (`liveDoor`), and
@@ -138,12 +141,13 @@ export function AccountDrawer({
       balancesYear,
     ),
   )
-  const facet: AccountFacet = 'index' in at ? at.facet : 'all'
+  const facet: AccountFacet = 'index' in at ? at.facet : at.onSavings === true ? 'saving' : 'all'
   const yieldHeading = useRef<HTMLHeadingElement>(null)
   const [initial] = useState(() => (checkAtOpen === true && index !== 'new' ? openCheck(opened, ownAccountField(index)) : undefined))
   const edit = useDrawerEdit<AccountDrawerForm, AccountField>(seed, open, initial)
   const { form, check, set } = edit
-  const shows = (k: AccountField) => FACET_FIELDS[facet].includes(k)
+  // A bank account's one balance box shows on Savings too (`FACET_FIELDS`): it is the account's cash.
+  const shows = (k: AccountField) => FACET_FIELDS[facet].includes(k) || (facet === 'saving' && form.bank === true && (k === 'value' || k === 'holdings'))
   const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
@@ -192,7 +196,9 @@ export function AccountDrawer({
       isDirty={edit.isDirty}
       onSave={() => {
         const landing = index === 'new' ? model.getSnapshot().draft.enteredAccounts.length : index
-        const res = saveEdit(model, (d) => buildAccountEdit(d, index, seed, edit.read()), ownAccountField(landing))
+        // Savings shows no balance box, so an account there may still owe its balance (note 27); Net Worth refuses without one.
+        const balanceMayWait = facet === 'saving' || facet === 'deposits'
+        const res = saveEdit(model, (d) => buildAccountEdit(d, index, seed, edit.read(), { balanceMayWait }), ownAccountField(landing))
         if (!res.saved) {
           edit.setCheck(res.check)
           return false
@@ -216,7 +222,7 @@ export function AccountDrawer({
       errors={errors}
       {...('index' in at && at.section === 'yield-form' && takesYieldForm(seed.kind) ? { initialFocus: () => yieldHeading.current } : {})}
     >
-      {shows('value') ? (
+      {shows('kind') ? (
         <section className="flex flex-col gap-4" data-profile-section="holdings">
           {facet === 'all' ? <h3 className="text-body font-semibold text-stone-900">{copy.profileHoldingsHeading}</h3> : null}
           <DrawerFields>
@@ -273,7 +279,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {form.mixHow !== 'lines' ? (
+            {shows('value') && form.mixHow !== 'lines' ? (
               <Fact stamp="account.valueToday">
               <MoneyInput
                 label={copy.accountValueLabel}
@@ -285,7 +291,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {hasBasis && form.mixHow !== 'lines' ? (
+            {shows('basis') && hasBasis && form.mixHow !== 'lines' ? (
               <Fact stamp="account.basis">
               <MoneyInput
                 label={copy.accountBasisLabel}
@@ -297,7 +303,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {form.bank === true ? null : (
+            {form.bank === true || !shows('mixHow') ? null : (
             <Select<AccountDrawerForm['mixHow']>
               label={copy.profileMixHow}
               items={MIX_ITEMS}
@@ -319,7 +325,7 @@ export function AccountDrawer({
               }}
             />
             )}
-            {form.mixHow === 'fund' ? (
+            {shows('ticker') && form.mixHow === 'fund' ? (
               <Fact stamp="account.ticker">
               <TextInput
                 label={copy.profileTickerLabel}
@@ -335,12 +341,12 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {form.mixHow === 'hand' ? (
+            {shows('mix') && form.mixHow === 'hand' ? (
               <Fact stamp="account.manualBlend">
               <LegsFields legs={form.legs} onLegs={(legs) => set('mix', { legs })} onEdit={() => set('mix', {})} readOnly={readOnly} legend={copy.classifierLegend} {...err('mix')} />
               </Fact>
             ) : null}
-            {form.mixHow === 'fund' && form.ticker.trim() !== '' && fund === undefined ? (
+            {shows('tickerMix') && form.mixHow === 'fund' && form.ticker.trim() !== '' && fund === undefined ? (
               <Fact stamp="tickerClassifications">
               <UnknownTicker
                 ticker={form.ticker}
@@ -352,7 +358,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {form.mixHow === 'lines' && form.bank !== true ? (
+            {shows('holdings') && form.mixHow === 'lines' && form.bank !== true ? (
               <Fact stamp={`account.valueToday account.holdings ${hasBasis ? 'account.basis ' : ''}tickerClassifications`}>
               <HoldingsFields
                 lines={form.lines}
@@ -371,7 +377,13 @@ export function AccountDrawer({
               </Fact>
             ) : null}
           </DrawerFields>
-          <p className="text-label text-stone-600">{copy.accountDividendsKept}</p>
+          {shows('mixHow') ? (
+            <p className="text-label text-stone-600">{copy.accountDividendsKept}</p>
+          ) : form.bank === true ? null : (
+            <p className="text-label text-stone-600" data-profile-balance-later="">
+              {copy.accountBalanceOnNetWorth}
+            </p>
+          )}
         </section>
       ) : null}
       {yieldShown ? (

@@ -62,7 +62,7 @@ describe('a plan holding kept what-ifs, saved and reopened', () => {
     const edited: ScenarioDraft = {
       ...opened,
       keptWhatIfs: KEPT,
-      enteredAccounts: opened.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday + 25_000 } : a)),
+      enteredAccounts: opened.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday! + 25_000 } : a)),
     }
     const back = reopen(save(edited))
     const lever = back.keptWhatIfs![0]!.levers[0]!

@@ -297,7 +297,7 @@ function netWorthBody(d: ScenarioDraft): BlueprintBody {
           category: legend.label,
           tone: legend.tone,
           name: accountCardName(d, a),
-          value: dollars(a.valueToday),
+          value: a.valueToday === undefined ? copy.profileNotAnswered : dollars(a.valueToday),
           // The Net Worth page's own target: the account's drawer on what it holds.
           target: { kind: 'account', index, facet: 'holdings' },
         })

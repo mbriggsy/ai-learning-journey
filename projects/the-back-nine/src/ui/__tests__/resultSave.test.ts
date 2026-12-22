@@ -222,7 +222,7 @@ describe('balancesYearFor — the year the balances on screen were entered (gap 
 
   it('saved, balances changed this session (the yearly update): today’s year, entered now, in every disk state', () => {
     expect(accounts.length, '[test setup] the seed holds an account to change').toBeGreaterThan(0)
-    const updated = accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday + 300_000 } : a))
+    const updated = accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday! + 300_000 } : a))
     const want = { year: 2028, enteredNow: true }
     expect(balancesYearFor(saved, { enteredAccounts: updated }, TODAY)).toEqual(want)
     expect(balancesYearFor({ kind: 'saving', scenario: saved.scenario }, { enteredAccounts: updated }, TODAY)).toEqual(want)

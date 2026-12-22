@@ -190,6 +190,16 @@ describe('Net Worth', () => {
     expect(netWorthView(retired, 2025, false).notes[0]).toBe('Balances as you entered them in 2025; what you hold now may differ.')
   })
 
+  it('an account added on Savings with no balance yet reads "Not answered yet" on Net Worth, and the total leaves it out (note 27)', () => {
+    const first = retired.enteredAccounts[0]!
+    const { valueToday: _owed, ...owing } = first
+    const view = netWorthView({ ...retired, enteredAccounts: [owing, first] }, undefined, false).investment
+    expect(view.rows[0]!.balance).toBe(copy.profileNotAnswered)
+    expect(view.rows[0]!.target).toEqual({ kind: 'account', index: 0, facet: 'holdings' })
+    expect(view.total).toBe(netWorthView({ ...retired, enteredAccounts: [first] }, undefined, false).investment.total)
+    expect(first.valueToday, '[non-vacuity] the other account holds dollars').toBeGreaterThan(0)
+  })
+
   it('an account with no mix says the plan needs one', () => {
     const { manualBlend: _gone, ...bare } = retired.enteredAccounts[0]!
     expect(netWorthView({ ...retired, enteredAccounts: [bare] }, undefined, false).investment.rows[0]!.detail).toBe(copy.profileMixNone)
@@ -216,6 +226,8 @@ describe('Net Worth', () => {
     expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })
     expect(leaves(add).filter((t) => t.kind !== 'new-account')).toEqual([{ kind: 'new-loan' }])
     expect(netWorthView(retired, undefined, true).add).toBeNull()
+    // Net Worth asks the whole account, its balance included (never the Savings drawer's what-goes-in alone).
+    expect(leaves(add).filter((t) => t.kind === 'new-account' && t.onSavings === true)).toEqual([])
   })
 
   it('the Add saving menu offers each kind that takes deposits exactly once (all seven today), under the same four groups', () => {
@@ -223,6 +235,8 @@ describe('Net Worth', () => {
     expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.investBucketTaxable, copy.bankAccountAdd, copy.investBucketHsa])
     expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })
     expect(kindsOf(add).sort()).toEqual(['401k', '403b', 'brokerage', 'hsa', 'roth-401k', 'roth-ira', 'traditional-ira'])
+    // Every account added here opens on what goes in; its balance waits for Net Worth (his sit-down's note 27).
+    expect(leaves(add).every((t) => t.kind === 'new-account' && t.onSavings === true)).toBe(true)
   })
 })
 

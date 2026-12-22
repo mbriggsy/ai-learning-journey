@@ -95,7 +95,8 @@ describe('the pages', () => {
     const p = setupPage(none, 'savings')
     if (p.kind !== 'cards') throw new Error('savings is a cards page')
     expect(p.view.cards.map((c) => c.id)).toEqual(['new-account-0'])
-    expect(p.view.cards[0]!.target).toEqual({ kind: 'new-account', accountKind: '401k', ownerIndex: 0 })
+    // Added on Savings: the drawer asks what goes in, and the balance waits for Net Worth (his sit-down's note 27).
+    expect(p.view.cards[0]!.target).toEqual({ kind: 'new-account', accountKind: '401k', ownerIndex: 0, onSavings: true })
     expect(p.view.lines).toEqual([copy.setupSavingsPremade])
     expect(cardIds(DEV_SEEDS.date, 'savings')).not.toContain('new-account-0')
   })
@@ -202,9 +203,13 @@ describe('a step’s ✓ only where none of its own facts is missing (the look a
     expect(SETUP_STEPS.filter((s) => stepOwesFacts(DEV_SEEDS.retired, s))).toEqual([])
   })
 
-  it('each fact owes on the step that enters it: spending on Expenses alone, an account’s blend on both account steps', () => {
+  it('each fact owes on the step that enters it: spending on Expenses alone, an account’s balance, basis and blend on Net Worth', () => {
     expect(SETUP_STEPS.filter((s) => stepOwesFacts({ ...DEV_SEEDS.retired, annualSpendingReal: undefined }, s))).toEqual(['expenses'])
-    expect(factSteps('classifierLegend')).toEqual(['savings', 'net-worth'])
+    // The Savings drawer asks only what goes in (his sit-down's note 27), so Savings never owes an account's own facts.
+    expect(factSteps('classifierLegend')).toEqual(['net-worth'])
+    expect(factSteps('accountBasisLabel')).toEqual(['net-worth'])
+    expect(factSteps('accountValueLabel')).toEqual(['net-worth'])
+    expect(factSteps('addAccount')).toEqual(['savings', 'net-worth'])
   })
 
   it('W owed on the date route takes only Expenses’ ✓, where its card asks it (council wf_4e81f0de-84e)', () => {

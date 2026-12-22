@@ -38,7 +38,7 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { loanSchedule } from '@intake/loanSchedule'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
-import { canonicalIdentityToken } from '@shared/model'
+import { canonicalIdentityToken, countedBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -144,7 +144,7 @@ export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: 
   const { year, amountReal } = form
   if (year === undefined || amountReal === undefined || !(amountReal > 0)) return null
   if (!inOneTimeYearRange(year, ctx.range)) return null
-  if (!isDateRoute(d) && d.enteredAccounts.reduce((s, a) => s + (Number.isFinite(a.valueToday) ? a.valueToday : 0), 0) <= 0) return copy.oneTimeNoSavings
+  if (!isDateRoute(d) && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0) return copy.oneTimeNoSavings
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
   const nominal = deflator === 1 ? null : formatMoney(Math.round(amountReal * deflator))
   // KTD12: counted only while its heir is living, for a couple's one-person item left to someone else.
@@ -317,7 +317,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
     const kept = form.amountReal
     if (kept === undefined || !(kept >= 0)) return null
     if (kept === 0) return copy.homeSaleKeptNone
-    if (!dateRoute && d.enteredAccounts.reduce((s, a) => s + (Number.isFinite(a.valueToday) ? a.valueToday : 0), 0) <= 0) return copy.oneTimeNoSavings
+    if (!dateRoute && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0) return copy.oneTimeNoSavings
     return slots.homeSaleReadBackKept(formatMoney(Math.round(kept)), year, deflator === 1 ? null : formatMoney(Math.round(kept * deflator)))
   })()
   const { soldForReal, paidDollars, mainHome } = form

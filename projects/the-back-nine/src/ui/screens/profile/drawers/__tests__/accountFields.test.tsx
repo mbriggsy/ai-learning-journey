@@ -576,6 +576,65 @@ describe('a refused Save always names the missing fact, never a silent dead butt
   })
 })
 
+// His sit-down's note 27 (ruling A): on Savings the drawer asks what goes in and into which account, and the balance waits.
+describe('a new account on Savings asks what goes in; its balance waits for Net Worth', () => {
+  const press = (dialog: HTMLElement, name: string) => act(() => fireEvent.click(within(dialog).getByRole('button', { name })))
+  const owes = (d: ScenarioDraft, key: string) => missingRequiredFacts(d).filter((f) => f.labelKey === key).map((f) => f.accountIndex)
+
+  it('name, owner, kind and the deposits; no balance, cost basis, mix or 1099 form; Save keeps it with its balance owed', () => {
+    const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0, onSavings: true }, at61)
+    for (const label of [copy.accountNameLabel, copy.accountContributionLabel]) expect(within(dialog).getByLabelText(label)).toBeInTheDocument()
+    for (const name of [copy.profileOwnerLabel, copy.profileKindLabel]) expect(within(dialog).getByRole('combobox', { name })).toBeInTheDocument()
+    for (const label of [copy.accountValueLabel, copy.accountBasisLabel, copy.yieldFormOrdinaryLabel]) expect(within(dialog).queryByLabelText(label), label).toBeNull()
+    expect(within(dialog).queryByRole('combobox', { name: copy.profileMixHow })).toBeNull()
+    expect(dialog).not.toHaveTextContent(copy.classifierLegend)
+    expect(within(dialog).getByText(copy.accountBalanceOnNetWorth)).toBeInTheDocument()
+    type(within(dialog).getByLabelText(copy.accountContributionLabel), '8,000')
+    press(dialog, copy.profileDrawerSave)
+    const after = model.getSnapshot().draft
+    const { id: _id, ...saved } = after.enteredAccounts[0]!
+    expect(saved).toEqual({ ownerIndex: 0, kind: 'brokerage', annualContribution: 8_000 })
+    expect(owes(after, 'accountValueLabel')).toEqual([0])
+    expect(owes(after, 'accountBasisLabel')).toEqual([0])
+    expect(owes(after, 'classifierLegend')).toEqual([0])
+  })
+
+  it('a bank account keeps its one balance box on Savings, and a blank one is still refused (its cash says it is a bank account)', () => {
+    const { model, dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0, bank: true, onSavings: true }, at61)
+    expect(within(dialog).queryByText(copy.accountBalanceOnNetWorth)).toBeNull()
+    press(dialog, copy.profileDrawerSave)
+    expect(within(dialog).getByLabelText(copy.accountValueLabel)).toHaveAttribute('aria-invalid', 'true')
+    expect(within(dialog).queryByText(slots.profileRefusedHidden(copy.holdingsLabel, copy.errHoldingsNone)), 'refused on its own box, never from the top').toBeNull()
+    expect(model.getSnapshot().draft.enteredAccounts).toEqual([])
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '5,000')
+    press(dialog, copy.profileDrawerSave)
+    const saved = model.getSnapshot().draft.enteredAccounts[0]!
+    expect(saved).toMatchObject({ kind: 'brokerage', valueToday: 5_000, holdings: [{ kind: 'cash', valueToday: 5_000 }] })
+    expect(isBankAccount(saved)).toBe(true)
+  })
+
+  it('an account still owing its balance: its Savings card edits the deposit; its Net Worth drawer refuses Save until the balance is in', () => {
+    const owing: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'owed', ownerIndex: 0, kind: '401k', annualContribution: 5_000 }] }
+    const deposits = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, owing)
+    type(within(deposits.dialog).getByLabelText(copy.accountContributionLabel), '9,000')
+    press(deposits.dialog, copy.profileDrawerSave)
+    expect(deposits.model.getSnapshot().draft.enteredAccounts[0]).toEqual({ id: 'owed', ownerIndex: 0, kind: '401k', annualContribution: 9_000 })
+    cleanup()
+    const held = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, owing)
+    press(held.dialog, copy.profileDrawerSave)
+    expect(within(held.dialog).getByLabelText(copy.accountValueLabel)).toHaveAttribute('aria-invalid', 'true')
+    expect(held.model.getSnapshot().draft).toBe(owing)
+    expect(buildAccountEdit(owing, 0, accountFormFromDraft(owing, { index: 0 }), accountFormFromDraft(owing, { index: 0 }))).toEqual({
+      ok: false,
+      fields: { value: copy.errAccountValueRequired },
+    })
+  })
+
+  it('a new account from Net Worth still asks the whole account, and refuses a Save without a balance', () => {
+    expect(buildNew(at61, '401k', { annualContribution: 1_000 })).toEqual({ ok: false, fields: { value: copy.errAccountValueRequired } })
+  })
+})
+
 describe('in the drawer, a leg typed and never blurred is part of the Save', () => {
   it('a valid split typed with no blur commits the FRESH blend; a valid split changed to 110 with no blur is refused', () => {
     let r = renderDrawer({ kind: 'new-account', accountKind: 'roth-ira', ownerIndex: 0 }, at61)

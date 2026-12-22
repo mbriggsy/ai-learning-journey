@@ -13,6 +13,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { Stepper } from '../Stepper'
 import { setupTitle } from '../stepperView'
+import { enteredAccountName } from '../../../workbench/tableRun'
 import { WALK_HOUSEHOLDS } from './walkDrafts.fixture'
 
 /**
@@ -239,15 +240,22 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     // Savings: one 401(k) card pre-made for the one who works, opening a new account for him.
     expect(card('new-account-0')).toHaveTextContent(slots.workbenchAccountOf('Alex’s', copy.kind401k).replace(/^a/, 'A'))
     expect(card('new-account-1')).toBeNull()
+    // The Savings drawer asks what goes in and into which account; the balance and mix come on Net Worth (note 27).
     await open('new-account-0')
-    type(copy.accountValueLabel, '600,000')
+    expect(within(dialog()).queryByLabelText(copy.accountValueLabel), 'no balance box on Savings').toBeNull()
+    expect(within(dialog()).getByText(copy.accountBalanceOnNetWorth)).toBeInTheDocument()
     type(copy.accountContributionLabel, '23,000')
     type(copy.accountMatchLabel, '6,000')
-    await legs('80', '20', '0')
     await save()
     expect(card('new-account-0'), 'the pre-made card gives way to the account').toBeNull()
     expect(card('account-0')).not.toBeNull()
     next()
+    expect(title()).toBe(setupTitle('net-worth'))
+    expect(card('account-0')).toHaveTextContent(copy.profileNotAnswered)
+    await open('account-0')
+    type(copy.accountValueLabel, '600,000')
+    await legs('80', '20', '0')
+    await save()
     next()
     expect(title()).toBe(setupTitle('expenses'))
     await open('living')
@@ -314,6 +322,41 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
     expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  // His sit-down's note 27, end to end: a 401(k) made on Savings with a deposit and no balance.
+  it('a 401(k) made on Savings with no balance: Complete still opens the plan, the list names its balance under Net Worth, and that door asks it', async () => {
+    const { enteredAccounts: _a, ...noAccounts } = DEV_SEEDS.date
+    const model = freshModel({ ...noAccounts, enteredAccounts: [] })
+    const { onComplete } = mount(model, { startAt: 'savings' })
+    expect(title()).toBe(slots.setupStepTitle(3, copy.shellPageSavings))
+    await open('new-account-0')
+    type(copy.accountContributionLabel, '20,000')
+    await save()
+    const saved = model.getSnapshot().draft.enteredAccounts
+    expect(saved).toHaveLength(1)
+    expect(saved[0]).toMatchObject({ kind: '401k', ownerIndex: 0, annualContribution: 20_000 })
+    expect(saved[0]!.valueToday, 'the balance is owed, never $0').toBeUndefined()
+    act(() => fireEvent.click(step('Goals')))
+    expect(step(copy.shellPageSavings), 'Savings owes nothing of the account’s own: its ✓').toHaveAttribute('data-setup-step-state', 'done')
+    expect(step(copy.shellPageNetWorth), 'Net Worth owes the balance: no ✓').toHaveAttribute('data-setup-step-state', 'passed')
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
+    expect(onComplete, 'an owed balance never stops Complete').toHaveBeenCalledTimes(1)
+    const netWorth = document.querySelector<HTMLElement>('[data-setup-missing-step="net-worth"]')!
+    expect(netWorth).toHaveTextContent(slots.setupStepTitle(4, copy.shellPageNetWorth))
+    const named = slots.missingFactOf(copy.accountValueLabel, enteredAccountName(model.getSnapshot().draft, saved[0]!))
+    const balance = within(netWorth).getByRole('button', { name: named })
+    expect(document.querySelector('[data-setup-missing-step="savings"]'), 'nothing listed under Savings').toBeNull()
+    act(() => fireEvent.click(balance))
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
+    expect(within(dialog()).getByLabelText(copy.accountValueLabel), 'the Net Worth drawer asks the balance').toBeInTheDocument()
+    act(() => fireEvent.click(within(dialog()).getByRole('button', { name: copy.profileDrawerSave })))
+    await waitFor(() => expect(within(dialog()).getByText(copy.errAccountValueRequired)).toBeInTheDocument())
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.valueToday, 'refused: nothing written').toBeUndefined()
+    type(copy.accountValueLabel, '250,000')
+    await save()
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ valueToday: 250_000, annualContribution: 20_000 })
+    expect(document.querySelector('[data-setup-missing-step="net-worth"]'), 'the balance is in').not.toHaveTextContent(copy.accountValueLabel)
   })
 
   it('a step he comes back to names what it still owes; a step not yet passed doesn’t nag', () => {

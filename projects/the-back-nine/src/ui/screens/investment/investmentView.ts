@@ -25,6 +25,7 @@ import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap
 import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
 import { formatMoney } from '@intake/moneyFormat'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
+import { countedBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import { copy, slots } from '../../copy'
@@ -217,7 +218,7 @@ export function scopeAccounts(d: ScenarioDraft, scope: MixScope): readonly Enter
 /** The picker's choices: all accounts; each person's, where two or more people hold accounts; each tax bucket's, where
  *  two or more buckets hold them. A choice whose accounts hold $0 is left out (it has no mix to draw). */
 export function mixScopes(d: ScenarioDraft): readonly { readonly value: MixScope; readonly label: string }[] {
-  const holds = (accounts: readonly EnteredAccount[]) => accounts.reduce((s, a) => s + (Number.isFinite(a.valueToday) ? a.valueToday : 0), 0) > 0
+  const holds = (accounts: readonly EnteredAccount[]) => accounts.reduce((s, a) => s + countedBalance(a), 0) > 0
   const out: { value: MixScope; label: string }[] = [{ value: 'all', label: copy.assetScopeAll }]
   const owners = d.people.map((_, i) => i).filter((i) => ownerAccounts(d, i).length > 0)
   if (owners.length > 1) {
@@ -233,7 +234,7 @@ export function mixScopes(d: ScenarioDraft): readonly { readonly value: MixScope
 /** How much of the savings rides on single stocks, in dollars and as a share; nothing where none does. */
 function singleStocks(d: ScenarioDraft): readonly string[] {
   const dollars = singleStockDollars(d)
-  const total = d.enteredAccounts.reduce((s, a) => s + a.valueToday, 0)
+  const total = d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0)
   if (!(Math.round(dollars) >= 1) || !(total > 0)) return []
   return [slots.assetSingleStocks(money(dollars), Math.round((dollars / total) * 100))]
 }
@@ -337,7 +338,7 @@ export type TaxAllocationView =
  *  `agedBalancesYear`: the aged-balances clause's year (IntakeApp's `agedBalancesYearFor`), as Snapshot reads it. */
 export function taxAllocationView(d: ScenarioDraft, picked: TaxBucketId | null, agedBalancesYear: number | undefined): TaxAllocationView {
   if (d.enteredAccounts.length === 0) return { kind: 'words', words: [copy.taxAllocNoAccounts] }
-  const value = (a: EnteredAccount) => (Number.isFinite(a.valueToday) ? Math.round(a.valueToday) : 0)
+  const value = (a: EnteredAccount) => Math.round(countedBalance(a))
   const all = d.enteredAccounts.reduce((s, a) => s + value(a), 0)
   if (!(all > 0)) return { kind: 'words', words: [copy.taxAllocZero] }
   const buckets = TAX_BUCKETS.flatMap((id): TaxBucketView[] => {

@@ -540,7 +540,7 @@ describe('IntakeApp — the balances’ year reaches the shell off the LAST COMM
       // again. MUTANT: memo deps [persist] alone (persist moves only on a save) keeps the save's year: this reds.
       const accounts = appModel.getSnapshot().draft.enteredAccounts
       expect(accounts.length, '[test setup] the vault holds an account').toBeGreaterThan(0)
-      act(() => appModel.update((d) => ({ ...d, enteredAccounts: accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday + 1_000 } : a)) })))
+      act(() => appModel.update((d) => ({ ...d, enteredAccounts: accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday! + 1_000 } : a)) })))
       expect(await screen.findByText('result stub')).toHaveAttribute('data-balances-year', `${epochDayToCalendarYear(currentEpochDay())}:true`)
       act(() => appModel.update((d) => ({ ...d, enteredAccounts: accounts })))
       expect(await screen.findByText('result stub')).toHaveAttribute('data-balances-year', `${saveYear}:false`)

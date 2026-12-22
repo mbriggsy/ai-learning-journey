@@ -83,17 +83,20 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
 
 /** Build the account, OR the specific reason it cannot be: one decision tree, in form order, so the gate and the calm
  *  message can never desync. `initial` is the committed account an edit rebuilds (its id rides across), absent for a
- *  new one (a fresh id is minted). */
+ *  new one (a fresh id is minted). `balanceMayWait`: a Savings drawer, which asks only what goes in (his sit-down's
+ *  note 27), saves the account with no balance, and the plan's still-needed list names it; every drawer that asks the
+ *  balance still refuses without one. */
 export function buildAccount(
   form: AccountFormState,
   draft: ScenarioDraft,
   initial: EnteredAccount | undefined,
+  { balanceMayWait = false }: { readonly balanceMayWait?: boolean } = {},
 ): { ok: true; account: EnteredAccount } | { ok: false; block: AccountBlock } {
   const owner = draft.people[form.ownerIndex]
   const ownerWorking = owner?.workStatus === 'working'
   const isHsa = form.kind === 'hsa'
   if (form.kind === undefined) return { ok: false, block: { kind: 'missing', error: 'errAccountKindRequired' } }
-  if (form.valueToday === undefined) {
+  if (form.valueToday === undefined && !balanceMayWait) {
     return { ok: false, block: { kind: 'missing', error: 'errAccountValueRequired' } }
   }
   // A typed split that does not make 100% never commits — and never silently drops
@@ -168,7 +171,7 @@ export function buildAccount(
       ...(form.name !== undefined ? { name: form.name } : {}),
       ownerIndex: form.ownerIndex,
       kind: form.kind,
-      valueToday: form.valueToday,
+      ...(form.valueToday !== undefined ? { valueToday: form.valueToday } : {}),
       ...(form.kind === 'brokerage' && form.basis !== undefined ? { basis: form.basis } : {}),
       ...deposits,
       // How the deposits are shown rides only beside one, and by the year is the key ABSENT (schema version 20).

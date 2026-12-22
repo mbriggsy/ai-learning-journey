@@ -78,6 +78,7 @@ const FACT_DOORS: Readonly<Partial<Record<CopyKey, DoorOf>>> = {
   ssClaimLabel: socialSecurity,
   workInvestmentLabel: (f) => (f.personIndex === undefined ? null : { kind: 'work-invest', index: f.personIndex }),
   addAccount: newAccount,
+  accountValueLabel: account,
   accountBasisLabel: account,
   classifierLegend: account,
   inheritedBirthdaysLabel: account,

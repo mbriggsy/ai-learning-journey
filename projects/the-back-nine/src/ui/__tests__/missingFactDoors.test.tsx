@@ -258,6 +258,13 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
     ],
     ['spendLabel', () => noSpend, { kind: 'living' }, copy.spendLabel],
     ['profileWorkingCostName', () => noW, { kind: 'working-cost' }, copy.profileWorkingCostName],
+    // An account added on Savings owes its balance (his sit-down's note 27): its door is that account's Net Worth drawer.
+    [
+      'accountValueLabel',
+      () => accounts(DATE, 0, { valueToday: undefined }),
+      { kind: 'account', index: 0, facet: 'holdings', accountId: DATE.enteredAccounts[0]!.id! },
+      copy.accountValueLabel,
+    ],
     [
       'accountBasisLabel',
       () => accounts(BUCKETS, brokerageAt, { basis: undefined }),
@@ -301,6 +308,14 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
     const swapped: ScenarioDraft = { ...none, people: [DATE.people[1], DATE.people[0]] as unknown as ScenarioDraft['people'] }
     expect(swapped.people.map((q) => q.workStatus)).toEqual(['retired', 'working'])
     expect(doorOf(swapped, 'addAccount')).toEqual({ kind: 'new-account', accountKind: '401k', ownerIndex: 1 })
+  })
+
+  it('an account added on Savings with no balance yet is named by its balance alone, never "Add an account" too (note 27)', () => {
+    const { valueToday: _v, ...first } = DATE.enteredAccounts[0]!
+    const lone: ScenarioDraft = { ...DATE, enteredAccounts: [first] }
+    const keys = missingRequiredFacts(lone).map((m) => m.labelKey)
+    expect(keys).toContain('accountValueLabel')
+    expect(keys).not.toContain('addAccount')
   })
 
   it('an inheritance whose year fell outside the plan’s years opens that item’s own drawer, and a home sale its own', () => {

@@ -381,11 +381,13 @@ export function stockFall(plan: ScenarioDraft, copy: ScenarioDraft, ticker: stri
       for (const p of from.holdings?.filter(isStock) ?? [from]) {
         const basis = p.kind === 'cash' ? undefined : p.basis
         if (basis === undefined) return { ok: false, refusal: { kind: 'stock-basis-blank', ticker } }
-        loss += Math.max(0, basis - p.valueToday * keeps)
+        // An account that holds the stock has its balance (`singleStockPositions` skips one still owed).
+        loss += Math.max(0, basis - (p.valueToday ?? 0) * keeps)
       }
     }
     const cut = held.filter((p) => p.accountIndex === at).reduce((s, p) => s + p.dollars, 0) * (1 - keeps)
     const { holdings, ...account } = accounts[at]!
+    const was = account.valueToday ?? 0
     const lines = holdings?.map((h): HoldingV17 => {
       if (h.kind !== 'fund' || h.ticker !== ticker) return h
       const valueToday = h.valueToday * keeps
@@ -394,7 +396,7 @@ export function stockFall(plan: ScenarioDraft, copy: ScenarioDraft, ticker: stri
     // Lines that all reach $0 give no mix to read, which would hold the whole what-if for a fact nobody owes: such an
     // account goes on as the one stock, at $0.
     const emptied = lines !== undefined && !lines.some((h) => h.valueToday > 0)
-    const valueToday = emptied ? 0 : Math.max(0, account.valueToday - cut)
+    const valueToday = emptied ? 0 : Math.max(0, was - cut)
     // Typed 1099 figures become rates over their own December balance (`formRates`). Scaled with the account, they keep the
     // dollars the form shows: the other funds go on paying theirs, and a fall never lowers the tax on dividends it didn't touch.
     const form = account.yieldForm
@@ -403,13 +405,13 @@ export function stockFall(plan: ScenarioDraft, copy: ScenarioDraft, ticker: stri
       ...(lines === undefined ? {} : emptied ? { ticker } : { holdings: lines }),
       valueToday,
       ...(account.basis !== undefined ? { basis: Math.max(0, account.basis - loss) } : {}),
-      ...(form !== undefined && valueToday > 0 ? { yieldForm: { ...form, decemberBalance: form.decemberBalance * (valueToday / account.valueToday) } } : {}),
+      ...(form !== undefined && valueToday > 0 ? { yieldForm: { ...form, decemberBalance: form.decemberBalance * (valueToday / was) } } : {}),
     }
     lost += cut
     unusedLoss += loss
   }
   // The date route has no answer on no savings (`missingFacts`' own rule): said here by name, never as a fact still owed.
-  if (isDateRoute(copy) && !(accounts.reduce((s, a) => s + a.valueToday, 0) >= 1)) return { ok: false, refusal: { kind: 'stock-fall-empties', ticker } }
+  if (isDateRoute(copy) && !(accounts.reduce((s, a) => s + (a.valueToday ?? 0), 0) >= 1)) return { ok: false, refusal: { kind: 'stock-fall-empties', ticker } }
   return { ok: true, accounts, lost, unusedLoss }
 }
 

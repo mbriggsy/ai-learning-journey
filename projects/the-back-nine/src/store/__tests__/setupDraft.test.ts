@@ -174,6 +174,19 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     }
   })
 
+  // His sit-down's note 27: an account added on Savings is kept with its deposits and no balance until Net Worth asks it.
+  it('a kept setup holding an account with no balance yet opens with its deposits, and still owes that balance', () => {
+    const owing: ScenarioDraft = {
+      ...half,
+      enteredAccounts: [{ id: 'a1', ownerIndex: 0, kind: '401k', annualContribution: 12_000, employerMatchAnnual: 3_000 }],
+    }
+    const read = decodeSetupRecord({ schemaVersion: CURRENT_SCHEMA_VERSION, token: 't', step: 'savings', completed: false, draft: owing })
+    expect(read).toEqual({ kind: 'kept', kept: { draft: owing, step: 'savings', completed: false } })
+    if (read.kind !== 'kept') throw new Error('kept')
+    expect(read.kept.draft.enteredAccounts[0]!.valueToday).toBeUndefined()
+    expect(missingRequiredFacts(read.kept.draft)).toContainEqual({ labelKey: 'accountValueLabel', personIndex: 0, accountIndex: 0 })
+  })
+
   it('a setup kept at an older label climbs the saved plan’s own steps', () => {
     const read = decodeSetupRecord({ schemaVersion: 14, token: 't', step: 'income', completed: false, draft: half })
     expect(read).toEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })

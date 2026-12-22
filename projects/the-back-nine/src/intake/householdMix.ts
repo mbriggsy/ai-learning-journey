@@ -61,14 +61,17 @@ export function singleStockPositions(d: Pick<ScenarioDraft, 'enteredAccounts' | 
   const single = (ticker: string): boolean => findBlendRow(ticker) === undefined && isSingleStock(d.tickerClassifications[ticker])
   const out: SingleStockPosition[] = []
   d.enteredAccounts.forEach((a, accountIndex) => {
+    // A balance still owed (note 27) holds no dollars to count; such an account holds no ticker either.
+    const balance = a.valueToday
+    if (balance === undefined) return
     if (a.holdings !== undefined) {
       // Each line's share of its account, over the lines' own sum, as the mix is read: a file whose lines miss its balance
       // never counts more than the account holds.
       const sum = a.holdings.reduce((s, h) => s + h.valueToday, 0)
       for (const h of a.holdings) {
-        if (h.kind === 'fund' && single(h.ticker) && sum > 0) out.push({ accountIndex, ticker: h.ticker, dollars: (h.valueToday / sum) * a.valueToday })
+        if (h.kind === 'fund' && single(h.ticker) && sum > 0) out.push({ accountIndex, ticker: h.ticker, dollars: (h.valueToday / sum) * balance })
       }
-    } else if (a.ticker !== undefined && single(a.ticker)) out.push({ accountIndex, ticker: a.ticker, dollars: a.valueToday })
+    } else if (a.ticker !== undefined && single(a.ticker)) out.push({ accountIndex, ticker: a.ticker, dollars: balance })
   })
   return out
 }
@@ -84,9 +87,10 @@ export function blendedMix(accounts: readonly EnteredAccount[], classifications:
   const sums = { stock: 0, bond: 0, cash: 0 }
   for (const a of accounts) {
     const m = accountMix(a, classifications)
-    if (m === null || !Number.isFinite(a.valueToday)) return null
-    total += a.valueToday
-    for (const p of MIX_PARTS) sums[p] += m[p] * a.valueToday
+    const v = a.valueToday
+    if (m === null || v === undefined || !Number.isFinite(v)) return null
+    total += v
+    for (const p of MIX_PARTS) sums[p] += m[p] * v
   }
   if (!(total > 0)) return null
   return { mix: { stock: sums.stock / total, bond: sums.bond / total, cash: sums.cash / total }, total }

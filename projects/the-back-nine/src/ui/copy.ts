@@ -358,6 +358,8 @@ export const copy = {
   // What the plan does with dividends (his sit-down, note 3): the yearly return is a total return. A brokerage account's are
   // also taxed each year and added to its basis (`taxOverlay.ts`'s yield header); its own dollar sentence says the tax.
   accountDividendsKept: 'The plan keeps interest and dividends in the account, as if reinvested.',
+  // The Savings drawer asks only what goes in (his sit-down's note 27): the balance is asked on Net Worth.
+  accountBalanceOnNetWorth: 'You’ll enter its balance on Net Worth.',
   // A deposit into an account that lists what it holds (his sit-down's note 14: "how does b9 know where to put it?").
   accountDepositWhole: 'It goes into the account as a whole, not to one fund or stock. The plan invests it in the same mix as all your savings.',
   // A bank account (his sit-down's note 13): the Add menus' own item, and the name its drawer starts with.
@@ -1512,7 +1514,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:958` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
+  // `intakeMap.ts:968` builds `slcsp` into the overlay params, `taxOverlay.ts:353` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:427-437) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1521,7 +1523,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:963-966`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:973-976`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -4699,19 +4701,22 @@ export const copy = {
   setupStepDone: 'done',
   setupHeadFamily: 'Family',
   setupHeadIncome: 'Pay and other income',
-  setupHeadSavings: 'Saving from pay',
-  setupHeadNetWorth: 'Your accounts',
   setupHeadExpenses: 'Spending',
   setupHeadGoals: 'Retirement and health care',
   setupIntroFamily:
     'Start with the two of you: when you were born, whether you still work, and your retirement state. Pick a card to fill it in.',
   setupIntroIncome:
     'Pay while you work, Social Security, and any other income, such as a pension, rent or an annuity. Pick a card to fill it in, and add other income with Add income.',
+  // Steps 3 and 4 are headed by their page names, Savings and Net Worth (his sit-down's note 27). A new account on
+  // Savings is saved with its deposits; its balance is asked on Net Worth.
   setupIntroSavings:
-    'What goes into each account every year while its owner works at their main job. Pick a card to fill it in, and add another account with Add saving.',
+    'What you put into each account from pay. Pick a card to fill it in, or add an account with Add saving. A new account here also shows on Net Worth, where you enter its balance.',
   setupSavingsPremade:
     'Each card here starts as a 401(k) for one of you who still works. Pick it to fill it in; you can change its kind there, or add another account with Add saving.',
-  setupIntroNetWorth: 'Every account the two of you hold today: what is in it, and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
+  setupIntroNetWorth: 'Every account you hold today: its balance and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
+  // Where someone still works, the accounts added on Savings come first.
+  setupIntroNetWorthAfterSavings:
+    'Every account you hold today: its balance and how it is invested. Accounts you added on Savings are already here. Add the rest with Add account, and any mortgage or other loan the same way.',
   setupIntroExpenses: 'What the two of you spend in a year, and the medical costs you pay yourselves. Pick a card to fill it in.',
   setupIntroExpensesWorking:
     'What the two of you spend in a year in retirement, and the medical costs you pay yourselves. Also what a year costs while either of you still works. Pick a card to fill it in.',

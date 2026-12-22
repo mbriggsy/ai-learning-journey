@@ -174,6 +174,7 @@ function buildKey(key: string): Built {
 function plantDollar(draft: ScenarioDraft): ScenarioDraft {
   const [first, ...rest] = draft.enteredAccounts ?? []
   if (first === undefined) throw new Error('--plant: the key has no entered account')
+  if (first.valueToday === undefined) throw new Error('--plant: the first account owes its balance')
   return { ...draft, enteredAccounts: [{ ...first, valueToday: first.valueToday + 1 }, ...rest] }
 }
 

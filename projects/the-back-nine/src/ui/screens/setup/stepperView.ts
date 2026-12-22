@@ -167,8 +167,8 @@ const NAV_LABEL: Readonly<Record<SetupStepId, CopyKey>> = {
 const HEAD: Readonly<Record<SetupStepId, CopyKey>> = {
   family: 'setupHeadFamily',
   income: 'setupHeadIncome',
-  savings: 'setupHeadSavings',
-  'net-worth': 'setupHeadNetWorth',
+  savings: 'shellPageSavings',
+  'net-worth': 'shellPageNetWorth',
   expenses: 'setupHeadExpenses',
   goals: 'setupHeadGoals',
 }
@@ -192,7 +192,7 @@ function premadeAccounts(d: ScenarioDraft): readonly CardView[] {
         icon: 'savings',
         name: name === '' ? name : name[0]!.toUpperCase() + name.slice(1),
         rows: [{ label: copy.accountContributionLabel, value: copy.profileNotAnswered }],
-        target: { kind: 'new-account', accountKind: '401k', ownerIndex: i },
+        target: { kind: 'new-account', accountKind: '401k', ownerIndex: i, onSavings: true },
       }
     })
 }
@@ -235,7 +235,10 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
       }
     }
     case 'net-worth':
-      return { kind: 'net-worth', view: { ...netWorthView(d, undefined, false), intro: copy.setupIntroNetWorth } }
+      return {
+        kind: 'net-worth',
+        view: { ...netWorthView(d, undefined, false), intro: d.people.some((p) => p.workStatus === 'working') ? copy.setupIntroNetWorthAfterSavings : copy.setupIntroNetWorth },
+      }
     case 'expenses': {
       const base = expensesView(d)
       return {
@@ -281,7 +284,7 @@ export interface MissingBlock {
 }
 
 /** The step each fact the answer can wait for is entered on (`missingRequiredFacts`'s keys, by the walk step that asked
- *  it and plan RC14's table): an account's facts sit on both account steps, as the accounts do. */
+ *  it and plan RC14's table): "Add an account" sits on both account steps, and an account's own facts on Net Worth. */
 const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   workStatusLegend: ['family'],
   birthYearLabel: ['family'],
@@ -292,8 +295,11 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   ssClaimLabel: ['income'],
   workInvestmentLabel: ['income'],
   addAccount: ['savings', 'net-worth'],
-  accountBasisLabel: ['savings', 'net-worth'],
-  classifierLegend: ['savings', 'net-worth'],
+  // An account's balance, cost basis and mix are asked on Net Worth alone: the Savings drawer asks only what goes in
+  // (his sit-down's note 27), so Savings never owes them.
+  accountValueLabel: ['net-worth'],
+  accountBasisLabel: ['net-worth'],
+  classifierLegend: ['net-worth'],
   // An inherited IRA's facts (U13): it is added on Net Worth only (it takes no deposits), so its facts sit there.
   inheritedBirthdaysLabel: ['net-worth'],
   inheritedBirthHalfLabel: ['net-worth'],
@@ -345,7 +351,7 @@ export function missingBlock(d: ScenarioDraft, completeOpens: boolean): MissingB
   const missing = missingRequiredFacts(d)
   if (missing.length === 0) return null
   const { cannotPrice } = missingFactLines(missing, { people: d.people })
-  // Each fact once, under the first step that takes it (an account's facts sit on both account steps).
+  // Each fact once, under the first step that takes it ("Add an account" sits on both account steps).
   const items = everyMissingFact(missing, d).map(setupDoor)
   const steps = SETUP_STEPS.map((step) => ({ step, title: setupTitle(step), items: items.filter((m) => factSteps(m.key)[0] === step) })).filter((s) => s.items.length > 0)
   const opens = completeOpens ? [copy.setupMissingOpens] : []

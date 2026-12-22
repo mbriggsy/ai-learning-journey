@@ -17,7 +17,7 @@ import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInfl
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { budgetOopOwed } from '@budget/budgetToSpending'
 import { firstYearRepeatNote } from '@intake/budgetForm'
-import { INCOME_TYPES } from '@shared/model'
+import { countedBalance, INCOME_TYPES } from '@shared/model'
 import type { CatchUpAccountKind } from '@engine/constants/contributions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
@@ -99,8 +99,9 @@ export type DrawerTarget =
       readonly section?: 'yield-form'
     }
   /** A new account; `ownerIndex` names its first owner (the first-run stepper's pre-made card for a working person). `bank`:
-   *  a bank account (his sit-down's note 13), which is a brokerage account holding only cash, so the drawer opens on that. */
-  | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true }
+   *  a bank account (his sit-down's note 13), which is a brokerage account holding only cash, so the drawer opens on that.
+   *  `onSavings`: added on Savings, so the drawer asks only what goes in and the balance waits for Net Worth (note 27). */
+  | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true; readonly onSavings?: true }
   /** Expenses (RC13b): the spending figure or the budget worksheet, with the survivor's share. */
   | { readonly kind: 'living'; readonly section?: 'medical' }
   /** The pay check's W, with the money picture and the left-over question inside (a working household's); `costOnly`, the
@@ -484,18 +485,20 @@ export type AccountAddPage = 'net-worth' | 'savings'
  *  rather than compiling through. A group left with no kind on a page is dropped from it. */
 function accountAddItems(page: AccountAddPage): readonly AddItem[] {
   const offered = (k: AccountKind): boolean => page === 'net-worth' || takesDeposits(k)
-  const leaf = (k: AccountKind) => ({ id: k, label: kindLabel(k), target: { kind: 'new-account', accountKind: k } as const })
+  // An account added on Savings opens on what goes in; its balance is asked on Net Worth (his sit-down's note 27).
+  const where = page === 'savings' ? ({ onSavings: true } as const) : {}
+  const leaf = (k: AccountKind) => ({ id: k, label: kindLabel(k), target: { kind: 'new-account', accountKind: k, ...where } as const })
   const group = (id: string, label: string, kinds: readonly AccountKind[]): AddItem[] => {
     const items = kinds.filter(offered).map(leaf)
     return items.length === 0 ? [] : [{ id, label, items }]
   }
   const single = (k: AccountKind, label: string): AddItem[] =>
-    offered(k) ? [{ id: k, label, target: { kind: 'new-account', accountKind: k } }] : []
+    offered(k) ? [{ id: k, label, target: { kind: 'new-account', accountKind: k, ...where } }] : []
   return [
     ...group('pretax', copy.investBucketPretax, ['401k', '403b', 'traditional-ira']),
     ...group('roth', copy.investBucketRoth, ['roth-401k', 'roth-ira']),
     ...single('brokerage', copy.investBucketTaxable),
-    { id: 'bank', label: copy.bankAccountAdd, target: { kind: 'new-account', accountKind: 'brokerage', bank: true } },
+    { id: 'bank', label: copy.bankAccountAdd, target: { kind: 'new-account', accountKind: 'brokerage', bank: true, ...where } },
     ...single('hsa', copy.investBucketHsa),
     // Net Worth only: an inherited IRA takes no deposits, so Savings never offers it (U13; `offered`).
     ...single('inherited-ira', copy.investBucketInherited),
@@ -849,13 +852,14 @@ function kindAndTreatment(a: EnteredAccount): string {
 export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean): NetWorthView {
   // Each account rounded to the dollar first, then summed: the rule Snapshot's card, Tax Allocation and Balance Sheet
   // print by (`investedKinds`), so the four totals agree to the dollar, cents or not.
-  const total = d.enteredAccounts.reduce((s, a) => s + (Number.isFinite(a.valueToday) ? Math.round(a.valueToday) : 0), 0)
+  const total = d.enteredAccounts.reduce((s, a) => s + Math.round(countedBalance(a)), 0)
   const rows = d.enteredAccounts.map((a, index) => ({
     id: `account-${index}`,
     name: accountCardName(d, a),
     meta: slots.profileAccountMeta(kindAndTreatment(a), person(d, a.ownerIndex).label),
     detail: mixWords(d, a),
-    balance: dollars(a.valueToday),
+    // An account added on Savings owes its balance here until it is typed (his sit-down's note 27).
+    balance: a.valueToday === undefined ? copy.profileNotAnswered : dollars(a.valueToday),
     target: { kind: 'account', index, facet: 'holdings' } as const,
   }))
   // Each loan's stored balance, read in its own month (KTD7: the balance is that month's, never re-aged), as a debt.

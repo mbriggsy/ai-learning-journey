@@ -3586,8 +3586,10 @@ export interface EnteredAccount {
    *  (codec-enforced). The run reads the MIX from them, weighted by their own dollars, and the balance from `valueToday`,
    *  which the drawer writes as their sum (docs/decisions/portfolio-holdings.md). */
   readonly holdings?: readonly HoldingV17[]
-  /** Today's balance (real $). */
-  readonly valueToday: number
+  /** Today's balance (real $). Absent only in a draft, on an account added on Savings whose balance is still owed (his
+   *  sit-down's note 27): the plan's still-needed list names it and no run starts. A saved plan always holds it (the
+   *  codec requires it), so a plan that still owes one reads not ready. */
+  readonly valueToday?: number
   /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis` (the account's own figure, never a
    *  line's: {@link HoldingV17}). */
   readonly basis?: number
@@ -3620,6 +3622,11 @@ export interface EnteredAccount {
    *  aside (it describes holdings the lever replaced). No drawer asks it until the build's U5. */
   readonly yieldForm?: YieldFormV12
 }
+
+/** An account's balance as a total counts it: one still owed (note 27) or not a finite number counts $0. Only for totals
+ *  shown beside the accounts; a run never starts while a balance is owed (`missingRequiredFacts`). */
+export const countedBalance = (a: Pick<EnteredAccount, 'valueToday'>): number =>
+  a.valueToday !== undefined && Number.isFinite(a.valueToday) ? a.valueToday : 0
 
 /** One line of what an account holds (schema version 17; a fund's own cost basis, 18). A fund or a stock is its ticker, read as `EnteredAccount.ticker`
  *  is: the fund table, else the household's answer for that ticker (a single stock is saved there as the `simple` choice

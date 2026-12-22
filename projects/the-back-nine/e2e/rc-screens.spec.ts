@@ -7093,8 +7093,8 @@ for (const size of RC12_SIZES) {
 const SETUP_TITLE = {
   family: slots.setupStepTitle(1, copy.setupHeadFamily),
   income: slots.setupStepTitle(2, copy.setupHeadIncome),
-  savings: slots.setupStepTitle(3, copy.setupHeadSavings),
-  netWorth: slots.setupStepTitle(4, copy.setupHeadNetWorth),
+  savings: slots.setupStepTitle(3, copy.shellPageSavings),
+  netWorth: slots.setupStepTitle(4, copy.shellPageNetWorth),
   expenses: slots.setupStepTitle(5, copy.setupHeadExpenses),
   goals: slots.setupStepTitle(6, copy.setupHeadGoals),
 } as const

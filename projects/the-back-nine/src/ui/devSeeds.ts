@@ -864,7 +864,7 @@ const dateLoanSeed: ScenarioDraft = {
  *
  * THREE DISTINCT BUCKETS on purpose: a $725k Traditional IRA (pretax) + a $300k brokerage (taxable,
  * $180k basis) + a $200k Roth. The order is INERT on a single collapsed pool (reduce-to-spine —
- * model.ts:212), so an all-in-one-bucket household could carry a 'custom' order that never governs
+ * model.ts:216), so an all-in-one-bucket household could carry a 'custom' order that never governs
  * anything and the round-trip would still "pass" while proving nothing. With the buckets split, the
  * order genuinely picks which bucket funds each year's net withdrawal → different ordinary income →
  * different lifetime tax. The order `['roth', 'pretax', 'taxable']` (Roth-first) is DELIBERATELY not

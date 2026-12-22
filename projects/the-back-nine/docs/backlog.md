@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **386 open items** (537 entries, 151 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **387 open items** (538 entries, 151 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -3435,6 +3435,18 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **Related.** *A plan built after the price index's anchor year mixes two years' dollars…* (the build year as the plan's "now").
 - ⚑ NEGATIVE: no surface states a direction or a size before the measurement.
 - **Rider (2026-12-17, b9-127; U11's short read, b9-125's working row 20): on a still-working "today" date the plan's own year 0 loses a year of pay, and a one-year lever gains it.** On `datencguardrails` the date is "today" and the table gives 2026 no pay (about $94,000 drawn from savings), while the what-if "work stops in 2027" gets 2026's whole $120,000 of pay and ends 2026 about $119,000 richer. The seat: "'Stop in 2027' looks like a year more of work when it is two weeks." On `tablewidest`, "around 2027" never says the last paycheck is in 2026. Add `datencguardrails`' pair to the prescription's measurement. Record: `b9-125-u11\short\clerk-working.md` row 20, in the session folders.
+
+### A saved plan’s first year never moves, so balances updated in a later year are read as the first year’s money — a worker’s pay and deposits since then are counted again
+
+`M` to size · **pilot** · filed 2026-12-21 (b9-152), found by b9-sitdown-2 · **Tier 0** (rosy while someone works) · **the first build after version 1** (Briggsy's pick, relayed by b9-sitdown-2 the same day)
+
+- **What the code does (read 2026-12-21).** `startCalendarYear` is written once, when a draft is made. One function moves it, `asOfYear` (`src/store/setupDraft.ts`), and its one caller is the pick-up of an unfinished setup (`src/ui/IntakeApp.tsx`). A saved plan opened in a later year keeps its first year and its ages, and the drawers save today's balances into it.
+- **The gap.** A plan saved in 2027 and updated in 2029 starts 2027 with 2029's balances. While someone works, the run then adds 2027's and 2028's pay and deposits, and their growth, to balances that already hold them.
+- **Direction.** Rosy while someone works. For a household with nobody working it was not worked out. Not measured.
+- **What the screens say today.** The aged-balances line ("These answers read your account balances as you entered them in …") goes quiet once a balance is updated, which is when this starts.
+- **Prescription.** Move the plan to the current year when its numbers are updated, the way `asOfYear` moves a setup: ages, first year, and every fact kept in a calendar year. Read `asOfYear`'s own list first, then each fact a saved plan holds that a setup doesn't (kept what-ifs, the saved recommendation). A price stored for the old year needs its own step (`quoteInPlanYear` shows how; B9's own marketplace prices are never stored, so they follow by themselves).
+- **Until it is built:** he saves his real plan (the finish plan's step 9) after the 2027 figures are in (step 4), so its first year is 2027. Nothing is wrong until he updates it in 2028.
+- **Related.** *Year 0 is the whole calendar year the plan was built in…*; *A plan built after the price index's anchor year mixes two years' dollars…*; *The balances' year moves to today on any account edit…*
 
 ## Tier 1 — the differentiator does not land
 

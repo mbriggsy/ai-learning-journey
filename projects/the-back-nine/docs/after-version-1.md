@@ -12,6 +12,8 @@ about markets, lifespans and future law. A gap is a build item, never a note wri
 in words he reads without a PhD, and show the household how we got to the answer, in their own numbers. The queue below is
 ranked under that rule.
 
+**First, before anything below** (Briggsy's pick, 2026-12-21): the register's Tier 0 *A saved plan’s first year never moves, so balances updated in a later year are read as the first year’s money — a worker’s pay and deposits since then are counted again*. It has to land before he updates his plan in 2028.
+
 1. **Gap 9 is finished** (2026-12-18). Its plans, measurements and rulings are the files the map's item 9 names; what each record folder outside the repo holds is listed in `records-index\README.md` beside them.
    - **If CI ever reds the date route’s frame:** the whitespace rung first (the left column’s gap, 4 px, held in reserve), then the ruling’s ladder (`docs/decisions/spending-rule-council-u7-date-seat.md`); never a seat picked by measured room and never the seat under the halves. Since `caaa8b472` the `datencguardrails` arm lets the Medicare notes under the halves pass the frame after a what-if that keeps a style lands (781 of 731: its half’s as-entered row), and asserts they still follow the halves the same distance below.
 2. **U24's second step, his real plan's home** (the finish plan's step 9) (`docs/plans/5-workbench-plan.md`, Sequencing item 5): the door and the first promotion for real use. Build 2's close was its one gate, and it lands before his first real save, which is not before 2027-01-01 (Briggsy, 2026-11-20). Confirm against the plan whether its first step has landed before starting the second.

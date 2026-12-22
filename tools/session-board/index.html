@@ -118,6 +118,24 @@
   }
   .node[data-unread] .pip { display: grid; }
 
+  /* helpers at work circle the lamp: a solid bead for each agent of a workflow, a hollow one for each plain helper */
+  .node { --bead: max(7px, calc(var(--lamp) * var(--k) * 0.21)); }
+  .orbit { position: absolute; inset: -36%; pointer-events: none; display: none; animation: turn 18s linear infinite; }
+  .node[data-crew] .orbit { display: block; }
+  .bead { position: absolute; inset: 0; transition: transform 500ms var(--ease-in-out); }
+  .bead b {
+    position: absolute; left: 50%; top: 0; width: var(--bead); height: var(--bead);
+    margin: calc(var(--bead) / -2) 0 0 calc(var(--bead) / -2); border-radius: 50%;
+    background: var(--sodium); box-shadow: 0 0 0.5em rgba(255, 184, 77, 0.8);
+    opacity: 1; transition: opacity 320ms ease;
+    @starting-style { opacity: 0; }
+  }
+  .bead[data-kind="helper"] b { background: var(--deep); border: 2px solid var(--chrome); box-shadow: 0 0 0.5em rgba(238, 243, 251, 0.6); }
+  #nodes .node[data-crew] .tag { margin-top: calc(var(--lamp) * var(--k) * 0.56); }
+  .crew { display: block; color: var(--chrome); font-size: var(--t-0); font-stretch: 88%; }
+  .crew:empty { display: none; }
+  .crew span { display: block; }
+
   /* working: a lit amber lamp inside a dashed ring that turns */
   .node[data-state="busy"] .lamp {
     background:
@@ -163,7 +181,7 @@
   #bench { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); }
   #bench .node { --lamp: 1.5rem; }
   #bench .inner { display: flex; align-items: center; gap: 0.85rem; min-height: 2.75rem; }
-  #bench .tag { margin: 0; text-align: left; }
+  #bench .tag { margin: 0; max-width: 22rem; text-align: left; }
   #bench .win { display: none; }
 
   /* ---- the strip rack: the latest messages ---- */
@@ -207,7 +225,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .node[data-state="busy"] .ring, .node[data-state="waiting"] .diamond { animation: none; }
+    .node[data-state="busy"] .ring, .node[data-state="waiting"] .diamond, .orbit { animation: none; }
     #nodes .node { transition: none; }
     .inner, #feed li { transition: opacity 200ms ease; @starting-style { transform: none; } }
   }
@@ -276,9 +294,10 @@ function makeNode() {
   svg('circle', { class: 'outer', cx: 50, cy: 50, r: 49 }, ring)
   el('div', 'diamond', lamp)
   el('div', 'catch', lamp)
+  const orbit = el('div', 'orbit', lamp)
   const pip = el('span', 'pip', lamp)
   const tag = el('div', 'tag', inner)
-  return { root, inner, lamp, pip, name: el('span', 'name', tag), state: el('span', 'state', tag), win: el('span', 'win', tag) }
+  return { root, inner, lamp, pip, orbit, name: el('span', 'name', tag), state: el('span', 'state', tag), crew: el('span', 'crew', tag), win: el('span', 'win', tag) }
 }
 
 function howLong(since) {
@@ -296,6 +315,39 @@ function stateWords(s) {
   if (look === 'idle') return 'Idle, ' + howLong(s.since)
   return s.status
 }
+// What a session's helpers are doing, one line each: its workflows, then its plain helpers.
+function crewLines(s) {
+  const lines = []
+  for (const f of s.crew?.flows ?? []) lines.push('Workflow ' + f.name + ': ' + f.working.length + ' at work' + (f.done ? ', ' + f.done + ' done' : ''))
+  const n = s.crew?.helpers.length ?? 0
+  if (n) lines.push(n === 1 ? '1 helper at work' : n + ' helpers at work')
+  return lines
+}
+const crewCount = (s) => (s.crew ? s.crew.helpers.length + s.crew.flows.reduce((n, f) => n + f.working.length, 0) : 0)
+function paintCrew(n, s) {
+  const lines = crewLines(s)
+  const kinds = []
+  for (const f of s.crew?.flows ?? []) for (let i = 0; i < f.working.length; i++) kinds.push('flow')
+  for (let i = 0; i < (s.crew?.helpers.length ?? 0); i++) kinds.push('helper')
+  kinds.length = Math.min(kinds.length, 16) // the words carry the true count
+  n.root.toggleAttribute('data-crew', lines.length > 0)
+  const key = lines.join('\n')
+  if (n.crew.dataset.key !== key) {
+    n.crew.dataset.key = key
+    n.crew.textContent = ''
+    for (const line of lines) el('span', '', n.crew).textContent = line
+  }
+  // hover (or a screen reader) names what each helper is doing
+  const names = [...(s.crew?.flows ?? []).flatMap((f) => f.working), ...(s.crew?.helpers ?? [])]
+  n.crew.title = names.join(', ')
+  while (n.orbit.children.length > kinds.length) n.orbit.lastChild.remove()
+  while (n.orbit.children.length < kinds.length) el('b', '', el('i', 'bead', n.orbit))
+  kinds.forEach((kind, i) => {
+    const bead = n.orbit.children[i], turn = ((i * 360) / kinds.length).toFixed(1)
+    if (bead.dataset.kind !== kind) bead.dataset.kind = kind
+    if (bead.dataset.turn !== turn) { bead.dataset.turn = turn; bead.style.transform = `rotate(${turn}deg)` }
+  })
+}
 const windowWords = (s) => (typeof s.pct !== 'number' ? '' : 'Window ' + Math.round(s.pct) + '%' + (s.pct >= 60 ? ', time to wrap' : ''))
 
 function paint(n, s) {
@@ -306,9 +358,10 @@ function paint(n, s) {
   n.name.textContent = s.name
   n.state.textContent = stateWords(s)
   n.win.textContent = windowWords(s)
+  paintCrew(n, s)
   n.pip.textContent = s.unread ? String(s.unread) : ''
   n.pip.title = s.unread ? s.unread + ' sent to it and not read yet' : ''
-  n.root.setAttribute('aria-label', [s.name, stateWords(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
+  n.root.setAttribute('aria-label', [s.name, stateWords(s), ...crewLines(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
   const home = s.talked ? nodesEl : benchEl
   if (n.root.parentNode !== home) {
     n.root.style.transform = ''
@@ -326,7 +379,7 @@ function place(glide = true) {
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
   const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 76
+  const padBottom = lampPx * 0.5 + 118 // room under the lowest lamps for a name, a state, two helper lines and the window
   const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
   const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
 
@@ -404,6 +457,8 @@ function head() {
       else sum.append(text)
     })
     sum.append('. ')
+    const out = snap.sessions.reduce((n, s) => n + crewCount(s), 0)
+    if (out) sum.append(out === 1 ? '1 helper at work.' : out + ' helpers at work.')
   }
   document.title = (n.waiting ? '(' + n.waiting + ') ' : '') + 'The Tower'
   $('feedHead').textContent = snap.total === 1 ? '1 message today' : snap.total + ' messages today'
@@ -519,7 +574,9 @@ function demo() {
   const now = Date.now(), min = 60000
   const s = (id, name, status, ago, extra) => Object.assign({ id, name, status, since: now - ago * min, talked: true, pct: 20 + ((id.charCodeAt(1) * 7) % 45) }, extra)
   const crew = [
-    s('t1', 'tower-1', 'idle', 2), s('b1', 'build-1', 'busy', 14), s('b2', 'build-2', 'busy', 3), s('b3', 'build-3', 'idle', 9),
+    s('t1', 'tower-1', 'idle', 2),
+    s('b1', 'build-1', 'busy', 14, { crew: { helpers: [], flows: [{ name: 'review-changes', working: ['review:bugs', 'review:speed', 'verify:bugs'], done: 2 }] } }),
+    s('b2', 'build-2', 'busy', 3, { crew: { helpers: ['Read the plan and map the files'], flows: [] } }), s('b3', 'build-3', 'idle', 9),
     s('b4', 'build-4', 'waiting', 1, { waitingFor: 'permission prompt' }), s('b5', 'build-5', 'busy', 31, { pct: 61.2 }), s('b6', 'build-6', 'idle', 44),
     s('n1', 'notes', 'idle', 95, { talked: false }), s('b7', 'build-7', 'idle', 0, { talked: false, ready: true, pct: undefined }),
     s('b8', 'build-8', 'idle', 0, { talked: false, ready: true, pct: undefined }),

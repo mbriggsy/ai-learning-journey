@@ -252,6 +252,175 @@ function readWindow(f) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Helpers: the subagents and workflows a session has running
+//
+// Beside a transcript <id>.jsonl sits a folder <id>/ :
+//   subagents/agent-<x>.meta.json + agent-<x>.jsonl       one helper the session started, and that helper's transcript
+//   subagents/workflows/wf_<y>/journal.jsonl              one workflow: a "started" line per agent, then a line with
+//                                                         the same key when that agent ends
+//   workflows/wf_<y>.json                                 written only when the workflow is over
+//   workflows/scripts/<name>-wf_<y>.js                    written at launch: the workflow's name
+// A helper is over when its meta says `finished`, or its transcript ends on a finished or interrupted turn. One that
+// never wrote an ending (its process died) is dropped once it has written nothing for STALE_MS, or since its session
+// last sat idle.
+
+const STALE_MS = 20 * 60 * 1000
+const RECHECK_MS = 10 * 1000
+const TAIL = 256 << 10
+const crews = new Map() // sessionId -> { dir, tails, flows: Map of workflow id -> its journal so far, later: Map of id -> when to look again }
+const crewNow = new Map() // sessionId -> { helpers: [label], flows: [{ name, working: [label], done }] }, this tick
+const idleAt = new Map() // sessionId -> when it was last seen idle: nothing written before that moment is still at work
+const ls = (dir) => {
+  try {
+    return fs.readdirSync(dir)
+  } catch {
+    return []
+  }
+}
+const wrote = (file) => {
+  try {
+    return fs.statSync(file).mtimeMs
+  } catch {
+    return 0
+  }
+}
+
+// Does this helper's transcript end on a finished turn, or on being stopped? Read again only when the file has grown.
+function restsAtTurnEnd(c, id, file) {
+  let st
+  try {
+    st = fs.statSync(file)
+  } catch {
+    return true
+  }
+  const seen = c.tails.get(id)
+  if (seen?.size === st.size) return seen.rests
+  let rests = false
+  try {
+    const fd = fs.openSync(file, 'r')
+    try {
+      const buf = Buffer.alloc(Math.min(TAIL, st.size))
+      fs.readSync(fd, buf, 0, buf.length, st.size - buf.length)
+      const last = JSON.parse(buf.toString('utf8').trimEnd().split('\n').at(-1))
+      const m = last?.message
+      // an assistant line that asks for a tool is mid-turn; any other ending of a reply is the end of the turn
+      rests = last?.type === 'assistant' ? Boolean(m?.stop_reason) && m.stop_reason !== 'tool_use' : Boolean(m?.content?.[0]?.text?.startsWith?.('[Request interrupted'))
+    } finally {
+      fs.closeSync(fd)
+    }
+  } catch {
+    // the last line is still being written, or is longer than the tail we read: the helper is at work
+  }
+  c.tails.set(id, { size: st.size, rests })
+  return rests
+}
+
+function readFlow(journal, flow) {
+  let st
+  try {
+    st = fs.statSync(journal)
+  } catch {
+    return
+  }
+  flow.touched = st.mtimeMs
+  if (st.size < flow.offset) Object.assign(flow, { offset: 0, rest: '', started: new Map(), ended: new Set() })
+  if (st.size === flow.offset) return
+  let text
+  try {
+    const fd = fs.openSync(journal, 'r')
+    try {
+      const buf = Buffer.alloc(st.size - flow.offset)
+      const got = fs.readSync(fd, buf, 0, buf.length, flow.offset)
+      flow.offset += got
+      text = flow.rest + buf.toString('utf8', 0, got)
+    } finally {
+      fs.closeSync(fd)
+    }
+  } catch {
+    return
+  }
+  const lines = text.split('\n')
+  flow.rest = lines.pop()
+  for (const line of lines) {
+    let j
+    try {
+      j = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (typeof j?.key !== 'string') continue
+    if (j.type === 'started') {
+      flow.ended.delete(j.key) // the same call started again, as a resumed run does: it is at work, not done
+      flow.started.set(j.key, { label: str(j.label) ?? 'agent', agent: str(j.agentId) })
+    } else flow.ended.add(j.key)
+  }
+}
+
+// Nothing here is decided for good: a helper that rests can be sent back to work, and a finished workflow can be resumed.
+// What looks over is only left alone for RECHECK_MS, so a session with hundreds of old helpers costs a few looks a second.
+function readCrew(sid) {
+  const transcript = where.get(sid)
+  if (!transcript) return null
+  const dir = transcript.slice(0, -'.jsonl'.length)
+  let c = crews.get(sid)
+  if (c?.dir !== dir) crews.set(sid, (c = { dir, tails: new Map(), flows: new Map(), later: new Map() }))
+  const now = Date.now()
+  // at work = wrote something since this moment: 20 minutes ago, or the last time the session sat idle, if that is later
+  const cut = Math.max(now - STALE_MS, idleAt.get(sid) ?? 0)
+  const notYet = (id) => (c.later.get(id) ?? 0) > now
+  const lookLater = (id) => c.later.set(id, now + RECHECK_MS)
+
+  const helpers = []
+  for (const name of ls(path.join(dir, 'subagents'))) {
+    const id = /^agent-(.+)\.meta\.json$/.exec(name)?.[1]
+    if (!id || notYet(id)) continue
+    const file = path.join(dir, 'subagents', `agent-${id}.jsonl`)
+    const at = wrote(file)
+    if (at === 0) continue // its transcript is not there yet: look again next tick
+    if (at <= cut) {
+      c.tails.delete(id)
+      lookLater(id)
+      continue
+    }
+    let meta
+    try {
+      meta = JSON.parse(fs.readFileSync(path.join(dir, 'subagents', name), 'utf8'))
+    } catch {
+      continue
+    }
+    if (meta?.finished === true) lookLater(id)
+    else if (!restsAtTurnEnd(c, id, file)) helpers.push(str(meta?.description) ?? str(meta?.agentType) ?? 'helper')
+  }
+
+  const flows = []
+  const closed = new Set(ls(path.join(dir, 'workflows')))
+  for (const id of ls(path.join(dir, 'subagents', 'workflows'))) {
+    if (!id.startsWith('wf_') || notYet(id)) continue
+    const journal = path.join(dir, 'subagents', 'workflows', id, 'journal.jsonl')
+    // wf_<id>.json is written when a run ends. A resumed run writes to the same journal again, which makes it the newer.
+    if (closed.has(id + '.json') && wrote(path.join(dir, 'workflows', id + '.json')) >= wrote(journal)) {
+      c.flows.delete(id)
+      lookLater(id)
+      continue
+    }
+    let flow = c.flows.get(id)
+    if (!flow) c.flows.set(id, (flow = { offset: 0, rest: '', started: new Map(), ended: new Set() }))
+    readFlow(journal, flow)
+    const working = []
+    for (const [key, a] of flow.started) {
+      if (flow.ended.has(key)) continue
+      if (a.agent && wrote(path.join(dir, 'subagents', 'workflows', id, `agent-${a.agent}.jsonl`)) <= cut) continue
+      working.push(a.label)
+    }
+    // between two waves nobody is at work for a moment; a workflow silent for longer than that was stopped
+    if (!working.length && (flow.touched ?? 0) <= cut) continue
+    flow.name ??= ls(path.join(dir, 'workflows', 'scripts')).find((f) => f.endsWith(`-${id}.js`))?.slice(0, -`-${id}.js`.length)
+    flows.push({ name: flow.name ?? 'workflow', working, done: flow.ended.size })
+  }
+  return helpers.length || flows.length ? { helpers, flows } : null
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The picture
 
 function sidByName(name) {
@@ -328,6 +497,7 @@ function build() {
         ready: j.status === 'idle' && !f?.hasTurn && !c,
         talked: Boolean(c),
         unread: c?.unread || undefined,
+        crew: crewNow.get(j.sessionId),
       }
     })
     .sort((x, y) => natural.compare(x.name, y.name))
@@ -361,6 +531,19 @@ function tick() {
     f.title = str(j.name) ?? f.title // so a session keeps the name it went by after it closes
     readWindow(f)
   }
+  // A session that has ended its turn with nothing pending reads "idle"; while helpers are still out it stays "busy".
+  // So an idle session has no helpers at work, and whatever its folder still lists was stopped, not finished.
+  crewNow.clear()
+  for (const [sid, j] of registry) {
+    if (j.status === 'idle') {
+      idleAt.set(sid, Date.now())
+      continue
+    }
+    const crew = readCrew(sid)
+    if (crew) crewNow.set(sid, crew)
+  }
+  for (const sid of crews.keys()) if (!registry.has(sid)) crews.delete(sid)
+  for (const sid of idleAt.keys()) if (!registry.has(sid)) idleAt.delete(sid)
 
   const next = JSON.stringify(build())
   if (next !== latest) {

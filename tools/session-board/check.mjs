@@ -37,6 +37,27 @@ add(A, { type: 'api-request-blob', timestamp: now(), blob: JSON.stringify(result
 add(B, { type: 'user', isMeta: true, timestamp: now(), sessionId: B, message: { role: 'user', content: 'x' }, origin: origin(A, 'sim-a', 'msg-h1') })
 add(B, { type: 'user', timestamp: now(), message: { role: 'user', content: 'helper report' }, origin: { kind: 'peer', name: 'general-purpose', senderTaskId: 't1' } }) // no msg_id: not a message
 
+// helpers and a workflow under session a (busy); one unfinished helper under session b (idle), which must not show
+const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text) }
+const folder = (sid, ...rest) => path.join(home, 'projects', 'C--sim', sid, ...rest)
+const helper = (sid, id, meta, lastLine) => {
+  put(folder(sid, 'subagents', `agent-${id}.meta.json`), JSON.stringify({ agentType: 'general-purpose', description: 'helper ' + id, ...meta }))
+  put(folder(sid, 'subagents', `agent-${id}.jsonl`), JSON.stringify({ type: 'user', message: { role: 'user', content: 'PRIVATE BODY' } }) + '\n' + JSON.stringify(lastLine) + '\n')
+}
+const midTurn = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't', content: 'x' }] } }
+const turnOver = { type: 'assistant', message: { role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] } }
+helper(A, 'h1', {}, midTurn) // at work
+helper(A, 'h2', { finished: true }, midTurn) // says it finished
+helper(A, 'h3', {}, turnOver) // its transcript ends on a finished turn
+helper(A, 'h5', {}, { type: 'user', message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] } }) // stopped by hand
+helper(B, 'h4', {}, midTurn) // at work on paper, but its session is idle: it was stopped
+const journal = folder(A, 'subagents', 'workflows', 'wf_1', 'journal.jsonl')
+put(journal, [{ type: 'launched' }, { type: 'started', key: 'k1', agentId: 'x1', label: 'review:a', phase: 'Review' }, { type: 'started', key: 'k2', agentId: 'x2', label: 'review:b', phase: 'Review' }, { type: 'result', key: 'k1', agentId: 'x1', result: 'PRIVATE BODY' }].map((j) => JSON.stringify(j)).join('\n') + '\n')
+put(folder(A, 'subagents', 'workflows', 'wf_1', 'agent-x2.jsonl'), JSON.stringify(midTurn) + '\n')
+put(folder(A, 'workflows', 'scripts', 'my-review-wf_1.js'), '// script')
+put(folder(A, 'subagents', 'workflows', 'wf_0', 'journal.jsonl'), JSON.stringify({ type: 'started', key: 'k9', agentId: 'x9', label: 'old:a' }) + '\n')
+put(folder(A, 'workflows', 'wf_0.json'), '{"status":"completed"}') // an earlier workflow, over
+
 const server = spawn(process.execPath, [board, '--home', home, '--port', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] })
 const events = []
 const fail = []
@@ -67,6 +88,10 @@ check(s?.sessions.find((x) => x.name === 'sim-fresh')?.ready === true, 'a sessio
 check(s?.sessions.find((x) => x.name === 'sim-a')?.pct === 25, `window reading 25% (got ${s?.sessions.find((x) => x.name === 'sim-a')?.pct})`)
 check(s?.hub === A || s?.hub === B, 'a coordinator is chosen')
 check(events.filter((e) => e.ev === 'sent').length === 0, 'no pulse for history')
+const crewOf = (sid) => last().sessions.find((x) => x.id === sid)?.crew
+check(JSON.stringify(crewOf(A)?.helpers) === '["helper h1"]', `one plain helper at work under a: the finished one and the one resting are left out (got ${JSON.stringify(crewOf(A)?.helpers)})`)
+check(JSON.stringify(crewOf(A)?.flows) === '[{"name":"my-review","working":["review:b"],"done":1}]', `one workflow under a, by name, 1 at work and 1 done; the earlier, finished workflow is left out (got ${JSON.stringify(crewOf(A)?.flows)})`)
+check(crewOf(B) === undefined, 'an idle session shows no helpers, whatever its folder lists')
 
 // live 1: a -> b by NAME; the result line arrives in two halves; delivery follows
 call(A, 'toolu_1', 'sim-b')
@@ -98,6 +123,32 @@ check(s.pairs.length === 2, `2 pairs: a-b and a-c (got ${s.pairs.length})`)
 check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'no message body ever reached the page')
 check(!events.some((e) => e.raw.includes('cc-msg-')), 'no pipe address ever reached the page')
 check(!events.some((e) => e.raw.includes('msg-FAKE')), 'the housekeeping look-alike was not counted')
+
+// the workflow's last agent ends, then the workflow closes; the plain helper finishes
+fs.appendFileSync(journal, JSON.stringify({ type: 'result', key: 'k2', agentId: 'x2', result: 'x' }) + '\n')
+await sleep(1500)
+check(JSON.stringify(crewOf(A)?.flows) === '[{"name":"my-review","working":[],"done":2}]', `between waves the workflow stays, with nobody at work (got ${JSON.stringify(crewOf(A)?.flows)})`)
+put(folder(A, 'subagents', 'workflows', 'wf_1', 'agent-x3.jsonl'), JSON.stringify(midTurn) + '\n')
+fs.appendFileSync(journal, JSON.stringify({ type: 'started', key: 'k2', agentId: 'x3', label: 'review:b', phase: 'Review' }) + '\n')
+await sleep(1500)
+check(JSON.stringify(crewOf(A)?.flows) === '[{"name":"my-review","working":["review:b"],"done":1}]', `the same call started again is at work, not done (got ${JSON.stringify(crewOf(A)?.flows)})`)
+fs.appendFileSync(journal, JSON.stringify({ type: 'result', key: 'k2', agentId: 'x3', result: 'x' }) + '\n')
+await sleep(300)
+put(folder(A, 'workflows', 'wf_1.json'), '{"status":"completed"}')
+put(folder(A, 'subagents', 'agent-h1.meta.json'), JSON.stringify({ description: 'helper h1', finished: true }))
+await sleep(1500)
+check(crewOf(A) === undefined, 'the workflow and the helper leave once they are over')
+
+// session b wakes with its stopped helper still on disk; a finished workflow under a is resumed
+session('2.json', B, 'sim-b', 'busy', 'b')
+await sleep(1500)
+check(crewOf(B) === undefined, 'a helper that was stopped does not come back when its session gets busy again')
+fs.appendFileSync(folder(B, 'subagents', 'agent-h4.jsonl'), JSON.stringify(midTurn) + '\n')
+put(folder(A, 'subagents', 'workflows', 'wf_0', 'agent-x8.jsonl'), JSON.stringify(midTurn) + '\n')
+fs.appendFileSync(folder(A, 'subagents', 'workflows', 'wf_0', 'journal.jsonl'), JSON.stringify({ type: 'started', key: 'k8', agentId: 'x8', label: 'old:b' }) + '\n')
+await sleep(11500) // what looked over is looked at again every ten seconds
+check(JSON.stringify(crewOf(B)?.helpers) === '["helper h4"]', `a helper that writes again is back at work (got ${JSON.stringify(crewOf(B)?.helpers)})`)
+check(JSON.stringify(crewOf(A)?.flows?.[0]?.working) === '["old:b"]', `a finished workflow that is resumed shows again (got ${JSON.stringify(crewOf(A)?.flows)})`)
 
 // a session closes: its status file goes away
 fs.rmSync(path.join(home, 'sessions', '2.json'))

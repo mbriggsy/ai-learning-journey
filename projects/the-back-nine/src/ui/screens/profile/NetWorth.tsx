@@ -119,25 +119,24 @@ export function NetWorth({ headingRef, view, selected, onOpen, title = copy.shel
                       onClick={() => onOpen(r.target)}
                       data-profile-card={r.id}
                       className={cn(
-                        'flex w-full cursor-pointer items-start justify-between gap-6 bg-stone-100 px-6 py-4 text-left hover:bg-stone-200',
+                        // The balance sits beside the name alone, so on the phone the lines under it keep the whole width.
+                        'grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-1 bg-stone-100 px-6 py-4 text-left hover:bg-stone-200',
                         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-ink',
                         selected === r.id && 'outline-2 outline-plum-dark',
                         selected !== null && selected !== r.id && 'opacity-50',
                       )}
                     >
-                      <span className="flex min-w-0 flex-col gap-1">
-                        <span className="text-intro break-words text-stone-900">{r.name}</span>
-                        <span className="text-label break-words text-stone-600">{r.meta}</span>
-                        <span className="text-label break-words text-stone-600" data-networth-detail="">
-                          {r.detail}
-                        </span>
-                        {r.owed !== undefined ? (
-                          <span className="text-label break-words text-stone-600" data-networth-owed="">
-                            {r.owed}
-                          </span>
-                        ) : null}
+                      <span className="text-intro break-words text-stone-900">{r.name}</span>
+                      <span className="text-intro text-stone-900 tabular-nums">{r.balance}</span>
+                      <span className="col-span-2 text-label break-words text-stone-600">{r.meta}</span>
+                      <span className="col-span-2 text-label break-words text-stone-600" data-networth-detail="">
+                        {r.detail}
                       </span>
-                      <span className="shrink-0 text-intro text-stone-900 tabular-nums">{r.balance}</span>
+                      {r.owed !== undefined ? (
+                        <span className="col-span-2 text-label break-words text-stone-600" data-networth-owed="">
+                          {r.owed}
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 ))}

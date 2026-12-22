@@ -362,6 +362,8 @@ export function AccountDrawer({
               </Fact>
             ) : null}
             {form.bank === true || !shows('mixHow') ? null : (
+            // A row of its own: in half of one, its label and its answer both wrap.
+            <div className="min-w-0 wide:col-span-2">
             <Select<AccountDrawerForm['mixHow']>
               label={copy.profileMixHow}
               items={MIX_ITEMS}
@@ -382,6 +384,7 @@ export function AccountDrawer({
                 set('value', {})
               }}
             />
+            </div>
             )}
             {shows('ticker') && form.mixHow === 'fund' ? (
               <Fact stamp="account.ticker">

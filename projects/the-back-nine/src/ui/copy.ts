@@ -423,7 +423,7 @@ export const copy = {
   yieldFormBankHelp: 'Enter both boxes. To use the estimate, leave both blank.',
   yieldFormShowAll: 'Show the other 1099 boxes',
   // The whole form waits behind this one until asked for (his sit-down's note 41).
-  yieldFormOpen: 'Enter your 1099 figures',
+  yieldFormOpen: 'Enter your 1099 figures (optional)',
   errYieldFormBankBoxBlank: 'Enter a figure here, or clear both boxes to use B9’s estimate.',
   // A standing hint under box 1b (M44): the refusal's fact said before anyone trips it.
   yieldFormQualifiedHelp: 'Box\u00a01a already includes this. Copy both boxes as your form shows them.',

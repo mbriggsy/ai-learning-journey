@@ -11,7 +11,8 @@
  * and the December balance box says where it comes from and what it is for (M13).
  *
  * FOLDED (`folded`, his sit-down's note 41): until asked for, the section is the dollar sentence and one button. Pressing it
- * draws the form and never folds it again; focus goes to the heading, as it does from a readout's link.
+ * draws the form and never folds it again; the heading comes to the top of the drawer and takes focus, as it does from a
+ * readout's link.
  *
  * THE GRID (M42, M43): the tax year takes a row of its own, so box 1a and box 1b sit side by side (the swap's refusal under
  * 1b sits beside the box it names); every box is row-aligned (`DrawerFields`' and the kit box's `rowAligned`: three
@@ -84,7 +85,10 @@ export function YieldFormFields({
   useEffect(() => {
     if (!focusHeading || folded) return
     setFocusHeading(false)
-    headingRef.current?.focus()
+    const heading = headingRef.current
+    heading?.focus({ preventScroll: true })
+    // To the top of the drawer, or the boxes he asked for open below the fold.
+    if (typeof heading?.scrollIntoView === 'function') heading.scrollIntoView({ block: 'start' })
   }, [focusHeading, folded, headingRef])
   const year = yieldForm.taxYear
   // A saved form from a year the two offered no longer hold (the balances re-entered since) keeps its year on offer, so

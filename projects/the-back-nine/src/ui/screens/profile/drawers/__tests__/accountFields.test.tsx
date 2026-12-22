@@ -21,7 +21,7 @@ import { draftFromScenario } from '../../../../draftFromScenario'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
 import { accountBalanceOf, accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
 import { saveEdit } from '../drawerSave'
-import { accountKindWords, isBankAccount } from '@intake/accountKinds'
+import { accountKindWords, isBankAccount, kindLabel } from '@intake/accountKinds'
 import { enteredAccountName } from '../../../../workbench/tableRun'
 
 /** A label as the testing library's matcher reads the page: a no-break space is a space. */
@@ -1382,5 +1382,103 @@ describe('the inherited IRA’s drawer (the Act 5 plan’s U13)', () => {
     expect(added.kind).toBe('inherited-ira')
     expect(added.inherited).toMatchObject({ ownerBirthYear: 1945, ownerDeathYear: 2024, askedYear: y, askedFigure: { kind: 'computed', decemberBalance: 80_000 }, leftTo: 'other-member', pace: { kind: 'law-minimum' } })
     expect(added).not.toHaveProperty('annualContribution')
+  })
+})
+
+// His sit-down's note 29: a bank sends one figure, so a bank account's 1099 section asks two boxes, and the rest wait behind
+// a button.
+describe('a bank account’s 1099 section (note 29): the interest and the December balance, the other boxes one press away', () => {
+  const Y = accountFormFromDraft(at61, { kind: 'brokerage', ownerIndex: 0 }).yieldTaxYears[0]
+  const name = (box: (typeof YIELD_BOXES)[number]) => plain(yieldBoxLabel(box, Y))
+  const bankOf = (yieldForm?: EnteredAccount['yieldForm']): ScenarioDraft => ({
+    ...at61,
+    enteredAccounts: [{ id: 'acct-bank', name: 'Checking', ownerIndex: 0, kind: 'brokerage', valueToday: 9_000, basis: 9_000, holdings: [{ kind: 'cash', valueToday: 9_000 }], ...(yieldForm !== undefined ? { yieldForm } : {}) }],
+  })
+  const TWO = { taxYear: Y, ordinaryDividends: 0, qualifiedDividends: 0, capitalGainDistributions: 0, interest: 45, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 9_000 }
+  const open = (d: ScenarioDraft) => {
+    const r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, d)
+    const box = (b: (typeof YIELD_BOXES)[number]) => within(r.dialog).queryByLabelText(name(b))
+    return {
+      ...r,
+      box,
+      drawn: () => YIELD_BOXES.filter((b) => box(b) !== null),
+      press: (label: string) => act(() => fireEvent.click(within(r.dialog).getByRole('button', { name: label }))),
+      saved: () => r.model.getSnapshot().draft.enteredAccounts[0]!.yieldForm,
+      sentence: () => r.dialog.querySelector('[data-account-yield-sentence]')?.textContent,
+    }
+  }
+
+  it('two boxes and the bank’s own estimate; both typed save with the hidden boxes at 0', () => {
+    const r = open(bankOf())
+    expect(r.drawn()).toEqual(['interest', 'decemberBalance'])
+    expect(r.dialog).toHaveTextContent(copy.yieldFormBankHelp)
+    expect(r.dialog).toHaveTextContent(slots.yieldFormBankBalanceHelp(Y))
+    // A lone bank account: the household's mix is all cash.
+    expect(r.sentence()).toBe(slots.accountYieldEstimateBank(formatMoney(Math.round(9_000 * yieldTableCash.value.yield))))
+    expect(r.dialog).not.toHaveTextContent('foreign-stock funds')
+    type(r.box('interest')!, '45')
+    type(r.box('decemberBalance')!, '9,000')
+    expect(r.sentence()).toContain(`your ${Y} forms`)
+    r.press(copy.profileDrawerSave)
+    expect(r.saved()).toEqual(TWO)
+  })
+
+  it('one typed alone is refused on the other, in words that fit two boxes', () => {
+    const r = open(bankOf())
+    type(r.box('interest')!, '45')
+    r.press(copy.profileDrawerSave)
+    expect(r.saved()).toBeUndefined()
+    expect(within(r.dialog).getByRole('alert')).toHaveTextContent(copy.errYieldFormBankBoxBlank)
+    expect(r.box('decemberBalance')).toHaveAttribute('aria-invalid', 'true')
+    expect(r.dialog).not.toHaveTextContent(copy.errYieldFormBoxBlank)
+  })
+
+  it('a saved two-box form reopens as two boxes: untouched it writes nothing, cleared in both it goes back to the estimate', () => {
+    const before = bankOf(TWO)
+    const same = open(before)
+    expect(same.drawn()).toEqual(['interest', 'decemberBalance'])
+    const at = same.model.getSnapshot().draft
+    same.press(copy.profileDrawerSave)
+    expect(same.model.getSnapshot().draft).toBe(at)
+    cleanup()
+    const r = open(before)
+    type(r.box('interest')!, '')
+    type(r.box('decemberBalance')!, '')
+    r.press(copy.profileDrawerSave)
+    expect(r.model.getSnapshot().draft.enteredAccounts[0]).not.toHaveProperty('yieldForm')
+  })
+
+  it('the button shows all seven, the hidden ones reading the 0 they counted as, moves focus to the first, and is gone; alone it holds nothing to save', () => {
+    const blank = open(bankOf())
+    blank.press(copy.yieldFormShowAll)
+    expect(blank.drawn()).toEqual(YIELD_BOXES)
+    expect(blank.box('ordinaryDividends')).toHaveFocus()
+    expect(blank.box('ordinaryDividends')).toHaveValue('')
+    expect(within(blank.dialog).queryByRole('button', { name: copy.yieldFormShowAll })).toBeNull()
+    expect(unsavedBuffersHeld()).toBe(0)
+    cleanup()
+    const r = open(bankOf())
+    type(r.box('interest')!, '45')
+    r.press(copy.yieldFormShowAll)
+    expect(r.box('interest')).toHaveValue('45')
+    expect(r.box('ordinaryDividends')).toHaveValue('0')
+    expect(r.box('decemberBalance')).toHaveValue('')
+  })
+
+  it('a form with a figure in another box (a money market’s 1099-DIV) opens in full, and stays full once that figure is typed to 0', () => {
+    const r = open(bankOf({ ...TWO, ordinaryDividends: 300, interest: 0 }))
+    expect(r.drawn()).toEqual(YIELD_BOXES)
+    type(r.box('ordinaryDividends')!, '0')
+    expect(r.drawn()).toEqual(YIELD_BOXES)
+  })
+
+  it('changed to another kind, it is the full form with its figures kept', async () => {
+    const r = open(bankOf(TWO))
+    const user = userEvent.setup()
+    await user.click(within(r.dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: kindLabel('brokerage') }))
+    expect(r.drawn()).toEqual(YIELD_BOXES)
+    expect(r.box('interest')).toHaveValue('45')
+    expect(r.box('decemberBalance')).toHaveValue('9,000')
   })
 })

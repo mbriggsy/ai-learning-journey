@@ -1068,6 +1068,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     yieldFormBalanceLabel: slots.yieldFormBalanceLabel(2025),
     yieldFormBalanceHelp: slots.yieldFormBalanceHelp(2025),
     accountYieldEstimate: [true, false].map((own) => slots.accountYieldEstimate({ amount: '20,400', mix: { stock: '61', bond: '32', cash: '7' }, own })).join(' '),
+    yieldFormBankBalanceHelp: slots.yieldFormBankBalanceHelp(2025),
+    accountYieldEstimateBank: slots.accountYieldEstimateBank('300'),
     accountYieldTyped: slots.accountYieldTyped(2025, '25,100'),
     accountYieldPartialEstimate: slots.accountYieldPartialEstimate('20,400'),
     accountYieldPartialSaved: slots.accountYieldPartialSaved(2025, '25,100', '20,400'),

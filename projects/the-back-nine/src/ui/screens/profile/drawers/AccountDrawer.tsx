@@ -15,7 +15,7 @@
  * refusal on a field this facet doesn't show (a kind changed on Net Worth that puts the deposits over the new kind's
  * limit) is named in the drawer's line at the top. Delete (Net Worth only) removes the account.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AccountKind, SpendEntryPeriod } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { kindLabel } from '@intake/accountKinds'
@@ -34,11 +34,13 @@ import {
   accountBasisOf,
   accountFormFromDraft,
   accountYieldSentence,
+  bankYieldShort,
   buildAccountEdit,
   newHoldingLine,
   deleteAccount,
   FACET_FIELDS,
   holdingsBlank,
+  holdsOtherYieldFigure,
   inheritedFieldErrors,
   inheritedWalkOf,
   knownFund,
@@ -46,6 +48,7 @@ import {
   tickerAnswerFor,
   takesBasis,
   tickerMoved,
+  withBankYieldZeros,
   withDepositPeriod,
   YIELD_BOXES,
   YIELD_FORM_FIELDS,
@@ -143,9 +146,19 @@ export function AccountDrawer({
   )
   const facet: AccountFacet = 'index' in at ? at.facet : at.onSavings === true ? 'saving' : 'all'
   const yieldHeading = useRef<HTMLHeadingElement>(null)
+  // Note 29: a bank account's 1099 section shows two boxes until asked for the rest. One way only: a full form whose other
+  // boxes are typed down to 0 stays full. Never a field of the form, so showing the boxes alone changes nothing to save.
+  const [yieldShownAll, setYieldShownAll] = useState(false)
   const [initial] = useState(() => (checkAtOpen === true && index !== 'new' ? openCheck(opened, ownAccountField(index)) : undefined))
   const edit = useDrawerEdit<AccountDrawerForm, AccountField>(seed, open, initial)
   const { form, check, set } = edit
+  const needsAllBoxes = holdsOtherYieldFigure(form.yieldForm)
+  useEffect(() => {
+    if (needsAllBoxes) setYieldShownAll(true)
+  }, [needsAllBoxes])
+  const yieldShort = bankYieldShort(form, yieldShownAll)
+  /** The form as Save and the dollar sentence read it: the boxes a bank account doesn't show are 0 once one of its two is typed. */
+  const asRead = (f: AccountDrawerForm): AccountDrawerForm => (bankYieldShort(f, yieldShownAll) ? { ...f, yieldForm: withBankYieldZeros(f.yieldForm) } : f)
   // A bank account's one balance box shows on Savings too (`FACET_FIELDS`): it is the account's cash. So does a balance
   // typed there before the kind was changed: Save would keep it, so it is never kept out of sight.
   const balanceOnSavings = facet === 'saving' && (form.bank === true || form.valueToday !== undefined)
@@ -200,7 +213,7 @@ export function AccountDrawer({
         const landing = index === 'new' ? model.getSnapshot().draft.enteredAccounts.length : index
         // Savings shows no balance box, so an account there may still owe its balance (note 27); Net Worth refuses without one.
         const balanceMayWait = facet === 'saving' || facet === 'deposits'
-        const res = saveEdit(model, (d) => buildAccountEdit(d, index, seed, edit.read(), { balanceMayWait }), ownAccountField(landing))
+        const res = saveEdit(model, (d) => buildAccountEdit(d, index, seed, asRead(edit.read()), { balanceMayWait }), ownAccountField(landing))
         if (!res.saved) {
           edit.setCheck(res.check)
           return false
@@ -392,9 +405,15 @@ export function AccountDrawer({
         <YieldFormFields
           yieldForm={form.yieldForm}
           taxYears={form.yieldTaxYears}
-          sentence={accountYieldSentence(opened, index, seed, form)}
+          sentence={accountYieldSentence(opened, index, seed, asRead(form))}
+          short={yieldShort}
+          onShowAll={() => {
+            // The boxes it brings back show the 0s they were counting as.
+            edit.patch({ yieldForm: withBankYieldZeros(edit.read().yieldForm) })
+            setYieldShownAll(true)
+          }}
           readOnly={readOnly}
-          errorOf={(f) => check.fields[f]}
+          errorOf={(f) => (yieldShort && check.fields[f] === copy.errYieldFormBoxBlank ? copy.errYieldFormBankBoxBlank : check.fields[f])}
           onTaxYear={(taxYear) => set(yieldField('taxYear'), { yieldForm: { ...edit.read().yieldForm, taxYear } })}
           onBox={(box, v) => {
             const was = edit.read().yieldForm

@@ -398,6 +398,10 @@ export const copy = {
   yieldFormTreasuryLabel: 'Interest on U.S. Savings Bonds and Treasury obligations (1099\u2060-\u2060INT, box\u00a03)',
   yieldFormTaxFreeLabel: 'Tax-exempt interest (1099\u2060-\u2060INT box\u00a08, plus 1099\u2060-\u2060DIV box\u00a012)',
   yieldFormHelp: 'Fill in every box, typing 0 where your form shows none, or leave them all blank to use the estimate.',
+  // A bank account's two boxes (his sit-down's note 29): a bank sends one figure, so the other boxes wait behind the button.
+  yieldFormBankHelp: 'Fill in both boxes, or leave both blank to use the estimate.',
+  yieldFormShowAll: 'Show the other 1099 boxes',
+  errYieldFormBankBoxBlank: 'Still need this box. Or leave both blank to use the estimate.',
   // A standing hint under box 1b (M44): the refusal's fact said before anyone trips it.
   yieldFormQualifiedHelp: 'Already part of box\u00a01a, not added to it. Copy both boxes just as your form prints them.',
   // Save's refusals on the form: 1b above 1a (the plan's words) and a box left blank beside typed ones (insight 059: a
@@ -7424,6 +7428,8 @@ export const slots = {
   /** The help under the December balance box (the U6 fix round, M13): where the figure is found and what it is for. */
   yieldFormBalanceHelp: (year: number): string =>
     `From your December ${year} statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate. It then applies that rate to this account’s balance each year.`,
+  /** The same box on a bank account's two-box form (his sit-down's note 29): one other box, beside it on a laptop. */
+  yieldFormBankBalanceHelp: (year: number): string => `From your December ${year} statement. B9 divides the interest by it to get this account’s rate.`,
   /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
    *  codec's own), the floor pre-formatted bare of "$". */
   errYieldFormBalanceUnder: (floor: string): string => `Each figure above is read against this balance, so it needs to be at least $${floor}.`,
@@ -7434,6 +7440,11 @@ export const slots = {
    *  it, their rates, their date and every other way it misses are `assumptionYieldLine`'s. */
   accountYieldEstimate: (p: { readonly amount: string; readonly mix: YieldMixWords; readonly own: boolean }): string =>
     `This account would pay about $${p.amount} a year in interest and dividends. B9 counts any tax on that every year, even if you sell nothing. It’s an estimate from the mix across all your accounts together: about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash. ${p.own ? 'The' : 'This account’s own mix is different, so the'} real figure could be higher or lower. It reads low for foreign-stock funds and funds that pay out gains. Adding this account’s year-end tax forms below would use its own figures instead.`,
+  /** The same sentence on a bank account (his sit-down's note 29): the figure, where it comes from, which way it can miss, and
+   *  what fixes it. "High-yield": the household mix pays less than cash for all but the most bond-heavy mixes, and a plain
+   *  savings account can pay less than either. */
+  accountYieldEstimateBank: (amount: string): string =>
+    `B9 estimates this account pays about $${amount} a year, and counts any tax on that. The estimate comes from the mix across all your accounts together. It can be too low for a high-yield savings account, or too high for a checking account that pays little. To use the real figure, type the interest from your bank’s 1099\u2060-\u2060INT below.`,
   /** The drawer's dollar sentence on a complete form (M11), short since his sit-down's note 11 ("I don't understand what this
    *  is trying to tell me"): the figure first, what the plan does with it, then where it comes from. The boxes it used to
    *  recite sit right under it. "Any tax", since tax-exempt interest is in the figure and owes none. */

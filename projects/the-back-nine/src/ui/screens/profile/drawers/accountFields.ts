@@ -28,7 +28,8 @@
  * first) and seven dollar boxes, ALL OR NOTHING ({@link readYieldForm}): every box blank uses the estimate (no form, and a
  * saved one is cleared), every box answered is the form, a $0 typed is a real $0, and anything between is refused on each
  * blank box. Each box is the kit's `MoneyInput`, so text its parser refuses keeps its own words and stops Save in the
- * drawer frame (`data-typed-refused`, insight 180): blank, 0 and refused stay three things (insight 059). The form rides
+ * drawer frame (`data-typed-refused`, insight 180): blank, 0 and refused stay three things (insight 059). A bank account
+ * shows two of the seven until asked for the rest ({@link bankYieldShort}, his sit-down's note 29). The form rides
  * every edit and leaves only with the kind (`takesYieldForm`, the one keep-and-drop rule). Above it, the dollar sentence
  * ({@link accountYieldSentence}) reads the run's one producer (`taxableYield.ts`) on the draft this Save would write.
  *
@@ -124,6 +125,26 @@ function yieldFormDraftFrom(saved: YieldFormV12 | undefined, years: readonly [nu
   if (saved === undefined) return { taxYear: years[0], boxes: BLANK_BOXES }
   const { taxYear, ...boxes } = saved
   return { taxYear, boxes }
+}
+
+/** What a bank sends: the 1099-INT's interest, and the statement's December balance every rate divides by. */
+export const BANK_YIELD_BOXES: readonly YieldBox[] = ['interest', 'decemberBalance']
+const BANK_HIDDEN_BOXES: readonly YieldBox[] = YIELD_BOXES.filter((b) => !BANK_YIELD_BOXES.includes(b))
+
+/** Does a box only the full form shows hold a figure other than 0? A money market fund entered as cash gets a 1099-DIV,
+ *  so its form is never cut to the two boxes. */
+export const holdsOtherYieldFigure = (f: YieldFormDraft): boolean => BANK_HIDDEN_BOXES.some((b) => (f.boxes[b] ?? 0) !== 0)
+
+/** Does this account show only its bank's two boxes (note 29)? `shownAll`: the full form was asked for, or needed, since the
+ *  drawer opened. */
+export const bankYieldShort = (form: Pick<AccountDrawerForm, 'bank' | 'yieldForm'>, shownAll: boolean): boolean =>
+  form.bank === true && !shownAll && !holdsOtherYieldFigure(form.yieldForm)
+
+/** The two-box form as {@link readYieldForm} reads it: with either box typed the hidden ones are 0; with both blank they are
+ *  blank too, so a saved form cleared in both goes back to the estimate. */
+export function withBankYieldZeros(f: YieldFormDraft): YieldFormDraft {
+  const rest = BANK_YIELD_BOXES.some((b) => f.boxes[b] !== undefined) ? 0 : undefined
+  return { ...f, boxes: { ...f.boxes, ...Object.fromEntries(BANK_HIDDEN_BOXES.map((b) => [b, rest])) } }
 }
 
 /** What the form's boxes say (AE7): `blank` (every box blank: the estimate), `complete` (the saved form), or `refused`
@@ -648,6 +669,7 @@ export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', se
     return est === null || est.amount === null ? null : slots.accountYieldPartialEstimate(est.amount)
   }
   if (!built.ok || est === null || est.amount === null) return null
+  if (form.bank === true) return slots.accountYieldEstimateBank(est.amount)
   const account = index === 'new' ? built.draft.enteredAccounts.at(-1) : built.draft.enteredAccounts[index]
   const ownBlend = account === undefined ? null : blendedMix([account], built.draft.tickerClassifications)
   const mix = mixWords(est.mix)

@@ -14,13 +14,16 @@
  * 1b sits beside the box it names); every box is row-aligned (`DrawerFields`' and the kit box's `rowAligned`: three
  * subgrid rows each), so two boxes in a row sit level when one label wraps and when one carries a refusal.
  *
+ * A BANK ACCOUNT shows two of the seven (`short`, his sit-down's note 29): the interest and the December balance, a help line
+ * of its own, and one button that brings back the rest and never folds them again. Focus goes to the first box it brings.
+ *
  * Each field carries its `yieldForm.*` stamp for the fact registry's walk. The section is drawn only on a kind that
  * carries a form (`takesYieldForm`, the caller's check), so its stamps leave with the kind, as the saved form does.
  */
-import { useId, type Ref } from 'react'
-import { DrawerFields, MoneyInput, Select } from '../../../kit'
+import { useEffect, useId, useState, type Ref } from 'react'
+import { Button, DrawerFields, MoneyInput, Select } from '../../../kit'
 import { copy, slots } from '../../../copy'
-import { YIELD_BOXES, yieldBoxLabel, yieldField, type YieldBox, type YieldFormDraft, type YieldFormField } from './accountFields'
+import { BANK_YIELD_BOXES, YIELD_BOXES, yieldBoxLabel, yieldField, type YieldBox, type YieldFormDraft, type YieldFormField } from './accountFields'
 import { Fact } from './Fact'
 
 /** The boxes that carry a help line of their own, by the form's tax year. */
@@ -33,6 +36,8 @@ export function YieldFormFields({
   yieldForm,
   taxYears,
   sentence,
+  short,
+  onShowAll,
   readOnly,
   errorOf,
   onTaxYear,
@@ -44,6 +49,10 @@ export function YieldFormFields({
   readonly taxYears: readonly number[]
   /** The dollar sentence, or null where there is nothing honest to say yet. */
   readonly sentence: string | null
+  /** A bank account's two boxes in place of the seven. */
+  readonly short: boolean
+  /** Show the full form from now on. */
+  readonly onShowAll: () => void
   readonly readOnly: boolean
   /** A field's refusal from the last Save. */
   readonly errorOf: (field: YieldFormField) => string | undefined
@@ -55,10 +64,18 @@ export function YieldFormFields({
   const headingId = useId()
   const helpId = useId()
   const sentenceId = useId()
+  const firstBoxId = useId()
+  const [focusFirst, setFocusFirst] = useState(false)
+  useEffect(() => {
+    if (!focusFirst) return
+    setFocusFirst(false)
+    document.getElementById(firstBoxId)?.focus()
+  }, [focusFirst, firstBoxId])
   const year = yieldForm.taxYear
   // A saved form from a year the two offered no longer hold (the balances re-entered since) keeps its year on offer, so
   // the choice shows what was saved; picking another moves it.
   const years = taxYears.includes(year) ? taxYears : [...taxYears, year]
+  const helpOf = (box: YieldBox) => (short && box === 'decemberBalance' ? slots.yieldFormBankBalanceHelp(year) : BOX_HELP[box]?.(year))
   const err = (field: YieldFormField) => {
     const e = errorOf(field)
     return e !== undefined ? { error: e } : {}
@@ -83,7 +100,7 @@ export function YieldFormFields({
         {slots.yieldFormHeading(year)}
       </h3>
       <p id={helpId} className="text-label text-stone-600">
-        {copy.yieldFormHelp}
+        {short ? copy.yieldFormBankHelp : copy.yieldFormHelp}
       </p>
       <DrawerFields rowAligned>
         <Fact stamp="yieldForm.taxYear">
@@ -100,22 +117,38 @@ export function YieldFormFields({
             />
           </div>
         </Fact>
-        {YIELD_BOXES.map((box) => (
+        {(short ? BANK_YIELD_BOXES : YIELD_BOXES).map((box) => (
           <Fact key={box} stamp={`yieldForm.${box}`}>
             <MoneyInput
+              {...(box === YIELD_BOXES[0] ? { id: firstBoxId } : {})}
               label={yieldBoxLabel(box, year)}
               value={yieldForm.boxes[box]}
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
               describedByIds={helpId}
               rowAligned
-              {...(BOX_HELP[box] !== undefined ? { description: BOX_HELP[box](year) } : {})}
+              {...(helpOf(box) !== undefined ? { description: helpOf(box)! } : {})}
               {...err(yieldField(box))}
               onCommit={(v) => onBox(box, v)}
             />
           </Fact>
         ))}
       </DrawerFields>
+      {short ? (
+        <div>
+          <Button
+            variant="neutral"
+            size="sm"
+            data-yield-show-all=""
+            onClick={() => {
+              onShowAll()
+              setFocusFirst(true)
+            }}
+          >
+            {copy.yieldFormShowAll}
+          </Button>
+        </div>
+      ) : null}
     </section>
   )
 }

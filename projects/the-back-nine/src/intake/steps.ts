@@ -215,6 +215,11 @@ export function writeHealthQuote(d: ScenarioDraft, which: 'enrolled' | 'slcsp', 
     : { ...d, health: { ...d.health, slcspMonthlyToday: v } }
 }
 
+/** Where B9 takes the marketplace prices from (his sit-down's note 26), or nowhere: both are typed. */
+export function writeMarketplaceArea(d: ScenarioDraft, area: string | undefined): ScenarioDraft {
+  return { ...d, health: { ...d.health, marketplaceArea: area } }
+}
+
 /** Who pays a retired member's pre-65 coverage while the other works: the working spouse's employer plan, or their own. */
 export function writeEmployerCoverage(d: ScenarioDraft, covered: boolean): ScenarioDraft {
   return { ...d, health: { ...d.health, employerPlanCoversRetiredMember: covered } }

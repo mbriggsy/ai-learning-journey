@@ -12,7 +12,7 @@
  * (a draft with zero missing facts builds accepting params), so the UI
  * threshold cannot drift from the engine's. Below the anchor the surface shows
  * the input-incomplete placeholder NAMING the missing inputs (and why the tool
- * won't synthesize the ACA quote — R36). Engine-side rejections that slip past
+ * never makes one up — R36). Engine-side rejections that slip past
  * (the engine's own coverage rules) surface as its defined input-failure /
  * indeterminate — the same placeholder, engine-worded.
  *
@@ -69,6 +69,7 @@ import { budgetOopOwed, compileBudget } from '@budget/budgetToSpending'
 import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
+import { marketplaceFigures } from './marketplaceFigures'
 import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
@@ -336,9 +337,9 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // not-yet-KNOWN age (the question is asked until the household is proven 65+) — absent
   // coverage prices healthcare at zero, the optimistic cardinal direction.
   if (anyPre65OrUnknown(d)) {
-    if (d.health.enrolledPremiumMonthlyToday === undefined)
-      out.push({ labelKey: 'enrolledPremiumLabel' })
-    if (d.health.slcspMonthlyToday === undefined) out.push({ labelKey: 'slcspLabel' })
+    const { enrolled, slcsp } = marketplaceFigures(d)
+    if (enrolled === undefined) out.push({ labelKey: 'enrolledPremiumLabel' })
+    if (slcsp === undefined) out.push({ labelKey: 'slcspLabel' })
   }
 
   // The employer-coverage premise (the mixed-household pre-65 gap). The window gate prices an
@@ -858,9 +859,10 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // the engine refuses the list without `taxEnabled`, so a household with no accounts, no premium and no income but a
   // gift gets an overlay carrying it (its run still ends in year 0 on a $0 portfolio, before the money's year).
   const oneTimeInflows = (d.oneTimeInflows ?? []).map((item) => oneTimeInflowParams(d, item, priceShift))
+  const { enrolled, slcsp } = marketplaceFigures(d)
   if (
     accounts.length === 0 &&
-    d.health.enrolledPremiumMonthlyToday === undefined &&
+    enrolled === undefined &&
     income === undefined &&
     oneTimeInflows.length === 0
   )
@@ -879,8 +881,6 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   const hsaOwnerIndex = hsaAccounts.length > 0 ? hsaAccounts[0]!.ownerIndex : undefined
 
   const ages = d.people.map((p) => p.currentAge!).filter((a) => Number.isFinite(a))
-  const enrolled = d.health.enrolledPremiumMonthlyToday
-  const slcsp = d.health.slcspMonthlyToday
   // The authoritative gate is healthcarePriced (single-sourced with the U11 door — insight
   // 020/027); the two presence conjuncts restate its own first clauses ONLY so TypeScript
   // narrows `enrolled`/`slcsp` for the spread below — they cannot disagree with it.
@@ -1127,11 +1127,8 @@ export function draftPretaxTotal(d: ScenarioDraft): number {
  *  council's categorical-gating condition, 2026-07-03). */
 export function healthcarePriced(d: ScenarioDraft): boolean {
   const ages = d.people.map((p) => p.currentAge!).filter((a) => Number.isFinite(a))
-  return (
-    d.health.enrolledPremiumMonthlyToday !== undefined &&
-    d.health.slcspMonthlyToday !== undefined &&
-    ages.some((a) => a < 65)
-  )
+  const { enrolled, slcsp } = marketplaceFigures(d)
+  return enrolled !== undefined && slcsp !== undefined && ages.some((a) => a < 65)
 }
 
 /** P3·U11 follow-up (the post-65 Medicare pricing unit) — the all-known-ages, all-65+ household:
@@ -1332,7 +1329,7 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  `accumulation` only when {@link workingYearsContribute} holds: some WORKING owner's account carries a
  *  positive contribution, match, or employer-HSA dollar. A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
- *  with `{}` streams and reads no limit: `consumedConstants.ts:147` gates the `contributions.`
+ *  with `{}` streams and reads no limit: `consumedConstants.ts:160` gates the `contributions.`
  *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s
  *  §415(c) match trim INSIDE `contributionStreamsFor`, which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */

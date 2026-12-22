@@ -39,24 +39,23 @@ Read first-hand 2026-12-21. The code: `src/engine/constants/marketplacePrices.ts
 - **The trap:** the engine reads a typed quote at the plan's build year and grows it. A 2027 price in a plan built in 2026 would take the 2027 jump
   (703/624, 12.7%) twice. `quoteInPlanYear` takes it back first, so 2027 lands on the printed price. Every use of a B9 price must go through it.
 
-## Left for pieces 4 to 6
-1. **County picker and defaults** (health drawer): `marketplaceCounties(state)`, then `countyMarketplaceQuote(fips, ages under 65)`. Benchmark box =
-   `benchmarkMonthly`, plan box = `planMonthly`, both through `quoteInPlanYear(…, coverageYear, startCalendarYear)`. No county list for the state:
-   `stateAverageMarketplaceQuote`. Say it is B9's estimate, and its year. Where `variesByZip`, say his ZIP code can change it.
-2. **Saved shape 20 to 21:** the county (FIPS) and the "this is B9's figure" marker.
-3. When intake first reads a price constant, `consumedConstants.test.ts` reds: move its row from `EXCLUDED_ROWS` to `WITNESSES` and give
-   `consumedConstants.ts` its presence rule.
-4. **`acaPtc`'s note** (`health.ts`: "Do NOT synthesize SLCSP", `slcspIsUserInput`) becomes false with step 1. Rewrite it in that commit.
-5. **Ages past today:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT are right today and drift as the
-   couple ages. Not his state.
-6. **The app's past-due line** (needs `copy.ts`): from `MARKETPLACE_PRICES_DUE_ON`, one line on the answer and on the health card, naming what is old and
-   that a B9 session updates it. Then cut the README's sentence that says the app stays quiet. The rest of piece 6 is built: the dated check
-   (`marketplacePrices.reverify.tripwire.test.ts`, whose message lists the refresh's steps), README's "Keeping B9 current" and the TODO row.
+## How B9 uses them (built 2026-12-21)
+- **One home:** `marketplaceFigures` (`src/intake/marketplaceFigures.ts`). The plan saves the place alone (`health.marketplaceArea`, version 21): a county's FIPS
+  code, or a state's letters for its average. A blank price beside it is B9's, worked out at every read through `quoteInPlanYear`; a typed one wins. So a
+  birth year, a move, New Year or the next list never leaves an old price behind.
+- **Who gets what:** the state picker offers NC, FL, PA and "elsewhere". NC and FL pick a county. PA runs its own marketplace, so it gets KFF's average.
+  Elsewhere types both. The other 27 states' counties are carried and not yet offered. No county in NC or FL is split by ZIP (`variesByZip`), so no
+  screen says a ZIP code can change the price; say it if Michigan or Texas is ever offered.
+- **Out of date:** from `MARKETPLACE_PRICES_DUE_ON`, a plan that reads a B9 price says so on the answer and on its health care card (`overdueMarketplaceYear`).
+- **Ages past today:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT would be right today and drift as the
+  couple ages. None of them is offered.
 
 ## When CMS posts the next list
 - First postings, from data.healthcare.gov's catalogue ("issued", read 2026-12-21): 2013-11-27, 2014-11-13, 2015-10-28, 2016-11-07, 2017-10-24,
   2018-10-24, 2019-10-16, 2020-10-21, and 2026-11-24 for 2027. Plan years 2022 to 2026 show only a later summer re-posting, so their first dates are
   not known. Hence December 1. CMS re-posts after that (2027's on 2026-12-01).
+- The list prices plans now, so a new one is a priced change: every plan on a picked county moves the day it lands. Follow the order in `TODO.md`'s landmines (*A
+  priced change goes in this order*), and add the new year's step to `marketplaceCostTrend.publishedSteps` in the same commit.
 
 ## URLs
 - data.healthcare.gov/datafile/py2027/med-ind-lndscp-in.pdf (the file's instructions); cms.gov/files/document/servicearea-datadictionary-py27.pdf

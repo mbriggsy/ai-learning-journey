@@ -5,17 +5,19 @@
  * walk asks it (`intakeStepIds`' own gates, read off the draft at open); the frame is `ProfileDrawer.tsx`. The Retirement
  * cards open the Family person drawer (one home per fact).
  */
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { anyRetiredPre65WhileAnotherWorks, isDateRoute, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
+import { marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
 import { cliffMagiFor } from '@engine/magiLandscape'
-import { Button, ChoiceGroup, DrawerFields, MoneyInput } from '../../../kit'
+import { Button, ChoiceGroup, DrawerFields, MoneyInput, Select } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
+import { marketplacePlaceName, stateLabel } from '../profileView'
 import {
   buildHealth,
   buildMedicare,
@@ -43,7 +45,9 @@ const COVERAGE_ITEMS = [
   { value: 'own', label: copy.employerCoverageOwn },
 ] as const satisfies readonly { value: 'covered' | 'own'; label: string }[]
 
-/** A link out (the walk's resource links): a new tab, no referrer. */
+/** The picker's own first item: no place, he types both prices. */
+const OWN_PRICES = 'own'
+
 export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
   const draft = model.getSnapshot().draft
   const [seed] = useState<HealthForm>(() => healthFormFrom(draft))
@@ -52,6 +56,32 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   // The coverage question is asked where the walk asks it: a member retired before 65 while the other still works.
   const asksCoverage = anyRetiredPre65WhileAnotherWorks(draft)
   const quoteHelpId = useId()
+  // Note 26b: a picked county fills both boxes with B9's prices. A blank in the form is B9's, so clearing a typed one gives
+  // B9's back, and nothing of B9's is ever saved as if he had typed it.
+  const placesHelpId = useId()
+  const places = marketplacePlaces(draft.retirementState)
+  const priced = marketplaceAges(draft) !== null
+  const figures = marketplaceFigures({ ...draft, health: { marketplaceArea: form.area, enrolledPremiumMonthlyToday: form.enrolled, slcspMonthlyToday: form.slcsp } })
+  const ofB9 = form.area !== undefined && priced
+  const placeItems =
+    places === null
+      ? []
+      : [
+          { value: OWN_PRICES, label: copy.healthPricesOwn },
+          ...(places.kind === 'average'
+            ? [{ value: places.state as string, label: slots.healthPricesStateAverage(stateLabel(places.state)) }]
+            : places.counties.map((c) => ({ value: c.fips, label: slots.healthPricesCounty(c.name) }))),
+        ]
+  // The prices typed before a place was picked, given back when he goes back to typing them.
+  const typedBefore = useRef<Pick<HealthForm, 'enrolled' | 'slcsp'>>({ enrolled: undefined, slcsp: undefined })
+  const pickPlace = (value: string) => {
+    const was = edit.read()
+    if (was.area === undefined) typedBefore.current = { enrolled: was.enrolled, slcsp: was.slcsp }
+    set('area', value === OWN_PRICES ? { area: undefined, ...typedBefore.current } : { area: value, enrolled: undefined, slcsp: undefined })
+    set('enrolled', {})
+    set('slcsp', {})
+  }
+  const priceHelp = (typed: number | undefined) => (ofB9 ? { description: typed === undefined ? copy.healthPriceB9 : copy.healthPriceYours } : {})
   // Note 26a: the discount's limit in today's dollars, from the engine's own table (none under the enhanced what-if).
   const limit = cliffMagiFor(acaTableForCoverageYear(draft.enhancedSubsidies === true, draft.startCalendarYear), fplForHousehold(draft.people.length, draft.startCalendarYear, 0))
   const limitLine =
@@ -74,11 +104,39 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      {/* Above both boxes and across the drawer: what to type comes before typing it (his sit-down's note 21). */}
+      {places !== null && priced ? (
+        <div className="flex flex-col gap-2" data-health-places="">
+          <DrawerFields>
+            <Fact stamp="health.marketplaceArea">
+              <Select<string>
+                label={places.kind === 'average' ? copy.healthPricesAverageLabel : copy.healthPricesCountyLabel}
+                items={placeItems}
+                value={form.area ?? OWN_PRICES}
+                disabled={readOnly}
+                describedByIds={[placesHelpId]}
+                onValueChange={pickPlace}
+              />
+            </Fact>
+          </DrawerFields>
+          <p id={placesHelpId} className="text-label text-stone-600">
+            {places.kind === 'average' ? copy.healthPricesAverageHelp : copy.healthPricesHelp}
+          </p>
+        </div>
+      ) : (
+        <p className="text-label text-stone-600" data-health-places="">
+          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : copy.healthPricesNeedFamily}
+        </p>
+      )}
+      {/* Above both boxes and across the drawer: what to type comes before typing it (his sit-down's note 21). With B9's prices
+          in the boxes there is no quote to get, so the steps for getting one go. */}
       <div id={quoteHelpId} data-health-quote-help="">
         <HelpList
           lead={isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
-          items={[copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, copy.healthQuoteBenchmark, copy.healthQuoteKff]}
+          items={
+            ofB9
+              ? [copy.healthQuoteBenchmark, copy.healthQuoteFullPrice]
+              : [copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, copy.healthQuoteBenchmark, copy.healthQuoteKff]
+          }
         />
       </div>
       <DrawerFields>
@@ -86,9 +144,10 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <MoneyInput
             label={copy.enrolledPremiumLabel}
             describedByIds={quoteHelpId}
-            value={form.enrolled}
+            value={figures.enrolled}
             invalidMessage={copy.profileInvalidMoney}
             readOnly={readOnly}
+            {...priceHelp(form.enrolled)}
             {...(check.fields.enrolled !== undefined ? { error: check.fields.enrolled } : {})}
             onCommit={(enrolled) => set('enrolled', { enrolled })}
           />
@@ -97,26 +156,42 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <MoneyInput
             label={copy.slcspLabel}
             describedByIds={quoteHelpId}
-            value={form.slcsp}
+            value={figures.slcsp}
             invalidMessage={copy.profileInvalidMoney}
             readOnly={readOnly}
+            {...priceHelp(form.slcsp)}
             {...(check.fields.slcsp !== undefined ? { error: check.fields.slcsp } : {})}
             onCommit={(slcsp) => set('slcsp', { slcsp })}
           />
         </Fact>
       </DrawerFields>
-      {/* Note 26a: no plan picked yet, the benchmark stands in. Reads the buffer: a click blurs the benchmark box first. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-health-same-as-benchmark="">
-        <Button
-          variant="neutral"
-          size="sm"
-          disabled={readOnly || form.slcsp === undefined}
-          onClick={() => set('enrolled', { enrolled: edit.read().slcsp })}
-        >
-          {copy.healthSameAsBenchmark}
-        </Button>
-        <p className="text-label text-stone-600">{copy.healthSameAsBenchmarkHelp}</p>
-      </div>
+      {figures.b9 !== null ? (
+        <p className="text-label text-stone-600 tabular-nums" data-health-b9-list="">
+          {slots.healthPriceList({
+            place: marketplacePlaceName(draft.retirementState, figures.b9),
+            average: figures.b9.county === null,
+            year: figures.b9.coverageYear,
+            monthly: formatMoney(Math.round(figures.b9.listBenchmarkMonthly)),
+            who: draft.people.length < 2 ? 'you' : figures.b9.covers > 1 ? 'both' : 'one',
+          })}
+          {figures.b9.takenBackTo !== null ? ` ${slots.healthPriceTakenBack(figures.b9.takenBackTo)}` : ''}
+        </p>
+      ) : null}
+      {/* Note 26a: no plan picked yet, the benchmark stands in. Reads the buffer: a click blurs the benchmark box first. Not
+          beside B9's prices, where the plan's box already holds the benchmark plan's own price. */}
+      {ofB9 ? null : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-health-same-as-benchmark="">
+          <Button
+            variant="neutral"
+            size="sm"
+            disabled={readOnly || form.slcsp === undefined}
+            onClick={() => set('enrolled', { enrolled: edit.read().slcsp })}
+          >
+            {copy.healthSameAsBenchmark}
+          </Button>
+          <p className="text-label text-stone-600">{copy.healthSameAsBenchmarkHelp}</p>
+        </div>
+      )}
       <p className="text-label text-stone-600">
         {copy.linkGetQuote} <OutLink href={EXTERNAL_LINKS.healthcareGov}>{copy.linkHealthcareGov}</OutLink>
         {' · '}

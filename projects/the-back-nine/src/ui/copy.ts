@@ -272,6 +272,16 @@ export const copy = {
   healthQuoteBenchmark: 'The benchmark is the second-cheapest Silver plan where you live. It sets your discount.',
   // KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
   healthQuoteKff: 'KFF’s calculator, linked below, gives the benchmark in two minutes. Enter your ZIP, any income and your ages. Use its price without financial help.',
+  // Note 26b: he picks his county and B9 fills in both prices (`src/intake/marketplaceFigures.ts`). A blank box is B9's own.
+  healthPricesCountyLabel: 'Your county',
+  healthPricesAverageLabel: 'Where the prices come from',
+  healthPricesOwn: 'I’ll type the prices',
+  healthPricesHelp: 'Pick your county and B9 fills in both prices for your ages. You can type over either one.',
+  healthPricesAverageHelp: 'Pick the average and B9 fills in both prices for your ages. Your own county’s price can be higher or lower.',
+  healthPricesNeedFamily: 'B9 can fill in both prices once Family has your state and birth years.',
+  healthPricesElsewhere: 'B9 has prices for North Carolina, Florida and Pennsylvania only. Type your own below.',
+  healthPriceB9: 'B9’s price. Type over it if you have your own.',
+  healthPriceYours: 'Your price. Clear the box to go back to B9’s.',
   // Note 26a: no plan picked yet, the benchmark stands in for the plan you'd buy.
   healthSameAsBenchmark: 'Same as the benchmark',
   healthSameAsBenchmarkHelp: 'A fine choice when you haven’t picked a plan yet.',
@@ -2231,7 +2241,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1433-1437 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1441-1445 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -4549,6 +4559,7 @@ export const copy = {
   profileHealthName: 'Health care before Medicare',
   profileRowPremium: 'Plan you’d buy',
   profileRowBenchmark: 'Benchmark plan',
+  profileRowPricesFrom: 'Prices from',
   profileRowCoverage: 'While the other works',
   // --- Who keeps working after the first stop, and the 59½ rule (the separate-stops build's U4; D1 to D7). ---
   laterStopName: 'After the first of you stops',
@@ -7248,6 +7259,21 @@ export const slots = {
   /** The remove-line control's accessible name (icon-only button). */
   budgetRemoveLine: (label: string): string => `Remove ${label}`,
   /** The fold's button, by its line (his sit-down's note 28), its visible words first. */
+  /** Note 26b: the state's average, where B9 has no county list for it. */
+  healthPricesStateAverage: (state: string): string => `${state}’s average`,
+  /** B9's price as its list prints it, under the picker: `average` for a state's, `who` it covers (both of them, the one still
+   *  under 65, or a household of one). */
+  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you' }): string =>
+    `The ${p.average ? 'average benchmark' : 'benchmark'} in ${p.place} is $${p.monthly} a month in ${p.year}, for ${{ both: 'both of you', one: 'the one of you under 65', you: 'you' }[p.who]} at your ages today.`,
+  /** Why the box holds less than the list's price: the run raises premiums each year itself (`quoteInPlanYear`). */
+  healthPriceTakenBack: (planYear: number): string => `B9 raises prices each year itself, so the box holds that price taken back to ${planYear}.`,
+  healthPricesCounty: (name: string): string => `${name} County`,
+  /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
+  profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>
+    `${p.average ? `B9’s ${p.year} average for ${p.place}` : `B9’s ${p.year} list, ${p.place}`}${p.typed === null ? '' : p.typed === 'plan' ? '. The plan’s price is yours.' : '. The benchmark’s price is yours.'}`,
+  /** The price list is past due (his ruling, 2026-12-21: B9 never runs on out-of-date numbers without saying so), on the
+   *  answer and on the Goals card. */
+  marketplacePricesOverdue: (year: number): string => `B9’s marketplace prices are for ${year}, and newer ones should be out. A B9 session updates them.`,
   budgetMoreOptionsFor: (label: string): string => `More options for ${label}`,
   // --- R19 ceiling errors (F10) — the calm error grammar, QUOTING the statutory limit ----------
   // Rendered by FieldError through the SlottedErrorKey channel (params ⇔ slot). The limit is

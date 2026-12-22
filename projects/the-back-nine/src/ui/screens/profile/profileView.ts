@@ -36,6 +36,7 @@ import {
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
 import { anyUnder60, bothWork, laterStopFor } from '@intake/laterStop'
+import { marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -50,6 +51,7 @@ import { annualAdditionsCeilingFor, contributionCeilingFor, depositCeilingOf, is
 import { findBlendRow } from '@engine/reference/tickerBlend'
 import type { CopyKey } from '../../copy'
 import { copy, slots } from '../../copy'
+import { currentEpochDay } from '../../scenarioFromDraft'
 import { planRuleName } from '../../spendingStyleName'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
@@ -227,6 +229,10 @@ const STATE_LABEL: Readonly<Record<RetirementState, CopyKey>> = {
   elsewhere: 'stateOptionElsewhere',
 }
 export const stateLabel = (s: RetirementState): string => copy[STATE_LABEL[s]]
+
+/** The place B9's marketplace prices are for: the county, or the state whose average they are. */
+export const marketplacePlaceName = (state: RetirementState | undefined, b9: B9Prices): string =>
+  b9.county !== null ? slots.healthPricesCounty(b9.county) : state === undefined ? '' : stateLabel(state)
 
 /** B9's tax treatments, as the Investment pages name them: the four, and the inherited IRA's own (U13, outside them). */
 export type Treatment = 'pretax' | 'roth' | 'taxable' | 'hsa' | 'inherited'
@@ -752,7 +758,8 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
   return { ...base, target: { kind: 'working-cost', pictureOnly: true }, rows, ...(note !== undefined ? { note } : {}) }
 }
 
-export function goalsView(d: ScenarioDraft): CardsPageView {
+/** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day. */
+export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpochDay()): CardsPageView {
   const steps = intakeStepIds(d)
   // While both work, each card says who works on after the first stop and opens that question (his sit-down's note 21: both
   // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
@@ -781,18 +788,35 @@ export function goalsView(d: ScenarioDraft): CardsPageView {
   // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`).
   if (anyPre65OrUnknown(d)) {
     const v = d.health.employerPlanCoversRetiredMember
+    const { enrolled, slcsp, b9 } = marketplaceFigures(d)
+    const overdue = overdueMarketplaceYear(d, todayEpochDay)
     cards.push({
       id: 'health',
       kind: copy.profileKindHealth,
       icon: 'health',
       name: copy.profileHealthName,
       rows: [
-        { label: copy.profileRowPremium, value: perMonth(d.health.enrolledPremiumMonthlyToday) },
-        { label: copy.profileRowBenchmark, value: perMonth(d.health.slcspMonthlyToday) },
+        { label: copy.profileRowPremium, value: perMonth(enrolled) },
+        { label: copy.profileRowBenchmark, value: perMonth(slcsp) },
+        // Whose prices they are (his sit-down's note 26): B9's never read as his.
+        ...(b9 !== null
+          ? [
+              {
+                label: copy.profileRowPricesFrom,
+                value: slots.profilePricesFromB9({
+                  place: marketplacePlaceName(d.retirementState, b9),
+                  average: b9.county === null,
+                  year: b9.coverageYear,
+                  typed: d.health.enrolledPremiumMonthlyToday !== undefined ? 'plan' : d.health.slcspMonthlyToday !== undefined ? 'benchmark' : null,
+                }),
+              },
+            ]
+          : []),
         ...(anyRetiredPre65WhileAnotherWorks(d)
           ? [{ label: copy.profileRowCoverage, value: v === undefined ? copy.profileNotAnswered : v ? copy.employerCoverageCovered : copy.employerCoverageOwn }]
           : []),
       ],
+      ...(overdue !== null ? { note: slots.marketplacePricesOverdue(overdue) } : {}),
       target: { kind: 'health' },
     })
   }

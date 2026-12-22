@@ -241,18 +241,19 @@ export const marketplaceCostTrend = sourced<MarketplaceCostTrendTable>(
   },
 )
 
-/** ACA-PTC formula + SLCSP handling. SLCSP is a USER INPUT / age-banded
- *  assumption — NOT solved (ZIP/age-specific; the single biggest honesty lever). */
+/** ACA-PTC formula + SLCSP handling. The engine is handed the SLCSP and never solves for it (it moves with the county and
+ *  the ages; the single biggest honesty lever). Intake hands it the household's own figure, or B9's from the government's
+ *  price list for the county they pick (`src/intake/marketplaceFigures.ts`). */
 export const acaPtc = sourced(
   {
     formula: 'PTC = benchmark SLCSP premium − (applicable % × MAGI); PTC = 0 if MAGI > 400% FPL (cliff, 2026)',
-    slcspIsUserInput: true,
+    slcspIsInput: true,
   },
   {
     citation: 'pre65-healthcare doc; IRC §36B',
     directionalUntilPinned: true, directionalKind: 'certification-pinnable', // grounded synthesis; its pinTo (Pub 974 / Form 8962) is uncited
     pinTo: 'IRS Pub 974 / Form 8962 instructions (+ IRC §36B)',
-    note: 'SLCSP = second-lowest-cost Silver plan in the rating area; taken in advance as APTC, reconciled on Form 8962. Do NOT synthesize SLCSP — it is OUT-but-disclosed as a level; the engine optimizes around it.',
+    note: 'SLCSP = second-lowest-cost Silver plan in the rating area; taken in advance as APTC, reconciled on Form 8962. The engine never makes one up: it is typed, or it is the county’s own from CMS’s price list (`marketplaceCountyPrices`), or the state’s average where that list leaves the state out, and the app says which (Briggsy’s ruling, 2026-12-21, in place of “Do NOT synthesize SLCSP”).',
   },
 )
 

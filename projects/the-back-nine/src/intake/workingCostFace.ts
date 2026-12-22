@@ -8,16 +8,17 @@ import type { WorkingYearStateTaxReading } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
 import { anyPre65OrUnknown } from './intakeMap'
+import { marketplaceFigures } from './marketplaceFigures'
 import { stateTaxBelongsInW, workerNearMedicare, workingYearStateTaxReading } from './workingYearQuote'
 
 /** Under the spending box's help: what pay may lose that the run never prices. */
 export const spendAlsoItems = (d: ScenarioDraft): readonly string[] => workingCostTaxItems(stateTaxBelongsInW(d))
 
 /** Under the premium box: what it holds, a worker's Medicare premiums where a worker is near 65, a stopped member's left
- *  out where someone has stopped, and the premium entered on Goals → Health care before Medicare, which the run charges
+ *  out where someone has stopped, and the premium on Goals → Health care before Medicare, which the run charges
  *  only once cover from work ends. That one shows only where its card does (someone under 65). */
 export function premiumHelpLines(d: ScenarioDraft): readonly string[] {
-  const later = anyPre65OrUnknown(d) ? d.health.enrolledPremiumMonthlyToday : undefined
+  const later = anyPre65OrUnknown(d) ? marketplaceFigures(d).enrolled : undefined
   return [
     copy.workingCostPremiumsHelp,
     ...(workerNearMedicare(d) ? [copy.workingCostPremiumsMedicare] : []),

@@ -154,6 +154,17 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
     ).toContain('health.medicareExtrasTypical')
   })
 
+  it('the marketplace price lists are consumed where a marketplace premium is priced, by the state’s own list (note 26b)', () => {
+    const priced = (retirementState?: OverlayParams['retirementState']): string[] =>
+      keysOf(makeParams({ overlay: { ...baseOverlay, healthcareEnabled: true, enrolledPremium: [12_000], slcsp: [12_000], ...(retirementState !== undefined ? { retirementState } : {}) } })).filter((k) => k.startsWith('marketplace.'))
+    expect(priced('NC')).toEqual(['marketplace.marketplaceCountyPrices'])
+    expect(priced('PA')).toEqual(['marketplace.marketplaceStateAverages'])
+    expect(priced('elsewhere')).toEqual([])
+    expect(priced()).toEqual([])
+    const medicareOnly = keysOf(makeParams({ overlay: { ...baseOverlay, healthcareEnabled: true, retirementState: 'NC' } }))
+    expect(medicareOnly.filter((k) => k.startsWith('marketplace.')), 'a run on Medicare alone buys nothing there').toEqual([])
+  })
+
   it('healthcare ON never pulls the doc/parked health rows (and DOES pull the now-sourced trend)', () => {
     const keys = keysOf(
       makeParams({ overlay: { ...baseOverlay, healthcareEnabled: true, medicareExtrasMonthly: [244] } }),
@@ -256,6 +267,11 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['state.* (the whole priced-profile family)', 'src/engine/stateTax.ts', 'STATE_TAX_PROFILES'],
   // Gap 6's U12: the table rows and the guideline rows are read through their coverage-year keyed lists, in the one
   // home of the regime's table selection and the poverty line (`acaTableForCoverageYear`, `fplForHousehold`).
+  // Note 26b: the prices B9 fills in, read by the list's own lookups, whose one reader outside the engine is intake's
+  // (`src/intake/marketplaceFigures.ts`).
+  ['marketplace.marketplaceCountyPrices', 'src/intake/marketplaceFigures.ts', 'countyMarketplaceQuote'],
+  ['marketplace.marketplaceStateAverages', 'src/intake/marketplaceFigures.ts', 'stateAverageMarketplaceQuote'],
+  ['marketplace.marketplaceStateAgeCurves', 'src/engine/constants/marketplacePrices.ts', 'marketplaceStateAgeCurves'],
   ['health.acaApplicablePercentage', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageByCoverageYear'],
   ['health.acaApplicablePercentage2027', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageByCoverageYear'],
   ['health.acaApplicablePercentageEnhanced', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageEnhanced'],
@@ -310,10 +326,6 @@ const EXCLUDED_ROWS = [
   'magiDefinitions',
   'hsaFourthBucketRules',
   'obbbaHsa2026',
-  // Note 26b's prices: nothing reads them until the health drawer does; then each needs its witness row above.
-  'marketplaceCountyPrices',
-  'marketplaceStateAverages',
-  'marketplaceStateAgeCurves',
 ] as const
 
 /** Crude but sufficient: strip block + line comments so doc mentions can't fake consumption. */

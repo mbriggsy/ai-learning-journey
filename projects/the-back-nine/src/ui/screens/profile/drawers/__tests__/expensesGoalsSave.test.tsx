@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { applyBundle } from '@intake/whatIf'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
@@ -443,5 +444,91 @@ describe('Health care before Medicare: Same as the benchmark, and the marketplac
     cleanup()
     render(<DrawerFor target={{ kind: 'health' }} model={profileStore({ ...two, enhancedSubsidies: true }).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     expect(document.querySelector('[data-health-limit]')).toHaveTextContent(new RegExp(`^${copy.healthDiscountFromIncome}$`))
+  })
+})
+
+// Note 26b: "there should be an option for dummies like me to hit a button to use defaults". He picks his county.
+describe('Health care before Medicare: B9 fills in both prices for the county he picks (note 26b)', () => {
+  const nc = (health: Partial<ScenarioDraft['health']> = {}): ScenarioDraft => ({
+    ...DEV_SEEDS.date,
+    startCalendarYear: 2026,
+    retirementState: 'NC',
+    people: [{ ...DEV_SEEDS.date.people[0], currentAge: 58 }, { ...DEV_SEEDS.date.people[1], currentAge: 60 }],
+    health: { ...DEV_SEEDS.date.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, ...health },
+  })
+  const open = (d: ScenarioDraft) => {
+    const { model } = profileStore(d)
+    render(<DrawerFor target={{ kind: 'health' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = screen.getByRole('dialog', { name: copy.profileHealthName })
+    const user = userEvent.setup()
+    return {
+      dialog,
+      saved: () => model.getSnapshot().draft.health,
+      plan: () => within(dialog).getByLabelText(copy.enrolledPremiumLabel),
+      benchmark: () => within(dialog).getByLabelText(copy.slcspLabel),
+      pick: async (label: string, name: string) => {
+        await user.click(within(dialog).getByRole('combobox', { name: label }))
+        await user.click(await screen.findByRole('option', { name }))
+      },
+      type: (box: HTMLElement, text: string) => {
+        act(() => box.focus())
+        fireEvent.change(box, { target: { value: text } })
+        act(() => box.blur())
+      },
+      save: () => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))),
+    }
+  }
+
+  it('a county fills both boxes, says what the list prints and why the box holds less, and saves the county alone', async () => {
+    const d = open(nc())
+    await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
+    // $2,577.27 a month in 2027 at 58 and 60 (`marketplaceFigures.test.ts` works it by hand), taken back to 2026 by 624/703.
+    expect(d.plan()).toHaveValue('2,288')
+    expect(d.benchmark()).toHaveValue('2,288')
+    expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent(
+      'The benchmark in Mecklenburg County is $2,577 a month in 2027, for both of you at your ages today. B9 raises prices each year itself, so the box holds that price taken back to 2026.',
+    )
+    expect(within(d.dialog).queryByRole('button', { name: copy.healthSameAsBenchmark }), 'the plan’s box already holds it').toBeNull()
+    expect(d.dialog).not.toHaveTextContent(copy.healthQuoteKff)
+    d.save()
+    expect(d.saved().marketplaceArea).toBe('37119')
+    expect(d.saved().enrolledPremiumMonthlyToday, 'B9’s price is never saved as his').toBeUndefined()
+    expect(d.saved().slcspMonthlyToday).toBeUndefined()
+  })
+
+  it('typed over, a price is his and saves; cleared, B9’s comes back', () => {
+    const d = open(nc({ marketplaceArea: '37119' }))
+    d.type(d.plan(), '1,900')
+    expect(d.dialog).toHaveTextContent(copy.healthPriceYours)
+    d.type(d.plan(), '')
+    expect(d.plan()).toHaveValue('2,288')
+    d.type(d.plan(), '1,900')
+    d.save()
+    expect(d.saved()).toMatchObject({ marketplaceArea: '37119', enrolledPremiumMonthlyToday: 1_900 })
+    expect(d.saved().slcspMonthlyToday).toBeUndefined()
+  })
+
+  it('back to typing them gives back what was typed before the pick', async () => {
+    const d = open(nc({ enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 }))
+    await d.pick(copy.healthPricesCountyLabel, 'Wake County')
+    expect(d.plan()).not.toHaveValue('1,500')
+    await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
+    expect(d.plan()).toHaveValue('1,500')
+    expect(d.benchmark()).toHaveValue('1,400')
+    d.save()
+    expect(d.saved()).toMatchObject({ enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 })
+    expect(d.saved().marketplaceArea).toBeUndefined()
+  })
+
+  it('with no state or an age missing it says what Family owes; in a state B9 has no prices for it says so', () => {
+    const base = nc()
+    open({ ...base, retirementState: undefined })
+    expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesNeedFamily)
+    cleanup()
+    open({ ...base, people: [{ ...base.people[0], currentAge: undefined }, base.people[1]] })
+    expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesNeedFamily)
+    cleanup()
+    open({ ...base, retirementState: 'elsewhere' })
+    expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesElsewhere)
   })
 })

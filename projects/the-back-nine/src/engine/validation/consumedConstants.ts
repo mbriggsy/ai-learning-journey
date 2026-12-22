@@ -27,7 +27,7 @@
  *    `epsilon-uncalibrated` clause — including them here would double-report one fact.
  */
 import type { SimulationParams } from '@shared/model'
-import { ALL_CONSTANTS, isPricedState } from '@engine/constants'
+import { ALL_CONSTANTS, isPricedState, marketplaceCountyPrices, marketplaceStateAgeCurves, marketplaceStateAverages } from '@engine/constants'
 import { isUnsourced, type ConstantEntry } from '@engine/constants/types'
 import { carriesHomeSale } from '@engine/homeSale'
 import { productionMarket, survivorSpendingRatio } from '../reference/methodology'
@@ -140,6 +140,19 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
       if (key === 'health.acaApplicablePercentageEnhanced') return enhanced
       if (key === 'health.medicareExtrasTypical') return extrasPriced
       return true
+    })
+  }
+
+  // The marketplace prices B9 fills in (`src/intake/marketplaceFigures.ts`, his sit-down's note 26). Intake bakes them into
+  // the premium stream, and the params can't say whose price it is, so a typed one lists them too (over-including, as the
+  // extras do). By state: the county list where it has the state, the average where it doesn't, a state's own age curve.
+  if (o?.healthcareEnabled === true && o.enrolledPremium !== undefined && o.retirementState !== undefined) {
+    const state = o.retirementState
+    const listed = marketplaceCountyPrices.value.states[state] !== undefined
+    includeFamily('marketplace.', (key) => {
+      if (key === 'marketplace.marketplaceCountyPrices') return listed
+      if (key === 'marketplace.marketplaceStateAverages') return !listed && marketplaceStateAverages.value.monthlyAtAge40[state] !== undefined
+      return marketplaceStateAgeCurves.value[state] !== undefined
     })
   }
 

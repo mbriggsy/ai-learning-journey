@@ -3769,6 +3769,11 @@ export interface HealthIntakeV3 {
   readonly enrolledPremiumMonthlyToday?: number
   /** The SLCSP benchmark, today's quote ($/mo). Same requiredness as enrolled. */
   readonly slcspMonthlyToday?: number
+  /** Where B9 takes the two prices above from (schema version 21; his sit-down's note 26): a county's five-digit FIPS code
+   *  on the government's price list, or a state's two letters for its average. Absent: the household types both. Beside it,
+   *  a price that is absent is B9's own, worked out each time it is read and never stored; a price that is present was
+   *  typed, and wins. Read both through `marketplaceFigures` (`src/intake/marketplaceFigures.ts`), never raw. */
+  readonly marketplaceArea?: string
   /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake under a governing budget since
    *  2026-12-10 (`budgetOopOwed`, `missingRequiredFacts`: the compile adds it on top of the lines, which the budget's
    *  help keeps these costs off, so a blank there would run with none of them; a typed $0 is an answer). It sizes the HSA qualified-spend cap
@@ -4121,7 +4126,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19 and 19 → 20), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20 and 20 → 21), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4132,10 +4137,10 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 20
+export const CURRENT_SCHEMA_VERSION = 21
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 19 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 20 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4143,7 +4148,7 @@ export const CURRENT_SCHEMA_VERSION = 20
  *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15; who
  *  keeps working after the first stop and the 59½ rule at 16; an account's name and its lines at 17; a line's own cost
  *  basis at 18; the single-stock lever at 19; how an account's deposits are shown, and the health premiums inside a
- *  working year's cost, at 20 — and relabel at decode).
+ *  working year's cost, at 20; where B9 takes the marketplace prices from at 21 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

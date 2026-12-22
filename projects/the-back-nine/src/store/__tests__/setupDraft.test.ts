@@ -260,4 +260,15 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       expect(read(19, added).kind).toBe('unreadable')
     }
   })
+
+  // Note 26: his entries sit at version 20, the marketplace prices typed or still blank. Both must come back as they were, and
+  // a county may not be read into them.
+  it('a half-typed setup kept at version 20 opens as typed, its prices typed or blank; a picked county opens only under version 21', () => {
+    const typed: ScenarioDraft = { ...half, retirementState: 'NC', health: { enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 } }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'goals', completed: false, draft })
+    for (const draft of [typed, { ...typed, health: {} }]) expect(read(20, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
+    const picked = { ...typed, health: { marketplaceArea: '37119' } }
+    expect(read(21, picked)).toStrictEqual({ kind: 'kept', kept: { draft: picked, step: 'goals', completed: false } })
+    expect(read(20, picked).kind).toBe('unreadable')
+  })
 })

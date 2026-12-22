@@ -139,7 +139,7 @@ Some of the numbers B9 carries go out of date on a schedule. **You don't have to
 
 **What you do:** nothing. To have it done sooner, tell a session "bring B9's numbers up to date".
 
-**What the app shows today:** if the marketplace discount law hasn't been checked for 30 days, B9 holds back its recommendation for a plan that buys marketplace cover. For the rest, the app doesn't yet say when a number is past due.
+**What the app shows today:** if the marketplace discount law hasn't been checked for 30 days, B9 holds back its recommendation for a plan that buys marketplace cover. If a plan uses B9's marketplace prices and the next year's should be out, its answer and its health care card say so. For the rest, the check on GitHub is the only alarm.
 
 ---
 

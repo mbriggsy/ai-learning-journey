@@ -168,7 +168,7 @@ Sorted alphabetically; `§` and number-prefixed statutory terms are grouped at t
 
 **Single shared market draw** — all account buckets (pre-tax / Roth / taxable / HSA) share **one** market-return draw per year; per-bucket draws are forbidden. This makes "no asset-location" a structural guarantee. → [architecture.md §3](architecture.md)
 
-**SLCSP** — the Second-Lowest-Cost Silver Plan benchmark premium; a **required user input** (ZIP/age-specific) that drives the ACA credit — never synthesized. → [architecture.md §7.2](architecture.md)
+**SLCSP** — the Second-Lowest-Cost Silver Plan benchmark premium; a **required input** that drives the ACA credit: typed, or read off CMS’s price list for the county the household picks, never made up by the engine. → [architecture.md §7.2](architecture.md)
 
 **Solver-run fingerprint** — one pure identity string over every ranking-affecting input of a solve run: the whole built params (balances, budget, dates, people, overlay flags and every stream value), the ordered candidate roster, the ranking objective (goal + heir bracket), `seedA` and the selection tie-tolerance — `solverRunFingerprint` in `src/engine/validation/solverRunFingerprint.ts`. It binds the oracle-cleared token to the run it blessed, and a matching fingerprint is the first conjunct of the saved-recommendation re-entry gate. → [plans/4-recommendation.md → Unit 15](plans/4-recommendation.md#unit-15--solver-core)
 

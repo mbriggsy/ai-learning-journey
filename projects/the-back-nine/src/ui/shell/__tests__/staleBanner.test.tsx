@@ -16,6 +16,7 @@ import { useDrawerHost } from '../../screens/profile/drawerHost'
 /** The door's class attribute as `outerHTML` writes it. */
 const DOOR_ATTR = STANDING_DOOR_CLASSES.replace(/&/g, '&amp;')
 import { currentEpochDay } from '../../scenarioFromDraft'
+import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { councilBudgetHousehold } from '@intake/__tests__/typedBelowWitnesses'
 import { workingYearCostStaleLine } from '@intake/workingYearLeftOver'
@@ -732,6 +733,17 @@ describe('the what-if rules line (b9-cloud-29: the bigger discount applied, ever
     expect(lines.map((l) => l.kind)).toEqual(['staleness', 'rules', 'aged'])
     expect(lines[1]).toEqual({ kind: 'rules', text: copy.staleRulesWhatIf, door: { label: copy.staleRulesWhatIfDoor } })
     expect(composeStaleLines(notesOf(false), false, { door: false })).toEqual([{ kind: 'rules', text: copy.staleRulesWhatIf }])
+  })
+
+  it('an answer that reads B9’s marketplace prices says so once the next list is due, and has no door (his sit-down’s note 26)', () => {
+    const plan: ScenarioDraft = { ...DEV_SEEDS.health, retirementState: 'NC', health: { ...DEV_SEEDS.health.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: '37119' } }
+    const due = epochDayFromIsoDate('2027-12-01')
+    const lines = (d: ScenarioDraft, day: number) => composeStaleLines(notesOf(false), true, undefined, d, day).filter((l) => l.kind === 'prices')
+    expect(lines(plan, due - 1)).toEqual([])
+    expect(lines(plan, due)).toEqual([{ kind: 'prices', text: slots.marketplacePricesOverdue(2027) }])
+    expect(lines(DEV_SEEDS.health, due), 'typed prices never read the list').toEqual([])
+    render(<StaleBannerStack lines={lines(plan, due)} onOpenSeat={() => {}} />)
+    expect(screen.getByText(slots.marketplacePricesOverdue(2027)).closest('[role="status"]')).not.toBeNull()
   })
 
   it('current law draws no rules line', () => {

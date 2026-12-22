@@ -140,6 +140,7 @@ export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {
 export const HEALTH_FACTS: Record<keyof HealthDraft, FactDisposition> = {
   enrolledPremiumMonthlyToday: shown('health'),
   slcspMonthlyToday: shown('health'),
+  marketplaceArea: shown('health'),
   employerPlanCoversRetiredMember: shown('health'),
   oopMedicalAnnual: shown('living'),
   workingYearInvestmentByPerson: shown('work-invest'),

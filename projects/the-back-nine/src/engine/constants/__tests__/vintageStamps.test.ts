@@ -293,7 +293,9 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       // Re-pinned 2026-12-19: `marketplaceCostTrend` joined the table (how premiums and the required share grow);
       // ENGINE_PRICING_LEDGER row v25 (`aca`) discloses it, so no stamp field moves.
       // Re-pinned the same day: `personalMedicalTrend` joined it (row v26).
-      contentDigest: 1_278_615_199,
+      // Re-pinned alone 2026-12-21 (his sit-down's note 26): `acaPtc`'s flag `slcspIsUserInput` is `slcspIsInput`, since B9
+      // may fill the benchmark in. A name no code reads; no figure moved.
+      contentDigest: 244_619_566,
     })
   })
 })

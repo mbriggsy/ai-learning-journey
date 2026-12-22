@@ -46,6 +46,7 @@ import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots, type LineAbsentRun } from './copy'
 import { buildSpineParams, marketplacePriceByYear, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
 import { lineYearsInRun } from '@intake/conversionLines'
+import { marketplaceFigures, type MarketplaceInputs } from '@intake/marketplaceFigures'
 import type { YieldEstimateFlag } from './yieldEstimateFlag'
 
 /** Humane rounding for a readout dollar (the `~$X` grammar owns the imprecision). */
@@ -704,7 +705,7 @@ function conversionBlockFact(
  */
 export function composeHealthSheet(
   readout: HealthReadout | undefined,
-  draft: Pick<CurrentScenario, 'filing' | 'enhancedSubsidies' | 'startCalendarYear'> & {
+  draft: Pick<CurrentScenario, 'filing' | 'enhancedSubsidies' | 'startCalendarYear' | 'retirementState'> & {
     /** Ages feed the ACA anchor's biological `count65` for the deduction stack (the engine's own
      *  split: `count65` stays biological for §63(f), the pricing count is onset-aware) and the state
      *  probe's `minLivingAge` (PA's qualified-age gate — {@link stateConversionMarginal}). Medicare
@@ -713,7 +714,7 @@ export function composeHealthSheet(
     readonly people: ReadonlyArray<{ readonly currentAge?: number }>
     /** `irmaaMagiSeed`: the incomes the household entered for Medicare's look-back before the plan's first year (index 0
      *  two years back, 1 one year back) — the step card credits a pre-plan bill's income to them, never to the plan. */
-    readonly health: { readonly slcspMonthlyToday?: number; readonly irmaaMagiSeed?: readonly (number | undefined)[] }
+    readonly health: MarketplaceInputs['health'] & { readonly irmaaMagiSeed?: readonly (number | undefined)[] }
     /** The extras answers — the none form's gate reads the run's own vector off them (the extras block). */
     readonly medicareExtrasByPerson?: CurrentScenario['medicareExtrasByPerson']
   },
@@ -807,7 +808,7 @@ export function composeHealthSheet(
     // low for a later year: no ageing, and since the finish plan's step 8 no premium growth either).
     const slcspAnnual =
       marketplacePriceByYear(
-        draft.health.slcspMonthlyToday ?? 0,
+        marketplaceFigures(draft).slcsp ?? 0,
         draft.people.flatMap((p) => (p.currentAge !== undefined ? [p.currentAge] : [])),
         draft.startCalendarYear,
         yearsIn + 1,

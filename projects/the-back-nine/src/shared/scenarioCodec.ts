@@ -90,8 +90,11 @@
  *     premiums inside a working year's cost, `premiumsReal`), LABEL ONLY: it refuses first a plan whose disk label is 3 to
  *     19 and that carries either (a writer bug, named), then relabels to its LITERAL successor, 20, and reads version 19
  *     forever. A budget line's `amountPeriod` is NOT one of them: it was added inside version 19.
+ *   · 20 → 21 (his sit-down's note 26: where B9 takes the marketplace prices from, `health.marketplaceArea`), LABEL ONLY:
+ *     it refuses first a plan whose disk label is 3 to 20 and that carries it (a writer bug, named), then relabels to its
+ *     LITERAL successor, 21, and reads version 20 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 20 carry, plus the fields versions 5 to 20 added).
+ *     field GENERATION, which versions 4 to 21 carry, plus the fields versions 5 to 21 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -916,6 +919,11 @@ function checkHealthIntakeV3(v: unknown, path: string): void {
   needObject(v, path)
   optFinite(v, 'enrolledPremiumMonthlyToday', path)
   optFinite(v, 'slcspMonthlyToday', path)
+  // Where B9 takes the prices from (schema version 21): a county's code or a state's letters. Never "is on the list": the
+  // list changes each year, and a place it no longer holds prices nothing, so the figures are asked again.
+  if (v.marketplaceArea !== undefined && !(typeof v.marketplaceArea === 'string' && /^(\d{5}|[A-Z]{2})$/.test(v.marketplaceArea))) {
+    throw new Corrupt(`${path}.marketplaceArea: expected a county's five-digit code or a state's two letters`)
+  }
   optFinite(v, 'oopMedicalAnnual', path)
   if (v.irmaaMagiSeed !== undefined) checkFiniteArray(v.irmaaMagiSeed, `${path}.irmaaMagiSeed`)
   if (v.workingYearInvestmentByPerson !== undefined) {
@@ -2056,6 +2064,12 @@ function versionTwentyFieldIn(o: Obj): string | undefined {
   return isObj(o.workingYearCost) && o.workingYearCost.premiumsReal !== undefined ? 'scenario.workingYearCost.premiumsReal' : undefined
 }
 
+/** The path of the field only version 21 writes (where B9 takes the marketplace prices from) — `undefined` when the plan
+ *  doesn't carry it. Read by the 20 → 21 step BEFORE any field is checked, so the access is guarded. */
+function versionTwentyOneFieldIn(o: Obj): string | undefined {
+  return isObj(o.health) && o.health.marketplaceArea !== undefined ? 'health.marketplaceArea' : undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2341,6 +2355,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 20
     version = 20
+  }
+  // 20 → 21, LABEL ONLY (his sit-down's note 26): version 21 adds where B9 takes the marketplace prices from, so a
+  // version-20 plan is a version-21 plan whose prices were typed, and the step writes nothing into it. Before the relabel, a
+  // plan whose DISK label is 3 to 20 and that carries it is refused: no build writing those labels writes it, and a
+  // version-20 build finds no price beside it, so it can't work the plan out (§7.3's rule (a)). The LITERAL successor again.
+  // Read forever.
+  if (version === 20) {
+    const newer = versionTwentyOneFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 21
+    version = 21
   }
   return { version, stepDrops }
 }

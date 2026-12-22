@@ -6,7 +6,8 @@
  * age have one home, `familyFields.ts`).
  */
 import type { FieldPath } from '@intake/sanity'
-import { writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
+import { marketplaceAreaOf } from '@intake/marketplaceFigures'
+import { writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors } from './drawerSave'
 
@@ -14,14 +15,18 @@ type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraf
 
 // ── Health care before Medicare: the marketplace quote pair, and who covers a retired member while the other works ──
 
+/** The two prices as TYPED: beside a picked place, a blank one is B9's own (`marketplaceFigures`), shown and never saved. */
 export interface HealthForm {
+  /** Where B9 takes the prices from, or undefined: he types both. */
+  readonly area: string | undefined
   readonly enrolled: number | undefined
   readonly slcsp: number | undefined
   readonly covered: boolean | undefined
 }
-export type HealthField = 'enrolled' | 'slcsp' | 'covered'
+export type HealthField = 'area' | 'enrolled' | 'slcsp' | 'covered'
 
 export const healthFormFrom = (d: ScenarioDraft): HealthForm => ({
+  area: marketplaceAreaOf(d),
   enrolled: d.health.enrolledPremiumMonthlyToday,
   slcsp: d.health.slcspMonthlyToday,
   covered: d.health.employerPlanCoversRetiredMember,
@@ -29,6 +34,7 @@ export const healthFormFrom = (d: ScenarioDraft): HealthForm => ({
 
 export function buildHealth(d: ScenarioDraft, seed: HealthForm, form: HealthForm): Built<HealthField> {
   let next = d
+  if (form.area !== seed.area) next = writeMarketplaceArea(next, form.area)
   if (form.enrolled !== seed.enrolled) next = writeHealthQuote(next, 'enrolled', form.enrolled)
   if (form.slcsp !== seed.slcsp) next = writeHealthQuote(next, 'slcsp', form.slcsp)
   // A coverage answer is a pick, never cleared (the step offers no "not sure" arm).

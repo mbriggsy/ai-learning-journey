@@ -5,6 +5,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { workingYearCostStaleNote } from '@intake/workingYearLeftOver'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
+import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { enteredAccountName } from '../../../workbench/tableRun'
 import { copy, slots } from '../../../copy'
@@ -270,6 +271,20 @@ describe('Expenses and Goals (RC13b)', () => {
     const picture = goals.cards.find((c) => c.id === 'money-picture')!
     expect(picture.target, 'the picture and its question, never the cost he answered on Expenses').toEqual({ kind: 'working-cost', pictureOnly: true })
     expect(picture.rows[0]!.label).toBe(slots.profileLeftOverIn(d.startCalendarYear))
+  })
+
+  // His sit-down's note 26: B9's prices are never shown as his, and an out-of-date list says so on the card that uses it.
+  it('the health card says whose prices it shows, and from 2027-12-01 that B9’s list is out of date', () => {
+    const typed = DEV_SEEDS.date.health
+    const d: ScenarioDraft = { ...DEV_SEEDS.date, startCalendarYear: 2026, retirementState: 'NC', health: { ...typed, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: '37119' } }
+    const card = (x: ScenarioDraft, day?: number) => goalsView(x, day).cards.find((c) => c.id === 'health')!
+    const from = (x: ScenarioDraft) => card(x).rows.find((r) => r.label === copy.profileRowPricesFrom)?.value
+    expect(from(d)).toBe('B9’s 2027 list, Mecklenburg County')
+    expect(from({ ...d, health: { ...d.health, enrolledPremiumMonthlyToday: 1_500 } })).toBe('B9’s 2027 list, Mecklenburg County. The plan’s price is yours.')
+    expect(from({ ...d, health: typed }), 'both typed: his own, as before').toBeUndefined()
+    const due = epochDayFromIsoDate('2027-12-01')
+    expect(card(d, due - 1).note).toBeUndefined()
+    expect(card(d, due).note).toBe(slots.marketplacePricesOverdue(2027))
   })
 
   // His sit-down's note 21: unanswered, the run adds none of the left over to savings, and the figure alone read as if it did.

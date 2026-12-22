@@ -14,6 +14,8 @@
  * - the later-stop line (the separate-stops build's U4): someone keeps working after the first stop, so every stop year on
  *   the pages is the first stop and reads better alone than the plan is. It names no year, so it holds beside any run;
  * - the 59½ line: the plan leaves retirement accounts alone before then, so a future can run out with money still held;
+ * - the marketplace price list is past due (his sit-down's note 26): the plan reads B9's prices and the next list should be
+ *   out. No door: a B9 session updates it, and there is nothing for him to do here;
  * - the aged-balances line (the save is at least one calendar year old, `agedBalancesYearFor`), its door the guided
  *   re-walk (re-confirm your numbers) where the tab can write;
  * - the ONE standing line (`composeAnswerNotes`: W stale first, then the typed-below line, then the moved left over),
@@ -26,6 +28,7 @@ import type { AssumptionLandingSeat } from '../assumptionRegistry'
 import { WORKING_COST_ACT_COPY, copy, slots, type CopyKey } from '../copy'
 import type { NoteParts } from '../noteParts'
 import { anyUnder60, laterStopFor } from '@intake/laterStop'
+import { overdueMarketplaceYear } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { tablePerson } from '../workbench/tableRun'
@@ -45,6 +48,7 @@ export type StaleLine =
   | { readonly kind: 'rules'; readonly text: string; readonly door?: { readonly label: string } }
   | { readonly kind: 'later-stop'; readonly text: string }
   | { readonly kind: 'hold'; readonly text: string }
+  | { readonly kind: 'prices'; readonly text: string }
   | { readonly kind: 'aged'; readonly text: string; readonly door?: { readonly label: string } }
   | {
       readonly kind: 'standing'
@@ -57,12 +61,14 @@ export type StaleLine =
 
 /** The StaleBanner's lines for the shown answer, in order. `canReconfirm`: the tab can write, so the aged line carries
  *  the re-walk's door. `rules`: the shown answer ran under the bigger discount's what-if rules (absent: current law), its
- *  `door` true where the tab can write. `plan`: the shown answer's own draft (never the one being edited, insight 088). */
+ *  `door` true where the tab can write. `plan`: the shown answer's own draft (never the one being edited, insight 088).
+ *  `todayEpochDay`: the page's day, which the price list's due date is read against. */
 export function composeStaleLines(
   notes: AnswerNotes,
   canReconfirm: boolean,
   rules?: { readonly door: boolean },
   plan?: ScenarioDraft,
+  todayEpochDay?: number,
 ): readonly StaleLine[] {
   const out: StaleLine[] = []
   if (notes.stalenessNote) {
@@ -77,6 +83,8 @@ export function composeStaleLines(
     out.push({ kind: 'later-stop', text: slots.staleLaterStop(tablePerson(plan, later.personIndex, 0, 0).label, later.years, pay) })
   }
   if (plan?.retirementAccountsHeld === true && anyUnder60(plan)) out.push({ kind: 'hold', text: copy.staleRetirementHold })
+  const overdue = plan === undefined || todayEpochDay === undefined ? null : overdueMarketplaceYear(plan, todayEpochDay)
+  if (overdue !== null) out.push({ kind: 'prices', text: slots.marketplacePricesOverdue(overdue) })
   if (notes.agedBalancesYear !== undefined) {
     out.push({ kind: 'aged', text: slots.staleAgedBalances(notes.agedBalancesYear), ...(canReconfirm ? { door: { label: copy.bandPremiseReconfirmCta } } : {}) })
   }

@@ -270,7 +270,7 @@ export const copy = {
   healthQuoteWho: 'Get one quote for everyone under 65, at your ages today.',
   // His sit-down's note 26 (26a): a discounted price typed here would be discounted twice, so the help says so.
   healthQuoteFullPrice:
-    'Enter the full price, before any discount. B9 takes off the discount itself, so a discounted price makes your answer look too good.',
+    'Enter the full price, before any discount. B9 takes off the discount itself, so a discounted plan price makes your answer look too good.',
   healthQuoteTaxCredit: 'healthcare.gov calls that discount a premium tax credit.',
   healthQuoteBenchmark: 'The benchmark plan is the second-cheapest Silver plan where you live. It sets your discount.',
   // KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
@@ -316,7 +316,7 @@ export const copy = {
   // b9-3 review's catch: "adds no health cost of its own" had no end). What the plan costs from pay is
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
-    'If a plan at work covers you both, B9 adds no health costs for the one who stopped. That lasts until their Medicare starts. Then your savings pay for Medicare. Enter what the plan at work costs under “Expenses while you work”. If they buy their own plan, B9 can’t give an answer yet.',
+    'If a plan at work covers you both, B9 adds no health costs for the one who stopped. That ends when the other one stops working, or when their own Medicare starts. From then on, your savings pay for their cover. Enter what the plan at work costs under “Expenses while you work”. If they buy their own plan, B9 can’t give an answer yet.',
   // MEDICAL COSTS THEY PAY THEMSELVES, asked inside Retirement expenses (his sit-down's note 18: on a card of its own it read as a
   // third cost). Beside one figure it is a PART of that figure, and the run adds only its rise over prices; beside a budget
   // the compile adds it on top of the lines (`compileBudget`), so a line for it would count twice. It also sizes the HSA's
@@ -359,7 +359,7 @@ export const copy = {
   // plurality lands honestly on an AFFIRMED $0. The fork starts with NOTHING selected —
   // never pre-filled with the high anchor. ---
   medicareExtrasIntro:
-    'B9 adds your Part B premium, and the extra charge for a high income. Enter what each of you pays beyond that: a drug plan (Part D), Medigap or Medicare Advantage. Leave these premiums out of your expenses, or B9 counts them twice.',
+    'B9 adds your Part B premium, and the extra charge for a high income. Enter what each of you pays beyond that: a drug plan (Part D), Medigap or Medicare Advantage. Leave these premiums out of “Retirement expenses”, or B9 counts them twice.',
   medicareExtrasForkLegend: 'Premiums beyond Part B',
   medicareExtrasForkNone: 'Nothing, or almost nothing (common with Medicare Advantage)',
   medicareExtrasForkEntered: 'A monthly premium',
@@ -668,7 +668,7 @@ export const copy = {
   // sits inside "left over". Measured through the app's own date search (b9-59, `premium2.mts`): on `datesaved`, "All of
   // it" at $84,000 read 7 years, and 8 to 9 years once $600 to $1,200 a month of premium was in the figure. The state
   // line's form (`workingLedgerCostStatePayInW`): where the cost belongs, and that the tool does not add it.
-  workingLedgerCostPremiumsInW: 'Count your health premiums in this figure. B9 adds none while a plan at work covers you.',
+  workingLedgerCostPremiumsInW: 'Count health premiums here for anyone still working or on a plan at work. B9 adds none for them while that cover lasts.',
   // Gap 4's U12 (KTD8): the year's loan payments, their own line beside the figure for a working year, never inside it.
   // Its detail names the loans (`slots.workingLedgerLoanOn`).
   workingLedgerLoanPayments: 'Loan payments',
@@ -4621,7 +4621,7 @@ export const copy = {
   // that leans. "No": the years are `retirementOpensIn`'s, the run's own line (`retirementHeldAt`, `src/engine/taxOverlay.ts`).
   retirementHoldOpenHelp: 'B9 leaves out the 10% early-withdrawal penalty, so your answer can look better than it is.',
   retirementHoldShutHelp: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60.',
-  retirementHoldShutBills: 'Until then, your other money and your pay must cover your expenses. If they can’t, B9 counts that future as run out.',
+  retirementHoldShutBills: 'Until then, your other money, and any pay, must cover your expenses. If they can’t, B9 counts that future as run out.',
   retirementHoldShutStillOpen: 'B9 can still use an HSA or an inherited IRA.',
   retirementHoldShutRoth: 'Roth money waits until everyone who owns some is 60. That includes money you convert.',
   retirementHoldRow: 'Can B9 use them?',
@@ -6024,7 +6024,7 @@ const lessClose = (source: TypedBelowQuoteSource, less: string, atMost: boolean,
 const leftOverNow = (liveFormatted: string, typedFormatted: string | null): string =>
   typedFormatted === null ? `Now it’s $${liveFormatted}` : `With expenses of $${typedFormatted} a year, it’s now $${liveFormatted}`
 const leftOverRoseLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
-  `When you answered, $${storedFormatted} was left over. ${leftOverNow(liveFormatted, typedFormatted)}. B9 still adds only up to $${storedFormatted} a year. If all $${liveFormatted} now goes into savings each year, choose “All of it” again. If less than $${storedFormatted} goes in, choose “Some of it, or not sure”.`
+  `When you answered, $${storedFormatted} was left over. ${leftOverNow(liveFormatted, typedFormatted)}. B9 still adds only up to $${storedFormatted} a year. If all $${liveFormatted} now goes into savings each year, choose “All of it” again. If at least $${storedFormatted} goes in, but not all, leave this as it is. If less than $${storedFormatted} goes in, choose “Some of it, or not sure”.`
 const leftOverFellLine = (storedFormatted: string, liveFormatted: string, typedFormatted: string | null): string =>
   `When you answered, $${storedFormatted} was left over. ${leftOverNow(liveFormatted, typedFormatted)}. So B9 adds only up to $${liveFormatted} a year. If all of that still goes into savings, choose “All of it” again. If less does, choose “Some of it, or not sure”.`
 
@@ -11627,7 +11627,9 @@ export const slots = {
     years === 0 ? 'The first retirement year' : `${years === 1 ? 'One year' : `${years} years`} after the first retirement year`,
   /** The one who keeps working past the first stop, before the answer gives either year. */
   /** Under the working years' money picture, and on its card, where one of them works on after the first stop. */
-  moneyPictureEnds: (name: string): string => `This covers the years you both work. Cash Flows shows the years only ${name} works.`,
+  moneyPictureEnds: (name: string): string =>
+    // With no name typed the label is "You" or "Your spouse", which takes another verb or reads oddly.
+    `This covers the years you both work. Cash Flows shows the years only ${name === copy.personYou || name === copy.personSpouse ? 'one of you' : name} works.`,
   bpKeepsWorking: (years: number, first: string): string => `${years} more ${years === 1 ? 'year' : 'years'} after ${first} stops`,
   laterStopYearsHelp: (first: string): string => `Count from the year ${first} stops.`,
   // The separate-stops build's U6; the last two sentences are the double count the run carries: the working-year figure holds

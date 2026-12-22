@@ -452,6 +452,25 @@ describe('Health care before Medicare: Use the benchmark price, and the marketpl
     expect(dialog.getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('2,100')
   })
 
+  // The review's finding 3: the press copied the last good benchmark past the refused one on screen, and could look dead.
+  it('text a box couldn’t read: in the benchmark, the press copies nothing; in the plan you’d buy, the press replaces it', async () => {
+    render(<DrawerFor target={{ kind: 'health' }} model={profileStore(two).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = within(screen.getByRole('dialog'))
+    const user = userEvent.setup()
+    const press = () => user.click(dialog.getByRole('button', { name: copy.healthSameAsBenchmark }))
+    await user.clear(dialog.getByLabelText(copy.slcspLabel))
+    await user.type(dialog.getByLabelText(copy.slcspLabel), '2,1,00')
+    await press()
+    expect(dialog.getByLabelText(copy.slcspLabel)).toHaveAccessibleDescription(expect.stringContaining(copy.profileInvalidMoney))
+    expect(dialog.getByLabelText(copy.enrolledPremiumLabel), 'never the 1,900 that was there before').toHaveValue('')
+    await user.clear(dialog.getByLabelText(copy.slcspLabel))
+    await user.type(dialog.getByLabelText(copy.slcspLabel), '2100')
+    await user.type(dialog.getByLabelText(copy.enrolledPremiumLabel), '2,1,00')
+    await press()
+    expect(dialog.getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('2,100')
+    expect(dialog.getByLabelText(copy.enrolledPremiumLabel)).not.toHaveAttribute('data-typed-refused')
+  })
+
   // Note 39: healthcare.gov can show $0 after its discount, and the run read it as free cover before 65.
   it('a $0 price is refused under its box and saves nothing; a $0 benchmark saves; a price under half the benchmark gets a note and still saves', () => {
     const store = profileStore({ ...two, health: { ...two.health, enrolledPremiumMonthlyToday: 1_800 } })

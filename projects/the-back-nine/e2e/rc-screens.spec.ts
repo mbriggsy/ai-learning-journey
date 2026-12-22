@@ -7241,7 +7241,7 @@ for (const size of RC12_SIZES) {
       await expect(missing, 'an unpriceable fact never wears "Still needed"').not.toContainText(copy.answerStillNeeded)
       await noSidewaysScroll(page, 'Goals with the missing facts')
       await page.locator('[data-profile-card="money-picture"]').click()
-      const w = page.getByRole('dialog', { name: copy.profileWorkingCostName })
+      const w = page.getByRole('dialog', { name: copy.profileMoneyPictureName })
       await expect(w).toBeVisible()
       const picture = w.locator('[data-money-picture]')
       await expect(picture).toContainText(copy.workingLedgerUnknownLeadFinal)

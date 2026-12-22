@@ -285,6 +285,8 @@ describe('Expenses and Goals (RC13b)', () => {
     const due = epochDayFromIsoDate('2027-12-01')
     expect(card(d, due - 1).note).toBeUndefined()
     expect(card(d, due).note).toBe(slots.marketplacePricesOverdue(2027))
+    // Note 39: a $0 kept from before the drawer refused one is named on the card.
+    expect(card({ ...d, health: { ...d.health, enrolledPremiumMonthlyToday: 0 } }, due).note).toBe(copy.errHealthPriceZero)
   })
 
   // His sit-down's note 21: unanswered, the run adds none of the left over to savings, and the figure alone read as if it did.

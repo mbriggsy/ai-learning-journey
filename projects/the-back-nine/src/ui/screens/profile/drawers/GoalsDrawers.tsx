@@ -71,6 +71,10 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const choosing = places !== null && priced && form.area === undefined && !typing
   // Said until a county is picked; an average's line stays, for how it can miss.
   const placeHelp = !ofB9 || places?.kind === 'average'
+  // The button's two traps (the review's finding 3): text the benchmark box couldn't read leaves the last good figure in the
+  // buffer, and text the plan's box couldn't read hides the figure the press put in, so a press draws that box again.
+  const benchmarkRef = useRef<HTMLDivElement>(null)
+  const [filled, setFilled] = useState(0)
   const lowId = useId()
   const low = healthPriceReadsLow(form.enrolled, figures.slcsp)
   const placeItems =
@@ -167,9 +171,9 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <DrawerFields>
             <Fact stamp="health.enrolledPremiumMonthlyToday">
               {/* Keyed by the place: a pick fills the box even over text it couldn't read, which the kit's box would keep. */}
-              <div className="flex flex-col gap-1">
+              <div>
                 <MoneyInput
-                  key={form.area ?? OWN_PRICES}
+                  key={`${form.area ?? OWN_PRICES}-${filled}`}
                   label={copy.enrolledPremiumLabel}
                   describedByIds={low ? `${quoteHelpId} ${lowId}` : quoteHelpId}
                   value={figures.enrolled}
@@ -179,26 +183,31 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                   {...(check.fields.enrolled !== undefined ? { error: check.fields.enrolled } : {})}
                   onCommit={(enrolled) => set('enrolled', { enrolled })}
                 />
-                {low ? (
-                  <p id={lowId} role="status" className="flex items-start gap-1.5 text-label text-stone-900" data-health-price-low="">
-                    <Info size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
-                    {copy.healthPriceLow}
-                  </p>
-                ) : null}
+                {/* Always here: a status that arrives together with its words is often never spoken. */}
+                <div role="status">
+                  {low ? (
+                    <p id={lowId} className="mt-1 flex items-start gap-1.5 text-label text-stone-900" data-health-price-low="">
+                      <Info size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
+                      {copy.healthPriceLow}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </Fact>
             <Fact stamp="health.slcspMonthlyToday">
-              <MoneyInput
-                key={form.area ?? OWN_PRICES}
-                label={copy.slcspLabel}
-                describedByIds={quoteHelpId}
-                value={figures.slcsp}
-                invalidMessage={copy.profileInvalidMoney}
-                readOnly={readOnly}
-                {...priceHelp(form.slcsp)}
-                {...(check.fields.slcsp !== undefined ? { error: check.fields.slcsp } : {})}
-                onCommit={(slcsp) => set('slcsp', { slcsp })}
-              />
+              <div ref={benchmarkRef}>
+                <MoneyInput
+                  key={form.area ?? OWN_PRICES}
+                  label={copy.slcspLabel}
+                  describedByIds={quoteHelpId}
+                  value={figures.slcsp}
+                  invalidMessage={copy.profileInvalidMoney}
+                  readOnly={readOnly}
+                  {...priceHelp(form.slcsp)}
+                  {...(check.fields.slcsp !== undefined ? { error: check.fields.slcsp } : {})}
+                  onCommit={(slcsp) => set('slcsp', { slcsp })}
+                />
+              </div>
             </Fact>
           </DrawerFields>
           {figures.b9 !== null ? (
@@ -224,9 +233,14 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                 size="sm"
                 disabled={readOnly}
                 onClick={() => {
+                  // Its own refusal is already showing under it.
+                  if (benchmarkRef.current?.querySelector('[data-typed-refused]') != null) return
                   const { slcsp } = edit.read()
                   if (slcsp === undefined) edit.setCheck({ fields: { ...check.fields, slcsp: copy.errHealthBenchmarkFirst }, elsewhere: check.elsewhere })
-                  else set('enrolled', { enrolled: slcsp })
+                  else {
+                    set('enrolled', { enrolled: slcsp })
+                    setFilled((n) => n + 1)
+                  }
                 }}
               >
                 {copy.healthSameAsBenchmark}

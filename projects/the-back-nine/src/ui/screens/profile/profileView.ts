@@ -43,6 +43,7 @@ import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@inta
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
 import { leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { laterLines } from '@intake/workingYearLines'
+import { showsAsZero } from '@intake/sanity'
 import { laterRow, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
 import { formatPercent } from '@intake/moneyFormat'
 import { leftOverLineKey } from '../../assumptionRegistry'
@@ -831,7 +832,12 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
           ? [{ label: copy.profileRowCoverage, value: v === undefined ? copy.profileNotAnswered : v ? copy.employerCoverageCovered : copy.employerCoverageOwn }]
           : []),
       ],
-      ...(overdue !== null ? { note: slots.marketplacePricesOverdue(overdue) } : {}),
+      // A $0 price saved before the drawer refused one still runs as free cover, so the card says it can't be right (note 39).
+      ...(d.health.enrolledPremiumMonthlyToday !== undefined && showsAsZero(d.health.enrolledPremiumMonthlyToday)
+        ? { note: copy.errHealthPriceZero }
+        : overdue !== null
+          ? { note: slots.marketplacePricesOverdue(overdue) }
+          : {}),
       target: { kind: 'health' },
     })
   }

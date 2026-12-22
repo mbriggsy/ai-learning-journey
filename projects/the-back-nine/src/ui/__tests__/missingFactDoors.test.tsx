@@ -295,6 +295,13 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
     expect(opened(d, door).textContent).toContain(words)
   })
 
+  it('with both health prices owed, either opens the drawer at the county picker, whose answer gives both', () => {
+    const d = { ...HEALTH, retirementState: 'NC', health: { ...HEALTH.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: undefined } } as ScenarioDraft
+    expect(missingRequiredFacts(d).map((m) => m.labelKey)).toEqual(expect.arrayContaining(['enrolledPremiumLabel', 'slcspLabel']))
+    expect(doorOf(d, 'slcspLabel')).toEqual({ kind: 'health' })
+    expect(opened(d, { kind: 'health' }).textContent).toContain(copy.healthPricesChoose)
+  })
+
   it('"Add an account" opens a NEW account for the first person still working, with no account entered or with accounts that hold $0 (never an entered one under "add")', () => {
     const none: ScenarioDraft = { ...DATE, enteredAccounts: [] }
     expect(missingRequiredFacts(none).map((m) => m.labelKey)).toContain('addAccount')

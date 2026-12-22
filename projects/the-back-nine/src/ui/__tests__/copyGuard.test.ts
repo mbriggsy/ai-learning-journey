@@ -738,7 +738,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     noDateHowClose: slots.noDateHowClose(slots.xOfTen(7)),
     dateFloorCovered: [slots.dateFloorCovered(4, slots.withOdds(slots.xOfTen(9)), true), slots.dateFloorCovered(1, slots.withOddsAtCeiling(), false), slots.dateFloorCovered(0, slots.withOdds(slots.xOfTen(9)), false)].join(' '),
     budgetUntilSaved: [slots.budgetUntilSaved('78,000', false), slots.budgetUntilSaved('118,000', true)].join(' '),
-    moneyPictureEnds: slots.moneyPictureEnds('Sam'),
+    moneyPictureEnds: [slots.moneyPictureEnds('Sam'), slots.moneyPictureEnds(copy.personYou)].join(' '),
     budgetMedicalCarried: slots.budgetMedicalCarried('6,500'),
     budgetMedicalExceedsTotal: slots.budgetMedicalExceedsTotal('6,500', '5,000'),
     budgetRunningTotal: slots.budgetRunningTotal('5,833', '70,000'),
@@ -3566,7 +3566,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     for (const k of moved) expect(SLOT_RENDER[k], k).not.toMatch(NAMES_AN_ANSWER)
     // Non-vacuous: the clause it retires reds, beside the clause that replaced it, which passes.
     expect('…but not all of it, leave this as it is: your answer still counts the $16,985 you said goes in.', 'the plant').toMatch(NAMES_AN_ANSWER)
-    expect(SLOT_RENDER.workingLedgerLeftOverRoseLineAt, 'the control').toContain('B9 still adds only up to $16,985 a year.')
+    expect(SLOT_RENDER.workingLedgerLeftOverRoseLineAt, 'the control').toContain('If at least $16,985 goes in, but not all, leave this as it is.')
   })
 
   it('below today’s spending (no Keep door, ruling 34) no line, gate line or door says “confirm or change your” or “checking your figure”; where the Keep door is real, “confirm or change” is the act', () => {

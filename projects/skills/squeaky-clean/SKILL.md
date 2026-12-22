@@ -192,7 +192,7 @@ even after 8a killed the server binary underneath it.
 5. **Never stop port 9009 or port 9010, in 8a or 8b.** 9009 is Briggsy's
    own Back Nine (`http://localhost:9009/`), started by Windows at sign-in,
    where his real plan is typed. Stopping a server he had open cost him
-   everything on 2026-12-19. 9010 is The Tower (`tools/tower`), his
+   everything on 2026-12-19. 9010 is The Tower (`tools/the-tower`), his
    live picture of the open sessions, also started at sign-in (2026-12-21):
    no session owns it, so no session's close stops it.
 

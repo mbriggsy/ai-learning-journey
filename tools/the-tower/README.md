@@ -7,18 +7,18 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
 ## How it runs
 
 - **At sign-in**, from the `TheTower` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`:
-  `conhost.exe --headless "C:\Program Files\nodejs\node.exe" "C:\Users\brigg\ai-learning-journey\tools\tower\board.mjs"`.
+  `conhost.exe --headless "C:\Program Files\nodejs\node.exe" "C:\Users\brigg\ai-learning-journey\tools\the-tower\board.mjs"`.
   No session owns it, and no session's close should stop it.
 - **A change to `index.html` shows on the next page load.** A change to `board.mjs` needs the server started again.
   From PowerShell:
 
   ```
-  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*tools\tower\board.mjs*' -and $_.CommandLine -notlike '*--port*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*tools\the-tower\board.mjs*' -and $_.CommandLine -notlike '*--port*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
   Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').TheTower }
   ```
 
   An open page says it lost its feed for a couple of seconds, then picks up again by itself.
-- **By hand, or on another port:** `node tools/tower/board.mjs --port 9020`.
+- **By hand, or on another port:** `node tools/the-tower/board.mjs --port 9020`.
 
 ## What the picture shows
 
@@ -91,7 +91,7 @@ count from when the board first saw the state.
 ## Checking a change
 
 ```
-node tools/tower/check.mjs
+node tools/the-tower/check.mjs
 ```
 
 It starts a second board on port 9011 against a made-up `~/.claude` in the temp folder, writes messages into made-up

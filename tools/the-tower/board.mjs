@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The Tower: a live picture of the Claude Code sessions open on this laptop, and of the messages they send each other.
 //
-//   node tools/tower/board.mjs [--port 9010]      then open http://localhost:9010/
+//   node tools/the-tower/board.mjs [--port 9010]      then open http://localhost:9010/
 //
 // It only READS. Two sources, both written by Claude Code itself:
 //   ~/.claude/sessions/<pid>.json          one small file per open session: name, status (busy / idle / waiting), times

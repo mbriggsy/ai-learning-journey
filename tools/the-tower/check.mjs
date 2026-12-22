@@ -1,4 +1,4 @@
-// End-to-end check of the board against made-up sessions:   node tools/tower/check.mjs
+// End-to-end check of the board against made-up sessions:   node tools/the-tower/check.mjs
 // It builds a made-up ~/.claude in the temp folder, starts a second board on port 9011 against it, writes messages into
 // the made-up transcripts while that board runs, and reads what the page would be sent.
 import { spawn } from 'node:child_process'

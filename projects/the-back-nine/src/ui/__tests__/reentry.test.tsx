@@ -1049,6 +1049,14 @@ describe('ReEntry — the surface', () => {
       expect(answered.continueLabel).toBe('Continue to your answer')
     })
 
+    it('one spending figure saved with its medical blank opens the same way: the gate names it, and promises no answer (note 34)', () => {
+      const blank: ScenarioDraft = { ...(DATE_WITH_W as ScenarioDraft), health: { ...DATE_WITH_W.health, oopMedicalAnnual: undefined } }
+      const saved = savedDraft(blank)
+      const view = composeReentryParts(saved, reportFor(saved, DATE_EXPOSURE), NO_SENTENCES, missingRequiredFacts(blank))
+      expect(view.owedLines).toEqual(['Your answer still needs a few facts.', 'Still needed: Medical costs you pay yourself'])
+      expect(view.affirmLabel).toBe('Balances still about right — go to my plan')
+    })
+
     it('drawn: the owed lines come before the intro, no "your answer is figured" and no "show my answer"; a read-only tab continues to the plan', () => {
       render(<ReEntry view={owedView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)
       const notes = [...document.querySelectorAll('.reentry-story > p')].map((p) => p.textContent)

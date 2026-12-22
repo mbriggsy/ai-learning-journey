@@ -42,7 +42,7 @@ The same flaw three times: each result had a second way to happen.
    clause alone. Null cannot pin its own clause either: delete `model === null ||` and `model.schemaVersion` throws on
    null, and the effect's catch (`IntakeApp.tsx:955`) shows the same screen.
 2. The store tests lock their session near the end, after the assertions. The version-3 unlock arm checks the label at
-   `session.test.ts:737` and locks at `:740` (line numbers as of `1fb8b25e`). Under M1 that check failed, so the lock
+   `session.test.ts:738` and locks at `:741` (line numbers as of `1fb8b25e`). Under M1 that check failed, so the lock
    never ran. The session had already claimed the writer role. Its BroadcastChannel (opened inside `createSession`,
    `session.ts:266`; a claimed session's channel is closed only by `lock()`) kept answering the "is another tab using
    this plan?" check (the single-writer probe). Each suite's `beforeEach` gives every test a fresh IndexedDB, so the

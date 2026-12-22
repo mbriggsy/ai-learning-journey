@@ -1500,7 +1500,7 @@ const WIDEST_ANNUAL_SPEND = (SPENDING_CEILING_PER_MONTH - PER_MONTH_DISPLAY_STEP
  * Medicare and tax drains never empty it (with taxable streams, or the base's $60,000, the floor reads already-failing
  * too: the dropped-surplus defect above). The full spend draws about $916,000 in year one: already-failing, 0 of 10.
  * Changed from `pafailingtypical`: person 0's name, the extras answers, the spend, the streams, the IRA's balance (its
- * kind and blend kept, so the doors stay the class's own), the budget and its answered $0 of out-of-pocket medical.
+ * kind and blend kept, so the doors stay the class's own) and the budget.
  */
 const failingWidest: ScenarioDraft = {
   ...paFailingTypicalExtras,
@@ -1512,7 +1512,6 @@ const failingWidest: ScenarioDraft = {
     bline('travel', 'Travel', WIDEST_ANNUAL_SPEND - 120_000, 'discretionary'),
   ],
   annualSpendingReal: WIDEST_ANNUAL_SPEND,
-  health: { ...paFailingTypicalExtras.health, oopMedicalAnnual: ANSWERED_NO_OOP },
 }
 
 /**
@@ -1597,7 +1596,7 @@ const paFailingOne: ScenarioDraft = { ...paFailingTypicalExtras, ...widestNameAl
  * budget turns the headline "On track" over a "More than covered" floor, the direction still `room` (pinned as found).
  * Planted for the survivor fold a household OPENS (round 3 of the build's review: derived about 908 px opened at REAL,
  * above A's inline 784.7), and as A's sibling combination for the seat's acceptance test. Changed from `surpluswidest`:
- * the budget and its answered $0 of out-of-pocket medical (its lines sum to the spend, so the reconciliation holds).
+ * the budget (its lines sum to the spend, so the reconciliation holds).
  */
 const surplusWidestRelief: ScenarioDraft = {
   ...surplusWidest,
@@ -1605,7 +1604,6 @@ const surplusWidestRelief: ScenarioDraft = {
     bline('housing', 'Mortgage & taxes', 120_000, 'essentials'),
     bline('travel', 'Travel', 40_000 * 12 - 120_000, 'discretionary'),
   ],
-  health: { ...surplusWidest.health, oopMedicalAnnual: ANSWERED_NO_OOP },
 }
 
 /**

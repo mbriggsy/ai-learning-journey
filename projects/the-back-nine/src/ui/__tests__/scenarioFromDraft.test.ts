@@ -6,7 +6,8 @@ import { draftFromScenario } from '../draftFromScenario'
 import { DEV_SEEDS } from '../devSeeds'
 import { CURRENT_SCHEMA_VERSION } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
-import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { missingFactLines } from '@intake/missingFacts'
 import type { ScenarioDraft } from '@store/memoryModel'
 
 // DEV_SEEDS are complete, engine-valid drafts (the `?seed=` fixtures) — the canonical
@@ -39,7 +40,7 @@ describe('scenarioFromDraft — Save completeness + field-fidelity gate', () => 
     ['scenario-v4-date.json', 'date'],
     ['scenario-v4-datecoststale-kept.json', 'datecoststale'],
     ['scenario-v4-rec.json', 'retired'],
-  ] as const)('the frozen version-4 plan %s hydrates to its seed’s own engine input — the engine runs it byte-identically to HEAD (U6: its output equals U1’s digest for %s)', (file, seed) => {
+  ] as const)('the frozen version-4 plan %s, saved with its medical blank, opens and names it as owed, and nothing runs; answered at $0 it is its seed’s own engine input (%s)', (file, seed) => {
     // The engine is a pure function of its input (and the seed rides the input), so equal inputs are
     // equal outputs. The kept fixture's W is an entered $84,000 where `datecoststale` holds a confirmed
     // $84,000: the engine carries the figure only (a stale W still rides), so the inputs agree.
@@ -47,12 +48,19 @@ describe('scenarioFromDraft — Save completeness + field-fidelity gate', () => 
     if (!decoded.ok || decoded.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error(`${file} did not decode as current`)
     const hydrated = draftFromScenario(decoded.scenario)
     if (!hydrated.ok) throw new Error(hydrated.detail)
+    // As saved: a blank beside one figure read too good, so the answer waits for it (his sit-down's note 34).
+    expect(hydrated.draft.health.oopMedicalAnnual).toBeUndefined()
+    expect(missingFactLines(missingRequiredFacts(hydrated.draft)).stillNeeded).toBe('Still needed: Medical costs you pay yourself')
+    expect([buildDateInput(hydrated.draft), buildSpineParams(hydrated.draft)]).toEqual([null, null])
+    // Its one blank answered as its seed answers it: the engine's input, to the last field.
+    const answered = { ...hydrated.draft, health: { ...hydrated.draft.health, oopMedicalAnnual: 0 } }
     const route = buildDateInput(DEV_SEEDS[seed]) === null ? 'spine' : 'date'
     if (route === 'date') {
-      expect(buildDateInput(hydrated.draft)).toEqual(buildDateInput(DEV_SEEDS[seed]))
+      expect(buildDateInput(answered)).toEqual(buildDateInput(DEV_SEEDS[seed]))
     } else {
-      expect(buildDateInput(hydrated.draft)).toBeNull()
-      expect(buildSpineParams(hydrated.draft)).toEqual(buildSpineParams(DEV_SEEDS[seed]))
+      expect(buildDateInput(answered)).toBeNull()
+      expect(buildSpineParams(answered)).not.toBeNull()
+      expect(buildSpineParams(answered)).toEqual(buildSpineParams(DEV_SEEDS[seed]))
     }
   })
 

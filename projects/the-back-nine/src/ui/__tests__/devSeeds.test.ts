@@ -407,13 +407,13 @@ describe("the widest plants (the frames-outside plan's U1)", () => {
 
   it('each widest plant differs from its base only in the fields its docblock names, and each named field differs', () => {
     const cases = [
-      ['failingwidest', 'pafailingtypical', ['people', 'medicareExtrasByPerson', 'enteredAccounts', 'incomeStreams', 'budget', 'annualSpendingReal', 'health']],
+      ['failingwidest', 'pafailingtypical', ['people', 'medicareExtrasByPerson', 'enteredAccounts', 'incomeStreams', 'budget', 'annualSpendingReal']],
       ['surpluswidest', 'pasurplustypical', ['people', 'medicareExtrasByPerson', 'incomeStreams', 'annualSpendingReal']],
       ['paofftrackone', 'offtracktypical', ['retirementState', 'people', 'medicareExtrasByPerson']],
       ['pabudgetone', 'budget', ['retirementState', 'people', 'medicareExtrasByPerson']],
       ['paone', 'patypical', ['people', 'medicareExtrasByPerson']],
       ['pafailingone', 'pafailingtypical', ['people', 'medicareExtrasByPerson']],
-      ['surpluswidestrelief', 'surpluswidest', ['budget', 'health']],
+      ['surpluswidestrelief', 'surpluswidest', ['budget']],
     ] as const
     for (const [key, base, named] of cases) {
       const plant: Record<string, unknown> = { ...DEV_SEEDS[key] }

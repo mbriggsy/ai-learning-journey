@@ -33,6 +33,7 @@ import { draftFromScenario } from '@ui/draftFromScenario'
 import { scenarioFromDraft } from '@ui/scenarioFromDraft'
 // U14's moved predicate (plan U6: "The new staleness predicate is false on that draft") and build 2's moved
 // witness, its positive twin.
+import { missingRequiredFacts } from '@intake/intakeMap'
 import { workingYearLeftOverMoved } from '@intake/workingYearLeftOver'
 import { DEV_SEEDS } from '@ui/devSeeds'
 
@@ -778,6 +779,11 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     // core's non-null, read on the hydrated draft (`IntakeApp.tsx`), so an unanswered plan raises no left-over
     // line.
     expect(workingYearLeftOverMoved(hydrated.draft), 'an unanswered plan never reads "moved"').toBeNull()
+    // The fixture was saved with its out-of-pocket medical blank, a fact the answer waits for since his sit-down's note 34, so
+    // it draws no picture as it stands. The twins below answer it at $0, as `date` does.
+    expect(missingRequiredFacts(hydrated.draft).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
+    const answered = { ...hydrated.draft, health: { ...hydrated.draft.health, oopMedicalAnnual: 0 } }
+    expect(workingYearLeftOverMoved(answered), 'nor with its picture drawn').toBeNull()
     // Its positive twins. The fixture is `date`'s own plan (pay 150,000, a 20,000 deposit, W confirmed at
     // 84,000), so it prints `date`'s year-0 Left over, hand-derived in `workingYearCredit.test.ts`: 150,000 −
     // 11,475 − 17,540 − 20,000 − 84,000 = $16,985. The same draft given a "saved" answer at $16,000, a figure
@@ -786,10 +792,10 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     // reads the figure, never the kind alone. And `datesavedmoved`, saved at $16,985 and since raised to
     // $165,000 pay, reads moved to its hand-derived $27,537 (`devSeeds.ts`).
     expect(
-      workingYearLeftOverMoved({ ...hydrated.draft, workingYearLeftOver: { kind: 'saved', quotedReal: 16_000 } }),
+      workingYearLeftOverMoved({ ...answered, workingYearLeftOver: { kind: 'saved', quotedReal: 16_000 } }),
     ).toEqual({ stored: 16_000, live: 16_985, typedBelow: null })
     expect(
-      workingYearLeftOverMoved({ ...hydrated.draft, workingYearLeftOver: { kind: 'saved', quotedReal: 16_985 } }),
+      workingYearLeftOverMoved({ ...answered, workingYearLeftOver: { kind: 'saved', quotedReal: 16_985 } }),
       'saved at the printed figure: not moved',
     ).toBeNull()
     expect(workingYearLeftOverMoved(DEV_SEEDS.datesavedmoved)).toEqual({ stored: 16_985, live: 27_537, typedBelow: null })

@@ -276,7 +276,7 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     const draft = frozen(structuredClone(DEV_SEEDS.retired))
     const before = canonicalIdentityToken(draft)
     expect(stressRunFor(spine(draft), SEED, { kind: 'one', choice: SS }).kind).toBe('run')
-    expect(stressRunFor(spine(draft), SEED, { kind: 'one', choice: OOP })).toMatchObject({ kind: 'refused', refusal: { kind: 'no-out-of-pocket' } })
+    expect(stressRunFor(spine(draft), SEED, { kind: 'one', choice: OOP }), 'the seed answers $0').toMatchObject({ kind: 'refused', refusal: { kind: 'out-of-pocket-zero' } })
     expect(stressRunFor(spine(draft), undefined, { kind: 'one', choice: SS })).toMatchObject({ kind: 'refused', refusal: { kind: 'no-seed' } })
     expect(canonicalIdentityToken(draft)).toBe(before)
   })

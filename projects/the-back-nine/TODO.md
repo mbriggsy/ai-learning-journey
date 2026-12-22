@@ -11,7 +11,7 @@
 
 **SESSION 2026-12-21 (his sit-down notes 23 to 29 and 26 built and live, at `cf8accfe6`, saved shape 21):**
 
-- **Check at start:** both CI runs at `cf8accfe6` (`gh run list --commit <full sha>`): the first to read the county picker and shape 21. `21e197902` was all green.
+- **CI:** all green at `cf8accfe6`, the live build (both workflows, read 2026-12-21). Only `TODO.md` has changed since.
 - **His notes** are in the record folder `b9_sitdown-1/`: `sitdown-notes.md` (12 on; 23 to 29 today) and `HANDOFF.md`; notes 1 to 11 in `b9-141-step8/` and `b9-148-sitdown/`. **Built and live:** 1 to 29 (12 needed nothing). Note 26b is `ff7f37664`, `5282c1e66`, `21e197902`, `7ad34501a` and `cf8accfe6` (findings in `docs/research/marketplace-prices.md`).
 - **He wants the app on his phone away from home** (2026-12-19: "that sounds interesting! We'll chat when I'm home"). The idea put to him: Tailscale, a private link between his phone and laptop. He has to sign in on both, and his entries stay in the laptop's browser. Nothing is set up, and nothing starts before he says so.
 - **His app is at `http://localhost:9009/`**, the folder `C:\Users\brigg\the-back-nine`, started at sign-in by the `TheBackNine` Run entry. After every commit that changes the app: `pnpm home:promote`, then message `b9-sitdown-2` with the commit, what he'll see and pictures at 1440x731@2 and phone size.

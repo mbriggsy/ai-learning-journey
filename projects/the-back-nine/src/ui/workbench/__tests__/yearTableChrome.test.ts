@@ -337,7 +337,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     // The question is on the drawer's face, unanswered: the line names it and where (U10's second read, D-W11), typed by hand.
     expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnanswered('3,000')])
     expect(slots.workbenchRowNotKeptUnanswered('3,000')).toBe(
-      '~$3,000 was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved. So it doesn’t keep this. “Expenses while you work”, under Profile → Expenses, asks “What happens to the money left over in a working year?”',
+      '~$3,000 was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved. So it doesn’t keep this. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
     )
     // …said once per table, after the first such note and its run's "The same each year", never on every run.
     const runs = composeYearTable({

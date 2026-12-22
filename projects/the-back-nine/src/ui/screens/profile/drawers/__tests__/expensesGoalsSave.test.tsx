@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { applyBundle } from '@intake/whatIf'
 import { isDateRoute } from '@intake/intakeMap'
@@ -442,11 +442,16 @@ describe('Health care before Medicare: Use the benchmark price, and the marketpl
     expect(blank.getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('')
   })
 
+  /** The drawer gives its title the focus a frame after it opens. On a slow machine that frame can land after a test's first
+   *  click in a box, and the keys that follow go nowhere (a CI red, 2026-12-22), so typing waits for it. */
+  const settled = () => waitFor(() => expect(screen.getByRole('heading', { name: copy.profileHealthName })).toHaveFocus())
+
   // His sit-down's note 39: a switched-off button never moved the cursor, so the figure never landed and the press did nothing.
   it('a real press works while the cursor is still in the benchmark box', async () => {
     render(<DrawerFor target={{ kind: 'health' }} model={profileStore({ ...two, health: { ...two.health, slcspMonthlyToday: undefined } }).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
     const dialog = within(screen.getByRole('dialog'))
     const user = userEvent.setup()
+    await settled()
     await user.type(dialog.getByLabelText(copy.slcspLabel), '2100')
     await user.click(dialog.getByRole('button', { name: copy.healthSameAsBenchmark }))
     expect(dialog.getByLabelText(copy.enrolledPremiumLabel)).toHaveValue('2,100')
@@ -458,6 +463,7 @@ describe('Health care before Medicare: Use the benchmark price, and the marketpl
     const dialog = within(screen.getByRole('dialog'))
     const user = userEvent.setup()
     const press = () => user.click(dialog.getByRole('button', { name: copy.healthSameAsBenchmark }))
+    await settled()
     await user.clear(dialog.getByLabelText(copy.slcspLabel))
     await user.type(dialog.getByLabelText(copy.slcspLabel), '2,1,00')
     await press()

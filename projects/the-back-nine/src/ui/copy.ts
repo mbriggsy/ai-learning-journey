@@ -3908,7 +3908,7 @@ export const copy = {
   taxEstimateChartGains: 'Long-term gains rate',
   taxEstimateTitleRate: 'Your taxes as a share of your income',
   taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
-  taxEstimateTitleGains: 'The tax rate on your next dollar of long-term gains',
+  taxEstimateTitleGains: 'The long-term gains rate your next dollar of gains falls in',
   taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
   taxEstimateNoRate: 'You have no income for tax in any year, so there is no tax rate to chart.',
   // Every federal tax but payroll tax, so never the table's "Federal income tax", which is one of them.
@@ -3927,6 +3927,8 @@ export const copy = {
   taxEstimateColRange: 'Taxable income',
   taxEstimateColInside: 'Your income taxed at this rate',
   taxEstimateColGainInside: 'Your gains taxed at this rate',
+  // Beside the gains rate in a year that owes it: the next dollar of gain pays both.
+  taxEstimateGainSurtax: 'The 3.8% tax on investment income is on top.',
   taxEstimateNothing: '–',
   taxEstimateTopMark: '(the highest your income reaches)',
   taxEstimateBandsTitle: 'Tax brackets',
@@ -3943,7 +3945,7 @@ export const copy = {
   taxYearWorking: 'These taxes cover your pay, any other income and your savings. Cash Flows keeps the savings part under “Income tax” and the rest under “Pay check”.',
   // The flag is a whole age of 59 or less: it can't see 59½, or a former employer's plan drawn from 55. So "may".
   taxYearEarlyDraw: 'This year takes pre-tax money at 59 or younger. B9 doesn’t charge the 10% early-withdrawal tax, and you may owe it.',
-  taxYearRanOutPart: 'Your money runs out this year. The tax counts your income and only the savings you had left.',
+  taxYearRanOutPart: 'Your money runs out this year. The tax counts your income and only the savings you could draw.',
   taxYearUnknownKind:
     'You entered investment income for your working years, and B9 doesn’t know what kind it is. It taxes that income at ordinary rates here. Your answer uses the costliest kind, so B9 adds the difference as extra tax.',
   taxYearNoSplit: 'B9 can show your tax by year once you enter your expenses while you work.',
@@ -10693,8 +10695,8 @@ export const slots = {
   taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
   taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
-  taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains would be taxed at ${pct}.`,
-  taxEstimateGainNone: (pct: string): string => `You have no taxable long-term gains this year. A first dollar would be taxed at ${pct}.`,
+  taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains falls in the ${pct} rate.`,
+  taxEstimateGainNone: (pct: string): string => `You have no taxable long-term gains this year. A first dollar would fall in the ${pct} rate.`,
   /** The rate chart's empty slot, spoken: `axisTitle` as the axis prints it ("Alex’s age", "Year"). */
   taxEstimateNoRatePoint: (axisTitle: string, n: number): string => `${axisTitle} ${n}: no income for tax, so no rate.`,
   taxEstimateBand: (low: string, high: string): string => `${low} to ${high}`,

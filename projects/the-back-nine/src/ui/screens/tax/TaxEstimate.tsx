@@ -118,7 +118,7 @@ export function TaxEstimatePanel({
                   axisOffset={view.axisOffset}
                   {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
                   chosenYear={view.year}
-                  {...(view.blankYears.length > 0 ? { blanks: view.blankYears.map((year) => ({ year, point: slots.taxEstimateNoRatePoint(view.axisTitle, year + view.axisOffset) })) } : {})}
+                  blanks={view.blanks}
                   legend={view.sources.length > 1}
                 />
               </ChartSeat>

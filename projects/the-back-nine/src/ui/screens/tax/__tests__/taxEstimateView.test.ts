@@ -6,7 +6,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
-import { taxEstimateView, type TaxEstimateInput, type TaxEstimateView } from '../taxEstimateView'
+import { makesHsaDeposits, taxEstimateView, type TaxEstimateInput, type TaxEstimateView } from '../taxEstimateView'
 
 /** Tax → Tax Estimate's composer on real seed rows, through the page's own request (as `calibrationView.test.ts`). */
 type Ready = Extract<RunRows, { kind: 'ready' }>
@@ -26,7 +26,7 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number, track: 'lifestyle' |
 }
 
 const viewOf = (plan: RunRows, over: Partial<TaxEstimateInput> = {}): Drawn => {
-  const v = taxEstimateView({ chart: 'rate', year: null, plan, timeAxis: 'ages', stateClause: null, ...over })
+  const v = taxEstimateView({ chart: 'rate', year: null, plan, timeAxis: 'ages', stateClause: null, ownHsaDeposits: false, ...over })
   if (v.kind !== 'chart') throw new Error(`no chart: ${v.words}`)
   return v
 }
@@ -90,6 +90,9 @@ describe('taxEstimateView', () => {
     expect(at(60_000, 0)).toEqual({ column: 0, words: slots.taxEstimateGainNone('0%'), marked: undefined })
     expect(at(120_000, 0)).toEqual({ column: 15, words: slots.taxEstimateGainNone('15%'), marked: undefined })
     expect(at(60_000, 60_000)).toEqual({ column: 15, words: slots.taxEstimateGainTop('15%'), marked: '15%' })
+    const owing: LedgerYearRow = { ...r, taxParts: { ...r.taxParts!, surtax: 500 } }
+    expect(viewOf({ ...retired, rows: [owing] }).gainWords).toContain(copy.taxEstimateGainSurtax)
+    expect(viewOf(retired).gainWords).not.toContain(copy.taxEstimateGainSurtax)
     const zeroTop = 98_900
     expect(at(60_000, zeroTop - 60_000)).toEqual({ column: 15, words: slots.taxEstimateGainTop('15%'), marked: '0%' })
   })
@@ -114,7 +117,13 @@ describe('taxEstimateView', () => {
     expect(row.payByPerson[0]! - row.payTaxableByPerson[0]!).toBeGreaterThan(0)
     expect(viewOf(date).notes).toContain(copy.taxEstimateDepositsNote)
     expect(viewOf(date).notes).not.toContain(copy.taxEstimateHsaNote)
-    expect(viewOf(rowsOf(DEV_SEEDS.tablewidest, 4)).notes).toEqual(expect.arrayContaining([copy.taxEstimateDepositsNote, copy.taxEstimateHsaNote]))
+    const widest = DEV_SEEDS.tablewidest
+    const notesOf = (d: ScenarioDraft) => viewOf(rowsOf(d, 4), { ownHsaDeposits: makesHsaDeposits(d) }).notes
+    expect(notesOf(widest)).toEqual(expect.arrayContaining([copy.taxEstimateDepositsNote, copy.taxEstimateHsaNote]))
+    // The employer's HSA money alone is never pay, so nothing reads high.
+    const employerOnly = { ...widest, enteredAccounts: widest.enteredAccounts!.map((a) => (a.kind === 'hsa' ? { ...a, annualContribution: 0 } : a)) }
+    expect(rowsOf(employerOnly, 4).rows[0]!.contribution.hsa).toBeGreaterThan(0)
+    expect(notesOf(employerOnly)).not.toContain(copy.taxEstimateHsaNote)
     for (const n of [copy.taxEstimateDepositsNote, copy.taxEstimateHsaNote]) expect(viewOf(retired).notes).not.toContain(n)
     const none = { ...date, rows: date.rows.map((r) => ({ ...r, payTaxableByPerson: r.payByPerson })) }
     expect(viewOf(none).notes).not.toContain(copy.taxEstimateDepositsNote)
@@ -126,9 +135,9 @@ describe('taxEstimateView', () => {
     const v = viewOf({ ...retired, rows: [none, ...retired.rows.slice(1)] })
     expect(v.total).toEqual({ amount: '$0', share: null })
     expect(v.bracketWords).toBe(slots.taxEstimateNoBracket(2026))
-    expect(v.blankYears).toEqual([2026])
+    expect(v.blanks).toEqual([{ year: 2026, point: slots.taxEstimateNoRatePoint(v.axisTitle, 2026 + v.axisOffset) }])
     for (const s of v.sources) expect(s.points[0]!.year, s.id).toBe(2027)
-    expect(viewOf(retired).blankYears).toEqual([])
+    expect(viewOf(retired).blanks).toEqual([])
     const never = viewOf({ ...retired, rows: retired.rows.map((x) => ({ ...none, t: x.t })) })
     expect([never.sources, never.noChartWords]).toEqual([[], copy.taxEstimateNoRate])
   })
@@ -139,6 +148,9 @@ describe('taxEstimateView', () => {
     expect(one.sources, 'the one year ran out: nothing to chart').toEqual([])
     expect(one.noChartWords).toBe(copy.taxEstimateNoChart)
     expect(one.yearNotes).toContain(copy.taxYearRanOutPart)
+    // Money the plan leaves alone until 59½ is still there: the line says so, as every other page does.
+    const held: LedgerYearRow = { ...plan.rows[0]!, heldAtRunOut: 1_083_000 }
+    expect(viewOf({ ...plan, rows: [held] }).yearNotes.join(' ')).toContain('still in accounts this plan leaves alone')
     const grown = rowsOf({ ...DEV_SEEDS.failing, enteredAccounts: DEV_SEEDS.failing.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday! * 8 })) })
     return check(grown)
   })
@@ -175,6 +187,6 @@ describe('taxEstimateView', () => {
     const v = viewOf({ ...working, rows: [bare as LedgerYearRow, ...working.rows.slice(1)] })
     expect(v.year).toBe(2027)
     expect(v.notes).toContain(copy.taxYearSomeNoSplit)
-    expect(taxEstimateView({ chart: 'rate', year: null, plan: { ...working, rows: [bare as LedgerYearRow] }, timeAxis: 'ages', stateClause: null })).toEqual({ kind: 'withheld', words: copy.taxYearNoSplit })
+    expect(taxEstimateView({ chart: 'rate', year: null, plan: { ...working, rows: [bare as LedgerYearRow] }, timeAxis: 'ages', stateClause: null, ownHsaDeposits: false })).toEqual({ kind: 'withheld', words: copy.taxYearNoSplit })
   })
 })

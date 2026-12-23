@@ -10,6 +10,7 @@
  * ONE YEAR'S FIGURES ADD UP BY HAND: every part prints to the dollar and the total is the sum of the printed parts.
  */
 import type { LedgerTaxParts, LedgerYearRow } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
@@ -17,6 +18,7 @@ import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatEnteredDollar } from '../../money'
 import type { RunRows } from '../retirement/cashFlowsView'
+import { stillHeld } from '../retirement/analysisRuns'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
 import { comparisonAxis } from './taxRunsView'
 
@@ -121,8 +123,8 @@ export type TaxEstimateView =
       readonly sources: readonly YearSource[]
       /** Said in the chart's place where it has no column. */
       readonly noChartWords: string
-      /** Years with no income for tax: no rate, so a blank slot on the rate chart and never a 0% column. */
-      readonly blankYears: readonly number[]
+      /** Years with no income for tax: no rate, so a blank slot on the rate chart and never a 0% column. Each with its spoken sentence. */
+      readonly blanks: readonly { readonly year: number; readonly point: string }[]
       readonly ticks: readonly { readonly value: number; readonly label: string }[]
       readonly axisTitle: string
       readonly axisOffset: number
@@ -156,7 +158,13 @@ export interface TaxEstimateInput {
   /** Whether the plan prices the state's income tax, in the words every figured page uses. */
   readonly stateClause: string | null
   readonly ruleClause?: string | null
+  /** {@link makesHsaDeposits} of the plan's draft: a row's own HSA figure holds the employer's money too. */
+  readonly ownHsaDeposits: boolean
 }
+
+/** Whether the household puts its own money in an HSA. The employer's is never pay, so it leaves nothing uncounted. */
+export const makesHsaDeposits = (draft: Pick<ScenarioDraft, 'enteredAccounts'>): boolean =>
+  (draft.enteredAccounts ?? []).some((a) => a.kind === 'hsa' && (a.annualContribution ?? 0) > 0)
 
 /** The chosen year among the plan's split years, clamped to them, and the slider over them. */
 export function chosenYear(plan: Extract<RunRows, { kind: 'ready' }>, asked: number | null): { readonly rows: readonly SplitRow[]; readonly row: SplitRow; readonly year: number; readonly scrubber: MapsScrubber } | null {
@@ -185,7 +193,7 @@ export function chosenYear(plan: Extract<RunRows, { kind: 'ready' }>, asked: num
 export function yearTaxNotes(row: SplitRow, stateReading: string): string[] {
   return [
     ...(row.workingYear !== undefined && stateReading === 'class-based' ? [copy.taxYearStateOnPay] : []),
-    ...(row.ranOut ? [copy.taxYearRanOutPart] : []),
+    ...(row.ranOut ? [`${copy.taxYearRanOutPart}${stillHeld(row)}`] : []),
     ...(row.earlyPretaxDraw ? [copy.taxYearEarlyDraw] : []),
   ]
 }
@@ -197,11 +205,11 @@ export const stateClauseIn = (row: SplitRow, stateReading: string, clause: strin
 
 /** What the page's income leaves out, or can't, in the plan's working years: read off the rows, so never said of a plan
  *  that makes no such deposit. */
-function depositNotes(rows: readonly SplitRow[]): string[] {
+function depositNotes(rows: readonly SplitRow[], ownHsaDeposits: boolean): string[] {
   const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
   return [
     ...(rows.some((r) => r.workingYear !== undefined && dollars(sum(r.payByPerson) - sum(r.payTaxableByPerson)) > 0) ? [copy.taxEstimateDepositsNote] : []),
-    ...(rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
+    ...(ownHsaDeposits && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
   ]
 }
 
@@ -256,7 +264,10 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     title: slots.taxStratInMarket(TAX_ESTIMATE_CHARTS.find((c) => c.id === chart)!.title, true),
     sources,
     noChartWords: drawn.length === 0 ? copy.taxEstimateNoChart : copy.taxEstimateNoRate,
-    blankYears: chart === 'rate' ? drawn.filter((r) => !hasIncome(r)).map((r) => start + r.t) : [],
+    blanks:
+      chart === 'rate'
+        ? drawn.filter((r) => !hasIncome(r)).map((r) => ({ year: start + r.t, point: slots.taxEstimateNoRatePoint(axis.axisTitle, start + r.t + axis.axisOffset) }))
+        : [],
     ticks,
     axisTitle: axis.axisTitle,
     axisOffset: axis.axisOffset,
@@ -268,7 +279,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     total: { amount: printed(total), share: share(total) },
     income: slots.taxEstimateIncome(year, printed(income)),
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
-    gainWords: dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
+    gainWords: `${dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext)}${dollars(row.taxParts.surtax) > 0 ? ` ${copy.taxEstimateGainSurtax}` : ''}`,
     brackets: bandRows(bracketsFor(row.filing, year), 0, ordinaryTaxable, top),
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
@@ -276,7 +287,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     notes: [
       ...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
       copy.taxEstimateIncomeNote,
-      ...depositNotes(rows),
+      ...depositNotes(rows, input.ownHsaDeposits),
       copy.taxEstimateBandsNote,
       ...stateClauseIn(row, meta.stateTaxReading, input.stateClause),
       ...(parts.some((p) => p.id === 'unknown') ? [copy.taxYearUnknownKind] : []),

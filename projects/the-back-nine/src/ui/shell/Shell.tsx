@@ -124,7 +124,7 @@ import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
 import { CalibrationPanel } from '../screens/tax/Calibration'
 import { TaxEstimate, TaxEstimatePanel } from '../screens/tax/TaxEstimate'
-import { taxEstimateView, type TaxEstimateChart } from '../screens/tax/taxEstimateView'
+import { makesHsaDeposits, taxEstimateView, type TaxEstimateChart } from '../screens/tax/taxEstimateView'
 import { MissingFactsWords } from '../screens/MissingFactLines'
 import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
@@ -1684,6 +1684,7 @@ export default function Shell({
         timeAxis: display.timeAxis,
         stateClause: taxStateClause,
         ruleClause: planRuleScope(committedAnswer),
+        ownHsaDeposits: makesHsaDeposits(committedAnswer.draft),
       })}
       onChart={setEstimateChart}
       onYear={setEstimateYear}

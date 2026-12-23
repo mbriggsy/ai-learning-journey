@@ -394,6 +394,10 @@
     stroke: var(--color-stone-400);
     stroke-width: 1;
   }
+  /* Over a column it needs the ink: the quiet grey all but vanishes on a solid blue one. */
+  .b9-years .highcharts-plot-line.b9-year-chosen {
+    stroke: var(--color-stone-900);
+  }
   .b9-pair .highcharts-data-label text,
   .b9-stack .highcharts-data-label text {
     fill: var(--color-stone-900);

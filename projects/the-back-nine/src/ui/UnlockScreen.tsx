@@ -34,6 +34,7 @@ import { useLiveAnnouncer, focusHeading } from '@intake/a11y'
 import { Button } from './kit/Button'
 import { FieldNote, PassphraseField, TextLink, VaultCard, VaultHeading, VaultPage, VaultPending } from './kit/VaultCard'
 import { describeUnlockFailure, describeUnlockReadOnly, type UnlockCopyKey } from './unlockCopy'
+import { NewerVersionDoor } from './NewerVersionDoor'
 
 export function UnlockScreen({
   onUnlocked,
@@ -134,6 +135,7 @@ export function UnlockScreen({
               onEnter={() => void handleUnlock()}
             >
               {errorKey !== null && <FieldNote id={errId}>{entryCopy[errorKey]}</FieldNote>}
+              {errorKey === 'unlockNewerVersion' && <NewerVersionDoor />}
             </PassphraseField>
 
             <div className="flex flex-col gap-2">

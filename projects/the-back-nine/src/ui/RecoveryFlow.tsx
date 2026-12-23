@@ -31,6 +31,7 @@ import { useLiveAnnouncer, focusHeading } from '@intake/a11y'
 import { Button, FieldNote, PassphraseField, VAULT_ACTIONS, VaultCard, VaultHeading, VaultPage, VaultPending } from './kit'
 import { describeUnlockFailure, type UnlockCopyKey } from './unlockCopy'
 import { PassphraseStep } from './PassphraseStep'
+import { NewerVersionDoor } from './NewerVersionDoor'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'word' | 'setNew' | 'securing' | 'error'
@@ -198,6 +199,7 @@ export function RecoveryFlow({
                 onEnter={() => void handleWord()}
               >
                 {errorKey !== null && <FieldNote id={errId}>{copy[errorKey]}</FieldNote>}
+                {errorKey === 'unlockNewerVersion' && <NewerVersionDoor />}
               </PassphraseField>
 
               <div className={VAULT_ACTIONS}>

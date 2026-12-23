@@ -86,6 +86,7 @@ describe('UnlockScreen — the returning-user door', () => {
     fireEvent.change(field(), { target: { value: 'x' } })
     fireEvent.click(openBtn())
     expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockDataDamaged)
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull() // a newer build is no cure for damage
 
     cleanup()
     unlock.mockReset()
@@ -94,6 +95,11 @@ describe('UnlockScreen — the returning-user door', () => {
     fireEvent.change(field(), { target: { value: 'x' } })
     fireEvent.click(openBtn())
     expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockNewerVersion)
+    // The face names a newer version, so it carries the door to one (insight 054), beside the alert and never inside it.
+    expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
+    // Forgiven on re-edit, and the door goes with the sentence.
+    fireEvent.change(field(), { target: { value: 'xy' } })
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull()
   })
 
   it('a THROWN unlock surfaces the calm generic — never "damaged" — and the remounted form regains heading focus', async () => {

@@ -29,6 +29,9 @@ if (!rootEl) throw new Error('Root element #root not found')
 // `import.meta.env.DEV` is a static `false` in the production build, so this whole branch — and the
 // dynamic import it gates — is dead-code-eliminated: the harness never ships.
 const search = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null
+// A dev build's tab says it is a test copy, so it is never taken for the real app at its own address (U24). Same gate:
+// the production build keeps `index.html`'s title.
+if (import.meta.env.DEV) document.title = `TEST COPY: ${document.title}`
 const previewParam = search?.get('preview') ?? null
 const Preview = previewParam === 'refiguring' ? lazy(() => import('@ui/preview/RefiguringPreview')) : null
 

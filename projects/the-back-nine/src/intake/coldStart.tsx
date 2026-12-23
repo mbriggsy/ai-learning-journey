@@ -3,6 +3,7 @@ import { entryCopy } from '@ui/entryCopy'
 import { Button } from '@ui/kit/Button'
 import { OutLink } from '@ui/kit/OutLink'
 import { TextLink, VaultCard, VaultPage } from '@ui/kit/VaultCard'
+import { NewerVersionDoor } from '@ui/NewerVersionDoor'
 import { EXTERNAL_LINKS } from './links'
 
 /**
@@ -100,6 +101,8 @@ export function ColdStart({
               ) : (
                 <>
                   <p className="text-body text-stone-600">{kept === 'kept' ? entryCopy.coldStartResumeNote : entryCopy.coldStartUnreadable}</p>
+                  {/* Entries this build cannot open: the way on is a newer build, and it comes before the button that deletes them. */}
+                  {kept === 'unreadable' ? <NewerVersionDoor variant="primary" /> : null}
                   <div className="flex flex-wrap gap-3">
                     {kept === 'kept' ? (
                       <Button variant="primary" onClick={() => onResume?.()}>

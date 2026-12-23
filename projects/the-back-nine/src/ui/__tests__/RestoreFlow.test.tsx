@@ -171,6 +171,7 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     submitNewPassphrase(NEW_PASS)
     expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreFileDamaged)
     expect(screen.getByRole('heading', { name: copy.restoreHeading })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull() // a newer build is no cure for damage
 
     cleanup()
     restore.mockReset()
@@ -179,6 +180,7 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     await reachSetNew()
     submitNewPassphrase(NEW_PASS)
     expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockNewerVersion)
+    expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument() // the door to that newer build
   })
 
   it('an operational failure lands on the error panel; Try again RE-ATTEMPTS with the held inputs', async () => {

@@ -35,6 +35,7 @@ import { useLiveAnnouncer, focusHeading } from '@intake/a11y'
 import { Button, FieldNote, PassphraseField, VAULT_ACTIONS, VaultCard, VaultHeading, VaultPage, VaultPending } from './kit'
 import { describeRestoreFailure, describeUnlockReadOnly, type UnlockCopyKey } from './unlockCopy'
 import { PassphraseStep } from './PassphraseStep'
+import { NewerVersionDoor } from './NewerVersionDoor'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'file' | 'word' | 'setNew' | 'restoring' | 'error'
@@ -225,6 +226,7 @@ export function RestoreFlow({
               />
               {fileName !== null && fileError === null && <p className="text-label break-all text-stone-600">{fileName}</p>}
               {fileError !== null && <FieldNote id={fileErrId}>{copy[fileError]}</FieldNote>}
+              {fileError === 'unlockNewerVersion' && <NewerVersionDoor />}
             </div>
 
             <div className={VAULT_ACTIONS}>

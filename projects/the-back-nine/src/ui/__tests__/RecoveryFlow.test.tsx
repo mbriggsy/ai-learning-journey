@@ -95,6 +95,15 @@ describe('RecoveryFlow — the word step', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('a plan saved by a newer build says so on the word field, with the door to that build: never "damaged"', async () => {
+    recoveryUnlock.mockResolvedValue({ ok: false, reason: 'newer-version', got: 99 })
+    render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} />)
+    fireEvent.change(wordField(), { target: { value: WORD } })
+    fireEvent.click(openBtn())
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockNewerVersion)
+    expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
+  })
+
   it('a THROWN recoveryUnlock (programming error / offline chunk miss) surfaces the calm generic — NEVER "damaged"', async () => {
     // The throw bypasses describeUnlockFailure entirely (session rethrows non-CipherAuthError on
     // purpose), so this catch is the SOLE realization of the never-mislabel law on this path —

@@ -73,5 +73,14 @@ describe('ColdStart — a setup kept in this browser', () => {
     expect(screen.getByText(copy.coldStartUnreadable)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: copy.coldStartResume })).toBeNull()
     expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
+    // The way on is a newer build, and its door stands before the button that deletes the entries.
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent)
+    expect(buttons.indexOf(copy.newerVersionGet)).toBeGreaterThanOrEqual(0)
+    expect(buttons.indexOf(copy.newerVersionGet)).toBeLessThan(buttons.indexOf(copy.coldStartStartOver))
+  })
+
+  it('entries this version CAN open carry no such door', () => {
+    render(<ColdStart onBegin={() => {}} onRestore={() => {}} kept="kept" />)
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull()
   })
 })

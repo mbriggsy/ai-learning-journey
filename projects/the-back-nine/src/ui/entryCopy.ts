@@ -55,7 +55,7 @@ export const entryCopy = {
   coldStartStartOverYes: 'Delete and start over',
   coldStartStartOverNo: 'Keep my entries',
   coldStartUnreadable:
-    'Your entries are still in this browser, but this version of B9 can’t open them. Refresh the page. If B9 offers a new version, press “Refresh now”.',
+    'Your entries are still in this browser, but this version of B9 can’t open them. A newer version of B9 may open them.',
   coldStartStartOverFailed: 'That didn’t work, and nothing was deleted. Try again.',
   // The quiet returning-user door on the brand-new user's first screen: a WIPED/evicted device
   // probes no-vault → ColdStart, so a saved backup is the only way back. Subordinate to Begin
@@ -84,7 +84,13 @@ export const entryCopy = {
     'That didn’t open it. Check for typos and look-alike letters — a one and an l, a zero and an O. If you’re sure it’s right, the saved data may be damaged, and your backup is the way in.',
   unlockDataDamaged:
     'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word are the way to restore it.',
-  unlockNewerVersion: 'This plan was saved by a newer version of the app. Update to the latest version, then open it.',
+  unlockNewerVersion: 'A newer version of B9 saved this plan. Get the newer version, then open the plan.',
+  // The door under that sentence, and under the cold start's `coldStartUnreadable` (`NewerVersionDoor.tsx`): its button,
+  // the button's words while it looks, and the two ends that leave the person on the page.
+  newerVersionGet: 'Get the newer version',
+  newerVersionLooking: 'Looking for the newer version…',
+  newerVersionHeld: 'Save what you’re working on first. Then press “Get the newer version” again.',
+  newerVersionNone: 'B9 found no newer version here. Nothing was changed.',
   unlockNoVault: 'There’s no saved plan on this device yet.',
   unlockOpenElsewhere: 'Your plan is already open in another tab. Close it there, then try again.',
   // Read-only OPEN (the plan DID open; a second tab holds the writer). A calm standing

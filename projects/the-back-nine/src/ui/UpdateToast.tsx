@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { entryCopy } from './entryCopy'
-import { readyToApplyUpdate } from './updateGate'
+import { applyWhenReady } from './updateApply'
 import { ToastProvider, useToast } from './kit/Toast'
 
 /**
@@ -9,9 +9,9 @@ import { ToastProvider, useToast } from './kit/Toast'
  *
  * DEFERRED-SKIPWAITING CONTRACT (U0 ↔ U8). Accepting an update applies the waiting service
  * worker, which reloads the tab. A reload that lands mid-vault-WRITE must never fire — so
- * apply() consults the store's real write-in-flight signal via {@link readyToApplyUpdate}
+ * apply() consults the store's real write-in-flight signal via `readyToApplyUpdate` (through `applyWhenReady`, `updateApply.ts`)
  * (the U0 `noWriteInFlight` stub is retired; the decision lives in that pure, tested seam).
- * The vault session is DYNAMICALLY imported inside apply() — on the user's click — so the
+ * The vault session is DYNAMICALLY imported there — on the user's click — so the
  * crypto/store chain stays OUT of the entry bundle (this toast renders on every page; a
  * static import would pull ~21 KiB of vault code into entry for a rarely-clicked control),
  * and the DB is never opened at render for a user who never saves.
@@ -47,13 +47,11 @@ export function UpdateToast() {
     applyingRef.current = true
     void (async () => {
       try {
-        const { getVaultSession } = await import('./vaultSession')
-        const session = await getVaultSession()
-        if (await readyToApplyUpdate(session)) {
+        const applied = await applyWhenReady(() => {
           setNeedRefresh(false)
-          await reloadOnceActive()
           void updateServiceWorker(true)
-        } else {
+        })
+        if (!applied) {
           // A write is still in flight, the Save ceremony is mid commit→export, OR typed work is
           // unsaved (the leave-page guard is armed) — leave the prompt up, say why, and let the
           // user re-tap once it is saved.
@@ -76,20 +74,6 @@ export function UpdateToast() {
       <UpdatePrompt open={needRefresh} text={held ? entryCopy.updateHeld : entryCopy.updateReady} onApply={apply} onLater={later} />
     </ToastProvider>
   )
-}
-
-/** On the app's first-ever visit no service worker runs the page yet, and the library reloads only a page one runs: "Refresh
- *  now" did nothing there (found 2026-12-19, an update proved on a first visit). Nothing holds the new worker back there
- *  either, so it is usually taking over already, not waiting. The page reloads itself once that worker is active. */
-async function reloadOnceActive(): Promise<void> {
-  const workers = navigator.serviceWorker as ServiceWorkerContainer | undefined
-  if (workers === undefined || workers.controller !== null) return
-  const registration = await workers.getRegistration()
-  const next = registration?.waiting ?? registration?.active
-  if (next?.state === 'activated') window.location.reload()
-  next?.addEventListener('statechange', () => {
-    if (next.state === 'activated') window.location.reload()
-  })
 }
 
 /** Shows the one update toast while `open`, keeps its words current, and closes it when the prompt goes. */

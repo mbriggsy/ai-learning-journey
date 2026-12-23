@@ -1,0 +1,163 @@
+/**
+ * The year's tax by kind (`LedgerTaxParts`, tax by year). Two claims: the parts add up to the tax the run charged, in
+ * every kind of year; and each part is the form's own figure, worked here from IRS worksheets and the printed 2026
+ * tables, never from the engine's formula (DND 012).
+ */
+import { describe, expect, it } from 'vitest'
+import type { LedgerYearRow, RetirementState, SimulationParams } from '@shared/model'
+import { simulate, steadyFuture } from '@engine/simulate'
+import { capitalGainsLinesFor, federalTaxParts, ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { DEV_SEEDS } from '@ui/devSeeds'
+
+type Seed = keyof typeof DEV_SEEDS
+
+const rows = (params: SimulationParams): readonly LedgerYearRow[] => {
+  const one = { ...params, paths: 1 }
+  const out = simulate(one, 11, { namedFuture: steadyFuture(one), ledgerRows: true })
+  if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+  return out.distribution.ledgerRows!
+}
+const spine = (key: Seed): SimulationParams => buildSpineParams(DEV_SEEDS[key])!
+const dated = (key: Seed, offset: number): SimulationParams => buildCandidateParams(buildDateInput(DEV_SEEDS[key])!, offset, 1)
+
+const incomeTax = (r: LedgerYearRow): number => {
+  const p = r.taxParts!
+  return p.ordinaryTax + p.gainsTax + p.surtax + p.stateTax + p.unknownKindTax
+}
+const charged = (r: LedgerYearRow): number => r.taxPaid + (r.workingYear?.taxOnOutsideIncome ?? 0)
+
+/** Every row's parts add up to what the run charged, and its income lines add up to its AGI and its taxable income. */
+const addsUp = (all: readonly LedgerYearRow[]): void => {
+  expect(all.length).toBeGreaterThan(0)
+  for (const r of all) {
+    const p = r.taxParts!
+    expect(incomeTax(r), `tax t=${r.t}`).toBeCloseTo(charged(r), 1)
+    expect(Math.abs(incomeTax(r) - charged(r)), `tax to the cent t=${r.t}`).toBeLessThan(0.0101)
+    const pay = r.payTaxableByPerson.reduce((a, b) => a + b, 0)
+    const other = r.otherIncomeByPerson.reduce((a, b) => a + b.taxable, 0)
+    expect(pay + other + p.enteredInvestment + p.pretaxTaxed + r.conversion + p.inheritedTaxed + p.interest + p.gain + p.socialSecurityTaxed, `AGI t=${r.t}`).toBeCloseTo(p.agi, 2)
+    expect(Math.max(0, p.agi - p.deduction), `taxable t=${r.t}`).toBeCloseTo(p.ordinaryTaxable + p.gainTaxable, 2)
+    expect(p.ordinaryTaxable, `bracket income t=${r.t}`).toBeCloseTo(r.bracketIncome, 2)
+    for (const [k, v] of Object.entries(p)) expect(v, `${k} t=${r.t}`).toBeGreaterThanOrEqual(0)
+  }
+}
+
+describe('the parts add up to the tax charged', () => {
+  it.each<[Seed, (all: readonly LedgerYearRow[]) => boolean]>([
+    ['retired', (a) => a.some((r) => r.filing === 'single' && r.taxParts!.ordinaryTax > 0)],
+    ['health', (a) => a.some((r) => r.premiums.acaNet > 0 && r.conversion > 0) && a.some((r) => r.taxParts!.qualifiedDividends > 0)],
+    ['healthnc', (a) => a.some((r) => r.taxParts!.stateTax > 0)],
+    ['pa', (a) => a.length > 1],
+    ['homesale', (a) => a.some((r) => (r.homeSaleTaxedGain ?? 0) > 0 && r.taxParts!.surtax > 0 && r.taxParts!.gainsTax > 0)],
+    ['inherited', (a) => a.some((r) => r.taxParts!.inheritedTaxed > 0)],
+    ['failing', (a) => a.at(-1)!.ranOut],
+  ])('%s: nobody works', (key, witness) => {
+    const all = rows(spine(key))
+    addsUp(all)
+    expect(witness(all), 'the case the seed is here for').toBe(true)
+  })
+
+  it.each<[Seed]>([['dip'], ['datenc'], ['tablewidest'], ['datesavedtypedpension']])('%s: while someone works, the whole household’s tax', (key) => {
+    const all = rows(dated(key, 4))
+    addsUp(all.filter((r) => r.taxParts !== undefined))
+    const working = all.filter((r) => r.workingYear !== undefined)
+    expect(working.length).toBeGreaterThan(0)
+    expect(working.every((r) => r.taxParts !== undefined && charged(r) > r.taxPaid)).toBe(true)
+  })
+
+  it('higher taxes: every part takes the stress copy’s multiple', () => {
+    const base = spine('healthnc')
+    addsUp(rows({ ...base, taxRateFactor: 1.2 }))
+  })
+})
+
+describe('a working year with investment income of no known kind', () => {
+  // `dip` earns $110,000 between two people and converts $34,000 in 2030 to 2033. The $20,000 below is entered as one figure.
+  const withInvestment = (each: readonly number[], state?: RetirementState): SimulationParams => {
+    const p = dated('dip', 8)
+    const overlay = p.overlay!
+    return { ...p, overlay: { ...overlay, ...(state !== undefined ? { retirementState: state } : {}), accumulation: { ...overlay.accumulation!, workingYearInvestmentByPerson: each } } }
+  }
+
+  it.each<[RetirementState | undefined]>([[undefined], ['NC'], ['PA']])('state %s: the parts still add up, and the extra charge has its own part', (state) => {
+    const all = rows(withInvestment([20_000, 0], state))
+    addsUp(all)
+    const working = all.filter((r) => r.workingYear !== undefined)
+    expect(working[0]!.taxParts!.enteredInvestment).toBe(20_000)
+    expect(working.some((r) => r.conversion > 0 && r.taxParts!.unknownKindTax > 100), 'a conversion year where the two readings part').toBe(true)
+    expect(working.some((r) => r.taxParts!.unknownKindTax < 0.01), 'and a year where they agree').toBe(true)
+    if (state !== undefined) expect(working[0]!.taxParts!.stateTax).toBeGreaterThan(400)
+  })
+
+  it('with none entered the extra part is 0 in every year', () => {
+    for (const r of rows(withInvestment([0, 0]))) expect(r.taxParts!.unknownKindTax).toBe(0)
+  })
+
+  it('a working year with no priced cost carries no parts: nothing charged the tax on that pay', () => {
+    const p = withInvestment([0, 0])
+    const { workingYearCostReal: _w, employerHsaByPerson: _h, workingYearLeftOverSavedReal: _s, ...accumulation } = p.overlay!.accumulation! as unknown as Record<string, unknown>
+    const all = rows({ ...p, overlay: { ...p.overlay!, accumulation: accumulation as never } })
+    expect(all[0]!.payByPerson.some((x) => x > 0)).toBe(true)
+    expect(all[0]).not.toHaveProperty('taxParts')
+    expect(all.at(-1)).toHaveProperty('taxParts')
+  })
+})
+
+describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) and the forms', () => {
+  it('a joint return under 65: $45,500 of ordinary income and a $100,000 gain', () => {
+    const p = federalTaxParts(45_500, 100_000, 100_000, 'mfj', 0, 2026, 0, undefined)
+    // $45,500 less the $32,200 deduction is $13,300, all in the 10% bracket.
+    expect(p.ordinaryTaxable).toBeCloseTo(13_300, 6)
+    expect(p.ordinaryTax).toBeCloseTo(1_330, 6)
+    // Qualified Dividends and Capital Gain Tax Worksheet: 0% up to $98,900 of taxable income takes $85,600 of the gain;
+    // the other $14,400 is taxed at 15%.
+    expect(p.gainTaxable).toBeCloseTo(100_000, 6)
+    expect(p.gainsTax).toBeCloseTo(2_160, 6)
+    expect(p.surtax).toBe(0) // $145,500 is under Form 8960's $250,000
+  })
+
+  it('a single return at the top: $600,000 of ordinary income, a $100,000 gain, the surtax', () => {
+    const p = federalTaxParts(600_000, 100_000, 100_000, 'single', 0, 2026, 0, undefined)
+    expect(p.ordinaryTaxable).toBeCloseTo(583_900, 6) // less $16,100
+    // Table 3: $1,240 + $4,560 + $12,166 + $23,058 + $17,424, then 35% of the $327,675 over $256,225.
+    expect(p.ordinaryTax).toBeCloseTo(173_134.25, 6)
+    expect(p.gainsTax).toBeCloseTo(20_000, 6) // the gain sits wholly over $545,500
+    expect(p.surtax).toBeCloseTo(3_800, 6) // Form 8960: 3.8% of $100,000, the smaller of it and $500,000
+  })
+
+  it('a joint return, both 65: the senior bonus is its own figure (Schedule 1-A, Part V)', () => {
+    const p = federalTaxParts(200_000, 0, 0, 'mfj', 2, 2026, 0, undefined)
+    // Each $6,000 less 6% of the $50,000 over $150,000 leaves $3,000.
+    expect(p.seniorBonus).toBeCloseTo(6_000, 6)
+    expect(p.deduction).toBeCloseTo(32_200 + 2 * 1_650 + 6_000, 6)
+    expect(federalTaxParts(200_000, 0, 0, 'mfj', 2, 2029, 0, undefined).seniorBonus).toBe(0) // the bonus ends after 2028
+  })
+
+  it('ordinary income under the deduction: what is left of it shelters the gain first', () => {
+    const p = federalTaxParts(20_000, 150_000, 150_000, 'mfj', 0, 2026, 0, undefined)
+    expect(p.ordinaryTaxable).toBe(0)
+    expect(p.gainTaxable).toBeCloseTo(150_000 - 12_200, 6)
+    expect(p.gainsTax).toBeCloseTo(0.15 * (137_800 - 98_900), 6)
+  })
+
+  it('the three taxes are the sum the simulation charges, stressed and not', () => {
+    for (const filing of ['mfj', 'single'] as const)
+      for (const ordinary of [0, 30_000, 180_000, 900_000])
+        for (const gain of [0, 60_000, 700_000])
+          for (const factor of [undefined, 1.2]) {
+            const p = federalTaxParts(ordinary, gain, gain + 5_000, filing, 1, 2034, 0, factor)
+            expect(p.ordinaryTax + p.gainsTax + p.surtax).toBeCloseTo(ordinaryPlusCapitalGainsTax(ordinary, gain, gain + 5_000, filing, 1, 2034, 0, factor), 6)
+          }
+  })
+
+  it('the gain lines: the printed 2026 figures, then a little lower each year in today’s dollars', () => {
+    expect(capitalGainsLinesFor('mfj', 2026)).toEqual({ zeroRateUpTo: 98_900, fifteenRateUpTo: 613_700 })
+    expect(capitalGainsLinesFor('single', 2026)).toEqual({ zeroRateUpTo: 49_450, fifteenRateUpTo: 545_500 })
+    // The chained index gives up 0.28% a year to prices (CBO, February 2026): ten years on, $98,900 is about $96,150.
+    const later = capitalGainsLinesFor('mfj', 2036)
+    expect(later.zeroRateUpTo).toBeCloseTo(98_900 * (1 - 0.0028) ** 10, -2)
+    expect(later.fifteenRateUpTo).toBeLessThan(613_700)
+  })
+})

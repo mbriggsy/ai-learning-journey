@@ -121,6 +121,7 @@ import {
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import {
   federalMagi,
+  federalTaxParts,
   ordinaryPlusCapitalGainsTax,
   ordinaryTaxableIncome,
   seniorBonusAvailableIn,
@@ -170,6 +171,7 @@ import {
   type LedgerBalances,
   type LedgerLineFill,
   type LedgerLoopRow,
+  type LedgerTaxParts,
   type LedgerWorkingYear,
   type OneTimeInflowParams,
   type RetirementState,
@@ -2734,6 +2736,91 @@ function runOutYearTax(solved: GrossUpSolution, ctx: GrossUpContext): RunOutReti
 }
 
 /**
+ * One recorded year's tax by kind ({@link LedgerTaxParts}): the producers {@link solveGrossWithdrawal} summed, read again
+ * on the kept year's converged components and final draw. Called only under the ledger sink (one named path), so the
+ * simulation never pays for it.
+ *
+ * A clamped working year is the whole household's: what savings add (the floor's charge) plus the tax on the outside
+ * income (the pay check's lines). With no entered investment income the two are one return's tax exactly. With some, the
+ * charge and the pay check may each take a different costliest reading, so their sum can sit above any one return: the
+ * lines describe the ordinary reading (the one `bracketIncome` takes) and `unknownKindTax` holds the rest.
+ */
+function ledgerTaxPartsFor(
+  c: MagiComponents,
+  ctx: GrossUpContext,
+  alloc: BucketWithdrawals,
+  inheritedTaxed: number | undefined,
+  check: WorkingYearCashLines | undefined,
+  qualifiedDividends: number,
+): LedgerTaxParts {
+  const { taxableYield, homeSale, workingYear, filing, count65, calendarYear, priceShift, taxRateFactor } = ctx
+  const outside = workingYear?.outside
+  const enteredInvestment = outside?.investmentIncome ?? 0
+  const interest = taxableYield?.ordinary ?? 0
+  const pretaxTaxed = Math.max(alloc.pretax, ctx.rmd)
+  const federal = federalTaxParts(
+    c.nonSSordinary + c.ssBenefitTaxable + (outside === undefined ? 0 : outside.ordinaryBase + enteredInvestment),
+    c.realizedGain,
+    c.realizedGain + interest + (outside === undefined ? ctx.ongoingInvestment : outside.ordinaryBaseInvestment + enteredInvestment),
+    filing,
+    count65,
+    calendarYear,
+    priceShift,
+    taxRateFactor,
+  )
+  // The state's channels, as the solve hands them: the DRAWS' own gain, a sale and the yield on their own.
+  const channels = {
+    pretaxDistribution: pretaxTaxed,
+    conversion: ctx.conversion,
+    ongoingTaxable: ctx.ongoingTaxable,
+    realizedGain: ctx.drawPool.taxable > 0 ? Math.max(0, alloc.taxable * (1 - ctx.taxableBasis / ctx.drawPool.taxable)) : 0,
+    ssBenefitTaxable: c.ssBenefitTaxable,
+    ...(inheritedTaxed !== undefined ? { inheritedDistribution: inheritedTaxed } : {}),
+    ...(homeSale !== undefined ? homeSale.stateChannels : {}),
+    ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
+  }
+  let stateTax = 0
+  let unknownKindTax = 0
+  if (workingYear !== undefined && check !== undefined) {
+    const charge = workingYearFederalCharge(workingYear.floor, c.nonSSordinary, c.realizedGain, c.realizedGain + interest, c.taxFreeInterest)
+    stateTax = workingYearStateCharge(workingYear.floor, channels) + check.taxOnOutsideIncomeParts.state
+    if (enteredInvestment > 0) {
+      unknownKindTax = Math.max(0, charge.tax + check.taxOnOutsideIncomeParts.federal - (federal.ordinaryTax + federal.gainsTax + federal.surtax))
+    }
+  } else if (ctx.retirementState !== undefined && isPricedState(ctx.retirementState)) {
+    stateTax = stateIncomeTax({
+      state: ctx.retirementState,
+      filing,
+      calendarYear,
+      priceShift,
+      minLivingAge: ctx.minLivingAge,
+      ...channels,
+      ...(taxRateFactor !== undefined ? { rateFactor: taxRateFactor } : {}),
+    })
+  }
+  return {
+    ordinaryTax: federal.ordinaryTax,
+    gainsTax: federal.gainsTax,
+    surtax: federal.surtax,
+    stateTax,
+    unknownKindTax,
+    pretaxTaxed,
+    inheritedTaxed: inheritedTaxed ?? 0,
+    interest,
+    qualifiedDividends,
+    taxFreeInterest: c.taxFreeInterest,
+    gain: c.realizedGain,
+    enteredInvestment,
+    socialSecurityTaxed: c.ssBenefitTaxable,
+    agi: federal.agi,
+    deduction: federal.deduction,
+    seniorBonus: federal.seniorBonus,
+    ordinaryTaxable: federal.ordinaryTaxable,
+    gainTaxable: federal.gainTaxable,
+  }
+}
+
+/**
  * HOW THIS ENGINE PRICES THE PART-B PREMIUM ACROSS YEARS — the U14 trend-consumption witness.
  *
  * `'trended'` (the trend sourcing unit, 2026-07-19 — council wf_c673339e-257): the base Part B
@@ -3563,6 +3650,7 @@ export function runTaxAwareDecumulation(
     let ledgerIrmaaIncome: number | undefined
     let ledgerBracketIncome: number | undefined
     let ledgerWorkingYear: LedgerWorkingYear | undefined
+    let ledgerCheckLines: WorkingYearCashLines | undefined
     let rmd: number
     if (pretaxLedger && alive && household) {
       perRmd = perPersonRmd(pretaxLedger, people, alive, household.startCalendarYear, config.rmdEnabled, t)
@@ -3852,6 +3940,7 @@ export function runTaxAwareDecumulation(
         checkShortfallThisYear = lines.shortfall
         leftOverThisYear = lines.cash
         if (ledgerOut) {
+          ledgerCheckLines = lines
           ledgerWorkingYear = {
             pay: lines.pay,
             socialSecurity: lines.socialSecurity,
@@ -4436,6 +4525,21 @@ export function runTaxAwareDecumulation(
     // person's share of the pre-tax draw is the split the ledger advance itself takes, read before it runs.
     const ledgerPretaxDraw =
       ledgerOut && pretaxLedger && perRmd ? splitPerPersonPretax(pretaxLedger, perRmd, conversion, alloc.pretax, heldThisYear?.owners).spendDraw : undefined
+    // The year's tax by kind, on the kept solve and the final draw. A working year with no pay check has no record of the
+    // tax on its pay, so it carries none.
+    const ledgerTaxParts =
+      ledgerOut && solved !== undefined && (before?.workingYear === undefined || ledgerCheckLines !== undefined)
+        ? ledgerTaxPartsFor(
+            solved.components,
+            solved.grossUpCtx,
+            alloc,
+            inheritedThisYear !== undefined && inheritedSplitThisYear !== undefined
+              ? inheritedThisYear.draw.paced + inheritedThisYear.draw.booked + inheritedSplitThisYear.tail
+              : undefined,
+            ledgerCheckLines,
+            yieldThisYear?.qualified ?? 0,
+          )
+        : undefined
     const recordLedgerRow =
       ledgerOut && ledgerStart && regime && household
         ? (ranOut: boolean, heldAtRunOut = 0): void => {
@@ -4490,6 +4594,7 @@ export function runTaxAwareDecumulation(
               ...(ledgerAcaIncome !== undefined ? { acaIncome: ledgerAcaIncome } : {}),
               ...(ledgerIrmaaIncome !== undefined ? { irmaaIncome: ledgerIrmaaIncome } : {}),
               bracketIncome,
+              ...(ledgerTaxParts !== undefined ? { taxParts: ledgerTaxParts } : {}),
               filing: regime.filing,
               alive: aliveNow,
               rolledOver: aliveNow.includes(false) && aliveNow.includes(true),

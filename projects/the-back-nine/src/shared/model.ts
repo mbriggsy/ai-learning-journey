@@ -1124,6 +1124,50 @@ export interface LedgerWorkingYear {
   readonly paidFromLeftOver?: number
 }
 
+/** The year's income tax by KIND, with the income it was charged on (tax by year), real $. The WHOLE household's year:
+ *  in a working year the pay and the other income are in it beside what savings add. The four taxes and
+ *  {@link unknownKindTax} add up to `taxPaid`, plus `workingYear.taxOnOutsideIncome` in a working year (to the cent, never
+ *  bit for bit). Payroll tax is apart, in `workingYear.payrollTax`. Never a split by cause: no part says what a
+ *  conversion or a sale cost. */
+export interface LedgerTaxParts {
+  /** Federal income tax at the ordinary rates. */
+  readonly ordinaryTax: number
+  /** Federal income tax at the long-term gain rates. */
+  readonly gainsTax: number
+  /** The 3.8% tax on net investment income. */
+  readonly surtax: number
+  /** State income tax. In a state whose tax on pay sits in the household's own working-year cost (Pennsylvania), that
+   *  part is not here. */
+  readonly stateTax: number
+  /** What B9 charges above the return these lines describe, because the entered investment income of a working year has no
+   *  kind on record and the run takes its costliest readings. The lines take it as ordinary income, as
+   *  {@link LedgerLoopRow.bracketIncome} does. 0 in every other year. */
+  readonly unknownKindTax: number
+  /** The pre-tax money the year's tax read: the draw or the required withdrawal, whichever is larger. */
+  readonly pretaxTaxed: number
+  /** The inherited IRAs' income. */
+  readonly inheritedTaxed: number
+  /** Interest and the dividends taxed at ordinary rates (one figure: the yield keeps no finer split). */
+  readonly interest: number
+  readonly qualifiedDividends: number
+  readonly taxFreeInterest: number
+  /** The year's whole long-term gain: sales, a home sale's taxed part, gain distributions, and
+   *  {@link qualifiedDividends} too. */
+  readonly gain: number
+  /** The investment income entered for a working year. */
+  readonly enteredInvestment: number
+  /** The part of Social Security the federal return taxes. */
+  readonly socialSecurityTaxed: number
+  /** Adjusted gross income. */
+  readonly agi: number
+  readonly deduction: number
+  /** The senior bonus inside {@link deduction}. */
+  readonly seniorBonus: number
+  readonly ordinaryTaxable: number
+  /** The gain left after any deduction the ordinary income did not use. */
+  readonly gainTaxable: number
+}
+
 /** One inherited IRA's year in the sink (the Act 5 plan's U12, KTD21 to KTD25), real $. Its income in the year is
  *  `booked + taken`; `start − leftTheRun − taken` is what it carries into the year's growth. */
 export interface LedgerInheritedEntry {
@@ -1247,6 +1291,9 @@ export interface LedgerLoopRow {
    *  included: the sink rides only with tax on (`runTaxAwareDecumulation` refuses `ledgerOut` otherwise), so every row
    *  is a taxed year's. Observe-only: it moves no other figure of any run. */
   readonly bracketIncome: number
+  /** The year's tax by kind and the income under it ({@link LedgerTaxParts}). ABSENT only in a working year with no
+   *  priced cost: nothing charges the tax on that year's pay. Observe-only. */
+  readonly taxParts?: LedgerTaxParts
   readonly filing: FilingStatus
   /** Who is alive in the year, aligned to the run's people. */
   readonly alive: readonly boolean[]

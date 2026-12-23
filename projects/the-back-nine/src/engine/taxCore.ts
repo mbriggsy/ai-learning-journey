@@ -105,6 +105,14 @@ export function bracketsFor(filing: FilingStatus, calendarYear: number): readonl
   return federalYear(filing, calendarYear).brackets
 }
 
+/** The two tops of the long-term gain rates in `calendarYear`'s real dollars: 0% up to `zeroRateUpTo`, 15% up to
+ *  `fifteenRateUpTo`, 20% above, each read on TOTAL taxable income (the gain stacks on the ordinary part). The same
+ *  figures {@link capitalGainsTax} charges by, for a screen that draws them. */
+export function capitalGainsLinesFor(filing: FilingStatus, calendarYear: number): CapitalGainsRateBreakpoints {
+  const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear)
+  return { zeroRateUpTo, fifteenRateUpTo }
+}
+
 /** The layered progressive tax on `taxableIncome` over a year's bracket schedule.
  *  Each band taxes the income that falls into `(prevEdge, upTo]` at its marginal rate; the
  *  open top band (its edge Infinity) taxes everything above the last edge. */
@@ -432,6 +440,55 @@ export function ordinaryPlusCapitalGainsTax(
   const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear, priceShift)
   const tax = surtax > 0 ? regular + surtax : regular
   return rateFactor === undefined ? tax : tax * rateFactor
+}
+
+/** One federal return in its parts: {@link ordinaryPlusCapitalGainsTax}'s own terms, kept apart. */
+export interface FederalTaxParts {
+  /** Ordinary income plus the gain, floored as {@link federalMagi} does: Form 1040's adjusted gross income. */
+  readonly agi: number
+  /** The whole deduction (standard, the age-65 addition and the senior bonus). */
+  readonly deduction: number
+  /** The senior bonus inside {@link deduction}. */
+  readonly seniorBonus: number
+  readonly ordinaryTaxable: number
+  /** The gain left after any deduction the ordinary income did not use. */
+  readonly gainTaxable: number
+  readonly ordinaryTax: number
+  readonly gainsTax: number
+  /** The 3.8% tax on net investment income. */
+  readonly surtax: number
+}
+
+/** {@link ordinaryPlusCapitalGainsTax} for the same arguments, its parts instead of its sum (the year table's split). The
+ *  three taxes add up to it (float dust apart); keep the two bodies in step. For the ledger's one path alone: the
+ *  gross-up calls the number, never this. `rateFactor` is REQUIRED here (undefined on a plan's own run), so a caller
+ *  cannot forget a stress copy's (insight 212). */
+export function federalTaxParts(
+  ordinaryIncome: number,
+  realizedGain: number,
+  investmentIncome: number,
+  filing: FilingStatus,
+  count65: number,
+  calendarYear: number,
+  priceShift: PriceShift,
+  rateFactor: number | undefined,
+): FederalTaxParts {
+  const gain = Math.max(0, realizedGain)
+  const agi = federalMagi(ordinaryIncome, realizedGain)
+  const deduction = deductionStack(filing, count65, agi, calendarYear, priceShift)
+  const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
+  const gainTaxable = Math.max(0, gain - Math.max(0, deduction - ordinaryIncome))
+  const factor = rateFactor ?? 1
+  return {
+    agi,
+    deduction,
+    seniorBonus: seniorBonusFor(filing, count65, agi, calendarYear, priceShift),
+    ordinaryTaxable,
+    gainTaxable,
+    ordinaryTax: progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear)) * factor,
+    gainsTax: capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear) * factor,
+    surtax: netInvestmentIncomeTax(investmentIncome, agi, filing, calendarYear, priceShift) * factor,
+  }
 }
 
 /** The ordinary TAXABLE income {@link ordinaryPlusCapitalGainsTax} computes for the same arguments — its own

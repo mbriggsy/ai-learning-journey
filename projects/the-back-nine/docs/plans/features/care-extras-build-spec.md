@@ -18,7 +18,10 @@ The rule's year, for one future: the first year in which **every person still li
 person's first year not living and `start = max(0, death − years)`: the largest, over the people, of `start` for a person with
 care-home care and `death` for one without; it exists only when it is before the last death. Once true it stays true to the end.
 So where only the first to die has care, it never comes. One pure function in `src/engine/longTermCare.ts`,
-`careHomeStart(longTermCare, deathOffsets): number | undefined`.
+`careHomeStart(longTermCare, inCareHome, deathOffsets): number | undefined`: the engine's care param holds no kind, so
+the flags come from the box's own param. **The drawer says the rule in words** beside the boxes: who must be in care, which kinds
+count, and that an own amount counts if he chooses the kind and types his figure there. Where nobody has care-home care the
+boxes are not drawn, and one line says when they would be.
 
 ## Engine params
 
@@ -41,17 +44,25 @@ or a short deflator list; `homeSale` without `taxEnabled` or beside a home sale 
 4. **Spending styles.** With nothing to act on, the style makes no cut and no raise (the code already handles living spending of
    $0, which a budget whose lines end gives it today). Two readings change, keyed on a new optional `stoppedByCare: true` on the
    year's terms: the yearly medians leave that future's year out (its ratio would read as "100% of plan", too rosy), with its
-   run-out counts, so the counts still fit; and Floor and Ceiling is not "at a limit" in a year with nothing to spend.
+   run-out counts, so the counts still fit; the sentences that print
+   that count (`probabilityRuleFactDrift` and its no-year, run-out and survivor twins) say with the box on that futures in a care
+   home are left out; and Floor and Ceiling is not "at a limit" in a year with nothing to spend.
 5. **After a run-out** nothing new: the later years read the same cash terms.
+6. **Which way it leans.** The box stops everything in the expenses, property tax and home insurance too. With B on and C off
+   nobody pays for a home still owned, so the answer can look too good: one drawer sentence says so.
 
 ## C. "Sell your home when care begins"
 
 1. **When:** the rule's year, so nobody still living at home loses it. A working year sells it too.
 2. **How:** `simulate` builds each future's one-time list where it hands `taxInputs` to the tax loop: the plan's items, then one
-   more, `{ year: start + careHomeStart, cashReal, homeSale: { soldForReal, paidDollars, excludable: true, deflator: deflatorByYear[careHomeStart] } }`.
+   more, `{ year: start + careHomeStart, cashReal, homeSale: { soldForReal, paidDollars, excludable, singleOnly?, deflator: deflatorByYear[careHomeStart] } }`.
    A future where the year never comes gets the plan's own list, or no key where there is none (an empty list is refused). The
-   tax loop and `homeSale.ts` need no edit: gain tax, state tax, the investment surtax, marketplace income, Medicare's surcharge
+   tax loop needs no edit: gain tax, state tax, the investment surtax, marketplace income, Medicare's surcharge
    two years later and the exclusion all read the item's year and this future's deaths.
+   **The exclusion (26 U.S.C. 121(d)(7), Publication 523):** time in a licensed care home counts as living at home only with a
+   year lived there in the 5 before the sale, and the joint $500,000 needs both people to pass. So where either person's care
+   began 4 or more calendar years before the sale, the smaller $250,000 is used: `singleOnly: true` on the item, read by
+   `homeSaleTaxableGain`. The last person at home always passes, or passes their time on (121(d)(2)), so $250,000 stands.
 3. **Money at the year's end, never into a future that has run out:** today's rule for every sale. The sale's tax falls in its year
    and its money after it, so care or the tax can empty the savings first. Measure how many futures that touches on a made-up
    couple; say it on the drawer in words, and put the count in the report. No refill.
@@ -60,11 +71,14 @@ or a short deflator list; `homeSale` without `taxEnabled` or beside a home sale 
    walk answers `priced`, the over-reading it already allows); `consumedConstants.ts` (the state's sale treatments); imap's
    overlay early return and its yield exposure; `tableRun.ts`'s `meta.oneTime` (the sale's name added last, in the engine's
    order; the per-item array on a row is made the same length); `analysisRuns.ts`'s late-money note leaves it out.
+   `oneTimeYearsOf` (the style chart's one-time words) reads the same item. A row the tax loop wrote with a shorter per-item
+   list is filled where `tableRun` names the items; the tables call it "Home sale".
    Left as is, and named: `homeSaleCommittedGainAllLiving`, which plans a conversion while everyone is living, does not see it.
-6. **What it asks:** the home sale drawer's questions less the name, the year and "main home" (it is the home they live in): what
-   it would sell for today after fees, what they would keep to invest, what they paid, and whether it was ever rented out (a yes
-   is refused, as there). The kept-money help says a loan on Net Worth goes on being paid, so not to take it off.
-7. **No home is sold twice,** both ways: a plan with a home sale saved shows a line in place of the box, saying why; with the box
+6. **What it asks:** the home sale drawer's questions less the name and the year: what
+   it would sell for today after fees, what they would keep to invest, what they paid, whether it is their main home, and whether it was ever
+   rented out (a yes is refused, as there). Its own small builder sits beside `buildHomeSale`, with the same refusals. It keeps
+   that drawer's state-tax lines, and says: with C on and B off, the home's costs inside the expenses go on. The kept-money help says a loan on Net Worth goes on being paid, so not to take it off.
+7. **No home is sold twice,** both ways: a plan with a home sale saved shows a line in place of the box (B9 counts one home sale in a plan); with the box
    on, Income's home sale Save is refused, naming Goals. The codec refuses a file that holds both.
 
 ## A. The odds with and without
@@ -76,14 +90,22 @@ or a short deflator list; `homeSale` without `taxEnabled` or beside a home sale 
    committed plan with the care entries and both boxes taken off, on the plan's own futures. It starts when the page is open.
 4. **A couple still working:** a copy never searches for a date, so both bars stand at the plan's own stop year, and a line says
    so, as Stress Test's does. A plan with a spending style: both bars use spending as entered, and the line says so.
+5. **Same count:** "9 of 10" covers a range, so where both bars print one count a line says the cost can still lower the odds
+   (Stress Test's rule, insight 174). **With a box on:** a line says the first bar holds the boxes too, so it can stand higher.
+6. **Files:** `HealthCare.tsx` (between the veil and the notes; a page of words, with no charts, gets the bars too),
+   `healthCareView.ts`, `Shell.tsx`, the new hook, and `barOf` exported from `stressView.ts`.
 
 ## Saved shape (one step)
 
-A new top-level optional field, `careHomeChanges?: { stopsLiving?: true; homeSale?: { soldForReal; amountReal; paidDollars } }`,
+A new top-level optional field, `careHomeChanges?: { stopsLiving?: true; homeSale?: { soldForReal; amountReal; paidDollars; mainHome } }`,
 present only with a box on. The codec refuses it with neither box, with nobody in care-home care, or beside a home sale. The step
-is label only; a file labelled 27 or below that carries the field is refused, as the last step's finder does. Files: the list of
-the last step, commit `5b1cadbba`; the floor: `31668a76e`. The drawer's Save writes the boxes with the care entries, and drops
-them when nobody has care-home care any more. Boxes show only where one of them has care-home care.
+is label only; a file labelled below the new number that carries the field is refused. The step to copy is `mixPath`'s (25 to
+26), a top-level field too: `model.ts` (`CurrentScenario`, `SCENARIO_V3_FIELDS`, the constant), `scenarioCodec.ts`, `memoryModel.ts`,
+`assumptionRegistry.ts`, `factRegistry.ts`, and the tests `factDrafts.ts` (its couple needs care-home care), `scenarioCodec`, `session`,
+`scenarioFromDraft`, `setupDraft`; the floor in its own commit (`31668a76e`). The step lands with B's drawer, which stamps the field,
+and holds `stopsLiving` alone; C adds `homeSale` to the same number, so a cut C leaves nothing behind. Another lane is landing 28: expect
+to renumber. Half-typed setups kept at 23 and every later shape open as typed; `frozenBackup.test.ts` passes untouched.
+The drawer's Save writes the boxes with the care entries, and drops them when nobody has care-home care any more.
 
 ## Words
 
@@ -93,17 +115,28 @@ checked with the box on: `careBandOnTop`, `careVerdictOnTop`, `careOnTopNote`, C
 
 ## Order, tests, done
 
-1. **Register entry** (one, for the three). 2. **Shape step**, codec tests, the floor in its own commit. 3. **B** engine, intake,
-drawer. 4. **C** engine, intake, drawer, tables. 5. **A.** 6. Docs (`docs/architecture.md`, the care row of
-`rightcapital-map.md`). C is cut first if the build passes double its size.
+Each unit is a commit that passes its tests, typecheck and lint; engine and `intakeMap` commits say `engine identity: predicts none`.
+
+| Unit | Size | Done when |
+|---|---|---|
+| 0. One register entry for the three | 10 lines | the header's count is right |
+| 1. **A** | 250 lines | both bars print on `retired` with a care cost, a working couple says its year, equal counts say so |
+| 2. **B**, with the shape step; the floor after it | 500 lines | the hand years pass, both drawer states read true, blank boxes are byte-identical |
+| 3. **C** | 700 lines | the hand sale passes, the tables name it, a second sale is refused both ways |
+| 4. Docs, timing, pictures, one fresh reader, ready | | the brief's checks |
+
+At double its size a unit stops and what is whole is pushed. C is cut first, and nothing of it stays in the shape.
 
 - **B by hand** (`src/engine/__tests__/`): spending, care and medical in round numbers, deaths chosen: one in a care home and one
   well (no stop); both in a care home (stop); the survivor's own care years (stop); a life shorter than its care (stop from year
   0); home care only (never); a working year (unchanged). With a budget and without. Expected figures added up on paper.
 - **C by hand:** one future's sale year, its gain, the exclusion in that year ($500,000 through the first year alone, then
-  $250,000) and the money joining savings at that year's end; a future that ran out in that year gets none.
-- **Blank boxes:** every dev seed's built params and a small run hash the same against the lane's base, and one with a care cost.
-- **Timing:** `simulate()` alone, a retired and a working plan, boxes blank, against the commit before the engine change, six runs
+  $250,000; $250,000 at once where either person's care began 4 or more years before) and the money joining savings at that year's end; a future that ran out in that year gets none.
+- **Style by hand:** a year stopped by care is in no median and no count, and at no limit.
+- **Blank boxes:** a one-off script hashes every dev seed's built params and a 40-future run, here and on the lane's base, and one
+  seed with a care cost.
+- **Existing tests to change:** `copyGuard` (a sample for every new slot) and the fact registry's field walk.
+- **Timing:** on `docs/tower/y2027-bench/` (`origin/tower/y2027-identity-1`): `simulate()` alone, a retired and a working plan, boxes blank, against the commit before the engine change, six runs
   a side, alternating, nothing else running. Medians and spread. Over 3% slower is said first.
 - **Looked at:** the drawer with each box, Cash Flows' drill, Health Care's bars, at 1440x731 and 390x844.
 - **The report** gives the odds before and after each box on a made-up couple.
@@ -112,6 +145,7 @@ drawer. 4. **C** engine, intake, drawer, tables. 5. **A.** 6. Docs (`docs/archit
 
 | Fork | Lean |
 |---|---|
+| Home care, the card's default, starts neither box (RightCapital's starts them) | Food and housing go on at home |
 | `own` amounts count as a care home? | No: B9 does not know the kind |
 | One in a care home, one well at home | Expenses go on and the home stays |
 | The odds or the savings left, for the bars | The odds |

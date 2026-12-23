@@ -4420,8 +4420,8 @@ export const copy = {
   mixPathTableTitle: 'Your mix, year by year',
   mixPathColYear: 'Year',
   shellPageTaxAllocation: 'Tax Allocation',
-  assetIntro: 'How your savings are split between stocks, bonds and cash, beside the mix of the what-if open on Analysis.',
-  assetTabsLabel: 'Asset allocation views',
+  assetIntro: 'Your mix of stocks, bonds and cash, beside the what-if open on Analysis.',
+  assetTabsLabel: 'Asset Allocation views',
   assetTabSummary: 'Summary',
   assetTabDetail: 'Detail',
   assetCurrentTitle: 'Current mix',
@@ -4436,30 +4436,30 @@ export const copy = {
   assetColPart: 'Held as',
   assetColWhatIf: 'What-if',
   assetColGrowsLike: 'Grows like',
-  assetTableTitle: 'Your mix, current and what-if',
+  assetTableTitle: 'Stocks, bonds and cash',
   assetNoWhatIf: 'No what-if mix',
   assetNoWhatIfOpen: 'No what-if is open on Analysis.',
-  assetNoWhatIfMix: 'The what-if open on Analysis keeps your plan’s mix.',
-  assetNoWhatIfFall: 'The what-if open on Analysis has a stock falling. This page shows your mix before that fall.',
+  assetNoWhatIfMix: 'The what-if open on Analysis keeps your mix.',
+  assetNoWhatIfFall: 'In the what-if open on Analysis, a stock falls. This page shows your mix before the fall.',
   assetTryMix: 'Try a mix',
-  assetOneSplitNote: 'B9 reads everything you hold as stocks, bonds or cash, so the mix has these three parts.',
-  assetCashLine:
-    'Your plan grows cash the way it grows bonds: the same return and the same ups and downs. Treating cash on its own comes with a later build.',
-  assetDonutDescription: 'A ring split into stocks, bonds and cash, each part’s share of the accounts shown. The table beside it prints each share.',
-  assetWhatIfDescription: 'A ring split into stocks, bonds and cash: the what-if’s mix. The table beside it prints each share.',
-  assetShiftTitle: 'How the what-if moves each part',
+  assetOneSplitNote: 'B9 counts everything in your accounts as stocks, bonds or cash.',
+  assetCashLine: 'B9 grows cash the way it grows bonds: the same return and the same ups and downs.',
+  assetDonutDescription: 'A ring split into stocks, bonds and cash: each part’s share of the accounts shown. The table shows each share.',
+  assetWhatIfDescription: 'A ring split into stocks, bonds and cash: the what-if’s mix. The table shows each share.',
+  assetShiftTitle: 'What the what-if changes',
   assetShiftDescription:
-    'One bar per part: how many percentage points more (to the right) or fewer (to the left) of the accounts shown the what-if mix holds than the current mix. Each bar prints its figure.',
-  assetNoAccounts: 'No accounts are entered yet, so there is no mix to draw.',
-  assetZero: 'Your accounts hold $0, so there is no mix to draw.',
-  taxAllocNoAccounts: 'No accounts are entered yet, so there are no savings to split by how they’re taxed.',
-  taxAllocZero: 'Your accounts hold $0, so there are no savings to split by how they’re taxed.',
-  taxAllocIntro: 'Your savings by how they’re taxed. Pick a part, on the ring or by its figure, to list its accounts.',
-  taxAllocTitle: 'Your savings by tax treatment',
+    'One bar for each part. A bar to the right means the what-if holds more of it than the accounts shown. A bar to the left means less. Each bar shows the change in percentage points.',
+  assetNoAccounts: 'Your plan has no accounts yet, so it has no mix.',
+  assetZero: 'Your accounts hold $0, so there is no mix to show.',
+  taxAllocNoAccounts: 'Your plan has no accounts yet, so there are no savings to show.',
+  taxAllocZero: 'Your accounts hold $0, so there are no savings to show.',
+  taxAllocIntro: 'Your savings split by how they’re taxed. “Taxable” means brokerage and bank accounts.',
+  taxAllocTitle: 'How your savings are taxed',
   taxAllocCentre: 'Your savings',
-  taxAllocDescription: 'A ring split by how each account is taxed, each part’s share of your savings. Each part’s figure prints beside the ring.',
-  taxAllocHint: 'Pick a part to list its accounts.',
-  taxAllocPartsLabel: 'Your savings by tax treatment, each part’s total',
+  taxAllocDescription: 'A ring of your savings, split by how each account is taxed. Each part’s total is on its button.',
+  taxAllocHint: 'Choose a part to see its accounts.',
+  taxAllocPartsLabel: 'Each part’s total',
+  // Never "Brokerage": a bank account sits in this group too (`isBankAccount`), and Net Worth prints this word under its name.
   investBucketTaxable: 'Taxable',
   investBucketPretax: 'Pre-tax',
   investBucketRoth: 'Roth',
@@ -11541,13 +11541,14 @@ export const slots = {
   assetShift: (points: number): string => (points > 0 ? `+${points}%` : points < 0 ? `−${-points}%` : '0%'),
   assetShiftPoint: (part: string, shift: string): string => `${part}: ${shift}`,
   assetScopeOwner: (possessive: string): string => `${possessive.charAt(0).toUpperCase()}${possessive.slice(1)} accounts`,
-  assetScopeBucket: (bucket: string): string => `${bucket} accounts`,
+  /** The group's name alone, as Tax Allocation prints it: "HSA accounts" and "Inherited IRA accounts" say it twice. */
+  assetScopeBucket: (bucket: string): string => bucket,
   assetWhatIfFrom: (name: string): string => `The what-if open on Analysis: ${name}`,
   assetUnresolved: (accounts: readonly string[], many: boolean): string =>
-    `Your plan needs a mix for every account before it can run, and ${accounts.join(', ')} ${many ? 'have' : 'has'} none yet, so there is no mix to draw.`,
+    `${upperFirst(andList(accounts))} ${many ? 'have' : 'has'} no mix yet, so B9 can’t show your mix. Enter what ${many ? 'they hold' : 'it holds'} on Net Worth. Your answer waits for it.`,
   /** His sit-down's note 6: what rides on single stocks, in dollars and as a whole-percent share of every account. */
   assetSingleStocks: (dollars: string, pct: number): string =>
-    `${dollars} of your savings, ${pct < 1 ? 'under 1%' : `about ${pct}%`}, is in single stocks. The plan treats them like the whole stock market. One company can swing far more.`,
+    `${dollars} of your savings, ${pct < 1 ? 'under 1%' : `about ${pct}%`}, is in single stocks. B9 treats them like the whole stock market. One company can swing far more.`,
   /** Under a picker narrower than all accounts: the run grows every account at the household's one blend (one shared
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
   assetOneMixLinePath: (stockPct: number, thenPct: number, year: number): string =>
@@ -11568,13 +11569,13 @@ export const slots = {
   mixPathHeldYears: (from: number, to: number): string => `${from} to ${to}`,
   mixPathPoint: (axis: string, part: string, pct: number): string => `${axis}: ${part}, ${pct}%.`,
   assetOneMixLine: (stockPct: number): string =>
-    `Your plan grows all your savings at one mix, about ${stockPct}% stocks, whichever account holds the money.`,
+    `B9 grows every account at the mix of all your savings, about ${stockPct}% stocks.`,
   /** An account still owing its balance (his sit-down's note 27), on the pages whose totals leave it out. */
   balancesOwedLine: (accounts: readonly string[]): string =>
     `${noBalanceYet(accounts)}, so ${accounts.length > 1 ? 'they aren’t' : 'it isn’t'} counted here.`,
   /** Asset Allocation's words while an account that has its mix still owes its balance: never "$0" (note 36's review). */
   assetOwed: (accounts: readonly string[]): string =>
-    `${noBalanceYet(accounts)}, so B9 can’t draw your mix. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
+    `${noBalanceYet(accounts)}, so B9 can’t show your mix. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   taxAllocOwed: (accounts: readonly string[]): string =>
     `${noBalanceYet(accounts)}, so B9 can’t split your savings by how they’re taxed. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   taxAllocPoint: (bucket: string, figure: string): string => `${bucket}: ${figure}`,

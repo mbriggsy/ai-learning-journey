@@ -305,7 +305,7 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
         : { kind: 'none', words:
               input.whatIf.levers.length === 0
                 ? copy.assetNoWhatIfOpen
-                : // A fallen stock leaves less of the savings in stocks, so "keeps your plan's mix" would be false (U21).
+                : // A fallen stock leaves less of the savings in stocks, so "keeps your mix" would be false (U21).
                   input.whatIf.levers.some((l) => l.kind === 'stock-fall')
                   ? copy.assetNoWhatIfFall
                   : copy.assetNoWhatIfMix,

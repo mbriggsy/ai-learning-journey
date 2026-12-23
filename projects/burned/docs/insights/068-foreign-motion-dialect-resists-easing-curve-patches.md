@@ -29,6 +29,8 @@ Replaced the linear scroll with a 7-page dossier cascade — pages tossed onto t
 
 `HtpDossierHero` + `CardArtHalo` + `GoofyStatCaption` components shelved (not deleted) — preserved for potential reuse but not in the active S04 scene. New components: `DossierPage` (paper shell + land/decay envelopes) + `DossierPageCascade` (orchestrator + 7 inline content components). Compose-in-code from existing tokens; no Imagen spend.
 
+> **Out of date (corrected 2026-12-23):** the whole v1 trailer, `videos/trailer/`, was deleted on 2026-05-29 (commit `11e11b104`), these components with it. The code is at the git tag `origin-trailer-v1`; the trailer that replaced it lives in `videos/origin-trailer/`.
+
 Briggsy approved R2: *"way better than the conveyor belt!"*
 
 ## Key Insight

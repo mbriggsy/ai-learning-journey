@@ -85,7 +85,7 @@
  *
  * PURE: no entropy/clock/environment (the engine-purity lint covers `src/engine/**`).
  */
-import { droppedState, stepYear, stockDropAt, totalValue, type DecumulationResult, type PortfolioState } from '@engine/decumulation'
+import { checkStockWeightByYear, droppedState, stepYear, stockDropAt, totalValue, type DecumulationResult, type PortfolioState } from '@engine/decumulation'
 import {
   allocateWithdrawal,
   generalDrawableTotal,
@@ -534,6 +534,11 @@ export interface TaxYearInputs {
    *  four buckets, each person's pre-tax ledger and every inherited ledger. The taxable basis doesn't move (a fall in
    *  price is not a sale). ABSENT ⇒ no drop code runs: byte-identical. */
   readonly stockShocks?: readonly StockShock[]
+  /** The mix that shifts (`SimulationParams.stockWeightByYear`, passed through presence-keyed by `simulate`): the stock
+   *  share each sim year's `stepYear` rebalances to, one entry per year of the horizon (a short list THROWS). Entry 0 is
+   *  the `stockWeight` argument (`validateParams`), which still splits the opening state. ABSENT ⇒ every year reads
+   *  `stockWeight`, the same number in the same expressions: byte-identical. */
+  readonly stockWeightByYear?: readonly number[]
   /** The engine-stresses plan's KTD5 (`SimulationParams.taxRateFactor`, passed through presence-keyed by `simulate`):
    *  the multiple of every tax rate a stress copy charges, handed to each producer the year loop calls — the gross-up's
    *  federal and state tax, a clamped year's floor and charge, and its pay check's payroll tax. ABSENT ⇒ no factor reaches
@@ -3487,6 +3492,8 @@ export function runTaxAwareDecumulation(
   const oneTimeItems = taxInputs.oneTimeInflows
   if (oneTimeItems !== undefined) checkOneTimeInflows(oneTimeItems, config, people)
   const stockShocks = taxInputs.stockShocks
+  const stockWeightByYear = taxInputs.stockWeightByYear
+  checkStockWeightByYear(stockWeightByYear, netWithdrawals.length)
   const taxRateFactor = taxInputs.taxRateFactor
   // The engine-stresses plan's KTD6: the run's price shift, 0 without the stress, starting after the plan's own build
   // year (`priceShiftFor`). `validateParams` admits a shift only on a tax-on run, which always carries the household.
@@ -4698,12 +4705,14 @@ export function runTaxAwareDecumulation(
     const yearEndTaxableCash =
       oneTimeThisYear !== undefined && oneTimeThisYear.total > 0 ? creditThisYear + oneTimeThisYear.total : creditThisYear
     const yearOutflow = inheritedExit > 0 ? withdrawn + hsaSpendThisYear + inheritedExit : withdrawn + hsaSpendThisYear
+    // The mix that shifts: this year's share, the run's one weight without a path (the same number, read the same way).
+    const yearStockWeight = stockWeightByYear === undefined ? stockWeight : stockWeightByYear[t]!
     const step = stepYear(
       state,
       rs,
       rb,
       yearOutflow,
-      stockWeight,
+      yearStockWeight,
       yearEndTaxableCash > 0 ? contributionTotal + yearEndTaxableCash : contributionTotal,
     )
     // The year after a run-out (KTD4, the whole-total branch): the year's outflow against the total at its top after any
@@ -4732,7 +4741,7 @@ export function runTaxAwareDecumulation(
     }
     if (rulePass !== undefined) {
       const shockYear = stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined
-      rulePassSettle(rulePass, t, ruleWatched, ruleYearReturn(stockWeight, rs, rb, shockYear, dropRatio))
+      rulePassSettle(rulePass, t, ruleWatched, ruleYearReturn(yearStockWeight, rs, rb, shockYear, dropRatio))
     }
 
     // ACA net premium accrues ONLY for a year the portfolio actually funded — AFTER the depletion check,

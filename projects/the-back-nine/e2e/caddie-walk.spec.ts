@@ -2975,7 +2975,7 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     await walkStepCard(page, outDir, true, false)
     // The discount line's arm where one market has no crossing year (b9-38).
     await gotoSeedFinal(page, 'healthss')
-    await walkRothNote(page, outDir, 'they take no year’s income over it')
+    await walkRothNote(page, outDir, 'they take no year’s income over the limit')
   },
   retired: async (page, outDir) => captureStepCard(page, outDir, 'health-care-step', false, true),
 }

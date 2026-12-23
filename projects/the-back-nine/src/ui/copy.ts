@@ -1361,7 +1361,7 @@ export const copy = {
   leverPolicyTaxableFirst: 'Taxable first',
   leverPolicyTaxableFirstHelp:
     'B9 draws from your brokerage and bank accounts first. Then pre-tax, then Roth. Required withdrawals still come out of your pre-tax accounts.',
-  leverPolicyTaxableFirstCard: 'B9 draws from your brokerage and bank accounts before pre-tax or Roth.',
+  leverPolicyTaxableFirstCard: 'B9 draws from your brokerage and bank accounts first, and from Roth last.',
   leverPolicyPreTaxFirst: 'Pre-tax first',
   leverPolicyPreTaxFirstHelp: 'B9 draws from your pre-tax accounts first. Then your brokerage and bank accounts, then Roth.',
   leverPolicyPreTaxFirstCard: 'B9 draws from your pre-tax accounts first, and from Roth last.',
@@ -1369,7 +1369,7 @@ export const copy = {
   // withheld-policy law is retired; the label names what binds, never the jargon — council 2026-07-03).
   leverPolicyBracketFill: 'Low-tax room first',
   leverPolicyBracketFillHelp:
-    'B9 draws from your pre-tax accounts first, up to the next tax bracket. It stops sooner if your health premiums or Medicare’s would jump. Then it draws from your brokerage and bank accounts, and from Roth last.',
+    'B9 draws from your pre-tax accounts first, up to the next tax bracket. It stops sooner if your health premiums or Medicare’s would jump. Then it draws from your brokerage and bank accounts, then Roth, then pre-tax again.',
   leverPolicyCustom: 'My own order',
   leverPolicyCustomHelp: 'B9 draws from your accounts in this order, and empties each group before the next. Taxable is your brokerage and bank accounts.',
   leverOrderMoveUp: 'Move up',
@@ -1421,12 +1421,12 @@ export const copy = {
   // The surtax build's U5 (KTD11): the net-investment-income tax left every arm of this family once U3 charged it; a list
   // left with one item takes its own verb ("they" for a plural noun, "it" for a singular one), never "each".
   rothOmissionsNote:
-    'B9 leaves out two things: state income tax, and what a conversion could do to your health premiums before 65. Each could move these figures.',
+    'B9 leaves out two things: state income tax, and what a conversion could do to your health costs before 65. Each could move these figures.',
   // S5.2 — the state-priced twin (the state-tax unit): the state-tax item DROPS from the list for
   // a household whose run prices its state (the composeRothOmissionsNote seam gates it on the
   // producer's-output predicate). 'roth' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   rothOmissionsNoteStatePriced:
-    'B9 leaves out what a conversion could do to your health premiums before 65. That could move these figures.',
+    'B9 leaves out what a conversion could do to your health costs before 65. That could move these figures.',
   // O9 CLOSED (2026-07-17, rode the O14 sweep — the sweep touched these exact strings): the
   // "pre-65 health-plan side effects" clause is age-gated OFF for an all-65+ household — no
   // pre-65 years exist, so the clause was inapplicable noise for exactly the population that
@@ -1525,7 +1525,7 @@ export const copy = {
     'The bigger discount has expired. The discount shrinks as your income rises, and ends above an income limit.',
   leverHealthRegimeEnhanced: 'If the bigger discount returns',
   leverHealthRegimeEnhancedHelp:
-    'These are the 2021–2025 rules, which Congress may restore. The discount is bigger and has no income limit, but it still shrinks as income rises.',
+    'These are the 2021–2025 rules, which Congress may restore. The discount is bigger and has no income limit. It still shrinks as income rises, and can reach $0.',
   // Plan-moving READOUTS (require-hedge-swept by prefix).
   // Vocabulary law (Sonnet-5 audit 2026-07-03): 'line'/'cliff' belong to the ACA discount;
   // 'step' belongs to Medicare — one word per mechanism, everywhere on the sheet.
@@ -8268,8 +8268,8 @@ export const slots = {
    * NUMBER AGREEMENT (2026-09-04): the passed arm's second sentence used to hardcode the plural "Those
    * years are counted from…" after a correctly-singular "for 1 year" — live for every at/past-RMD
    * household on an aged vault (`conversionWindowFor` clamps the window to ≥ 1 year), and no test
-   * covered `years: 1, passed: true`. The singular keeps the SAME vocabulary ("the first year of this
-   * plan") so no second phrasing is minted for one fact.
+   * covered `years: 1, passed: true`. The singular keeps the SAME vocabulary ("the year your plan
+   * starts") so no second phrasing is minted for one fact.
    */
   rothPlanRanked: (
     amountFormatted: string,
@@ -8286,8 +8286,8 @@ export const slots = {
     }
     const window = `It converts about $${amountFormatted} a year for ${years} year${years === 1 ? '' : 's'}`
     return years === 1
-      ? `${window}. That year is ${firstYear}${fromPlanStart ? ', the first year of your plan' : ''}.`
-      : `${window}. Those years count from ${firstYear}${fromPlanStart ? ', the first year of your plan' : ''}.`
+      ? `${window}. That year is ${firstYear}${fromPlanStart ? ', the year your plan starts' : ''}.`
+      : `${window}. Those years count from ${firstYear}${fromPlanStart ? ', the year your plan starts' : ''}.`
   },
 
   /** Gap 6's LINE plan (KTD11): the line and the years the plan fills to it, never an amount (no amount exists until the
@@ -8333,7 +8333,7 @@ export const slots = {
   rothPlanReplacesLine: (line: string, years: readonly number[] | null): string => {
     if (years === null) return `That would replace your plan’s conversions. Your plan converts as much as can fit under ${line} in each year it applies.`
     if (years.length === 0) {
-      return `That would replace your plan’s setting to convert as much as can fit under ${line}. That setting converts nothing in any year.`
+      return `That would replace your plan’s setting to convert as much as can fit under ${line}. In the steady market, that setting converts nothing in any year.`
     }
     return `That would replace your plan’s conversions. Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}.`
   },
@@ -8342,7 +8342,7 @@ export const slots = {
   rothPlanTakenOutLine: (line: string, years: readonly number[] | null): string => {
     if (years === null) return `Your plan converts as much as can fit under ${line} in each year it applies. This strategy would drop that.`
     if (years.length === 0) {
-      return `Your plan is set to convert as much as can fit under ${line}, but it converts nothing in any year. This strategy would drop that setting.`
+      return `Your plan is set to convert as much as can fit under ${line}. In the steady market, it converts nothing in any year. This strategy would drop that setting.`
     }
     return `Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}. This strategy would drop that.`
   },
@@ -11362,9 +11362,9 @@ export const slots = {
     const alsoShrinks = (shrinks: string | null) => (shrinks === null ? '' : ` They also shrink the discount ${shrinks}.`)
     const other = (name: string, m: typeof steady) =>
       m.ends !== null
-        ? ` In the ${name} market, they take your income over it ${m.ends} only${m.shrinks === null ? '' : `, and shrink the discount ${m.shrinks}`}.`
+        ? ` In the ${name} market, they take your income over the limit ${m.ends} only${m.shrinks === null ? '' : `. There, they shrink the discount ${m.shrinks}`}.`
         : m.shrinks !== null
-          ? ` In the ${name} market, they take no year’s income over it, but they shrink the discount ${m.shrinks}.`
+          ? ` In the ${name} market, they take no year’s income over the limit, but they shrink the discount ${m.shrinks}.`
           : ''
     const markets =
       steady.ends !== null && rough.ends !== null && steady.ends === rough.ends
@@ -11378,7 +11378,7 @@ export const slots = {
       closest === null
         ? ''
         : ` In the years they only shrink it, ${closest.year} comes closest to losing it, ${closest.market === null ? 'in both markets' : `in the ${closest.market} market`}. Your income is ${
-            closest.gap === null ? 'right at' : `about $${closest.gap} under`
+            closest.gap === null ? 'at' : `about $${closest.gap} under`
           } that year’s limit of $${closest.limit}. ${
             closest.gap === null
               ? 'One dollar more would end that year’s whole discount. A fund payout or a sale your plan doesn’t count would do it.'

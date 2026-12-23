@@ -91,7 +91,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     expect(composeRothOmissionsNote(false, false, false)).toBe(copy.rothOmissionsNote)
     const priced = composeRothOmissionsNote(true, false, false)!
     expect(priced, 'the run prices state tax ⇒ it is no longer "not counted"').not.toContain('state income tax')
-    expect(priced, 'the pre-65 item STAYS for an age-mixed non-ACA household').toContain('your health premiums before 65')
+    expect(priced, 'the pre-65 item STAYS for an age-mixed non-ACA household').toContain('your health costs before 65')
     expect(priced, 'its one item takes "that", never a dangling "each"').toContain('That could move these figures')
     // 'roth' prefix ⇒ require-hedge-swept: the priced variant still wears its hedge.
     expect(lintCopy(priced, ['require-hedge'])).toEqual([])
@@ -122,7 +122,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   it('composeRothOmissionsNote ACA-priced axis: the blanket pre-65 claim dies, cost-sharing named, the discount affirmed in', () => {
     const acaUnpricedState = composeRothOmissionsNote(false, false, true)!
     expect(acaUnpricedState).toBe(copy.rothOmissionsNoteAcaPriced)
-    expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('health premiums before 65')
+    expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('health costs before 65')
     expect(acaUnpricedState, 'the TRUE residual is named (never silently dropped — the veto)').toContain('help with copays and deductibles')
     // The register's *The rules line's door lands on the comparison…* (f): each clause says which way it leans.
     // b9-34's Caddie card: the omission is a cost of converting the numbers leave out, so the truth is WORSE than shown

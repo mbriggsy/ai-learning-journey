@@ -64,7 +64,7 @@ export function decodeSetupRecord(raw: unknown): Exclude<SetupProbe, { kind: 'no
 
 /** Whether a budget line's years count from the plan's first year: only where both are retired. While anyone works they
  *  count from the last stop, and a move of the first year leaves them alone. */
-const linesCountFromFirstYear = (draft: ScenarioDraft): boolean => draft.people.every((p) => p.workStatus === 'retired')
+const linesCountFromFirstYear = (draft: Pick<ScenarioDraft, 'people'>): boolean => draft.people.every((p) => p.workStatus === 'retired')
 
 /** A line's next year still to come, `gap` years on, counted from the OLD first year. A repeating line keeps its own
  *  years: the next one due, never every year from now. */
@@ -79,6 +79,59 @@ export function linesPassedBy(draft: ScenarioDraft, year: number): readonly Budg
   const gap = year - draft.startCalendarYear
   if (gap <= 0 || draft.budget === undefined || !linesCountFromFirstYear(draft)) return []
   return draft.budget.filter((l) => l.endYear !== undefined && nextDue(l, gap) > l.endYear)
+}
+
+/** A Roth plan `gap` years on: the calendar years he typed, those already past taken off; none left, no plan. */
+const rothPlanOn = (plan: RothConversionPlan, gap: number): RothConversionPlan | undefined => {
+  const start = plan.startYearOffset - gap
+  const years = plan.years + Math.min(0, start)
+  return years < 1 ? undefined : { ...plan, startYearOffset: Math.max(0, start), years }
+}
+
+/** A retired couple's budget line `gap` years on: the calendar years he typed. */
+const lineOn = <L extends BudgetLineItem>(l: L, gap: number): L => {
+  const due = nextDue(l, gap)
+  if (l.endYear === undefined) return { ...l, startYear: due - gap }
+  // Its years have passed: kept, in the first year alone.
+  if (due > l.endYear) return { ...l, startYear: 0, endYear: 0 }
+  return { ...l, startYear: due - gap, endYear: l.endYear - gap }
+}
+
+/** A what-if's levers as the plan moves from `from`'s first year to `year`: the one rule for the kept what-ifs on the plan
+ *  ({@link asOfYear}) and for the one open in the tray (`useWhatIf.ts`), so the two can't differ. The SAME list where the
+ *  first year does not rise. */
+export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<ScenarioDraft, 'startCalendarYear' | 'people'>, year: number): readonly WhatIfLeverV6[] {
+  const gap = year - from.startCalendarYear
+  if (gap <= 0) return levers
+  const retired = linesCountFromFirstYear(from)
+  return levers.map((l): WhatIfLeverV6 => {
+    switch (l.kind) {
+      case 'roth': {
+        if (l.conversion.kind !== 'plan') return l
+        const plan = rothPlanOn(l.conversion.plan, gap)
+        return { ...l, conversion: plan === undefined ? { kind: 'none' } : { kind: 'plan', plan } }
+      }
+      case 'spending':
+        return retired && (l.op === 'add' || l.op === 'replace') ? { ...l, line: lineOn(l.line, gap) } : l
+      // A calendar year, an age, an id, a count from the first stop or no date at all: nothing counts from the first year.
+      case 'stop-year':
+      case 'deposits':
+      case 'mix':
+      case 'withdrawal-order':
+      case 'claim-age':
+      case 'aca-subsidy':
+      case 'inherited-pace':
+      case 'one-time-inflow':
+      case 'spending-style':
+      case 'stock-fall':
+      case 'later-stop':
+      case 'new-income':
+      case 'new-account':
+      case 'loan':
+      case 'new-loan':
+        return l
+    }
+  })
 }
 
 /** The plan as of `year`: a setup begun in December and picked up in January starts this year, and so does a saved plan
@@ -101,53 +154,12 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const gap = year - draft.startCalendarYear
   if (gap <= 0) return draft
   const aged = (p: PersonDraft): PersonDraft => (p.birthYear === undefined ? p : { ...p, currentAge: year - p.birthYear })
-  const roth = (plan: RothConversionPlan): RothConversionPlan | undefined => {
-    const start = plan.startYearOffset - gap
-    const years = plan.years + Math.min(0, start)
-    return years < 1 ? undefined : { ...plan, startYearOffset: Math.max(0, start), years }
-  }
   const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
-  const converts = rothConversion === undefined ? undefined : roth(rothConversion)
+  const converts = rothConversion === undefined ? undefined : rothPlanOn(rothConversion, gap)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health
   const typedPrice = health.enrolledPremiumMonthlyToday !== undefined || health.slcspMonthlyToday !== undefined
   const people = [aged(draft.people[0]), aged(draft.people[1])] as const
   const lookBackAsked = people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
-  const retired = linesCountFromFirstYear(draft)
-  const sooner = <L extends BudgetLineItem>(l: L): L => {
-    const due = nextDue(l, gap)
-    if (l.endYear === undefined) return { ...l, startYear: due - gap }
-    // Its years have passed: kept, in the first year alone.
-    if (due > l.endYear) return { ...l, startYear: 0, endYear: 0 }
-    return { ...l, startYear: due - gap, endYear: l.endYear - gap }
-  }
-  const lever = (l: WhatIfLeverV6): WhatIfLeverV6 => {
-    switch (l.kind) {
-      case 'roth': {
-        if (l.conversion.kind !== 'plan') return l
-        const plan = roth(l.conversion.plan)
-        return { ...l, conversion: plan === undefined ? { kind: 'none' } : { kind: 'plan', plan } }
-      }
-      case 'spending':
-        return retired && (l.op === 'add' || l.op === 'replace') ? { ...l, line: sooner(l.line) } : l
-      // A calendar year, an age, an id, a count from the first stop or no date at all: nothing counts from the first year.
-      case 'stop-year':
-      case 'deposits':
-      case 'mix':
-      case 'withdrawal-order':
-      case 'claim-age':
-      case 'aca-subsidy':
-      case 'inherited-pace':
-      case 'one-time-inflow':
-      case 'spending-style':
-      case 'stock-fall':
-      case 'later-stop':
-      case 'new-income':
-      case 'new-account':
-      case 'loan':
-      case 'new-loan':
-        return l
-    }
-  }
   return {
     ...rest,
     startCalendarYear: year,
@@ -158,8 +170,8 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
       ...(lookBack !== undefined && gap === 1 && lookBackAsked ? { irmaaMagiSeed: [lookBack[1], undefined] } : {}),
     },
     ...(converts !== undefined ? { rothConversion: converts } : {}),
-    ...(draft.budget !== undefined && retired ? { budget: draft.budget.map(sooner) } : {}),
-    ...(draft.keptWhatIfs !== undefined ? { keptWhatIfs: draft.keptWhatIfs.map((k) => ({ ...k, levers: k.levers.map(lever) })) } : {}),
+    ...(draft.budget !== undefined && linesCountFromFirstYear(draft) ? { budget: draft.budget.map((l) => lineOn(l, gap)) } : {}),
+    ...(draft.keptWhatIfs !== undefined ? { keptWhatIfs: draft.keptWhatIfs.map((k) => ({ ...k, levers: leversAsOfYear(k.levers, draft, year) })) } : {}),
   }
 }
 

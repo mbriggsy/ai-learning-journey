@@ -10,7 +10,7 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
 import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
 import type { EngineClient } from '../engineClient'
-import { asOfYear, createSetupKeeper, decodeSetupRecord, linesPassedBy, type SetupKeeper } from '../setupDraft'
+import { asOfYear, createSetupKeeper, decodeSetupRecord, leversAsOfYear, linesPassedBy, type SetupKeeper } from '../setupDraft'
 
 let db: VaultDb
 beforeEach(async () => {
@@ -160,6 +160,8 @@ describe('what he typed comes back', () => {
       { kind: 'spending', op: 'total', annualSpendingReal: 90_000 },
       { kind: 'stop-year', calendarYear: 2030 },
     ])
+    expect(leversAsOfYear(saved.keptWhatIfs![0]!.levers, saved, 2027), 'the one rule, as the tray’s own what-if moves by it').toEqual(next.keptWhatIfs![0]!.levers)
+    expect(leversAsOfYear(saved.keptWhatIfs![0]!.levers, saved, 2026), 'no move, no change').toBe(saved.keptWhatIfs![0]!.levers)
     expect('savedRecommendation' in next, 'worked out for 2026: its Roth years count from that year').toBe(false)
     // While one of them works, lines count from the stop: the plan's and the what-if's both stay.
     const working = asOfYear({ ...saved, people: half.people }, 2027)

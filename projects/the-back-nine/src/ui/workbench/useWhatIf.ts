@@ -16,6 +16,12 @@
  * state). `landed` is the newest figure the left half showed in this mode: the plan's own (an empty bundle) or a reading
  * that landed current.
  *
+ * A PLAN MOVED TO A LATER YEAR UNDER AN OPEN WHAT-IF (the balances drawer opens over the page; the review of 2026-12-23,
+ * finding 3). A Roth plan's first year and a retired couple's line years count from the plan's first year, so both bundles
+ * move as that year rises, by the rule that moved the plan's kept what-ifs (`leversAsOfYear`): the calendar years he chose
+ * stand, and a kept one open on the left still matches its copy in the list. Until the answer is for the moved plan, no run
+ * is asked: the moved bundle on the old plan would run a year early.
+ *
  * THE TWO-UP (Act 6 · RC5): each side of Probability runs on its own slot, made once (`useSlotRun`): this hook's for the
  * left (the tray's working what-if, a reopened kept one, or the recommendation), the shell's second for the right (your
  * plan, a kept what-if or the recommendation). The left side remembers where its working bundle came from (`source`): a
@@ -24,6 +30,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { applyBundle } from '@intake/whatIf'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
+import { leversAsOfYear } from '@store/setupDraft'
 import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, type SpendingRuleFacts, type WhatIfLeverV6 } from '@shared/model'
 import { copy } from '../copy'
 import { recomputeAfterEdit } from '../recompute'
@@ -94,15 +101,18 @@ export function useSlotRun({
   const runKey = whatIfBundleKey(shown, balancesYear, snapshot.answer)
   const aKey = answerKeyOf(snapshot.answer)
   const seed = snapshot.draft.seed
+  // The answer is still the one from before the plan moved to a later year (the header).
+  const { answer } = snapshot
+  const beforeMove = (answer.kind === 'headline' || answer.kind === 'date') && answer.draft.startCalendarYear < snapshot.draft.startCalendarYear
   // One ask per committed answer and shown bundle. An empty bundle is the plan itself: nothing to run. A bundle put
   // back while a run for another was in flight is asked again (its key moved twice), so the slot settles on what is
   // shown (insight 159: the skip keys on "never moved", never on equal endpoints).
   useEffect(() => {
-    if (shown.length > 0) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear, keepRule })
+    if (shown.length > 0 && !beforeMove) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear, keepRule })
     // Keyed on the answer's key, the seed and the run's bundle key: `snapshot.answer`, `shown` and `balancesYear` are
     // that key's values (the year and the answer's one-time list move the key only where a lever reads them, and no other
     // lever's run reads them). And on the rule's ask, so a side that changed its choice would ask again on one bundle.
-  }, [aKey, seed, runKey, slot, keepRule])
+  }, [aKey, seed, runKey, slot, keepRule, beforeMove])
   const view = shown.length > 0 && slotSnapshot.run.bundleKey === runKey ? whatIfSlotView(slotSnapshot) : null
   // The newest figure this side showed under its tag (derived during render: the plan's own for an empty bundle, or the
   // reading that landed current on the slot's own key).
@@ -198,6 +208,19 @@ export function useWhatIf({
   // The bundles' truth for a press (insight 036): written in the same call that changes them, read by Refresh and Apply.
   const ownRef = useRef(own)
   const pendingRef = useRef(pending)
+  // The plan moved to a later year (the header): both bundles with it, before anything below reads them.
+  const planYear = snapshot.draft.startCalendarYear
+  const [bundleYear, setBundleYear] = useState(planYear)
+  if (planYear !== bundleYear) {
+    setBundleYear(planYear)
+    const from = { startCalendarYear: bundleYear, people: snapshot.draft.people }
+    const movedOwn = leversAsOfYear(own, from, planYear)
+    const movedPending = leversAsOfYear(pending, from, planYear)
+    ownRef.current = movedOwn
+    pendingRef.current = movedPending
+    setOwnState(movedOwn)
+    setPendingState(movedPending)
+  }
   const [mode, setModeState] = useState<'own' | 'recommendation'>('own')
   const modeRef = useRef(mode)
   const [epoch, setEpoch] = useState(0)

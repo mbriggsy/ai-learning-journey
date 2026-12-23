@@ -23,6 +23,7 @@ import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, ratedLevelShiftAt } from '@intake/budgetForm'
+import { planCountsCare } from '@intake/longTermCare'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
 import { laterStopFor } from '@intake/laterStop'
 import { enteredStopOf } from '@intake/stopYears'
@@ -164,6 +165,7 @@ function dateBand(
   readonly spendLevels?: SpendLevels
   readonly workingYearFigure?: WorkingYearFigureBesideQuote
   readonly loans?: LoansBesideSpending
+  readonly care?: true
 } {
   const rawBand = outcome.band
   if (!rawBand || rawBand.fan.byYear.length < 2) return {}
@@ -232,7 +234,7 @@ function dateBand(
   // date answer's draft carries that figure (on the date route it is a missing fact until it does, council wf_4e81f0de-84e,
   // 2026-12-09, which retired b9-56's narrower arm for a run without it).
   const loans = loansBesideSpending(draft.loans) ?? undefined
-  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}) }
+  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(planCountsCare(draft.longTermCareByPerson) ? { care: true as const } : {}) }
 }
 
 /** {@link UnstyledFan} on the answered draft, presence-keyed: a plan with no style carries none. */
@@ -440,6 +442,8 @@ export type FuckOffDateView =
       /** Gap 4's U13 (R12): the plan's loans, which come on top of every figure the track note quotes (a working year's,
        *  the spending, the budget's two levels); absent without a loan. */
       readonly loans?: LoansBesideSpending
+      /** The plan counts a long-term care cost, on top of the same figures; absent without one. */
+      readonly care?: true
       /** The plan holds a spending style, which the fan is drawn without ({@link UnstyledFan}); absent with none. */
       readonly unstyledFan?: UnstyledFan
     }

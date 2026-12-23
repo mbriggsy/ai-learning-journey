@@ -37,6 +37,7 @@ import { planClockAnchor, type BandPlanClockAnchor } from './bandAnnotations'
 import { copy, type WorkingCostAct } from './copy'
 import { composeMedicareExtrasTypicalNote, showMedicarePricedNote } from './healthSheetChrome'
 import { plainNote, withoutDoor, type NoteParts } from './noteParts'
+import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictMedicareResidual, composeVerdictStateNote } from './stateTaxDisclosure'
 
 /** The standing answer line's causes (`payCheckNote`): W stale, split by the act its door names; a fresh TYPED W below
@@ -197,7 +198,7 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
     medicarePriced: medicarePricedNote
       ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote) }
       : null,
-    stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote),
+    stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson)),
     medicareExtrasTypicalNote,
     stalenessNote,
     stalenessClause:

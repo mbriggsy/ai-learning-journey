@@ -23,6 +23,7 @@ import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
+import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { solveFactsFor } from '../../solveFacts'
 import { workingPickLines } from '../../workingPickLines'
@@ -89,7 +90,7 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
   if (view.bars === undefined) return { kind: 'words', words: view.grade.heroLine }
   const { hero, average } = heroWords(view, healthcarePriced)
   const speaksState = view.disclosures.some((d) => d.id === 'state-tax')
-  const stateClause = composeVerdictStateNote(pricedState, false)
+  const stateClause = composeVerdictStateNote(pricedState, false, planCountsCare(snapshot.draft.longTermCareByPerson))
   const top = Math.max(view.bars.winner, view.bars.baseline, 0)
   const lattice = niceLattice(top)
   const bar = (name: string, statistic: number): SummaryBar => ({

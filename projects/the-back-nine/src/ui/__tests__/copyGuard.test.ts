@@ -839,6 +839,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         slots.verdictTrimSized('5,470', '4,400', q),
       ].join(' ')
     })(),
+    careVerdictOnTop: [slots.verdictTrimClause('6,500', slots.careVerdictOnTop(false)), slots.verdictRoomSized('6,500', '7,800', slots.verdictLoans(2055) + slots.careVerdictOnTop(true))].join(' '),
     // Gap 4's U13: every clause form that quotes the entered spend, with the loan payments after it (with an end year,
     // with none), and with the first-year words before them.
     verdictLoans: (() => {

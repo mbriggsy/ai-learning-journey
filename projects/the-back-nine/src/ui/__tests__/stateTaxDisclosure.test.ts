@@ -273,14 +273,14 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
 // ===========================================================================
 describe('Card 4 — composeVerdictStateNote (the standalone state clause for the no-residual household)', () => {
   it('WITHHELD (null) when the residual renders — the all-65+ household reads its clause INSIDE the residual, never twice', () => {
-    expect(composeVerdictStateNote(undefined, true)).toBeNull()
-    expect(composeVerdictStateNote('NC', true)).toBeNull()
-    expect(composeVerdictStateNote('PA', true)).toBeNull()
-    expect(composeVerdictStateNote('FL', true)).toBeNull()
+    expect(composeVerdictStateNote(undefined, true, false)).toBeNull()
+    expect(composeVerdictStateNote('NC', true, false)).toBeNull()
+    expect(composeVerdictStateNote('PA', true, false)).toBeNull()
+    expect(composeVerdictStateNote('FL', true, false)).toBeNull()
   })
 
   it('UNPRICED + no residual: the monolith’s own two state sentences, VERBATIM (drift-pin: the standalone words are a substring of the shipped residual)', () => {
-    const note = composeVerdictStateNote(undefined, false)
+    const note = composeVerdictStateNote(undefined, false, false)
     expect(note).toBe(copy.verdictStateUnpricedNote)
     expect(
       copy.verdictMedicareResidual,
@@ -291,22 +291,24 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
   })
 
   it('PRICED + no residual: NAMES the state with the SAME affirmation the residual uses, and ships WITH the door-pointing residual — never affirm-alone', () => {
-    const nc = composeVerdictStateNote('NC', false)!
+    const nc = composeVerdictStateNote('NC', false, false)!
     expect(nc).toContain(copy.verdictResidualStateNC)
-    expect(nc.endsWith(copy.verdictStatePricedDoorTail), 'the affirmation never renders alone').toBe(true)
+    expect(nc.endsWith(copy.careVerdictDoorTailBlank), 'the affirmation never renders alone').toBe(true)
     expect(nc).not.toContain('isn’t priced yet')
-    const pa = composeVerdictStateNote('PA', false)!
+    const pa = composeVerdictStateNote('PA', false, false)!
     expect(pa).toContain(copy.verdictResidualStatePA)
-    expect(pa.endsWith(copy.verdictStatePricedDoorTail)).toBe(true)
-    const fl = composeVerdictStateNote('FL', false)!
+    expect(pa.endsWith(copy.careVerdictDoorTailBlank)).toBe(true)
+    const fl = composeVerdictStateNote('FL', false, false)!
     expect(fl).toContain(copy.verdictResidualStateFL)
-    expect(fl.endsWith(copy.verdictStatePricedDoorTail)).toBe(true)
+    expect(fl.endsWith(copy.careVerdictDoorTailBlank)).toBe(true)
+    // The tail says no care cost is counted only where none is: a plan that counts one reads the plain tail.
+    expect(composeVerdictStateNote('FL', false, true)).toBe(`${copy.verdictResidualStateFL}${copy.verdictStatePricedDoorTail}`)
   })
 
   it('every composition is a SINGLE state clause (the matrix law: one, never zero, never two), holds the verdict voice, and quotes no rate', () => {
     const STATE_CLAUSE = /isn’t priced yet|is already counted in this answer|no state income tax/g
-    for (const pricedState of [undefined, 'NC', 'PA', 'FL'] as const) {
-      const note = composeVerdictStateNote(pricedState, false)!
+    for (const pricedState of [undefined, 'NC', 'PA', 'FL'] as const) for (const care of [false, true]) {
+      const note = composeVerdictStateNote(pricedState, false, care)!
       expect(note.match(STATE_CLAUSE)?.length, `${String(pricedState)}: one clause`).toBe(1)
       expect(
         lintCopy(note, ['false-certainty', 'advice-verb', 'superlative', 'free-numeral']),

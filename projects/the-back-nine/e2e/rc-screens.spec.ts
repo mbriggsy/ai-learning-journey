@@ -8071,7 +8071,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
         expect((await rc17Metrics(page))[0], `${seed}: the metric says the money runs out, and where the chart stops against the plan’s last year`).toMatch(ranOutForms)
         expect(notes.filter((n) => n.includes('the years shown stop there')), `${seed}: no note repeats the metric`).toEqual([])
       } else {
-        const clause = `${copy.verdictResidualStatePA}${copy.verdictStatePricedDoorTail}`
+        const clause = `${copy.verdictResidualStatePA}${copy.careVerdictDoorTailBlank}`
         expect(notes, `${seed}: the state clause, whole`).toContain(clause)
         // The clause's own lines, read off the drawn text: three. The old aside ran four and put the handle at 731.2 of
         // 731, a 0.2 px red the frame bound alone could lose on another machine's text metrics (the review's finding 1);

@@ -79,7 +79,8 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
  *    - priced ⇒ the SAME affirmation home #1 uses + a narrowing tail (the composer's law: never
  *      affirm-alone). The all-65+ Tail narrows Medicare extras; this household reads that on the
  *      Health Care page (the residual's held-flat sentence + its unpriced list; the Healthcare sheet
- *      until RC10) — so the tail points there, by the page's name.
+ *      until RC10) — so the tail points there, by the page's name. `countsCare` (`planCountsCare` on the plan the
+ *      answer ran on): a plan with no long-term care cost says so in the tail.
  *
  *  THE LAW this encodes (the route × cohort × pricing matrix, pinned in ConfidenceStatement.test +
  *  FuckOffDate.test): exactly ONE state clause on every verdict, never zero, never two. EXHAUSTIVE by
@@ -87,6 +88,7 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
 export function composeVerdictStateNote(
   pricedState: PricedState | undefined,
   residualCarriesClause: boolean,
+  countsCare: boolean,
 ): string | null {
   if (residualCarriesClause) return null
   if (pricedState === undefined) return copy.verdictStateUnpricedNote
@@ -104,7 +106,7 @@ export function composeVerdictStateNote(
       }
     }
   })()
-  return `${affirm}${copy.verdictStatePricedDoorTail}`
+  return `${affirm}${countsCare ? copy.verdictStatePricedDoorTail : copy.careVerdictDoorTailBlank}`
 }
 
 /** Which marketplace discount the numbers beside the Roth row carry (the register's *The rules line's pre-walk found five

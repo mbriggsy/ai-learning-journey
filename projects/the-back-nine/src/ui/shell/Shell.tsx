@@ -109,6 +109,7 @@ import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, r
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
+import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { canonicalIdentityToken } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
@@ -1175,7 +1176,7 @@ export default function Shell({
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
       roughYears: years,
       wallCalendarYear,
-      stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
+      stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(cfAnswer.draft.longTermCareByPerson)) : null,
       // R23 (gap 9's U9): the run drawn and the rule ITS copy holds (your plan's, a what-if's, Recommended's, or the pair).
       ruleClause: cashFlowsRuleScope(snapshot.answer, cfRuleRun),
       // The same line closing the downloaded file, in its file form where it has one (U11 round 1, D6).
@@ -1502,7 +1503,7 @@ export default function Shell({
       compared,
       alternative,
       timeAxis: display.timeAxis,
-      stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
+      stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(committedAnswer.draft.longTermCareByPerson)) : null,
       roughYears: years,
       readOnly,
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
@@ -1686,7 +1687,7 @@ export default function Shell({
       )}
     </div>
   ) : null
-  const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false) : null
+  const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false, planCountsCare(committedAnswer.draft.longTermCareByPerson)) : null
   // ── Tax → Tax Estimate (tax by year): the plan's own rows in the steady market, no run of its own ─────────────────
   const onTaxEstimate = screen === 'tax-estimate'
   const [estimateChart, setEstimateChart] = useState<TaxEstimateChart>('rate')

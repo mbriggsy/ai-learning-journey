@@ -68,6 +68,7 @@ import { balancesOwed } from '../investment/investmentView'
 import { solveFactsFor } from '../../solveFacts'
 import { standingPickStop } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
+import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
 import { recommendationBundle } from '../../workbench/railChrome'
@@ -550,7 +551,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   const words = headlineWords(headline, { host: { kind: 'snapshot' }, planClockYears: anchor.yearsSincePlanBuilt }, lead === undefined ? {} : { lead })
   const view = underStyle(own, words)
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
-  const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false)
+  const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false, planCountsCare(shown.draft.longTermCareByPerson))
   const ruleClause = shown === undefined ? null : (input.ruleClause ?? null)
   // The verdict's own direction (`rawDisplayed`, the triple Probability's verdict reads): its hold clause, said with
   // spending as entered where the plan holds a style, as Probability says it (`composeVerdictReading`'s `rule`).

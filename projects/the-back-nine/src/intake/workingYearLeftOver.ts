@@ -76,6 +76,7 @@ import {
 } from './workingYearQuote'
 import { LEFT_OVER_FACE, LEFT_OVER_MOVED, LEFT_OVER_W_CLAUSE } from './workingYearLeftOverState'
 import { hasRatedLineAtYearZero } from './budgetForm'
+import { planCountsCare } from './longTermCare'
 
 /** The reply as the question's radios name it, written onto `d` — or `d` unchanged where the live draft no
  *  longer passes R5's gate. `shownFigure` is the whole-dollar year-0 Left over the face showed (≥ 1 by
@@ -493,8 +494,10 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   const fromSpending = workingYearQuote(d).source === 'spending'
   // A loan on the plan: the spending never holds it (KTD8), so the sentence adds the payments still running (b9-56).
   const loans = (d.loans?.length ?? 0) > 0
-  if (!fromSpending && hasRatedLineAtYearZero(d.budget)) return loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated
-  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans)
+  // A long-term care cost is on top of it too.
+  const care = planCountsCare(d.longTermCareByPerson) ? ` ${copy.careStaleAfterWork}` : ''
+  if (!fromSpending && hasRatedLineAtYearZero(d.budget)) return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + care
+  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans) + care
 }
 /** The either-way lead, in the draft's act (`WORKING_COST_ACT_COPY`). */
 const eitherWayLead = (d: ScenarioDraft): string => copy[WORKING_COST_ACT_COPY[workingYearCostAct(d)].eitherWay]

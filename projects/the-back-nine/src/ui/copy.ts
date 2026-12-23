@@ -1727,6 +1727,9 @@ export const copy = {
   // keep the composition (the healthnc fit arm and stateTaxDisclosure.test pin the CONSTANT, never
   // the lexeme). Since RC10 the list lives on the Health Care page, named so.
   verdictStatePricedDoorTail: '. The few costs this tool leaves out are listed on the Health Care page.',
+  // The same tail on a plan that counts no long-term care cost (Build 1's follow-up): the largest cost left out is named
+  // here, not only on the page it points to.
+  careVerdictDoorTailBlank: '. B9 counts no long-term care cost. Health Care lists some other costs B9 leaves out.',
   rothMedicareResidualNote:
     // Swapped 2026-07-19, twice (the trend unit, then its Part D sourcing pass): the original
     // blamed "premiums held flat" for a crossing looking "a shade easier" — true pre-flip,
@@ -5047,6 +5050,10 @@ export const copy = {
   // The same fact on the Health Care page, so its list of costs left out stays complete: blank, and entered.
   careHealthNoteBlank: 'B9 counts no long-term care cost in your plan. To add one, go to Profile → Goals.',
   careHealthNoteEntered: 'Long-term care is in your plan. Its cost is part of Spending on Cash Flows, not of these premiums.',
+  // Beside a figure the care cost comes on top of, as a loan does (the follow-up): the savings range's note, and the
+  // working years' cost that needs a new look.
+  careBandOnTop: 'Your long-term care cost comes on top of these figures, in the last years of life.',
+  careStaleAfterWork: 'B9 adds your long-term care cost on top.',
   cashFlowsColCare: 'Long-term care, part of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
   rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
@@ -8100,6 +8107,9 @@ export const slots = {
    *  entered; the leave-out words name each one. `lastYear` null: a payment that never ends (refused by the drawer), so no
    *  year is said. Each clause slot takes it inside its `firstYear` argument. */
   verdictLoans: (lastYear: number | null): string => `, on top of your loan payments${lastYear === null ? '' : ` through ${lastYear}`}`,
+  /** The same place in the clause on a plan with a long-term care cost, which the quoted spend never holds either (Build
+   *  1's follow-up). `afterLoans`: it joins the loan words. */
+  careVerdictOnTop: (afterLoans: boolean): string => (afterLoans ? ' and your long-term care cost' : ', on top of your long-term care cost'),
   /** direction 'rethink' — already-failing (0 of 10, unfundable from the start). FIGURE-LESS and
    *  LEVER-AGNOSTIC (it also renders for an already-RETIRED household, so it names no accumulation
    *  lever): the shortfall is structural, not a trim away — a single sufficient-sounding figure here

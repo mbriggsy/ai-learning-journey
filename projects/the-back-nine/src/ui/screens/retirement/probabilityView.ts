@@ -77,6 +77,7 @@ import { laterStopFor } from '@intake/laterStop'
 import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
+import { planCountsCare } from '@intake/longTermCare'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { ODDS_GUTTER_PLAIN, type OddsColumn, type OddsGutter, type OddsSeries } from '@viz/charts/oddsByStopYearOptions'
@@ -3193,12 +3194,14 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const ending = firstYearEndingOf(answer.draft)
     // …and the run's own loans, which come on top of that spend (gap 4's U13: the spend never holds a loan).
     const loans = loansBesideSpending(answer.draft.loans)
+    // …and its long-term care cost, on top of that spend the same way.
+    const care = planCountsCare(answer.draft.longTermCareByPerson)
     const planRuleName = planStyle !== undefined ? styleName(planStyle) : undefined
     // The plan's own room, trim or hold clause reads it with spending as entered, said at its head where the plan holds a
     // style (U10's walk, B-W2 and C-W7), and, where the style was read, named as the plan without it: the ring beside the
     // clause reads the style. A plan with no style reads as before.
     const styleRead = headline.kind === 'retired'
-    const verdict = raw === null ? null : composeVerdictReading(raw, 'as-entered', spend, firstYear, clauseRules, loans, planRuleName, ending, styleRead)
+    const verdict = raw === null ? null : composeVerdictReading(raw, 'as-entered', spend, firstYear, clauseRules, loans, planRuleName, ending, styleRead, care)
     // "Room to spend more" is the plan's without its style. Under a ring whose style reads lower it would offer more
     // spending to a plan the style already takes below, so it leaves, with the line held for it.
     const roomGone = raw?.direction === 'room' && headline.kind === 'retired' && (headline.state === 'lower' || headline.state === 'ceiling')
@@ -3209,7 +3212,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // Held while pending AND once sized: the reserve is the sized sentence at its widest figure, so the landed clause
     // sits inside the box the pending one held (measured: dropping the reserve at the landing moved the R13 caveat
     // 40 px up on `surplus`). The reserve carries the plan's rules and the loans too, or the landed clause outgrows it.
-    if (raw !== null && !roomGone && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans, planRuleName, ending, styleRead) ?? undefined
+    if (raw !== null && !roomGone && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans, planRuleName, ending, styleRead, care) ?? undefined
     if (spend !== undefined && !roomGone) spendState = spend.kind
   } else if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view

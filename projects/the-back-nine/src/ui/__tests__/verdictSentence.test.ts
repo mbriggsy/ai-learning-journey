@@ -241,6 +241,13 @@ describe('the loans that come on top of the quoted spend (gap 4’s U13)', () =>
     expect(composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, mortgage)!.clause).toMatch(/^Spending below \$6,500 a month, on top of your loan payments through 2055, would let/)
   })
 
+  it('a long-term care cost comes on top of the quoted spend too: after the loans, or alone; the reserve holds it', () => {
+    const clause = (loans: typeof two | null) => composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, loans, undefined, null, false, true)!.clause
+    expect(clause(mortgage)).toMatch(/^Spending less than \$6,500 a month, on top of your loan payments through 2055 and your long-term care cost, would let/)
+    expect(clause(null)).toMatch(/^Spending less than \$6,500 a month, on top of your long-term care cost, would let/)
+    expect(reserveClauseFor(ROOM_SHOWN, null, undefined, null, undefined, null, false, true)).toContain('$6,500 a month, on top of your long-term care cost.')
+  })
+
   it('the hold and rethink clauses quote no figure, so they name no loan', () => {
     for (const direction of ['on-the-line', 'rethink'] as const) {
       const shown: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }

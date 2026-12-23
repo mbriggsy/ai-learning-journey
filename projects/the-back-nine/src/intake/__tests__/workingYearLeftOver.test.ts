@@ -3283,6 +3283,12 @@ describe('W’s stale after-work sentence under a budget with a line that change
     expect(rated).toContain(copy.workingCostStaleAfterWorkRatedLoans)
     const fixed = lineText(withLoans(budgetOf({})))
     expect(fixed).toContain(slots.workingCostStaleAfterWork('90,000', false, true))
+    // A long-term care cost is on top of the spending too, in every arm.
+    const care: ScenarioDraft['longTermCareByPerson'] = [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }]
+    for (const d of [budgetOf({}), budgetOf({ growthRate: 0.05 }), withLoans(budgetOf({}))]) {
+      expect(lineText(d)).not.toContain(copy.careStaleAfterWork)
+      expect(lineText({ ...d, longTermCareByPerson: care })).toContain(copy.careStaleAfterWork)
+    }
     expect(slots.workingCostStaleAfterWork('90,000', true, true)).toBe('Once you’ve both stopped working, it already uses your spending of $90,000 a year, plus any loan payments still running.')
     expect(slots.workingCostStaleAfterWork('90,000', false, true)).toBe('Once you’ve both stopped working, it already uses your budget, about $90,000 a year to start, plus any loan payments still running.')
     expect(copy.workingCostStaleAfterWorkRatedLoans).toBe('Once you’ve both stopped working, it already uses your budget, plus any loan payments still running.')

@@ -274,7 +274,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const nc = DEV_SEEDS.nc
     const priced = solveView(strategiesView(base({ snapshot: snap(nc, headlineAnswer(nc), committed(leaveMoreRec())) })))
     expect(priced.disclosures.map((d) => d.id)).not.toContain('state-tax')
-    expect(priced.footnotes).toEqual([composeVerdictStateNote('NC', false)])
+    expect(priced.footnotes).toEqual([composeVerdictStateNote('NC', false, false)])
     // The empty state: no disclosures, the clause alone.
     const empty = solveView(strategiesView(base()))
     expect(empty.disclosures).toEqual([])
@@ -490,7 +490,7 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
     const priced = summaryView(snap(nc, headlineAnswer(nc), committed(p)), null, false)
     if (priced.kind !== 'bars') throw new Error(priced.kind)
     expect(priced.footnotes).not.toContain(copy.recDiscStateTax)
-    expect(priced.footnotes.at(-1)).toBe(composeVerdictStateNote('NC', false))
+    expect(priced.footnotes.at(-1)).toBe(composeVerdictStateNote('NC', false, false))
   })
 
   it('the phone’s compact figures are the same figures in the axis’s dialect, three digits', () => {

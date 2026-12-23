@@ -60,6 +60,7 @@ import { savedRecordCardView, type RecommendationSaveRefusal, type Recommendatio
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { solveFactsFor } from '../../solveFacts'
 import { strategyStopLines, workingPickLines, type WorkingPickLines } from '../../workingPickLines'
+import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
@@ -482,7 +483,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
-  const stateClause = composeVerdictStateNote(pricedState, false)
+  const stateClause = composeVerdictStateNote(pricedState, false, planCountsCare(draft.longTermCareByPerson))
   const record = recordFace(input)
 
   if (view.kind === 'pending') {

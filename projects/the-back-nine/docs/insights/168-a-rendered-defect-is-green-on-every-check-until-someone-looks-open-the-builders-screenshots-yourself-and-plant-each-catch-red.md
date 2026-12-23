@@ -177,6 +177,10 @@ found it by looking, and gave the credit a band of its own (`stressBarsOptions.t
 its "Highcharts.com" credit…*, with every other chart that puts a bottom-right credit beside a category axis still
 unmeasured.
 
+> **Out of date (corrected 2026-12-23):** the audit's gap. Since `a53e6d38a` (2026-12-10) the audit compares every shown
+> chart word with the credit, and each data label with the plot-line labels. The current checks live in `hcTextFailures`
+> (`e2e/hcTextAudit.ts`).
+
 What it adds: a plant is a worst-case input, and it proves only what the audit reading it compares. Before trusting a
 plant, write down which pairs of on-screen things the audit checks against each other (here: data label × mark, data
 label × plot line, data label × data label) and which it does not (axis labels, titles, the legend, the credit), then

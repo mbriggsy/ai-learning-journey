@@ -65,6 +65,17 @@ describe('the rule', () => {
   })
 })
 
+describe('a target the accounts already hold', () => {
+  it('is no change: nothing moves, and the run is the plan’s with none saved', () => {
+    const now = { stockPct: 40, bondPct: 40, cashPct: 20 }
+    const d = at(DEV_SEEDS.retired, [40, 40, 20], { ...now, byYear: Y + 10 })
+    expect(liveMixPath(d)).toBeNull()
+    expect(buildSpineParams(d)).toEqual(buildSpineParams(at(DEV_SEEDS.retired, [40, 40, 20])))
+    // The stock share alone can stand still while bonds and cash trade places: that still moves the yield.
+    expect(liveMixPath(at(DEV_SEEDS.retired, [40, 40, 20], { ...now, bondPct: 50, cashPct: 10, byYear: Y + 10 }))).not.toBeNull()
+  })
+})
+
 describe('every params builder carries the list', () => {
   const check = (p: SimulationParams, label: string) => {
     expect(p.stockWeightByYear, label).toHaveLength(p.maxHorizonYears)

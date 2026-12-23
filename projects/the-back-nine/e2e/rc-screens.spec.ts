@@ -5597,13 +5597,13 @@ for (const size of RC12_SIZES) {
 
 // ── Investment → Allocation Path and its drawer's "Yes" face (the shifting mix build, 2026-12-23): on a couple, so the table
 // has its six columns. The page with no change entered; the drawer with all five boxes, which fits and scrolls nothing
-// sideways; a Save refused on the mix brings that line into view; then the saved change draws: the chart's words pass the
+// sideways; a Save refused on the mix shows its line (the scroll itself is `AllocationPath.test.tsx`'s); then the saved change draws: the chart's words pass the
 // audit, the parts are named by place in words, and every column of the table is whole inside the page.
 const PATH_PAGE = { screen: 'allocation-path', module: copy.shellModuleInvestment, page: copy.shellPageAllocationPath } as const
 for (const size of RC12_SIZES) {
   test.describe(`Allocation Path ${size.title}`, () => {
     test.use(size.use)
-    test('?seed=retired: the page, the drawer with every box, a refused mix brought into view, and the saved change drawn whole', async ({ page }) => {
+    test('?seed=retired: the page, the drawer with every box, a refused mix in view, and the saved change drawn whole', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       const who = `retired Allocation Path ${size.phone ? 'phone' : 'window'}`
       await gotoSeedFinal(page, 'retired')
@@ -5638,7 +5638,7 @@ for (const size of RC12_SIZES) {
       await save.click()
       const refusal = dialog.locator('[data-mix-path-error]')
       await expect(refusal).toHaveText(slots.workbenchRailMixSum('90'))
-      await expect(refusal, `${who}: a mix refusal is brought into view`).toBeInViewport({ ratio: 1 })
+      await expect(refusal, `${who}: a mix refusal is in view`).toBeInViewport({ ratio: 1 })
       await enter(copy.workbenchRailMixCash, 15)
       await save.click()
       await expect(page.getByRole('dialog')).toHaveCount(0)

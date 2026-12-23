@@ -37,14 +37,16 @@ export function targetMix(path: Pick<MixPath, 'stockPct' | 'bondPct' | 'cashPct'
 /** Has the saved change already ended by the plan's first year? */
 export const mixPathPassed = (d: Pick<ScenarioDraft, 'startCalendarYear' | 'mixPath'>): boolean => d.mixPath !== undefined && d.mixPath.byYear <= d.startCalendarYear
 
-/** The path the run follows, or null: none saved, one already ended, or no mix today to move from (no accounts, one with
- *  no mix, or a $0 total). */
+/** The path the run follows, or null: none saved, one already ended, no mix today to move from (no accounts, one with no
+ *  mix, or a $0 total), or a target the accounts already hold, so no page says a mix moves when it doesn't. */
 export function liveMixPath(d: PathDraft): LiveMixPath | null {
   const path = d.mixPath
   if (path === undefined || mixPathPassed(d)) return null
   const today = blendedMix(d.enteredAccounts, d.tickerClassifications)?.mix
   if (today === undefined) return null
-  return { today, target: targetMix(path), heldTo: Math.max((path.fromYear ?? d.startCalendarYear + 1) - 1, d.startCalendarYear), byYear: path.byYear }
+  const target = targetMix(path)
+  if (MIX_PARTS.every((p) => Math.abs(target[p] - today[p]) < 1e-9)) return null
+  return { today, target, heldTo: Math.max((path.fromYear ?? d.startCalendarYear + 1) - 1, d.startCalendarYear), byYear: path.byYear }
 }
 
 /** How far along the path a calendar year stands: 0 through the start, 1 from the end. */

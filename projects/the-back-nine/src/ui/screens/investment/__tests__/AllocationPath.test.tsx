@@ -3,6 +3,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { SeriesAreaOptions } from 'highcharts/highcharts.src'
 import type { MixPath } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -13,6 +14,7 @@ import { profileStore } from '../../profile/__tests__/profileStore'
 import { DrawerFor } from '../../profile/drawerHost'
 import { buildMixPath, mixPathFormFrom, type MixPathForm } from '../../profile/drawers/mixPathFields'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
+import { mixPathOptions } from '@viz/charts/mixPathOptions'
 import { AllocationPath } from '../AllocationPath'
 import { allocationPathView } from '../allocationPathView'
 import { assetAllocationView, mixScopes } from '../investmentView'
@@ -38,6 +40,19 @@ describe('the page', () => {
     v.parts[0]!.points.forEach((p, i) => expect(v.parts.reduce((s, part) => s + part.points[i]!.pct, 0), String(p.year)).toBe(100))
     expect(v.notes).toContain(copy.mixPathSalesHelp)
     expect(v.notes[0], 'which part is which, in words: colour is never the only signal').toBe(copy.mixPathChartOrder)
+  })
+
+  it('the chart draws what the page says: stocks at the bottom, cash at the top, at today’s mix first and the new one from its year', () => {
+    const v = page(withPath(PATH))
+    const words = { title: 't', description: 'd', credits: 'c', end: 'e', legend: 'l', legendItem: 'i' }
+    const o = mixPathOptions({ parts: v.parts, axisTitle: v.axisTitle, axisOffset: v.axisOffset, pointWords: v.pointWords, words, height: 300 })
+    const series = o.series as SeriesAreaOptions[]
+    // Highcharts stacks the first series on top; the legend runs the other way.
+    expect(series.map((s) => s.name)).toEqual([copy.assetCash, copy.assetBonds, copy.assetStocks])
+    expect(o.legend?.reversed).toBe(true)
+    // `retired` holds 60 / 30 / 10 today and moves to 40 / 45 / 15, ten years in.
+    const heights = (t: number) => series.map((s) => Math.round((s.data![t] as { y: number }).y * 1e6) / 1e6)
+    expect([heights(0), heights(4), heights(10), heights(20)]).toEqual([[10, 30, 60], [10, 30, 60], [15, 45, 40], [15, 45, 40]])
   })
 
   it('with no path, one row and the door to enter one; with one already over, it says so', () => {

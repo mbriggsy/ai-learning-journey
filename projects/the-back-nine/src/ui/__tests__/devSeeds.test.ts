@@ -216,7 +216,7 @@ describe('the "not sure" Medicare-extras seeds (the composites plan\'s U2, and t
       return wire.headline.outcomeState
     }
     // Found 2026-11-20: "not sure" funds the typical extras for both people, more than `pa`'s entered pair
-    // ($220 + $0), and tips Pennsylvania from on-track to borderline: the "On the line" face its plants carry.
+    // ($220 + $0), and tips Pennsylvania from on-track to borderline: the "Borderline" face its plants carry.
     expect(verdict('patypical'), 'the typical extras tip pa (on-track) to borderline').toBe('borderline')
     expect(verdict('failingtypical')).toBe('already-failing')
   })
@@ -235,7 +235,7 @@ describe('the "not sure" Medicare-extras seeds (the composites plan\'s U2, and t
       return { state: wire.headline.outcomeState, direction: wire.dollar.direction }
     }
     // Found 2026-11-21 (b9-8), before any pin was typed.
-    expect(reading('surplustypical'), '"More than covered" with room to spend').toEqual({ state: 'over-funded', direction: 'room' })
+    expect(reading('surplustypical'), '"Well on track" with room to spend').toEqual({ state: 'over-funded', direction: 'room' })
     expect(reading('offtracktypical'), 'the one off-track seed, its clause a trim').toEqual({ state: 'off-track', direction: 'trim' })
     expect(reading('pafailingtypical'), "Pennsylvania's exemptions leave it short").toEqual({ state: 'already-failing', direction: 'rethink' })
     expect(reading('failingentered'), 'the entered answer leaves it short').toEqual({ state: 'already-failing', direction: 'rethink' })
@@ -456,7 +456,7 @@ describe("the widest plants (the frames-outside plan's U1)", () => {
       }
     }
     // Found 2026-11-22 (b9-1), before any pin was typed.
-    expect(reading('pabudgetone'), "budget's own face: On the line over its essentials card").toEqual({
+    expect(reading('pabudgetone'), "budget's own face: Borderline over its essentials card").toEqual({
       state: 'borderline',
       direction: 'on-the-line',
       relief: true,
@@ -573,7 +573,7 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
   })
 
   // The 'borderline' seed exists to cold-read the two-pane HONESTY render (D2d): a calm
-  // "On the line, 7 of 10" verdict beside a band whose lower percentiles descend to $0. Its
+  // "Borderline, 7 of 10" verdict beside a band whose lower percentiles descend to $0. Its
   // PURPOSE is the named state — the Medicare pricing unit (2026-07-10) proved the gap: the
   // seed drifted to off-track un-pinned and only `budget`'s pin said so. Pin the state
   // against the real engine (re-tune the account knob, don't loosen the pin — the budget
@@ -741,8 +741,8 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
 
   // P3·U13 follow-up (the Caddie card-#4 unblock, 2026-07-10): the '?vault=datestale' AGED
   // plant — the datesplit household doctored 2 calendar years stale. The plant exists to render
-  // the floor's ARRIVED arm (`dateFloorCoveredPast`: the recomputed floor crown must sit INSIDE
-  // the 2-year elapsed window, 0 excluded — offset 0 short-circuits to the plain covered line)
+  // the floor's ABOUT-NOW arm (`dateFloorCoveredNow`: the recomputed floor crown sits AT the
+  // 2-year clock, 0 excluded — offset 0 short-circuits to the plain covered line)
   // beside a still-ANCHORED hero (the lifestyle crown beyond the window). Proven through the
   // REAL return chain — doctor → draftFromScenario → buildDateInput → the real date search —
   // so a drift in ANY link (a doctored shape the hydrator refuses; a crown shift out of the
@@ -754,7 +754,7 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
   // is no longer unmintable anywhere: U17 §S6 minted it on `dip` as `?vault=datearrived` (the
   // "NOT coherently mintable" line this comment used to cite was scoped to `datesplit` and read as
   // universal — see the plant registry's own 2026-07-27 correction).
-  it("'datestale' (the aged datesplit plant) keeps the floor crown INSIDE the 2-year window and the lifestyle crown beyond it — the dateFloorCoveredPast + anchored-hero pair the plant exists to render", async () => {
+  it("'datestale' (the aged datesplit plant) keeps the floor crown INSIDE the 2-year window and the lifestyle crown beyond it — the dateFloorCoveredNow + anchored-hero pair the plant exists to render", async () => {
     const built = scenarioFromDraft(DEV_SEEDS.datesplit)
     expect(built.ready, 'datesplit must be save-ready').toBe(true)
     if (!built.ready) return
@@ -777,8 +777,8 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
     expect(datedKinds, 'lifestyle crowned').toContain(out.lifestyle.kind)
     if (!('offsetYears' in out.floor) || !('offsetYears' in out.lifestyle)) return
     const ELAPSED_PLAN_YEARS = 2 // wall time − the doctored startCalendarYear
-    expect(out.floor.offsetYears, 'floor crown must be > 0 (0 short-circuits past the Past arm)').toBeGreaterThan(0)
-    expect(out.floor.offsetYears, 'floor crown INSIDE the elapsed window → dateFloorCoveredPast').toBeLessThanOrEqual(ELAPSED_PLAN_YEARS)
+    expect(out.floor.offsetYears, 'floor crown must be > 0 (0 short-circuits past the arrived arms)').toBeGreaterThan(0)
+    expect(out.floor.offsetYears, 'floor crown not past the clock → an arrived arm (dateFloorCoveredNow at 2, its measured offset)').toBeLessThanOrEqual(ELAPSED_PLAN_YEARS)
     expect(out.lifestyle.offsetYears, 'lifestyle crown BEYOND the window → the hero stays anchored, never arrived').toBeGreaterThan(ELAPSED_PLAN_YEARS)
   }, 120_000)
 
@@ -2173,10 +2173,10 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
     ).toBeLessThan(depth)
     // NOT an incidental observation: the floor crowning at 0 is exactly why this plant lights ONE
     // arrived arm and not two. `floorLineText` short-circuits offset 0 BEFORE the three-way split
-    // (dateHero.ts:74, mirroring heroLead's free-today precedence), so `dateFloorCoveredPast`
-    // cannot fire here — its live route is and remains `?vault=datestale`. Arm 3 proves the
+    // (`dateHero.ts`, mirroring heroLead's free-today precedence), so neither arrived floor arm
+    // can fire here — `dateFloorCoveredNow`'s live route is `?vault=datestale`. Arm 3 proves the
     // consequence on the renderer rather than leaving it as a comment.
-    expect(out.floor.offsetYears, 'the floor crowns at 0 — the plain covered line, never the Past arm').toBe(0)
+    expect(out.floor.offsetYears, 'the floor crowns at 0 — the plain covered line, never an arrived arm').toBe(0)
   }, 120_000)
 
   // Arm 3 — THE RENDERED IDIOM. The crown NUMBERS are not the deliverable; the SENTENCE is. Arm 2
@@ -2204,7 +2204,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 
     expect(
       heroLead(view.lifestyle, DATE_OFFSET_WINDOW_TOP, anchor),
-      'the hero takes the STRICTLY-PAST arm — "that year has already come and gone"',
+      'the hero takes the STRICTLY-PAST arm — "That year has passed."',
     ).toBe(slots.dateInYearsPast(aged.startCalendarYear + out.lifestyle.offsetYears))
 
     // The floor's short-circuit stated as an EQUIVALENCE rather than a re-typed string: under a
@@ -3138,7 +3138,7 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
   const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit', datencguardrails: 'datenc', datefloorceiling: 'datesplit' } as const
   type RuleSeed = keyof typeof BASE
   /** The base household. Three hold their own first balance, stated here, so every other field is still checked against the base:
-   *  `floorceiling` (2026-12-19, so its count with the style still reads "better than 9 in 10"), and `dateguardrails` and
+   *  `floorceiling` (2026-12-19, so its count with the style still reads "better than 9 of 10"), and `dateguardrails` and
    *  `datefloorceiling`, which stay at the $1,130,000 their counts were measured on (`datesplit` moved to $1,140,000 that day). */
   const FIRST_BALANCE: Partial<Record<RuleSeed, number>> = { floorceiling: 1_170_000, dateguardrails: 1_130_000, datefloorceiling: 1_130_000 }
   const baseOf = (key: RuleSeed): ScenarioDraft => {

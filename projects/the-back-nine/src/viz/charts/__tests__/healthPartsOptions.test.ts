@@ -58,7 +58,7 @@ describe('healthPartOptions', () => {
     const o = healthPartOptions(
       input({
         cliff: [
-          { fromAge: 61, toAge: 61, label: 'more than 9 in 10', point: 'a' },
+          { fromAge: 61, toAge: 61, label: 'more than 9 of 10', point: 'a' },
           { fromAge: 62, toAge: 63, label: '6 of 10', point: 'b' },
           { fromAge: 64, toAge: 64, label: '5 of 10', point: 'c' },
           { fromAge: 65, toAge: 66, label: '1 of 10', point: 'd' },

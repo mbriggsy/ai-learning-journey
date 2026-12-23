@@ -18,6 +18,7 @@
  * makes `fallback` near-unreachable on the result screen; it is the honest defensive arm, not a state
  * the finished household is expected to land in.
  */
+import { lastYearTried } from '@engine/dateSearch'
 import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
@@ -78,7 +79,7 @@ export type ElevatedAnswer =
  *    absent (`SETTLED_RESULT`, e2e/reviewSurface.ts). The spine is never tagged:
  *    its two tiers are byte-identical (its run ignores the tier), so its provisional IS its final.
  *  The re-figuring line outranks the tag (one slot, one line): over an answer being re-figured,
- *  "with what you've entered so far" is false.
+ *  "B9 is still checking it" is false.
  */
 /**
  * The spine band + its household-clock annotations, SCREENED for the $0-portfolio household.
@@ -138,15 +139,16 @@ export interface UnstyledFan {
   readonly style: SpendingStyleKind
   /** When the band's run stops work, at the band's own crowned offset; absent where no band draws. */
   readonly stop?: StopTimes
-  /** The plan has a date only with its style, so there is no band, and not because the answer has no date. */
-  readonly datedOnlyWith?: true
+  /** The plan has a date only with its style, so there is no band, and not because the answer has no date: the last year B9
+   *  tried without it. */
+  readonly datedOnlyWith?: { readonly lastYear: number }
 }
 
 /**
  * The DATE band + its household-clock annotations — the date-route analog of {@link spineBand}. The
  * engine carries the crowned candidate's projection fan bundled with its outcome-state tag in
  * `outcome.band` (present iff a date was crowned; a no-date run has none). The annotations add the
- * FUTURE "work stops" marker at the crowned offset — honest precisely because the household has not
+ * FUTURE "Work ends" marker at the crowned offset — honest precisely because the household has not
  * stopped working yet. $0-portfolio screen mirrors the spine: `resolveBandData` fails loud on an
  * all-$0 fan, so the band is handed on ONLY when a positive dollar exists somewhere (a crowned date is
  * on-track-or-better, so this is defensive — but it keeps the producer seam honest, never a render-throw).
@@ -242,7 +244,7 @@ function unstyledFan(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, dra
     unstyledFan: {
       style,
       ...(band !== undefined ? { stop: draftStopTimes(draft, band.offsetYears) } : {}),
-      ...(enteredStopOf(outcome)?.kind === 'only-with' ? { datedOnlyWith: true as const } : {}),
+      ...(enteredStopOf(outcome)?.kind === 'only-with' ? { datedOnlyWith: { lastYear: lastYearTried(draft.startCalendarYear, outcome.windowTopYears) } } : {}),
     },
   }
 }
@@ -250,7 +252,7 @@ function unstyledFan(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>, dra
 /**
  * @param savedAnchor Result's memoized wall-time anchor (the ONE local-calendar chain — U13).
  *   A positive `yearsSincePlanBuilt` re-bases the band's x-axis endpoints (year 0 = "Plan
- *   built", wall "Today" at x = the plan clock) so an aged plan's chart shares the hero's time
+ *   start", wall "Today" at x = the plan clock) so an aged plan's chart shares the hero's time
  *   base — the one-screen-one-time-base law. Absent / a plan clock of 0 (every fresh session,
  *   the preview harness) derives byte-identically to the pre-U13 shape. The clock measures the
  *   BUILD, never the save (U17 §S0.2).

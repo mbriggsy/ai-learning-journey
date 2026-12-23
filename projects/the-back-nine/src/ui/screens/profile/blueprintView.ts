@@ -452,7 +452,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
           tile: {
             ...stopBase,
             value: stop.lead ?? copy.profileFindsDate,
-            ...(stop.edge === true ? { note: copy.dateWindowEdgeNote } : {}),
+            ...(stop.edge === true ? { note: slots.dateWindowEdgeNote(stop.year) } : {}),
             ...(stop.price !== undefined && first ? { price: stop.price } : {}),
             crowned: true,
           },

@@ -23,7 +23,6 @@ import type { Headline, KeptWhatIfV6, SavedRecommendationV3, SpendingStyleV15, W
 import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import { offsetReading } from '@engine/dateSearch'
 import { composeAnswerNotes } from '../answerNotes'
-import { slots } from '../copy'
 import { simulate } from '@engine/simulate'
 import type { LedgerYearRow } from '@shared/model'
 import { planClockAnchor } from '../bandAnnotations'
@@ -201,8 +200,8 @@ describe('all retired, the style read: one answer on every host', () => {
 
     // The count with the style, in the ring and in every lead; the count without it on the two pages that leave it out.
     expect(h.ring.centre, 'Snapshot’s ring').toBe(count)
-    expect(h.card.basis?.startsWith(`With your ${rule}, the money lasts in ${count} futures`), h.card.basis ?? 'no basis').toBe(true)
-    expect(lead, '[test setup] the typed lead gives the typed count').toContain(`the money lasts in ${count} futures`)
+    expect(h.card.basis?.startsWith(`With your ${rule}, your money lasts in ${count} futures`), h.card.basis ?? 'no basis').toBe(true)
+    expect(lead, '[test setup] the typed lead gives the typed count').toContain(`your money lasts in ${count} futures`)
     expect([h.intro.lead, h.pinned.lead], 'the Analysis tabs, and the pinned answer').toEqual([lead, lead])
     expect([h.baseline, h.socialSecurity], 'Stress Test’s Baseline, Social Security').toEqual([without, without])
 
@@ -219,10 +218,8 @@ describe('all retired, the style read: one answer on every host', () => {
       expect(h.intro.where, 'the tabs’ row says where to read it').toBeDefined()
     } else expect(h.intro.where, 'a priced row points nowhere').toBeUndefined()
 
-    // No host claims the spending that was typed is covered, or calls every figure the plan as entered under a count that
-    // is not.
+    // No host calls every figure the plan as entered under a count that is not.
     for (const s of said(h)) {
-      expect(s).not.toContain('More than covered')
       expect(s, 'typed with curly apostrophes').not.toContain("'")
       if (s !== h.file) expect(s).not.toMatch(/(^|[.:] )Every figure on this page/)
     }
@@ -231,8 +228,8 @@ describe('all retired, the style read: one answer on every host', () => {
     expect(h.file?.startsWith(`Every figure on this page uses spending as entered, without ${rule}. That’s because `), 'no answer is pinned over the file').toBe(true)
   })
 
-  it('the top grade: “Well on track” on each host that prints a grade, where the same count on a plan with no style says “More than covered”', () => {
-    const top = Object.values(RETIRED).filter((f) => f.expect.count === 'better than 9 in 10')
+  it('the top grade: “Well on track” on each host that prints a grade, with a style and with none', () => {
+    const top = Object.values(RETIRED).filter((f) => f.expect.count === 'better than 9 of 10')
     expect(top.length, '[non-vacuity]').toBeGreaterThan(3)
     for (const f of top) {
       const h = hosts(f.answer)
@@ -243,7 +240,7 @@ describe('all retired, the style read: one answer on every host', () => {
       const { ruleSummary, ...result } = a.result
       const ruled: Headline = ruleSummary.headline
       const twin = hosts({ ...a, draft, result: { ...result, headline: ruled } } as ModelAnswer)
-      expect([twin.ring.caption, twin.intro.lead.split(':')[0], twin.pinned.lead.split(':')[0]], f.name).toEqual(['More than covered', 'More than covered', 'More than covered'])
+      expect([twin.ring.caption, twin.intro.lead.split(':')[0], twin.pinned.lead.split(':')[0]], f.name).toEqual(['Well on track', 'Well on track', 'Well on track'])
     }
   })
 })
@@ -253,14 +250,14 @@ describe('all retired, the style not worked out: the plan as entered on every ho
     const h = hosts(f.answer)
     const rule = planRuleName(answered(f.answer).draft)!
     expect([h.ring.centre, h.baseline, h.socialSecurity]).toEqual([f.expect.count, f.expect.count, f.expect.count])
-    expect(h.intro.lead.endsWith(`: ${f.expect.count} futures your plan covers with spending as entered. ${rule} isn’t worked out.`), h.intro.lead).toBe(true)
+    expect(h.intro.lead.endsWith(`: your money lasts in ${f.expect.count} futures without your ${rule}, which isn’t worked out.`), h.intro.lead).toBe(true)
     expect([h.pinned.lead, h.pinned.spoken, h.pageWords]).toEqual([h.intro.lead, h.intro.lead, h.intro.lead])
     expect([h.card.basis, h.card.price, h.pinned.price, h.intro.price, h.reserve.prices]).toEqual([null, null, null, null, []])
     expect(said(h).filter((s) => PRICE.test(s))).toEqual([])
-    expect(h.card.unread?.startsWith(`${rule} isn’t worked out`), h.card.unread ?? 'no reason').toBe(true)
+    expect(h.card.unread ?? 'no reason').toMatch(new RegExp(`^B9 (?:couldn|can)’t work out the count with ${rule}`))
     expect(h.card.ruleClause).toBe(`Every figure on this page uses spending as entered, without ${rule}.`)
     expect(h.cashFlows?.startsWith(`Every figure on this page uses spending as entered, without ${rule}. That’s because `)).toBe(true)
-    expect(h.intro.where).toEqual({ here: 'Why is under your plan’s ring.', elsewhere: 'Why is on the Probability tab.' })
+    expect(h.intro.where).toEqual({ here: 'Why is under your plan’s ring.', elsewhere: 'Probability says why.' })
   })
 })
 
@@ -313,7 +310,7 @@ describe('still working, the style read: one date on every host, and the ring in
       expect(PRICE.test(words ?? ''), where).toBe(owed)
     }
     for (const s of said(h)) {
-      expect(s).not.toMatch(/More than covered|with spending as entered, without .* — /)
+      expect(s).not.toMatch(/with spending as entered, without .* — /)
       expect(s, 'typed with curly apostrophes').not.toContain("'")
       expect(s, 'the style’s own dips are never put down to health costs').not.toContain('health costs before Medicare')
       if (s !== h.file) expect(s).not.toMatch(/(^|[.:] )Every figure on this page/)
@@ -344,16 +341,16 @@ describe('still working, the style read: one date on every host, and the ring in
     expect(w.goals.notes, 'no page line on Goals while its tile reads the style (S13)').toEqual([])
     // Health Care: its stop line names the style's year, then the price where one is owed; no page line (S13).
     if (w.health.kind !== 'charts') throw new Error('[test setup] Health Care drew no charts')
-    const stop = w.health.footnotes.find((n) => n.startsWith('On this page, work stops in') || n.startsWith(`With your ${rule}, your plan has no date`))
+    const stop = w.health.footnotes.find((n) => n.startsWith('On this page, you stop working in') || n.startsWith(`With your ${rule}, your plan has no date`))
     const line = noDate
-      ? `With your ${rule}, your plan has no date in its window, so this page has work stopping in ${year}, the window’s last year.`
-      : `On this page, work stops in ${year}, your date with your ${rule}.`
+      ? `With your ${rule}, your plan has no date in its window, so this page has you stopping work in ${year}, the window’s last year.`
+      : `On this page, you stop working in ${year}, your date with your ${rule}.`
     expect(stop, 'Health Care’s stop line').toBe(joined(line, price))
     expect(w.health.footnotes.join(' '), 'never the year your answer’s date gives, nor a page line').not.toMatch(/the year your answer’s date gives|Every figure on this page/)
     // The pair's file: your plan's line names the year its rings read and ends with the price where one is owed; the page
     // keeps the line alone, under the answer pinned above it.
-    const planLine = w.pair.lines.find((l) => l.startsWith('Your plan: work stops in'))
-    expect(planLine?.startsWith(`Your plan: work stops in ${year}, `), planLine).toBe(true)
+    const planLine = w.pair.lines.find((l) => l.startsWith('Your plan: you stop working in'))
+    expect(planLine?.startsWith(`Your plan: you stop working in ${year}, `), planLine).toBe(true)
     expect(PRICE.test(w.pair.lines.join(' ')), 'the page’s lines carry no price').toBe(false)
     expect(w.pair.csv?.includes(price === null ? 'less spending' : `${planLine} ${price}`), 'the file’s').toBe(price !== null)
   })
@@ -367,7 +364,7 @@ describe('still working, the style read: one date on every host, and the ring in
     const a = answered(STYLED_WORKING.sooner.answer)
     const quick = hosts({ ...a, tier: 'provisional' } as ModelAnswer)
     const final = hosts(a)
-    expect([quick.intro.eyebrow, quick.pinned.status, final.intro.eyebrow, final.pinned.status]).toEqual(['Provisional — with what you’ve entered so far', 'Provisional — with what you’ve entered so far', undefined, undefined])
+    expect([quick.intro.eyebrow, quick.pinned.status, final.intro.eyebrow, final.pinned.status]).toEqual(['An early answer: B9 is still checking it', 'An early answer: B9 is still checking it', undefined, undefined])
     expect([quick.intro.lead, quick.intro.price, quick.pinned.spoken, quick.card.price, quick.ring]).toEqual([final.intro.lead, final.intro.price, final.pinned.spoken, final.card.price, final.ring])
   })
 
@@ -388,7 +385,7 @@ const column = (v: ReturnType<typeof probability>): readonly string[] => {
   const [first, rest] = noClause === true ? [undefined, lines] : [lines[0], lines.slice(1)]
   return [first, v.ruleDate?.line, v.ruleDate?.caption, difference, health?.line, ...rest, ...v.footnotes].filter((l): l is string => typeof l === 'string')
 }
-const SAME = 'No changes yet: this side reads your plan as it stands.'
+const SAME = 'No changes yet: this side shows your plan.'
 const NO_STATE_TAX = 'State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill.'
 /** The three Medicare notes, in the column in their own order since the finish plan's step 6 (the survivor's lines took the
  *  room under the halves). */
@@ -397,33 +394,33 @@ const MEDICARE_NOTES = [
   'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
   'Extra coverage here is a typical figure — about $244 a month each today, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.',
 ] as const
-const GONE = 'Once a future’s money is gone, it spends only what’s left of your income.'
-const FACTS_AT = 'Four facts under the rings, one for when one of you is on your own.'
+const GONE = 'After that, each one spends only what’s left of your income.'
+const FACTS_AT = 'Its four facts are under the rings.'
 
 describe('still working, Probability’s key-metric column: what the lead and its price leave out, each fact once', () => {
   it.each([
-    ['sooner', [`Stopping in 2033 with Guardrails, about 14 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
-    ['sameToday', [`Stopping in 2026 with Guardrails, fewer than 1 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, ...MEDICARE_NOTES]],
-    ['later', [`Stopping in 2032 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, ...MEDICARE_NOTES]],
-    ['onlyWithEdge', ['Without Floor and Ceiling, the nearest any year came was about 8 of 10, short of the 9 of 10 or better a date needs.', `Stopping in 2036 with Floor and Ceiling, about 14 in 100 of your plan’s futures run out of money. ${GONE} Floor and Ceiling reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
-    ['noneWith', [`Stopping in 2036 with Guardrails, about 15 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
-    ['neither', ['Without Guardrails, the nearest any year came was about 7 of 10, short of the 9 of 10 or better a date needs.', `Stopping in 2036 with Guardrails, about 19 in 100 of your plan’s futures run out of money. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['sooner', [`Stopping in 2033 with Guardrails, your plan runs out of money in about 14 of 100 futures. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['sameToday', [`Stopping in 2026 with Guardrails, your plan runs out of money in fewer than 1 of 100 futures. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, ...MEDICARE_NOTES]],
+    ['later', [`Stopping in 2032 with Guardrails, your plan runs out of money in about 15 of 100 futures. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, ...MEDICARE_NOTES]],
+    ['onlyWithEdge', ['The closest year without Floor and Ceiling: your money lasts in about 8 of 10 futures. A date needs 9 of 10 or better from then on.', `Stopping in 2036 with Floor and Ceiling, your plan runs out of money in about 14 of 100 futures. ${GONE} Floor and Ceiling reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['noneWith', [`Stopping in 2036 with Guardrails, your plan runs out of money in about 15 of 100 futures. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
+    ['neither', ['The closest year without Guardrails: your money lasts in about 7 of 10 futures. A date needs 9 of 10 or better from then on.', `Stopping in 2036 with Guardrails, your plan runs out of money in about 19 of 100 futures. ${GONE} Guardrails reacts to the markets. ${FACTS_AT}`, SAME, NO_STATE_TAX]],
   ] as const satisfies readonly (readonly [WorkingKey, readonly string[]])[])('%s, whole', (key, want) => {
     expect(column(probability(WORKING[key]!.answer))).toEqual(want)
   })
 
   it('the style not worked out, and the essentials’ own date', () => {
     expect(column(probability(STYLED_ENTERED.dateFailed.answer))).toEqual([
-      'Stopping in 2035, without Guardrails: about 9 of 10 odds.',
-      'With Guardrails, your plan’s date: not worked out.',
-      'Guardrails isn’t worked out in this run. The ring shows your plan as entered, without it.',
+      'Stopping in 2035, without Guardrails: your money lasts in about 9 of 10 futures.',
+      'Your date with Guardrails: not worked out.',
+      'B9 couldn’t work out the count with Guardrails. The ring shows your plan without the style.',
       SAME,
-      'Without Guardrails, about a year sooner than around 2035, the odds are nearer 8 of 10.',
+      'Stopping a year sooner than around 2035, without Guardrails: your money lasts in about 8 of 10 futures.',
       NO_STATE_TAX,
     ])
     const v = probability(STYLED_ENTERED.essentials.answer)
-    expect(column(v)).toEqual(['Without Guardrails, the nearest any year came was about 5 of 10, short of the 9 of 10 or better a date needs.', 'Guardrails reacts to the markets, and it can’t repair a plan that runs out on a steady market.', SAME, NO_STATE_TAX])
-    expect(v.facts).toMatchObject([{ heading: 'Your plan, with Guardrails: no date within the next 10 years', facts: [], words: 'The four facts for Guardrails need a stop year, and with it your plan has none.' }])
+    expect(column(v)).toEqual(['The closest year without Guardrails: your money lasts in about 5 of 10 futures. A date needs 9 of 10 or better from then on.', 'Guardrails reacts to the markets. It can’t repair a plan that runs out in a steady market.', SAME, NO_STATE_TAX])
+    expect(v.facts).toMatchObject([{ heading: 'Your plan, with Guardrails: no date through 2036', facts: [], words: 'Its facts need a stop year. With Guardrails, your plan has none.' }])
   })
 
   it.each(Object.keys(STYLED_WORKING) as WorkingKey[])('%s: no price, no date, one run-out count and your plan named in it; the facts at the ring’s year, and the notes as one paragraph', (key) => {
@@ -434,20 +431,20 @@ describe('still working, Probability’s key-metric column: what the lead and it
     const v = probability(f.answer)
     const words = column(v).filter((l) => !(MEDICARE_NOTES as readonly string[]).includes(l)).join(' ')
     // The rule that makes a date (S8's first sentence, S9's line) names no date of the plan's own.
-    expect(words.replace(/A date needs its year and every later one|a date needs/g, '')).not.toMatch(/less spending|typically|%|\baround\b|sooner|later than|today|\bdate\b|Not final/)
+    expect(words.replace(/A date needs/g, '')).not.toMatch(/less spending|typically|%|\baround\b|sooner|later than|today|\bdate\b|Not final/)
     expect(words.match(/Stopping in \d{4}/g), 'the ring’s year and no other').toEqual([`Stopping in ${year}`])
-    expect(words.match(/of your plan’s futures run out of money/g)).toHaveLength(1)
-    expect(words.match(/run out of money/g)).toHaveLength(1)
+    expect(words.match(/your plan runs out of money in .*? futures\./g)).toHaveLength(1)
+    expect(words.match(/runs? out of money/g)).toHaveLength(1)
     // Only where there is no date as entered, and then for the side without the style.
     const entered = state !== 'only-with' && state !== 'neither'
-    expect(words.match(/.{0,40}nearest any year came/g) ?? []).toEqual(entered ? [] : [`Without ${rule}, the nearest any year came`])
+    expect(words.match(/The closest year.*? lasts in/g) ?? []).toEqual(entered ? [] : [`The closest year without ${rule}: your money lasts in`])
     expect(v.metrics.noClause).toBe(entered ? true : undefined)
 
-    const odds = count === 'better than 9 in 10' ? 'better than 9 in 10 odds' : `about ${count} odds`
+    const odds = count === 'better than 9 of 10' ? 'better than 9 of 10 futures' : `about ${count} futures`
     const [group] = v.facts!
-    expect(group!.heading).toBe(noDate ? `Stopping in ${year} with ${rule}, the window’s last year: ${odds}` : `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`)
+    expect(group!.heading).toBe(noDate ? `Stopping in ${year} with ${rule}, the last year B9 tries: ${odds}` : `Stopping at your date with ${rule}, ${year}: ${odds}`)
     expect(group!.facts).toHaveLength(4)
-    expect(group!.facts[2]!.text.endsWith(` ${rule} can’t repair a plan that runs out on a steady market.`), 'fact 3 closes on it in every state').toBe(true)
+    expect(group!.facts[2]!.text.endsWith(` ${rule} can’t repair a plan that runs out in a steady market.`), 'fact 3 closes on it in every state').toBe(true)
     if (noDate) expect(JSON.stringify(group), 'a year that is no date is never called one').not.toMatch(/\bdate\b/)
 
     const h = hosts(f.answer)
@@ -456,15 +453,18 @@ describe('still working, Probability’s key-metric column: what the lead and it
   })
 
   it('the notes joined, on each host in its own voice: the edge, then the earlier years; the earlier years, then the essentials', () => {
-    const EDGE = 'This is as far out as the window reaches, at the edge of what the math can confirm.'
-    const years = (plan: string) =>
-      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2031 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: typically 75% of ${plan}; about 39 in 100 fall to what can’t be cut, typically for 13 years. Without Guardrails it reads 5 of 10.`
+    const EDGE = '2036 is the last year B9 tries, so no later year can confirm it.'
+    const years = (price: string) =>
+      `A date needs odds of 9 of 10 or better in its year and every later one. Stopping in 2031 to 2034 has those odds with your Guardrails. Stopping in 2035 doesn’t. Stopping in 2031 comes with less spending: ${price} That year without Guardrails: 5 of 10.`
     const edge = hosts(STYLED_WORKING.onlyWithEarlier.answer)
-    const [strip, full] = [`${EDGE} ${years('plan in 2058')}`, `${EDGE} ${years('your plan when Alex is 90')}`]
+    const [strip, full] = [
+      `${EDGE} ${years('typically 75% of plan in 2058. About 39 of 100 fall to what can’t be cut, typically for 13 years.')}`,
+      `${EDGE} ${years('the middle future spends 75% of your plan when Alex is 90. About 39 of 100 futures fall to what can’t be cut, the middle one for 13 years.')}`,
+    ]
     expect([edge.intro.lines, edge.card.view.kind === 'reading' && edge.card.view.lines, edge.pinned.second]).toEqual([{ here: [strip], elsewhere: [strip] }, [full], full])
     const split = hosts(STYLED_WORKING.soonerEarlier.answer)
     expect(split.intro.lines.here).toEqual([
-      'A date needs its year and every later one to read 9 of 10 or better. Stopping in 2026 and 2027 reads 9 of 10 or better with your Guardrails; stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 in 100 have a year below plan; about 50 in 100 take a cut. Without Guardrails it reads 9 of 10. If you cut your spending to the essentials alone for good, stopping today would have about 9 of 10 odds.',
+      'A date needs odds of 9 of 10 or better in its year and every later one. Stopping in 2026 and 2027 has those odds with your Guardrails. Stopping in 2028 to 2030 doesn’t. Stopping in 2026 comes with less spending: about 69 of 100 have a year below plan. About 50 of 100 take a cut. That year without Guardrails: 9 of 10. If you cut your spending to the essentials alone for good, stopping today would have about 9 of 10 odds.',
     ])
   })
 
@@ -473,14 +473,14 @@ describe('still working, Probability’s key-metric column: what the lead and it
     const alone = probability(sooner.answer).ruleDate
     const beside = probability(sooner.answer, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(STYLED_WORKING.neither.answer)) } })
     expect(beside.ruleDate).toEqual(alone)
-    expect(beside.ruleDate!.caption.startsWith('Stopping in 2033 with Guardrails, about 14 in 100 of your plan’s futures run out of money.')).toBe(true)
+    expect(beside.ruleDate!.caption.startsWith('Stopping in 2033 with Guardrails, your plan runs out of money in about 14 of 100 futures.')).toBe(true)
   })
 
   it('the answer as entered, and no style: nothing of it', () => {
     for (const f of [STYLED_ENTERED.dateFailed, STYLED_ENTERED.essentials]) expect(hosts(f.answer).card.dateWithStyle, f.name).toBe(false)
     for (const a of [STYLED_RETIRED.higher.answer, UNSTYLED.retired, UNSTYLED.working]) expect(hosts(a).card.dateWithStyle).toBe(false)
     const v = probability(UNSTYLED.working)
-    expect(column(v)).toEqual(['Stopping then: about 9 of 10 odds.', SAME, 'Or about a year sooner, the odds are nearer 8 of 10.', NO_STATE_TAX])
+    expect(column(v)).toEqual(['Stopping then: your money lasts in about 9 of 10 futures.', SAME, 'Stopping a year sooner: your money lasts in about 8 of 10 futures.', NO_STATE_TAX])
     expect(v.intro.lines.here).toEqual(['If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.'])
     expect([v.ruleDate, v.movedNotes, v.facts]).toEqual([undefined, undefined, undefined])
   })
@@ -491,12 +491,12 @@ describe('still working, the answer as entered: the style not worked out, or the
     const f = STYLED_ENTERED.dateFailed
     const h = hosts(f.answer)
     const UNREAD = 'Your date with Guardrails isn’t worked out.'
-    const LEAD = `Your fuck-off date is about 9 years out — around 2035. ${UNREAD}`
+    const LEAD = `Your date is about 9 years out, around 2035. ${UNREAD}`
     expect(h.ring).toEqual({ arc: 9, centre: f.expect.count, caption: 'if you stop in 2035' })
     expect([h.intro.lead, h.card.view.kind === 'reading' && h.card.view.lead]).toEqual([LEAD, LEAD])
-    expect([h.pinned.lead, h.pinned.spoken]).toEqual(Array(2).fill(`Your fuck-off date is about 9 years out — around 2035 (about 9 of 10 odds). ${UNREAD}`))
-    expect(h.intro.where).toEqual({ here: 'Why is on this tab.', elsewhere: 'Why is on the Probability tab.' })
-    expect([h.card.unread, h.card.ruleClause]).toEqual(['Guardrails isn’t worked out in this run.', 'Every figure on this page uses spending as entered, without Guardrails.'])
+    expect([h.pinned.lead, h.pinned.spoken]).toEqual(Array(2).fill(`Your date is about 9 years out, around 2035 (about 9 of 10 futures). ${UNREAD}`))
+    expect(h.intro.where).toEqual({ here: 'See why below.', elsewhere: 'Probability says why.' })
+    expect([h.card.unread, h.card.ruleClause]).toEqual(['B9 couldn’t work out the count with Guardrails.', 'Every figure on this page uses spending as entered, without Guardrails.'])
     expect(h.reserve.leads.every((l) => l.endsWith(UNREAD)) && h.reserve.leads.length > 2, 'each of today’s forms, with that sentence').toBe(true)
     expect(h.cashFlows?.startsWith('Every figure on this page uses spending as entered, without Guardrails. That’s because ')).toBe(true)
     expect([h.card.price, h.card.row, h.pinned.price, h.intro.price, h.reserve.prices]).toEqual([null, null, null, null, []])
@@ -506,7 +506,7 @@ describe('still working, the answer as entered: the style not worked out, or the
   it('the essentials’ own date (`datemixed` on Guardrails): no date either way, then the essentials’ line, under a ring that says what it reads', () => {
     const f = STYLED_ENTERED.essentials
     const h = hosts(f.answer)
-    const LEAD = 'No fuck-off date within the next 10 years, with your Guardrails or without it.'
+    const LEAD = 'B9 found no date through 2036, with your Guardrails or without it.'
     const LINE = 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.'
     expect(h.ring).toEqual({ arc: 9, centre: f.expect.count, caption: 'if you stop in 2033', note: 'These odds use the essentials alone, not your full spending.' })
     if (h.card.view.kind !== 'reading') throw new Error('[test setup]')
@@ -514,7 +514,7 @@ describe('still working, the answer as entered: the style not worked out, or the
     expect([h.pinned.lead, h.pinned.second, h.pinned.spoken, h.reserve.leads]).toEqual([LEAD, LINE, `${LEAD} ${LINE}`, [LEAD]])
     expect([h.card.price, h.card.row, h.card.unread, h.pinned.price, h.intro.price, h.intro.where]).toEqual([null, null, null, null, null, undefined])
     expect(h.card.ruleClause).toBe(
-      'Every figure on this page is without Guardrails. That’s because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. With Guardrails, your plan has no date either (on Retirement → Analysis → Probability).',
+      'Every figure on this page is without Guardrails. That’s because a count with Guardrails needs its costs beside it: the cuts to your spending, and the futures that run out. With Guardrails, your plan has no date either. See Retirement → Analysis → Probability.',
     )
     expect(h.cashFlows?.startsWith('Every figure on this page is without Guardrails. That’s because ')).toBe(true)
   })
@@ -525,46 +525,46 @@ describe('the plan’s acceptance examples, typed by hand', () => {
     const h = hosts(STYLED_RETIRED.higher.answer)
     expect(h.ring).toEqual({ arc: 9, centre: '9 of 10', caption: 'On track' })
     expect([h.card.basis, h.card.price?.words, h.card.ruleClause]).toEqual([
-      'With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-      'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.',
+      'With your Guardrails, your money lasts in 9 of 10 futures. Without it, 7 of 10.',
+      'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.',
       'Every other figure on this page uses spending as entered, without Guardrails.',
     ])
     expect([h.intro.lead, h.intro.price]).toEqual([
-      'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-      'Less spending: typically 85% of plan in 2048; about 18 in 100 fall to your essentials.',
+      'On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.',
+      'Less spending: typically 85% of plan in 2048. About 18 of 100 fall to your essentials.',
     ])
     expect(h.pinned.spoken).toBe(
-      'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.',
+      'On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10. The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.',
     )
   })
 
-  it('AE5 (R5), offtracktypical at a 4% start: better than 9 in 10 reads “Well on track”, beside 3 of 10 without it and what it costs', () => {
+  it('AE5 (R5), offtracktypical at a 4% start: better than 9 of 10 reads “Well on track”, beside 3 of 10 without it and what it costs', () => {
     const h = hosts(STYLED_RETIRED.higherAllCut.answer)
-    expect(h.ring).toEqual({ arc: 9, centre: 'better than 9 in 10', caption: 'Well on track' })
+    expect(h.ring).toEqual({ arc: 9, centre: 'better than 9 of 10', caption: 'Well on track' })
     expect([h.card.basis, h.card.price?.words]).toEqual([
-      'With your Guardrails, the money lasts in better than 9 in 10 futures. Without it, in 3 of 10.',
-      'The cost is less spending: typically 61% of your plan when Sam is 90; about 87 in 100 fall to what can’t be cut, typically for 9 years.',
+      'With your Guardrails, your money lasts in better than 9 of 10 futures. Without it, 3 of 10.',
+      'The cost is less spending: the middle future spends 61% of your plan when Sam is 90. About 87 of 100 futures fall to what can’t be cut, the middle one for 9 years.',
     ])
   })
 
   it('AE2 (R2, R4, R8, R9), dateguardrails: 2033 with Guardrails and around 2035 without it, with the price and 2033’s odds without it right under the date', () => {
     const h = hosts(STYLED_WORKING.sooner.answer)
-    const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.'
-    const PRICE = 'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.'
+    const LEAD = 'Your date is about 7 years out, around 2033, with your Guardrails. Without it, around 2035.'
+    const PRICE = 'The cost is less spending: the middle future spends 86% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.'
     expect(h.ring).toEqual({ arc: 9, centre: '9 of 10', caption: 'if you stop in 2033' })
     expect([h.card.view.kind === 'reading' && h.card.view.lead, h.card.price, h.card.row]).toEqual([LEAD, { words: PRICE, under: 'date' }, null])
     expect([h.intro.lead, h.intro.price]).toEqual([
       LEAD,
-      'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      'The cost is less spending: typically 86% of plan in 2058. About 26 of 100 fall to your Essential lines, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
     ])
-    const SPOKEN = `Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035. ${PRICE}`
+    const SPOKEN = `Your date is about 7 years out, around 2033, with your Guardrails (about 9 of 10 futures). Without it, around 2035. ${PRICE}`
     expect([h.pinned.spoken, `${h.pinned.lead} ${h.pinned.price}`]).toEqual([SPOKEN, SPOKEN])
   })
 
-  it('AE3 (R4), dateshort on either default: no date either way, the ring reads the window’s last year, and its higher count carries a price', () => {
+  it('AE3 (R4), dateshort on either default: no date either way, the ring reads the last year B9 tries, and its higher count carries a price', () => {
     for (const [f, rule, price] of [
-      [STYLED_WORKING.neither, 'Guardrails', 'The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.'],
-      [STYLED_WORKING.neitherFloorCeiling, 'Floor and Ceiling', 'The cost is less spending: about 80 in 100 are cut, 62 of them to 85% of your plan, typically for 6 years.'],
+      [STYLED_WORKING.neither, 'Guardrails', 'The cost is less spending: the middle future spends 82% of your plan when Alex is 90. About 84 of 100 futures have a year below your plan.'],
+      [STYLED_WORKING.neitherFloorCeiling, 'Floor and Ceiling', 'The cost is less spending: about 80 of 100 futures take a cut, 62 of them to 85% of your plan, the middle one for 6 years.'],
     ] as const) {
       const h = hosts(f.answer)
       expect(h.ring, f.name).toEqual({ arc: 8, centre: '8 of 10', caption: 'if you stop in 2036' })
@@ -583,14 +583,14 @@ describe('the plan’s acceptance examples, typed by hand', () => {
 
   it('AE6 (R12), dateborder at a 6% start: no date with Guardrails, and the years from 2029 to 2034 that read 9 of 10 are named, with their cost; why only on Probability', () => {
     const h = hosts(STYLED_WORKING.noneWith.answer)
-    const years = (plan: string) =>
-      `A date needs its year and every later one to read 9 of 10 or better. Stopping in 2029 to 2034 reads 9 of 10 or better with your Guardrails; stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: typically 81% of ${plan}; about 21 in 100 fall to what can’t be cut, typically for 5 years. Without Guardrails it reads 4 of 10.`
-    const FULL = years('your plan when Alex is 90')
+    const years = (price: string) =>
+      `A date needs odds of 9 of 10 or better in its year and every later one. Stopping in 2029 to 2034 has those odds with your Guardrails. Stopping in 2035 or 2036 doesn’t. Stopping in 2029 comes with less spending: ${price} That year without Guardrails: 4 of 10.`
+    const FULL = years('the middle future spends 81% of your plan when Alex is 90. About 21 of 100 futures fall to what can’t be cut, the middle one for 5 years.')
     expect([h.card.view.kind === 'reading' && h.card.view.lines, h.pinned.second]).toEqual([[FULL], FULL])
-    const STRIP = years('plan in 2058')
+    const STRIP = years('typically 81% of plan in 2058. About 21 of 100 fall to what can’t be cut, typically for 5 years.')
     // W11 of the U11 cold read: dateborder's working years put nothing into the accounts, so the cause names the later stop.
     expect(h.intro.lines).toEqual({ here: [`${STRIP} With a later stop, more futures run out after Guardrails raises their spending above your plan.`], elsewhere: [STRIP] })
-    expect(h.pinned.spoken, 'never spoken').toBe('No fuck-off date within the next 10 years with your Guardrails. Without it, around 2036.')
+    expect(h.pinned.spoken, 'never spoken').toBe('B9 found no date through 2036 with your Guardrails. Without it, around 2036.')
   })
 
   it('AE7 (R13, R17), dateguardrails with both claims moved to 62: both rings read 9 of 10, and the rows under them 8 of 10 and 7 of 10, so the harm of claiming early shows', () => {
@@ -612,18 +612,18 @@ describe('the plan’s acceptance examples, typed by hand', () => {
 
   it('AE8 (R16), no style, retired and still working: every host prints today’s words', () => {
     const retired = hosts(UNSTYLED.retired)
-    expect(retired.ring).toEqual({ arc: 7, centre: '7 of 10', caption: 'On the line' })
-    expect(retired.intro).toEqual({ eyebrowSeat: 'tabs', lead: 'On the line: 7 of 10 futures your plan covers.', price: null, priceSeat: 'tabs', lines: { here: [], elsewhere: [] } })
-    expect(retired.pinned).toEqual({ lead: 'On the line: 7 of 10', price: null, spoken: 'On the line: 7 of 10' })
-    expect(retired.card.closeToLine).toBe('Your plan sits close to the line — small changes tip it either way.')
-    const DATE = 'Your fuck-off date is about 9 years out — around 2035'
+    expect(retired.ring).toEqual({ arc: 7, centre: '7 of 10', caption: 'Borderline' })
+    expect(retired.intro).toEqual({ eyebrowSeat: 'tabs', lead: 'Borderline: your money lasts in 7 of 10 futures.', price: null, priceSeat: 'tabs', lines: { here: [], elsewhere: [] } })
+    expect(retired.pinned).toEqual({ lead: 'Borderline: your money lasts in 7 of 10 futures.', price: null, spoken: 'Borderline: your money lasts in 7 of 10 futures.' })
+    expect(retired.card.closeToLine).toBe('Your plan is under the on-track line.')
+    const DATE = 'Your date is about 9 years out, around 2035'
     const working = hosts(UNSTYLED.working)
     expect(working.ring).toEqual({ arc: 9, centre: '9 of 10', caption: 'if you stop in 2035' })
     expect([working.intro.lead, working.intro.eyebrowSeat, working.intro.where]).toEqual([DATE, 'tabs', undefined])
-    expect(working.pinned).toMatchObject({ lead: `${DATE} (about 9 of 10 odds)`, price: null, spoken: `${DATE} (about 9 of 10 odds)` })
+    expect(working.pinned).toMatchObject({ lead: `${DATE} (about 9 of 10 futures)`, price: null, spoken: `${DATE} (about 9 of 10 futures)` })
     for (const h of [retired, working]) {
       expect([h.card.basis, h.card.row, h.card.price, h.card.unread, h.card.ruleClause, h.cashFlows, h.file, h.reserve.prices]).toEqual([null, null, null, null, null, null, null, []])
-      for (const s of said(h)) expect(s).not.toMatch(/Guardrails|Floor and Ceiling|Well on track|less spending/i)
+      for (const s of said(h)) expect(s).not.toMatch(/Guardrails|Floor and Ceiling|less spending/i)
     }
   })
 })
@@ -688,10 +688,10 @@ const half = (h: HalfView) => {
   return { ring: h.ring.kind === 'face' ? [h.ring.face.centre, h.ring.face.caption] : [], row: row?.text ?? null, price: row?.rule?.price ?? null, caption: row?.notes[0] ?? null }
 }
 /** A caption that names what the style takes from spending: a share of it, or a count of cuts. Two name none: the one that
- *  opens on the futures that run out, and "at least 9 in 10 futures never spend below…", which says what most keep. */
-const NAMES_CUT = /the typical future spends|a year (?:is )?at [^.]* or less of what|at least one year cut|at least one of its cuts|at least one year at/
+ *  opens on the futures that run out, and "at least 9 of 10 futures never spend less than…", which says what most keep. */
+const NAMES_CUT = /the middle future spends|a year at |at least one year cut|a year cut |at least one cut/
 /** The grade the engine gives a count, as a reading with a style prints it. */
-const WORD: Readonly<Record<string, string>> = { 'better than 9 in 10': 'Well on track', '9 of 10': 'On track', '8 of 10': 'On the line', '7 of 10': 'On the line', '4 of 10': 'Off track', '3 of 10': 'Off track', '0 of 10': 'Already short' }
+const WORD: Readonly<Record<string, string>> = { 'better than 9 of 10': 'Well on track', '9 of 10': 'On track', '8 of 10': 'Borderline', '7 of 10': 'Borderline', '4 of 10': 'Off track', '3 of 10': 'Off track', '0 of 10': 'Runs out soon' }
 
 describe('Probability’s halves, all retired: each ring reads its own side’s style, over the count without it and what it costs', () => {
   it.each(Object.keys(STYLED_RETIRED) as (keyof typeof STYLED_RETIRED)[])('your plan on the right, on the empty left half and held there under a run in flight: %s', (key) => {
@@ -711,7 +711,7 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     expect(half(held.halves.alternative), 'the left half held in flight').toMatchObject(want)
     // Its price stands with the lead over the tabs, whatever its caption names.
     for (const v of [right, left, held]) expect(v.intro.price === null, 'the price over the tabs').toBe(price === null)
-    expect(left.metrics.difference?.includes(` reads ${count} with ${rule}; `) || left.metrics.difference?.includes(`Both read ${count}, your plan with ${rule} and Keep pace without it.`), left.metrics.difference ?? '').toBe(true)
+    expect(left.metrics.difference?.includes(` shows ${count} with ${rule}. `) || left.metrics.difference?.includes(`Both show ${count}, your plan with ${rule} and Keep pace without it.`), left.metrics.difference ?? '').toBe(true)
   })
 
   it.each(Object.keys(STYLED_RETIRED) as (keyof typeof STYLED_RETIRED)[])('the same household as a what-if, its plan holding no style: %s', (key) => {
@@ -731,10 +731,8 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     // no cut, and only there; nowhere where none is owed.
     if (price === null) expect(tried.price).toBeNull()
     else expect(tried.price, tried.caption ?? 'no caption').toBe(NAMES_CUT.test(tried.caption!) ? null : price)
-    // Both at the top count, the two rings print two words, and the cell says why (council N's Q1).
-    const apart = count === without && count === slots.xOfTenAtCeiling() ? ` ${slots.styledCellWordsApart('New what-if', rule)}` : ''
     expect(v.metrics.difference, 'the pair parts by its style alone, and the cell says so first').toBe(
-      `These differ only in how spending reacts to the markets. ${count === without ? `Both read ${count}, new what-if with ${rule} and your plan without it.${apart}` : `New what-if reads ${count} with ${rule}; your plan reads ${without} without it.`}`,
+      `These differ only in how spending reacts to the markets. ${count === without ? `Both show ${count}, new what-if with ${rule} and your plan without it.` : `New what-if shows ${count} with ${rule}. Your plan shows ${without} without it.`}`,
     )
   })
 
@@ -756,11 +754,11 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     expect(half(v.halves.alternative)).toEqual({
       ring: ['9 of 10', 'On track'],
       row: 'Without Guardrails: 6 of 10',
-      price: 'The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.',
-      caption: 'About 13 in 100 futures run out of money with Guardrails. Once a future’s money is gone, it spends only what’s left of your income. It reacts to the markets. Four facts below, one for when one of you is on your own.',
+      price: 'The cost is less spending: the middle future spends 81% of your plan when Sam is 85. About 19 of 100 futures fall to what can’t be cut, the middle one for 18 years.',
+      caption: 'About 13 of 100 futures run out of money with Guardrails. After that, each one spends only what’s left of your income. Guardrails reacts to the markets. Its four facts are below.',
     })
     expect(v.ruleSpoken.alternative).toBe(
-      'New what-if: 9 of 10 with Guardrails. Without it, 6 of 10. The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.',
+      'New what-if: 9 of 10 with Guardrails. Without it, 6 of 10. The cost is less spending: the middle future spends 81% of your plan when Sam is 85. About 19 of 100 futures fall to what can’t be cut, the middle one for 18 years.',
     )
     // The price and each caption it can stand over are held from the press, at their widest: this one, then the
     // never-below sentence for each side the half can name.
@@ -774,7 +772,7 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     const f = STYLED_RETIRED.sameNeverBelow
     const { spendingStyle, ...bare } = answered(f.answer).draft
     // The what-if's own rule lane, as its slot asks it: the typed 5% start draws about 2.3% of savings, a bar at 46%, under
-    // the raise line (R4 and W12 of the U11 cold read), so its caption says a raise is due, never "It reacts to the markets".
+    // the raise line (R4 and W12 of the U11 cold read), so its caption says a raise is due, never "Guardrails reacts to the markets".
     const landed = landedOn(f.answer)
     const lane = styleLaneFor(answered(f.answer), 'headline')
     if (lane === undefined || landed.kind !== 'shown') throw new Error('[test setup] no lane')
@@ -784,27 +782,27 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     }
     const v = probability({ ...answered(f.answer), draft: bare } as ModelAnswer, { whatIf: { pick: 'new', bundle: [lever(spendingStyle!)], view: withLane } })
     const Y = bare.startCalendarYear
-    const POINTER = 'Four facts below, one for when one of you is on your own.'
-    const STEADY = 'and it can’t repair a plan that runs out on a steady market.'
-    const tail = `At the starting share you typed, it has a raise due in ${Y} whatever the market does, ${STEADY} ${POINTER}`
-    const tails = [`It reacts to the markets, ${STEADY} ${POINTER}`, ...['cut', 'raise'].map((move) => `At the starting share you typed, it has a ${move} due in ${Y} whatever the market does, ${STEADY} ${POINTER}`)]
-    const PRICE = 'The cost is less spending: about 8 in 100 have a year below your plan.'
+    const POINTER = 'Its four facts are below.'
+    const STEADY = 'It can’t repair a plan that runs out in a steady market.'
+    const tail = `At the starting share you chose, Guardrails has a raise due in ${Y} whatever the market does. ${STEADY} ${POINTER}`
+    const tails = [`Guardrails reacts to the markets. It can’t repair a plan that runs out in a steady market. ${POINTER}`, ...['cut', 'raise'].map((move) => `At the starting share you chose, Guardrails has a ${move} due in ${Y} whatever the market does. ${STEADY} ${POINTER}`)]
+    const PRICE = 'The cost is less spending: about 8 of 100 futures have a year below your plan.'
     expect(half(v.halves.alternative)).toEqual({
-      ring: ['better than 9 in 10', 'Well on track'],
-      row: 'Without Guardrails: better than 9 in 10',
+      ring: ['better than 9 of 10', 'Well on track'],
+      row: 'Without Guardrails: better than 9 of 10',
       price: PRICE,
-      caption: `With Guardrails, at least 9 in 10 futures never spend below what this what-if spends. ${tail}`,
+      caption: `With Guardrails, at least 9 of 10 futures never spend less than this what-if. ${tail}`,
     })
-    expect(v.ruleSpoken.alternative).toBe(`New what-if: better than 9 in 10 with Guardrails. Without it, better than 9 in 10. ${PRICE}`)
-    expect(half(v.halves.alternative).caption).not.toContain('It reacts to the markets')
+    expect(v.ruleSpoken.alternative).toBe(`New what-if: better than 9 of 10 with Guardrails. Without it, better than 9 of 10. ${PRICE}`)
+    expect(half(v.halves.alternative).caption).not.toContain('reacts to the markets')
     const held = v.halves.alternative.rows.find((r) => r.kind === 'rule')!.rule!.priceReserve
     // Each caption form held under its widest price: the run-out lead's three tails, then each side's never-below sentence
     // with each tail the typed share can take.
     expect(held.slice(3)).toEqual(
       ['your plan', 'this what-if'].flatMap((self) =>
         tails.map((t) => ({
-          price: 'The cost is less spending: fewer than 1 in 100 have a year below your plan.',
-          caption: `With Guardrails, at least 9 in 10 futures last and never spend below what ${self} spends. ${t}`,
+          price: 'The cost is less spending: fewer than 1 of 100 futures have a year below your plan.',
+          caption: `With Guardrails, at least 9 of 10 futures last and never spend less than ${self}. ${t}`,
         })),
       ),
     )
@@ -816,7 +814,7 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     const { spendingStyle, ...bare } = a.draft
     const plan = { ...a, draft: bare } as ModelAnswer
     const bundle = [LESS, lever(spendingStyle!)]
-    const PRICE = 'The cost is less spending: typically 81% of this what-if’s spending when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.'
+    const PRICE = 'The cost is less spending: the middle future spends 81% of this what-if’s spending when Sam is 85. About 19 of 100 futures fall to what can’t be cut, the middle one for 18 years.'
     const view = landedOn(f.answer)
     const landed = probability(plan, { whatIf: { pick: 'new', bundle, view } })
     expect(half(landed.halves.alternative).price).toBe(PRICE)
@@ -860,7 +858,7 @@ describe('Probability’s halves, still working: each ring stops in the headline
     expect(half(tried.halves.alternative)).toEqual({ ring, row, price, caption: null })
     expect(half(tried.halves.compared)).toEqual(beside)
     expect(tried.sharedPrice, 'never said twice').toBeUndefined()
-    expect(tried.metrics.difference).toBe(`Both read ${count} with ${rule}.`)
+    expect(tried.metrics.difference).toBe(`Both show ${count} with ${rule}.`)
     // D17 of the U11 cold read: the landing says the year its ring reads in, in the ring's own words.
     expect(tried.ruleSpoken.alternative).toBe(`New what-if, if you stop in ${year}: ${count} with ${rule}. Without it, ${without}.${price === null ? '' : ` ${price}`}`)
     // Its room is held from the press.
@@ -880,7 +878,7 @@ describe('Probability’s halves, still working: each ring stops in the headline
     expect(half(landed.halves.alternative)).toEqual({
       ring: ['9 of 10', 'if you stop in 2034'],
       row: 'Without Floor and Ceiling: 8 of 10',
-      price: 'The cost is less spending: about 84 in 100 are cut, 61 of them to 85% of this what-if’s spending, typically for 9 years.',
+      price: 'The cost is less spending: about 84 of 100 futures take a cut, 61 of them to 85% of this what-if’s spending, the middle one for 9 years.',
       caption: null,
     })
     if (view.kind !== 'shown' || view.many.kind !== 'ready') throw new Error('[test setup]')
@@ -891,7 +889,7 @@ describe('Probability’s halves, still working: each ring stops in the headline
 
   it('the four facts stay your plan’s alone, whatever the what-if holds', () => {
     const v = probability(STYLED_WORKING.sooner.answer, { whatIf: { pick: 'new', bundle: [lever(FC)], view: landedPair(pairOf(STYLED_WORKING.soonerFloorCeiling.answer)) } })
-    expect(v.facts!.map((g) => g.heading)).toEqual(['Stopping at your plan’s date with Guardrails, 2033: about 9 of 10 odds'])
+    expect(v.facts!.map((g) => g.heading)).toEqual(['Stopping at your date with Guardrails, 2033: about 9 of 10 futures'])
   })
 
   it('a what-if whose style was not worked out: its ring as entered, and the row and the reason the all-retired route prints', () => {
@@ -900,25 +898,25 @@ describe('Probability’s halves, still working: each ring stops in the headline
       ring: ['8 of 10', 'if you stop in 2033'],
       row: 'With Guardrails: not worked out',
       price: null,
-      caption: 'Guardrails isn’t worked out in this run. The ring shows this what-if as entered, without it.',
+      caption: 'B9 couldn’t work out the count with Guardrails. The ring shows this what-if without the style.',
     })
     // The pair as entered, both at the ring's year: your plan reads 8 of 10 there without it, not the 9 of 10 of its own 2035.
-    expect(v.metrics.difference).toBe('Both read about 8 of 10 odds with spending as entered.')
-    expect(v.ruleSpoken.alternative).toBe('New what-if, if you stop in 2033: With Guardrails: not worked out. Guardrails isn’t worked out in this run.')
+    expect(v.metrics.difference).toBe('Both show about 8 of 10 futures with spending as entered.')
+    expect(v.ruleSpoken.alternative).toBe('New what-if, if you stop in 2033: With Guardrails: not worked out. B9 couldn’t work out the count with Guardrails.')
   })
 
   it('your plan’s style not worked out: its ring stays as entered with no row, and a what-if that reads one keeps its own', () => {
     const v = probability(STYLED_ENTERED.dateFailed.answer, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(STYLED_WORKING.sooner.answer)) } })
     expect(half(v.halves.compared)).toEqual({ ring: ['9 of 10', 'if you stop in 2035'], row: null, price: null, caption: null })
     expect(half(v.halves.alternative)).toMatchObject({ ring: ['9 of 10', 'if you stop in 2033'], row: 'Without Guardrails: 8 of 10' })
-    expect(v.metrics.difference).toBe('With spending as entered, your plan reads about 9 of 10 odds and new what-if reads about 8 of 10 odds.')
+    expect(v.metrics.difference).toBe('With spending as entered, your plan shows about 9 of 10 futures and new what-if shows about 8 of 10 futures.')
   })
 
   it('AE4 (R8, R11), the essentials’ own date: every ring as entered, no row, and a what-if that holds a style says what its ring reads (S20)', () => {
     const plan = STYLED_ENTERED.essentials.answer
     const floor = planReadingFor(plan)!
     const asEntered = landedPair({ ...pairOf(STYLED_WORKING.sooner.answer), entered: floor }, 'none')
-    const S20 = (rule: string) => `Read on the essentials alone, without ${rule}, like your plan’s ring.`
+    const S20 = (rule: string) => `Uses the essentials alone, without ${rule}, like your plan’s ring.`
     const scope = (h: HalfView) => h.rows.map((r) => `${r.kind}: ${r.text}`)
     for (const [bundle, rule] of [[[CLAIM], 'Guardrails'], [[lever(FC)], 'Floor and Ceiling']] as const) {
       for (const view of [asEntered, null]) {
@@ -930,8 +928,8 @@ describe('Probability’s halves, still working: each ring stops in the headline
         expect(v.ruleSpoken, 'nothing read with a style landed').toEqual({})
         expect(v.metrics.difference).toBe(
           bundle[0]!.kind === 'spending-style'
-            ? 'These differ only in how spending reacts to the markets. Both rings read the essentials alone, without either side’s spending rule, so no difference shows here.'
-            : 'Both read about 9 of 10 odds on the essentials alone.',
+            ? 'These differ only in how spending reacts to the markets. Both rings use the essentials alone, without either side’s spending style, so no difference shows here.'
+            : 'Both show about 9 of 10 futures on the essentials alone.',
         )
         expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
       }
@@ -939,7 +937,7 @@ describe('Probability’s halves, still working: each ring stops in the headline
     const off = probability(plan, { whatIf: { pick: 'new', bundle: [lever(null)], view: asEntered } })
     expect([scope(off.halves.alternative), off.metrics.difference]).toEqual([
       [],
-      'These differ only in how spending reacts to the markets. Both rings read the essentials alone, without Guardrails, so no difference shows here.',
+      'These differ only in how spending reacts to the markets. Both rings use the essentials alone, without Guardrails, so no difference shows here.',
     ])
   })
 })
@@ -968,35 +966,35 @@ describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a
   }
 
   // D7: on `dateguardrails` both years read 9 of 10 with Guardrails, while 2,305 of 16,000 futures run out at 2033 and 1,631
-  // at 2034 (R/b9-126-u11/engine/row7.txt, re-run at c349be472): about 14 and about 10 in 100 as each share prints.
+  // at 2034 (R/b9-126-u11/engine/row7.txt, re-run at c349be472): about 14 and about 10 of 100 as each share prints.
   it('D7: one style, the counts alike, the run-out shares apart: the cell says by how many, S6’s way, with the year', () => {
     const sooner = STYLED_WORKING.sooner.answer
     const v = cellAt(sooner, 2034)
-    expect(v.metrics.difference).toBe('Both read 9 of 10 with Guardrails; stopping in 2034, about 4 in 100 fewer run out.')
+    expect(v.metrics.difference).toBe('Both show 9 of 10 with Guardrails. Stopping in 2034, about 4 fewer of 100 run out.')
     expect(v.metrics.differenceReserve.length, 'held from the first frame').toBeGreaterThanOrEqual(v.metrics.difference!.length)
     // The same difference the two printed shares give, read off the app's own share words for each side's facts.
     const a = answered(sooner)
     const rule = a.kind === 'date' && a.outcome.kind === 'dates' ? a.outcome.rule : undefined
     if (rule?.kind !== 'read') throw new Error('[test setup]')
     expect([7, 8].map((t) => [rule.facts[t]!.runOuts, rule.facts[t]!.futures])).toEqual([[2_305, 16_000], [1_631, 16_000]])
-    expect([7, 8].map((t) => futuresOf(rule.facts[t]!.runOuts, rule.facts[t]!.futures).words)).toEqual(['about 14 in 100 futures', 'about 10 in 100 futures'])
+    expect([7, 8].map((t) => futuresOf(rule.facts[t]!.runOuts, rule.facts[t]!.futures).words)).toEqual(['about 14 of 100 futures', 'about 10 of 100 futures'])
     // An earlier year, on `dip` with Guardrails (9 of 10 at 2031): 2027 also reads 9 of 10, and more run out there.
-    expect(cellAt(STYLED_WORKING.sameFewer.answer, 2027).metrics.difference).toBe('Both read 9 of 10 with Guardrails; stopping in 2027, about 2 in 100 more run out.')
+    expect(cellAt(STYLED_WORKING.sameFewer.answer, 2027).metrics.difference).toBe('Both show 9 of 10 with Guardrails. Stopping in 2027, about 2 more of 100 run out.')
   })
 
   it('D7’s NEGATIVEs: no difference where the two shares print alike, nor where the counts part, nor for a what-if that moves more than the stop year', () => {
     const sooner = STYLED_WORKING.sooner.answer
-    // 2,300 of 16,000 prints "about 14 in 100", as 2,305 does: a true tie in print is never a difference.
-    expect(cellAt(sooner, 2034, (f) => ({ ...f, runOuts: 2_300 })).metrics.difference).toBe('Both read 9 of 10 with Guardrails.')
+    // 2,300 of 16,000 prints "about 14 of 100", as 2,305 does: a true tie in print is never a difference.
+    expect(cellAt(sooner, 2034, (f) => ({ ...f, runOuts: 2_300 })).metrics.difference).toBe('Both show 9 of 10 with Guardrails.')
     // 2032 reads 8 of 10 with Guardrails: the two counts already part, and each side's own share follows them. 3,156 of
     // 16,000 run out there (19.7, about 20) and 2,305 at your plan's 2033 (14.4, about 14).
     expect(cellAt(sooner, 2032).metrics.difference).toBe(
-      'With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10. Out of 100 futures, your plan lasts in about 86, and new what-if in about 80.',
+      'With Guardrails, your plan shows 9 of 10 and new what-if shows 8 of 10. Out of 100 futures, your plan lasts in about 86, and new what-if in about 80.',
     )
     // A stop year and a claim age: "stopping in 2034" would name only part of what moved, so each side's share is said
     // instead. 1,631 is 10.2, about 10.
     expect(cellAt(sooner, 2034, undefined, [{ kind: 'claim-age', personIndex: 0, claimAge: 62 }]).metrics.difference).toBe(
-      'Both read 9 of 10 with Guardrails. Out of 100 futures, your plan lasts in about 86, and new what-if in about 90.',
+      'Both show 9 of 10 with Guardrails. Out of 100 futures, your plan lasts in about 86, and new what-if in about 90.',
     )
   })
 
@@ -1010,11 +1008,11 @@ describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a
     const beside = (answer: ModelAnswer, view: WhatIfSlotView | null) => probability(answer, { whatIf: { pick: 'new', bundle: [CLAIM], view } }).metrics
     const sooner = STYLED_WORKING.sooner.answer
     // Your plan's 2,305 is about 14, so 86 last. 2,200 is 13.75, about 14 as well: alike in print, so nothing is said.
-    expect(beside(sooner, landsAt(2_200)).difference).toBe('Both read 9 of 10 with Guardrails.')
+    expect(beside(sooner, landsAt(2_200)).difference).toBe('Both show 9 of 10 with Guardrails.')
     // 2,100 is 13.1, about 13.
-    expect(beside(sooner, landsAt(2_100)).difference).toBe('Both read 9 of 10 with Guardrails. Out of 100 futures, your plan lasts in about 86, and new what-if in about 87.')
+    expect(beside(sooner, landsAt(2_100)).difference).toBe('Both show 9 of 10 with Guardrails. Out of 100 futures, your plan lasts in about 86, and new what-if in about 87.')
     // 2,417 is 15.1, so 85 last, under a ring that reads 8 of 10 (its bound is 84): one in 100 of rounding.
-    expect(beside(sooner, landsAt(2_417)).difference).toBe('With Guardrails, your plan reads 9 of 10 and new what-if reads 8 of 10. Out of 100 futures, your plan lasts in about 86, and new what-if in about 85.')
+    expect(beside(sooner, landsAt(2_417)).difference).toBe('With Guardrails, your plan shows 9 of 10 and new what-if shows 8 of 10. Out of 100 futures, your plan lasts in about 86, and new what-if in about 85.')
     let said = 0
     for (const { answer, expect: want } of Object.values(WORKING)) {
       for (const runOuts of [0, 160, 1_631, 2_305, 2_417, 8_800, 15_990, 16_000]) {
@@ -1033,7 +1031,7 @@ describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a
     const ring = v.halves.alternative.ring
     expect(ring.kind === 'face' && ring.face.caption).toBe('if you stop in 2034')
     expect(v.ruleSpoken.alternative).toBe(
-      'New what-if, if you stop in 2034: 9 of 10 with Guardrails. Without it, 8 of 10. The cost is less spending: typically 87% of your plan when Alex is 90; about 25 in 100 fall to your essentials, typically for 11 years.',
+      'New what-if, if you stop in 2034: 9 of 10 with Guardrails. Without it, 8 of 10. The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 25 of 100 futures fall to your Essential lines, the middle one for 11 years.',
     )
   })
 
@@ -1042,7 +1040,7 @@ describe('U11’s fix round, part B: the stop-year cell’s run-outs, and what a
     const sooner = STYLED_WORKING.sooner.answer
     const off = [lever(null)]
     const landed = probability(sooner, { whatIf: { pick: 'new', bundle: off, view: landedPair(pairOf(sooner), 'none') } })
-    expect(landed.metrics.difference).toBe('These differ only in how spending reacts to the markets. Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 without it.')
+    expect(landed.metrics.difference).toBe('These differ only in how spending reacts to the markets. Your plan shows 9 of 10 with Guardrails. New what-if shows 8 of 10 without it.')
     expect(landed.ruleSpoken).toEqual({ alternative: landed.metrics.difference })
     expect(probability(sooner, { whatIf: { pick: 'new', bundle: off, view: null } }).ruleSpoken, 'in flight').toEqual({ alternative: null })
     // All retired too: the same plan with the style off, its run carrying no rule.
@@ -1082,22 +1080,22 @@ describe('the comparison cell, still working: the two counts, then whose year th
   }
 
   it.each([
-    ['another style tried', sooner, tried(lever(FC)), [], `${OPENS} Both read 9 of 10, each with its own spending style. 2033 is your date with your Guardrails. The date with Floor and Ceiling isn’t worked out.`],
-    ['…with another lever', sooner, tried(CLAIM, lever(FC)), [], 'Both read 9 of 10, each with its own spending style. 2033 is your date with your Guardrails. The date with Floor and Ceiling isn’t worked out.'],
-    ['the same style on other settings', sooner, tried(lever(G6)), [], `${OPENS} Both read 9 of 10, each with its own Guardrails settings. 2033 is your date with your Guardrails settings. The date with this what-if’s own settings isn’t worked out.`],
-    ['…kept, on the right beside your plan', sooner, right(ON6), [ON6], `${OPENS} Both read 9 of 10, each with its own Guardrails settings. 2033 is your date with your Guardrails settings. The date with this what-if’s own settings isn’t worked out.`],
-    ['…two kept what-ifs side by side, each named', sooner, { ...left(ON8), ...right(ON6) }, [ON8, ON6], `${OPENS} Both read 9 of 10, each with its own Guardrails settings. 2033 is your date with your Guardrails settings. Neither the date with At 6%’s own settings nor the one with At 8%’s own settings is worked out.`],
-    ['the style dropped: the lead already gives that date', sooner, { whatIf: { pick: 'new', bundle: [lever(null)], view: landedPair(pairOf(sooner), 'none') } }, [], `${OPENS} Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 without it.`],
-    ['the style kept, another lever alone', sooner, tried(CLAIM), [], 'Both read 9 of 10 with Guardrails.'],
-    ['no date with the style, another tried', STYLED_WORKING.neither.answer, tried(lever(FC)), [], `${OPENS} Your plan reads 8 of 10 with Guardrails; new what-if reads 9 of 10 with Floor and Ceiling. Your plan has no date with your Guardrails, so both are read in 2036, the window’s last year. The date with Floor and Ceiling isn’t worked out.`],
-    ['…with a stop year tried too, which moves one ring', STYLED_WORKING.neither.answer, tried(STOP, lever(FC)), [], 'Your plan reads 8 of 10 with Guardrails; new what-if reads 9 of 10 with Floor and Ceiling. Your plan has no date with your Guardrails. The date with Floor and Ceiling isn’t worked out.'],
-    ['no date with the style, its own settings tried', STYLED_WORKING.noneWith.answer, tried(lever(G8)), [], `${OPENS} With Guardrails, each on its own settings, your plan reads 8 of 10 and new what-if reads 9 of 10. Out of 100 futures, your plan lasts in about 85, and new what-if in about 86. Your plan has no date with your Guardrails settings, so both are read in 2036, the window’s last year. The date with this what-if’s own settings isn’t worked out.`],
-    ['no style on the plan, its date found', bare(sooner), tried(lever(G)), [], `${OPENS} Both read 9 of 10, new what-if with Guardrails and your plan without it. 2035 is your date. The date with Guardrails isn’t worked out.`],
-    ['no style on the plan, no date', bare(STYLED_WORKING.neither.answer), tried(lever(G)), [], `${OPENS} New what-if reads 9 of 10 with Guardrails; your plan reads 7 of 10 without it. Your plan has no date in its window. The date with Guardrails isn’t worked out.`],
-    ['two what-ifs, two other styles', bare(sooner), { ...left(kept('On guard', lever(G))), ...right(FLOOR) }, [kept('On guard', lever(G)), FLOOR], `${OPENS} Both read 9 of 10, each with its own spending style. 2035 is your date. Neither the date with Floor and Ceiling nor the one with Guardrails is worked out.`],
-    ['…and one other style on both is named once', bare(sooner), { ...left(ON8), ...right(ON6) }, [ON8, ON6], `${OPENS} Both read 9 of 10, each with its own Guardrails settings. 2035 is your date. The date with Guardrails isn’t worked out.`],
+    ['another style tried', sooner, tried(lever(FC)), [], `${OPENS} Both show 9 of 10, each with its own spending style. 2033 is your date with your Guardrails. The date with Floor and Ceiling isn’t worked out.`],
+    ['…with another lever', sooner, tried(CLAIM, lever(FC)), [], 'Both show 9 of 10, each with its own spending style. 2033 is your date with your Guardrails. The date with Floor and Ceiling isn’t worked out.'],
+    ['the same style on other settings', sooner, tried(lever(G6)), [], `${OPENS} Both show 9 of 10, each with its own Guardrails settings. 2033 is your date with your Guardrails settings. The date with this what-if’s own settings isn’t worked out.`],
+    ['…kept, on the right beside your plan', sooner, right(ON6), [ON6], `${OPENS} Both show 9 of 10, each with its own Guardrails settings. 2033 is your date with your Guardrails settings. The date with this what-if’s own settings isn’t worked out.`],
+    ['…two kept what-ifs side by side, each named', sooner, { ...left(ON8), ...right(ON6) }, [ON8, ON6], `${OPENS} Both show 9 of 10, each with its own Guardrails settings. 2033 is your date with your Guardrails settings. Neither the date with At 6%’s own settings nor the one with At 8%’s own settings is worked out.`],
+    ['the style dropped: the lead already gives that date', sooner, { whatIf: { pick: 'new', bundle: [lever(null)], view: landedPair(pairOf(sooner), 'none') } }, [], `${OPENS} Your plan shows 9 of 10 with Guardrails. New what-if shows 8 of 10 without it.`],
+    ['the style kept, another lever alone', sooner, tried(CLAIM), [], 'Both show 9 of 10 with Guardrails.'],
+    ['no date with the style, another tried', STYLED_WORKING.neither.answer, tried(lever(FC)), [], `${OPENS} Your plan shows 8 of 10 with Guardrails. New what-if shows 9 of 10 with Floor and Ceiling. Your plan has no date with your Guardrails, so both use 2036, the last year B9 tries. The date with Floor and Ceiling isn’t worked out.`],
+    ['…with a stop year tried too, which moves one ring', STYLED_WORKING.neither.answer, tried(STOP, lever(FC)), [], 'Your plan shows 8 of 10 with Guardrails. New what-if shows 9 of 10 with Floor and Ceiling. Your plan has no date through 2036 with your Guardrails. The date with Floor and Ceiling isn’t worked out.'],
+    ['no date with the style, its own settings tried', STYLED_WORKING.noneWith.answer, tried(lever(G8)), [], `${OPENS} With Guardrails, each on its own settings, your plan shows 8 of 10 and new what-if shows 9 of 10. Out of 100 futures, your plan lasts in about 85, and new what-if in about 86. Your plan has no date with your Guardrails settings, so both use 2036, the last year B9 tries. The date with this what-if’s own settings isn’t worked out.`],
+    ['no style on the plan, its date found', bare(sooner), tried(lever(G)), [], `${OPENS} Both show 9 of 10, new what-if with Guardrails and your plan without it. 2035 is your date. The date with Guardrails isn’t worked out.`],
+    ['no style on the plan, no date', bare(STYLED_WORKING.neither.answer), tried(lever(G)), [], `${OPENS} New what-if shows 9 of 10 with Guardrails. Your plan shows 7 of 10 without it. Your plan has no date through 2036. The date with Guardrails isn’t worked out.`],
+    ['two what-ifs, two other styles', bare(sooner), { ...left(kept('On guard', lever(G))), ...right(FLOOR) }, [kept('On guard', lever(G)), FLOOR], `${OPENS} Both show 9 of 10, each with its own spending style. 2035 is your date. Neither the date with Floor and Ceiling nor the one with Guardrails is worked out.`],
+    ['…and one other style on both is named once', bare(sooner), { ...left(ON8), ...right(ON6) }, [ON8, ON6], `${OPENS} Both show 9 of 10, each with its own Guardrails settings. 2035 is your date. The date with Guardrails isn’t worked out.`],
     ['your plan’s style not worked out, another tried', STYLED_ENTERED.dateFailed.answer, tried(lever(FC)), [], `${OPENS} Your date with Guardrails isn’t worked out. 2035 is your date without Guardrails. The date with Floor and Ceiling isn’t worked out.`],
-    ['…with another lever', STYLED_ENTERED.dateFailed.answer, tried(CLAIM, lever(FC)), [], 'With spending as entered, your plan reads about 9 of 10 odds and new what-if reads about 8 of 10 odds; your date with Guardrails isn’t worked out. 2035 is your date without Guardrails. The date with Floor and Ceiling isn’t worked out.'],
+    ['…with another lever', STYLED_ENTERED.dateFailed.answer, tried(CLAIM, lever(FC)), [], 'With spending as entered, your plan shows about 9 of 10 futures and new what-if shows about 8 of 10 futures. Your date with Guardrails isn’t worked out. 2035 is your date without Guardrails. The date with Floor and Ceiling isn’t worked out.'],
   ] as readonly (readonly [string, ModelAnswer, Partial<ProbabilityInput>, readonly KeptWhatIfV6[], string])[])('%s', (_name, plan, over, list, words) => {
     const v = probability(plan, over, list)
     expect(v.metrics.difference).toBe(words)
@@ -1133,9 +1131,9 @@ describe('the comparison cell, still working: the two counts, then whose year th
 
   it('no style anywhere: the two counts, then the finer count, and a reserve that holds both at their widest', () => {
     const v = probability(UNSTYLED.working, { whatIf: { pick: 'new', bundle: [CLAIM], view: landedPair(pairOf(sooner), 'none') } })
-    // 85.3 in 100 last at your plan's year (2,350 of 16,000 run out, 14.7), and 77.8 at the what-if's (3,550, 22.2).
-    expect(v.metrics.difference).toBe('Your plan reads about 9 of 10 odds; new what-if reads about 8 of 10 odds. Out of 100 futures, your plan lasts in about 85, and new what-if in about 78.')
-    expect(v.metrics.differenceReserve).toBe('Your plan reads better than 9 in 10 odds; new what-if reads about 9 of 10 odds. Out of 100 futures, your plan lasts in more than 99, and new what-if in fewer than 1.')
+    // 85.3 of 100 last at your plan's year (2,350 of 16,000 run out, 14.7), and 77.8 at the what-if's (3,550, 22.2).
+    expect(v.metrics.difference).toBe('Your plan shows about 9 of 10 futures. New what-if shows about 8 of 10 futures. Out of 100 futures, your plan lasts in about 85, and new what-if in about 78.')
+    expect(v.metrics.differenceReserve).toBe('Your plan shows better than 9 of 10 futures. New what-if shows about 9 of 10 futures. Out of 100 futures, your plan lasts in more than 99, and new what-if in fewer than 1.')
     expect([v.halves.alternative.rows, v.halves.compared.rows, v.captionPinned]).toEqual([[], [], false])
   })
 })
@@ -1160,22 +1158,22 @@ describe('the comparison cell, all retired, where either side holds a style: the
   const FINER = (compared: string, c: number, alternative: string, a: number) => ` Out of 100 futures, ${compared} lasts in about ${c}, and ${alternative} in about ${a}.`
 
   it.each([
-    ['one style, one set of settings, apart', nine, left([LESS], run.sameMore.answer), [], `With Guardrails, your plan reads 9 of 10 and new what-if reads 7 of 10.${FINER('your plan', 91, 'new what-if', 67)}`],
-    ['…alike', nine, left([LESS], run.higherFewAtEssentials.answer), [], `Both read 9 of 10 with Guardrails.${FINER('your plan', 91, 'new what-if', 89)}`],
-    ['one style, two settings, apart (the settings alone)', nine, left([lever(G8)], run.lower.answer), [], `${OPENS} With Guardrails, each on its own settings, your plan reads 9 of 10 and new what-if reads 4 of 10.${FINER('your plan', 91, 'new what-if', 40)}`],
-    ['…alike, with another lever', nine, left([LESS, lever(G8)], run.higherFewAtEssentials.answer), [], 'Both read 9 of 10, each with its own Guardrails settings.'],
-    ['two styles, apart', nine, left([lever(FC)], run.higherBothLimits.answer), [], `${OPENS} Your plan reads 9 of 10 with Guardrails; new what-if reads 8 of 10 with Floor and Ceiling.`],
-    ['…alike, with another lever', nine, left([LESS, lever(FC)], run.sameAtEssentials.answer), [], 'Both read 9 of 10, each with its own spending style.'],
-    ['your plan’s side alone holds one, apart', nine, left([lever(null)], unstyled), [], `${OPENS} Your plan reads 9 of 10 with Guardrails; new what-if reads 7 of 10 without it.`],
-    ['…alike, with another lever', run.sameFewer.answer, left([LESS, lever(null)], STYLED_ENTERED.hold.answer), [], 'Both read 9 of 10, your plan with Guardrails and new what-if without it.'],
-    ['the other side alone holds one, apart', unstyled, left([lever(G)], nine), [], `${OPENS} New what-if reads 9 of 10 with Guardrails; your plan reads 7 of 10 without it.`],
-    ['…alike, with another lever', unstyled, left([LESS, lever(G)], run.sameMore.answer), [], 'Both read 7 of 10, new what-if with Guardrails and your plan without it.'],
-    ['your plan on the left, beside a kept what-if', nine, on(EIGHT, run.lower.answer), [EIGHT], `${OPENS} With Guardrails, each on its own settings, your plan reads 9 of 10 and At 8% reads 4 of 10.${FINER('your plan', 91, 'At 8%', 40)}`],
-    ['…one that holds none', nine, on(PACE, unstyled), [PACE], `${OPENS} Your plan reads 9 of 10 with Guardrails; Keep pace reads 7 of 10 without it.`],
-    ['two kept what-ifs, neither your plan, each name as it was typed', nine, { whatIf: { pick: `kept:${EIGHT.id}`, bundle: EIGHT.levers, view: landedOn(run.lower.answer) }, ...on(FLOOR, run.higherBothLimits.answer) }, [EIGHT, FLOOR], `${OPENS} on a floor reads 8 of 10 with Floor and Ceiling; At 8% reads 4 of 10 with Guardrails.`],
-    ['Recommended beside your plan, alike', nine, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(run.higherFewAtEssentials.answer) } }, [], `Both read 9 of 10 with Guardrails.${FINER('your plan', 91, 'Recommended', 89)}`],
-    ['…higher', run.sameMore.answer, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(nine) } }, [], `With Guardrails, your plan reads 7 of 10 and Recommended reads 9 of 10.${FINER('your plan', 67, 'Recommended', 91)}`],
-    ['…lower, on either side', nine, { record, compared: { pick: 'recommended', bundle: pick, view: landedOn(run.sameMore.answer) } }, [], `With your Guardrails, Recommended reads lower than your plan: 7 of 10 against 9 of 10.${FINER('Recommended', 67, 'your plan', 91)}`],
+    ['one style, one set of settings, apart', nine, left([LESS], run.sameMore.answer), [], `With Guardrails, your plan shows 9 of 10 and new what-if shows 7 of 10.${FINER('your plan', 91, 'new what-if', 67)}`],
+    ['…alike', nine, left([LESS], run.higherFewAtEssentials.answer), [], `Both show 9 of 10 with Guardrails.${FINER('your plan', 91, 'new what-if', 89)}`],
+    ['one style, two settings, apart (the settings alone)', nine, left([lever(G8)], run.lower.answer), [], `${OPENS} With Guardrails, each on its own settings, your plan shows 9 of 10 and new what-if shows 4 of 10.${FINER('your plan', 91, 'new what-if', 40)}`],
+    ['…alike, with another lever', nine, left([LESS, lever(G8)], run.higherFewAtEssentials.answer), [], 'Both show 9 of 10, each with its own Guardrails settings.'],
+    ['two styles, apart', nine, left([lever(FC)], run.higherBothLimits.answer), [], `${OPENS} Your plan shows 9 of 10 with Guardrails. New what-if shows 8 of 10 with Floor and Ceiling.`],
+    ['…alike, with another lever', nine, left([LESS, lever(FC)], run.sameAtEssentials.answer), [], 'Both show 9 of 10, each with its own spending style.'],
+    ['your plan’s side alone holds one, apart', nine, left([lever(null)], unstyled), [], `${OPENS} Your plan shows 9 of 10 with Guardrails. New what-if shows 7 of 10 without it.`],
+    ['…alike, with another lever', run.sameFewer.answer, left([LESS, lever(null)], STYLED_ENTERED.hold.answer), [], 'Both show 9 of 10, your plan with Guardrails and new what-if without it.'],
+    ['the other side alone holds one, apart', unstyled, left([lever(G)], nine), [], `${OPENS} New what-if shows 9 of 10 with Guardrails. Your plan shows 7 of 10 without it.`],
+    ['…alike, with another lever', unstyled, left([LESS, lever(G)], run.sameMore.answer), [], 'Both show 7 of 10, new what-if with Guardrails and your plan without it.'],
+    ['your plan on the left, beside a kept what-if', nine, on(EIGHT, run.lower.answer), [EIGHT], `${OPENS} With Guardrails, each on its own settings, your plan shows 9 of 10 and At 8% shows 4 of 10.${FINER('your plan', 91, 'At 8%', 40)}`],
+    ['…one that holds none', nine, on(PACE, unstyled), [PACE], `${OPENS} Your plan shows 9 of 10 with Guardrails. Keep pace shows 7 of 10 without it.`],
+    ['two kept what-ifs, neither your plan, each name as it was typed', nine, { whatIf: { pick: `kept:${EIGHT.id}`, bundle: EIGHT.levers, view: landedOn(run.lower.answer) }, ...on(FLOOR, run.higherBothLimits.answer) }, [EIGHT, FLOOR], `${OPENS} on a floor shows 8 of 10 with Floor and Ceiling. At 8% shows 4 of 10 with Guardrails.`],
+    ['Recommended beside your plan, alike', nine, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(run.higherFewAtEssentials.answer) } }, [], `Both show 9 of 10 with Guardrails.${FINER('your plan', 91, 'Recommended', 89)}`],
+    ['…higher', run.sameMore.answer, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(nine) } }, [], `With Guardrails, your plan shows 7 of 10 and Recommended shows 9 of 10.${FINER('your plan', 67, 'Recommended', 91)}`],
+    ['…lower, on either side', nine, { record, compared: { pick: 'recommended', bundle: pick, view: landedOn(run.sameMore.answer) } }, [], `With your Guardrails, Recommended has lower odds than your plan: 7 of 10 against 9 of 10.${FINER('Recommended', 67, 'your plan', 91)}`],
   ] as readonly (readonly [string, ModelAnswer, Partial<ProbabilityInput>, readonly KeptWhatIfV6[], string])[])('%s', (_name, plan, over, list, words) => {
     const v = probability(plan, over, list)
     const cell = v.metrics.difference!
@@ -1193,7 +1191,7 @@ describe('the comparison cell, all retired, where either side holds a style: the
       expect(cell, side).toContain(h.ring[0]!)
       if (h.row === null) continue
       expect(h.row, side).toMatch(/^Without (Guardrails|Floor and Ceiling): \d of 10$/)
-      const costed = h.price !== null || NAMES_CUT.test(h.caption!) || /the count is lower than/.test(h.caption!) || v.halves[side].title === 'Your plan' || (side === 'alternative' && over.whatIf === undefined)
+      const costed = h.price !== null || NAMES_CUT.test(h.caption!) || /lasts in fewer futures than without it/.test(h.caption!) || v.halves[side].title === 'Your plan' || (side === 'alternative' && over.whatIf === undefined)
       expect(costed, `${side}: ${h.caption}`).toBe(true)
     }
   })
@@ -1202,18 +1200,18 @@ describe('the comparison cell, all retired, where either side holds a style: the
     const { failed } = STYLED_ENTERED
     // Your plan read, the what-if's pass failed.
     const what = probability(nine, left([LESS], failed.answer))
-    expect(what.metrics.difference).toBe('Both read 7 of 10 with spending as entered.')
+    expect(what.metrics.difference).toBe('Both show 7 of 10 with spending as entered.')
     expect([half(what.halves.compared).ring, half(what.halves.alternative)]).toEqual([
       ['9 of 10', 'On track'],
-      { ring: ['7 of 10', 'On the line'], row: 'With Guardrails: not worked out', price: null, caption: 'Guardrails isn’t worked out in this run. The ring shows this what-if as entered, without it.' },
+      { ring: ['7 of 10', 'Borderline'], row: 'With Guardrails: not worked out', price: null, caption: 'B9 couldn’t work out the count with Guardrails. The ring shows this what-if without the style.' },
     ])
     // Your plan's failed, the what-if read; a style and another lever: the cell says whose is not worked out.
     const plan = probability(failed.answer, left([LESS, lever(FC)], run.higherBothLimits.answer))
-    expect(plan.metrics.difference).toBe('Both read 7 of 10 with spending as entered; the reading with Guardrails under Your plan is not worked out; its row says why.')
+    expect(plan.metrics.difference).toBe('Both show 7 of 10 with spending as entered. The count with Guardrails under Your plan isn’t worked out. Its row says why.')
     expect([half(plan.halves.compared).ring[0], half(plan.halves.alternative).ring[0]]).toEqual(['7 of 10', '8 of 10'])
     // A pair that differs in its style alone keeps its own sentence, and no count.
     const styleOnly = probability(nine, left([lever(FC)], failed.answer))
-    expect(styleOnly.metrics.difference).toBe(`${OPENS} The reading with Guardrails under New what-if is not worked out; its row says why.`)
+    expect(styleOnly.metrics.difference).toBe(`${OPENS} The count with Guardrails under New what-if isn’t worked out. Its row says why.`)
     for (const v of [what, plan, styleOnly]) expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
   })
 
@@ -1222,11 +1220,11 @@ describe('the comparison cell, all retired, where either side holds a style: the
     const { rule: _unread, ...noRule } = headlineExtras((answered(STYLED_ENTERED.hold.answer) as Extract<Answered, { kind: 'headline' }>).result)
     expect(noRule, '[test setup] no style’s reading on the run').not.toHaveProperty('rule')
     // 598 of 2,000 run out in your plan (29.9, so 70 last) and 239 in the what-if (11.95, 88).
-    expect(v.metrics.difference).toBe('Your plan reads 7 of 10; new what-if reads 9 of 10. Out of 100 futures, your plan lasts in about 70, and new what-if in about 88.')
+    expect(v.metrics.difference).toBe('Your plan shows 7 of 10. New what-if shows 9 of 10. Out of 100 futures, your plan lasts in about 70, and new what-if in about 88.')
     expect(v.metrics.differenceReserve).not.toMatch(/Guardrails|Floor and Ceiling|as entered/)
     // Recommended keeps its name's capital in both sentences.
     const rec = probability(unstyled, { record, whatIf: { pick: 'recommended', bundle: pick, view: landedOn(STYLED_ENTERED.hold.answer) } })
-    expect(rec.metrics.difference).toBe('Your plan reads 7 of 10; Recommended reads 9 of 10. Out of 100 futures, your plan lasts in about 70, and Recommended in about 88.')
+    expect(rec.metrics.difference).toBe('Your plan shows 7 of 10. Recommended shows 9 of 10. Out of 100 futures, your plan lasts in about 70, and Recommended in about 88.')
   })
 })
 
@@ -1259,7 +1257,7 @@ describe('the plan’s own clauses beside a ring that reads its style', () => {
     for (const f of [STYLED_RETIRED.lower, STYLED_RETIRED.ceiling]) {
       for (const m of [clause(f, 'room'), clause(f, 'room', [7_100, 7_200])]) {
         expect([m.noClause, m.clauseReserve, m.spend], f.name).toEqual([true, undefined, undefined])
-        expect(m.lines.join(' '), f.name).not.toMatch(/room to spend|start to sit close/)
+        expect(m.lines.join(' '), f.name).not.toMatch(/room to spend|start to get close/)
       }
     }
     for (const f of [STYLED_RETIRED.higherToTop, STYLED_RETIRED.sameAlike]) {
@@ -1267,16 +1265,16 @@ describe('the plan’s own clauses beside a ring that reads its style', () => {
       const rule = planRuleName(answered(f.answer).draft)!
       expect(m.noClause, f.name).toBeUndefined()
       expect(m.lines[0], f.name).toBe(
-        `With spending as entered, without ${rule}, there looks to be room to spend more than $6,500 a month. At about $7,100 a month, your plan would still read on track. Above that, it starts to sit close to the line.`,
+        `Without ${rule}, there looks to be room to spend more than $6,500 a month. At about $7,100 a month, your plan would still be on track. Above that, it starts to get close to the line.`,
       )
       expect(m.clauseReserve!.length).toBeGreaterThanOrEqual(m.lines[0]!.length)
     }
   })
 
   it('the hold and the sized trim name the plan without its style; a style not worked out keeps today’s words', () => {
-    expect(clause(STYLED_RETIRED.higher, 'on-the-line').lines[0]).toBe('Without Guardrails, your plan sits close to the line — small changes tip it either way.')
-    expect(clause(STYLED_ENTERED.failed, 'on-the-line').lines[0]).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
-    const TRIM = 'With spending as entered, without Guardrails, spending less than $6,500 a month would let your plan cover more futures. At about $5,000 a month, it would read on track'
+    expect(clause(STYLED_RETIRED.higher, 'on-the-line').lines[0]).toBe('Without Guardrails, your plan is under the on-track line.')
+    expect(clause(STYLED_ENTERED.failed, 'on-the-line').lines[0]).toBe('With spending as entered, your plan is under the on-track line.')
+    const TRIM = 'Without Guardrails, spending below $6,500 a month would let your money last in more futures. Your plan gets on track at about $5,000 a month'
     const trim = clause(STYLED_RETIRED.higherHalfRanOut, 'trim', [5_000, 5_100])
     expect(trim.lines[0]).toBe(`${TRIM} without Guardrails.`)
     expect(trim.clauseReserve!.length).toBeGreaterThanOrEqual(trim.lines[0]!.length)

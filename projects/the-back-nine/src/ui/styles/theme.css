@@ -92,7 +92,7 @@
   --text-metric--line-height: 1.2;
   --text-metric-words: 1.375rem;
   --text-metric-words--line-height: 1.3;
-  /* The ring's centre: B9's words ("7 of 10", "better than 9 in 10") are longer than the reference's "98%", so the
+  /* The ring's centre: B9's words ("7 of 10", "better than 9 of 10") are longer than the reference's "98%", so the
      reference's 56 px would break "7 of 10" over two lines inside a 184 px ring; 36 px (30 in compact mode) keeps it
      on one line and lets the ceiling words wrap inside the circle (seen on the kit probe, 2026-11-24). */
   --text-ring: 2.25rem;

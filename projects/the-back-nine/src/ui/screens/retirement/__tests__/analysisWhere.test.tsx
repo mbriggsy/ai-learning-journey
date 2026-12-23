@@ -88,10 +88,10 @@ const rowOf = (container: HTMLElement) => container.querySelector('[role="tablis
 
 describe('the re-figuring line’s seat past the phone tier', () => {
   it.each([
-    ['all retired, a price on the row', FC_ANSWER, '[data-intro-price].hidden', 'Less spending: about 85 in 100 are cut, 57 of them to 85% of plan.', copy.answerRefiguringVerdict],
+    ['all retired, a price on the row', FC_ANSWER, '[data-intro-price].hidden', 'Less spending: about 85 of 100 take a cut, 57 of them to 85% of plan.', copy.answerRefiguringVerdict],
     ['all retired, no price owed', STYLED_RETIRED.lower.answer, '[data-intro-where]', 'What Guardrails does to spending is under your plan’s ring.', copy.answerRefiguringVerdict],
     ['all retired, not worked out', STYLED_ENTERED.failed.answer, '[data-intro-where]', 'Why is under your plan’s ring.', copy.answerRefiguringVerdict],
-    ['still working, not worked out', STYLED_ENTERED.dateFailed.answer, '[data-intro-where]', 'Why is on this tab.', copy.answerRefiguringDate],
+    ['still working, not worked out', STYLED_ENTERED.dateFailed.answer, '[data-intro-where]', 'See why below.', copy.answerRefiguringDate],
   ] as const)('a plan that holds a style (%s): the line stands beside the title, and the row’s words are never hidden by it', (_state, answer, onRow, words, line) => {
     const { container } = renderAnalysis(viewOf(true, answer))
     const said = rowOf(container).querySelector(onRow)
@@ -118,7 +118,7 @@ describe('the re-figuring line’s seat past the phone tier', () => {
     expect(classesOf(price!)).not.toEqual(expect.arrayContaining(['wide:hidden']))
     const [shown, held] = [...price!.children]
     expect(shown!.textContent).toBe(
-      'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+      'The cost is less spending: typically 86% of plan in 2058. About 26 of 100 fall to your Essential lines, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
     )
     expect(held!.getAttribute('aria-hidden')).toBe('true')
     expect(classesOf(held!)).toEqual(expect.arrayContaining(['invisible', 'hidden', 'wide:block']))

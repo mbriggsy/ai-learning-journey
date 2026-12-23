@@ -650,7 +650,7 @@ export function ruleScopeLead(input: Pick<AnalysisInput, 'styleOnly' | 'styleAnd
   if (sides.length !== 2 || input.styleOnly !== null || input.styleAndOther !== true || !sides.some((s) => s.holds !== undefined)) return undefined
   const [a, b] = sides as readonly [ReadySide, ReadySide]
   // Where each side's reading is: the rings of the sides whose own run reads a rule, on either route (S21); the left side on
-  // your plan's reading is named as the ring that reads your plan (its picker names the new what-if). Nowhere where no ring
+  // your plan's reading is named as the ring that shows your plan (its picker names the new what-if). Nowhere where no ring
   // reads a style (S20).
   const read = sides.filter((s) => s.holds !== undefined)
   const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)

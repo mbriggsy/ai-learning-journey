@@ -1,6 +1,6 @@
 /**
  * src/ui/ruleFigures.ts: what every sentence about a spending style's cost reads off the engine's facts: how a share of the
- * plan rounds, when the typical share is fit to print, when a tie makes "1 in 10" false, which limit a count names, and why
+ * plan rounds, when the typical share is fit to print, when a tie makes "1 of 10" false, which limit a count names, and why
  * a style was not worked out. A leaf: it imports no screen and no stylesheet. Probability's long caption
  * (`probabilityView.ts`) and the headline's short price (`headlineWords.ts`) both read it here, so the two can never
  * disagree on a share, or on when one may be printed.
@@ -35,7 +35,7 @@ export function settingShare(ratio: number): string {
 /** Floor and Ceiling's lower share from a side's own draft (`undefined` for another rule or no draft). */
 export const lowerShareOf = (d: Pick<ScenarioDraft, 'spendingStyle'> | null): number | undefined => (d?.spendingStyle?.style === 'floor-and-ceiling' ? d.spendingStyle.lowerShare : undefined)
 
-/** A count of futures in words, through Confidence's own share words (a count of none is "fewer than 1 in 100", never
+/** A count of futures in words, through Confidence's own share words (a count of none is "fewer than 1 of 100", never
  *  "about 0": R14). */
 export const futuresOf = (count: number, futures: number): RunOutShare => runOutShare(count, futures)
 

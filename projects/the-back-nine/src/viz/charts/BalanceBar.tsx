@@ -12,7 +12,7 @@
  *
  * THE WORDS ARE IN THE KEY (gap 9's U7, pass 4): the screen reader's description and the chart's other spoken words are
  * part of the picture. Left out, a what-if landing beside a styled plan kept the bar's old description ("without Floor
- * and Ceiling") while the visible note said "without either side's spending rule".
+ * and Ceiling") while the visible note said "without either side's spending style".
  */
 import { useRef } from 'react'
 import type { Options } from 'highcharts/highcharts.src'

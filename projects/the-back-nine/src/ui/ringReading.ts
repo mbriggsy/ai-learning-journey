@@ -6,7 +6,7 @@
  *
  * THE HONESTY LAWS IT HOLDS (insight 089, and insight 048: an honesty rule inline in a render is untested):
  * - the centre is never `${n} of 10`: a count below the ceiling is `slots.xOfTen`, the ceiling is the proportion
- *   `slots.xOfTenAtCeiling()` ("better than 9 in 10"), which is a bound and wears no second hedge, and "10 of 10" can
+ *   `slots.xOfTenAtCeiling()` ("better than 9 of 10"), which is a bound and wears no second hedge, and "10 of 10" can
  *   never print (the spine's count is 9-capped by the engine; the date route's rung 10 routes to the ceiling words);
  * - the arc fills to the count out of 10 (the ceiling draws the full-less-one arc, 9);
  * - `indeterminate` draws no number and no arc; `already-failing` draws its count (0) and an empty arc;

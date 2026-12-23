@@ -458,7 +458,7 @@ function livingOf(r: LedgerYearRow, k: 'livingTaken' | 'livingEntered'): number 
 /** The essentials' words by the plan's frame: a budget's essential lines, or the hold figure, less the out-of-pocket
  *  medical where the run leaves one out of living spending (`probabilityView.ts`' `ruleFloorOf`, the same three words):
  *  a year at the essentials records the hold LESS that medical (`cashTermsForYear`), so beside its dollars the words say
- *  "not counting your out-of-pocket medical". A budget's essential lines never hold the medical. */
+ *  "not counting your medical costs". A budget's essential lines never hold the medical. */
 const essentialsWords = (s: SpendingRule, medicalApart: boolean): string =>
   'holdFigureReal' in s && s.holdFigureReal !== undefined
     ? medicalApart

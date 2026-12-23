@@ -187,7 +187,7 @@ interface CountedBar {
   readonly odds: number | null
 }
 
-/** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 in 10"
+/** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 of 10"
  *  (it stands at 9, as "9 of 10" does, but reads higher). */
 const rankOf = (bar: { readonly count: string; readonly height: number }): number => bar.height + (bar.count === slots.xOfTenAtCeiling() ? 0.5 : 0)
 

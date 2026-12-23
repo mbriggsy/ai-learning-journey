@@ -967,7 +967,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       const at = { at: { year: 2031 }, stop: { kind: 'without', rule: 'Guardrails' } } as const
       const words = discountEndsWords(d, { ...FULL, readAt: at })!
       expect(words).toContain(`Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then. ${slots.enteredStop('figures', { year: 2031 }, at.stop)} To see your plan without them`)
-      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, work stops in 2031, the date without your Guardrails.')
+      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, you stop working in 2031, the date without your Guardrails.')
       expect(words).not.toContain('already counted')
       // Everything else is the line as before.
       expect(words.replace(` ${slots.enteredStop('figures', { year: 2031 }, at.stop)}`, ' The lost discount and the income tax are already counted in your plan’s answer.')).toBe(discountEndsWords(d, FULL))
@@ -1634,16 +1634,16 @@ describe('Recommended beside Apply, where it reads lower than your plan with the
     const loading = { kind: 'loading' } as const
     return { kind: 'shown', many: { kind: 'ready', value: { plan: reading, whatIf: reading, extras: headlineExtras(answer.result) }, answerKey: 'k1', updating }, steady: loading, rough: loading, planHealth: loading }
   }
-  // Each recorded answer's count with its style: better than 9 in 10, 9 of 10, 4 of 10.
+  // Each recorded answer's count with its style: better than 9 of 10, 9 of 10, 4 of 10.
   const top = STYLED_RETIRED.higherToTop.answer
   const nine = STYLED_RETIRED.higher.answer
   const four = STYLED_RETIRED.higherHalfRanOut.answer
 
   it('gives both printed counts, the pick’s first', () => {
     expect(pickReadsLower(nine, landed(four))).toBe('With your Guardrails, this reads lower than your plan: 4 of 10 against 9 of 10. B9 ranked it without Guardrails.')
-    expect(pickReadsLower(top, landed(nine))).toBe('With your Guardrails, this reads lower than your plan: 9 of 10 against better than 9 in 10. B9 ranked it without Guardrails.')
+    expect(pickReadsLower(top, landed(nine))).toBe('With your Guardrails, this reads lower than your plan: 9 of 10 against better than 9 of 10. B9 ranked it without Guardrails.')
     expect(pickReadsLower(STYLED_RETIRED.higherFloorCeiling.answer, landed(nine))).toBe(
-      'With your Floor and Ceiling, this reads lower than your plan: 9 of 10 against better than 9 in 10. B9 ranked it without Floor and Ceiling.',
+      'With your Floor and Ceiling, this reads lower than your plan: 9 of 10 against better than 9 of 10. B9 ranked it without Floor and Ceiling.',
     )
   })
 
@@ -1693,10 +1693,10 @@ describe('U9: the Roth row’s line years beside a stop row that names the year 
   it('says which year they are read with where the table stops elsewhere; says nothing where it stops in the stop row’s own year', () => {
     const at = d.startCalendarYear + 9
     expect(rothOf({ committedStop: { at: { year: at }, stop: { kind: 'without', rule: 'Guardrails' } } }).notes[0]).toBe(
-      `These conversion years are read with work stopping in ${at}, the date without your Guardrails.`,
+      `These conversion years assume you stop working in ${at}, the date without your Guardrails.`,
     )
     expect(rothOf({ committedStop: { at: { year: at }, stop: { kind: 'only-with', rule: 'Guardrails' } } }).notes[0]).toBe(
-      `Without your Guardrails, your plan has no date in its window, so these conversion years are read with work stopping in ${at}, the window’s last year.`,
+      `Without your Guardrails, B9 found no date through ${at}. So these conversion years assume you stop working in ${at}, the last year B9 tries.`,
     )
     expect(rothOf({}).notes.join(' ')).not.toContain('These conversion years')
     // A plan whose rows name no year of its line: no years to read, so nothing to say of them.

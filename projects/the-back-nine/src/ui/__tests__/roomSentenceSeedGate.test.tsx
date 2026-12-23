@@ -60,7 +60,7 @@ describe('the room sentence on `steer` — the lane found no room to quote, and 
     expect(outcome).toMatchObject({ kind: 'unsized', reason: 'within-a-step' })
   }, 300_000)
 
-  it('Probability renders the within-a-step form — never "room to spend more", never "doesn’t work out how much more"', async () => {
+  it('Probability renders the within-a-step form — never "room to spend more", never "can’t say how much more"', async () => {
     const { draft, wire, result, spend, display } = await steerRun()
     expect(result.headline.outcomeState).toBe(wire.headline.outcomeState) // the two views of one run agree
     const clause = composeVerdictReading(display, 'as-entered', spendClauseFor(spend, display, wire.headline.outcomeState))!.clause

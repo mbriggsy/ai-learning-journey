@@ -1,6 +1,6 @@
 /**
  * The survivor row's two lines on Probability (the old survivor card's, moved out of `SurvivorReadout.tsx` by Act 6's RC0;
- * the card left at RC4): the spending basis, Briggsy's sentence of 2026-10-14 ("This assumes about $X a month of spending on
+ * the card left at RC4): the spending basis, the line of 2026-10-14 ("B9 starts from about $X a month of spending on
  * your own (today: $Y together)."), and the income step-down. FAIL TO ABSENT (insight 044): no basis, a basis that is not
  * steady, a non-finite figure, or either figure rounding to "$0" renders no basis line; a step-down that prints no step
  * renders none either.

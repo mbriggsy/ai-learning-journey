@@ -6,7 +6,7 @@
  *    walk (b9-100, the chair's A-L1 and §5: every seat found the section too long) the reader meets, in order, the scope
  *    line, "not free", what the rule does and the plan's own cut, raise or limits (Floor and Ceiling's in dollars on a
  *    one-figure plan), then that a future can still run out and the year the plan as entered would have run out; the
- *    rest of the row follows, nothing cut. At a lower limit of 0 the zero line sits right after the scope line (U10's
+ *    rest of the row follows. At a lower limit of 0 the zero line sits right after the scope line (U10's
  *    small read, L-H3 fork (a));
  *  - `spending-rule-guardrails` and `spending-rule-floor-ceiling`: how B9 reads each rule, and what B9 measured where it
  *    tried another reading. Both show (a what-if can try the other one, and R24 asks for both), the plan's own rule's
@@ -34,8 +34,6 @@ import type { SettingsDoor, SettingsLine, SettingsRow } from './settingsView'
 
 /** A setting as the page prints it, at the drawer box's own grain ("20", "4.4", "87.5", "12.25"; U11's A2). */
 const pctOf = (fraction: number): string => formatPercent(fraction)
-/** A trigger as a plain multiple of the savings share (1.2, 0.8), never a float tail. */
-const times = (n: number): string => String(Math.round(n * 10_000) / 10_000)
 const dollars = (n: number): string => formatMoney(Math.round(n))
 /** A measured paragraph: typed so on its entry (drawn in the page's quieter line style), never read off its words. */
 const measured = (text: string): SettingsLine => ({ text, tone: 'measured' })
@@ -103,7 +101,6 @@ export function spendRuleRows(
               g.cutBeforeAge,
               pctOf(g.cutSize),
               pctOf(g.cutTriggerShare),
-              times(1 + g.cutTriggerShare),
               triggerReadingOf('cut', g.cutTriggerShare, start, now, working),
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
             )
@@ -116,7 +113,6 @@ export function spendRuleRows(
               g.raiseBeforeAge,
               pctOf(g.raiseSize),
               pctOf(g.raiseTriggerShare),
-              times(1 - g.raiseTriggerShare),
               triggerReadingOf('raise', g.raiseTriggerShare, start, now, working),
               // The level line with its start (A-W5): a typed start's own figure, else this year's own share; a plan still
               // working starts in each future's own year, so no figure (today's multiple stands).
@@ -132,8 +128,8 @@ export function spendRuleRows(
           : copy.settingsSpendRuleNoRaise,
         ...agePast(g.raiseSize > 0, 'raise', g.raiseBeforeAge),
         ...(couple ? [slots.settingsSpendRuleAgesPass(first.pronoun, second.mid, second.possessive)] : []),
-        slots.settingsSpendRuleRepeat(couple),
-        g.skipInflationAfterLoss ? slots.settingsSpendRuleSkipOn(oneFigure) : copy.settingsSpendRuleSkipOff,
+        slots.settingsSpendRuleRepeat(),
+        g.skipInflationAfterLoss ? slots.settingsSpendRuleSkipOn() : copy.settingsSpendRuleSkipOff,
         typeof g.startingRate === 'number'
           ? // Beside the typed share, the plan's own first-year share where one exists (measured ruling 2, b9-100): on the
             // all-retired route only, where every future starts in this year at the same share; then what the first year's
@@ -162,19 +158,19 @@ export function spendRuleRows(
     // The order a reader meets (U10's walk, A-L1 and §5): where the rule shows and that it is not free; what it does, what
     // its "steady market" means (U10's second read, A-W2 (1): right after its first use, as the drawer has it) and the
     // plan's own settings; that a future can still run out (the essentials' line ends on it) and what ends its moves (the
-    // as-entered run-out year); then the rest, nothing cut.
+    // as-entered run-out year); then the rest.
     lines: [
       slots.settingsSpendRuleShown(rule, working),
       ...lowerZero,
       slots.settingsSpendRuleNotFree(rule, working),
-      gPlan ? slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'row', g.skipInflationAfterLoss) : copy.settingsSpendRuleFloorCeilingDoes,
-      copy.settingsSpendRuleSteadyDefines,
+      gPlan ? slots.settingsSpendRuleGuardrailsDoes() : copy.settingsSpendRuleFloorCeilingDoes,
+      copy.spendStyleSteady,
       ...settingsLines,
       neverAsks,
-      slots.settingsSpendRuleEnds(style.style, gPlan && g.skipInflationAfterLoss, oneFigure),
+      slots.settingsSpendRuleEnds(style.style, gPlan && g.skipInflationAfterLoss),
       // The year after a run-out's U11 (KTD10): what a year after a future's run-out pays for living and what is left out,
       // right after the line that says the future counts as run out.
-      slots.settingsSpendRuleAfterRunOut(rule, oneFigure),
+      slots.settingsSpendRuleAfterRunOut(rule),
       slots.settingsSpendRuleLivingOnly(oneFigure),
       ...(oneFigure ? [slots.settingsSpendRuleFolded(style.style)] : []),
       slots.settingsSpendRuleStarts(working),
@@ -199,7 +195,8 @@ export function spendRuleRows(
       ...(gPlan
         ? []
         : [
-            `${slots.settingsSpendRuleGuardrailsDoes(oneFigure, couple, 'below', g.skipInflationAfterLoss)} ${slots.settingsSpendRuleGuardrailsDefaults(
+            slots.settingsSpendRuleGuardrailsDoes(),
+            slots.settingsSpendRuleGuardrailsDefaults(
               g.cutBeforeAge,
               pctOf(g.cutSize),
               pctOf(g.cutTriggerShare),
@@ -207,48 +204,38 @@ export function spendRuleRows(
               pctOf(g.raiseSize),
               pctOf(g.raiseTriggerShare),
               g.skipInflationAfterLoss,
-            )}`,
+            ),
+            ...(couple ? [slots.settingsSpendRuleAgesPass(first.pronoun, second.mid, second.possessive)] : []),
           ]),
-      copy.settingsSpendRuleGuardrailsIntro,
       copy.settingsSpendRuleGuardrailsByYear,
       measured(copy.settingsSpendRuleGuardrailsByYearM),
-      slots.settingsSpendRuleCheck(couple, oneFigure, pctOf(g.raiseTriggerShare)),
+      slots.settingsSpendRuleCheck(),
       copy.settingsSpendRuleLaterYears,
       measured(copy.settingsSpendRuleLaterYearsM),
       copy.settingsSpendRuleIncome,
       copy.settingsSpendRuleStartShare,
       measured(copy.settingsSpendRuleStartShareM),
-      slots.settingsSpendRuleTypedShare(couple),
+      slots.settingsSpendRuleTypedShare(),
       copy.settingsSpendRuleDrawCounts,
       measured(copy.settingsSpendRuleDrawCountsM),
       copy.settingsSpendRuleLoss,
       measured(copy.settingsSpendRuleLossM),
-      copy.settingsSpendRuleNeverMadeUp,
       measured(copy.settingsSpendRuleNeverMadeUpM),
-      copy.settingsSpendRuleBothDue,
-      measured(copy.settingsSpendRuleBothDueM),
-      copy.settingsSpendRuleRepeats,
-      measured(copy.settingsSpendRuleRepeatsM),
       copy.settingsSpendRuleCovered,
-      measured(copy.settingsSpendRuleCoveredM),
-      slots.settingsSpendRuleEssentialsBound(oneFigure),
-      measured(copy.settingsSpendRuleEssentialsBoundM),
       ...(couple
         ? [
-            slots.settingsSpendRuleAgesCouple(first.mid, first.you, first.possessive, second.mid, second.possessive),
-            measured(slots.settingsSpendRuleAgesCoupleM(first.possessive, second.possessive)),
             slots.settingsSpendRuleRestart(g.skipInflationAfterLoss),
-            measured(copy.settingsSpendRuleRestartM),
             copy.settingsSpendRuleRestartDiffers,
-            measured(copy.settingsSpendRuleRestartDiffersM),
-            copy.settingsSpendRuleRestartCost,
+            measured(copy.settingsSpendRuleRestartM),
+            // The other thing that changes once one of you is on your own: whose age the check reads. The sentence that says
+            // so is row 1's on a Guardrails plan, so its measure sits with the restart's, never under the covered years.
+            measured(slots.settingsSpendRuleAgesCoupleM(first.possessive)),
           ]
-        : [copy.settingsSpendRuleAgesOne]),
-      copy.settingsSpendRuleStress,
+        : []),
     ],
   }
 
-  // ── Row 3: how B9 reads Floor and Ceiling (the order 3.1, 3.2, 3.3, 3.8, 3.5, 3.4, 3.6, 3.7) ──
+  // ── Row 3: how B9 reads Floor and Ceiling (the order 3.1, 3.2, 3.8, 3.4, 3.6, 3.7) ──
   const defaultRatio = appDefaultEraFor(CURRENT_APP_DEFAULT_VERSION)!.survivorSpendingRatio
   const floorCeiling: SettingsRow = {
     seat: 'spending-rule-floor-ceiling',
@@ -259,10 +246,7 @@ export function spendRuleRows(
     lines: [
       ...(gPlan ? [copy.settingsSpendRuleFloorCeilingDoes] : []),
       slots.settingsSpendRuleLimitsEach(low, high, gPlan, oneFigure ? (couple ? 'couple' : 'one') : null),
-      // The worked dollars from the two limits; the "above your plan" clause only while the level lower limit is.
-      slots.settingsSpendRuleExample(dollars(40_000 * lowShare), dollars(40_000 * highShare), dollars(80_000 * lowShare), dollars(80_000 * highShare), 80_000 * lowShare > 40_000),
       measured(copy.settingsSpendRuleLevelLimitsM),
-      measured(copy.settingsSpendRuleFirstYearM),
       copy.settingsSpendRuleBetweenLimits,
       ...(couple
         ? [

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { simulate } from '@engine/simulate'
 import { accountSources, sourceBalance } from '@intake/intakeMap'
-import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
+import { DATE_OFFSET_WINDOW_TOP, lastYearTried } from '@engine/dateSearch'
 import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft, SolveAnswer } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
@@ -94,10 +94,10 @@ const input = (snapshot: MemoryModelSnapshot, over: Partial<SnapshotInput> = {})
   ...over,
 })
 
-describe('Snapshot: the ring says when the plan sits close to the line (U10’s second read, D-H5)', () => {
-  const withDollar = (draft: ScenarioDraft, direction: 'room' | 'trim' | 'on-the-line'): ModelAnswer => {
-    const a = headlineAnswer(draft, 9) as unknown as { result: object }
-    return { ...a, result: { ...a.result, dollar: { spendPerMonthReal: 6_500, direction } } } as unknown as ModelAnswer
+describe('Snapshot: the ring says when the plan is under the on-track line, or close to it (U10’s second read, D-H5)', () => {
+  const withDollar = (draft: ScenarioDraft, direction: 'room' | 'trim' | 'on-the-line', state: 'on-track' | 'borderline' = 'on-track'): ModelAnswer => {
+    const a = headlineAnswer(draft, state === 'on-track' ? 9 : 7) as unknown as { result: { headline: object } }
+    return { ...a, result: { ...a.result, headline: { ...a.result.headline, outcomeState: state }, dollar: { spendPerMonthReal: 6_500, direction } } } as unknown as ModelAnswer
   }
 
   it('Probability’s own hold clause under the ring where the engine’s dollar reading is on the line, with spending as entered where the plan holds a style; nothing elsewhere', () => {
@@ -105,11 +105,16 @@ describe('Snapshot: the ring says when the plan sits close to the line (U10’s 
     expect(fc.spendingStyle, '[test setup] the seed holds a style').toBeDefined()
     // Typed by hand: the Floor and Ceiling home read a flat "9 of 10 / On track" here (m8's probe d: 0.8805, on the line).
     expect(snapshotView(input(snap(fc, withDollar(fc, 'on-the-line')))).ring.closeToLine).toBe(
-      'With spending as entered, your plan sits close to the line — small changes tip it either way.',
+      'With spending as entered, your plan is on track, but close to the line.',
     )
     expect(snapshotView(input(snap(RETIRED, withDollar(RETIRED, 'on-the-line')))).ring.closeToLine, 'no style: no head').toBe(
-      'Your plan sits close to the line — small changes tip it either way.',
+      'Your plan is on track, but close to the line.',
     )
+    // A borderline plan is under the line, never on track.
+    expect(snapshotView(input(snap(fc, withDollar(fc, 'on-the-line', 'borderline')))).ring.closeToLine).toBe(
+      'With spending as entered, your plan is under the on-track line.',
+    )
+    expect(snapshotView(input(snap(RETIRED, withDollar(RETIRED, 'on-the-line', 'borderline')))).ring.closeToLine).toBe('Your plan is under the on-track line.')
     for (const d of ['room', 'trim'] as const) expect(snapshotView(input(snap(fc, withDollar(fc, d)))).ring.closeToLine, d).toBeNull()
     expect(snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)))).ring.closeToLine, 'no dollar reading').toBeNull()
     expect(snapshotView(input(snap(DEV_SEEDS.dip, dateAnswer(DEV_SEEDS.dip, 6)))).ring.closeToLine, 'the date route').toBeNull()
@@ -117,7 +122,7 @@ describe('Snapshot: the ring says when the plan sits close to the line (U10’s 
     const closeOf = (a: ModelAnswer) => snapshotView(input(snap((a as { draft: ScenarioDraft }).draft, a))).ring.closeToLine
     expect(closeOf(STYLED_RETIRED.higher.answer)).toBeNull()
     expect(closeOf(STYLED_RETIRED.lower.answer)).toBeNull()
-    expect(closeOf(STYLED_ENTERED.failed.answer)).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
+    expect(closeOf(STYLED_ENTERED.failed.answer)).toBe('With spending as entered, your plan is under the on-track line.')
   })
 })
 
@@ -293,7 +298,7 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
 
 describe('Snapshot: the ring card’s states and its one state clause', () => {
   it('gap 9’s U9 (R23): the host’s line rides the ring card under the state clause on a shown answer; none before an answer or with none', () => {
-    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Retirement → Analysis shows your plan with Guardrails, under Probability and Retirement Details.'
     const d = DEV_SEEDS.elsewhere
     const v = snapshotView(input(snap(d, headlineAnswer(d)), { ruleClause: line }))
     expect(v.ring.ruleClause).toBe(line)
@@ -341,18 +346,18 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     const { answer } = STYLED_RETIRED.higher
     const { ring } = snapshotView(input(snap((answer as { draft: ScenarioDraft }).draft, answer)))
     expect(ring.view.kind === 'reading' && ring.view.face).toEqual({ arc: 9, centre: '9 of 10', caption: 'On track' })
-    expect(ringFace(planReadingFor(answer)!, 'as-entered'), '[non-vacuity] the two counts part').toEqual({ arc: 7, centre: '7 of 10', caption: 'On the line' })
+    expect(ringFace(planReadingFor(answer)!, 'as-entered'), '[non-vacuity] the two counts part').toEqual({ arc: 7, centre: '7 of 10', caption: 'Borderline' })
     expect([ring.basis, ring.price, ring.row, ring.unread]).toEqual([
-      'With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-      { words: 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.', under: 'ring' },
+      'With your Guardrails, your money lasts in 9 of 10 futures. Without it, 7 of 10.',
+      { words: 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.', under: 'ring' },
       null,
       null,
     ])
     // Not worked out: the plan as entered, its own grade, and why.
     const failed = STYLED_ENTERED.failed.answer
     const unread = snapshotView(input(snap((failed as { draft: ScenarioDraft }).draft, failed))).ring
-    expect(unread.view.kind === 'reading' && unread.view.face).toEqual({ arc: 7, centre: '7 of 10', caption: 'On the line' })
-    expect([unread.basis, unread.price, unread.unread]).toEqual([null, null, 'Guardrails isn’t worked out in this run.'])
+    expect(unread.view.kind === 'reading' && unread.view.face).toEqual({ arc: 7, centre: '7 of 10', caption: 'Borderline' })
+    expect([unread.basis, unread.price, unread.unread]).toEqual([null, null, 'B9 couldn’t work out the count with Guardrails.'])
   })
 })
 
@@ -388,7 +393,7 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
   it('the ring names the essentials pass under the no-date lead, with the essentials date line beside it', () => {
     const ring = snapshotView(input(s)).ring.view
     if (ring.kind !== 'reading') throw new Error(`[test] ${ring.kind}`)
-    expect(ring.lead).toBe(slots.noDateInWindow(DATE_OFFSET_WINDOW_TOP))
+    expect(ring.lead).toBe(slots.noDateInWindow(lastYearTried(mixed.startCalendarYear)))
     expect(ring.face.centre).toBe(slots.xOfTen(9))
     expect(ring.face.caption).toBe(slots.snapshotRingStopIn(mixed.startCalendarYear + 7))
     expect(ring.face.note).toBe(copy.snapshotRingEssentialsNote)
@@ -444,14 +449,14 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     const styled: ScenarioDraft = { ...mixed, spendingStyle: guardrailsAtDefaults() }
     const fan = snapshotView(input(snap(styled, { ...answer, draft: styled } as ModelAnswer))).fan.view
     expect(fan.kind === 'chart' && fan.trackNote).toBe(
-      'On the essentials alone, without Guardrails, work stopping in 2033. The range with your Guardrails isn’t built yet. This range prices your essentials only — about $60,000 a year to start, medical included. Your full budget would be about $98,000.',
+      'On the essentials alone, without Guardrails, you stop working in 2033. The range with your Guardrails isn’t built yet. This range uses only your Essential lines and medical costs, about $60,000 a year to start. Your full spending is about $98,000.',
     )
     // The full budget's band, the style's date unread.
     const out = (answer as { outcome: { band: object } }).outcome
     const keyed = { ...answer, draft: styled, outcome: { ...out, lifestyle: floor, band: { ...out.band, track: 'lifestyle' }, rule: { kind: 'unread', style: 'guardrails', reason: 'x' } } } as unknown as ModelAnswer
     const full = snapshotView(input(snap(styled, keyed))).fan.view
     expect(full.kind === 'chart' && full.trackNote).toBe(
-      'With spending as entered, work stopping in 2033. The range with your Guardrails isn’t built yet. This range prices your full budget — about $98,000 a year to start. Your essentials alone, medical included, would be about $60,000.',
+      'Without Guardrails, you stop working in 2033. The range with your Guardrails isn’t built yet. This range uses your full spending, about $98,000 a year to start. Your Essential lines and medical costs are about $60,000.',
     )
   })
 
@@ -461,7 +466,7 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
       const fan = snapshotView(input(snap(a.draft, a))).fan.view
       return fan.kind === 'words' ? fan.words : fan.kind
     }
-    expect(words(STYLED_WORKING.onlyWith.answer)).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
+    expect(words(STYLED_WORKING.onlyWith.answer)).toBe('Without your Guardrails, B9 found no date through 2036, so it has no range to show. The range with your Guardrails isn’t built yet.')
     expect(words(STYLED_WORKING.neither.answer)).toBe('B9 found no date in the years it tries, so there’s no range to show.')
   })
 
@@ -555,7 +560,7 @@ describe('Snapshot: the Recommendations card', () => {
     if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup] a date answer')
     const solve = { ...committedSolve(workingRec()), dateOutcome: { ...answer.outcome, lifestyle: { kind: 'confirmed-date', offsetYears: 6, nonMonotoneOffsets: [], curve: [] } } } as unknown as SolveAnswer
     const v = rec(solve)
-    expect(v.kind === 'recommended' && v.stop).toBe(`In these figures, work stops in ${d.startCalendarYear + 6}, your date.`)
+    expect(v.kind === 'recommended' && v.stop).toBe(`In these figures, you stop working in ${d.startCalendarYear + 6}, your date.`)
   })
 
   it('no action anywhere is labelled Apply', () => {

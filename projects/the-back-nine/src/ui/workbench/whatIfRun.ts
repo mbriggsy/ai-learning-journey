@@ -398,7 +398,7 @@ export function planReadingFor(answer: ModelAnswer): WhatIfReading | null {
 type DateSplit = Extract<DateSplitView, { kind: 'split' }>
 
 /** The retired headline's state, on the two PRINTED counts: the style's count is higher, the same or lower than the plan's
- *  as entered; `ceiling`, the fall from "better than 9 in 10" to 9 of 10, whose two counts print too close to show it. */
+ *  as entered; `ceiling`, the fall from "better than 9 of 10" to 9 of 10, whose two counts print too close to show it. */
 export type RetiredHeadlineState = 'higher' | 'same' | 'lower' | 'ceiling'
 
 /** The still-working headline's state, on the two full-budget dates: both found, the style's sooner, the same or later;

@@ -16,7 +16,7 @@
  * P2/P3 concern built on the emitted margins.
  *
  * Framing rule (Kitces): never "probability of failure" — the reading is survival /
- * coverage ("X of 10 futures your plan covers"), and the top of scale is the
+ * coverage ("your money lasts in X of 10 futures"), and the top of scale is the
  * over-funded near-ceiling, never a bald "10 of 10" (false certainty).
  */
 import {

@@ -2,8 +2,8 @@
  * src/ui/dateTradeoff.ts — the date↔confidence tradeoff point (R28), pure.
  *
  * The crowned date is the EARLIEST on-track offset (the "yes you can" answer). R28 forbids a single
- * deterministic line, so the surface offers one EARLIER, lower-odds point from the curve: "or about
- * N years sooner, the odds are nearer X of 10." This reads that point off the engine's curve — it
+ * deterministic line, so the surface offers one EARLIER, lower-odds point from the curve: "Stopping
+ * N years sooner: your money lasts in about X of 10 futures." This reads that point off the engine's curve — it
  * re-derives nothing; the odds use the SAME round(qlb·10) mapping the headline odds do (dateOdds.ts).
  *
  * THE RULES (each a calm-but-wrong guard, R25):

@@ -308,9 +308,9 @@ describe('Goals', () => {
     expect(tile(1).value, 'a line that goes up with prices reads as before').toBe(slots.bpLineFrom('4,800', start))
   })
 
-  it('a window-edge date says it sits at the edge of what the math can confirm', () => {
+  it('a date in the last year B9 tries says no later year can confirm it', () => {
     const b = goals(working, { answer: dateAnswer(working, track(15, 'window-edge-unconfirmed')) })
-    expect(b.groups.flatMap((g) => g.tiles).find((t) => t.id === 'retirement-0')!.note).toBe(copy.dateWindowEdgeNote)
+    expect(b.groups.flatMap((g) => g.tiles).find((t) => t.id === 'retirement-0')!.note).toBe(slots.dateWindowEdgeNote(working.startCalendarYear + 15))
   })
 
   it('a provisional or re-figuring date prints no year at all (never a provisional date without its tag: here, none)', () => {
@@ -325,7 +325,7 @@ describe('Goals', () => {
   it('no date in the window: the answer’s own sentence, and no calendar year for the stop', () => {
     const b = goals(working, { answer: dateAnswer(working, noDate) })
     const stop = b.after!.groups[0]!.tiles.find((t) => t.id === 'retirement-0')!
-    expect(stop.value).toBe(slots.noDateInWindow(15))
+    expect(stop.value).toBe(slots.noDateInWindow(working.startCalendarYear + 15))
   })
 
   it('two stops: the date on the one who stops first, the other at their own year, and every budget line counted from the last', () => {

@@ -4,7 +4,7 @@
  * pipeline — buildSpineParams → runEngine with the app's own options → a structured clone (the worker
  * boundary) → fromWire → `spendingBasisLine` (since Act 6 · RC4, Probability's survivor row; the card left with the answer page). The register's Tier 1 *The survivor card's "still covers you"
  * never says what spending it assumes…*, RULED 2026-10-14 (b9-toronto1, "All three recs"): ONE line,
- * exactly "This starts from about $[survivor] a month of spending on your own (today: $[couple] together)."
+ * exactly "B9 starts from about $[survivor] a month of spending on your own (today: $[couple] together)."
  *
  * THE CENSUS (read): the card renders only on the SPINE route (`answerView.ts` carries `survivorReading`
  * on the spine view only; the date route's working member means no card), so its universe is every
@@ -97,7 +97,7 @@ const plantDraft = (key: keyof typeof PLANTS): ScenarioDraft => {
 }
 
 const line = (survivor: string, together: string) =>
-  `This starts from about $${survivor} a month of spending on your own (today: $${together} together).`
+  `B9 starts from about $${survivor} a month of spending on your own (today: $${together} together).`
 
 /** One row per household that renders the card. `annual` = the hand-derived year-0 pair (real $/yr). `steady` (true
  *  unless set) is whether the survivor spends that year-0 figure in every year; a row that is not prints no line

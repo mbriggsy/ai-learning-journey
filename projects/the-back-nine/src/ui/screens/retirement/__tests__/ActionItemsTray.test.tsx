@@ -628,7 +628,7 @@ describe('the Recommended side (R22)', () => {
       expect(applyButton(), 'and the button carries it').toHaveAccessibleDescription('With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
       const ring = (side: string) => document.querySelector(`[data-half="${side}"] [data-ring-centre]`)!.textContent
       expect([ring('alternative'), ring('compared')]).toEqual(['7 of 10', '8 of 10'])
-      expect(document.querySelector('[data-difference] > span')!.textContent).toBe('With your Guardrails, Recommended reads lower than your plan: 7 of 10 against 8 of 10.')
+      expect(document.querySelector('[data-difference] > span')!.textContent).toBe('With your Guardrails, Recommended has lower odds than your plan: 7 of 10 against 8 of 10.')
       // Back on the household's own what-if, nothing of it stays.
       fireEvent.click(within(tray()).getByRole('button', { name: copy.workbenchRailRecLeave }))
       expect(words()).toBe('')
@@ -770,7 +770,7 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
     await waitFor(() => expect(row().textContent).toContain(copy.rothCopayHelpTooHigh), { timeout: 30_000 })
     expect(row().textContent, 'the clause stays').toContain('which a conversion’s extra income can cost you')
     // Its D7 depth (b9-40): the plan's own 2,000 futures without the conversion, counted through the health readout (26 of
-    // them on healthnc, 2026-12-19), join after it once that many-futures run lands: "about 1 in 100 futures".
+    // them on healthnc, 2026-12-19), join after it once that many-futures run lands: "about 1 of 100 futures".
     await waitFor(() => expect(within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', COUNTED_HEALTHNC)!)).toBeInTheDocument(), {
       timeout: 30_000,
     })

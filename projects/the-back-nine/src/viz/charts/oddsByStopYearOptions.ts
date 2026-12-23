@@ -25,7 +25,7 @@
  * - the on-track line is drawn at `barRung` (the curve's own `BAR_RUNG`, 8.5, the true midpoint between the highest
  *   failing count 8 and the lowest clearing count 9), so clearing reads by POSITION, never by hue;
  * - a dipped year (`isDip`) wears its worded mark in its printed label and a quieter, outlined bar;
- * - a year at the ceiling prints the composer's ceiling words ("better than 9 in 10"), never "10 of 10", and its bar
+ * - a year at the ceiling prints the composer's ceiling words ("better than 9 of 10"), never "10 of 10", and its bar
  *   stands at 9 (`oddsBarLength`), the ring's ceiling arc and Stress Test's: a bar to the full 10 would read as certain.
  *   It stands level with a "9 of 10" bar and reads higher by its words, the ring's own law;
  * - a crowned year's word sits on the curve's durable year (`isCrown`), never on the longest bar, and its bar carries a
@@ -141,7 +141,7 @@ export const ODDS_Y_TICKS_NARROW = [0, 5] as const
 /** The plot's end on the count axis: a little past the ceiling (10), where no bar reaches. */
 export const ODDS_AXIS_END = 10.5
 /** The longest a bar is drawn: the ring's ceiling arc (`CEILING_ARC`, `src/ui/ringReading.ts`), to which Stress Test's bars
- *  stand too. A year at the ceiling (a count of 10, printed "better than 9 in 10") stops here, never at 10. */
+ *  stand too. A year at the ceiling (a count of 10, printed "better than 9 of 10") stops here, never at 10. */
 const ODDS_BAR_CEILING = 9
 /** A bar's drawn length: its count, a ceiling year's at {@link ODDS_BAR_CEILING}. */
 export const oddsBarLength = (rung: number): number => Math.min(rung, ODDS_BAR_CEILING)

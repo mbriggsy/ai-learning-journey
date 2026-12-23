@@ -1179,7 +1179,7 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
   // bars' grain and the lifetime health premiums line in its what-if form, b9-33's (g) and (i)); then the tray again for Apply.
   if (!phone) await handle.click()
   await expect(tray).toHaveCount(0, { timeout: 10_000 })
-  await expect(page.locator('main.result').getByText('if the bigger discount returns, versus', { exact: false }).filter({ hasNotText: '9,999,000' }), 'the what-if’s health line never landed').toBeVisible({ timeout: 180_000 })
+  await expect(page.locator('main.result').getByText('if the bigger discount returns, and $', { exact: false }).filter({ hasNotText: '9,999,000' }), 'the what-if’s health line never landed').toBeVisible({ timeout: 180_000 })
   await page.waitForTimeout(600)
   await captureState(page, path.join(outDir, 'whatif-landed'))
   await handle.click()
@@ -1214,7 +1214,7 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
   await captureLanded(page, path.join(outDir, 'rules-door'))
   await captureState(page, path.join(outDir, 'rules-door'))
   await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'current law’s run never landed').toHaveCount(0, { timeout: 180_000 })
-  await expect(page.locator('main.result').getByText('under current law, versus', { exact: false }).filter({ hasNotText: '9,999,000' }), 'the landing never named each side’s rules').toBeVisible({ timeout: 180_000 })
+  await expect(page.locator('main.result').getByText('under current law, and $', { exact: false }).filter({ hasNotText: '9,999,000' }), 'the landing never named each side’s rules').toBeVisible({ timeout: 180_000 })
   await page.waitForTimeout(600)
   await captureState(page, path.join(outDir, 'rules-door-landed'))
   await handle.click()
@@ -1775,7 +1775,7 @@ async function walkMethodology(page: Page, outDir: string, rule: RuleStyle, firs
   await pickTab(page, copy.settingsTabMethodology)
   const seat = (s: RuleStyle) => `[data-assumption-seat="${s === 'guardrails' ? 'spending-rule-guardrails' : 'spending-rule-floor-ceiling'}"]`
   const other = OTHER_RULE[rule]
-  const inside = (s: RuleStyle) => (s === 'guardrails' ? copy.settingsSpendRuleGuardrailsIntro : copy.settingsSpendRuleBetweenLimits)
+  const inside = (s: RuleStyle) => (s === 'guardrails' ? copy.settingsSpendRuleGuardrailsByYear : copy.settingsSpendRuleBetweenLimits)
   await expect(page.locator(`${seat(rule)} details`), 'the plan’s own rule’s row is not closed').not.toHaveAttribute('open', '', { timeout: 30_000 })
   await expect(page.locator(`${seat(other)} details`), 'the other rule’s row is not closed').not.toHaveAttribute('open')
   await captureProved(
@@ -2353,7 +2353,7 @@ async function walkLostFuture(page: Page, outDir: string): Promise<void> {
 
 /** `lower:<key>`'s typed starting shares (a percent), each measured to lower the printed count (b9-111, 2,000 futures): the
  *  walked household (7 of 10 to 4, the typical future far under the plan), one whose plan is more than covered (better than
- *  9 in 10 to 9 of 10, the typical future about three and a half times the plan), and one whose count drops one step while most of
+ *  9 of 10 to 9 of 10, the typical future about three and a half times the plan), and one whose count drops one step while most of
  *  the futures that last spend under the plan (6 of 10 to 5). */
 const LOWER_START: Readonly<Record<string, string>> = { budgetguardrails: '8', healthss: '8', healthgap: '7' }
 /** A `lower:` key and its share: `healthss` (its own in `LOWER_START`), `healthss-6` (another share typed), or a key with
@@ -2439,12 +2439,12 @@ async function walkLowerCount(page: Page, target: string, outDir: string): Promi
   const reads = leadReads(G)
   const elsewhere = slots.probabilityRuleSpendingWhere(G, 'elsewhere')
   await showPage(page, hashOf('snapshot'), 'snapshot')
-  await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [`With your ${G}, the money lasts in`, slots.ruleScopeSnapshot(G, 'unpriced')], main)
+  await captureProved(page, path.join(outDir, 'lower-1-snapshot'), `Snapshot on a plan whose count ${G} lowers`, [`With your ${G}, your money lasts in`, slots.ruleScopeSnapshot(G, 'unpriced')], main)
   await showPage(page, hashOf('probability'), 'probability')
   await ruleRowsRead(page, 'the lower-count plan')
   await captureProved(page, path.join(outDir, 'lower-2-probability'), 'Probability on the same plan: the lead’s two counts over the ring and its first row', [reads, slots.styledSpendingUnderRing(G, 'right'), slots.styledRow(G, '')], main)
   expect(await readLead('probability'), 'the lead gives the count with the style, then the one without it or how many more run out').toMatch(
-    /^[A-Z][a-z ]+ with your Guardrails: the money lasts in \d of 10 futures\. (?:Without it, in (?:\d of 10|better than 9 in 10)|About \d+ in 100 more run out of money than without it|A few more run out of money than without it, fewer than 1 in 100)\.$/,
+    /^[A-Z][a-z ]+ with your Guardrails: your money lasts in \d of 10 futures\. (?:Without it, (?:\d of 10|better than 9 of 10)|About \d+ more of 100 run out than without it|A few more run out than without it: fewer than 1 of 100)\.$/,
   )
   await pickTab(page, copy.analysisSavingsTab)
   await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
@@ -2475,7 +2475,7 @@ async function leadOf(page: Page): Promise<{ words: string; where: string }> {
  * The general half of `lower:`, for any reading with a style (the headline build's U11): each page that gives the headline,
  * its price or a figure beside it, proved by the style's name and captured as it lands; the words each lead printed go to
  * `lead.json`. Numbered in user order (`lower-1` to `lower-9`), so a panel bundle copies them as they stand. All retired, the
- * style turned off through the tray (`lower-8`, where a what-if can read "More than covered" beside "Well on track").
+ * style turned off through the tray (`lower-8`, where a what-if can read "Well on track" beside "Well on track").
  */
 async function walkStyledReading(page: Page, target: string, outDir: string, style: RuleStyle, retired: boolean): Promise<void> {
   const G = RULE_NAME[style]
@@ -2526,7 +2526,7 @@ async function walkStyledReading(page: Page, target: string, outDir: string, sty
   leads['cash-flows'] = await leadOf(page)
   await captureProved(page, path.join(outDir, 'lower-7-cash-flows'), `${target}: Cash Flows, the pinned answer over the year table`, [G], page.locator('body'))
   if (retired) {
-    // The ruling's last question: a what-if with the style off reads its own top word ("More than covered" where it is
+    // The ruling's last question: a what-if with the style off reads its own top word ("Well on track" where it is
     // over-funded) beside your plan's "Well on track". Your plan with the style off, through the tray (`lower-8`).
     await showPage(page, hashOf('probability'), 'probability')
     await openTray(page)
@@ -3043,7 +3043,7 @@ function pageWords(key: string): ((screen: string, dir: string) => void) | null 
   const lead = retired ? leadReads(rule) : dateReads(rule)
   const tab = [lead, retired ? LESS_SPENDING : COSTS_SPENDING]
   const owed: Readonly<Record<string, readonly string[]>> = {
-    snapshot: [retired ? `With your ${rule}, the money lasts in` : lead, COSTS_SPENDING, slots.ruleScopeSnapshot(rule, 'priced')],
+    snapshot: [retired ? `With your ${rule}, your money lasts in` : lead, COSTS_SPENDING, slots.ruleScopeSnapshot(rule, 'priced')],
     probability: tab,
     confidence: tab,
     comparisons: tab,

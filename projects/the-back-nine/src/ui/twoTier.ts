@@ -27,22 +27,21 @@ export interface FloorReliefView {
   /** The engine's floor reading, passed through VERBATIM (never re-derived — the U7/D2
    *  honesty contract). */
   readonly reading: Headline
-  /** The trim note ("That’s if you live on just the essentials starting now, rather than once
-   *  money runs short.", Briggsy 2026-10-16, b9-1) names the COUNT's own assumption: `FloorTrack` spends only
-   *  the essentials from the run's year 0, never from a shortfall. That is true of every earned
-   *  relief line, so the floor's state does not gate it (his 2026-10-16 ruling — the old rider
-   *  claimed trimming would suffice, which only held on a floor that holds). The PLAN CLOCK does:
-   *  on an aged plan year 0 is the BUILD year (`bandAnnotations.ts`'s wall-time anchor), so
-   *  "starting now" would be false by the years since — withheld, never reworded here. */
-  readonly showTrimNote: boolean
+  /** The trim note ("That assumes you spend only the essentials from the start, …", Briggsy 2026-10-16, b9-1)
+   *  names the COUNT's own assumption: `FloorTrack` spends only the essentials from the run's year 0, never from a
+   *  bad stretch on. That is true of every earned relief line, so the floor's state does not gate it (his 2026-10-16
+   *  ruling: the old rider claimed trimming would suffice, which only held on a floor that holds). The PLAN CLOCK
+   *  decides its form: `fresh` in the plan's first year; `aged` on a plan opened in a later year, whose year 0 is
+   *  behind it, so the note speaks of the years since by the plan's start year; null on an unknown clock. */
+  readonly trimNote: 'fresh' | 'aged' | null
 }
 
 /**
  * The floor-relief gate: the subordinate relief line's view, or `null` when no line is
  * earned (absent floor — no budget rode — or a value-equal degenerate, where the hero
  * already IS the floor statement). `planClockYears` is the plan clock
- * (`yearsSincePlanBuilt`, 0 on every fresh plan) — it gates only the trim note, and an UNKNOWN
- * clock (`undefined` — a mount that threaded no anchor) withholds it: fail closed, never "now".
+ * (`yearsSincePlanBuilt`, 0 on every fresh plan): it decides only the trim note's form, and an UNKNOWN
+ * clock (`undefined`, a mount that threaded no anchor) withholds the note: fail closed, never a guessed year.
  */
 export function floorRelief(
   headline: Headline,
@@ -54,5 +53,5 @@ export function floorRelief(
     floorReading.outcomeState === headline.outcomeState &&
     floorReading.xOfTen.value === headline.xOfTen.value
   if (equal) return null
-  return { reading: floorReading, showTrimNote: planClockYears === 0 }
+  return { reading: floorReading, trimNote: planClockYears === undefined ? null : planClockYears === 0 ? 'fresh' : 'aged' }
 }

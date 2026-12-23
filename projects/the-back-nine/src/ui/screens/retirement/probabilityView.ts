@@ -26,7 +26,7 @@
  *   style the headline composer's words (`headlineWords.ts`): the count read with the style, the one without it, and beside
  *   the folder tabs what the style costs; each half shows its ring, its style's row, the survivor
  *   row (with its spending basis) and the essentials row, each only where present, and the balance bar: the median of
- *   the run's `terminalValuesReal`, labelled for what it is (each future's balance when the second of you dies, capped
+ *   the run's `terminalValuesReal`, labelled for what it is (each future's balance when the second of you passes, capped
  *   at the plan's last year), never "ending assets"; the two bars share one scale (the Display drawer's default; turned
  *   off, each bar takes its own and a line says the heights no longer compare, `src/ui/displaySettings.ts`). The
  *   key-metric column carries the statement's spend clause, the difference line and the state clause.
@@ -67,7 +67,7 @@ import {
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { isDateRoute, missingRequiredFacts, overlayBuiltForRun } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
-import { DATE_SEARCH_PATHS } from '@engine/dateSearch'
+import { DATE_SEARCH_PATHS, lastYearTried } from '@engine/dateSearch'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { oneTimeSaveYear } from '../../resultSave'
@@ -92,7 +92,7 @@ import { earlierStopYears } from '../../earlierStopYears'
 import { earlierLine, gainsDate, headlineReserve, headlineWords, notesUnderDate, runOutsApart, stopYearPrice, stylePrice, stylePriceReserve, type HeadlineContext, type HeadlineWords, type PriceFormPick } from '../../headlineWords'
 import { deltaDollarBlock, formatEnteredDollar, formatMmDollar, formatMmDollarFine, mmAxisFormatterFor } from '../../money'
 import { agreesWithCount, countWords, readingCount, readingText } from '../../readingCount'
-import { OUTCOME_PRESENTATION, outcomeWord, type ReadWith } from '../../outcomeStates'
+import { OUTCOME_PRESENTATION, type ReadWith } from '../../outcomeStates'
 import { lastStopperOf, ringFace, type LastStopper, type RingFace } from '../../ringReading'
 import { driftBelowPlan, driftShares, driftWhen, futuresOf, halfRanOut, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unbuiltCauseOf, unreadSentences, yearsLimitOf, type RuleDeepest, type UnreadCause, type YearsLimit } from '../../ruleFigures'
 import { lastingPer100, runOutShare } from '../../runOutShare'
@@ -401,7 +401,7 @@ export interface OddsChartView {
 /** A style-only pair (KTD16), by where the spending rule is read on Probability, as the tabs that compare the two sides from
  *  table lanes say it, on either route (each ring reads its own side's style while someone works too, S21): both sides'
  *  rings read their rule (`both`), one side's does (`one`: the rule and the side its ring stands under, the empty left
- *  half named as the ring that reads your plan, since its picker names the new what-if), or none (`unread`: the row that
+ *  half named as the ring that shows your plan, since its picker names the new what-if), or none (`unread`: the row that
  *  says why); `pending` while a side's rule reading is still in flight (the tabs can draw before it lands), and `unshown`
  *  where neither side shows a rule row at all (a styled side's run failed, or your plan's only date is the essentials' own,
  *  where no ring reads a style, S20): the tabs then claim no reading anywhere. */
@@ -430,10 +430,10 @@ export type ProbabilityView =
        *  both halves, at the full width of the two (measured: printed in each half, a split household's two rows ran the
        *  R13 caveat 36 px past his 731 px window). Absent when the halves' lines differ: each half keeps its own. */
       readonly sharedNotes?: readonly string[]
-      /** The Essentials row's qualifier ("That's if you live on just the essentials starting now…") where both halves
+      /** The Essentials row's qualifier ("That assumes you spend only the essentials from the start…") where both halves
        *  share it: said FIRST in the shared-notes row, before the rule rows' caption, right under the rows it qualifies
-       *  (U10's second read, B-L2 with C-W1: third in the row, after the survivor basis and the income note, its "That's"
-       *  read as the income note's). Placement only: its words are ruled (the register's NEGATIVE). */
+       *  (U10's second read, B-L2 with C-W1: third in the row, after the survivor basis and the income note, its "That"
+       *  read as the income note's). */
       readonly sharedTrim?: string
       /** The rule rows' caption when both halves print the same one (both read the plan's own reading): said once,
        *  first under both halves (after {@link sharedTrim}), with its reserve. */
@@ -566,7 +566,8 @@ export function shareRowNotes(
     rows: h.rows.map((r) => (r.kind === 'rule' ? ruleRow(r) : { ...r, notes: r.notes.filter((n) => !shared.includes(n)) })),
   })
   // The Essentials row's qualifier leads the row wherever both halves share it (B-L2): it qualifies the row just above.
-  const trim = shared.includes(copy.floorReadoutTrimNote) ? copy.floorReadoutTrimNote : undefined
+  // Found by its row, never by its words: a plan opened in a later year has its own (`floorReadoutTrimNoteSince`).
+  const trim = alternative.rows.find((r) => r.kind === 'essentials')?.notes.find((n) => shared.includes(n))
   const rest = shared.filter((n) => n !== trim)
   return {
     halves: { alternative: strip(alternative), compared: strip(compared) },
@@ -619,7 +620,7 @@ interface RuleWordsContext {
   readonly name: string
   readonly couple: boolean
   readonly essentials: string
-  /** The essentials' words take a plural verb ("your essentials", a budget's), not a singular one (the hold figure's). */
+  /** The essentials' words take a plural verb ("your Essential lines", a budget's), not a singular one (the hold figure's). */
   readonly essentialsPlural: boolean
   readonly survivorShare: string
   readonly defaultShare: string
@@ -707,11 +708,15 @@ interface RuleSide {
 
 /**
  * What a side's caption says of the rule's start, all retired (R4 and W12 of the U11 cold read). `reacts`: the rails' first
- * clause as ruled ("It reacts to the markets"), where the start year's own check sits between its lines (a calculated start's
+ * clause as ruled ("Guardrails reacts to the markets"), where the start year's own check sits between its lines (a calculated start's
  * always does: its bar starts at 100%), or the style is not Guardrails. `due`: a typed starting share puts that check over
  * the cut line or under the raise line, so that move is due whatever the market does, in the start year (`year`), which is
  * the plan's first. `pending`: a typed share whose start record has not landed, so the clause is held, never guessed. The
- * record is one future's rule-lane row ({@link ruleStartOf}): all retired the check is the same in every future.
+ * record is one future's rule-lane row ({@link ruleStartOf}), the steady market's: all retired the check is the same in every
+ * future, EXCEPT on a plan with a long-term care cost. Care is charged in the last years of each future's own drawn life
+ * (`careCostForYear`), so a future where someone passes within the care years draws more in the first year, and a typed
+ * share's first check reads that year's own draw (`spendingRule.ts`, the typed start's scale). There a cut can be due
+ * where the steady row has none, and a raise the steady row has due can be missing. Open: the caption's words do not say so.
  */
 type RuleStartRead = { readonly kind: 'reacts' } | { readonly kind: 'due'; readonly move: 'cut' | 'raise'; readonly year: number } | { readonly kind: 'pending' }
 
@@ -757,7 +762,7 @@ const exactDollars = (v: number): string => formatEnteredDollar(Math.round(v))
 const onLimit = (d: RuleDeepest): boolean => (d.ranOut === true ? d.limit !== undefined : d.atLimit !== 'none')
 
 /** The 1-in-10 low year OFF a limit: its pair on a $100 grain, and a pair that would print alike prints exact (insight
- *  174's pair rule); the base named where the plan holds medical. A true percentile ("1 in 10 … or less") wherever the
+ *  174's pair rule); the base named where the plan holds medical. A true percentile ("1 of 10 … or less") wherever the
  *  futures at or below its level read as the nearest rank does; where a tie makes them read otherwise (pass 3, the
  *  review's blocker 4), their measured count in its place. Either way, for a couple, whose the representative's dollars
  *  are is said beside the DOLLARS, the two of you's or one of you's (pass 3b, the six-lens review's sentences S4, for the
@@ -783,16 +788,18 @@ function offLimitWords(rule: string, self: string, d: RuleDeepestLevel, facts: S
  *  number of years such a future spends there, with its leading space: the engine's median over exactly the futures that
  *  count names (`SpendingRuleFacts.yearsOnLimitMedian`, `reduceRuleFacts`), rounded to whole years (a median of two
  *  middle counts can end in .5, which rounds up: `Math.round`). '' where no future is on a limit (the engine leaves the
- *  median out exactly then). It names the limit its count names (U10's small read, P-W1, {@link yearsLimitOf}); `limit`
- *  overrides that where the count before it names its lowest spending (the pair's lead). */
+ *  median out exactly then). It speaks of the limit its count names (U10's small read, P-W1, {@link yearsLimitOf}), in full
+ *  at a median of one year and as "there" past it; `limit` overrides that where the count before it names its lowest
+ *  spending (the pair's lead). */
 function yearsOnLimitOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, limit: YearsLimit = yearsLimitOf(facts)): string {
   const m = facts.yearsOnLimitMedian
   return facts.yearOnLimitFutures > 0 && m !== undefined ? ` ${slots.probabilityRuleYearsOnLimit(Math.max(1, Math.round(m)), limit, ctx.essentials)}` : ''
 }
 
 /** The years tail at its widest, for a reserve: two digits, the limit's words a pinned lead can be followed by (an
- *  "either" lead by its lowest spending or, where no share is read, its lower limit: the longer of the two). */
-const wideYears = (limit: YearsLimit, ctx: RuleWordsContext): string => ` ${slots.probabilityRuleYearsOnLimit(99, limit, ctx.essentials)}`
+ *  "either" lead by its lowest spending or, where no share is read, its lower limit: the longer of the two). A median of
+ *  one year names the limit in full, so on a hold figure's long words it is the wider form. */
+const wideYears = (limit: YearsLimit, ctx: RuleWordsContext): string => ` ${longest([99, 1].map((years) => slots.probabilityRuleYearsOnLimit(years, limit, ctx.essentials)))}`
 const leadYears = (lead: RulePinnedForm['lead'], ctx: RuleWordsContext): string => wideYears(lead.kind === 'either' ? 'lowest' : lead.kind, ctx)
 
 /** U10's walk, C-W3: Guardrails' count of futures at the essentials, in fact 2 beside its count of cuts, where its skipped
@@ -834,7 +841,7 @@ const formRanged = (f: RulePinnedForm): boolean => [f.couple, f.alone].some((b) 
 
 /** The low year ON a limit (the caption council's item 2, amending the seat council's item 2; passes 3 and 3b): the
  *  engine's count of futures with ANY year on a limit (the population "have a year cut to" names, in either base), the
- *  limit it names, and each base's dollars. Never "1 in 10", "or less" or "or further". `rule` null: the pair law's second
+ *  limit it names, and each base's dollars. Never "1 of 10", "or less" or "or further". `rule` null: the pair law's second
  *  sentence. */
 function pinnedWords(rule: string | null, self: string, d: Pick<RuleDeepest, 'limit'>, facts: SpendingRuleFacts, ctx: RuleWordsContext, any: RuleAnyCut | null = null): string {
   const share = futuresOf(facts.yearOnLimitFutures, facts.futures)
@@ -903,8 +910,8 @@ const neverBelow = (facts: SpendingRuleFacts): boolean => captionDrift(facts) ==
 /** THE RUN-OUT LEAD (the ran-out caption council, wf_8992970e-325, 2026-12-14): fact 3's count of futures that run out,
  *  then its after-run-out clause, with no dollar colon and no timing split. The essentials sentence stays in fact 2
  *  (the 1-in-10 pick ran out, so the caption's price is a run-out, and the decade at the essentials is the milder
- *  outcome by the engine's own ranking); the caption closes on {@link copy.probabilityRuleReactsShort}, and the steady
- *  half moves into fact 3. The clause is fact 3's opening sentence short of its list (the year after a run-out's U6,
+ *  outcome by the engine's own ranking); the caption closes on {@link slots.probabilityRuleReactsShort}, and the steady
+ *  half moves into fact 3. The clause says what fact 3's opening says, short of its list (the year after a run-out's U6,
  *  R9: no dollars, in the old stopgap's room), printed whether or not fact 3 has a figure: it is true of any run-out. */
 function runOutLead(facts: SpendingRuleFacts, rule: string): string {
   return `${ranOutFigure(facts, rule)} ${copy.probabilityRuleRunOutClause}`
@@ -983,7 +990,7 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
   // gate: the counts' own words now say it (the first count holds such a year), within the frame the caption has.
   const any = anyCutOf(facts, side.lowerShare)
   if (ctx.pair) {
-    // Floor and Ceiling's "at least one year at its lowest spending": the futures that SPENT at one of its limits (pass
+    // Floor and Ceiling's "a year at its lowest spending": the futures that SPENT at one of its limits (pass
     // 3b), never its bound events; its typical number of years there follows the count (measured ruling 4), and its
     // count of futures with any year cut leads it (B-H5).
     const cut = futuresOf(facts.style === 'guardrails' ? (facts.anyCutFutures ?? facts.cutFutures) : facts.yearOnLimitFutures, facts.futures)
@@ -1019,26 +1026,28 @@ function spendingPrice(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: st
 
 /** A caption's tail after its figure: the rails' two clauses whole, or, where the figure is a run-out lead, the short
  *  tail (the steady half moves into fact 3, {@link factsOf}); then the pointer to the facts. The first clause follows where
- *  the rule starts ({@link RuleStartRead}): "It reacts to the markets" only where the start sits between the lines; a move
+ *  the rule starts ({@link RuleStartRead}): "Guardrails reacts to the markets" only where the start sits between the lines; a move
  *  due whatever the market does where a typed share puts it over the cut line or under the raise line; nothing while that
- *  record is in flight. Never "only the markets fire a cut". */
-const captionTail = (ranOutLed: boolean, pointer: string, start: RuleStartRead): string => {
+ *  record is in flight. Never "only the markets fire a cut". `rule`: the style's name, which each clause opens on or gives
+ *  the move to, since the sentence before it can be of one future. */
+const captionTail = (rule: string, ranOutLed: boolean, pointer: string, start: RuleStartRead): string => {
   const rails =
     start.kind === 'pending'
       ? null
       : start.kind === 'due'
-        ? slots.probabilityRuleStartDue(start.move, start.year, !ranOutLed)
+        ? slots.probabilityRuleStartDue(rule, start.move, start.year, !ranOutLed)
         : ranOutLed
-          ? copy.probabilityRuleReactsShort
-          : copy.probabilityRuleReacts
+          ? slots.probabilityRuleReactsShort(rule)
+          : slots.probabilityRuleReacts(rule)
   return ` ${rails === null ? '' : `${rails} `}${pointer}`
 }
 
 /** Every tail a caption can end on, at its widest, for the reserves: the rails' clause as ruled, and where a draft of the
- *  side holds a typed starting share, each move due in the plan's first year. */
-const tailsReserve = (ranOutLed: boolean, ctx: RuleWordsContext, w: ReserveWidths): string[] => [
-  captionTail(ranOutLed, pointerOf(ctx), REACTS),
-  ...(w.typedStart ? (['cut', 'raise'] as const).map((move) => captionTail(ranOutLed, pointerOf(ctx), { kind: 'due', move, year: ctx.startYear })) : []),
+ *  side holds a typed starting share, each move due in the plan's first year (Guardrails' own: no other style has a typed
+ *  start). */
+const tailsReserve = (rule: string, ranOutLed: boolean, ctx: RuleWordsContext, w: ReserveWidths): string[] => [
+  captionTail(rule, ranOutLed, pointerOf(ctx), REACTS),
+  ...(w.typedStart ? (['cut', 'raise'] as const).map((move) => captionTail(copy.spendStyleGuardrails, ranOutLed, pointerOf(ctx), { kind: 'due', move, year: ctx.startYear })) : []),
 ]
 
 /** Floor and Ceiling's count of futures with ANY funded year cut, by any amount (U10's second read, B-H5): section E's
@@ -1247,7 +1256,7 @@ function ruleRowWords(src: RuleSource, ctx: RuleWordsContext, self: string, side
   const { facts } = src.pair
   const lower = ruleLower(src.pair)
   const lead = lower ? (facts.lostFuturesAbovePlan > 0 ? slots.probabilityRuleLowerRaises : slots.probabilityRuleLowerNoCause)(name, self) : priceFigure(facts, ctx, self, side)
-  return { text, caption: `${lead}${captionTail(captionRanOutLed(src.pair), pointerOf(ctx), side.start)}`, first: lead, state: 'read', counts }
+  return { text, caption: `${lead}${captionTail(name, captionRanOutLed(src.pair), pointerOf(ctx), side.start)}`, first: lead, state: 'read', counts }
 }
 
 /** A read side's caption leads with the run-out lead: its 1-in-10 pick ran out, and R14's lower words do not take the
@@ -1299,7 +1308,7 @@ const unreadCauses = (ctx: RuleWordsContext): UnreadCause[] => ['failed', ...(ct
  *    one figure each.
  * Floor and Ceiling's "whichever is higher" forms are held wherever it can show (pass 3c, reserve-lever R1, in place of
  * 3b's `either`): at the cent its two bases can meet different limits even with no budget. Counts keep their widest words
- * ("more than 99 in 100 futures" can print: every future can reach a limit). The essentials print no percent since pass 3,
+ * ("more than 99 of 100 futures" can print: every future can reach a limit). The essentials print no percent since pass 3,
  * so no width reads their share. `skip` (pass 4): a draft of the side holds Guardrails with the skipped raise for
  * inflation on, so the pair count's clause that it leaves those years out can print.
  */
@@ -1473,10 +1482,10 @@ const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: 
 function ruleRowReserve(selves: readonly string[], ctx: RuleWordsContext, w: ReserveWidths): { text: string[]; caption: string[] } {
   const text: string[] = []
   const caption: string[] = []
-  const tails = tailsReserve(false, ctx, w)
-  const shortTails = tailsReserve(true, ctx, w)
   for (const style of w.styles) {
     const name = styleName(style)
+    const tails = tailsReserve(name, false, ctx, w)
+    const shortTails = tailsReserve(name, true, ctx, w)
     text.push(slots.styledRow(name, slots.xOfTenAtCeiling()), slots.styledRowPending(name), slots.probabilityRuleRowUnread(name))
     // A pick that ran out: the run-out lead (after the pair's cut count on the pair) and the short tail.
     caption.push(...shortTails.map((t) => `${ctx.pair ? `${pairLeadReserve(name, style, ctx, w)} ` : ''}${runOutLeadReserve(name)}${t}`))
@@ -1521,8 +1530,8 @@ function ruleRowOf(
           // longer caption and its price the shorter, so holding every price over it would hold a blank line.
           const never = stylePriceReserve(style, priced.draft, 'full', priced.base, 'never-below')
           return [
-            ...tailsReserve(true, ctx, widths).map((t) => ({ price: stylePriceReserve(style, priced.draft, 'full', priced.base), caption: `${runOutLeadReserve(name)}${t}` })),
-            ...selves.flatMap((self) => tailsReserve(false, ctx, widths).map((t) => ({ price: never, caption: `${slots.probabilityRuleNeverBelow(name, self, true)}${t}` }))),
+            ...tailsReserve(name, true, ctx, widths).map((t) => ({ price: stylePriceReserve(style, priced.draft, 'full', priced.base), caption: `${runOutLeadReserve(name)}${t}` })),
+            ...selves.flatMap((self) => tailsReserve(name, false, ctx, widths).map((t) => ({ price: never, caption: `${slots.probabilityRuleNeverBelow(name, self, true)}${t}` }))),
           ]
         })
   return {
@@ -1619,7 +1628,7 @@ const cutLessShown = (facts: SpendingRuleFacts, lowerShare: number | undefined):
   facts.style === 'floor-and-ceiling' && facts.yearOnLimitFutures > 0 && (lowerShare === undefined || lowerShare > 0)
 
 /** Fact 3's split parts in their own share words, "futures" left to the total before them (pass 4), adding up to the
- *  total that leads them (pass 5): each part is rounded on its own, so where both print as "about N in 100" and miss the
+ *  total that leads them (pass 5): each part is rounded on its own, so where both print as "about N of 100" and miss the
  *  printed total, the LARGER part (by its count) takes the difference (one, by rounding). A part in the "fewer than 1",
  *  "more than 99" or "all of them" kinds is left alone. */
 function runOutsParts(before: number, after: number, n: number): readonly [string, string] {
@@ -1646,7 +1655,7 @@ function runOutsParts(before: number, after: number, n: number): readonly [strin
  * (a lost count alone reads as net harm, a saved count alone as rosy), from the engine's own pairing over the same
  * futures (`reduceRuleFacts`): `lostFutures` (last as entered, run out with the rule) and `savedFutures` (run out as
  * entered, last with it), never derived here. Each in the page's share words over every future the reading holds, so a
- * count of none reads "fewer than 1 in 100" (R14). On the date route each opens with the pairing's year, the rule's own
+ * count of none reads "fewer than 1 of 100" (R14). On the date route each opens with the pairing's year, the rule's own
  * date (`pairing.date`).
  * THE CAUSE CLAUSES print only where every count above none equals its gate field (`lostFuturesAbovePlan`,
  * `savedBelowPlan`); otherwise neither prints. A count of none takes no clause (it would say a raise or a cut happened
@@ -1672,7 +1681,7 @@ function lostSavedOf(facts: SpendingRuleFacts, rule: string, self: string, extra
  *  above the side's own spending, with their typical years ({@link slots.probabilityRuleFactAbove}). '' where no future has
  *  one (the engine then leaves the years out).
  *
- *  HELD ('') where the count reads "more than 99 in 100" or "every future" while the typical share is under 100% or not
+ *  HELD ('') where the count reads "more than 99 of 100" or "every future" while the typical share is under 100% or not
  *  read (`drift` absent, or its raw ratio under 1: a 99.6% share prints "just under 100%"). Council P ruled the sentence
  *  back to council in exactly that case (`docs/decisions/spending-rule-council-u11-read.md`, Q1), and a typed start reaches
  *  it: it scales the first year above the plan in every future (`budgetguardrails` at 6% prints a typical 95%). Until the
@@ -1687,7 +1696,7 @@ function aboveOf(facts: SpendingRuleFacts, rule: string, self: string): string {
 }
 
 /** R13's four facts for a read reading, each label naming the futures it counts (insight 141: each figure from the
- *  futures its label names; insight 176: an emptied group prints "Not read", never a value). Fact 2 prints the one count
+ *  futures its label names; insight 176: an emptied group prints "No figure", never a value). Fact 2 prints the one count
  *  once (the caption council's item 6): on a limit its low year IS the count of futures with a year on a limit (pass 3:
  *  either limit, in either base, read on what each year spent), so Floor and Ceiling prints no other limit count beside
  *  it (the old one counted bound EVENTS, which fire where the essentials hold spending above the lower limit: attack 4);
@@ -1754,8 +1763,8 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
   // Tied to the heading's count by the share that lasts (C-W10; for the plain form too since U10's second read, C-O4).
   const last = lastOf(runOuts, facts, extra.headingCount)
   // The second rails council: Guardrails' run-outs before its cuts stop and after; led by their total (pass 4), each part
-  // in its own share words. A total of none in words ("fewer than 1 in 100", a count of none or a handful) keeps fact 3's
-  // own words: both parts would read "fewer than 1 in 100" too, and say nothing more.
+  // in its own share words. A total of none in words ("fewer than 1 of 100", a count of none or a handful) keeps fact 3's
+  // own words: both parts would read "fewer than 1 of 100" too, and say nothing more.
   const count =
     facts.style === 'guardrails' && past !== undefined && runOuts.kind !== 'fewer'
       ? slots.probabilityRuleFactRunOutsSplit(runOuts.words, runOuts.plural, ...runOutsParts(facts.runOuts - past, past, n), name, last)
@@ -1996,8 +2005,7 @@ const ruleRead = (r: RuleSide | null): r is RuleSide & { src: { kind: 'read' } }
  * flight, a what-if, a kept one, Recommended. `entered` is the half's reading as entered and `rule` the same reading's rule
  * ({@link RuleSide}), so a reading held in flight keeps its own style and count. Your plan's rule is the headline's own pair
  * (`hostReadingFor`), the count and the stop year the page's lead gives, so the two can never part. Where the rule was not
- * worked out, or there is none, the ring stays as entered. `readWith` picks the top word: "Well on track" with a style,
- * "More than covered" without one.
+ * worked out, or there is none, the ring stays as entered.
  */
 function halfReading(entered: WhatIfReading | null, rule: RuleSide | null): { readonly reading: WhatIfReading | null; readonly readWith: ReadWith } {
   return ruleRead(rule) ? { reading: rule.src.pair.ruled, readWith: 'style' } : { reading: entered, readWith: 'as-entered' }
@@ -2014,7 +2022,7 @@ function halfReading(entered: WhatIfReading | null, rule: RuleSide | null): { re
 // out: how many futures run out at that stop year and what such a future then lives on, that the style reacts to the
 // markets, and where the facts are. It opens on the stop year, the style and your plan: a what-if beside it can hold the
 // same style at the same year, and a run-out count with no owner could be either side's. The steady half ("can't repair a
-// plan that runs out on a steady market") closes fact 3, as under every ring whose caption leads with a run-out count.
+// plan that runs out in a steady market") closes fact 3, as under every ring whose caption leads with a run-out count.
 // Where the answer stays as entered, the block says why the style was not read, or, on the essentials' own date, what the
 // style can't do; its facts have no stop year there and the facts block says so.
 //
@@ -2054,7 +2062,7 @@ const ruleDateStateOf = (r: HeadlineReading | null): RuleDateState | null =>
 const ruleDatePointer = (ctx: RuleWordsContext, chart: ProbabilityChart): string =>
   chart === 'odds' ? pointerOf(ctx) : ctx.couple ? copy.probabilityRuleDateFactsUnderCouple : copy.probabilityRuleDateFactsUnderSingle
 
-/** A count of a side's futures that run out, as a share of them with no noun of its own ("about 19 in 100", "all"). */
+/** A count of a side's futures that run out, as a share of them with no noun of its own ("about 19 of 100", "all"). */
 function runOutsPart(facts: SpendingRuleFacts): string {
   const s = futuresOf(facts.runOuts, facts.futures)
   return s.kind === 'every' ? copy.probabilityRuleRunOutsAll : slots.probabilityRuleRunOutsPart(s.kind, s.n)
@@ -2066,15 +2074,15 @@ const stopYearIn = (r: Extract<HeadlineReading, { kind: 'working' }>): number =>
 function ruleDateBlock(r: StyledDateHeadline, ctx: RuleWordsContext, chart: ProbabilityChart): Pick<RuleDateView, 'line' | 'caption'> {
   const name = styleName(r.style)
   if (r.kind === 'working') {
-    const words = [slots.probabilityRuleDateRunOuts(stopYearIn(r), name, runOutsPart(r.facts)), copy.probabilityRuleRunOutClause, slots.probabilityRuleDateReacts(name), ruleDatePointer(ctx, chart)]
+    const words = [slots.probabilityRuleDateRunOuts(stopYearIn(r), name, runOutsPart(r.facts)), copy.probabilityRuleRunOutClause, slots.probabilityRuleReactsShort(name), ruleDatePointer(ctx, chart)]
     return { line: null, caption: words.join(' ') }
   }
-  if (r.why === 'essentials') return { line: null, caption: slots.probabilityRuleDateReactsSteady(name) }
+  if (r.why === 'essentials') return { line: null, caption: slots.probabilityRuleReacts(name) }
   return { line: slots.probabilityRuleDateUnread(name), caption: unreadSentences(r.cause, name, copy.probabilityRuleSelfPlan).join(' ') }
 }
 
 /** The facts block on the date route: one group, your plan's, headed with the style and the stop year its answer gives, its
- *  date or with none the window's last year, and read there; a plain sentence where the answer stays on the essentials' own
+ *  date or with none the last year B9 tries, and read there; a plain sentence where the answer stays on the essentials' own
  *  date; R16's words where the style is unread. It holds NO reserve: on the phone it sits before the key-metric column,
  *  where held room is a blank gap, and its words change only when the plan's own answer does. */
 function ruleDateFactsGroup(r: StyledDateHeadline, ctx: RuleWordsContext): RuleFactsGroup {
@@ -2085,7 +2093,7 @@ function ruleDateFactsGroup(r: StyledDateHeadline, ctx: RuleWordsContext): RuleF
   if (r.kind === 'entered') {
     return r.why === 'unread'
       ? { ...base, heading: slots.probabilityRuleFactsHeadingUnread(copy.probabilityPlanTitle, name), facts: [], words: unreadSentences(r.cause, name, self).join(' ') }
-      : { ...base, heading: slots.probabilityRuleDateFactsHeadingNone(name, r.windowYears), facts: [], words: slots.probabilityRuleDateNoFacts(name) }
+      : { ...base, heading: slots.probabilityRuleDateFactsHeadingNone(name, lastYearTried(r.draft.startCalendarYear, r.windowYears)), facts: [], words: slots.probabilityRuleDateNoFacts(name) }
   }
   const year = stopYearIn(r)
   const odds = readingText(r.ruled)
@@ -2130,7 +2138,7 @@ const rowsOf = (...rows: readonly (ReadingRow | undefined)[]): ReadingRow[] => r
 function headlineRows(
   headline: Headline,
   extras: HeadlineExtras,
-  planClockYears: number,
+  planClock: AnswerNotes['planClock'],
   lead: readonly ReadingRow[],
   survivorLine: { readonly without: { readonly rule: string } | 'either' | null },
 ): ReadingRow[] {
@@ -2152,13 +2160,13 @@ function headlineRows(
     const stepDown = stepDownLine(s)
     rows.push(survivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta, [basis, stepDown]))
   }
-  const relief = floorRelief(headline, extras.floorReading, planClockYears)
+  const relief = floorRelief(headline, extras.floorReading, planClock.yearsSincePlanBuilt)
   if (relief !== null) {
     rows.push({
       kind: 'essentials',
       text: slots.probabilityEssentialsRow(verdictReadingText(relief.reading.outcomeState, relief.reading.xOfTen.value), ruleAbove !== undefined),
       ...(ruleAbove !== undefined ? { textReserve: ruleAbove.essentialsReserve } : {}),
-      notes: relief.showTrimNote ? [copy.floorReadoutTrimNote] : [],
+      notes: relief.trimNote === null ? [] : [relief.trimNote === 'fresh' ? copy.floorReadoutTrimNote : slots.floorReadoutTrimNoteSince(planClock.startCalendarYear)],
     })
   }
   return rows
@@ -2228,12 +2236,12 @@ const HEALTH_RESERVE_FIGURE = '9,999,000'
  * THE HEALTH LINE (the register's Tier 0 *The subsidy-rules comparison lost its lifetime health-cost line with RC10…*;
  * council 2026-07-03: the rules' effect sits in the years before Medicare and can barely move the odds, so the odds alone
  * read calmer than the cost). Printed only where your plan is one side and the other tries the subsidy rules (its words,
- * "as figured now", name your plan): the left what-if beside your plan, or a kept what-if on the right beside the left's
+ * "in your plan", name your plan): the left what-if beside your plan, or a kept what-if on the right beside the left's
  * empty bundle (then from the right slot's view, the what-if named). Each side's figure is its own run's median of each future's lifetime
  * health cost (`lifetimeHealthMedianReal`), never a difference of two medians; both on the same futures (KTD11). Printed
  * in Health Care's dialect (`formatDeltaDollar`, the hero that prints the plan's same figure), and only once both sides
  * landed on the slot's current key: a half-landed pair prints nothing, never one side beside a stale other. Two figures
- * that print alike read "about the same", quoted once.
+ * that print alike read "either way", quoted once.
  *
  * WHERE MONEY RUNS OUT. Each future's lifetime sum accrues only the years it could pay for (`taxOverlay.ts`), so where
  * any future of either side runs out the figures can read low, and the line carries Health Care's own clause
@@ -2255,7 +2263,7 @@ export function healthLine(view: WhatIfSlotView | null, name?: string, planRanOu
   const b = fmt(planHealth.value)
   // `name`: the what-if sits on the right (your plan the left's empty bundle), so it is named, never "this way". `rules`:
   // the what-if changes the subsidy rules alone (the rules line's door opens one on current law), so each side's rules
-  // are named, never "this way" and "as figured now".
+  // are named, never a bare "this way" and "in your plan".
   const line =
     a === b
       ? slots.subsidyRegimeCostEven(a)
@@ -2537,13 +2545,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const ruleRowFor = (side: HalfView['side'], r: RuleSide | null): ReadingRow | undefined =>
     r === null ? undefined : ruleRowOf(side, r, ruleCtx, selvesFor(side), widthsFor(side, r), pricedFor(side), retired)
   /** What every survivor row's basis line says its spending is read without, decided once from the two bundles as the pair
-   *  law is (never from a landing): two different styles on the halves, "either side's spending rule"; one style on either
+   *  law is (never from a landing): two different styles on the halves, "either side's spending style"; one style on either
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
   const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) } }
   /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
   const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
-    if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, planClockYears, lead, survivorLine)
+    if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, notes.planClock, lead, survivorLine)
     const ring = halfReading(plan, planRule).reading
     const tested = answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome.survivorByOffset : undefined
     return dateRows(ring, ring?.kind === 'offset' ? tested?.find((s) => s.offsetYears === ring.reading.offsetYears) : undefined, lead, survivorLine)
@@ -2588,7 +2596,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         if (landed?.kind === 'plan') return { ...base, ...asPlan, rows: planReadingRows(leadRows), loading: true }
         if (landed?.kind === 'reading') {
           const extras = landed.pair.extras
-          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, leadRows, survivorLine) : seatRows(landed.pair.whatIf, landed.pair.survivor)
+          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, notes.planClock, leadRows, survivorLine) : seatRows(landed.pair.whatIf, landed.pair.survivor)
           return {
             ...base,
             ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, lastOfBundle(landed.bundle)),
@@ -2605,7 +2613,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       case 'words':
         return { ...base, ring: { kind: 'empty', caption: copy.snapshotRingNoReading }, loading: false, status: state.words, rows: [] }
       case 'ready': {
-        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, leadRows, survivorLine) : seatRows(state.reading, state.survivor)
+        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, notes.planClock, leadRows, survivorLine) : seatRows(state.reading, state.survivor)
         return {
           ...base,
           ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, lastOfBundle(bundleOf(side))),
@@ -2620,7 +2628,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
 
   // KTD16: the two sides differ only in their spending style (every other lever alike, in any order), so their runs as
   // entered are one run. The rings read each side's own style and the difference cell says the two counts; on the
-  // essentials' own date both rings read that one run, and the cell says so instead of "Both read".
+  // essentials' own date both rings read that one run, and the cell says so instead of "Both show".
   const effectiveStyle = (bundle: readonly WhatIfLeverV6[]): string => effectiveStyleToken(bundle, answer.draft)
   const nonStyle = nonStyleToken
   const rightStyleBundle = rightRun ?? []
@@ -2738,7 +2746,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const rightReading = printed(rightState)
   // THE FLOOR TRACK'S REASON (U15's floorUnread line, which RC4b's port dropped): where the plan's odds read the
   // essentials-only pass and the what-if beside your plan changes only extra lines, the two counts can't differ, and the
-  // line says why in place of "Both read". Only where your plan is one of the two (its words name your plan's odds):
+  // line says why in place of "Both show". Only where your plan is one of the two (its words name your plan's odds):
   // on the right beside the what-if, or on the left (its empty bundle) beside a kept what-if; and only where the even
   // line would print.
   const floorNote =
@@ -2801,7 +2809,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     /** The levers its copy of the plan holds (your plan's own: none). */
     readonly bundle: readonly WhatIfLeverV6[]
   }
-  // Recommended keeps its capital here: "recommended reads" looks like a verb.
+  // Recommended keeps its capital here: "recommended shows" looks like a verb.
   const leftSide: CellSide = {
     isPlan: alt.kind === 'empty',
     title: alt.kind === 'empty' ? copy.probabilityPlanTitle : altName,
@@ -2829,7 +2837,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const sameSettings = effectiveStyle(whatIf.bundle) === effectiveStyle(rightStyleBundle)
   // D7 (the U11 cold read's chair, item 31): your plan beside a what-if that moves only its stop year, on one style and one set
   // of settings. The two counts can print alike while the two run-out shares do not (`dateguardrails`: 9 of 10 at 2033 and
-  // at 2034, with about 14 and about 10 in 100 running out), so the cell gives that difference S6's way, off each side's
+  // at 2034, with about 14 and about 10 of 100 running out), so the cell gives that difference S6's way, off each side's
   // own facts. Known from the bundles, so the reserve holds it from the first frame.
   const stopPair = ((): { readonly year: number; readonly plan: CellSide; readonly whatIf: CellSide } | null => {
     if (!sameSettings) return null
@@ -2877,7 +2885,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // settings, is read in a year your plan's own style picked, so after the counts the cell says whose year it is and that
   // the other's was never searched for. Off the two bundles, so it stands in the reserve from the first frame.
   const rival = ((): string | null => {
-    if (retired || ringTrack === 'floor' || heroTrack === null) return null
+    if (retired || ringTrack === 'floor' || heroTrack === null || dateView === null) return null
     const whatIfs = [...(rightRun !== null ? [{ bundle: rightRun, name: rightMid }] : []), ...(alt.kind === 'empty' ? [] : [{ bundle: whatIf.bundle, name: leftMid }])]
     const rivals = whatIfs.flatMap(({ bundle, name }): StyledRival[] => {
       const style = styleOfBundle(bundle)
@@ -2891,7 +2899,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       const { stop } = headline
       return slots.styledRival(
         {
-          date: stop.found ? dated(stop.offsetYears) : { kind: 'none', readIn: lever ? null : startCalendarYear + stop.offsetYears },
+          date: stop.found ? dated(stop.offsetYears) : { kind: 'none', lastYear: startCalendarYear + stop.offsetYears, bothUseIt: !lever },
           style: { kind: 'read', rule: styleName(headline.style), settings: rivals.some((r) => r.kind === 'settings') },
         },
         rivals,
@@ -2899,29 +2907,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     }
     return slots.styledRival(
       {
-        date: heroTrack.kind !== 'no-date-in-window' ? dated(heroTrack.offsetYears) : { kind: 'none', readIn: null },
+        date: heroTrack.kind !== 'no-date-in-window' ? dated(heroTrack.offsetYears) : { kind: 'none', lastYear: lastYearTried(startCalendarYear, dateView.windowTopYears), bothUseIt: false },
         style: planStyle === undefined ? { kind: 'none' } : { kind: 'unread', rule: styleName(planStyle) },
       },
       rivals,
     )
   })()
   const withRival = (line: string): string => (rival === null ? line : `${line} ${rival}`)
-  // COUNCIL N'S Q1: all retired, with exactly one side holding a style, the two rings can print one count under two words: the
-  // styled side's "Well on track" (its reading is taken with the style) and the other's "More than covered". After the cell
-  // the line says why, read off each half's own word (`outcomeWord` on the reading its ring prints, the ring's own call),
-  // never off the counts. The reserve holds it on every such pair from the first frame.
-  const oneStyled = retired && (leftStyle === undefined) !== (rightStyle === undefined)
-  const ringWord = (s: CellSide): string | null => {
-    const { reading, readWith } = halfReading(s.entered ?? null, s.rule)
-    return reading?.kind === 'headline' ? outcomeWord(reading.headline.outcomeState, readWith) : null
-  }
-  const apartOf = (s: CellSide): string | null => (s.style === undefined ? null : slots.styledCellWordsApart(s.title, styleName(s.style)))
-  const wordsApart = ((): string | null => {
-    if (!oneStyled) return null
-    const [held, other] = leftSide.style !== undefined ? [leftSide, rightSide] : [rightSide, leftSide]
-    return ringWord(held) === copy.styledTopWord && ringWord(other) === copy.outcomeOverFunded ? apartOf(held) : null
-  })()
-  const withApart = (line: string): string => (wordsApart === null ? line : `${line} ${wordsApart}`)
   // On the essentials' own date a pair that parts by its style alone is one run drawn twice: the one style in play is named,
   // two are "either side's".
   const heldStyles = new Set([leftStyle, rightStyle].filter((s): s is SpendingStyleKind => s !== undefined))
@@ -2938,7 +2930,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     styleAndOther && retired && altReadFacts !== undefined && cmpReadFacts !== undefined
       ? slots.probabilityRuleRunOutsPair(leftMid, runOutsPart(altReadFacts), rightMid, runOutsPart(cmpReadFacts))
       : null
-  // THE FINER COUNT (his go, 2026-12-19): "9 of 10" covers a wide range, so 96 and 93 in 100 both read it and the line said
+  // THE FINER COUNT (his go, 2026-12-19): "9 of 10" covers a wide range, so 96 and 93 of 100 both read it and the line said
   // nothing more. Each side's figure is 100 less its own run's printed run-outs, so it adds up with every run-out count on
   // these pages, and it prints only where it belongs under the count in that side's ring (`agreesWithCount`). Either side
   // without a figure, and the sentence is not said.
@@ -2994,7 +2986,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       if (first !== null && second !== null) {
         // The stop-year clause is said on even counts alone, and it already gives the run-outs apart.
         const stop = first === second ? stopApart() : null
-        return withRival(withFiner(withApart(opened(cellOf(first, second, stop))), stop === null ? finerStyled(cellFirst, cellSecond) : null))
+        return withRival(withFiner(opened(cellOf(first, second, stop)), stop === null ? finerStyled(cellFirst, cellSecond) : null))
       }
     }
     if (styledCell && styleOnly && unreadWords !== null) return withRival(opened(unreadWords))
@@ -3028,7 +3020,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // The pair's drift sentence is held at its widest from the first frame of the pair (the bundles decide it): both shares
   // at the longest words `shareOfPlan` can print ("just under 100%"; "just over 100%" and three digits are no longer), the
   // longer rule name twice (the review's M1), and both sides' run-out counts at the widest part words a share under half
-  // can print (U6: "fewer than 1 in 100" against "about 49 in 100").
+  // can print (U6: "fewer than 1 of 100" against "about 49 of 100").
   const widestShare = longest([copy.probabilityRuleJustUnder, copy.probabilityRuleJustOver, slots.probabilityRulePercent(100)])
   const widestRanPart = longest([slots.probabilityRuleRunOutsPart('fewer', undefined), slots.probabilityRuleRunOutsPart('about', 49)])
   const driftPairReserve = pairForm
@@ -3036,7 +3028,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     : ''
   // Each count at its widest. Two counts that differ are never both at the ceiling, so the widest pair holds one that is.
   const nine = slots.xOfTen(9)
-  // The pair as entered prints each side's odds in words, which end on "odds" while anyone still works.
+  // The pair as entered prints each side's count in words, which end on "futures" while anyone still works.
   const widestEntered = retired ? ceiling : slots.withOddsAtCeiling()
   const enteredReserve = slots.probabilityDifferenceAsEntered(rightMid, widestEntered, leftMid, widestEntered, ringTrack)
   // The finer count after them at its widest: each side at one of the two ends (100 and 0, its longest words). Only where
@@ -3056,7 +3048,6 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     return [
       ...[cellOf(ceiling, nine), cellOf(nine, ceiling), cellOf(ceiling, ceiling)].map((line) => `${withFiner(opened(line), finer)}${runOuts}`),
       ...(stopPair === null ? [] : [opened(cellOf(ceiling, ceiling, { year: stopPair.year, n: 99, more: false }))]),
-      ...(oneStyled ? [`${opened(cellOf(ceiling, ceiling))} ${longest([leftSide, rightSide].flatMap((s) => apartOf(s) ?? []))}`] : []),
       ...(planStyle !== undefined && (pick === 'recommended' || rightPick === 'recommended') ? [withFiner(slots.styledCellPickLower(styleName(planStyle), nine, ceiling), finer)] : []),
       ...(styleOnly ? held.map(opened) : styleAndOther ? held.map((words) => slots.probabilityDifferencePointed(enteredReserve, words)) : [enteredReserve]),
     ].map(withRival)
@@ -3211,7 +3202,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // "Room to spend more" is the plan's without its style. Under a ring whose style reads lower it would offer more
     // spending to a plan the style already takes below, so it leaves, with the line held for it.
     const roomGone = raw?.direction === 'room' && headline.kind === 'retired' && (headline.state === 'lower' || headline.state === 'ceiling')
-    const own = { lead: verdict === null ? copy.snapshotRingNoReading : `${verdict.word}: ${verdict.reading} ${copy.confidenceCoverageCaption}.` }
+    const own = { lead: verdict === null ? copy.snapshotRingNoReading : slots.plainLead(verdict.word, verdict.reading) }
     intro = { ...(elevated.view.refiguring === true ? { eyebrow: copy.answerRefiguringVerdict } : {}), ...leadFor(own, 'tabs', () => []) }
     if (verdict !== null && !roomGone) metricLines.push(verdict.clause)
     noClause = roomGone
@@ -3230,7 +3221,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // The edge and dip notes of a date as entered. Under a date read with the style the composer's own take their place.
     const ownNotes = [
       ...essentials,
-      ...(hero.kind === 'window-edge-unconfirmed' ? [copy.dateWindowEdgeNote] : []),
+      ...(hero.kind === 'window-edge-unconfirmed' ? [slots.dateWindowEdgeNote(startCalendarYear + hero.offsetYears)] : []),
       ...(hero.nonMonotoneOffsets.length > 0 ? [copy.dateNonMonotoneNote] : []),
     ]
     const own = { lead: heroLead(hero, v.windowTopYears, notes.planClock, refiguring) }
@@ -3412,11 +3403,12 @@ export function oddsColumns<S extends CrownState>(
   })
 }
 
-/** A series named for its own spending, each bar said as it has been since RC4 ("Stopping in 2031, your odds: …"). */
-const namedPoint =
-  (name: string) =>
+/** A bar of a series with no style on the chart, said with what the series spends where the chart draws two ("Stopping in
+ *  2031 with your full spending: …"). */
+const plainPoint =
+  (on: SpendTrack | null) =>
   (p: OddsPoint<'crown'>): string =>
-    slots.oddsPoint(p.year, name, p.count, p.state, p.atCeiling)
+    slots.oddsPoint(p.year, on, p.count, p.state, p.atCeiling)
 
 /** With no date as entered, the nearest any stop year still ahead came, or null with none ahead. `rule`: the style your plan
  *  holds, which this count is without, so the line says so (S9). */
@@ -3495,12 +3487,12 @@ export function oddsChartView(
       pattern: 'hatch',
       columns: oddsColumns(hero, startCalendarYear, planClockYears, without, (p) => slots.oddsPointStyled(p.year, rule, 'without', p.count, p.state, p.atCeiling)),
     })
-    if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloorAlone, pattern: 'dots', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, namedPoint(copy.oddsSeriesFloorAlone)) })
+    if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloorAlone, pattern: 'dots', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, plainPoint('floor')) })
   } else {
     const crown: OddsCrown<'crown'> | null = crownPassed ? null : { lines: [copy.ladderCrownLabel], state: 'crown' }
     const heroName = split.kind === 'split' ? copy.oddsSeriesHero : copy.oddsSeriesSingle
-    series.push({ id: 'hero', name: heroName, pattern: 'solid', columns: oddsColumns(hero, startCalendarYear, planClockYears, crown, namedPoint(heroName)) })
-    if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloor, pattern: 'hatch', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, namedPoint(copy.oddsSeriesFloor)) })
+    series.push({ id: 'hero', name: heroName, pattern: 'solid', columns: oddsColumns(hero, startCalendarYear, planClockYears, crown, plainPoint(split.kind === 'split' ? 'full' : null)) })
+    if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloor, pattern: 'hatch', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, plainPoint('floor')) })
   }
   const notes: string[] = []
   if (hero.kind === 'no-date-in-window') {
@@ -3509,7 +3501,7 @@ export function oddsChartView(
   }
   const heroYear = hero.kind === 'no-date-in-window' ? null : startCalendarYear + hero.offsetYears
   // The edge and dip notes name the plan without the style where its curve stands beside the style's.
-  if (hero.kind === 'window-edge-unconfirmed' && heroYear !== null) notes.push(working !== null && rule !== undefined ? slots.styledOddsEdge(rule, heroYear) : copy.dateWindowEdgeNote)
+  if (hero.kind === 'window-edge-unconfirmed' && heroYear !== null) notes.push(working !== null && rule !== undefined ? slots.styledOddsEdge(rule, heroYear) : slots.dateWindowEdgeNote(heroYear))
   if (hero.nonMonotoneOffsets.length > 0) notes.push(working !== null && rule !== undefined ? slots.styledOddsDip(rule, heroYear) : copy.dateNonMonotoneNote)
   notes.push(copy.ladderPlanCaveat)
   const note = rule === undefined ? null : working !== null ? slots.styledOddsNote(rule, split.kind === 'split') : slots.probabilityRuleOddsNote(rule, split.kind === 'split')
@@ -3562,8 +3554,8 @@ const ODDS_LABELS: OddsChartView['labels'] = {
 }
 
 /** The label column on a plan that holds a spending style (council N's Q2), whose crown on the plan without it reads "Date
- *  without" the style's name: each wide column holds its style's widest label, "Date without Guardrails · better than 9 in
- *  10" and "Date without Floor and Ceiling · better than 9 in 10", with room to spare for another system's font; on a narrow
+ *  without" the style's name: each wide column holds its style's widest label, "Date without Guardrails · better than 9 of
+ *  10" and "Date without Floor and Ceiling · better than 9 of 10", with room to spare for another system's font; on a narrow
  *  chart "Floor and Ceiling" stands on a line of its own. Each switch moves up with its column (its 7rem of chrome and a
  *  plot of at least 17rem beside it). Keyed on the plan holding the style, never on whether its reading has landed, so the
  *  plot never reflows when it lands. */

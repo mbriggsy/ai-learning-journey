@@ -3,13 +3,13 @@ import { deriveBandAgesAt, deriveDateBandAnnotations, deriveSpineBandAnnotations
 import { copy, slots } from '../copy'
 
 describe('deriveSpineBandAnnotations — the spine band household-clock markers', () => {
-  it('brackets named endpoints (Today, Plan horizon) around intermediate decade-age ticks', () => {
+  it('brackets named endpoints (Today, Plan ends) around intermediate decade-age ticks', () => {
     const a = deriveSpineBandAnnotations(66, 64, 49) // a full-horizon couple (age 115)
     expect(a[0]!.id).toBe('today')
     expect(a[a.length - 1]!.id).toBe('horizon')
     // the intermediate ticks are the primary person's round decades, capped at 100
     expect(a.slice(1, -1).map((m) => m.id)).toEqual(['age-70', 'age-80', 'age-90', 'age-100'])
-    // honesty: a "work stops" marker would point into the past for a retired couple — never emitted
+    // honesty: a "Work ends" marker would point into the past for a retired couple — never emitted
     expect(a.some((m) => m.id === 'retire' || /work/i.test(m.label))).toBe(false)
   })
 
@@ -29,7 +29,7 @@ describe('deriveSpineBandAnnotations — the spine band household-clock markers'
     expect(a.some((m) => m.id === 'age-110')).toBe(false)
   })
 
-  it('keeps ticks clear of the horizon endpoint (no tick crowds Plan horizon)', () => {
+  it('keeps ticks clear of the horizon endpoint (no tick crowds Plan ends)', () => {
     // horizon 22 (age 88): a 90 tick would land past it; 70 + 80 sit clear
     const a = deriveSpineBandAnnotations(66, 64, 22)
     expect(a.slice(1, -1).map((m) => m.id)).toEqual(['age-70', 'age-80'])
@@ -102,7 +102,7 @@ describe('deriveSpineBandAnnotations — the spine band household-clock markers'
     expect(a.some((m) => m.id === 'age-80')).toBe(true) // x = 12 — clear, kept
   })
 
-  it('AGED: a decades-old plan whose today crowds the horizon keeps ONLY the honest "Plan built" rename (no off-chart Today)', () => {
+  it('AGED: a decades-old plan whose today crowds the horizon keeps ONLY the honest "Plan start" rename (no off-chart Today)', () => {
     // plan clock 28 ≥ horizon 30 − pad 3 → the wall-Today marker is withheld; year 0 still renames.
     // Still INSIDE the drawable domain [0, 30) — the refusal below is the next year up.
     const a = deriveSpineBandAnnotations(66, 64, 30, { startCalendarYear: 2024, yearsSincePlanBuilt: 28 })
@@ -170,7 +170,7 @@ describe('deriveSpineBandAnnotations — the spine band household-clock markers'
 })
 
 describe('deriveDateBandAnnotations — the date band markers (the FUTURE work-stops marker)', () => {
-  it('places a FUTURE "work stops" marker at the crowned offset (the spine deriver never does)', () => {
+  it('places a FUTURE "Work ends" marker at the crowned offset (the spine deriver never does)', () => {
     const a = deriveDateBandAnnotations(58, 60, 6, 40) // fuck off in 6 years
     const ws = a.find((m) => m.id === 'work-stops')
     expect(ws).toBeDefined()
@@ -205,7 +205,7 @@ describe('deriveDateBandAnnotations — the date band markers (the FUTURE work-s
     expect(a.some((m) => m.id === 'work-stops')).toBe(false)
   })
 
-  it('returns markers in ascending household-clock order, Today first and Plan horizon last', () => {
+  it('returns markers in ascending household-clock order, Today first and Plan ends last', () => {
     const a = deriveDateBandAnnotations(58, 60, 6, 40)
     expect(a[0]!.id).toBe('today')
     expect(a[a.length - 1]!.id).toBe('horizon')
@@ -219,7 +219,7 @@ describe('deriveDateBandAnnotations — the date band markers (the FUTURE work-s
   // THE DECISION CHANGED HERE — this is a rewrite, not a lost test (U17 build spec §S2 "the
   // artifact that changes"; council wf_f4ced3c8-2f6, 2026-07-24). The predecessor pinned the
   // work-stops marker "untouched at its crowned offset" and reasoned its x was calendar-stable —
-  // which drew the future-tense "Work stops" marker LEFT of wall-Today (the five-reader stumble,
+  // which drew the future-tense stop marker LEFT of wall-Today (the five-reader stumble,
   // one grading it optimistic). A test that pins a defect is the defect's second copy: the new
   // contract is the honored hawk veto — NO future-tense named marker may render left of Today,
   // and a passed crowned offset withdraws AT THE ARRAY (it leaves the a11y tree with the
@@ -255,7 +255,7 @@ describe('deriveDateBandAnnotations — the date band markers (the FUTURE work-s
     expect(ws.label).toBe(copy.bandClockWorkStopsLabel)
   })
 
-  it('SPLIT (U17 §S2.5): the marker names the essentials date the band follows — label AND a11y sentence, never the generic "Work stops"', () => {
+  it('SPLIT (U17 §S2.5): the marker names the essentials date the band follows — label AND a11y sentence, never the generic "Work ends"', () => {
     const a = deriveDateBandAnnotations(58, 60, 6, 40, undefined, true)
     const ws = a.find((m) => m.id === 'work-stops')!
     expect(ws.label).toBe(copy.bandClockWorkStopsSplitLabel)

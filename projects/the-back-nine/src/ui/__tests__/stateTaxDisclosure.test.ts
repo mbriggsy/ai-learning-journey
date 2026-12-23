@@ -227,8 +227,8 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
       }
     }
     // healthnc's own count (b9-36: 27 of 2,000) in the app's share words, and none as a bound.
-    expect(slots.rothCopayHelpShare(runOutShare(27, 2_000).words)).toBe('That dip happens in about 1 in 100 futures.')
-    expect(slots.rothCopayHelpShare(runOutShare(0, 2_000).words)).toBe('That dip happens in fewer than 1 in 100 futures.')
+    expect(slots.rothCopayHelpShare(runOutShare(27, 2_000).words)).toBe('That dip happens in about 1 of 100 futures.')
+    expect(slots.rothCopayHelpShare(runOutShare(0, 2_000).words)).toBe('That dip happens in fewer than 1 of 100 futures.')
   })
 
   it('no arm of the Roth family names the surtax (counted since the surtax build’s U3)', () => {

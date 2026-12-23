@@ -15,6 +15,7 @@ import { outcomeWord } from '../outcomeStates'
 import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
 import { copy, slots } from '../copy'
+import { lastYearTried } from '@engine/dateSearch'
 import { missingFactsView, type PageWords } from '../missingFactDoors'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
@@ -39,6 +40,13 @@ interface PinnedLines {
   /** The fallback alone: the facts its second line names, for the hosts that draw their doors (`pinnedPageWords`
    *  below: Cash Flows' box and the pages with no answer). The strings above stay the form every other host prints. */
   readonly facts?: readonly MissingFact[]
+}
+
+/** A date lead with the date's odds in brackets, right after the sentence that names the date: at the lead's end, or, on a
+ *  plan whose year has come, before the sentence that says so. */
+const leadWithOdds = (lead: string, odds: string): string => {
+  const end = lead.indexOf('. ')
+  return end === -1 ? `${lead} (${odds})` : `${lead.slice(0, end)} (${odds})${lead.slice(end)}`
 }
 
 /** A lead that owes no price, spoken as it prints. */
@@ -79,16 +87,15 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     const split = composeDateSplit(floor, lifestyle)
     const hero = split.kind === 'single' ? split.track : split.lifestyle
     const lead = heroLead(hero, windowTopYears, anchor, snapshot.refiguring)
-    const odds = hero.kind === 'no-date-in-window' ? '' : ` (${dateOddsText(hero.grade.quantizedLowerBound)})`
     const second = split.kind === 'split' ? floorLineText(split, windowTopYears, anchor, snapshot.refiguring) : undefined
-    const own = { ...unpriced(`${lead}${odds}`), ...(second !== undefined ? { second } : {}) }
+    const own = { ...unpriced(hero.kind === 'no-date-in-window' ? lead : leadWithOdds(lead, dateOddsText(hero.grade.quantizedLowerBound))), ...(second !== undefined ? { second } : {}) }
     const words = pinnedWords(headlineWords(hostReadingFor(answer), pinnedAt(anchor.yearsSincePlanBuilt), own), second)
     return { ...words, ...(status !== undefined ? { status } : {}) }
   }
   if (answer.kind === 'headline') {
     const state = answer.result.headline.outcomeState
     // Indeterminate is an answer with no reading yet, said in the ring's own words (never "isn't ready" over rows).
-    const own = unpriced(state === 'indeterminate' ? copy.snapshotRingNoReading : `${enteredWord(state)}: ${verdictReadingText(state, answer.result.headline.xOfTen.value)}`)
+    const own = unpriced(state === 'indeterminate' ? copy.snapshotRingNoReading : slots.plainLead(enteredWord(state), verdictReadingText(state, answer.result.headline.xOfTen.value)))
     const words = pinnedWords(headlineWords(hostReadingFor(answer), pinnedAt(0), own), undefined)
     return { ...words, ...(status !== undefined ? { status } : {}) }
   }
@@ -112,10 +119,10 @@ export function pinnedPageWords(snapshot: MemoryModelSnapshot, wallCalendarYear:
 }
 
 /** The forms the box can take before its next answer lands, beside the current one (the hidden copy holds the tallest).
- *  The date route: a lead with no date in the window (settled, and while worked out again) and a dated lead at the
- *  window's top with the ceiling's odds (and, on a plan opened after its build year, the dated lead's "now" and "come
- *  and gone" forms: the U8 review's F8c); a second line as each no-date floor line and a dated floor line at the
- *  window's top (and its aged forms). The spine: each verdict word with its reading. On a plan whose answer reads its spending
+ *  The date route: a lead with no date (settled, and while worked out again) and a dated lead at the
+ *  last year B9 tries with the ceiling's odds (and, on a plan opened after its build year, the dated lead's "about now" and
+ *  "that year has passed" forms: the U8 review's F8c); a second line as each no-date floor line and a dated floor line at the
+ *  same year (and its aged forms). The spine: each verdict word with its reading. On a plan whose answer reads its spending
  *  style, either route: the composer's own lead at its widest figures, its price only where this answer owes one, and the
  *  notes under a date only where this answer prints some, so no line is held blank. Exported for its tests. */
 export function reserveForms(
@@ -127,27 +134,27 @@ export function reserveForms(
     const top = answer.outcome.windowTopYears
     const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
     const ahead = Math.max(1, top - anchor.yearsSincePlanBuilt)
-    const topYear = anchor.startCalendarYear + top
+    const topYear = lastYearTried(anchor.startCalendarYear, top)
     const seconds = [
-      slots.dateFloorNotWithinEither(top),
-      slots.dateFloorNotWithin(top),
-      slots.dateFloorNotWithinRefiguring(top),
-      slots.dateFloorCoveredAnchored(topYear, slots.withOddsAtCeiling(), true),
-      slots.dateFloorCoveredAnchored(topYear, slots.withOdds(slots.xOfTen(9)), true),
+      slots.dateFloorNotWithinEither(topYear),
+      slots.dateFloorNotWithin(topYear),
+      slots.dateFloorNotWithinRefiguring(topYear),
+      slots.dateFloorCoveredAnchored(topYear, slots.dateFloorOdds(10), true),
+      slots.dateFloorCoveredAnchored(topYear, slots.dateFloorOdds(9), true),
       ...(anchor.yearsSincePlanBuilt > 0
         ? [
-            slots.dateFloorCoveredPast(topYear, slots.withOddsAtCeiling(), true),
-            slots.dateFloorCoveredNow(topYear, slots.withOddsAtCeiling(), true),
+            slots.dateFloorCoveredPast(topYear, slots.dateFloorOdds(10), true),
+            slots.dateFloorCoveredNow(topYear, slots.dateFloorOdds(10), true),
           ]
         : []),
     ]
     const leads = [
-      slots.noDateInWindow(top),
-      slots.noDateInWindowRefiguring(top),
-      `${slots.dateInYearsAnchored(ahead, topYear)} (${slots.withOddsAtCeiling()})`,
-      `${slots.dateInYearsAnchored(ahead, topYear)} (${slots.withOdds(slots.xOfTen(9))})`,
+      slots.noDateInWindow(topYear),
+      slots.noDateInWindowRefiguring(topYear),
+      leadWithOdds(slots.dateInYearsAnchored(ahead, topYear), slots.withOddsAtCeiling()),
+      leadWithOdds(slots.dateInYearsAnchored(ahead, topYear), slots.withOdds(slots.xOfTen(9))),
       ...(anchor.yearsSincePlanBuilt > 0
-        ? [`${slots.dateInYearsPast(topYear)} (${slots.withOddsAtCeiling()})`, `${slots.dateInYearsNow(topYear)} (${slots.withOddsAtCeiling()})`]
+        ? [leadWithOdds(slots.dateInYearsPast(topYear), slots.withOddsAtCeiling()), leadWithOdds(slots.dateInYearsNow(topYear), slots.withOddsAtCeiling())]
         : []),
     ]
     const reading = hostReadingFor(answer)
@@ -163,7 +170,7 @@ export function reserveForms(
   }
   if (answer.kind === 'headline') {
     const w = headlineReserve(hostReadingFor(answer), pinnedAt(0), {})
-    if (w.kind === 'today') return { leads: (Object.keys(READ_STATES) as ReadState[]).map((state) => `${enteredWord(state)}: ${verdictReadingText(state, 9)}`), prices: [], seconds: [] }
+    if (w.kind === 'today') return { leads: (Object.keys(READ_STATES) as ReadState[]).map((state) => slots.plainLead(enteredWord(state), verdictReadingText(state, 9))), prices: [], seconds: [] }
     if (w.kind === 'entered') return { leads: [w.lead], prices: [], seconds: [] }
     return { leads: [w.ruledLead], prices: w.price === null ? [] : [w.price], seconds: [] }
   }

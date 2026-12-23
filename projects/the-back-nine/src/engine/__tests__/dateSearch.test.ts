@@ -24,6 +24,7 @@ import {
   DATE_SEARCH_Z,
   buildCandidateParams,
   decideTrack,
+  lastYearTried,
   offsetReading,
   runDateSearch,
   workingYearTaxReach,
@@ -534,6 +535,8 @@ describe('runDateSearch — integration (the pinned-tier engine runs)', () => {
     expect(a.lifestyle).toEqual(a.floor)
     expect(a.tier).toBe('final')
     expect(a.windowTopYears).toBe(DATE_OFFSET_WINDOW_TOP)
+    // The last year tried is counted from the plan's own first year, to the top this answer was searched to.
+    expect([lastYearTried(2026, a.windowTopYears), lastYearTried(2026)]).toEqual([2036, 2036])
   })
 
   it('the INTUITIVE-DIRECTION sanity oracle (cliff-free fixture): more saved / lower spend ⇒ an EARLIER-OR-EQUAL date', { timeout: 60_000 }, async () => {

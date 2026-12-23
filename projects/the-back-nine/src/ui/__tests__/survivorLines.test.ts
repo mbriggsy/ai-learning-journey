@@ -11,7 +11,7 @@ import { spendingBasisLine, stepDownLine } from '../survivorLines'
  */
 
 const line = (survivor: string, together: string) =>
-  `This starts from about $${survivor} a month of spending on your own (today: $${together} together).`
+  `B9 starts from about $${survivor} a month of spending on your own (today: $${together} together).`
 
 describe('the survivor row’s spending-basis line (ruled 2026-10-14)', () => {
   it('names both figures in his sentence, each rounded to the nearest $10, half up', () => {
@@ -25,11 +25,11 @@ describe('the survivor row’s spending-basis line (ruled 2026-10-14)', () => {
   it('U11’s cold read: the basis the survivor count is read on, where the plan holds a style (R8 and B16)', () => {
     // `offtracktypical` at a typed 4%: the line followed the Guardrails caption, so "This" bound to the style's reading.
     expect(spendingBasisLine({ survivorMonthlyReal: 76_500 / 12, coupleMonthlyReal: 102_000 / 12, steady: true }, { rule: 'Guardrails' })).toBe(
-      'This starts from about $6,380 a month of spending on your own, without Guardrails (today: $8,500 together).',
+      'B9 starts from about $6,380 a month of spending on your own, without Guardrails (today: $8,500 together).',
     )
     // Two sides on two different styles: one line under both, naming neither alone.
     expect(spendingBasisLine({ survivorMonthlyReal: 58_500 / 12, coupleMonthlyReal: 78_000 / 12, steady: true }, 'either')).toBe(
-      'This starts from about $4,880 a month of spending on your own, without either side’s spending rule (today: $6,500 together).',
+      'B9 starts from about $4,880 a month of spending on your own, without either side’s spending style (today: $6,500 together).',
     )
   })
 
@@ -47,7 +47,7 @@ describe('the survivor row’s income step-down (B26 of the U11 cold read: both 
   it('gives the two ends the engine read, never the gap alone and never "about ~"', () => {
     // `budgetguardrails`' Cash Flows years: about $41,492 and $24,639 a year, $3,457.67 and $2,053.25 a month.
     const s = stepDownLine({ incomeStepDownMonthlyReal: 3_457.67 - 2_053.25, incomeBeforeStepMonthlyReal: 3_457.67, incomeAfterStepMonthlyReal: 2_053.25 })
-    expect(s).toBe('If one of you is on your own later, monthly income steps down from about $3,460 to about $2,050. One Social Security benefit ends then. Taxes also move to a single filer’s brackets.')
+    expect(s).toBe('If one of you is on your own later, your monthly income falls from about $3,460 to about $2,050. One Social Security benefit ends then. You also pay tax as a single filer.')
     expect(s).not.toMatch(/about ~|~\$/)
   })
 

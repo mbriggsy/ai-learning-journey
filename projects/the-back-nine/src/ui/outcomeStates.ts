@@ -64,11 +64,10 @@ export const OUTCOME_PRESENTATION: Record<OutcomeState, OutcomePresentation> = {
 export type ReadWith = 'style' | 'as-entered'
 
 /**
- * A state's word, or null where it has none (`indeterminate`). THE TOP WORD FOLLOWS THE READING (the headline rulings' M4,
- * `docs/decisions/spending-rule-council-headline.md`): a style can lift the odds past the top edge by cutting what the
- * household lives on, so a reading taken with one says "Well on track" there and never "More than covered", which would
- * say the spending it typed is covered and more. Every other state's word is the same either way. `readWith` is required,
- * so a new reader of a state says which it holds.
+ * A state’s word, or null where it has none (`indeterminate`). The top word is "Well on track" either way since
+ * 2026-12-23 (the plain-words pass: one scale, and "covered" names income paying a year’s spending). It was "More than
+ * covered" as entered, which a style could not say: a style can lift the odds past the top edge by cutting what the
+ * household lives on. `readWith` is still required, so a new reader of a state says which it holds.
  */
 export function outcomeWord(state: OutcomeState, readWith: ReadWith): string | null {
   const key = OUTCOME_PRESENTATION[state].verdictWordKey

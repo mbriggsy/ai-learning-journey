@@ -592,7 +592,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     // A plan whose spending style puts its date elsewhere: the same year, by what it is.
     const meta = { ...dip.meta, stopYear: 2031, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } } as const
     const styled = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, after: null, meta, updating: false, answerKey: 'k' } }))
-    expect(styled.lines).toContain('In these figures, work stops in 2031, the date for the essentials alone, without your Guardrails.')
+    expect(styled.lines).toContain('In these figures, you stop working in 2031, the date for the essentials alone, without your Guardrails.')
     expect(styled.lines).toContain('With no one working, these figures count the essentials alone as spending.')
   })
 

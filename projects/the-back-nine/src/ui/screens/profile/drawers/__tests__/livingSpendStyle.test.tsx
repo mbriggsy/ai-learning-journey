@@ -470,10 +470,10 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     // the tax outside the rule named as the income tax the tool works out (U10's small read, L-W3).
     const paras = [...dialog.querySelectorAll('[data-spend-style-help] p')].map((p) => p.textContent)
     expect(paras).toContain(
-      'A cut never takes your spending below your Essential lines, $41,600 a year. If one of you is later alone, that limit drops. Your Essential Housing, Utilities and Other lines stay the same. Your money can still run out.',
+      'A cut never takes your spending below your Essential lines, $41,600 a year. Once one of you is on your own, that limit drops. Your Essential Housing, Utilities and Other lines stay the same. Your money can still run out.',
     )
     expect(paras).toContain(
-      'The rule changes only your lines. It never changes loans on Net Worth, the medical costs you enter or a long-term care cost. It never changes premiums B9 adds, or income tax. If a line holds one of those, the rule can change it too. Tax, and premiums that depend on income, still move with what you draw.',
+      'The rule changes only your lines. It never changes loans on Net Worth, the medical costs you enter or a long-term care cost. It never changes premiums B9 adds, or income tax. But if one of your lines holds any of these costs, a cut or a raise can change it. Tax, and premiums that depend on income, still move with what you draw.',
     )
     // Where the style shows once saved, under the three choices (U10's small read, L-H2 fork (a)).
     expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(

@@ -228,7 +228,7 @@ describe('selectElevatedAnswer — D2 state-adaptive routing', () => {
     const ann = r.view.bandAnnotations
     expect(ann?.[0]?.id).toBe('today')
     expect(ann?.[ann.length - 1]?.id).toBe('horizon')
-    // the date route's signature (vs the spine): a FUTURE "work stops" marker at the crowned offset —
+    // the date route's signature (vs the spine): a FUTURE "Work ends" marker at the crowned offset —
     // ages 58+6 / 60+6, honest precisely because the household has not stopped working yet.
     const workStops = ann?.find((m) => m.id === 'work-stops')
     expect(workStops?.yearsFromNow).toBe(6)
@@ -625,7 +625,7 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     const named = slots.budgetRepeatInFirstYear('A new car', '40,000', 5, 0)
     const full = bandTrackNote(levelsOf(DEV_SEEDS.daterepeat, datesAnswer(confirmedAt(6), dateBandTo(40, 6)))) ?? ''
     expect(full).toBe(slots.bandPricesFullBudgetWithLevels('120,000', '76,000', named))
-    expect(full.indexOf(named), 'before the essentials figure').toBeLessThan(full.indexOf('Your essentials alone'))
+    expect(full.indexOf(named), 'before the essentials figure').toBeLessThan(full.indexOf('Your Essential lines'))
     const floor = bandTrackNote(levelsOf(DEV_SEEDS.daterepeat, datesAnswer(confirmedAt(6), dateBandTo(40, 6, 1_000_000, 'floor'))))
     expect(floor).toBe(`${slots.bandPricesEssentialsWithLevels('76,000', '120,000')} ${named}`)
   })
@@ -686,10 +686,10 @@ describe('the fan of a plan that holds a spending style', () => {
     return { ...a, outcome: { ...a.outcome, ...(rule === undefined ? {} : { rule: rule as DateRuleOutcome }) } }
   }
   const dip: ScenarioDraft = { ...DEV_SEEDS.dip, spendingStyle: GUARDRAILS }
-  const LEVELS = 'This range prices your full budget — about $78,000 a year to start. Your essentials alone, medical included, would be about $36,000.'
+  const LEVELS = 'This range uses your full spending, about $78,000 a year to start. Your Essential lines and medical costs are about $36,000.'
 
   it('a budget: the basis, the year and the missing range, then today’s two levels, in one paragraph; whatever the style’s own date came to', () => {
-    const note = `With spending as entered, work stopping in 2032. The range with your Guardrails isn’t built yet. ${LEVELS}`
+    const note = `Without Guardrails, you stop working in 2032. The range with your Guardrails isn’t built yet. ${LEVELS}`
     const read = (offset: number) => ({ kind: 'read', style: 'guardrails', track: confirmedAt(offset), facts: [] })
     for (const [state, rule] of [
       ['another date with the style', read(4)],
@@ -705,27 +705,27 @@ describe('the fan of a plan that holds a spending style', () => {
   it('a band on the essentials’ date says the essentials, never spending as entered', () => {
     const mixed: ScenarioDraft = { ...DEV_SEEDS.datemixed, spendingStyle: GUARDRAILS }
     expect(bandTrackNote(view(mixed, answerAt(7, 'floor')))).toBe(
-      'On the essentials alone, without Guardrails, work stopping in 2033. The range with your Guardrails isn’t built yet. This range prices your essentials only — about $60,000 a year to start, medical included. Your full budget would be about $98,000.',
+      'On the essentials alone, without Guardrails, you stop working in 2033. The range with your Guardrails isn’t built yet. This range uses only your Essential lines and medical costs, about $60,000 a year to start. Your full spending is about $98,000.',
     )
   })
 
   it('no budget: the level sentence ends on what the range leaves out, never on the life the date is measured against, which may be the style’s', () => {
-    const opens = 'With spending as entered, work stopping in 2032. The range with your Floor and Ceiling isn’t built yet.'
+    const opens = 'Without Floor and Ceiling, you stop working in 2032. The range with your Floor and Ceiling isn’t built yet.'
     const band = { track: 'lifestyle' } as unknown as DateBand
     const unstyledFan = { style: 'floor-and-ceiling', stop: { year: 2032 } } as const
-    expect(bandTrackNote({ band, unstyledFan })).toBe(`${opens} This range prices your full budget, without Floor and Ceiling.`)
+    expect(bandTrackNote({ band, unstyledFan })).toBe(`${opens} This range uses your full spending, without Floor and Ceiling.`)
     const workingYearFigure = { figure: '84,000', quote: '90,000', last: false }
-    const counted = 'This range counts each working year at your own figure of $84,000 a year. Once you’ve both stopped working, it counts your spending of $90,000 a year'
-    expect(bandTrackNote({ band, unstyledFan, workingYearFigure })).toBe(`${opens} ${counted}, without Floor and Ceiling.`)
-    expect(bandTrackNote({ band, workingYearFigure }), 'no style: as it was').toBe(`${counted}. That is the same life your date is measured against.`)
-    expect(bandTrackNote({ band })).toBe('This range prices your full budget — the same life your date is measured against.')
+    const counted = 'This range uses $84,000 for each working year, the figure you entered. After you both stop working, it uses your spending of $90,000 a year'
+    expect(bandTrackNote({ band, unstyledFan, workingYearFigure })).toBe(`${opens} ${counted}.`)
+    expect(bandTrackNote({ band, workingYearFigure }), 'no style: as it was').toBe(`${counted}, as your date does.`)
+    expect(bandTrackNote({ band })).toBe('This range uses your full spending, as your date does.')
   })
 
   it('the loans’ sentence and the re-figuring line close the note as before', () => {
     const loan: ScenarioDraft = { ...DEV_SEEDS.dateloan, spendingStyle: GUARDRAILS }
     const tail = `Your loan payments come on top of these figures through ${DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4}. ${copy.answerRefiguringCaption}`
     const note = bandTrackNote(view(loan, answerAt(6), true)) ?? ''
-    expect(note.startsWith('With spending as entered, work stopping in 2032. The range with your Guardrails isn’t built yet. This range prices your full budget')).toBe(true)
+    expect(note.startsWith('Without Guardrails, you stop working in 2032. The range with your Guardrails isn’t built yet. This range uses your full spending')).toBe(true)
     expect(note.endsWith(tail)).toBe(true)
   })
 
@@ -747,7 +747,7 @@ describe('the fan of a plan that holds a spending style', () => {
       if (a.kind !== 'date' || a.outcome.kind !== 'dates') throw new Error('[test setup] a dates answer')
       return { ...a, outcome: { ...a.outcome, rule: { kind: 'read', style: 'guardrails', track: rule, facts: [] } } }
     }
-    expect(fanNoDateWords(view(dip, noDate(confirmedAt(5))))).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
+    expect(fanNoDateWords(view(dip, noDate(confirmedAt(5))))).toBe(`Without your Guardrails, B9 found no date through ${dip.startCalendarYear + DATE_WINDOW_TOP}, so it has no range to show. The range with your Guardrails isn’t built yet.`)
     expect(fanNoDateWords(view(dip, noDate(none)))).toBe('B9 found no date in the years it tries, so there’s no range to show.')
     expect(fanNoDateWords(view(DEV_SEEDS.dip, datesAnswer(none)))).toBe('B9 found no date in the years it tries, so there’s no range to show.')
   })

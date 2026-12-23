@@ -38,7 +38,7 @@ describe('stressBarsOptions', () => {
   })
 
   it('a long count wraps onto lines inside a narrow bar’s slot, never cut', () => {
-    expect(wrapWords('better than 9 in 10', 11)).toBe('better than<br>9 in 10')
+    expect(wrapWords('better than 9 of 10', 11)).toBe('better than<br>9 of 10')
     expect(wrapWords('7 of 10', 11)).toBe('7 of 10')
   })
 
@@ -48,20 +48,20 @@ describe('stressBarsOptions', () => {
     const fmt = (s.dataLabels as { formatter: (this: unknown) => string }).formatter
     return fmt.call({ point: { custom: { count: ((s.data as PointOptionsObject[])[i]!.custom as { count: string }).count } } })
   }
-  const ceiling = (n: number): StressChartBar[] => Array.from({ length: n }, (_, i) => ({ ...bar(`s${i}`, 9), count: 'better than 9 in 10' }))
+  const ceiling = (n: number): StressChartBar[] => Array.from({ length: n }, (_, i) => ({ ...bar(`s${i}`, 9), count: 'better than 9 of 10' }))
 
   it('past six bars the ceiling’s count wraps onto two lines at the laptop too (it outgrows an eleven-bar slot)', () => {
     const at = (n: number) => countOf(stressBarsOptions({ bars: ceiling(n), axisTitle: 'a', words, height: 218, narrow: false, styledBaseline: false }), 0)
-    expect(at(STRESS_ONE_LINE_COUNTS_MAX)).toBe('better than 9 in 10')
-    expect(at(STRESS_ONE_LINE_COUNTS_MAX + 1)).toBe('better than<br>9 in 10')
-    expect(at(11)).toBe('better than<br>9 in 10')
+    expect(at(STRESS_ONE_LINE_COUNTS_MAX)).toBe('better than 9 of 10')
+    expect(at(STRESS_ONE_LINE_COUNTS_MAX + 1)).toBe('better than<br>9 of 10')
+    expect(at(11)).toBe('better than<br>9 of 10')
   })
 
   it('on the phone the bars lie across: a row per bar, the names in a fixed left column, the count past the bar’s end', () => {
     const o = stressBarsOptions({ bars: ceiling(11), axisTitle: 'a', words, height: 600, narrow: true, styledBaseline: false })
     expect(o.chart).toMatchObject({ type: 'column', inverted: true, marginLeft: expect.any(Number) })
     expect((o.chart as { spacingRight: number }).spacingRight).toBeGreaterThanOrEqual(78)
-    expect(countOf(o, 0)).toBe('better than<br>9 in 10')
+    expect(countOf(o, 0)).toBe('better than<br>9 of 10')
     expect(stressBarsOptions({ bars: ceiling(4), axisTitle: 'a', words, height: 230, narrow: false, styledBaseline: false }).chart).not.toHaveProperty('inverted')
   })
 

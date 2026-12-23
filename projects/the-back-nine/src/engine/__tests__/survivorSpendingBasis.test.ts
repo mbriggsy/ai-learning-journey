@@ -1,7 +1,7 @@
 /**
  * THE SURVIVOR CARD'S SPENDING BASIS — the register's Tier 1 *The survivor card's "still covers you" never
  * says what spending it assumes…*, RULED 2026-10-14 (b9-toronto1, "All three recs"): the card adds ONE line,
- * "This starts from about $[survivor] a month of spending on your own (today: $[couple] together)." Both figures
+ * "B9 starts from about $[survivor] a month of spending on your own (today: $[couple] together)." Both figures
  * are the ENGINE'S OWN spend composition at year 0 (never a re-typed "75 %" — false on `budget`, 87.7 %):
  *
  *   - `survivorMonthlyReal` — the survivor-year spend at t = 0 (one spouse gone at year 0): the budgetless

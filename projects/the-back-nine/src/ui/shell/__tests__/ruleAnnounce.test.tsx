@@ -219,7 +219,7 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
     // costs in the full voice (B5 of the U11 cold read: wherever S1 owes a price it is spoken, though two styles side by
     // side print none under the ring, where each caption opens on its own count of cuts).
     const words =
-      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.'
+      'With rails: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 10 of 100 futures have a year at 73% or less.'
     await waitFor(() => expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toContain(words))
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10')
     expect(document.querySelector('[data-half="compared"] [data-ring-centre]')).toHaveTextContent('9 of 10')
@@ -251,12 +251,12 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
       }
       for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
     })
-    const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 90 in 100 have a year below your plan.'
+    const PRICE = 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 90 of 100 futures have a year below your plan.'
     await waitFor(() => expect(document.querySelector('[data-half="compared"] [data-half-price]')).toHaveTextContent(PRICE))
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
     expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([`With rails: 9 of 10 with Guardrails. Without it, 7 of 10. ${PRICE}`])
-    expect(document.querySelector('#probability-rule-compared [data-rule-caption] > span'), 'the caption stays under the price').toHaveTextContent(/^About 13 in 100 futures run out of money with Guardrails\./)
+    expect(document.querySelector('#probability-rule-compared [data-rule-caption] > span'), 'the caption stays under the price').toHaveTextContent(/^About 13 of 100 futures run out of money with Guardrails\./)
   })
 
   it('a what-if run that errors over a styled plan speaks no rule reading at all', async () => {
@@ -316,7 +316,7 @@ describe('still working on a plan that holds a style: the date is spoken once, w
     await waitFor(() => expect(document.querySelector('[data-rule-date-provisional]')).toBeNull())
     await new Promise((r) => setTimeout(r, 50))
     const words =
-      'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less. Stopping in 2026 without Guardrails: better than 9 in 10 odds.'
+      'Your date is today, by B9’s math, with your Guardrails (better than 9 of 10 futures) or without it. The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 10 of 100 futures have a year at 73% or less. Stopping in 2026 without Guardrails: better than 9 of 10 futures.'
     expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words])
     view.rerender(element({ ...dated(0, 'final'), inputKey: 'again' } as ModelAnswer))
     await new Promise((r) => setTimeout(r, 50))
@@ -342,8 +342,8 @@ describe('still working on a plan that holds a style: the date is spoken once, w
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
     const words =
-      'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less. Stopping in 2026 without Guardrails: better than 9 in 10 odds.'
-    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([`Provisional — with what you’ve entered so far. ${words}`, words])
+      'Your date is today, by B9’s math, with your Guardrails (better than 9 of 10 futures) or without it. The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 10 of 100 futures have a year at 73% or less. Stopping in 2026 without Guardrails: better than 9 of 10 futures.'
+    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([`An early answer: B9 is still checking it. ${words}`, words])
     expect(slots.answerSpokenProvisional(words)).toBe(`${copy.answerProvisionalTag}. ${words}`)
   })
 
@@ -373,7 +373,7 @@ describe('still working on a plan that holds a style: the date is spoken once, w
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
     expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([
-      'With rails, if you stop in 2033: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: typically 85% of your plan when Alex is 90; about 10 in 100 have a year at 73% or less.',
+      'With rails, if you stop in 2033: 9 of 10 with Guardrails. Without it, 7 of 10. The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 10 of 100 futures have a year at 73% or less.',
     ])
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('Without Guardrails: 7 of 10')
     expect(document.querySelectorAll('[data-rule-caption]'), 'no caption under a ring on this route, nor an empty line for one').toHaveLength(0)
@@ -392,8 +392,8 @@ describe('the main answer on a plan that holds a style is spoken once, the lead 
   if (HIGHER.kind !== 'headline' || HIGHER.result.ruleSummary?.kind !== 'read') throw new Error('[test setup]')
   const { draft, result } = HIGHER
   const summary = HIGHER.result.ruleSummary
-  const LEAD = 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.'
-  const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.'
+  const LEAD = 'On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.'
+  const PRICE = 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.'
   /** The household's answer with its style's reading changed, as a later run of an edited plan lands it. */
   const answerWith = (inputKey: string, rule: Partial<typeof summary> = {}): ModelAnswer => ({ ...HIGHER, inputKey, result: { ...result, ruleSummary: { ...summary, ...rule } } })
   const BEFORE = answerWith('before', { headline: { ...summary.headline, xOfTen: { value: 8, marginToEdge: 0.1 }, outcomeState: 'borderline' } })
@@ -431,7 +431,7 @@ describe('the main answer on a plan that holds a style is spoken once, the lead 
 
   it('a lower count, which owes no price: the lead alone', async () => {
     const lower = answerWith('lower', { headline: { ...summary.headline, xOfTen: { value: 4, marginToEdge: 0.1 }, outcomeState: 'off-track' } })
-    expect(await spokenOver(HIGHER, lower)).toEqual(['Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 7 of 10.'])
+    expect(await spokenOver(HIGHER, lower)).toEqual(['Off track with your Guardrails: your money lasts in 4 of 10 futures. Without it, 7 of 10.'])
   })
 
   it('with your plan on the LEFT half, beside a kept what-if, a new answer is still spoken once', async () => {
@@ -452,7 +452,7 @@ describe('the main answer on a plan that holds a style is spoken once, the lead 
     await new Promise((r) => setTimeout(r, 50))
     rec.stop()
     expect(rec.spoken.filter(isRuleWords)).toEqual([
-      'On track with your Floor and Ceiling: the money lasts in 9 of 10 futures. Without it, in 8 of 10. The cost is less spending: about 85 in 100 are cut, 56 of them to 85% of your plan, typically for one year.',
+      'On track with your Floor and Ceiling: your money lasts in 9 of 10 futures. Without it, 8 of 10. The cost is less spending: about 85 of 100 futures take a cut, 56 of them to 85% of your plan, the middle one for one year.',
     ])
   })
 })

@@ -773,7 +773,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
   })
 
   it('gap 9’s U9 (R23): the host’s line rides the folder tabs’ row on every form (one run, Maps, the pair; U10’s walk, C-L2), never the stopgaps, and closes the CSV after one empty row; nothing with none', () => {
-    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Retirement → Analysis shows your plan with Guardrails, under Probability and Retirement Details.'
     const noPay = (r: LedgerYearRow) => ({ ...r, payByPerson: [0, 0] })
     const holds = ROWS.map(noPay)
     // The kinds line left with his sit-down's note 25: a bank account is entered since note 13.
@@ -815,7 +815,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(closing(rough).slice(-2)).toEqual([STATE, `"${line}"`])
     // U11 round 1, D6: the host's file form closes the file where it gives one (a what-if's line names no answer pinned
     // over the page and no page), the page's line staying on the folder tabs' row.
-    const FILE_LINE = 'Every figure in this file is this what-if with spending as entered, without Guardrails. That’s because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is its ring on Retirement → Analysis → Probability, once it is open there.'
+    const FILE_LINE = 'Every figure in this file is this what-if with spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. Its ring on Retirement → Analysis → Probability shows the count with Guardrails, once it is open there.'
     expect(slots.ruleScopeWhatIf('Guardrails', true, true)).toBe(FILE_LINE)
     const pageLine = slots.ruleScopeWhatIf('Guardrails', true)
     expect(pageLine, '[test setup] the page form names the answer pinned over it').toContain('pinned at the top')
@@ -998,15 +998,15 @@ describe('cashFlowsView — whose stop year the rows run at (the milestone-1 rev
 
   it('on a plan whose spending style puts its date elsewhere, the year is said by what it is, on the page and in the file; a lever keeps its own sentence', () => {
     const entered = { ...dated, enteredStop: { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' } } as const
-    const line = 'In this table, work stops in 2031, the date without your Guardrails.'
+    const line = 'In this table, you stop working in 2031, the date without your Guardrails.'
     const one = cashFlowsView(input({ plan: ready(ROWS, entered) }))
     expect(one.lines).toContain(line)
     expect(one.csv).toContain(line)
     const same = cashFlowsView(input({ offers, pick: 'paired', plan: ready(ROWS, entered), other: ready(ROWS, entered), otherName: 'Work to 63' }))
-    expect(same.lines.filter((l) => l.includes('work stops'))).toEqual([line])
+    expect(same.lines.filter((l) => l.includes('you stop working in'))).toEqual([line])
     const differ = cashFlowsView(input({ offers, pick: 'paired', plan: ready(ROWS, entered), other: ready(ROWS, lever(2033)), otherName: 'Work to 63' }))
-    const both = ['Your plan: work stops in 2031, the date without your Guardrails.', 'Work to 63: work stops in 2033, the year this what-if sets.']
-    expect(differ.lines.filter((l) => l.includes('work stops'))).toEqual(both)
+    const both = ['Your plan: you stop working in 2031, the date without your Guardrails.', 'Work to 63: you stop working in 2033, the year this what-if sets.']
+    expect(differ.lines.filter((l) => l.includes('you stop working in'))).toEqual(both)
     for (const l of both) expect(differ.csv).toContain(l)
   })
 })

@@ -4,11 +4,16 @@
  * out of `FuckOffDate.tsx` by Act 6's RC0, unchanged.
  */
 import { copy, slots } from './copy'
-import { dateOddsText } from './dateOdds'
+import { floorOddsText } from './dateOdds'
 import type { DateSplitView } from './dateSplit'
 import type { BandPlanClockAnchor } from './bandAnnotations'
+import { lastYearTried } from '@engine/dateSearch'
 import { offsetHasPassed } from '@viz/curveMarks'
 import type { DateTrackOutcome } from '@shared/model'
+
+/** The last year B9 tries, for the no-date claims; null with no plan clock to count from. */
+const triedTo = (windowTopYears: number, anchor: BandPlanClockAnchor | undefined): number | null =>
+  anchor === undefined ? null : lastYearTried(anchor.startCalendarYear, windowTopYears)
 
 /** The hero claim's heading text — shared by the render and the polite sharpen announce, so what
  *  is spoken is exactly what is shown. With an anchor (P3·U13): the calendar label is the
@@ -24,13 +29,14 @@ export function heroLead(
   refiguring = false,
 ): string {
   if (hero.kind === 'no-date-in-window') {
-    return refiguring ? slots.noDateInWindowRefiguring(windowTopYears) : slots.noDateInWindow(windowTopYears)
+    const lastYear = triedTo(windowTopYears, anchor)
+    return refiguring ? slots.noDateInWindowRefiguring(lastYear) : slots.noDateInWindow(lastYear)
   }
   if (hero.offsetYears === 0) return copy.dateFreeToday
   if (anchor === undefined) return slots.dateInYears(hero.offsetYears)
   const calendarYear = anchor.startCalendarYear + hero.offsetYears
   // U17 §S2.5 — the STRICT three-way split (the de-mudded arrived idiom): strictly-past speaks
-  // "come and gone", exactly-this-year speaks "about now" (agreeing with the ladder's "stopping
+  // "that year has passed", exactly-this-year speaks "about now" (agreeing with the ladder's "stopping
   // today" crown at the same boundary), future speaks the anchored count. The old non-strict
   // `<= 0` collapsed the first two into one "about now" sentence — false for a genuinely passed
   // year. The past test is the §S0.1 predicate, never a re-typed compare.
@@ -62,12 +68,13 @@ export function floorLineText(
   const fl = split.floor
   if (fl.kind === 'not-within-window') {
     // Lifestyle no-date too ⇒ the quiet severity disclosure ("either" — the hero line above
-    // already names the window); lifestyle dated ⇒ the extreme-inversion statement of fact
-    // (the inversion note carries the why). Both name their own years (audit 2026-07-03).
-    if (split.lifestyle.kind === 'no-date-in-window') return slots.dateFloorNotWithinEither(windowTopYears)
-    return refiguring ? slots.dateFloorNotWithinRefiguring(windowTopYears) : slots.dateFloorNotWithin(windowTopYears)
+    // already names the last year); lifestyle dated ⇒ the extreme-inversion statement of fact
+    // (the inversion note carries the why). Both name their own year (audit 2026-07-03).
+    const lastYear = triedTo(windowTopYears, anchor)
+    if (split.lifestyle.kind === 'no-date-in-window') return slots.dateFloorNotWithinEither(lastYear)
+    return refiguring ? slots.dateFloorNotWithinRefiguring(lastYear) : slots.dateFloorNotWithin(lastYear)
   }
-  const odds = dateOddsText(fl.quantizedLowerBound)
+  const odds = floorOddsText(fl.quantizedLowerBound)
   // Offset 0 mirrors heroLead's free-today precedence: "stopping today" holds under any anchor
   // (the essentials clear from the plan's own start and every later year ⇒ still now — no
   // arithmetic to do).

@@ -4,7 +4,7 @@
  * The sticky-triple → sentence composition (verdict word + the "X of 10" reading + the
  * $/month clause) previously lived in TWO places — ConfidenceStatement's hero lockup and
  * the AssumptionPanel's echo — and the count half had ALREADY diverged: the hero read the
- * over-funded ceiling through `slots.xOfTenAtCeiling()` ("better than 9 in 10", the
+ * over-funded ceiling through `slots.xOfTenAtCeiling()` ("better than 9 of 10", the
  * 10-of-10 honesty clamp called BY NAME) while the echo rendered `slots.xOfTen(9)` ("9 of
  * 10") for the identical triple — two readings of one answer in one flow. Worse, the
  * duplicated clause ternary was a latent OPTIMISTIC-desync hazard: a future wording change
@@ -39,7 +39,7 @@ export interface VerdictDisplay {
 }
 
 export interface VerdictReading {
-  /** The verdict WORD ("On track", "More than covered", …). */
+  /** The verdict WORD ("On track", "Well on track", …). */
   readonly word: string
   /** The count reading — `xOfTenAtCeiling()` for over-funded (the 10-of-10 honesty clamp,
    *  called BY NAME — never the magic `xOfTen(10)`), the plain `xOfTen(n)` slot otherwise. */
@@ -50,7 +50,7 @@ export interface VerdictReading {
 
 /** What the magnitude clause knows about the REAL spend figure (the spend lane):
  *  - `undefined` — the lane never answered this verdict (idle, a held word, a mismatched direction):
- *                  the shipped figure-less sentence ("… doesn't work out how much …");
+ *                  the shipped figure-less sentence ("… can't say how much …");
  *  - `pending`   — the solve is in flight: the first sentence ALONE (the tail would read falsely final);
  *  - `unsized`   — the lane RAN and could not size, and says WHY: two reasons deny the room the
  *                  shipped sentence claims (`within-a-step`, `survivor-short` — the register's Tier 0
@@ -117,8 +117,8 @@ export function reserveClauseFor(
 }
 
 /** The words right after "$X a month" when that spend is the first year's with a repeat in it (gap 4's U15): "in your
- *  first year, with … in it"; or with a line in it that ends before the plan's last year (U10's small read, P-H2: "…which
- *  ends after 2034"), after the repeat's words where both are. Empty with neither, which leaves every clause as it was. */
+ *  first year, including … every 5 years"; or with a line in it that ends before the plan's last year (U10's small read, P-H2:
+ *  "…which ends after 2034"), after the repeat's words where both are. Empty with neither, which leaves every clause as it was. */
 function firstYearWords(firstYear: FirstYearRepeat | null | undefined, ending: FirstYearEnding | null | undefined): string {
   const repeat = firstYear === null || firstYear === undefined ? '' : slots.verdictFirstYear(firstYear.name, firstYear.amount, firstYear.everyYears, firstYear.more)
   const ends = ending === null || ending === undefined ? '' : slots.verdictFirstYearEnds(ending.name, ending.amount, ending.lastYear, ending.more, repeat !== '')
@@ -147,8 +147,10 @@ function qualifierWords(firstYear: FirstYearRepeat | null | undefined, loans: Lo
  *  `rules` (council wf_22c66859-ea9): where a side on screen runs subsidy rules other than the plan's, every room and
  *  trim form that claims room or a target names the plan's rules at its head; survivor-short only denies room and takes
  *  none (as ruled: on a current-law plan its denial may not hold under the bigger discount, but it errs toward less
- *  room, never more; `copy.ts`'s verdict-grammar header). Absent, every form is as it was. */
+ *  room, never more; `copy.ts`'s verdict-grammar header). Absent, every form is as it was. `outcomeState`: the hold clause
+ *  alone reads it, since both a borderline plan and an on-track one reach it. */
 function magnitudeClause(
+  outcomeState: OutcomeState,
   direction: DollarAdjustment['direction'],
   spendPerMonthReal: number,
   spend: SpendClause | undefined,
@@ -177,7 +179,7 @@ function magnitudeClause(
       if (solved !== null) return slots.verdictTrimSized(entered, solved, q, rules, rule, styleRead)
       return spend?.kind === 'pending' ? slots.verdictTrimLead(entered, q, rules, rule) : slots.verdictTrimClause(entered, q, rules, rule)
     case 'on-the-line':
-      return slots.verdictHoldClause(rule === undefined ? 'none' : styleRead ? { without: rule } : 'as-entered')
+      return slots.verdictHoldClause(outcomeState, rule === undefined ? 'none' : styleRead ? { without: rule } : 'as-entered')
     case 'rethink':
       // already-failing (0 of 10, unfundable from the start): the engine drops the figure — no single
       // trim is a solve — so the clause is figure-less + lever-agnostic. (Council 2026-06-29.)
@@ -204,7 +206,7 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
  *  `ending`: a line in the quoted first-year spend that ends before the plan's last year (U10's small read, P-H2,
  *  `firstYearEndingOf`); absent or null, every form as it was. `styleRead`: that style was worked out, so the ring the
  *  clause stands beside reads it, and the hold and the sized trim name the plan without it ("Without Guardrails, your plan
- *  sits close to the line"). */
+ *  is under the on-track line."). */
 export function composeVerdictReading(
   shown: VerdictDisplay,
   readWith: ReadWith,
@@ -221,6 +223,6 @@ export function composeVerdictReading(
   return {
     word,
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending, styleRead),
+    clause: magnitudeClause(shown.outcomeState, shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending, styleRead),
   }
 }

@@ -16,7 +16,7 @@
  * those futures alone, and a median over none is $0, so a plan running out of money would chart a calm $0. The marketplace cliff
  * share is a share of the futures that BUY marketplace cover that year (`HealthReadoutYear.overCliffFraction`): it
  * counts only over a year where at least half the futures buy it (`acaPricedFraction >= 0.5`, the sheet's own gate),
- * through the sheet's count rule (`Math.round(·10)`, nothing under 1, the "more than 9 in 10" ceiling; insight 089: an
+ * through the sheet's count rule (`Math.round(·10)`, nothing under 1, the "more than 9 of 10" ceiling; insight 089: an
  * adverse count, never good-news words). Consecutive years with the same count share one bracket, so a run of years
  * reads as one stretch; every stretch's count prints in the chart's caption, in order, never over its bracket (a run of
  * short stretches could not keep its words apart there: `slots.healthCliffCaption`).

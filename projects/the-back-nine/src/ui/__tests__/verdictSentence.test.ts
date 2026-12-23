@@ -55,7 +55,7 @@ describe('spendClauseFor — the gate between the spend lane and the sentence', 
 describe('the three clause forms', () => {
   it('room: sized names the verified figure AND the edge; pending is the first sentence alone; unsized keeps the shipped tail', () => {
     expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 7_100, failedAtMonthlyReal: 7_200 })!.clause).toBe(slots.verdictRoomSized('6,500', '7,100'))
-    expect(slots.verdictRoomSized('6,500', '7,100')).toContain('Above that, it starts to sit close to the line.')
+    expect(slots.verdictRoomSized('6,500', '7,100')).toContain('Above that, it starts to get close to the line.')
     expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'pending' })!.clause).toBe(slots.verdictRoomLead('6,500'))
     expect(composeVerdictReading(ROOM_SHOWN, 'as-entered')!.clause).toBe(slots.verdictRoomClause('6,500'))
   })
@@ -65,7 +65,7 @@ describe('the three clause forms', () => {
     expect(at('survivor-short')).toBe(slots.verdictRoomSurvivorShort('6,500'))
     for (const reason of ['within-a-step', 'survivor-short'] as const) {
       expect(at(reason), reason).not.toMatch(/room/i) // the lane RAN and found none to quote — no "room" claim of any size
-      expect(at(reason), reason).not.toContain('doesn’t work out how much more') // the lane did work it out
+      expect(at(reason), reason).not.toContain('can’t say how much more') // the lane did work it out
     }
     for (const reason of ['non-monotone', 'unbracketed', 'below-grid'] as const) {
       expect(at(reason), reason).toBe(slots.verdictRoomClause('6,500'))
@@ -80,10 +80,10 @@ describe('the three clause forms', () => {
   })
   it('trim, SIZED, is his two sentences — never the room sentence’s tail (Briggsy 2026-10-14: the sized form renders only off-track, so "Above that" always spanned the household’s own off-track spend)', () => {
     const sized = slots.verdictTrimSized('6,500', '5,200')
-    expect(sized).toBe('Spending less than $6,500 a month would let your plan cover more futures. At about $5,200 a month, it would read on track.')
+    expect(sized).toBe('Spending below $6,500 a month would let your money last in more futures. Your plan gets on track at about $5,200 a month.')
     expect(sized).not.toMatch(/close to the line|Above that/)
     // the room sentence KEEPS its named edge — the cut is trim-only
-    expect(slots.verdictRoomSized('6,500', '7,100')).toContain('Above that, it starts to sit close to the line.')
+    expect(slots.verdictRoomSized('6,500', '7,100')).toContain('Above that, it starts to get close to the line.')
   })
   it('the verified figure is quoted EXACTLY — an off-grid figure throws rather than quote a spend nobody ran', () => {
     expect(formatSolvedSpend(11_100, 100)).toBe('11,100')
@@ -101,7 +101,7 @@ describe('the first-year repeat inside the quoted spend (gap 4’s U15)', () => 
   const TRIM_SHOWN: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: 'off-track', direction: 'trim' }
 
   it('room and trim, on every spend form, name the first year right after "$6,500 a month"; with no repeat the clause is unchanged', () => {
-    expect(words).toBe(' in your first year, with “A new car” at $40,000 in it, which comes back every 5\u00a0years')
+    expect(words).toBe(' in your first year, including $40,000 for “A new car” every 5\u00a0years')
     for (const [shown, spend] of [
       [ROOM_SHOWN, undefined],
       [ROOM_SHOWN, { kind: 'pending' }],
@@ -147,11 +147,11 @@ describe('a line that ends inside the quoted first-year spend (U10’s small rea
   const car = { name: 'A new car', amount: '40,000', everyYears: 5, more: 0 }
   const SHOWN: VerdictDisplay = { ...ROOM_SHOWN, spendPerMonthReal: 5_470 }
   const TRIM_SHOWN: VerdictDisplay = { ...SHOWN, outcomeState: 'off-track', direction: 'trim' }
-  const WORDS = ' in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034'
+  const WORDS = ' in your first year, including $18,000 for “Mortgage & taxes”, which ends after 2034'
 
   it('B-H3’s sentence on state 06 (Floor and Ceiling held, spending as entered), word for word', () => {
     expect(composeVerdictReading(SHOWN, 'as-entered', undefined, null, undefined, null, 'Floor and Ceiling', mortgage)!.clause).toBe(
-      'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034. This answer doesn’t work out how much more.',
+      'Without Floor and Ceiling, there looks to be room to spend more than $5,470 a month in your first year, including $18,000 for “Mortgage & taxes”, which ends after 2034. B9 can’t say how much more.',
     )
   })
 
@@ -175,16 +175,16 @@ describe('a line that ends inside the quoted first-year spend (U10’s small rea
       for (const none of [undefined, null] as const) expect(composeVerdictReading(shown, 'as-entered', spend, null, undefined, null, undefined, none)!.clause, who).toBe(plain)
     }
     expect(composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, null, undefined, mortgage)!.clause).toBe(
-      'Spending less than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034, would let your plan cover more futures. This answer doesn’t work out how much less.',
+      'Spending below $5,470 a month in your first year, including $18,000 for “Mortgage & taxes”, which ends after 2034, would let your money last in more futures. B9 can’t say how much less your plan needs.',
     )
   })
 
   it('more lines that end are counted; after a repeat it joins the repeat’s words; the loans follow both', () => {
     expect(composeVerdictReading(SHOWN, 'as-entered', { kind: 'pending' }, null, undefined, null, undefined, { ...mortgage, more: 1 })!.clause).toBe(
-      'There looks to be room to spend more than $5,470 a month in your first year, with “Mortgage & taxes” at $18,000 in it, which ends after 2034, and 1 more line that ends.',
+      'There looks to be room to spend more than $5,470 a month in your first year, including $18,000 for “Mortgage & taxes”, which ends after 2034, and 1 more line that ends.',
     )
     expect(composeVerdictReading(SHOWN, 'as-entered', { kind: 'pending' }, car, undefined, { lastYear: 2030 }, undefined, { ...mortgage, more: 2 })!.clause).toBe(
-      'There looks to be room to spend more than $5,470 a month in your first year, with “A new car” at $40,000 in it, which comes back every 5 years, and “Mortgage & taxes” at $18,000, which ends after 2034, and 2 more lines that end, on top of your loan payments through 2030.',
+      'There looks to be room to spend more than $5,470 a month in your first year, including $40,000 for “A new car” every 5 years, and $18,000 for “Mortgage & taxes”, which ends after 2034, and 2 more lines that end, on top of your loan payments through 2030.',
     )
   })
 
@@ -238,7 +238,7 @@ describe('the loans that come on top of the quoted spend (gap 4’s U13)', () =>
       expect(composeVerdictReading(shown, 'as-entered', spend, null, undefined, null)!.clause, who).toBe(plain)
     }
     // A trim sentence runs on after the loans, so the comma closes them before the verb.
-    expect(composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, mortgage)!.clause).toMatch(/^Spending less than \$6,500 a month, on top of your loan payments through 2055, would let/)
+    expect(composeVerdictReading(TRIM_SHOWN, 'as-entered', undefined, null, undefined, mortgage)!.clause).toMatch(/^Spending below \$6,500 a month, on top of your loan payments through 2055, would let/)
   })
 
   it('the hold and rethink clauses quote no figure, so they name no loan', () => {
@@ -263,18 +263,18 @@ describe('the loans that come on top of the quoted spend (gap 4’s U13)', () =>
 describe('the plan’s rules at the head of the room and trim sentence (council wf_22c66859-ea9)', () => {
   const TRIM_SHOWN: VerdictDisplay = { ...ROOM_SHOWN, xOfTen: 6, outcomeState: 'off-track', direction: 'trim' }
   const FORMS = [
-    [ROOM_SHOWN, undefined, 'There looks to be room to spend more than $6,500 a month. This answer doesn’t work out how much more.'],
+    [ROOM_SHOWN, undefined, 'There looks to be room to spend more than $6,500 a month. B9 can’t say how much more.'],
     [ROOM_SHOWN, { kind: 'pending' }, 'There looks to be room to spend more than $6,500 a month.'],
-    [ROOM_SHOWN, { kind: 'unsized', reason: 'below-grid' }, 'There looks to be room to spend more than $6,500 a month. This answer doesn’t work out how much more.'],
-    [ROOM_SHOWN, { kind: 'unsized', reason: 'within-a-step' }, 'Spending more than $6,500 a month would start to sit close to the line.'],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'below-grid' }, 'There looks to be room to spend more than $6,500 a month. B9 can’t say how much more.'],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'within-a-step' }, 'Spending above $6,500 a month would start to get close to the line.'],
     [
       ROOM_SHOWN,
       { kind: 'sized', monthlyReal: 6_900, failedAtMonthlyReal: 7_000 },
-      'There looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above that, it starts to sit close to the line.',
+      'There looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still be on track. Above that, it starts to get close to the line.',
     ],
-    [TRIM_SHOWN, undefined, 'Spending less than $6,500 a month would let your plan cover more futures. This answer doesn’t work out how much less.'],
-    [TRIM_SHOWN, { kind: 'pending' }, 'Spending less than $6,500 a month would let your plan cover more futures.'],
-    [TRIM_SHOWN, { kind: 'sized', monthlyReal: 5_000, failedAtMonthlyReal: 5_100 }, 'Spending less than $6,500 a month would let your plan cover more futures. At about $5,000 a month, it would read on track.'],
+    [TRIM_SHOWN, undefined, 'Spending below $6,500 a month would let your money last in more futures. B9 can’t say how much less your plan needs.'],
+    [TRIM_SHOWN, { kind: 'pending' }, 'Spending below $6,500 a month would let your money last in more futures.'],
+    [TRIM_SHOWN, { kind: 'sized', monthlyReal: 5_000, failedAtMonthlyReal: 5_100 }, 'Spending below $6,500 a month would let your money last in more futures. Your plan gets on track at about $5,000 a month.'],
   ] as const
   const lowerFirst = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 
@@ -288,7 +288,7 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
   it('each form that claims room or a target opens with the plan’s rules, in both orientations, and adds nothing else', () => {
     // The council's words, verbatim, on `healthnc`'s figures (the plan's edge $6,900; current law's measured $6,800).
     expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 6_900, failedAtMonthlyReal: 7_000 }, null, 'bigger')!.clause).toBe(
-      'Under the bigger discount your plan assumes, there looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above that, it starts to sit close to the line.',
+      'Under the bigger discount your plan assumes, there looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still be on track. Above that, it starts to get close to the line.',
     )
     const heads = { bigger: 'Under the bigger discount your plan assumes, ', current: 'Under current law, ' } as const
     for (const rules of ['bigger', 'current'] as const) {
@@ -338,14 +338,21 @@ describe('the plan’s rules at the head of the room and trim sentence (council 
 describe('the plan’s spending rule at the clause’s head (U10’s walk, B-W2 and C-W7)', () => {
   it('room names the rule after "with spending as entered"; the hold clause says the basis; the reserve carries it; no rule, no change', () => {
     expect(composeVerdictReading({ ...ROOM_SHOWN, spendPerMonthReal: 5_470 }, 'as-entered', undefined, null, undefined, null, 'Floor and Ceiling')!.clause).toBe(
-      'With spending as entered, without Floor and Ceiling, there looks to be room to spend more than $5,470 a month. This answer doesn’t work out how much more.',
+      'Without Floor and Ceiling, there looks to be room to spend more than $5,470 a month. B9 can’t say how much more.',
     )
     const hold: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: 'borderline', direction: 'on-the-line' }
-    expect(composeVerdictReading(hold, 'as-entered', undefined, null, undefined, null, 'Guardrails')!.clause).toBe('With spending as entered, your plan sits close to the line — small changes tip it either way.')
-    expect(composeVerdictReading(hold, 'as-entered')!.clause).toBe('Your plan sits close to the line — small changes tip it either way.')
+    expect(composeVerdictReading(hold, 'as-entered', undefined, null, undefined, null, 'Guardrails')!.clause).toBe('With spending as entered, your plan is under the on-track line.')
+    expect(composeVerdictReading(hold, 'as-entered')!.clause).toBe('Your plan is under the on-track line.')
+    expect(composeVerdictReading(hold, 'as-entered', undefined, null, undefined, null, 'Guardrails', null, true)!.clause).toBe('Without Guardrails, your plan is under the on-track line.')
+    // The engine sends an on-track plan here too, where its bad 1-of-10 future ends at $0: never "under the line" beside
+    // "On track".
+    const near: VerdictDisplay = { ...hold, xOfTen: 9, outcomeState: 'on-track' }
+    expect(composeVerdictReading(near, 'as-entered')!.clause).toBe('Your plan is on track, but close to the line.')
+    expect(composeVerdictReading(near, 'as-entered', undefined, null, undefined, null, 'Guardrails')!.clause).toBe('With spending as entered, your plan is on track, but close to the line.')
+    expect(composeVerdictReading(near, 'as-entered', undefined, null, undefined, null, 'Guardrails', null, true)!.clause).toBe('Without Guardrails, your plan is on track, but close to the line.')
     // The plan's subsidy rules, where named, lead it.
     expect(composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'pending' }, null, 'current', null, 'Guardrails')!.clause).toBe(
-      'Under current law, with spending as entered, without Guardrails, there looks to be room to spend more than $6,500 a month.',
+      'Under current law, without Guardrails, there looks to be room to spend more than $6,500 a month.',
     )
     // The reserve holds the landed scoped clause.
     const landed = composeVerdictReading(ROOM_SHOWN, 'as-entered', { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, null, undefined, null, 'Floor and Ceiling')!.clause

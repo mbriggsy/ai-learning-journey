@@ -4,7 +4,7 @@
  * circle; the blue-to-green gradient runs top to bottom and carries NO meaning; the unfilled arc is light grey; no zones
  * and no threshold tick. A value of 0 draws an empty arc (the already-failing reading); no value draws no arc at all
  * (indeterminate). The centre words and the caption are HTML laid over the SVG, so they follow the font law and are
- * read as text; they are the caller's (`ringReading.ts`, RC3, through `copy.ts`'s slots: "better than 9 in 10", never a
+ * read as text; they are the caller's (`ringReading.ts`, RC3, through `copy.ts`'s slots: "better than 9 of 10", never a
  * bare "10 of 10" and never `${n} of 10`). The SVG is decoration (`aria-hidden`): the words carry the reading.
  */
 import { useId, type ReactNode } from 'react'

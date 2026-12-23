@@ -90,9 +90,9 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     expect(slots.spendStyleTriggerTimes('raise', '0.8', raise)).toBe(
       'You chose to start from 5%, and your plan draws about 4.2% this year. So a raise needs the spending share to be less than about 0.95 times the savings share. Before the rule first changes your spending, that is savings more than about 5% ahead of a steady market.',
     )
-    expect(slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', '1.2', cut)).toBe(
-      // U11's A4: the scaled multiple leads, the box's setting named in the brackets.
-      'Your cut: before Alex turns 80, a cut of 10% each year the spending share is more than about 1.43 times the savings share (because the rule starts from 5% and your plan draws about 4.2% this year, the 20% you set works out to that, not 1.2 times it: while the spending share is at 100%, as it starts, savings more than about 30% behind a steady market).',
+    expect(slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', cut)).toBe(
+      // U11's A4: the scaled multiple leads, the box's setting named after it.
+      'Your cut: Guardrails can lower your spending by 10% each year the spending share is more than about 1.43 times the savings share. You set 20%, but starting from 5% moves that trigger, because your plan draws about 4.2% this year. Before Guardrails first changes your spending, a cut needs savings more than about 30% behind a steady market. A cut can come only before Alex turns 80.',
     )
   })
 
@@ -159,7 +159,7 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     expect(first((OWN / 0.8) * (1 + 1e-6))).toBe(RULE_EVENT.raise)
     expect(first((OWN / 0.8) * (1 - 1e-6))).toBe(0)
     expect(slots.settingsSpendRuleStartTyped('5', '4.2', f)).toContain(
-      'At 5%, the first year’s check makes no cut or raise. On your plan, a first-year cut needs a share under about 3.5%. A first-year raise needs one over about 5.25%.',
+      'At 5%, the first year’s check makes no cut or raise. That takes a share under about 3.5% for a cut, or over about 5.25% for a raise.',
     )
     // U11 round 2, S2: a move that cannot come in the first year is never named, nor its share given. At 6% a raise would
     // be due (own ÷ 6% = 0.70, under 0.8), at 3% a cut (1.40, over 1.2); with that move closed the check makes none.

@@ -1443,7 +1443,7 @@ export default function Shell({
       // A hand-built answer may carry no distribution, or a band with no fan (Shell.test.tsx's date twins): absent, never a throw.
       const dist = committedAnswer.result.distribution
       const byYear = dist?.bandFan?.byYear
-      // The same run's run-out years ride with its fan (Comparisons' "Over the whole plan, about 6 in 100 futures run out of money."); the date band carries none.
+      // The same run's run-out years ride with its fan (Comparisons' "Over the whole plan, about 6 of 100 futures run out of money."); the date band carries none.
       // Your plan's style's own count of them beside it, where the style was read.
       const headline = hostReadingFor(committedAnswer)
       const styled = headline.kind === 'retired' ? { rule: styleName(headline.style), runOuts: headline.facts.runOuts, futures: headline.facts.futures } : undefined

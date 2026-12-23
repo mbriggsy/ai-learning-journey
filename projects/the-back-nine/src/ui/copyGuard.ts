@@ -127,7 +127,7 @@ export const CONTROL_KEY_PREFIXES: readonly string[] = [
 /** True for a control readout / recommendation-class headline — the ONLY surface `require-hedge`
  *  bites (a plan-moving claim must wear its modal). DELIBERATELY NARROW, by prefix ALONE:
  *   - NOT {@link isVerdictKey}: that surface includes terse honest verdicts ("On track", "Your
- *     date", "More than covered") that are TRUE and wear no modal — forcing a hedge onto them
+ *     date", "Well on track") that are TRUE and wear no modal — forcing a hedge onto them
  *     would push authors to reword correct copy into mush.
  *   - NO "readout"/"headline" substring fallback (unlike isVerdictKey): those substrings already
  *     belong to isVerdictKey AND collide with existing chart chrome that must stay hedge-free —

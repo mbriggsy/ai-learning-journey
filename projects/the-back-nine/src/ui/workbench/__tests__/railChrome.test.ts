@@ -144,7 +144,7 @@ const offset = (offsetYears: number, quantizedLowerBound: number): WhatIfReading
 })
 
 describe('readingCount: a count and the ceiling are two counts', () => {
-  it('the ceiling is never even with a 9: "better than 9 in 10" and "about 9 of 10" are two counts', () => {
+  it('the ceiling is never even with a 9: "better than 9 of 10" and "about 9 of 10" are two counts', () => {
     expect(readingCount(headline(9, 'over-funded'))).toEqual({ n: 10, ceiling: true })
     expect(readingCount(offset(3, 0.96))).toEqual({ n: 10, ceiling: true })
     expect(readingCount(headline(0, 'indeterminate'))).toBeNull()

@@ -139,7 +139,7 @@ describe('the marketplace cliff share', () => {
     // share, however high its over-cliff fraction); year 5 rounds to 10, the adverse ceiling.
     expect(runs.map((r) => [r.fromAge, r.toAge, r.label])).toEqual([
       [62, 63, slots.xOfTen(2)],
-      [65, 65, 'more than 9 in 10'],
+      [65, 65, 'more than 9 of 10'],
     ])
   })
 
@@ -174,7 +174,7 @@ describe('the marketplace cliff share', () => {
     expect(aca.cliff.length, '[test setup] the retired draft draws a bracket').toBeGreaterThan(0)
     // Pinned once in words: the counts print here, never over the brackets (2026-12-02).
     expect(aca.cliffKey).toBe(
-      'About how many of 10 futures that buy marketplace cover lose the whole discount, by Alex’s age. 62 to 63: 2 of 10. 65: more than 9 in 10. A bracket over the bars marks each stretch.',
+      'About how many of 10 futures that buy marketplace cover lose the whole discount, by Alex’s age. 62 to 63: 2 of 10. 65: more than 9 of 10. A bracket over the bars marks each stretch.',
     )
     for (const r of aca.cliff) expect(aca.cliffKey).toContain(r.label)
     for (const p of v.parts.filter((x) => x.id !== 'aca')) expect(p.cliffKey).toBeUndefined()
@@ -184,7 +184,7 @@ describe('the marketplace cliff share', () => {
 
 describe('gap 9’s U9 (R23): the host’s line', () => {
   it('closes the retired route’s footnotes and the working route’s; nothing with none', () => {
-    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Retirement → Analysis shows your plan with Guardrails, under Probability and Retirement Details.'
     const plain = charts(retired())
     const styled = charts(healthCareView({ ...retiredInput(), ruleClause: line }))
     expect(styled.footnotes).toEqual([...plain.footnotes, line])
@@ -497,7 +497,7 @@ describe('the date route: someone still works and the full budget has a date', (
   it('with two stops, names both', () => {
     const line = charts(dated({ draft: DEV_SEEDS.datetwostops })).footnotes[0]!
     const start = DEV_SEEDS.datetwostops.startCalendarYear
-    expect(line).toContain(`the first of you stops work in ${start + 2}`)
+    expect(line).toContain(`the first of you stops working in ${start + 2}`)
     expect(line).toMatch(/ will stop in \d{4}\.$/)
   })
 
@@ -574,7 +574,7 @@ describe('the time axis: the first person’s age by default, the calendar year 
     expect(v.parts[0]!.cliffKey).toBe(
       slots.healthCliffCaption('year', [
         { from: start + 1, to: start + 2, label: slots.xOfTen(2) },
-        { from: start + 4, to: start + 4, label: 'more than 9 in 10' },
+        { from: start + 4, to: start + 4, label: 'more than 9 of 10' },
       ]),
     )
     expect(v.parts[0]!.cliffKey).toContain(`by year. ${start + 1} to ${start + 2}: 2 of 10.`)

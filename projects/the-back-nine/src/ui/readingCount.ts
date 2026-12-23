@@ -51,7 +51,7 @@ export function agreesWithCount(r: WhatIfReading, per100: number): boolean {
   })
 }
 
-/** The count alone as its ring prints it ("9 of 10", "better than 9 in 10"), with no hedge and no "odds", or null where it
+/** The count alone as its ring prints it ("9 of 10", "better than 9 of 10"), with no hedge and no noun, or null where it
  *  gives none: what a line beside two rings compares. */
 export function countWords(r: WhatIfReading): string | null {
   const c = readingCount(r)
@@ -59,7 +59,7 @@ export function countWords(r: WhatIfReading): string | null {
 }
 
 /** A reading's words: the strip's for a headline ("about 8 of 10"), the date's odds for an offset ("about 8 of 10
- *  odds"), each from its one producer. */
+ *  futures"), each from its one producer. */
 export function readingText(r: WhatIfReading): string | null {
   if (r.kind === 'headline') {
     const state = r.headline.outcomeState

@@ -79,6 +79,11 @@ import type {
  */
 export const DATE_OFFSET_WINDOW_TOP = 10
 
+/** The last calendar year the search tries: the plan's own first year plus the top offset. The offsets count from the year
+ *  the plan starts, never from today, so this year stays true of a plan opened in a later year, where a count of years from
+ *  now does not. `topYears`: the top the answer was searched to (`DateSearchOutcome.windowTopYears`), where one is at hand. */
+export const lastYearTried = (startCalendarYear: number, topYears: number = DATE_OFFSET_WINDOW_TOP): number => startCalendarYear + topYears
+
 /**
  * The pinned per-tier path counts (§3c). `final` = 16,000: the smallest round count with
  * `z·SE ≤ ½·SURVIVAL_GRID` at the `BANDS.onTrack` bar (z²·p(1−p)/0.005² ≈ 13,800 at

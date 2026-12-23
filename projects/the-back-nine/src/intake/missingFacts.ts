@@ -84,7 +84,7 @@ export function missingFactLines(
   }
 }
 
-/** The strip's LEAD over a blocked answer. Keep-going ("takes shape as you go") is only honest
+/** The strip's LEAD over a blocked answer. Keep-going ("needs more from you") is only honest
  *  while something the reader can still enter is holding the answer up. When EVERY blocker is
  *  unrepresentable, no amount of entry will finish it, and the keep-going lead becomes a promise
  *  the tool cannot keep — so the lead states the withhold instead. A MIXED household keeps the

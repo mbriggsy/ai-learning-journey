@@ -502,7 +502,7 @@ const bline = (
 /**
  * The TWO-TIER RELIEF spine household (U9b Q2 — the relief-with-honesty cold-read):
  * `borderline`'s couple carrying an ITEMIZED budget + an OOP-medical figure. Engine-proven
- * (probe 2026-07-11 under the extras engine, seed 0xbada55): full track lands "On the line,
+ * (probe 2026-07-11 under the extras engine, seed 0xbada55): full track lands "Borderline,
  * 7 of 10" (survival 0.726) while the essentials floor lands over-funded 9-of-10 (0.99) — the
  * widest honest relief spread, so the subordinate "even at just essentials…" line COLD-READS
  * against a scared verdict. Field DELIBERATELY ABSENT (funds the typical for both). The IRA is
@@ -566,7 +566,7 @@ const retiredBudget: ScenarioDraft = {
  * **⚠️ MEASURED 2026-07-31, and the margin is thinner than the old "@1" suggested: the floor crowns
  * at 2, and `devSeeds.test.ts`'s aged arm asserts `floor.offsetYears <= ELAPSED_PLAN_YEARS` where
  * ELAPSED_PLAN_YEARS is 2. The plant therefore sits EXACTLY ON the boundary, not inside it — any
- * re-tune that pushes the floor to 3 reds that arm and kills `dateFloorCoveredPast`'s only live
+ * re-tune that pushes the floor to 3 reds that arm and kills `dateFloorCoveredNow`'s only live
  * route.** The override's PURPOSE still holds; only its numbers were wrong.
  * SS-THRESHOLDS RE-TUNE (2026-09-24): deflating the frozen nominal §86 lines per year pushed the
  * provisional floor crown 2 → 3 (exactly the boundary case the warning above names) and the FINAL
@@ -1387,7 +1387,7 @@ const paTypicalExtras: ScenarioDraft = { ...paAffirmation, medicareExtrasByPerso
 
 /**
  * `?seed=failingtypical` (the one-frame composites plan's U2, KTD5): `failing` (the already-failing household,
- * "Already short") with both people answering "not sure" on Medicare extras. `failing` itself carries no
+ * "Runs out soon") with both people answering "not sure" on Medicare extras. `failing` itself carries no
  * extras answer at all; this seed gives it the intake's typical answer, the base of the already-failing
  * yearly-return plant (its caveat measured at 744.3 px with the typical residual). The answer only.
  */
@@ -1399,7 +1399,7 @@ const failingTypicalExtras: ScenarioDraft = { ...retiredFailing, medicareExtrasB
 // typical Medicare residual runs; each plant probes one edge of that key. Each names its Medicare-extras form in its key.
 
 /**
- * `?seed=surplustypical`: `surplus` (over-funded, "More than covered") with both people answering "not sure" on
+ * `?seed=surplustypical`: `surplus` (over-funded, "Well on track") with both people answering "not sure" on
  * Medicare extras. The red team's reassuring ROOM frame: its sized room clause plus the typical residual put the R13
  * caveat below his fold on a FRESH frame (743.1 px, b9-7's temporary plant), with no echo for rungs 2a or 2b to reach,
  * so it is a new stop for its own council (the register's composites entry). The answer only, a spread of `surplus`.
@@ -1444,7 +1444,7 @@ const failingEnteredExtras: ScenarioDraft = { ...retiredFailing, medicareExtrasB
 // accepts it and it saves: `devSeeds.test.ts` pins each of those, and each plant's direction, as found.
 
 /**
- * `?seed=pasurplustypical` (the Pennsylvania room plant): `surplustypical` (over-funded, "More than covered", both
+ * `?seed=pasurplustypical` (the Pennsylvania room plant): `surplustypical` (over-funded, "Well on track", both
  * people "not sure" on Medicare extras) in Pennsylvania, at today's figures. Its residual carries Pennsylvania's clause,
  * the longest priced one, so it is `surplustypical` with that clause's extra residual line (+20.8 px, b9-9): the room
  * class at the figures its plants already carry, beside the widest. The state only, a spread of `surplustypical`.
@@ -1558,8 +1558,8 @@ const paOffTrackOne: ScenarioDraft = {
 
 /**
  * `?seed=pabudgetone`: `budget` (the relief spine household: an essentials budget over a borderline full spend, so the
- * essentials card shows and the survivor card folds) in Pennsylvania with the one-person name. Still "On the line" over
- * a "More than covered" floor, the direction `on-the-line` and the relief shown, as `budget` (PA taxes neither this
+ * essentials card shows and the survivor card folds) in Pennsylvania with the one-person name. Still "Borderline" over
+ * a "Well on track" floor, the direction `on-the-line` and the relief shown, as `budget` (PA taxes neither this
  * all-65+ household's IRA draw nor its Social Security). Derived about 747.8 px at REAL (left-bound by about 170 px).
  * Changed from `budget`: the state, person 0's name and the extras answers (`budget` answers none, which funds the
  * typical figure for both; here person 0 says "not sure" and person 1 affirms $0).
@@ -1572,7 +1572,7 @@ const paBudgetOne: ScenarioDraft = {
 
 /**
  * `?seed=paone`: `patypical` with the one-person name, the base of `?vault=yearpaone` and `?vault=yearparecone`
- * ({@link AGED_PLANTS}). ⚑ FOUND (b9-1): affirming person 1's extras at $0 lifts this household from "On the line" to
+ * ({@link AGED_PLANTS}). ⚑ FOUND (b9-1): affirming person 1's extras at $0 lifts this household from "Borderline" to
  * "On track" (one person's typical figure less to fund); the direction stays `on-the-line`, so it is still `yearpa`'s
  * class (the frames-outside plan's classes key on the direction and the residual's form, R4 to R6) with a shorter verdict
  * word. The review's derivation ("about 729.0" fresh, "about 746.6" a year on) assumed only the residual moved; the arms
@@ -1582,7 +1582,7 @@ const paOne: ScenarioDraft = { ...paTypicalExtras, ...widestNameAloneOnTypical(p
 
 /**
  * `?seed=pafailingone`: `pafailingtypical` with the one-person name, the base of `?vault=yearpafailingone`. Still
- * "Already short", its direction `rethink`. Its fresh frame is not a member (B's widest, `failingwidest`, carries this
+ * "Runs out soon", its direction `rethink`. Its fresh frame is not a member (B's widest, `failingwidest`, carries this
  * residual with the relief combination and six-character figures), so only its yearly return is printed: derived about
  * 743.3 px on Windows and 764.1 on CI's ubuntu (rung 3's step-down re-wraps there). Changed from `pafailingtypical`:
  * person 0's name and the extras answers.
@@ -1593,7 +1593,7 @@ const paFailingOne: ScenarioDraft = { ...paFailingTypicalExtras, ...widestNameAl
  * `?seed=surpluswidestrelief`: A's RELIEF combination, `surpluswidest` with U1's essentials budget ($120,000 a year of
  * essentials under two $250,000 tax-free streams, the rest travel), so the essentials card shows and the survivor card
  * folds. U1 read it closed at 775.7 px against the inline combination's 784.7, which made the inline A's widest. The
- * budget turns the headline "On track" over a "More than covered" floor, the direction still `room` (pinned as found).
+ * budget turns the headline "On track" over a "Well on track" floor, the direction still `room` (pinned as found).
  * Planted for the survivor fold a household OPENS (round 3 of the build's review: derived about 908 px opened at REAL,
  * above A's inline 784.7), and as A's sibling combination for the seat's acceptance test. Changed from `surpluswidest`:
  * the budget (its lines sum to the spend, so the reconciliation holds).
@@ -1763,7 +1763,7 @@ const dateSoloCoverage: ScenarioDraft = {
  * whose callout anchors at 42 of the 284-unit viewBox. It is the arm that proves the FLOW seat
  * (`OddsLadder` useCrownSeat, 2026-09-06): the callout needs a ~503px figure and the widest this product
  * renders is 496, so the words take the row above the plot on every shipping arm, reading the clamped
- * ceiling proportion ("better than 9 in 10" — never "10 of 10"). Until 2026-09-05 no seed reached the
+ * ceiling proportion ("better than 9 of 10" — never "10 of 10"). Until 2026-09-05 no seed reached the
  * ceiling at all; the chart-text gate walks it on every arm. Balances tuned in real Chromium 2026-09-05.
  */
 const atCeilingSeed: ScenarioDraft = {
@@ -2287,7 +2287,7 @@ const dipKept: ScenarioDraft = {
  * - `floorceiling`: `retired`'s couple, no budget, on Floor and Ceiling, with a hold figure of 60% of its spending (the
  *   figure U4's measurement held every no-budget seed to, `scripts/measure-spending-rule.ts`' `HOLD_SHARE`). It has no
  *   out-of-pocket medical figure, so the hold figure is above it (KTD13). It holds $1,170,000, not `retired`'s $1,120,000,
- *   since 2026-12-19: growing medical costs took its count with the style off "better than 9 in 10", the one live seed that
+ *   since 2026-12-19: growing medical costs took its count with the style off "better than 9 of 10", the one live seed that
  *   reads it ($1,160,000 and up do).
  * - `dateguardrails`: `datesplit`'s working couple, with a budget, on Guardrails: the cheapest date seed with a budget whose
  *   entered dates are found in the window (the plan's Risks table, its cost row). Measured b9-88, 2026-12-12, each budget
@@ -2695,8 +2695,8 @@ const ARRIVED_SAVED_DAYS_AGO = 30
 
 /**
  * `?vault=datearrived` — THE ARRIVED HOUSEHOLD (U17 §S6): a plan BUILT six years ago whose lifestyle
- * date has since come and gone. It is the only live route to the hero's arrived arm
- * (`dateInYearsPast`, "that year has already come and gone" — the §S2.5 strict three-way split's
+ * date has since passed. It is the only live route to the hero's arrived arm
+ * (`dateInYearsPast`, "That year has passed." — the §S2.5 strict three-way split's
  * past member), and the four parked aged-surface tone calls ride it: how hard the elapsed segment is
  * de-emphasised, the premise line's wording, the de-mudded arrived idiom, and the SILENCE where the
  * work-stops marker used to sit (§S2.1 killed a named marker left of Today under the honoured hawk
@@ -2724,10 +2724,10 @@ const ARRIVED_SAVED_DAYS_AGO = 30
  * arrived household: born 1963, planned at 57 to stop at offset 5, and that year is now behind them.
  *
  * ⚠️ THIS PLANT LIGHTS **ONE** ARRIVED ARM, NOT TWO. The floor crowns at 0, and `floorLineText`
- * (`dateHero.ts:74`) SHORT-CIRCUITS offset 0 to the plain `dateFloorCovered` line BEFORE the
+ * (`dateHero.ts`) SHORT-CIRCUITS offset 0 to the plain `dateFloorCovered` line BEFORE the
  * three-way split — mirroring `heroLead`'s free-today precedence, deliberately ("covered from the
- * plan's own start ⇒ still covered now"). So `dateFloorCoveredPast` does NOT fire here; its live
- * route is and remains `?vault=datestale`, whose floor crown sits strictly inside its window. (An
+ * plan's own start ⇒ still covered now"). So `dateFloorCoveredPast` does NOT fire here, and no plant
+ * prints it: `?vault=datestale`'s floor crown equals its clock, which is the about-now line. (An
  * earlier filing claimed "both arms arrived on one plant" — it was read off the crown numbers
  * without opening the renderer.)
  *
@@ -3146,8 +3146,9 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  date household (`datesplit` — floor crowns 2, lifestyle 10 provisional / 9 final, MEASURED
  *  2026-07-31; the "≈1 / ≈8 at design time" this line used to carry was stale and matched nothing
  *  the engine returns at either tier), the only
- *  live route to the floor's ARRIVED arm (`dateFloorCoveredPast`: elapsed 2 ≥ the floor
- *  offset — "your plan penciled stopping around … that’s about now") beside a RE-DERIVED aged hero count
+ *  live route to the floor's ABOUT-NOW arm (`dateFloorCoveredNow`: the floor's offset 2 equals the
+ *  clock, and only a strictly earlier year has passed — "your plan gave stopping around … That is about
+ *  now."; no plant prints `dateFloorCoveredPast`) beside a RE-DERIVED aged hero count
  *  (`dateInYearsAnchored` with n = offset − elapsed). The hero's own arrived arm
  *  (`dateInYearsPast`) needs elapsed > the lifestyle crown, which THIS base cannot reach:
  *  `datesplit` crowns lifestyle at 10 **at the PROVISIONAL tier** (2 for the floor), and the FINAL
@@ -3165,7 +3166,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  the two corrections this note's first draft got wrong (it ages `birthYear` alongside
  *  `startCalendarYear` to hold the `currentAge === startCalendarYear − birthYear` model invariant,
  *  and it lights ONE arrived arm rather than two, because a floor crown of 0 short-circuits past
- *  the three-way split at `dateHero.ts:74`). The base must be STATELESS: `datenc` rejects at
+ *  the three-way split in `dateHero.ts`). The base must be STATELESS: `datenc` rejects at
  *  any depth ≥1 with "startCalendarYear precedes the priced state rate schedule"
  *  (`simulate.ts:1693-1696`), which is the real bound the S6 spec's `earliestPricedRateYear` probe
  *  was reaching for — and that probe is VACUOUS on a stateless base (the gate is `isPricedState`-
@@ -3259,7 +3260,7 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   recpa: { base: 'patypical', doctor: doctorRecordHolds },
   yearparec: { base: 'patypical', doctor: doctorYearlyReturnRecord, viewDay: RETURN_DAY },
   // The rung-3 key council's plants (`wf_540221e4-42d`), each a yearly return over its base (above):
-  //  · `yearsurplus`: the reassuring ROOM frame ("More than covered", "not sure"), a year on (FIRST in the ruling).
+  //  · `yearsurplus`: the reassuring ROOM frame ("Well on track", "not sure"), a year on (FIRST in the ruling).
   //  · `yearofftrack`: the off-track TRIM frame ("not sure"), a year on.
   //  · `yearpafailing`: Pennsylvania's already-failing household ("not sure"), a year on.
   //  · `yearfailingentered`: the already-failing household with ENTERED extras, a year on (no typical residual).
@@ -3278,7 +3279,7 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   yearfailingwidest: { base: 'failingwidest', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   yearpasurplus: { base: 'pasurplustypical', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   // b9-1: the review's remaining derived members a year on (the bases' docblocks above carry each reading):
-  //  · `yearpaone`: `yearpa` with the one-person name (derived about 746.6; its base reads "On track", not "On the line").
+  //  · `yearpaone`: `yearpa` with the one-person name (derived about 746.6; its base reads "On track", not "Borderline").
   //  · `yearparecone`: `yearparec` with it (derived about 746.6, its record card's standing line about 808.6).
   //  · `yearpafailingone`: `yearpafailing` with it (derived about 743.3 on Windows, 764.1 on CI's ubuntu).
   yearpaone: { base: 'paone', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },

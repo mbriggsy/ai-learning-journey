@@ -214,9 +214,9 @@ export interface SnapshotView {
     /** The line on the page's other figures (gap 9's U9, R23): with spending as entered, without the style. In the ring
      *  card, under the state clause; null with no style or no answer. */
     readonly ruleClause: string | null
-    /** Where the engine reads the plan close to the line (its dollar reading's direction `on-the-line`), Probability's own
-     *  hold clause under the ring (U10's second read, D-H5: a Floor and Ceiling home read a flat "9 of 10 / On track"
-     *  where Probability says the plan sits close to the line). It speaks of the plan as entered, so it goes where the ring
+    /** Where the engine's dollar reading is `on-the-line` (a borderline plan, or one on track but close to the line),
+     *  Probability's own hold clause under the ring (U10's second read, D-H5: a Floor and Ceiling home read a flat "9 of 10
+     *  / On track" where Probability says the plan is on track, but close to the line). It speaks of the plan as entered, so it goes where the ring
      *  reads the style. Null elsewhere. */
     readonly closeToLine: string | null
   }
@@ -555,7 +555,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   // The verdict's own direction (`rawDisplayed`, the triple Probability's verdict reads): its hold clause, said with
   // spending as entered where the plan holds a style, as Probability says it (`composeVerdictReading`'s `rule`).
   const raw = view.kind === 'reading' && answer.kind === 'headline' && headline.kind !== 'retired' ? rawDisplayed(answer) : null
-  const closeToLine = raw !== null && raw.direction === 'on-the-line' && answer.kind === 'headline' ? slots.verdictHoldClause(answer.draft.spendingStyle !== undefined ? 'as-entered' : 'none') : null
+  const closeToLine = raw !== null && raw.direction === 'on-the-line' && answer.kind === 'headline' ? slots.verdictHoldClause(raw.outcomeState, answer.draft.spendingStyle !== undefined ? 'as-entered' : 'none') : null
   let missing: SnapshotView['ring']['missing']
   if (view.kind === 'fallback') missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
   return {

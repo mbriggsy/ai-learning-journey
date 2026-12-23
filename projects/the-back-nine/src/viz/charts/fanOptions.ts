@@ -177,7 +177,7 @@ export function wordSeat(
  *  across the median on `dip`), when it moves to the plot's TOP. Never at the top in the fan's middle stretch, where the
  *  ranges' words sit (`wordSeat`). Pure, so the test reads it. The label's span is read as about 15% of the years on
  *  its side of the line. The two rows are fixed in px, so on a phone's short plot they fill up to about 40% of its
- *  height (measured on `retired` at 390 px: "Plan horizon" touched a median at 35% of the axis): a median under 45%
+ *  height (measured on `retired` at 390 px: "Plan ends" touched a median at 35% of the axis): a median under 45%
  *  of the axis sends the label to the top, and the top is then clear by construction. */
 export function momentSeat(years: readonly BandFanYear[], x: number, right: boolean, ceiling: number): 'foot' | 'top' {
   const last = years[years.length - 1]?.yearsFromNow ?? 0

@@ -25,6 +25,7 @@
 
 import { entryCopy } from './entryCopy'
 import type { EnteredStopKind } from '@intake/stopYears'
+import type { OutcomeState } from '@shared/model'
 import type { TriggerGap, TriggerReading } from './spendStyleFigures'
 
 /** Re-exported so every importer of the R13 honest-limits strings keeps one import path; the strings live in
@@ -828,7 +829,7 @@ export const copy = {
   assumptionWorkingCostUnanswered: 'Not given yet: what a year costs while either of you still works. Your answer waits for it.',
   // --- the provisional answer strip (D1 — surfaces and sharpens during entry;
   //     D2 builds the full state-adaptive surface over U6/U7) ---
-  answerIncomplete: 'Your answer takes shape as you go.',
+  answerIncomplete: 'Your answer needs more from you.',
   answerStillNeeded: 'Still needed:',
   answerNoSynthesis: 'Complete first opens a card that needs a change.',
   // The UNREPRESENTABLE arm. Written from the PREDICATE, not from either poster-child household
@@ -839,7 +840,7 @@ export const copy = {
   // promising the tool prices what you enter, invites a retry that cannot succeed. The closing
   // sentence exists to STOP that retry — it says the ceiling is ours, not their entry's.
   // THE LEAD, when everything blocking the answer is unrepresentable. `answerIncomplete`
-  // ("Your answer takes shape as you go") is a KEEP-GOING promise, and over a permanent refusal
+  // ("Your answer needs more from you") is a KEEP-GOING promise, and over a permanent refusal
   // it is the calm-but-wrong sin in one line: a reader who skims the bold lead keeps entering
   // data waiting for an answer that will never arrive. Caught on the rendered frame at
   // 1536×791 with the whole suite green — no assertion could have caught it, because every
@@ -937,7 +938,7 @@ export const copy = {
   inheritedRefuseDeathYearUnknown: 'Only the custodian knows this figure. B9 can’t plan the IRA without it, so you can’t add it yet.',
   inheritedRefuseDeathYearLate: 'A late withdrawal can owe a penalty. B9 doesn’t charge it, so your plan would look too good. You can’t add this IRA yet.',
   answerPending: 'Working it out…',
-  answerProvisionalTag: 'Provisional — with what you’ve entered so far',
+  answerProvisionalTag: 'An early answer: B9 is still checking it',
   // --- W9-R7 (`docs/plans/features/answered-draft-build-spec.md`, KTD6): THE RE-FIGURING TELL. An
   //     edit on the answer page changes the draft at once, but the answer only when its run lands;
   //     in between, the hero still shows the answer figured at the OLD inputs. These say so, beside
@@ -947,56 +948,49 @@ export const copy = {
   //     date route's no-date answer, which has no date to name); the caption clause rides the date
   //     band's tracknote. "answer"-prefixed, so verdict-scoped: no digit, no "$", no superlative.
   //     The pilot's drafts, shipped flagged for walk 10 (nothing parks). ---
-  answerRefiguringDate: 'Figuring your date again with your latest change. The one shown is from before it.',
-  answerRefiguringVerdict: 'Figuring this again with your latest change. The answer shown is from before it.',
+  answerRefiguringDate: 'B9 is working out your date again. This date is from before your latest change.',
+  answerRefiguringVerdict: 'B9 is working this out again. This answer is from before your latest change.',
   answerRefiguringCaption: 'Your latest change isn’t in these figures yet.',
-  dateFreeToday: 'Your fuck-off date is today, by this math',
-  // --- D2 elevated fuck-off-date surface (the landed magic moment — the date-first lead for a
+  dateFreeToday: 'Your date is today, by B9’s math',
+  // --- D2 elevated date surface (the landed magic moment — the date-first lead for a
   //     not-yet-retired household). VERDICT-SCOPED ("date" prefix → free-numeral + superlative): no
   //     bare numeral (the year count rides slots.dateInYears / noDateInWindow), no superlative, no
   //     false-certainty. FIRST-DRAFT disclosure wording — the cold-read's call. ---
-  dateRegionLabel: 'Your fuck-off date',
-  // The window-edge note, elevated to a full sentence (the inline dateWindowEdge fragment is for the
-  // provisional strip). The crowned date IS the window top — no later evidence — so it's reported
-  // honestly as the edge of the window, never silently presented as confirmed.
-  dateWindowEdgeNote:
-    'This is as far out as the window reaches, at the edge of what the math can confirm.',
+  dateRegionLabel: 'Your date',
+  // (The note where the date is the last year B9 tries is a SLOT, `dateWindowEdgeNote`: it names that year.)
   // The non-monotone-region disclosure (the ACA-cliff signature: an earlier window clears, then dips
   // below the line before the date holds). D2 owns the string; the C3 result carries the flags.
   dateNonMonotoneNote:
-    'An earlier year or two can look like it clears, then fall behind again before this date finally holds. Health costs before Medicare are the usual reason.',
+    'At least one earlier year is on track, but a year after it isn’t, so it can’t be your date. Health costs before Medicare are the usual reason.',
   // --- U9b date-route floor/lifestyle split (the budget's two-date reading — council 2026-07-02).
   //     "date"-prefixed → verdict-scoped (free-numeral + superlative): year counts + odds ride
-  //     slots.dateFloorCovered / dateOddsText, never a bare numeral. The essentials line NEVER says
+  //     slots.dateFloorCovered / floorOddsText, never a bare numeral. The essentials line NEVER says
   //     "work-optional" — that claim belongs to the full-lifestyle track alone (presenting the easier
-  //     essentials date as the fuck-off date is the calm-but-wrong sin U9b closes). Council E's Q2
+  //     essentials date as "your date" is the calm-but-wrong sin U9b closes). Council E's Q2
   //     (U11) ruled its words: the condition first, so the year never reads as a second stop date;
   //     council E2 its two arrived arms at the window's edge. ---
   // (The floor's two no-date arms moved to SLOTS — dateFloorNotWithin / dateFloorNotWithinEither —
-  //  so "this window" names its own years, the noDateInWindow precedent; Sonnet-5 audit 2026-07-03.)
+  //  so each names the last year B9 tries, the noDateInWindow precedent; Sonnet-5 audit 2026-07-03.)
   // The R27 floor>lifestyle inversion disclosure (100%-FPL/PTC — correct, surprising engine output
   // that MUST be explained, never hidden to look tidy). Plain-language subsidy cause, no jargon.
   dateFloorInversionNote:
-    'Here the essentials-only version lands later than the full plan. Spending less can mean a lower income on paper. That lower income on paper can shrink the health-insurance help you’d get before Medicare — which is what raises your cost here.',
-  answerError: 'The math hit a snag.',
+    'Your Essential lines alone get on track later than your full spending. Spending less can lower the income on your tax return. Before Medicare, a lower income can shrink the marketplace discount, and that raises your cost here.',
+  answerError: 'B9 hit a problem.',
   answerRetry: 'Try again',
   // --- D2 result screen chrome (the landed magic moment's frame). (`resultReview` retired at
   //     U12: the Assumptions door took the Review door's quiet-row seat — F4, council
   //     2026-07-08 — and the guided re-walk lives inside the panel as `assumptionRewalkCta`.) ---
   outcomeOnTrack: 'On track',
-  outcomeBorderline: 'On the line',
+  outcomeBorderline: 'Borderline',
   outcomeOffTrack: 'Off track',
-  outcomeOverFunded: 'More than covered',
-  outcomeAlreadyFailing: 'Already short',
+  outcomeOverFunded: 'Well on track',
+  outcomeAlreadyFailing: 'Runs out soon',
   // --- U7 confidence statement surface (the verdict-first face — spine-lead; D2 adds the
   //     date-first lead). VERDICT-SCOPED keys (start "confidence") run the strict copyGuard
-  //     gates (free-numeral + superlative). The "X of 10" count enters via slots.xOfTen, so the
-  //     caption itself carries no numeral. ---
+  //     gates (free-numeral + superlative). The "X of 10" count enters via slots.xOfTen, and the lead's
+  //     whole sentence is `slots.plainLead`. ---
   confidenceRegionLabel: 'Where you stand',
-  // The natural-frequency frame's tail — composed with slots.xOfTen ("7 of 10" + this), e.g.
-  // "7 of 10 futures your plan covers". Kitces survival/coverage framing, never "failure".
-  confidenceCoverageCaption: 'futures your plan covers',
-  // --- U7 survivor readout (the parallel "as the survivor" statement — e2). The survivor phase is
+  // --- U7 survivor readout (the parallel "on your own" statement — e2). The survivor phase is
   //     the fragile one, where a calm joint number can hide elevated risk (the exact calm-but-wrong
   //     sin this readout exists to prevent). These keys are BOTH survivor-scoped (isSurvivorKey →
   //     the catastrophe-lexicon gate: no "widow"/"death"/"penalty") AND verdict-scoped ("Readout" →
@@ -1004,8 +998,7 @@ export const copy = {
   //     superlative). Calm framing only: "on your own", never alarm. FIRST-DRAFT WORDING — the
   //     eyebrow + the income-cliff clause are the N=1 cold-read's call. ---
   survivorReadoutEyebrow: 'And if you’re on your own',
-  // The "X of 10" tail (composed with slots.xOfTen, e.g. "4 of 10" + this). Parallels the joint
-  // confidenceCoverageCaption ("futures your plan covers"); "still covers you" scopes it to the one
+  // The "X of 10" tail (composed with slots.xOfTen, e.g. "4 of 10" + this). "Still covers you" scopes it to the one
   // who's left without restating the condition (the eyebrow + the income-cliff clause carry that).
   survivorReadoutCoverage: 'futures your plan still covers you',
   // --- U9b floor readout (the two-tier essentials-relief statement — council 2026-07-02). The
@@ -1014,12 +1007,13 @@ export const copy = {
   //     insight-056 mixed-pairing sin). "Readout" → verdict-scoped (free-numeral + superlative:
   //     the count rides slots.xOfTen). FIRST-DRAFT wording — the N=1 cold-read's call (a formal
   //     Act-3 exit condition: relief-with-honesty, never two competing verdicts). ---
-  floorReadoutEyebrow: 'Just the essentials',
-  // The "X of 10" tail (composed with slots.xOfTen) — parallels confidenceCoverageCaption.
+  floorReadoutEyebrow: 'The essentials alone',
+  // The "X of 10" tail (composed with slots.xOfTen).
   floorReadoutCoverage: 'futures your essentials are covered',
-  // The count's OWN assumption (Briggsy 2026-10-16): essentials only from year 0, never from a shortfall — no
-  // magnitude, true on every earned relief line; withheld on an aged plan, whose year 0 is the build year (twoTier.ts).
-  floorReadoutTrimNote: 'That’s if you live on just the essentials starting now, rather than once money runs short.',
+  // The count's OWN assumption (Briggsy 2026-10-16): only the essentials from the plan's first year, never from a bad
+  // stretch on. No magnitude, true on every earned relief line. A plan opened in a later year names that first year
+  // (`slots.floorReadoutTrimNoteSince`; the gate is twoTier.ts's).
+  floorReadoutTrimNote: 'That assumes you spend only the essentials from the start, not just after a bad stretch.',
   // --- U7 confidence band chrome (the inline "show me the range" drawer card — BandLabels +
   //     BandPanelChrome for ConfidenceBandPanel). BAND-SCOPED keys: chart chrome describing the
   //     fan's geometry, not a verdict claim, so the universal gates apply (as for factual intake
@@ -1058,7 +1052,7 @@ export const copy = {
   // build-gate 1: `target = max(0, S−M)`, and compileBudget re-injects M), so a figure typed here in
   // haste is the calm-but-wrong sin in the surface built to cure it. Words fix the falsehood today;
   // the sizable gap rides the full unit with its planted-fail.
-  bandPricesEssentialsNote: 'This range prices your essentials only, not your full budget.',
+  bandPricesEssentialsNote: 'This range uses only your Essential lines and medical costs.',
   /** THE LIFESTYLE-KEYED TWIN (council 2026-07-30 — the FLIP). When the band rides the full-lifestyle
    *  crown the picture and the headline finally price the SAME world, so this sentence AFFIRMS the
    *  agreement instead of warning about a gap. It exists because silence would be worse than either:
@@ -1067,7 +1061,7 @@ export const copy = {
    *  world it draws — that universality IS the council's naming layer.
    *  Deliberately does NOT re-state the date; the x-axis marker already names it, and one fact per
    *  sentence is the copy law on a load-bearing figure. */
-  bandPricesFullBudgetNote: 'This range prices your full budget — the same life your date is measured against.',
+  bandPricesFullBudgetNote: 'This range uses your full spending, as your date does.',
   // --- D2c odds-ladder drawer (the date route's secondary "how your odds shift by WHEN you stop").
   //     LADDER-scoped: chart chrome, not a verdict claim, so the universal gates apply (no certainty,
   //     no imperative). Odds counts ride slots.xOfTen (never a bare numeral / "10 of 10"). The
@@ -1081,7 +1075,7 @@ export const copy = {
   ladderCrownLabel: 'Your date',
   ladderXAxis: 'Years from now you stop',
   ladderPlanCaveat:
-    'These odds assume today’s draw-down plan; a different withdrawal order or conversion approach can move them.',
+    'These odds use your plan’s withdrawal order and Roth conversions. A change to either can move them.',
   // Hover/scrub readout labels (the on-demand "what's the spread at this year" tooltip). The
   // renderer composes these WORDS around the pre-formatted figures (ages + dollars) it is handed —
   // it never types a numeral (string-free viz). "readout"-keyed ⇒ VERDICT-scoped (copyGuard runs
@@ -1107,16 +1101,18 @@ export const copy = {
   bandAtRangeGoneAlready: 'In at least half your futures, the savings have already run out.',
   // Household-clock x-axis MARKER labels (the moment's name; the ages + a11y sentence ride through
   // slots — numerals never inline). Band-scoped chrome, not a verdict claim. The plan-horizon marker
-  // sits at the fan's ACTUAL last year, never a nominal max. "Work stops" rides the DATE route only —
-  // the household isn't retired yet, so it points into the FUTURE (the crowned fuck-off date); on the
+  // sits at the fan's ACTUAL last year, never a nominal max. "Work ends" rides the DATE route only —
+  // the household isn't retired yet, so it points into the FUTURE (the crowned date); on the
   // already-retired SPINE route it would point into the past, so the spine band omits it (honest-axis law).
   bandClockTodayLabel: 'Today',
-  bandClockHorizonLabel: 'Plan horizon',
+  bandClockHorizonLabel: 'Plan ends',
   // Act 6 · RC7: where the fan is CUT at the thinning cohort (`truncateFanAtThinCohort`) its last year is not the plan's
   // horizon (on `retired` the cut sits at year 27 of a 47-year plan), so that edge is named for what it is.
   bandClockCutLabel: 'Range ends',
-  bandClockWorkStopsLabel: 'Work stops',
-  /** The same mark where one of them keeps working past it. */
+  // One person's stop, or one year for both. In the ring caption's own words ("if you stop in 2031"), and short: the
+  // fan's seats are sized for a label of about this length (`momentSeat`, `labelRows`).
+  bandClockWorkStopsLabel: 'Work ends',
+  /** The same mark where one of them keeps working past it: the first of the two stops, never "Work ends". */
   bandClockFirstStopLabel: 'First stop',
   // U17 §S2.5 — on a SPLIT reading the band follows the essentials-covered track while the hero
   // speaks the lifestyle date; the marker itself names WHICH date it marks, so the fan can never
@@ -1128,7 +1124,7 @@ export const copy = {
   // guided re-walk (values pre-filled).
   bandPremiseReconfirmCta: 'Re-confirm your numbers',
   // A read-only tab's premise: no door here, so the words say where re-confirming happens.
-  bandPremiseReadOnly: 'This tab can’t change your plan, so re-confirming happens in a tab that can.',
+  bandPremiseReadOnly: 'This tab can’t change your plan. Re-confirm in the tab that can.',
   // The AGED-vault year-0 endpoint (U13 follow-up — caught live on the first `?vault=datestale`
   // walk, 2026-07-10): a re-opened old plan's fan starts where the PLAN does, not today, and
   // calling that column "Today" put two time bases on one screen (the exact class the U13
@@ -1143,7 +1139,7 @@ export const copy = {
   // false, and it contradicted the fresh "Saved to this device" badge on the same screen. The
   // year itself rides `slots.bandClockBuiltDesc` (the a11y sentence) — the short axis word stays
   // short so it can never crowd the wall-Today marker beside it.
-  bandClockBuiltLabel: 'Plan built',
+  bandClockBuiltLabel: 'Plan start',
   // --- R19 calm error grammar (icon + adjacent text; color never alone) ---
   // The two CEILING errors are NOT here (F10): they quote the actual statutory limit dollar,
   // so they are slot templates — slots.errContributionCeiling / slots.errAdditionsCeiling,
@@ -1381,10 +1377,10 @@ export const copy = {
    * USES. It read: "This comparison anchors to your work-optional date, so it needs one on the
    * board first." Cold-read live on `?seed=datemixed` (S6 Card 5, re-driven 2026-07-30 before this
    * reword — a source read had cleared this string once already and was wrong):
-   *   - the landing headline states, in the product's OWN words, "No fuck-off date within the next
-   *     10 years — with what you've entered so far"; the refusal then re-asks the answered question
+   *   - the landing headline states, in the product's OWN words, that no date was found (`noDateInWindow`);
+   *     the refusal then re-asks the answered question
    *     under a NEW NAME. `grep -c "work-optional date"` over the rendered landing copy = 0 — the
-   *     reader has never met the term. The product says FUCK-OFF DATE (`dateRegionLabel`).
+   *     reader has never met the term. The product says "your date" (`ladderCrownLabel`).
    *   - "it needs one on the board first" is FALSE ON ITS FACE here: the board carries a plotted,
    *     labelled "Essentials date" (aria: "…ages 65 and 66") and the prose dates it — "If you cut
    *     your spending to the essentials alone for good, stopping around 2033 would have…". A date
@@ -1394,11 +1390,11 @@ export const copy = {
    * board. It is also SHORTER than what it replaces (131 vs 137 chars) — deliberate: the same
    * batch's panel-raw list flagged this string clipping mid-sentence at the phone sheet edge.
    * THE KEY NAME MUST NOT CHANGE. `leverPreviewNoDate` leads with `lever`, so it rides the three
-   * universal gates only. The instinctive rename once the fix is "say fuck-off date" — anything
+   * universal gates only. The instinctive rename to the date's own name — anything
    * carrying `fuckoff`/`workoptional` — trips isVerdictKey's SUBSTRING net (copyGuard.ts:73) and
    * silently promotes this line into free-numeral/superlative scope. */
   leverPreviewNoDate:
-    'This comparison anchors to your fuck-off date, and this plan doesn’t have one yet. Applying a change still updates the answer above.',
+    'This comparison anchors to your date, and this plan doesn’t have one yet. Applying a change still updates the answer above.',
   // Plan-moving READOUTS (require-hedge-swept; the numbers arrive via slots below).
   // The funding note: back since Act 6 · RC4b under the Action Items tray's Roth row (it left with the Roth sheet and
   // was ported with its surface, plan 5.2).
@@ -2923,127 +2919,90 @@ export const copy = {
     'Each year of the conversion, B9 moves up to that much from your pre-tax accounts to a Roth. Tax Assumptions says how B9 pays the tax.',
   settingsSurvivorRatioDoor: 'Change it in Retirement expenses',
   // --- Gap 9's U9, part B: the methodology seat (R24), Settings → Methodology's three spending-style rows. The lead's words
-  // (b9-98, `seat-words-v3.md`), each a paragraph of its row. Every MEASURED figure below is a fixed fact of the record,
-  // typed exactly as `docs/decisions/spending-rule-measure.md` gives it (the line each was confirmed on sits beside it);
+  // (b9-98, `seat-words-v3.md`), each a paragraph of its row. Every MEASURED figure below is a fixed fact of the record
+  // (`docs/decisions/spending-rule-measure.md`; the line each was confirmed on sits beside it), rounded to a whole number in 100;
   // every SETTING is read from the draft or the defaults' one home (`spendingRuleDefaults.ts`), through the slots. ---
   settingsSpendRuleName: 'Spending style',
   settingsSpendRuleDoor: 'Change it in Retirement expenses',
-  settingsSpendRuleHoldUnanswered: 'You haven’t entered how much can’t be cut, so the rule isn’t worked out',
+  settingsSpendRuleHoldUnanswered: 'You haven’t entered how much can’t be cut, so B9 can’t work out this style yet',
   /** 1.2, Floor and Ceiling (row 1 on a plan that holds it; row 3's first line on a Guardrails plan). */
   settingsSpendRuleFloorCeilingDoes:
-    'What it does: each year, as the year opens, Floor and Ceiling sets your living spending by your savings. It compares your savings with where a steady market would have left them, and spends that same share of what you entered for the year, kept between a lower and an upper limit. When savings are ahead, the raise is the smaller of two gaps: how far they are ahead of the steady market, and how far they stand above where they were in the rule’s first year, in today’s dollars. So while your savings are below that first-year level, no raise comes.',
-  settingsSpendRuleNoCut: 'Your plan’s Guardrails makes no cut.',
-  settingsSpendRuleNoRaise: 'Your plan’s Guardrails makes no raise.',
+    'What it does: as each year opens, B9 takes your savings as a percent of what a steady market would give. You spend that same percent of what you entered for that year, between a lower and an upper limit. A raise is never larger than your savings’ own growth since Floor and Ceiling started, in today’s dollars.',
+  settingsSpendRuleNoCut: 'Your Guardrails makes no cut.',
+  settingsSpendRuleNoRaise: 'Your Guardrails makes no raise.',
   /** The skip off (U10's second read, A-H5): what turning it off costs, from the record's final-form table
    *  (`docs/decisions/spending-rule-measure.md`, the table after "Against §9's first-form table": each seed's Guardrails row
    *  against its "skip off" row, 17 lower and 3 equal, none higher). */
   settingsSpendRuleSkipOff:
-    'Your plan’s Guardrails never skips a raise for inflation. That keeps spending higher in later years; on 17 of B9’s 20 test plans fewer futures lasted with it off, and on none more.',
-  settingsSpendRuleStartWorking: 'The rule starts from the share of your savings you draw in its first year, worked out in each future.',
-  /** 1.9's first two sentences (U10's second read, A-W2 (1)): what "a steady market" means, right after the line that first
-   *  uses it, as the drawer does; 1.9's figures stay where they were (`slots.settingsSpendRuleSteady`). */
-  settingsSpendRuleSteadyDefines:
-    'A steady market, here and on the rule’s charts, means stocks and bonds each earning their own middle return every year (the return that half of years beat and half fall short of), on the dollars your plan draws as entered. It is a yardstick, never a forecast.',
+    'Your Guardrails never skips a raise for inflation, so your spending stays higher later. On 17 of B9’s 20 test plans, the money lasted in fewer futures that way, and on none in more.',
+  settingsSpendRuleStartWorking: 'Guardrails starts from the share of your savings you draw in each future’s first year with no one working.',
   /** 1.10, row 1's last line: the legend for the two rows that say how B9 reads each rule (no direction: at his window
    *  they sit beside this row, U10's walk, A-W9). */
   settingsSpendRuleLegend:
-    'The two rows that say how B9 reads each rule also give what B9 measured when it tried another reading. Those measurements come from B9’s own 20 test plans, never from your plan; your own figures are on Probability. B9 took them before December 19, 2026. That day its yearly price rise went from 3.2% to 2.4%, so a figure can differ a little today. “Points” are percentage points of the share of futures that last. A “count” is one test plan’s “N of 10”. “Lower” and “higher” say what the other reading did to that share, compared with B9’s reading. A higher share is not by itself the better reading, since a rule can lift it by cutting spending deeper; each reading was ruled on its own grounds.',
-  /** 2.2. */
-  settingsSpendRuleGuardrailsIntro:
-    'Each point below is B9’s reading, where RightCapital’s pages are silent or where B9 departs from them. Guardrails was run on each of the 20 test plans with the skipped raise for inflation on and with it off: 40 runs, so the counts below are out of 40.',
+    'Two rows say how B9 works out each style where RightCapital’s pages don’t, or where B9 differs. Their “of 100” figures come from B9’s own 20 test plans, never from your plan. They can differ a little today, because B9 has since lowered its yearly price rise. Money that lasts in more futures is not always better, because deeper cuts do that too.',
   /** 2.3 (R5e). */
   settingsSpendRuleGuardrailsByYear:
-    'B9 works from each year’s own spending in your plan, so when a budget line starts or ends, your spending under the rule steps with it. RightCapital’s pages don’t say how the rule meets spending that changes by year.',
+    'Guardrails works from what you entered for each year, so your spending steps when your plan’s spending does.',
   /** 2.3m. Measured: `m` 11726 to 11785 ("start year's living spending, level"), counts `m` 11571: 17 plans lower, 3
    *  unchanged, the deepest `datefixed` skip off −58.91 (`m` 11784); counts 8 + 9 = 17 of 40. */
   settingsSpendRuleGuardrailsByYearM:
-    'The other way, measured: working from your first retirement year’s spending in every year, so a plan whose budget steps down later is held at its first year’s spending for life. That is still Guardrails, not a plan with no rule. It lowered the share of futures that last on 17 of the 20 test plans and left it unchanged on 3, by as much as 58.91 points; 17 of the 40 counts fell.',
+    'The other way, measured: using your first year’s spending for life. The money lasted in fewer futures, by up to about 59 of 100.',
   /** 2.5 (R5p (1)). */
   settingsSpendRuleLaterYears:
-    'Over later years your plan does reach the check. Once the markets have moved your savings off the steady path, the dollars your plan draws change how far off it reads, since a fixed draw weighs more on smaller savings; the parts that read the year’s dollars add to that. So your plan’s own events shift when Guardrails acts in later years, in both directions. Your own plan’s cuts and raises are on Probability and Retirement Details.',
+    'In later years, your plan’s own events can still bring a cut or a raise, or stop one. The same draw weighs more once the markets have made your savings smaller.',
   /** 2.5m. Measured: the direction table, `m` 11172 to 11177; the worst year, `m` 11165 (`offtracktypical`, skip off,
    *  year 6, 132 of 1,989). */
   settingsSpendRuleLaterYearsM:
-    'Measured: B9 took each kind of plan event out of the test plans and found, in each future, the first cut or raise that came out differently. That counts each future’s first difference, not how often the rule acts. With Social Security in the plan: fewer cuts and more raises than without it. With required withdrawals: fewer cuts and fewer raises. With Medicare’s bill: slightly more cuts and more raises. With a loan’s payments: more cuts and more raises. In the worst single year, on one test plan with the skip off, taking Social Security out changed the first cut or raise in 132 of the 1,989 futures with a benefit in force that year (6.64%).',
-  /** 2.6 (R5p, the income clause): ONE paragraph, never split. Measured: `m` 9401 (`retired`, the skip on): cuts 310
-   *  and 1,104; lasting 99.10% and 97.85%, both 9; as entered 88.05%. The deepest year, each rule on today's fold (a
-   *  future that ran out ranked at the bottom): 74.65% and 65.48%, `m`'s section "Settings 2.6's 1-in-10 pair, re-read on
-   *  today's fold" (U11's H4; 75.06% and 67.03% were the fold before `73f5bce12`). "At least 16 of the 20": `m` 7397 to
-   *  7408, and `docs/decisions/spending-rule-council-fourth.md` 521. "But for the two exceptions named above" (U11's A3,
-   *  engine-wire [1]): 2.4's, a typed start's first year and the year an inherited IRA leaves. */
+    'Measured: in its worst year, Social Security changed a cut or a raise in about 7 of 100 futures. Mostly, it stopped a cut.',
+  /** 2.6 (R5p, the income clause): which way B9's check leans against a check on the withdrawal rate, sized by its own
+   *  arithmetic (a cut of 10% of the spending is 20% of a draw half its size). It opens on its condition: where tax, premiums,
+   *  medical and loans take more of the draw than income pays, the draw is larger than the spending and it runs the other
+   *  way. What the two checks measured on `retired` is in
+   *  the record (`m` 9401), not on the page. */
   settingsSpendRuleIncome:
-    'Where income pays part of your spending, B9’s check and a check on the withdrawal rate part ways, and B9 changed from one to the other. B9’s own earlier rule checked the rate, which reads the year’s own dollars: a planned step, like a Social Security claim starting, Medicare at 65 or a required withdrawal, could make a cut or a raise come due by itself. Measured, that happened on at least 16 of the 20 test plans. This rule’s check holds no dollar of the year, but for the two exceptions named above. The change has a cost. Say you spend $100,000 on living costs, income pays $50,000 and savings pay the other $50,000. A 10% cut takes $10,000 off your spending. B9’s check moves by that 10%. The withdrawal rate falls by 20%, because $10,000 is a fifth of what you draw (tax and premiums aside). So in a plan like this a check on the rate is satisfied sooner, and B9 cuts more often. (Where loan payments, medical, premiums and tax take more of what you draw than income pays, it runs the other way.) On one test plan with the skip on, this rule made 1,104 cuts where the earlier one made 310. In the worst 1 in 10 futures, the money ran out or its leanest year was 65.48% of the plan’s spending or less, where under the earlier rule it was 74.65% or less. And the share of futures that last was 97.85%, where the earlier rule’s was 99.10% (the same count both times; 88.05% with no rule). So on that plan the change cost cuts and a little of the share that lasts. When spending stands above your plan it runs the other way: B9 raises again, or leaves a cut untaken, where the earlier rule would not have.',
+    'In some years, your income is more than your tax, premiums, medical costs and loan payments. In those years, B9 cuts more often than a check on the share you draw. If savings then pay half your spending, a 10% cut lowers that share by 20%, but B9’s check by 10%. If your spending is above your plan in such a year, B9 can raise more often instead.',
   /** 2.7 (R5b, R5r). */
   settingsSpendRuleStartShare:
-    'The starting share is the share of your savings you draw in the rule’s first year, worked out in each future from that future’s own first year with no one working.',
+    'The starting share is the share of your savings you draw in each future’s first year with no one working.',
   /** 2.7m. Measured: the flip table, `m` 11424 to 11463 (R5b +2.53 to +4.38 on four still-working plans), counts
    *  `m` 11378 to 11385. */
   settingsSpendRuleStartShareM:
-    'The other way, measured: one figure for the whole plan. Higher by 2.5 to 4.4 points on the four still-working test plans whose first year with no one working differs by future, no change on the others; no count moved. A third way, working it out from the year’s whole spending before income, was not built: measured before the rule was built, it made a raise come due in the first year itself, in every future of a plan with income that year.',
+    'The other way, measured: one starting share for every future. The money lasted in more futures, by up to about 4 of 100.',
   /** 2.9 (R5d). */
   settingsSpendRuleDrawCounts:
-    'The share of your savings you draw in a year counts the dollars that leave savings to pay for the year: spending, tax and health premiums, after income. A Roth conversion’s amount doesn’t count, nor does the part of a required withdrawal you don’t spend, which moves to your brokerage account; the tax a conversion causes does.',
+    'The share you draw counts what leaves your savings for spending, tax and health premiums. It leaves out the amount of a Roth conversion, and any required withdrawal you don’t spend.',
   /** 2.9m. Measured: `m` 11724 to 11785 and 11569 to 11575 (R5d literal: `healthgap` −2.70 and −2.90, every other row
    *  within 0.26). */
   settingsSpendRuleDrawCountsM:
-    'The other way, measured: RightCapital’s rate counts the conversion and the moved withdrawal too. Counted that way: lower by 2.70 and 2.90 points on one test plan that converts in its first year (2 counts fell), within 0.26 points on every other. Leaving premiums and a conversion’s tax out instead: within 2 points either way; no count moved.',
+    'The other way, measured: counting those two, as RightCapital’s rate does. The money lasted in fewer futures, by up to about 3 of 100.',
   /** 2.10 (R5i). */
   settingsSpendRuleLoss:
-    '“Earns nothing or loses money” is read before inflation: your investments ended the year flat or down in that year’s own dollars. A skipped raise is the size of that year’s inflation on B9’s own price measure, the yearly price rise it uses to turn a fixed dollar amount into today’s dollars.',
+    'A year with no investment gain is one that ends flat or down before inflation. A skipped raise is the size of that year’s inflation, by B9’s own yearly price rise.',
   /** 2.10m. Measured: R5i to +2.05, `datefixed` −0.01 (`m` 11724 to 11785). */
-  settingsSpendRuleLossM: 'The other way, measured: sized by the one inflation figure the market’s returns are measured against. Higher by up to 2.05 points (0.01 lower on one plan); no count moved.',
-  /** 2.11 (R5c). */
-  settingsSpendRuleNeverMadeUp: 'A skipped raise is never made up.',
-  /** 2.11m. Measured: R5c every row 0 or lower, to −11.60 (`m` 11424 to 11463). */
-  settingsSpendRuleNeverMadeUpM: 'The other way, measured: made up in the next year with no skip. Never higher, and lower by as much as 11.60 points; 4 counts fell.',
-  /** 2.12 (R5j). */
-  settingsSpendRuleBothDue:
-    'When a skipped raise and a raise fall in the same year, both apply. When a skipped raise and a cut do, B9 takes the smaller of the two alone if that alone makes next year a covered year (below), else the larger alone if that does, else both.',
-  /** 2.12m. Measured: R5j every row 0 or lower, to −0.95 (`m` 11424 to 11463). */
-  settingsSpendRuleBothDueM: 'The other way, measured: letting the cut or the raise win over the skip. Never higher, and lower by under 1 point; no count moved.',
-  /** 2.13 (R5m). */
-  settingsSpendRuleRepeats: 'Cuts and raises repeat: each year the check sits past its trigger, it acts again.',
-  /** 2.13m. Measured: R5m −6.85 to +10.15 (`m` 11424 to 11463). */
-  settingsSpendRuleRepeatsM: 'The other way, measured: acting once per crossing. Mixed, from 6.85 points lower to 10.15 higher; 2 counts rose and 1 fell.',
+  settingsSpendRuleLossM: 'The other way, measured: the inflation figure behind the market’s returns. The money lasted in more futures, by up to about 2 of 100.',
+  /** 2.11 and 2.11m (R5c; row 1's skip line says it is never made up). Measured: R5c every row 0 or lower, to −11.60 (`m` 11424 to 11463). */
+  settingsSpendRuleNeverMadeUpM: 'The other way, measured: making up a skipped raise later. The money lasted in fewer futures, by up to about 12 of 100.',
   /** 2.14 (R5n, R5s, R5t): one paragraph, so they cannot part. */
   settingsSpendRuleCovered:
-    'Years your income already covers. A year is covered when your income pays all of its spending, loan payments, long-term care cost and out-of-pocket medical included. In a covered year, and in the year before one, no new cut is made and no raise for inflation is skipped. Decided in the year before, either would land in the covered year, where it could not lower what you draw. Decided in the covered year itself, it is held back by B9’s rule, even where the year after draws again. A cut made earlier still stands, but in a covered year it is counted only down to what income alone pays, and never above your plan’s own spending; what the year draws from savings is the same either way. A raise can still come due. If it would land in a covered year it goes no higher than your plan’s own spending, and from at or above your plan it does not happen. And a year your plan as entered draws nothing from savings in has no check at all.',
-  /** 2.14m. Measured: the plan's R5s and R5t rows, and `m` 11401 to 11406 (136,898 years "ran out as entered"). */
-  settingsSpendRuleCoveredM:
-    'Measured: before the raise’s stop at the plan was built, it held back 2,074 raises on one test plan and 4,118 on another, trimmed none, and moved no count. Counting a covered year’s cut that way changes no money: every future’s dollars were exactly equal with and without it. No test plan has a year that draws nothing as entered while its plan still has money, so that other reading could not be measured.',
-  /** 2.15m. Measured: `m` 9189 to 9195 (`dip` and `daterepeat`: 0.05 to 0.08 points) and `m` 11042 to 11043. */
-  settingsSpendRuleEssentialsBoundM:
-    'The other way, measured: B9’s first form of this, which reset the rule’s level to the essentials in every year that stood at them (so a year with nothing to cut forgot every earlier cut) and had no bound at the year a cut lands in. Lower by 0.05 to 0.08 points on the two test plans with budget windows that the record compares.',
-  /** 2.16, a household of one. */
-  settingsSpendRuleAgesOne: 'The cut’s age and the raise’s age are your own.',
+    'In a covered year, your income pays all your spending, loan payments, medical costs and long-term care. In that year and the year before it, Guardrails makes no new cut and skips no raise for inflation. Neither would lower what you draw in the covered year. A raise that lands in a covered year stops at your plan. An earlier cut stands, but B9 counts your spending as at least what your income pays, up to your plan.',
   /** 2.17m. Measured: R5f no restart −7.20 to +1.65; the multiplier back to 1, −8.10 to +0.82 (`m` 11424 to 11463). */
   settingsSpendRuleRestartM:
-    'The other way, measured: with no restart: mixed, from 7.20 points lower, on plans that often run out, to 1.65 higher; 4 counts fell. With spending put back to your plan’s level at the restart: from 8.10 points lower to 0.82 higher; 2 counts fell.',
+    'The other way, measured: never starting again. On some plans the money lasted in fewer futures, by up to about 7 of 100. On others it lasted in more, by up to about 2 of 100.',
   /** 2.18 (R5p (3), against no restart). */
-  settingsSpendRuleRestartDiffers: 'After a restart, a later cut or raise can differ from what the rule would do with no restart at all.',
-  /** 2.18m. Measured: the plan's R5p row (line 76), sentence (3). */
-  settingsSpendRuleRestartDiffersM:
-    'Measured: of 225,755 test futures with a restart year, 54,858 had one differ. In each one’s first differing year, 15,218 cuts and 27,774 raises came only without the restart, and 6,491 cuts and 5,375 raises only with it. So, counting first differences, the restart more often takes a later cut or raise away than adds one, raises most of all.',
-  /** 2.19 (R5p (3), the done-gate council's count): ONE paragraph, never split. Measured: `m` 10114 to 10119, 10811 to
-   *  10824, 10300 to 10322, 10803 to 10805, 11069 to 11086 and 11104 to 11114. */
-  settingsSpendRuleRestartCost:
-    'What the restart can cost you: how it sets its new start can decide whether a later cut is made, and in a rare future that decides whether the money lasts. B9 traced the test futures that lasted under its earlier rule and run out under this one, on the runs where this rule lasts in fewer futures: 750 of them. They are the cost side of the move from the earlier rule to this one, and it is not mostly cuts: in 663 of the 750 this rule spent more than the earlier one at the first difference, most often (585) a raise where the earlier rule called nothing, from spending that stood above the plan (above, the last sentence of “Where income pays part of your spending”). In 1 of the 750 the outcome turned on how the restart sizes the new start: a cut went untaken and the money ran out. In the others the first thing the two rules did differently was something else, most often the check itself. (The earlier rule sized the new start by how much it drew that year against what your plan drew. Counted with your plan’s own level as the new start, which neither rule uses, the outcome turns on the restart in 3 of the 750.) On the runs where this rule’s share did not fall, 211 more such futures were traced the same way, and the restart’s sizing turned the call in 3 of them. The futures that went the other way, lasting under this rule and not the earlier one, were not traced. The same trace against no restart at all was not run.',
-  /** 2.20 (R5h). */
-  settingsSpendRuleStress: 'A market drop from a stress would count as that year’s return for the skip; no screen runs the rule under a stress today.',
+  settingsSpendRuleRestartDiffers:
+    'So later cuts and raises can differ from what they would be if Guardrails did not start again. Most often, one is taken away. In a rare future, that can decide whether your money lasts.',
   /** 3.8, the first other reading (only the limits); from "Which way it pushes" on, the chair's words
    *  (`docs/decisions/spending-rule-council-r5e-bounds.md` line 49), checked against the "bounds alone" column. */
   settingsSpendRuleLevelLimitsM:
-    'The other way, measured: only the limits held level from the first year, with spending still following each year’s plan, as in the example above. Floor and Ceiling was run once on each of the 20 test plans, so its counts are out of 20. Which way it pushes: on B9’s 20 test plans, limits held level lowered the share of futures that last on 17 plans, left it unchanged on 3 and raised it on none. Six counts fell. The largest drop was from 95.94% to 18.17%, and the biggest drops all came from one test household’s plans with stepped spending. Level limits hold spending higher in the years a plan sets lower than its first year.',
-  /** 3.5 (R5e), the second other reading (everything from the first year). Measured: `m` 11726 to 11785, the deepest
-   *  `datefixed` −81.85 (`m` 11785); 8 of 20 counts. */
-  settingsSpendRuleFirstYearM:
-    'A wider other reading, measured: everything taken from the first retirement year, the spending the rule works from and its limits both. That is still Floor and Ceiling, not a plan with no rule. It lowered the share of futures that last on 17 of the 20 test plans and left it unchanged on 3, by as much as 81.85 points; 8 of the 20 counts fell.',
+    'The other way, measured: limits set once for life. The money lasted in fewer futures, by up to about 78 of 100.',
   /** 3.4 (R5p for this rule, with R2's raise test). */
+  // A cut reads the steady market alone; a raise takes the smaller of the two tests (`openRuleYear`:
+  // `min(savings ÷ steady, max(1, savings ÷ starting savings))`).
   settingsSpendRuleBetweenLimits:
-    'Between the limits, spending follows your savings against a steady market. This is B9’s reading; RightCapital’s follows them against the first year’s savings alone. On a steady market a planned drawdown moves your savings and the steady path alike, so it makes no cut by itself. Once the markets have moved your savings off that path, the same draw weighs more on smaller savings; B9 measured that effect for Guardrails only, not for this rule. A raise keeps RightCapital’s test as well: spending goes above your plan by no larger share than your savings stand above where they were in the rule’s first year, in today’s dollars, so a drawdown below that level holds a raise back.',
+    'Between the limits, a cut depends only on how your savings compare with a steady market. A raise must pass that test and RightCapital’s: how much your savings have grown since Floor and Ceiling started. In a steady market, what you planned to draw brings no cut by itself.',
   /** 3.7 (R5k), a couple. */
   settingsSpendRuleNoRestart:
-    'Floor and Ceiling does not start again when one of you is left on your own, and that year moves nothing by itself: what the one of you left draws is in the steady path too.',
+    'Floor and Ceiling does not start again when one of you is on your own. That year brings no cut or raise by itself.',
   settingsWorkingCostDoor: 'Open “Expenses while you work”',
   settingsLeftOverDoor: 'Answer it in “Expenses while you work”',
   settingsLeftOverChangeDoor: 'Change it in “Expenses while you work”',
@@ -3088,7 +3047,7 @@ export const copy = {
   displayYearsOff: 'Every chart over your plan’s years shows the first person’s age.',
   displaySessionNote: 'These choices last until you close or reload B9. B9 doesn’t save them with your plan.',
   analysisTitle: 'Retirement Analysis',
-  analysisTabsLabel: 'Ways to read your plan',
+  analysisTabsLabel: 'Ways to see your plan',
   probabilityTab: 'Probability',
   probabilityChartRings: 'Your odds, side by side',
   probabilityChartOdds: 'Odds by stop year',
@@ -3104,16 +3063,16 @@ export const copy = {
   probabilityPickRecommended: 'Recommended',
   probabilityPlanTitle: 'Your plan',
   probabilityVs: 'vs',
-  probabilityNoChanges: 'No changes yet: this side reads your plan as it stands.',
-  probabilityWaitingFinal: 'This side waits until your answer’s final reading lands.',
+  probabilityNoChanges: 'No changes yet: this side shows your plan.',
+  probabilityWaitingFinal: 'This side waits until your answer is final.',
   probabilityLoading: 'Loading…',
-  probabilitySurvivorEssentials: 'This count is on your essentials alone, like the odds above it.',
-  probabilityBarLabel: 'Savings left when the second of you dies, in the middle future',
+  probabilitySurvivorEssentials: 'This count uses the essentials alone, like the odds above.',
+  probabilityBarLabel: 'Savings left when the second of you passes, in the middle future',
   /** The bars' one visible title over both halves where a side shown holds a spending style (measured ruling 5, b9-100,
    *  U10's C-H2: the label and the scope reached a screen reader only, and two equal bars read as "both rules leave the
    *  same"; the chair's rounds 2 and 3: one line, in the scoped words, true of a side that keeps pace as well). Measured:
    *  the rule's own pass leaves more in the middle future than every bar shows, on all five walked cases. */
-  probabilityBarTitle: 'Savings left when the second of you dies, in the middle future, with spending as entered',
+  probabilityBarTitle: 'Savings left when the second of you passes, in the middle future, with spending as entered',
   probabilityBarNote: 'Or at the plan’s last year, if that comes first. In today’s dollars.',
   /** Where a Recommended side shows and the saved record ranked on "Leave more behind" (U10's second read, D-H4 fork (a)):
    *  every savings figure on these pages counts pre-tax money at its full balance (the buckets summed), while the goal
@@ -3121,14 +3080,14 @@ export const copy = {
    *  less and still leave the heirs more. True by construction; no remembered figure is quoted (R3). On Probability's bars,
    *  Comparisons' savings charts and Cash Flows' balance tables. */
   recommendedBeforeHeirsTax:
-    'These figures count pre-tax money at its full balance, before your heirs’ tax. Leave more behind ranks strategies on what your heirs keep after it.',
+    'These figures count pre-tax accounts in full, before your heirs pay tax. “Leave more behind” ranks strategies on what your heirs keep after tax.',
   // Both medians are $0: half or more of the futures have used up their savings by then, so there is no bar to draw.
   probabilityBarNone:
-    'In the middle future, the savings are used up before the second of you dies. So there is no balance to show.',
+    'In the middle future, your money runs out before the second of you passes. So there is no balance to show.',
   probabilityBarDescription:
-    'Each side’s savings when the second of you dies, in the middle future, in today’s dollars. If the plan’s last year comes first, the savings are read then.',
+    'Each side’s savings when the second of you passes, in the middle future, in today’s dollars. Or at the plan’s last year, if that comes first.',
   probabilityTodaysDollars: 'Today’s dollars',
-  probabilityOpenStrategies: 'Open the Tax Strategies page',
+  probabilityOpenStrategies: 'Open Tax Strategies',
   // --- Gap 9's U7, the spending rule's row and its four facts on Probability (the retired route;
   // docs/plans/features/reacting-spending-build-spec.md, R9, R11, R13, R14, R16, KTD16; the seat ruled by council
   // wf_5caeedc6-ba0, docs/decisions/spending-rule-council-u7-seat.md). The templated forms are `slots.probabilityRule*`.
@@ -3138,18 +3097,11 @@ export const copy = {
   // rule with spending "as entered" names THIS SIDE's own run (`probabilityRuleSelfPlan` on your plan's own reading,
   // `probabilityRuleSelfWhatIf` on a what-if side): on this page "Your plan" is the right half's title, with its own count.
   // Where the 1-in-10 pick ran out, the caption leads with fact 3's run-out count and its after-run-out line, carries no
-  // dollar colon and no timing split, and closes on `probabilityRuleReactsShort`; the steady half moves into fact 3 as
+  // dollar colon and no timing split, and closes on `slots.probabilityRuleReactsShort`; the steady half moves into fact 3 as
   // its closing sentence (the ran-out caption council, wf_8992970e-325, 2026-12-14). No run-out count says "still"
   // (the second sitting, wf_bb695dec-cde: futures that last as entered can run out with the rule). ---
-  /** Every caption that carries a reading, after the sentence that names the rule (the rails' council's two clauses). */
-  probabilityRuleReacts: 'It reacts to the markets, and it can’t repair a plan that runs out on a steady market.',
-  /** The tail of a caption that leads with a run-out count (the ran-out caption council, wf_8992970e-325, its clause):
-   *  beside a run-out count the steady-market half read as this plan's cause, which it is not on every plan (state 05's
-   *  run-outs come after the cuts stop at 80), so it moves into fact 3 as its closing sentence
-   *  ({@link slots.probabilityRuleSteady}). */
-  probabilityRuleReactsShort: 'It reacts to the markets.',
-  /** Where the four facts are, naming the after-a-death fact in the survivor lexicon ("on your own"). */
-  probabilityRuleFactsBelowCouple: 'Four facts below, one for when one of you is on your own.',
+  /** Where the four facts are. The after-a-death fact is named by its own label there ("on your own"), never here. */
+  probabilityRuleFactsBelowCouple: 'Its four facts are below.',
   probabilityRuleFactsBelowSingle: 'Its facts are below.',
   /** The side a rule sentence compares with: your plan's own reading, or a what-if's own run as entered, or the saved
    *  recommendation's, by the name its picker shows (B4 of the U11 cold read: "this what-if" under Recommended named one
@@ -3160,16 +3112,16 @@ export const copy = {
   /** R16's hold cause, its middle sentence: where the missing answer is asked. */
   probabilityRuleUnreadHoldWhere: 'Retirement expenses asks it, under Profile → Expenses.',
   /** The essentials the rule never asks below (R9), by the plan's frame: a budget's essential lines, or the hold figure. */
-  probabilityRuleEssentialsBudget: 'your essentials',
+  probabilityRuleEssentialsBudget: 'your Essential lines',
   probabilityRuleEssentialsHold: 'the part of your spending that can’t be cut',
   /** The hold figure's part past the out-of-pocket medical, where R9's line quotes its figure on a plan with medical: the
    *  hold covers the medical too (the hold figure is never below it, KTD13), and the four facts count living spending with
    *  the medical left out, so the quoted floor is the hold less the medical. */
-  probabilityRuleEssentialsHoldPastMedical: 'the part of your spending that can’t be cut, not counting your out-of-pocket medical',
+  probabilityRuleEssentialsHoldPastMedical: 'the part of your spending that can’t be cut, not counting your medical costs',
   /** KTD16's pointer to the left half when its bundle is empty beside a kept what-if: that half reads your plan under a
    *  picker that names the new what-if, so no picker on the page reads "Your plan" (insight 206: a pointer names what is
    *  there). */
-  probabilityRuleSideAsPlan: 'the ring that reads your plan',
+  probabilityRuleSideAsPlan: 'the ring that shows your plan',
   /** A share of the plan that rounds to 100% while it sits below or above it (insight 174: a size beside a count must
    *  hold across its bin; "100%" beside a figure the row calls below the plan reads as a contradiction). */
   probabilityRuleJustUnder: 'just under 100%',
@@ -3177,28 +3129,31 @@ export const copy = {
   /** The four facts' labels (R13: each names the futures it counts; the sentence beside it says how many). Fact 2 counts
    *  the rule's own cut step only (a skipped inflation raise is not a cut there); fact 4 counts the cuts landing in the
    *  year one of you is left on your own or the three after, and later ones sit in fact 2. */
-  probabilityRuleFactDriftLabel: 'Typical spending, later in life',
-  probabilityRuleFactCutsLabel: 'Futures with one of its cuts',
+  probabilityRuleFactDriftLabel: 'Spending late in life, in the middle future',
+  probabilityRuleFactCutsLabel: 'Futures with a cut',
   probabilityRuleFactLimitLabel: 'Futures at its lowest spending',
   probabilityRuleFactRunOutsLabel: 'Futures that run out',
   probabilityRuleFactSurvivorCutsLabel: 'Cuts just after one of you is on your own',
   probabilityRuleFactSurvivorLabel: 'Once one of you is on your own',
   /** The ran-out caption's clause after its run-out count (the ran-out caption council, wf_8992970e-325; the year after a
-   *  run-out's U6, R9): fact 3's opening sentence without its list and with no dollars, so the caption stays inside the
+   *  run-out's U6, R9): what fact 3's opening says, without its list and with no dollars. It prints only right after that count, which
+   *  is what "After that" and "each one" point at. The caption stays inside the
    *  room the old stopgap ("Once a future’s money is gone, it spends only what your other income pays.") held. "Only
    *  what’s left": a year after a run-out spends its income less tax, premiums, held medical and loans, floored at 0 and
    *  capped at the rule's last ask (`runOutYearPaid`), so never more than what is left. Never "what your other income
    *  pays" (the U5 record's must-not f: a cold reader took that for a cushion). */
-  probabilityRuleRunOutClause: 'Once a future’s money is gone, it spends only what’s left of your income.',
+  probabilityRuleRunOutClause: 'After that, each one spends only what’s left of your income.',
   /** Fact 3's sentence before its figures (U6, R9): what a year after a run-out can spend, with what comes out first
-   *  (`runOutYearPaid`'s terms: income tax, Medicare and marketplace premiums, the held medical, the loans). Printed only
+   *  (`runOutYearPaid`'s terms: income tax, Medicare and marketplace premiums, the held medical, the loans). The first
+   *  figure after it names "the years after that", which "those years" in every later sentence points at (the run-out year
+   *  itself is in none). Printed only
    *  where a base of {@link SpendingRuleFacts.afterRunOut} has a figure. */
-  probabilityRuleAfterRunOutHead: 'Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, medical costs, loan payments and any long-term care cost.',
+  probabilityRuleAfterRunOutHead: 'After its money runs out, a future spends only what your income leaves. Tax, health premiums, medical costs, loan payments and long-term care come out first.',
   /** The same where the out-of-pocket medical card is blank (the after-run-out review): nothing is held for medical then,
    *  so the figure that follows still has any medical to pay out of it, where the app's own spending help told the
    *  household to fold it in. Keyed on a BLANK card, never on $0: a budget answers $0, and "your spending figure" is not
    *  its own. */
-  probabilityRuleAfterRunOutHeadMedicalBlank: `Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, loan payments and any long-term care cost. ${MEDICAL_STILL_TO_PAY}`,
+  probabilityRuleAfterRunOutHeadMedicalBlank: `After its money runs out, a future pays tax, health premiums, loan payments and long-term care first. It spends only what your income leaves after them. ${MEDICAL_STILL_TO_PAY}`,
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */
   probabilityRuleRunOutsAll: 'all',
   /** KTD16: how the comparison cell opens on a pair that differs only in its spending style, before the two sides' counts.
@@ -3212,23 +3167,23 @@ export const copy = {
   probabilityRuleDateToday: 'today',
   /** The rings view's pointer to the four facts (on the phone and by ear the facts come before the key-metric column, so
    *  "below" would be false there; Odds by stop year keeps "below", where they do follow). */
-  probabilityRuleDateFactsUnderCouple: 'Four facts under the rings, one for when one of you is on your own.',
+  probabilityRuleDateFactsUnderCouple: 'Its four facts are under the rings.',
   probabilityRuleDateFactsUnderSingle: 'Its facts are under the rings.',
 
   // --- The headline on the spending style (docs/decisions/spending-rule-council-headline.md, cited as S1 to S27): the
   // answer read with the style the household chose, what that costs, and the answer without it, composed for every host by
   // `headlineWords.ts`. The templated forms are `slots.styled*`. The keys take no verdict, control or workbench prefix:
-  // a price prints figures and says "typically", and these words are facts of the run, never a hedge. ---
-  /** The top state's word on a reading taken with a style (M4), in place of "More than covered" (`outcomeWord`). */
+  // a price prints figures and names the middle future, and these words are facts of the run, never a hedge. ---
+  /** The top state's word on a plan with a style. Since 2026-12-23 it is the same word as `outcomeOverFunded` (`outcomeWord`). */
   styledTopWord: 'Well on track',
   /** Where an unread style's reason stands, beside the folder tabs: on the other tabs; on Probability, under your plan's
    *  ring (all retired; `LeftRing`: your plan on the left half, whose picker says "New what-if", so the ring is named by
    *  what it reads, {@link copy.probabilityRuleSideAsPlan}), or on the tab itself (still working, where the reason stands in
    *  the key-metric column). */
-  styledWhyTab: 'Why is on the Probability tab.',
+  styledWhyTab: 'Probability says why.',
   styledWhyRing: 'Why is under your plan’s ring.',
-  styledWhyLeftRing: 'Why is under the ring that reads your plan.',
-  styledWhyHere: 'Why is on this tab.',
+  styledWhyLeftRing: 'Why is under the ring that shows your plan.',
+  styledWhyHere: 'See why below.',
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs (`comparisonsView.ts`,
   // `savingsView.ts`, `retirementDetailsView.ts`, over `analysisRuns.ts`). Each reads one named future's ledger rows of
   // the two sides Probability shows; every metric names its market (plan 4.0: a one-path picture is never the odds). ---
@@ -3362,7 +3317,7 @@ export const copy = {
   // A time axis on the calendar year ("Show years instead of ages").
   chartAxisYear: 'Year',
   // "Same scale for both halves" turned off: each balance bar on its own scale, so heights stop comparing (said in words).
-  probabilityBarOwnScales: 'Each bar is drawn on its own scale here, so their heights don’t compare: read the figures above them.',
+  probabilityBarOwnScales: 'Each bar has its own scale here. Compare the figures above the bars, not their heights.',
   // Confidence's run-out chart on the calendar-year axis: its words say "year" where the age axis's say "age".
   confidenceRunOutNameYear: 'Futures run out by this year',
   // --- Act 6 · RC4b, the Action Items tray (`trayView.ts`, `ActionItemsTray.tsx`) ---
@@ -3553,16 +3508,16 @@ export const copy = {
   shellKeepDropsWaiting:
     'A deposit change in Action items still needs the employer’s figure, so it isn’t in the what-if you’re keeping. If you go on, the save steps open and you lose that change.',
   oddsChartDescription:
-    'The odds of staying work-optional for each year you could stop working, each read against the on-track line.',
+    `The odds your money lasts, for each year you could stop working. A line marks on track: ${ON_TRACK_LINE}.`,
   oddsAxisYear: 'Year you stop working',
   oddsSeriesHero: 'Odds with your full spending',
-  oddsSeriesFloor: 'Odds on just the essentials',
+  oddsSeriesFloor: 'Odds on the essentials alone',
   oddsSeriesSingle: 'Your odds',
   /** The essentials' series beside your plan's style and your plan without it (U10, S15's name for the essentials). */
   oddsSeriesFloorAlone: 'Odds on the essentials alone',
   oddsDipWord: 'doesn’t hold',
   // A chart whose picture failed to load (its own boundary, `ChartBoundary.tsx`): the page's words stand without it.
-  chartLoadFailed: 'This chart didn’t load. The figures in words on this page still stand.',
+  chartLoadFailed: 'This chart didn’t load. You can still use the figures on this page.',
   // --- The year-by-year table (Act 5, U7). The pilot's drafts, shipped flagged for Briggsy's cold read. The heading
   // is bound by `docs/decisions/workbench-one-future.md` §5: steady is never typical, average, expected or median, nor
   // placed in the middle of the range (copyGuard's ONE_FUTURE_BANNED sweeps every workbench string), and the rough
@@ -4047,12 +4002,12 @@ export const copy = {
   workbenchPairEndTotal: 'All savings at year’s end',
   // --- Retirement → Analysis → Confidence (Act 6 · RC7; `confidenceView.ts`): the plan's fan full size, its named
   // moments, and on the retired route how many futures have run out of money by each age. A share of futures is said
-  // "about N in 100 futures", never a percent and never "0 in 100" while any future runs out (the slots below). ---
+  // "about N of 100 futures", never a percent and never "0 of 100" while any future runs out (the slots below). ---
   confidenceTab: 'Confidence',
-  confidenceChartTitle: 'Range of balances, your plan',
+  confidenceChartTitle: 'Your plan’s range of savings',
   confidenceRunOutName: 'Futures run out by this age',
   // The finish plan's step 6: the run-outs beside a fan drawn on the essentials pass count that pass's futures.
-  confidenceRunOutEssentials: 'These counts are on your essentials alone, the spending this range draws.',
+  confidenceRunOutEssentials: 'These counts use the essentials alone, as the range does.',
   // The share words with no count in them (`RunOutShareKind`); the counted kinds are slots (the numeric channel). A share
   // of none is never "no future" (a sample's zero is a bound, the false certainty the 10-of-10 clamp refuses): it reads
   // as `confidenceShareFewer`, true of any sample with none run out.
@@ -5396,42 +5351,43 @@ function yearsFromNowPhrase(n: number): string {
 
 /** The over-funded near-ceiling reading, SINGLE-SOURCED (the verdict surface calls it by name via
  *  {@link slots.xOfTenAtCeiling}, and {@link slots.xOfTen}'s defensive clamp falls back to it). A
- *  PROPORTION ("9 in 10") — never a count ("9 of 10", which snaps to "10 of 10"), never a bald
- *  "10 of 10" (the honesty clamp). */
-const XOFTEN_CEILING = 'better than 9 in 10'
+ *  bound in the app's one count frame ("better than 9 of 10"), never a bald "10 of 10" (the honesty
+ *  clamp). */
+const XOFTEN_CEILING = 'better than 9 of 10'
 
 /** The ceiling for an ADVERSE-event frequency (the ACA over-cliff odds) — valence-neutral
  *  "more than", NEVER {@link XOFTEN_CEILING}'s good-news "better than": on a bad-news count
  *  ("the discount disappears") the good-news frame reads as reassurance — the calm-but-wrong
  *  shape (council 2026-07-18, the hawk's veto). Same proportion form, same never-"10 of 10". */
-const XOFTEN_CEILING_ADVERSE = 'more than 9 in 10'
+const XOFTEN_CEILING_ADVERSE = 'more than 9 of 10'
 
+/** How far the search went, by the last year B9 tries (`lastYearTried`, `src/engine/dateSearch.ts`): a calendar year, never a
+ *  count of years from today, which is false of a plan opened in a later year. Null where the sentence can't know the year. */
+const triedThrough = (lastYear: number | null): string => (lastYear === null ? 'in the years it tries' : `through ${lastYear}`)
 /** The date route's two no-date claims, each SINGLE-SOURCED across its arms (W9-R7, KTD6): the settled
  *  arm carries {@link ENTERED_SO_FAR_TAIL}, the re-figuring arm drops it (the hero line above it makes
  *  it false), and the floor's "either" arm leans on the hero line's tail. One head per claim, so an
  *  edit to the claim can never reach one arm and not the other. */
-const noDateClaim = (windowYears: number): string => `No fuck-off date within the next ${windowYears} years`
-const floorNotWithinClaim = (windowYears: number): string =>
-  `Covering just the essentials doesn’t clear within the next ${windowYears} years`
-const ENTERED_SO_FAR_TAIL = ' — with what you’ve entered so far.'
+const noDateClaim = (lastYear: number | null, whose = ''): string => `B9 found no date ${whose}${triedThrough(lastYear)}`
+const floorNotWithinClaim = (lastYear: number | null): string => `B9 found no date for the essentials alone ${triedThrough(lastYear)}`
+/** Whose figures the search ran on. It never says why an early answer is early: that is the provisional tag's to say. */
+const ENTERED_SO_FAR_TAIL = ', with what you’ve entered so far.'
 /** The essentials line's opening (council E's Q2): the condition first, in the household's own act, so the year after it
  *  reads as what that condition buys and never as a second stop date in the hero's grammar. No dollar and no style's name:
  *  the essentials-only pass is read without one, and a style cannot lower its spending. */
 const ESSENTIALS_FOR_GOOD = 'If you cut your spending to the essentials alone for good'
-/** The essentials line's window-edge hedge, after the sentence on every arm with a year still ahead or "today". The two
- *  arrived arms carry it inside their own sentence instead ("That year, never confirmed, …": council E2), so the line holds
- *  one line on the Analysis lead. */
-const essentialsEdge = (unconfirmed: boolean): string => (unconfirmed ? ' That sits at the edge of what this window can confirm.' : '')
+/** The essentials line's hedge where its year is the last one B9 tries, after the sentence on every arm with a year still
+ *  ahead or "today". The two arrived arms carry it inside their own sentence instead ("That year, never confirmed, …":
+ *  council E2), so the line holds one line on the Analysis lead. */
+const essentialsEdge = (unconfirmed: boolean): string => (unconfirmed ? ' B9 tries no later year to confirm it.' : '')
 
-/** Settings → Methodology's reading row for Guardrails, by its title: the row's own name and every pointer to it (U10's
- *  second read, A-W2 (2): "the Guardrails row" named a label no row carries). */
-const GUARDRAILS_READS_NAME = 'Guardrails: how B9 reads it'
-const GUARDRAILS_READS_ROW = `the row “${GUARDRAILS_READS_NAME}”`
+/** Settings → Methodology's reading row for Guardrails, by its title. */
+const GUARDRAILS_READS_NAME = 'Guardrails: how B9 works it out'
 /** A dollar or percent figure with "about" before it only where rounding moved it (U10's second read, A-W7 fork (a)). */
 const aboutIf = (about: boolean): string => (about ? 'about ' : '')
 /** Once one of a couple is on their own, the essential lines that step down (U10's second read, A-W6): every essential
  *  line scales by the survivor share but the survivor-sticky categories (`isSurvivorSticky`, `budgetModel.ts`). */
-const ESSENTIALS_STEP_DOWN = 'If one of you is later alone, that limit drops. Your Essential Housing, Utilities and Other lines stay the same.'
+const ESSENTIALS_STEP_DOWN = 'Once one of you is on your own, that limit drops. Your Essential Housing, Utilities and Other lines stay the same.'
 /** U10's small read, L-H1: a one-figure couple whose out-of-pocket medical card is blank. The survivor years step the whole
  *  figure, medical folded in, by the survivor share (`budgetlessSurvivorSpending` with no card figure is `ratio × S`; the
  *  hold steps the same way, `cashTermsForYear`); a figure on the card is held whole (`m + ratio × (S − m)`). */
@@ -5460,10 +5416,10 @@ export interface StopTimes {
   readonly year: number
   readonly last?: { readonly who: string; readonly mid: string; readonly year: number }
 }
-/** "work stops in 2031", or "the first of you stops work in 2031". */
-const stopsIn = (s: StopTimes): string => `${s.last === undefined ? 'work stops' : 'the first of you stops work'} in ${s.year}`
-/** The same after "has": "work stopping in 2031". */
-const stoppingIn = (s: StopTimes): string => `${s.last === undefined ? 'work' : 'the first of you'} stopping${s.last === undefined ? '' : ' work'} in ${s.year}`
+/** "you stop working in 2031", or "the first of you stops working in 2031". */
+const stopsIn = (s: StopTimes): string => `${s.last === undefined ? 'you stop working' : 'the first of you stops working'} in ${s.year}`
+/** The same after "has": "you stopping work in 2031". */
+const stoppingIn = (s: StopTimes): string => `${s.last === undefined ? 'you' : 'the first of you'} stopping work in ${s.year}`
 /** "Sam will stop in 2033." */
 const lastStopSentence = (who: string, year: number): string => `${who} will stop in ${year}.`
 /** The last stop as the sentence that follows the first one's; nothing where they stop together. */
@@ -5484,7 +5440,7 @@ export interface EnteredStopWords {
 }
 /** What each place supplies to the stop sentence: its own frame, and nothing else. The sentence itself is
  *  {@link enteredStopIn}'s, so two pages can never word one year two ways. `stops` opens a sentence on the year; `has`
- *  follows "so". Stress Test's year arrives in the ring's own caption ("if you stop in 2035"), so it has a slot of its own. */
+ *  follows "So". Stress Test's year arrives in the ring's own caption ("if you stop in 2035"), so it has a slot of its own. */
 const ENTERED_STOP_PLACES = {
   /** Cash Flows' table of one run, and its file. */
   table: { stops: (s: StopTimes) => `In this table, ${stopsIn(s)}`, has: (s: StopTimes) => `this table has ${stoppingIn(s)}` },
@@ -5494,19 +5450,23 @@ const ENTERED_STOP_PLACES = {
   chart: { stops: (s: StopTimes) => `In this chart, ${stopsIn(s)}`, has: (s: StopTimes) => `this chart has ${stoppingIn(s)}` },
   /** Guardrails' own pair. */
   charts: { stops: (s: StopTimes) => `In these charts, ${stopsIn(s)}`, has: (s: StopTimes) => `these charts have ${stoppingIn(s)}` },
-  claims: { stops: (s: StopTimes) => `Each strategy here has ${stoppingIn(s)}`, has: (s: StopTimes) => `each strategy here has ${stoppingIn(s)}` },
+  claims: { stops: (s: StopTimes) => `In all these figures, ${stopsIn(s)}`, has: (s: StopTimes) => `all these figures have ${stoppingIn(s)}` },
   /** The tray's Roth row, where it names the years a line plan converts in, read off the plan's table. */
-  conversions: { stops: (s: StopTimes) => `These conversion years are read with ${stoppingIn(s)}`, has: (s: StopTimes) => `these conversion years are read with ${stoppingIn(s)}` },
+  conversions: { stops: (s: StopTimes) => `These conversion years assume ${stopsIn(s)}`, has: (s: StopTimes) => `these conversion years assume ${stopsIn(s)}` },
 } as const
 export type EnteredStopPlace = keyof typeof ENTERED_STOP_PLACES
 /** The entered year by what it is: only the answer's own year is ever called "your date". */
 const enteredDateOf = (kind: 'without' | 'essentials', rule: string): string => (kind === 'essentials' ? `the date for the essentials alone, without your ${rule}` : `the date without your ${rule}`)
 /** The plan has no date without its style: the clause every such sentence opens on. */
-const noDateWithoutStyle = (rule: string): string => `Without your ${rule}, your plan has no date in its window, so `
-const enteredStopIn = (stops: string, has: string, { kind, rule }: EnteredStopWords): string =>
-  kind === 'only-with' ? `${noDateWithoutStyle(rule)}${has}, the window’s last year.` : `${stops}, ${enteredDateOf(kind, rule)}.`
+const foundNoDateWithoutStyle = (rule: string, lastYear: number | null, whose = ''): string => `Without your ${rule}, ${noDateClaim(lastYear, whose)}`
+/** `lastYear`: the entered year where there is no date without the style, which is then the last year B9 tries; null where
+ *  the place has it only inside its own caption. `whose`: whose search it was, said where the figures can be a what-if's:
+ *  its run takes the plan's date outcome and has no search of its own (`copyBasesFor`, `whatIfRun.ts`). */
+const enteredStopIn = (stops: string, has: string, { kind, rule }: EnteredStopWords, lastYear: number | null = null, whose = ''): string =>
+  kind === 'only-with' ? `${foundNoDateWithoutStyle(rule, lastYear, whose)}. So ${has}, the last year B9 tries.` : `${stops}, ${enteredDateOf(kind, rule)}.`
+/** The tray's conversion years are always the plan's own, so that place needs no owner. */
 const enteredStopSentence = (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string =>
-  `${enteredStopIn(ENTERED_STOP_PLACES[place].stops(at), ENTERED_STOP_PLACES[place].has(at), stop)}${thenLastStop(at)}`
+  `${enteredStopIn(ENTERED_STOP_PLACES[place].stops(at), ENTERED_STOP_PLACES[place].has(at), stop, at.year, place === 'conversions' ? '' : 'for your plan ')}${thenLastStop(at)}`
 /** A sentence of the plan as entered, its basis said first where the plan holds a style: "Without Guardrails, over the whole
  *  plan, …". Null: the sentence alone. */
 const openedWithout = (rule: string | null, sentence: string): string => (rule === null ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
@@ -5531,45 +5491,43 @@ export type RanOutScope = { readonly rule: string } | { readonly tracks: readonl
  *  essentials they count the essentials alone. Every one of them is without the rule, which is what the line says. */
 const styleShownWords = (rule: string, working: boolean): string =>
   working
-    ? `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}: its date, what it costs, and the date without it beside it. Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out or your plan’s only date is for the essentials alone.`
-    : `With ${rule}, the rings and the answer at the top of the page read your plan with ${rule}, with the count without it beside them. Probability gives what it costs, and Retirement Details draws its years. Every page that reads your plan without ${rule} says so, and so does the answer where ${rule} isn’t worked out.`
+    ? `Your answer and the rings use ${rule}, with the date without it beside your date. Any answer or page that doesn’t use ${rule} says so.`
+    : `Your answer and the rings use ${rule}, with the count without it beside them. Any answer or page that doesn’t use ${rule} says so.`
 /** A trigger's distance from the steady market's savings while the spending share stands at 100% (`TriggerGap`). */
 const gapWords = (g: TriggerGap): string =>
   `savings ${g.more ? 'more' : 'less'} than ${aboutIf(g.about)}${g.percent}% ${g.side === 'behind' ? 'behind' : 'ahead of'} a steady market`
-/** U10's small read, L-H4: a typed start's lead, the typed share and this year's own (the scale's two ends). */
-const typedStartLead = (start: string, now: string): string => `because the rule starts from ${start}% and your plan draws about ${now}% this year`
 /** U10's small read, L-H4: a typed start whose scale no figure here gives, in words. Above the plan's own share a cut needs
  *  savings further behind and a raise comes with them less far ahead (the scale over 1 lifts both share lines, and the
  *  raise's level line rises with the typed share); below it, the other way. Settings' clause; the drawer says the same in
  *  sentences of its own (`spendStyleTriggerTimes`). */
-const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | null; readonly working: boolean }): string =>
-  `${r.start === null ? 'a share you choose' : `the ${r.start}% you chose`} moves that line${r.working ? ' in each future' : ''}: where it is above what ${
-    r.working ? 'that future draws in its first year with no one working' : 'your plan draws this year'
-  }, a ${kind} comes ${kind === 'cut' ? 'later' : 'sooner'}${r.working ? ' there' : ''}; where it is below, ${kind === 'cut' ? 'sooner' : 'later'}`
-/** Settings' share test's lead clause (1.3): the box's condition, except on a typed start whose scaled multiple differs
+const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | null; readonly working: boolean }): string => {
+  const moves = r.start === null ? 'The share you enter moves that trigger.' : `You chose to start from ${r.start}%, which moves that trigger.`
+  const [less, more] = kind === 'cut' ? ['later', 'sooner'] : ['sooner', 'later']
+  // The style's first year, never the plan's: a plan still working draws little or nothing in its own first year.
+  return r.working
+    ? `${moves} A ${kind} comes ${less} in futures that draw less than that in their first year with no one working. It comes ${more} in the rest.`
+    : `${moves} A ${kind} comes ${less} if your plan draws less than that this year, and ${more} if it draws more.`
+}
+/** Settings' share test's lead (1.3), the end of its first sentence: the box's condition, except on a typed start whose scaled multiple differs
  *  from the box's, where the test the engine runs leads (U11's A4: `x = m × steady ÷ savings ÷ scale`, the scale typed ÷
  *  own, so the box's "20% higher" alone would name a test the engine does not run). */
 const shareTestLead = (kind: 'cut' | 'raise', trigger: string, r: TriggerReading | null): string =>
   r !== null && r.kind === 'typed' && !r.same
     ? `the spending share is ${kind === 'cut' ? 'more' : 'less'} than ${aboutIf(r.about)}${r.times} times the savings share`
-    : `the spending share is ${trigger}% ${kind === 'cut' ? 'higher' : 'lower'} than the savings share`
-/** Settings' share test inside its brackets (1.3), by start (`TriggerReading`): the box's own multiple and its gap; a
- *  typed start's scaled multiple and its gap (where it differs from the box's, the lead says the multiple and the brackets
- *  why, "not" the box's); or the line's move in words. Null: the multiple alone. */
-const shareTestWords = (kind: 'cut' | 'raise', trigger: string, times: string, r: TriggerReading | null): string => {
-  const side = kind === 'cut' ? 'more' : 'less'
-  if (r === null) return `${side} than ${times} times it`
+    : `the spending share is over ${trigger}% ${kind === 'cut' ? 'higher' : 'lower'} than the savings share`
+/** Settings' share test after its lead (1.3), in whole sentences each opening on a space, by start (`TriggerReading`): the
+ *  savings the move needs; on a typed start whose scaled multiple leads in place of the box's (`shareTestLead`, U11's A4),
+ *  why first: the box's own setting and the two ends that move it; or the trigger's move in words. Null: nothing. */
+const shareTestWords = (kind: 'cut' | 'raise', trigger: string, r: TriggerReading | null): string => {
+  if (r === null) return ''
+  const needs = (g: TriggerGap): string => ` Before Guardrails first changes your spending, a ${kind} needs ${gapWords(g)}.`
   switch (r.kind) {
     case 'calculated':
-      return `${side} than ${times} times it: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
+      return needs(r.gap)
     case 'typed':
-      // A scaled multiple that differs from the box's leads the sentence (`shareTestLead`, U11's A4), so the brackets say
-      // why: the typed start's two ends, and that the box's setting works out to it.
-      return r.same
-        ? `${side} than ${aboutIf(r.about)}${r.times} times it: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
-        : `${typedStartLead(r.start, r.now)}, the ${trigger}% you set works out to that, not ${times} times it: while the spending share is at 100%, as it starts, ${gapWords(r.gap)}`
+      return `${r.same ? '' : ` You set ${trigger}%, but starting from ${r.start}% moves that trigger, because your plan draws about ${r.now}% this year.`}${needs(r.gap)}`
     case 'moves':
-      return shareMovesWords(kind, r)
+      return ` ${shareMovesWords(kind, r)}`
   }
 }
 /** Why no strategy is ranked under a spending rule, single-sourced across the lines that say it (the solver's pages, Cash
@@ -5588,13 +5546,15 @@ const NEVER_RANKS_UNDER_A_RULE = 'B9 never ranks strategies with a spending rule
 //  plan's reading ({@link slots.ruleScopeCostsWhere}), so the line no longer sends the reader to Retirement → Analysis
 //  twice in a row.
 const ruleScopeReason = (rule: string): string =>
-  `a reading with ${rule} needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out`
+  `a count with ${rule} needs its costs beside it: the cuts to your spending, and the futures that run out`
 
 /** Where a style's price stands, which sets its voice (S2, S3, S4). `full`: Snapshot, the pinned answer, Goals, speech, the
  *  failure page, under a ring: "your plan when Alex is 90", naming whose age it is. `line`: the Analysis tabs' line under
  *  the date, and `row`: their values row, beside the folder tabs. Those two give the year in the age's place ("of plan in
- *  2055": "at 90" beside "85%" reads as 90%, and on a couple far apart in age a bare age names nobody); the row alone also
- *  takes the shortest form of each count and leaves the typical years out, since past about 555 px it wraps the tabs. */
+ *  2055": "at 90" beside "85%" reads as 90%, and on a couple far apart in age a bare age names nobody). Each is one line
+ *  (1,152 px and 556 px at his window), so both say "typically" where `full` says "the middle future", the page's own name
+ *  for that median, and both leave the noun off the first count; the row alone also takes the shortest form of each count
+ *  and leaves the years out. */
 export type PriceSeat = 'full' | 'line' | 'row'
 
 /** What a price in the full voice is a share of. `plan`: your plan's spending, which a what-if that changes no spending
@@ -5631,10 +5591,12 @@ export type StyledPriceForm =
   | { readonly form: 'below'; readonly below: StyledShare }
   | { readonly form: 'cut-limit'; readonly cut: StyledShare; readonly atLimit: StyledShare; readonly limit: StyledLimit; readonly years: number }
 
-/** S4's count words. The noun is left out ("about 18 in 100"), since the sentence before names the futures; a count of all
- *  of them keeps it. */
+/** S4's count words, with no noun ("about 18 of 100"); a count of all of them keeps its own. */
 const styledShare = (s: StyledShare, seat: PriceSeat): string =>
-  s.kind === 'every' ? 'every future' : s.kind === 'fewer' ? 'fewer than 1 in 100' : s.kind === 'more' ? (seat === 'full' ? 'more than 99 in 100' : 'over 99 in 100') : `about ${s.n ?? 0} in 100`
+  s.kind === 'every' ? 'every future' : s.kind === 'fewer' ? 'fewer than 1 of 100' : s.kind === 'more' ? (seat === 'full' ? 'more than 99 of 100' : 'over 99 of 100') : `about ${s.n ?? 0} of 100`
+/** A price's first count: in the full voice it names what it counts ("about 18 of 100 futures"), and the counts after it
+ *  lean on that. The two one-line seats have no room for the noun. */
+const styledFirst = (s: StyledShare, seat: PriceSeat): string => `${styledShare(s, seat)}${seat === 'full' && s.kind !== 'every' ? ' futures' : ''}`
 const styledVerb = (s: StyledShare, plural: string, singular: string): string => (s.kind === 'every' ? singular : plural)
 const styledPlan = (seat: PriceSeat, base: PriceBase): string => (seat !== 'full' ? 'plan' : base === 'what-if' ? 'this what-if’s spending' : 'your plan')
 const styledLimit = (l: StyledLimit, seat: PriceSeat, base: PriceBase): string =>
@@ -5642,18 +5604,22 @@ const styledLimit = (l: StyledLimit, seat: PriceSeat, base: PriceBase): string =
     ? `${l.share} of ${styledPlan(seat, base)}`
     : l.kind === 'essentials'
       ? l.budget
-        ? 'your essentials'
+        ? // Beside the tabs "your Essential lines" is wider than the 556 px seat: the tabs drop a row and the page grows
+          // 36 px. The row alone keeps the short noun.
+          seat === 'row'
+          ? 'your essentials'
+          : 'your Essential lines'
         : 'what can’t be cut'
       : seat !== 'row'
-        ? `your lower limit or ${l.budget ? 'your essentials' : 'what can’t be cut'}`
+        ? `your lower limit or ${l.budget ? 'Essential lines' : 'what can’t be cut'}`
         : // Beside the tabs "your lower limit or what can’t be cut" is 31 px too long, and a year at either limit is the lowest
           // the style lets spending go.
-          l.budget
-          ? 'your lower limit or essentials'
-          : 'your lowest spending'
-const styledYears = (years: number, seat: PriceSeat): string => (seat === 'row' ? '' : `, typically for ${years === 1 ? 'one year' : `${years} years`}`)
-/** A second count read inside the first ("about 85 in 100 are cut, 56 of them to …"). It is said as a part only where both
- *  are an "about N"; after "every future", or where the part is under 1 in 100, it stands whole. */
+          'your lowest spending'
+/** How long the futures at a limit stay there: the middle one's years. */
+const styledYears = (years: number, seat: PriceSeat): string =>
+  seat === 'row' ? '' : `, ${seat === 'full' ? 'the middle one' : 'typically'} for ${years === 1 ? 'one year' : `${years} years`}`
+/** A second count read inside the first ("about 85 of 100 take a cut, 56 of them to …"). It is said as a part only where both
+ *  are an "about N"; after "every future", or where the part is under 1 of 100, it stands whole. */
 const styledPart = (whole: StyledShare, part: StyledShare, seat: PriceSeat): string => (whole.kind === 'about' && part.kind === 'about' ? `${part.n ?? 0} of them` : styledShare(part, seat))
 /** The verb after {@link styledPart}: one where the part reads as one ("1 of them falls", "every future falls"). */
 const styledPartVerb = (whole: StyledShare, part: StyledShare, plural: string, singular: string): string =>
@@ -5662,28 +5628,30 @@ const styledPartVerb = (whole: StyledShare, part: StyledShare, plural: string, s
 /** A price's words after its opening, with no capital and no period. */
 function styledPriceWords(p: StyledPriceForm, seat: PriceSeat, base: PriceBase = 'plan'): string {
   const say = (s: StyledShare): string => styledShare(s, seat)
+  const first = (s: StyledShare): string => styledFirst(s, seat)
   const plan = styledPlan(seat, base)
-  const below = (s: StyledShare): string => `${say(s)} ${styledVerb(s, 'have', 'has')} a year below ${plan}`
-  const atLimit = (s: StyledShare, l: StyledLimit, years: number): string => `${say(s)} ${styledVerb(s, 'fall', 'falls')} to ${styledLimit(l, seat, base)}${styledYears(years, seat)}`
+  const typical = (share: string, when: string): string => `${seat === 'full' ? 'the middle future spends' : 'typically'} ${share} of ${plan} ${when}`
+  const below = (s: StyledShare): string => `${first(s)} ${styledVerb(s, 'have', 'has')} a year below ${plan}`
+  const atLimit = (count: string, s: StyledShare, l: StyledLimit, years: number): string => `${count} ${styledVerb(s, 'fall', 'falls')} to ${styledLimit(l, seat, base)}${styledYears(years, seat)}`
   switch (p.form) {
     case 'typical-low':
-      return `typically ${p.share} of ${plan} ${p.when}; ${say(p.low)} ${seat === 'row' ? `${styledVerb(p.low, 'fall', 'falls')} to` : `${styledVerb(p.low, 'have', 'has')} a year at`} ${p.level} or less`
+      return `${typical(p.share, p.when)}. ${upperFirst(first(p.low))} ${seat === 'row' ? `${styledVerb(p.low, 'fall', 'falls')} to` : `${styledVerb(p.low, 'have', 'has')} a year at`} ${p.level} or less`
     case 'typical-limit':
-      return `typically ${p.share} of ${plan} ${p.when}; ${atLimit(p.atLimit, p.limit, p.years)}`
+      return `${typical(p.share, p.when)}. ${upperFirst(atLimit(first(p.atLimit), p.atLimit, p.limit, p.years))}`
     case 'typical-below':
-      return `typically ${p.share} of ${plan} ${p.when}; ${below(p.below)}`
+      return `${typical(p.share, p.when)}. ${upperFirst(below(p.below))}`
     case 'below-low':
       return `${below(p.below)}, ${styledPart(p.below, p.low, seat)} at ${p.level} or less`
     case 'below-cut':
-      return `${below(p.below)}; ${say(p.cut)} ${styledVerb(p.cut, 'take', 'takes')} a cut`
+      return `${below(p.below)}. ${upperFirst(say(p.cut))} ${styledVerb(p.cut, 'take', 'takes')} a cut`
     case 'below-limit':
-      return `${below(p.below)}; ${atLimit(p.atLimit, p.limit, p.years)}`
+      return `${below(p.below)}. ${upperFirst(atLimit(say(p.atLimit), p.atLimit, p.limit, p.years))}`
     case 'below-limit-part':
-      return `${below(p.below)}, ${styledPart(p.below, p.atLimit, seat)} ${styledPartVerb(p.below, p.atLimit, 'fall', 'falls')} to ${styledLimit(p.limit, seat, base)}${styledYears(p.years, seat)}`
+      return `${below(p.below)}. ${upperFirst(styledPart(p.below, p.atLimit, seat))} ${styledPartVerb(p.below, p.atLimit, 'fall', 'falls')} to ${styledLimit(p.limit, seat, base)}${styledYears(p.years, seat)}`
     case 'below':
       return below(p.below)
     case 'cut-limit':
-      return `${say(p.cut)} ${styledVerb(p.cut, 'are', 'is')} cut, ${styledPart(p.cut, p.atLimit, seat)} to ${styledLimit(p.limit, seat, base)}${styledYears(p.years, seat)}`
+      return `${first(p.cut)} ${styledVerb(p.cut, 'take', 'takes')} a cut, ${styledPart(p.cut, p.atLimit, seat)} to ${styledLimit(p.limit, seat, base)}${styledYears(p.years, seat)}`
   }
 }
 
@@ -5705,9 +5673,9 @@ export interface StyledStopApart {
 }
 
 /** How a count read with a style stands against the count without it (S6, A's LEAD): a different count; the same one, with
- *  no difference in run-outs that prints; the same one with `n` in 100 more or fewer futures running out; and the fall from
- *  "better than 9 in 10" to 9 of 10, the two nearest counts the app can print, which gives how many more run out (`n` null:
- *  fewer than 1 in 100 more, which the two shares print alike). */
+ *  no difference in run-outs that prints; the same one with `n` of 100 more or fewer futures running out; and the fall from
+ *  "better than 9 of 10" to 9 of 10, the two nearest counts the app can print, which gives how many more run out (`n` null:
+ *  fewer than 1 of 100 more, which the two shares print alike). */
 export type StyledAgainst =
   | { readonly kind: 'differs'; readonly without: string }
   | { readonly kind: 'same' }
@@ -5717,22 +5685,23 @@ export type StyledAgainst =
 const styledAgainst = (a: StyledAgainst): string => {
   switch (a.kind) {
     case 'differs':
-      return `. Without it, in ${a.without}.`
+      return `. Without it, ${a.without}.`
     case 'same':
-      return ', the same count as without it.'
+      return ', the same as without it.'
     case 'same-run-outs':
-      return `, as without it, but about ${a.n} in 100 ${a.more ? 'more' : 'fewer'} run out.`
+      return `, as without it. But about ${a.n} ${a.more ? 'more' : 'fewer'} of 100 run out.`
     case 'ceiling':
-      return a.n === null ? '. A few more run out of money than without it, fewer than 1 in 100.' : `. About ${a.n} in 100 more run out of money than without it.`
+      return a.n === null ? '. A few more run out than without it: fewer than 1 of 100.' : `. About ${a.n} more of 100 run out than without it.`
   }
 }
 
 /** Your plan beside a what-if that holds another spending style, or the same one on other settings, still working (council
- *  B's RIVAL STYLE, S18, S22). `date`: your plan's own, in the past where its year has gone; or none, with the year both
- *  rings are then read in (null where a stop-year lever moves one of them, or where the lead has named no such year).
+ *  B's RIVAL STYLE, S18, S22). `date`: your plan's own, in the past where its year has gone; or none, with the last year B9
+ *  tries, and whether both rings then use that year (not where a stop-year lever moves one of them, nor where the lead has
+ *  named no such year).
  *  `style`: how that date was read. */
 export interface StyledRivalPlan {
-  readonly date: { readonly kind: 'dated'; readonly year: number; readonly past: boolean } | { readonly kind: 'none'; readonly readIn: number | null }
+  readonly date: { readonly kind: 'dated'; readonly year: number; readonly past: boolean } | { readonly kind: 'none'; readonly lastYear: number; readonly bothUseIt: boolean }
   readonly style: { readonly kind: 'none' } | { readonly kind: 'read'; readonly rule: string; readonly settings: boolean } | { readonly kind: 'unread'; readonly rule: string }
 }
 
@@ -5744,8 +5713,9 @@ export type StyledRival = { readonly kind: 'style'; readonly rule: string } | { 
  *  this year, or a year already past (S12: the style belongs to the date, never to the passing). */
 export type StyledDateClaim = { readonly kind: 'ahead'; readonly claim: string } | { readonly kind: 'now' | 'past'; readonly year: number }
 
-/** The date without the style, beside the one with it: the same date, another (named in short, "around 2035"), or none. */
-export type StyledDateWithout = { readonly kind: 'same' } | { readonly kind: 'other'; readonly date: string } | { readonly kind: 'none'; readonly windowYears: number }
+/** The date without the style, beside the one with it: the same date, another (named in short, "around 2035"), or none
+ *  through the last year B9 tries. */
+export type StyledDateWithout = { readonly kind: 'same' } | { readonly kind: 'other'; readonly date: string } | { readonly kind: 'none'; readonly lastYear: number }
 
 /** How your plan's scope line opens on Cash Flows, the one page that pins the answer over its figures: where that answer
  *  reads the style, "every figure on this page" without it is false of it, so the line leaves the pinned answer out (S23),
@@ -5765,11 +5735,11 @@ export type RuleScopePlace =
  *  spending rule with spending as entered…*: every figure in a row must come from one pass (insight 056), the rule's
  *  track carries its own balances, and that view is not built. `rule` null where the two sides hold different rules. */
 const tableReason = (rule: string | null): string =>
-  `each year’s spending with ${rule ?? 'a spending rule'} and that year’s savings have to come from one run, and that table isn’t built yet`
+  `B9 can’t work out these figures with ${rule ?? 'a spending style'} yet`
 
 /** Where a run's own reading with its rule is, from Cash Flows with that run picked: its ring, once Probability shows it. A
  *  what-if's and Recommended's alike. */
-const readingOnceOpen = (rule: string): string => `Its reading with ${rule} is its ring on Retirement → Analysis → Probability, once it is open there.`
+const readingOnceOpen = (rule: string): string => `Its ring on Retirement → Analysis → Probability shows the count with ${rule}, once it is open there.`
 
 /** All retired, the ring that gives one side's reading with its rule, as a place: the picker over it names the side, but for
  *  the empty left half, which reads your plan under a picker that says "New what-if"
@@ -5856,7 +5826,7 @@ const underPlanRules = (sentence: string, rules: VerdictRules | undefined): stri
  *  sentences read the plan with spending as entered, said at the sentence's head before room or a target is claimed
  *  (insight 140), the rule named (`rule`). Absent, the sentence as it was, byte for byte. The plan's subsidy rules, where
  *  named, go before it (`underPlanRules` wraps this). */
-const asEnteredHead = (sentence: string, rule: string | undefined): string => (rule === undefined ? sentence : `With spending as entered, without ${rule}, ${lowerFirst(sentence)}`)
+const asEnteredHead = (sentence: string, rule: string | undefined): string => (rule === undefined ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
 
 /** What updating W to the quote or more does with the stored figure where year 0 at the quote leaves nothing over
  *  (`firstShort` / `firstNone`): R7 carries nothing there (the shown state is "not asked"), so it adds none of the
@@ -6177,7 +6147,7 @@ export interface RulePlanNothing {
 
 /** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
  *  blank only the premiums are taken out (the whole-file review, 2026-12-16; {@link MEDICAL_STILL_TO_PAY}). */
-const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'}, any loan payments and any long-term care cost`
+const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'}, loan payments and long-term care`
 const ruleIncomeSource = (medicalBlank: boolean): string => `your other income once ${ruleBills(medicalBlank)} are paid`
 /** The years a plan has nothing for: up to three by name, one longer run by its two ends, else each run ("in 2034 and each
  *  year from 2038 to 2041"). */
@@ -6526,8 +6496,8 @@ export interface RuleYearsShare {
 }
 
 /** A count's head, set where Floor and Ceiling's count of futures on a limit is printed: with `any`, that count of futures
- *  with any year cut leads it in the same sentence ("about 85 in 100 futures have at least one year cut, and about 56 in
- *  100 have at least one year cut to its lower limit"), so the limit count never reads as every future the rule cut, and
+ *  with any year cut leads it, one sentence before ("About 85 of 100 futures have at least one year cut. About 56 of
+ *  100 have a year cut to the lower limit"), so the limit count never reads as every future the rule cut, and
  *  the two counts' own words say that a year cut by less than a limit is in the first only (the sentence pass 4 added to
  *  say it, "A year cut by less than that is not counted here.", left with it, so the caption's widest form grew by two
  *  characters, not a line). The second count's "futures" goes, the first having named them. `rule` null: the sentence
@@ -6648,26 +6618,26 @@ export const slots = {
    *  how many charts the tab draws, the fan and the run-out chart (2) or the fan alone (1: the working route, and a
    *  retired plan with no run-out chart), so the line never names two charts over one (U11 round 2's C5). */
   confidenceCutNote: (ageA: number, ageB: number, charts: 1 | 2): string =>
-    `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. The plan runs on past them.`,
-  /** The aged-plan "Plan built" year-0 endpoint's accessible sentence (the U13 one-time-base
+    `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. Your plan goes past them.`,
+  /** The aged-plan "Plan start" year-0 endpoint's accessible sentence (the U13 one-time-base
    *  law applied to the chart — see `bandClockBuiltLabel`). Names the BUILD YEAR and the ages
    *  the household entered then — NEVER the save (U17 §S0.2: the save is `savedAt` and a
    *  re-saver's is minutes old, while this column is `startCalendarYear`, untouched by every
    *  re-save). The year is quoted in-sentence so the reader never derives it from the ages. */
   bandClockBuiltDesc: (builtCalendarYear: number, ageA: number, ageB: number): string =>
-    `When you built this plan, in ${builtCalendarYear} — ages ${ageA} and ${ageB}`,
+    `Plan start, ${builtCalendarYear}: ages ${ageA} and ${ageB}`,
   /** The plan-horizon marker's accessible sentence — anchored at the fan's actual last year. */
   bandClockHorizonDesc: (ageA: number, ageB: number): string =>
-    `The plan horizon — ages ${ageA} and ${ageB}`,
-  /** The DATE-route "work stops" marker's accessible sentence — the future fuck-off moment (the
+    `The last year of your plan: ages ${ageA} and ${ageB}`,
+  /** The DATE-route "Work ends" marker's accessible sentence — the future stop (the
    *  household's last earner stops). Color-blind law: the marker's meaning reaches the a11y tree as text. */
   bandClockWorkStopsDesc: (ageA: number, ageB: number): string =>
-    `Work stops — ages ${ageA} and ${ageB}`,
-  bandClockFirstStopDesc: (ageA: number, ageB: number): string => `The first of you stops work, at ages ${ageA} and ${ageB}`,
+    `Work ends, at ages ${ageA} and ${ageB}`,
+  bandClockFirstStopDesc: (ageA: number, ageB: number): string => `The first of you stops working, at ages ${ageA} and ${ageB}`,
   /** The SPLIT variant (U17 §S2.5): the marker names the essentials-covered date the band follows,
-   *  never a generic "work stops" a reader would bind to the headline's lifestyle date. */
+   *  never the generic "Work ends" a reader would bind to the headline's lifestyle date. */
   bandClockWorkStopsSplitDesc: (ageA: number, ageB: number): string =>
-    `The essentials-covered date this range follows — ages ${ageA} and ${ageB}`,
+    `Essentials date: ages ${ageA} and ${ageB}`,
   // --- U17 §S2 — the aged band's premise line (the fan ships ONLY beside one of these + the
   // rendered re-confirm control; no fold-legal premise ⇒ the fan withdraws entirely). The
   // residual is spoken as UNDETERMINED — never "conservative": only the fan's WIDTH is
@@ -6713,31 +6683,32 @@ export const slots = {
    *  it, priced at the same offset) sits right after the full figure, never after the essentials one, which may not
    *  hold it. */
   bandPricesFullBudgetWithLevels: (fullFormatted: string, essentialsFormatted: string, afterFull?: string): string =>
-    `This range prices your full budget — about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your essentials alone, medical included, would be about $${essentialsFormatted}.`,
+    `This range uses your full spending, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your Essential lines and medical costs are about $${essentialsFormatted}.`,
   /** U11 walk 8's W8-R7 (`docs/plans/features/typed-below-walk8-form-build-spec.md`, U3): the full-budget caption where
    *  the run counts a working year at a figure other than the spending (`workingYearFigureBesideQuote`: its own, or its
    *  last where W's answer is out of date). "This range prices your full budget" read there as the date measured at the
    *  spending in every year, beside a note that the working years count at the lower figure (walk 8: "Is that $90,000
    *  or $84,000? Same life, or not?"). Both figures, each with its years; the same life the date is measured against.
    *  The levels twin keeps its own two figures and names the working-year figure first. Figures pre-formatted. */
-  /** `rule`: the style the plan holds. Its date may then be measured with the style, so the note ends on what the range
-   *  leaves out, never on the date. */
+  /** `rule`: the style the plan holds. Its date may then be measured with the style, so the note never speaks of the date;
+   *  {@link fanWithoutStyle}, always before it there, says the style is left out. */
   bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null): string =>
-    `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year. Once you’ve both stopped working, it counts your spending of $${quoteFormatted} a year${rule === null ? '. That is the same life your date is measured against' : `, without ${rule}`}.`,
+    `This range uses $${figureFormatted} for each working year, ${last ? 'the last figure you entered' : 'the figure you entered'}. After you both stop working, it uses your spending of $${quoteFormatted} a year${rule === null ? ', as your date does' : ''}.`,
   /** {@link copy.bandPricesFullBudgetNote} on a plan that holds a spending style, for the same reason. */
-  bandPricesFullBudgetWithout: (rule: string): string => `This range prices your full budget, without ${rule}.`,
+  bandPricesFullBudgetWithout: (rule: string): string => `This range uses your full spending, without ${rule}.`,
   /** What opens the note under a working plan's fan where the plan holds a spending style: the fan is the plan as entered, at
-   *  the year the plan as entered stops, and no range read with the style exists. The clause before the year says how the
-   *  range spends; `track` is the fan's own. */
+   *  the year the plan as entered stops, and no range read with the style exists. The clause before the year says the
+   *  style is left out, and on the essentials' track that the range spends the essentials alone; the level note after it
+   *  names the spending. `track` is the fan's own. */
   fanWithoutStyle: (rule: string, track: SpendTrack, at: StopTimes): string =>
-    `${upperFirst(spendingOn(track))}${track === 'floor' ? `, without ${rule}` : ''}, ${stoppingIn(at)}${andLastStop(at)}. ${rangeNotBuilt(rule)}`,
+    `${track === 'floor' ? `${upperFirst(spendingOn(track))}, without ${rule}` : `Without ${rule}`}, ${stopsIn(at)}${andLastStop(at)}. ${rangeNotBuilt(rule)}`,
   /** …and the words in the fan's place where the plan has a date only with its style: the range is the plan as entered, which
-   *  has none to stop at. */
-  fanNoDateWithoutStyle: (rule: string): string => `${noDateWithoutStyle(rule)}there’s no range to draw. ${rangeNotBuilt(rule)}`,
+   *  has none to stop at. `lastYear`: the last year B9 tries. */
+  fanNoDateWithoutStyle: (rule: string, lastYear: number): string => `${foundNoDateWithoutStyle(rule, lastYear)}, so it has no range to show. ${rangeNotBuilt(rule)}`,
   bandCountsWorkingYearsWithLevels: (figureFormatted: string, last: boolean, fullFormatted: string, essentialsFormatted: string, afterFull?: string): string =>
-    `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year. Once you’ve both stopped working, it prices your full budget, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your essentials alone, medical included, would be about $${essentialsFormatted}.`,
+    `This range uses $${figureFormatted} for each working year, ${last ? 'the last figure you entered' : 'the figure you entered'}. After you both stop working, it uses your full spending, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your Essential lines and medical costs are about $${essentialsFormatted}.`,
   bandPricesEssentialsWithLevels: (essentialsFormatted: string, fullFormatted: string): string =>
-    `This range prices your essentials only — about $${essentialsFormatted} a year to start, medical included. Your full budget would be about $${fullFormatted}.`,
+    `This range uses only your Essential lines and medical costs, about $${essentialsFormatted} a year to start. Your full spending is about $${fullFormatted}.`,
   /** Gap 4's U13 (R12's loan half): after a track note that quotes figures (a working year's, the spending, the budget's
    *  two levels), the loan payments that come on top of every one of them, through their last year, in the verdict's own
    *  words (`verdictLoans`). True of the run where it rides: with W, a loan is charged beside W in a working year and in
@@ -6813,39 +6784,48 @@ export const slots = {
   bandAtRangeGone: (yearsUntilGone: number): string =>
     `In at least half your futures, the savings run out in about ${yearsUntilGone} years.`,
   /** The pinned natural-frequency frame. A count below the ceiling renders "N of 10"; the over-funded
-   *  near-ceiling is the PROPORTION {@link slots.xOfTenAtCeiling} ("better than 9 in 10"). The `n >= 10`
+   *  near-ceiling is the bound {@link slots.xOfTenAtCeiling} ("better than 9 of 10"). The `n >= 10`
    *  branch keeps the honesty clamp as a DEFENSIVE backstop so a stray xOfTen(10) anywhere can never
    *  print "10 of 10" — but the verdict surface routes the ceiling through xOfTenAtCeiling BY NAME, never
    *  this magic sentinel (the engine separately clamps its emitted count to ≤ 9). */
   xOfTen: (n: number): string => (n >= 10 ? XOFTEN_CEILING : `${n} of 10`),
-  /** The over-funded near-ceiling reading — a PROPORTION, not a count, so it dodges the integer
+  /** The over-funded near-ceiling reading — a bound, not a bare count, so it dodges the integer
    *  snap-to-10. The single named source the verdict surface calls (not the magic xOfTen(10)). */
   xOfTenAtCeiling: (): string => XOFTEN_CEILING,
   /** The provisional date line (~N years — humane precision, R12 hedge). */
   dateInYears: (n: number): string =>
-    n === 1 ? 'Your fuck-off date is about a year out' : `Your fuck-off date is about ${n} years out`,
-  /** The first-class no-date answer names its own window (§3c). */
-  noDateInWindow: (windowYears: number): string => `${noDateClaim(windowYears)}${ENTERED_SO_FAR_TAIL}`,
+    n === 1 ? 'Your date is about a year out' : `Your date is about ${n} years out`,
+  /** The date is the last year B9 tries, so no later year stands behind it: reported as that, never silently as confirmed.
+   *  The year by name, on any plan clock, in {@link styledOddsEdge}'s words. */
+  dateWindowEdgeNote: (year: number): string => `${year} is the last year B9 tries, so no later year can confirm it.`,
+  /** The first-class no-date answer names how far the search went (§3c): `lastYear` is the last year B9 tries, null with no
+   *  plan clock. */
+  noDateInWindow: (lastYear: number | null): string => `${noDateClaim(lastYear)}${ENTERED_SO_FAR_TAIL}`,
   /** …and the same claim while the answer is being re-figured (W9-R7, KTD6): the hero line above it
    *  says the shown answer is from BEFORE the latest change, so the entered-so-far tail would be
    *  false. The hero's own render only — the intake strip ignores the flag (M7) and keeps the tail. */
-  noDateInWindowRefiguring: (windowYears: number): string => `${noDateClaim(windowYears)}.`,
+  noDateInWindowRefiguring: (lastYear: number | null): string => `${noDateClaim(lastYear)}.`,
   /** The floor's no-date arm while the FULL plan is dated (the extreme R27 inversion arm — the
-   *  inversion note carries the why; this line only states the fact). Names its own window
+   *  inversion note carries the why; this line only states the fact). Names its own last year
    *  (the noDateInWindow precedent — Sonnet-5 audit 2026-07-03). */
-  dateFloorNotWithin: (windowYears: number): string => `${floorNotWithinClaim(windowYears)}${ENTERED_SO_FAR_TAIL}`,
+  dateFloorNotWithin: (lastYear: number | null): string => `${floorNotWithinClaim(lastYear)}${ENTERED_SO_FAR_TAIL}`,
   /** …and its tail-less twin while the answer is being re-figured (W9-R7, KTD6; noDateInWindowRefiguring's reason). */
-  dateFloorNotWithinRefiguring: (windowYears: number): string => `${floorNotWithinClaim(windowYears)}.`,
+  dateFloorNotWithinRefiguring: (lastYear: number | null): string => `${floorNotWithinClaim(lastYear)}.`,
   /** The quiet severity disclosure when the lifestyle has no date either — the hero line above
-   *  already names the window + carries the entered-so-far tail, so this one leans on it. */
-  dateFloorNotWithinEither: (windowYears: number): string => `${floorNotWithinClaim(windowYears)} either.`,
-  /** Odds rider for the date line — the below-ceiling arm ("about 8 of 10 odds"). */
-  withOdds: (xOfTenText: string): string => `about ${xOfTenText} odds`,
-  /** The odds rider AT the ceiling — the bound stands alone, no "about": "better than" IS the
-   *  hedge, and stacking them rendered the "about better than 9 in 10 odds" double hedge the
+   *  already names the last year + carries the entered-so-far tail, so this one leans on it. */
+  dateFloorNotWithinEither: (lastYear: number | null): string => `${floorNotWithinClaim(lastYear)} either.`,
+  /** The date's odds as a count of futures — the below-ceiling arm ("about 8 of 10 futures"). A count's noun is
+   *  "futures"; "odds" names the measure. */
+  withOdds: (xOfTenText: string): string => `about ${xOfTenText} futures`,
+  /** The same AT the ceiling — the bound stands alone, no "about": "better than" IS the
+   *  hedge, and stacking them rendered the "about better than 9 of 10" double hedge the
    *  rule-36 sweep killed (council 2026-07-18 Q2; the caller branches on the count, never on
    *  sniffing the rendered string). */
-  withOddsAtCeiling: (): string => `${XOFTEN_CEILING} odds`,
+  withOddsAtCeiling: (): string => `${XOFTEN_CEILING} futures`,
+  /** The count as the essentials-date lines alone say it ({@link dateFloorCovered} and its three other arms), the one family
+   *  that keeps "odds" as the noun: each holds one line at his window in its widest form (`e2e/rc-screens.spec.ts`, Council
+   *  E2), and "your money lasts in about 9 of 10 futures" is 12 characters longer. `n`: the count out of 10. */
+  dateFloorOdds: (n: number): string => `${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`} odds`,
   /** The date↔confidence tradeoff (R28) — an EARLIER, lower-odds point than the crowned date, so
    *  the date is never a single deterministic line. `yearsSooner` is whole sim-years before the
    *  crowned offset; `oddsText` is the earlier point's "X of 10" reading (the SAME register as the
@@ -6853,13 +6833,13 @@ export const slots = {
    *  sooner"). FIRST-DRAFT wording — the cold-read's call. */
   dateTradeoff: (yearsSooner: number, oddsText: string): string =>
     yearsSooner === 1
-      ? `Or about a year sooner, the odds are nearer ${oddsText}.`
-      : `Or about ${yearsSooner} years sooner, the odds are nearer ${oddsText}.`,
+      ? `Stopping a year sooner: your money lasts in about ${oddsText} futures.`
+      : `Stopping ${yearsSooner} years sooner: your money lasts in about ${oddsText} futures.`,
   /** A ladder mark's a11y sentence — the reader is color-blind, so every dot reaches the tree as
    *  TEXT (the height/shape signal alone isn't enough). The odds ride the CLAMPED oddsText (never
    *  "10 of 10"); `state` names the non-color reading. `atCeiling` (the mark's own state-derived
    *  flag, curveMarks) drops the "about" — the ceiling text is already a bound, and stacking
-   *  rendered the "about better than 9 in 10" double hedge (council 2026-07-18 Q2). */
+   *  rendered the "about better than 9 of 10" double hedge (council 2026-07-18 Q2). */
   ladderMarkAria: (
     offsetYears: number,
     oddsText: string,
@@ -6901,11 +6881,15 @@ export const slots = {
    *  curve): the nearest any year came, short of holding — so a reader knows close-vs-far without a
    *  pickable above-the-line dot. The odds ride slots.xOfTen. Cold-read's call. */
   noDateHowClose: (oddsText: string): string =>
-    `The nearest any year came was about ${oddsText} — short of holding all the way through.`,
+    `The closest year: your money lasts in ${oddsText === XOFTEN_CEILING ? oddsText : `about ${oddsText}`} futures. A date needs ${ON_TRACK_LINE} from then on.`,
+  /** {@link copy.floorReadoutTrimNote} on a plan opened in a later year: its count starts at the year the plan starts, so
+   *  the assumption is of years already gone, in the past tense and by that year. */
+  floorReadoutTrimNoteSince: (startCalendarYear: number): string =>
+    `That assumes you’ve spent only the essentials since ${startCalendarYear}, not just after a bad stretch.`,
   /** U9b — the split reading's subordinate essentials line (NEVER "work-optional by ~X" — the claim assignment, council
    *  2026-07-02), in council E's Q2 words: the condition first, then the stop and its odds, "would have" keeping it
    *  hypothetical. With no plan clock the stop counts years from the plan's start ("today" at 0). `oddsText` arrives
-   *  pre-composed (dateOddsText — the same conservative lower-bound register as the hero); `unconfirmed` adds the floor's
+   *  pre-composed (floorOddsText — the same conservative lower-bound register as the hero); `unconfirmed` adds the floor's
    *  own window-edge hedge after the sentence. */
   dateFloorCovered: (years: number, oddsText: string, unconfirmed: boolean): string => {
     const when = years === 0 ? 'today' : years === 1 ? 'in about a year' : `in about ${years} years`
@@ -7926,9 +7910,9 @@ export const slots = {
    *  (`budget-governed`, `non-monotone`, `unbracketed`, `below-grid` — the lane sized no figure, not
    *  that there is none); `within-a-step` and `survivor-short` get their own room-denying forms below. */
   verdictRoomClause: (spendFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string): string =>
-    underPlanRules(asEnteredHead(`There looks to be room to spend more than $${spendFormatted} a month${firstYear}. This answer doesn’t work out how much more.`, rule), rules),
+    underPlanRules(asEnteredHead(`There looks to be room to spend more than $${spendFormatted} a month${firstYear}. B9 can’t say how much more.`, rule), rules),
   /** 'room' while the spend solve is IN FLIGHT — the first sentence alone (council wf_faa1af2d-052:
-   *  the shipped "doesn't work out" tail would read falsely final while the figure is coming). */
+   *  the "can't say how much more" tail would read falsely final while the figure is coming). */
   verdictRoomLead: (spendFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string): string =>
     underPlanRules(asEnteredHead(`There looks to be room to spend more than $${spendFormatted} a month${firstYear}.`, rule), rules),
   /** 'room', UNSIZED because the headroom is under one $100 step (`spendSolve` `within-a-step`: the
@@ -7937,13 +7921,13 @@ export const slots = {
    *  NO room and quotes no step: the edge is a reading, never a figure. PILOT-DRAFTED, RULED by
    *  Briggsy's cold read of `seed:steer` 2026-09-27 (taste-corpus E19) — they stand. */
   verdictRoomWithinStep: (spendFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string): string =>
-    underPlanRules(asEnteredHead(`Spending more than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would start to sit close to the line.`, rule), rules),
+    underPlanRules(asEnteredHead(`Spending above $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would start to get close to the line.`, rule), rules),
   /** 'room', UNSIZED because the survivor reading at the entered spend is not on track
    *  (`spendSolve` `survivor-short`): the joint reading has room, the one-of-you reading does not, so
    *  the lane quotes no more — and the shipped fallback invited more spending to exactly the household
    *  the survivor law protects. Claims no room. PILOT DRAFT — the words are Briggsy's. */
   verdictRoomSurvivorShort: (spendFormatted: string, firstYear = '', rule?: string): string =>
-    asEnteredHead(`At $${spendFormatted} a month${firstYear}, your plan would not read on track for one of you on your own. So this answer doesn’t suggest spending more.`, rule),
+    asEnteredHead(`At $${spendFormatted} a month${firstYear}, your plan would not be on track once one of you is on your own. So B9 doesn’t suggest spending more.`, rule),
   /** 'room' SIZED by the spend solve (spendSolve.ts): F is the $100-grid EDGE the engine still reads as
    *  on track with room — a run AT F passed and a run a step above FAILED (both run; the highest passing
    *  spend under the pre-scan's monotonicity check, which refuses a non-monotone scan). The edge
@@ -7953,7 +7937,7 @@ export const slots = {
   verdictRoomSized: (spendFormatted: string, solvedFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string): string =>
     underPlanRules(
       asEnteredHead(
-        `There looks to be room to spend more than $${spendFormatted} a month${firstYear}. At about $${solvedFormatted} a month, your plan would still read on track. Above that, it starts to sit close to the line.`,
+        `There looks to be room to spend more than $${spendFormatted} a month${firstYear}. At about $${solvedFormatted} a month, your plan would still be on track. Above that, it starts to get close to the line.`,
         rule,
       ),
       rules,
@@ -7971,14 +7955,14 @@ export const slots = {
    *  `verdictRethinkClause` (Council 2026-06-29). */
   verdictTrimClause: (spendFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string): string =>
     underPlanRules(
-      asEnteredHead(`Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures. This answer doesn’t work out how much less.`, rule),
+      asEnteredHead(`Spending below $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your money last in more futures. B9 can’t say how much less your plan needs.`, rule),
       rules,
     ),
   /** 'trim' while the spend solve is IN FLIGHT — the first sentence alone (see verdictRoomLead). */
   verdictTrimLead: (spendFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string): string =>
-    underPlanRules(asEnteredHead(`Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures.`, rule), rules),
+    underPlanRules(asEnteredHead(`Spending below $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your money last in more futures.`, rule), rules),
   /** 'trim' SIZED by the spend solve — the same verified F as verdictRoomSized, but TWO sentences, never
-   *  the room sentence's third. Its tail ("Above that, it starts to sit close to the line.") was CUT on
+   *  the room sentence's third. Its tail ("Above that, it starts to get close to the line.") was CUT on
    *  Briggsy's ruling, 2026-10-14 (b9-toronto1), on the register's *The trim sentence ends "Above that…"*
    *  entry: the sized form renders only when the ENTERED spend reads off-track (`trim` ≡ off-track, and
    *  sized needs shown ≡ raw), so "above F" always spans the household's own spend and read softer than
@@ -7990,28 +7974,28 @@ export const slots = {
   verdictTrimSized: (spendFormatted: string, solvedFormatted: string, firstYear = '', rules?: VerdictRules, rule?: string, styleRead = false): string =>
     underPlanRules(
       asEnteredHead(
-        `Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures. At about $${solvedFormatted} a month, it would read on track${styleRead && rule !== undefined ? ` without ${rule}` : ''}.`,
+        `Spending below $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your money last in more futures. Your plan gets on track at about $${solvedFormatted} a month${styleRead && rule !== undefined ? ` without ${rule}` : ''}.`,
         rule,
       ),
       rules,
     ),
   /** Gap 4's U15 (R12's repeat half): the quoted monthly spend is the first year's whenever a line that repeats is charged
    *  in it (a year-0 car read as every year's spending is the rosy side), so the clause says so right after "$X a month",
-   *  with the repeat inside it ("$9,833 a month in your first year, with “A new car” at $40,000 in it, which comes back
+   *  with the repeat inside it ("$9,833 a month in your first year, including $40,000 for “A new car”
    *  every 5 years"). Each clause slot above takes it as its optional last argument (empty: the clause as it was). Inside
    *  the sentence, never a sentence of its own: a second sentence re-quoting the figure pushed the R13 caveat 2 px out of
    *  his window on the widest names (`e2e/rc-screens.spec.ts`, Gap 4 · U15). */
   verdictFirstYear: (name: string, amountFormatted: string, everyYears: number, more: number): string =>
-    ` in your first year, with “${name}” at $${amountFormatted} in it, which comes back every ${everyYears}\u00a0years` +
+    ` in your first year, including $${amountFormatted} for “${name}” every ${everyYears}\u00a0years` +
     (more === 0 ? '' : `, and ${more} more ${more === 1 ? 'line that repeats' : 'lines that repeat'}`),
   /** U10's small read, P-H2 (the second read's B-H3, as it worded it; the medical left to the Living card, fork b): the
    *  quoted monthly spend is the first year's wherever a line inside it ends before the plan's last year (a "Mortgage &
    *  taxes" that ends after 2034 leaves about $3,970 of the $5,470 from 2035; held flat the same household reads 7 of 10,
    *  on the line), so the clause says so right after "$X a month", with the line and its last year (`firstYearEndingOf`).
-   *  After a repeat's words (`afterRepeat`) it joins them ("…every 5 years, and “Mortgage & taxes” at $18,000, which ends
+   *  After a repeat's words (`afterRepeat`) it joins them ("…every 5 years, and $18,000 for “Mortgage & taxes”, which ends
    *  after 2034"). With no such line each clause is as it was. */
   verdictFirstYearEnds: (name: string, amountFormatted: string, lastYear: number, more: number, afterRepeat = false): string =>
-    `${afterRepeat ? ', and' : ' in your first year, with'} “${name}” at $${amountFormatted}${afterRepeat ? '' : ' in it'}, which ends after ${lastYear}` +
+    `${afterRepeat ? ', and' : ' in your first year, including'} $${amountFormatted} for “${name}”, which ends after ${lastYear}` +
     (more === 0 ? '' : `, and ${more} more ${more === 1 ? 'line that ends' : 'lines that end'}`),
   /** Gap 4's U13 (R12's loan half): the quoted spend never holds a loan (the spend solve moves the spending alone, and
    *  every loan is charged on its own, KTD8), so the clause says the loan payments come on top of it, through the last
@@ -8028,17 +8012,19 @@ export const slots = {
    *  is the calm-but-wrong sin (R25). First-draft string — exact word-pick is the N=1 cold-read's call
    *  (`?seed=failing`). catastrophe-gated via copyGuard `isMortalityKey`. */
   verdictRethinkClause: (): string =>
-    `As it stands, your plan runs short from the start — closing that gap takes more than trimming the budget.`,
-  /** direction 'on-the-line' — borderline (or on-track with a rough downside); no figure. Every verdict clause names
-   *  "your plan", never "it" or "this plan": since Act 6 · RC5 Probability can show two kept what-ifs side by side with
-   *  neither half your plan, and the clause (always the plan's own reading) sits beside them (insight 160). `held`
+    `Your money runs out within the first few years. Fixing your plan takes more than spending a little less.`,
+  /** direction 'on-the-line'; no figure. Two states reach it (`buildDollar`, `src/engine/confidence.ts`), and each has its
+   *  own words: `borderline` is under the on-track line; `on-track` whose bad 1-of-10 future ends at $0 is over it, by
+   *  little (its money lasts in 85% to 90% of futures). "Under the line" beside "On track: 9 of 10" was false. Every verdict
+   *  clause names "your plan", never "it" or "this plan": since Act 6 · RC5 Probability can show two kept what-ifs side by
+   *  side with neither half your plan, and the clause (always the plan's own reading) sits beside them (insight 160). `held`
    *  (U10's walk, C-W7): the plan holds a spending style, and the clause reads the plan without it, said so. `'as-entered'`:
    *  the style was not worked out, so the ring is as entered too. A name: the ring beside the clause reads that style, so the
-   *  clause says which count sits close to the line. */
-  verdictHoldClause: (held: 'none' | 'as-entered' | { readonly without: string } = 'none'): string =>
-    held === 'none'
-      ? `Your plan sits close to the line — small changes tip it either way.`
-      : `${held === 'as-entered' ? 'With spending as entered' : `Without ${held.without}`}, your plan sits close to the line — small changes tip it either way.`,
+   *  clause says it speaks of the plan without it. */
+  verdictHoldClause: (state: OutcomeState, held: 'none' | 'as-entered' | { readonly without: string } = 'none'): string => {
+    const clause = state === 'on-track' ? `your plan is on track, but close to the line.` : `your plan is under the on-track line.`
+    return held === 'none' ? upperFirst(clause) : `${held === 'as-entered' ? 'With spending as entered' : `Without ${held.without}`}, ${clause}`
+  },
   /** The survivor income step-down, told as a plain $ drop (R17/R40) — the PRE-TAX monthly
    *  non-portfolio income that ends at the first death (one Social Security benefit + any of the
    *  deceased's ongoing/earned income). The MFJ→single bracket shift is flagged SEPARATELY (its
@@ -8058,9 +8044,9 @@ export const slots = {
    *  (`SurvivorReading.incomeBeforeStepMonthlyReal` and its after, the median path's, which differ by exactly the median
    *  drop), pre-formatted by `formatPerMonth`. Probability's survivor row prints it (SurvivorReadout left at RC4). */
   verdictSurvivorStepDown: (beforeFormatted: string, afterFormatted: string, working = false): string =>
-    `If one of you is on your own later, monthly income steps down from about $${beforeFormatted} to about $${afterFormatted}.${working ? '' : ' One Social Security benefit ends then.'} Taxes also move to a single filer’s brackets.`,
-  /** The survivor card's SPENDING BASIS — HIS sentence, RULED by Briggsy 2026-10-14 (b9-toronto1, "All three
-   *  recs") on the register's Tier 1 *The survivor card's "still covers you" never says what spending it
+    `If one of you is on your own later, your monthly income falls from about $${beforeFormatted} to about $${afterFormatted}.${working ? '' : ' One Social Security benefit ends then.'} You also pay tax as a single filer.`,
+  /** The survivor card's SPENDING BASIS — the line RULED in by Briggsy 2026-10-14 (b9-toronto1, "All three
+   *  recs"; the words are the pilot's) on the register's Tier 1 *The survivor card's "still covers you" never says what spending it
    *  assumes…* (filed by the 2026-10-09 survivor-medical Caddie walk, wf_c275da70-4d8; measured
    *  wf_cddde314-d13). "Still covers you" was read on the couple's spend; the engine models the survivor's
    *  — so the card names it, beside the couple's, in dollars. Both figures are the ENGINE'S year-0 spend
@@ -8070,13 +8056,13 @@ export const slots = {
    *  top — `spendLeaveOutMedicare` tells the household to leave them out), so this line must never grow an "all in" /
    *  "everything" / "including" word. "today" scopes the COUPLE'S figure (year 0); the survivor's is the
    *  spend the verdict assumes. Probability's survivor row prints it (SurvivorReadout left at RC4), right under the
-   *  coverage reading it qualifies ("This" binds to it), and where both halves carry it, once under both, after the rule's
+   *  coverage reading it qualifies, and where both halves carry it, once under both, after the rule's
    *  caption. `without` (R8 and B16 of U11's cold read; the words are the pilot's, Briggsy's ruling of 2026-12-09): the
    *  survivor row reads the plan without the household's spending style, so beside a rule's caption the line names that
    *  basis, "…on your own, without Guardrails"; `either` where the two halves hold two different styles (the line is said
    *  once under both, in the words the bars' scope uses); null where no side holds one. */
   verdictSurvivorSpendBasis: (survivorPerMonthFormatted: string, couplePerMonthFormatted: string, without: { readonly rule: string } | 'either' | null, working = false): string =>
-    `This starts from about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending rule' : without.rule}`} (${working ? `the two of you: $${couplePerMonthFormatted}` : `today: $${couplePerMonthFormatted} together`}).`,
+    `B9 starts from about $${survivorPerMonthFormatted} a month of spending on your own${without === null ? '' : `, without ${without === 'either' ? 'either side’s spending style' : without.rule}`} (${working ? `the two of you: $${couplePerMonthFormatted}` : `today: $${couplePerMonthFormatted} together`}).`,
 
   // --- P3·U10 — the two-futures delta readouts (R10/R12: the survivor's number, natural-frequency
   // FIRST, the "~N years" a hedged secondary, N ≤ 0 a calm in-frame state — never suppressed and
@@ -8823,20 +8809,20 @@ export const slots = {
    *  the day it was BUILT — U17 §S0.2; the anchor's clock measures the build, not the save). */
   dateInYearsAnchored: (n: number, calendarYear: number): string =>
     n === 1
-      ? `Your fuck-off date is about a year out — around ${calendarYear}`
-      : `Your fuck-off date is about ${n} years out — around ${calendarYear}`,
+      ? `Your date is about a year out, around ${calendarYear}`
+      : `Your date is about ${n} years out, around ${calendarYear}`,
   /** The ARRIVED-THIS-YEAR arm (U17 §S2.5 — the strict three-way split): wall time has caught
-   *  up to the saved date EXACTLY (offset == plan clock). "That's about now" is true here and
+   *  up to the saved date EXACTLY (offset == plan clock). "That is about now" is true here and
    *  agrees with the ladder's "stopping today" crown — one idiom, each surface naming its date. */
   dateInYearsNow: (calendarYear: number): string =>
-    `Your plan penciled the fuck-off date around ${calendarYear} — by the calendar, that’s about now`,
-  /** The STRICTLY-PAST arm (U17 §S2.5): the penciled year is genuinely behind the wall clock —
+    `Your plan put your date around ${calendarYear}. That is about now.`,
+  /** The STRICTLY-PAST arm (U17 §S2.5): the plan's year is genuinely behind the wall clock —
    *  "about now" would be false (the old non-strict arm collapsed "this year" and "three years
    *  gone" into one sentence). A statement of the plan's own calendar, never a fresh "stop now"
    *  verdict, and never a future-tense claim about a passed date (the dead-copy law); the aged
    *  band's premise line + re-confirm control carry the "what now". */
   dateInYearsPast: (calendarYear: number): string =>
-    `Your plan penciled the fuck-off date around ${calendarYear} — that year has already come and gone`,
+    `Your plan put your date around ${calendarYear}. That year has passed.`,
   /** The floor line's ANCHORED arm (ultramode 2026-07-09 — the hero and the floor share one
    *  screen, so they must share one time base): the wall-time-stable calendar year alone (council
    *  E's Q2 names no count of years, which the hero's line beside it gives), the same odds +
@@ -8850,13 +8836,13 @@ export const slots = {
    *  disclosure for a crown with no later year behind it, and it cannot be rounded up into
    *  "confirmed". */
   dateFloorCoveredNow: (calendarYear: number, oddsText: string, unconfirmed: boolean): string =>
-    `${ESSENTIALS_FOR_GOOD}, your plan penciled stopping around ${calendarYear} at ${oddsText}. ${unconfirmed ? 'That year, never confirmed, is about now.' : 'By the calendar, that’s about now.'}`,
+    `${ESSENTIALS_FOR_GOOD}, your plan gave stopping around ${calendarYear} ${oddsText}. ${unconfirmed ? 'That year, never confirmed, is about now.' : 'That is about now.'}`,
   /** The floor's STRICTLY-PAST arm (mirrors dateInYearsPast — U17 §S2.5): the essentials year
    *  is genuinely behind the wall clock; the odds quoted are the plan's own read, never a fresh
    *  verdict about today. The window-edge hedge rides inside the arrival sentence, as on the
    *  arm above (council E2). */
   dateFloorCoveredPast: (calendarYear: number, oddsText: string, unconfirmed: boolean): string =>
-    `${ESSENTIALS_FOR_GOOD}, your plan penciled stopping around ${calendarYear} at ${oddsText}. ${unconfirmed ? 'That year, never confirmed, has come and gone.' : 'That year has already come and gone.'}`,
+    `${ESSENTIALS_FOR_GOOD}, your plan gave stopping around ${calendarYear} ${oddsText}. ${unconfirmed ? 'That year, never confirmed, has passed.' : 'That year has passed.'}`,
 
   // --- Act-4 · U16 §S3 — the delta-as-hero + skew + state-cert SLOTS (the numeric channel; every
   //     figure arrives PRE-FORMATTED by money.ts, so the template carries no hardcoded numeral). All
@@ -9508,7 +9494,7 @@ export const slots = {
   /** Equal counts: the even line (R20). `spends` (U10's walk, D-W4): either side holds a spending style, so the line says how
    *  the counts' runs spend (on the phone it follows a rule's facts, the rings far above); null says nothing of it.
    *  {@link probabilityDifferencePer100} can follow it. */
-  workbenchRailEven: (reading: string, spends: SpendTrack | null = null): string => `Both read ${reading}${spends === null ? '' : ` ${spendingOn(spends)}`}.`,
+  workbenchRailEven: (reading: string, spends: SpendTrack | null = null): string => `Both show ${reading}${spends === null ? '' : ` ${spendingOn(spends)}`}.`,
   /** The stop-year lever's sentence (KTD15): two earners stop together, or the first of them where one works on. */
   workbenchRailStopBoth: (year: number): string => `In this what-if, you both stop working in ${year}.`,
   workbenchRailStopFirst: (year: number): string => `In this what-if, the first of you stops working in ${year}.`,
@@ -9651,16 +9637,16 @@ export const slots = {
    *  "Without it", never the rule's name again (pass 5): the row above it in the same half names the rule, and with the
    *  name a count at the ceiling wrapped to two lines at 1440 (385 px, and 432 px with the longer name, in a 363 px half),
    *  so the row's reserve held an empty line under every count. */
-  probabilitySurvivorRow: (count: string, rule?: string): string => (rule === undefined ? `As the survivor: ${count}` : `As the survivor, without it: ${count}`),
+  probabilitySurvivorRow: (count: string, rule?: string): string => (rule === undefined ? `On your own: ${count}` : `On your own, without it: ${count}`),
   /** The essentials row under a ring. `styled`: a spending style's row stands above it, and the engine reads the essentials
    *  with no style too, so the row says so as {@link probabilitySurvivorRow} does: the ring over both reads the style. */
-  probabilityEssentialsRow: (count: string, styled = false): string => (styled ? `Essentials only, without it: ${count}` : `Essentials only: ${count}`),
+  probabilityEssentialsRow: (count: string, styled = false): string => (styled ? `Essentials alone, without it: ${count}` : `Essentials alone: ${count}`),
   /** The difference line: the two printed counts. {@link probabilityDifferencePer100} can follow it. */
   probabilityDifference: (plan: string, alternative: string, alternativeName: string): string =>
-    `Your plan reads ${plan}; ${alternativeName} reads ${alternative}.`,
+    `Your plan shows ${plan}. ${capped(alternativeName)} shows ${alternative}.`,
   /** The difference line when the right side is not your plan: each side named, and the two printed counts. */
   probabilityDifferenceBetween: (comparedName: string, compared: string, alternativeName: string, alternative: string): string =>
-    `${comparedName} reads ${compared}; ${alternativeName} reads ${alternative}.`,
+    `${comparedName} shows ${compared}. ${capped(alternativeName)} shows ${alternative}.`,
   /** THE FINER COUNT (his go, 2026-12-19), the sentence after the two counts: how many of every 100 futures each side's
    *  savings last in. "9 of 10" covers a wide range, so two plans a few futures apart read alike. `compared` and
    *  `alternative` are `lastingPer100`'s shares, in the order the sentence before names the sides; two that print alike are
@@ -9677,36 +9663,36 @@ export const slots = {
    *  `alternativeName` already set for the middle of a sentence), the right side first, as the difference line names them.
    *  No word says which side is better. */
   probabilityDifferenceAsEntered: (comparedName: string, compared: string, alternativeName: string, alternative: string, track: SpendTrack = 'full'): string =>
-    `${capped(spendingOn(track))}, ${comparedName} reads ${compared} and ${alternativeName} reads ${alternative}.`,
+    `${capped(spendingOn(track))}, ${comparedName} shows ${compared} and ${alternativeName} shows ${alternative}.`,
   /** A pair's counts as entered with, folded in, that a side's style was not worked out ({@link probabilityRuleUnreadUnder}).
    *  `sentence` ends on its period. */
-  probabilityDifferencePointed: (sentence: string, pointer: string): string => `${sentence.replace(/\.$/, '')}; ${lowerFirst(pointer)}`,
+  probabilityDifferencePointed: (sentence: string, pointer: string): string => `${sentence} ${pointer}`,
   /** The subsidy-rules what-if's health line, under the difference line (council 2026-07-03: the rules move health costs
    *  far more than the odds; ported from the health sheet's preview, which RC10 deleted). Each side's own median, never a
    *  difference of two medians. "Premiums", never "costs" (RC10's As-built): the figure holds the net marketplace premium
-   *  and Medicare's cost, never the out-of-pocket spending, which sits inside the budget. One hedge: "could" and the "~"
-   *  ("around ~" doubled it: the register's *The rules line's door lands on the comparison…* (i)). */
+   *  and Medicare's cost, never the out-of-pocket spending, which sits inside the budget. One hedge for both figures:
+   *  "could be about" (the register's *The rules line's door lands on the comparison…* (i)). */
   subsidyRegimeCostDelta: (withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run ~$${withFormatted} this way, versus ~$${withoutFormatted} as figured now.`,
+    `Lifetime health premiums could be about $${withFormatted} this way, and $${withoutFormatted} in your plan.`,
   /** The same line where the what-if that tries the rules sits on the RIGHT (a kept what-if) and your plan on the left:
    *  "this way" would point at no half, so the what-if is named. */
   subsidyRegimeCostDeltaWith: (name: string, withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run ~$${withFormatted} with ${name}, versus ~$${withoutFormatted} as figured now.`,
+    `Lifetime health premiums could be about $${withFormatted} with ${name}, and $${withoutFormatted} in your plan.`,
   /** The same line where the what-if changes the subsidy rules alone (the rules line's door opens one on current law):
    *  each side's rules named, since "this way" named no rules and the reader could not tell which side cost more (the
    *  door's Caddie walk, b9-cloud-30). */
   subsidyRegimeCostDeltaCurrentLaw: (withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run ~$${withFormatted} under current law, versus ~$${withoutFormatted} under the bigger discount your plan assumes.`,
+    `Lifetime health premiums could be about $${withFormatted} under current law, and $${withoutFormatted} under the bigger discount your plan assumes.`,
   subsidyRegimeCostDeltaBigger: (withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run ~$${withFormatted} if the bigger discount returns, versus ~$${withoutFormatted} under current law, as your plan figures them.`,
+    `Lifetime health premiums could be about $${withFormatted} if the bigger discount returns, and $${withoutFormatted} in your plan, under current law.`,
   /** The even arm (Caddie 2026-07-10): both medians can ROUND to one figure, and "~$99,800 … versus ~$99,800" reads as a
-   *  twin-number glitch — say "about the same" and quote the shared figure once. The compose gates on the FORMATTED
+   *  twin-number glitch — say "either way" and quote the shared figure once. The compose gates on the FORMATTED
    *  strings being equal. */
   subsidyRegimeCostEven: (costFormatted: string): string =>
-    `Lifetime health premiums could run about the same either way: ~$${costFormatted}.`,
+    `Lifetime health premiums could be about $${costFormatted} either way.`,
   /** A reopened kept what-if after an edit: its name, marked as not kept (the half's title and the picker's choice). */
   probabilityKeptChanged: (name: string): string => `${name} (changed, not kept)`,
-  // --- Gap 9's U7, the spending rule's row and facts (the flat forms and their laws sit beside `probabilityRuleReacts`).
+  // --- Gap 9's U7, the spending rule's row and facts (the flat forms and their laws sit beside `probabilityRuleFactsBelowCouple`).
   // `self` is the side's own run as entered: `copy.probabilityRuleSelfPlan` or `copy.probabilityRuleSelfWhatIf`. ---
   /** The rule's row where the style was not worked out (R16): no count, never a figure. Its ring is then as entered; a ring
    *  that reads the style has {@link styledRow} under it. */
@@ -9721,9 +9707,9 @@ export const slots = {
    *  since the year after a run-out's U6 (R10): pass 5 added it while a future that had run out counted at what it last
    *  asked, an upper bound; since U4 each such year counts at what it paid (floored in the run-out year, capped at the
    *  last ask), so the share has no upward lean left to name (the U5 record, "What the words units must not say", 2). */
-  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends ${share} of what ${self} spends ${when}.`,
+  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the middle future spends ${share} of what ${self} spends ${when}.`,
   /** The ONE price figure, the 1-in-10 low year, where that year sits on NO limit (the caption council, 2026-12-12: there
-   *  "1 in 10 … or less" is a true percentile). Both dollar figures on a $100 grain; the pair is that future's own lowest
+   *  "1 of 10 … or less" is a true percentile). Both dollar figures on a $100 grain; the pair is that future's own lowest
    *  year. `base`: on a couple, whose the DOLLARS are, the two of you's or one of you's (that year had one person living,
    *  the engine's flag), said beside the dollars, never beside the share (pass 4, the Caddie's re-read: "67% of what this
    *  what-if spends for one of you" read as a cut only the survivor takes; the share is true of the year whatever its
@@ -9733,10 +9719,10 @@ export const slots = {
    *  run out; the engine ranks each below every funded level (`reduceRuleFacts`), so the 1 in 10 counts them, and the
    *  words name them ("run out of money or have"). The pinned form never says it: its count is of funded years. */
   probabilityRuleDeepest: (rule: string, share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false, runOuts = false): string =>
-    `With ${rule}, 1 in 10 futures ${runOuts ? 'run out of money or have' : 'have'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', not counting medical' : ''}.`,
+    `With ${rule}, 1 of 10 futures ${runOuts ? 'runs out of money or has' : 'has'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', plus medical costs' : ''}.`,
   /** The 1-in-10 low year OFF a limit where its level is a tie (pass 3, the review's blocker 4): the futures at or below
    *  that level (`futures`, Confidence's share words) are not about 1 in 10, so the measured count stands in place of
-   *  "1 in 10". The share is true of every tied future, whatever its base; the dollar pair is one representative's (the
+   *  "1 of 10". The share is true of every tied future, whatever its base; the dollar pair is one representative's (the
    *  engine's, by content), so for a couple it says beside the DOLLARS whose they are, the two of you's or one of you's
    *  (pass 3b, the six-lens review's sentences S4); `base` null for a household of one. `rule` null: the pair law's second
    *  sentence, after its count, which never opens with "With <rule>," again. `runOuts`: as {@link probabilityRuleDeepest}'s
@@ -9753,19 +9739,19 @@ export const slots = {
     medical = false,
     runOuts = false,
   ): string =>
-    `${rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)}` : `With ${rule}, ${futures}`} ${runOuts ? (plural ? 'run out of money or have' : 'runs out of money or has') : plural ? 'have' : 'has'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', not counting medical' : ''}.`,
+    `${rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)}` : `With ${rule}, ${futures}`} ${runOuts ? (plural ? 'run out of money or have' : 'runs out of money or has') : plural ? 'have' : 'has'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', plus medical costs' : ''}.`,
   /** The price figure where the 1-in-10 low year sits ON a limit (the caption council's item 2, which AMENDS the seat
-   *  council's item 2, "never a count of futures"; pass 3): never "1 in 10", never "or less" and never "or further" (no
+   *  council's item 2, "never a count of futures"; pass 3): never "1 of 10", never "or less" and never "or further" (no
    *  year is cut below a limit). `futures` is the engine's count of futures with ANY year on a limit (Confidence's share
-   *  words), the population "have at least one year cut to" names, in either base ("at least one", pass 4: "have a year"
-   *  read as one lean year, where a limit met near the age its cuts and raises stop can last for life). `form`
+   *  words), the population "have a year cut to" names, in either base. The years sentence right after it ({@link probabilityRuleYearsOnLimit})
+   *  keeps "a year" from reading as one lean year, where a limit met near the age its cuts and raises stop can last for life. `form`
    *  ({@link RulePinnedForm}) says which limit and each base's dollars, never withheld because something moves (pass 3b).
    *  `rule` null: the pair law's second sentence, after the count of its cuts (never "With <rule>," again). `medical`: the
    *  plan holds out-of-pocket medical above $0, which every figure here leaves out, so the base is named where a figure
    *  prints. */
   probabilityRulePinned: (rule: string | null, futures: string, plural: boolean, form: RulePinnedForm, medical: boolean, any: RuleAnyCut | null = null): string => {
-    const subject = `${anyCutHead(rule, any, futures, plural)} ${any === null ? 'at least one year' : 'a year'}`
-    const med = medical ? ', not counting medical' : ''
+    const subject = `${anyCutHead(rule, any, futures, plural)} a year`
+    const med = medical ? ', plus medical costs' : ''
     // Each base present, labelled for a couple; two bases with the same figures print once.
     const same = (a: RuleLimitFigures, b: RuleLimitFigures) => a.limitLow === b.limitLow && a.limitHigh === b.limitHigh && a.planLow === b.planLow && a.planHigh === b.planHigh
     const entries: { readonly f: RuleLimitFigures; readonly who: string }[] =
@@ -9793,11 +9779,11 @@ export const slots = {
     const lead = form.lead
     switch (lead.kind) {
       case 'lower':
-        return `${subject} cut to its lower limit, ${lead.share} of what ${lead.self} spends${lead.thatYear ? ' that year' : ''}${bases}.`
+        return `${subject} cut to the lower limit, ${lead.share} of what ${lead.self} spends${lead.thatYear ? ' that year' : ''}${bases}.`
       case 'essentials':
         return `${subject} ${lead.cut ? 'cut to' : 'at'} ${lead.essentials}${bases}.`
       case 'either':
-        return `${subject} cut as far as it can cut. The most it can cut is to its lower limit${lead.share !== null ? `, ${lead.share} of what ${lead.self} spends${lead.thatYear ? ' that year' : ''},` : ''} or to ${lead.essentials}, whichever is higher${bases}.`
+        return `${subject} cut as far as it can go. ${lead.share !== null ? `The lower limit is ${lead.share} of what ${lead.self} spends${lead.thatYear ? ' that year' : ''}. A cut stops there` : 'A cut stops at the lower limit'} or at ${lead.essentials}, whichever is higher${bases}.`
     }
   },
   /** Fact 2 after a pinned sentence whose limit's dollars move with the year (pass 3b): its range, said once more as the
@@ -9808,17 +9794,17 @@ export const slots = {
    *  moves: the limit is then one figure, and the sentence would be false. */
   probabilityRuleLimitMoves: (which: 'essentials' | 'lower' | 'both' | 'switch', essentials: string, plural: boolean): string =>
     which === 'lower'
-      ? 'In dollars its lower limit changes from year to year, so it shows as a range.'
+      ? 'In dollars the lower limit changes from year to year, so it shows as a range.'
       : which === 'both'
         ? 'In dollars these limits change from year to year, so they show as a range.'
         : which === 'switch'
           ? 'Which of the two is higher changes from year to year, so it shows as a range.'
-          : `In dollars ${essentials} ${plural ? 'change' : 'changes'} from year to year, so ${plural ? 'they show' : 'it shows'} as a range.`,
+          : `${upperFirst(essentials)} ${plural ? 'change' : 'changes'} from year to year, so ${plural ? 'they show' : 'it shows'} as a range.`,
   /** The lower limit's form of {@link probabilityRuleLimitMoves} where the side's own budget lines that end explain every
    *  step of its dollars (U10's small read, P-W2: "year to year" read as a drift where it is one step, and the range's low
    *  end as the essentials one lives on later): each such line's name, with the years they end, in the budget's order. */
   probabilityRuleLimitMovesEnds: (names: readonly string[], lastYears: readonly number[]): string =>
-    `Its dollars step down after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, so they show as a range.`,
+    `The lower limit drops after ${andList([...new Set(lastYears)].sort((a, b) => a - b).map(String))}, when your ${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'line ends' : 'lines end'}, so it shows as a range.`,
   /** The `switch` twin of {@link probabilityRuleLimitMovesEnds} (U11 round 1, C3): each limit held one figure over the
    *  counted years, and the side's own budget lines that end are all that moves its spending, so the range is one step
    *  ("from year to year" said it changes again and again where it changes once). Which of the two is higher changes when
@@ -9839,20 +9825,20 @@ export const slots = {
    *  count leaves out, said here, since beside Floor and Ceiling's count the caption read as "Guardrails cuts fewer
    *  futures". */
   probabilityRulePairCuts: (rule: string, futures: string, plural: boolean, style: 'guardrails' | 'floor-and-ceiling', skip = false, any: RuleAnyCut | null = null): string =>
-    `${anyCutHead(rule, any, futures, plural)} ${style === 'guardrails' ? `at least one of its cuts${skip ? ', not counting the years it skips the raise for inflation' : ''}` : 'at least one year at its lowest spending'}.`,
+    `${anyCutHead(rule, any, futures, plural)} ${style === 'guardrails' ? `at least one cut${skip ? ', not counting skipped raises for inflation' : ''}` : 'a year at its lowest spending'}.`,
   /** The pair's depth, after its count: the worst 1 in 10 futures' low year in percentile words (off a limit only; on a
    *  limit the pinned form is the count and the depth at once). `base`: whose the dollars are, beside them
    *  ({@link probabilityRuleDeepest}'s law). `runOuts`: as {@link probabilityRuleDeepest}'s (the run-out population
-   *  council: "the money runs out or"). */
+   *  council: "runs out of money or"). */
   probabilityRulePairWorst: (share: string, self: string, ruleDollars: string, planDollars: string, base: 'couple' | 'alone' | null = null, medical = false, runOuts = false): string =>
-    `In the worst 1 in 10 futures, ${runOuts ? 'the money runs out or ' : ''}a year is at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', not counting medical' : ''}.`,
+    `The worst 1 of 10 futures ${runOuts ? 'runs out of money or has' : 'has'} a year at ${share} or less of what ${self} spends. That’s about $${ruleDollars} a year instead of about $${planDollars}${base === 'couple' ? ' for the two of you' : base === 'alone' ? ' for one of you' : ''}${medical ? ', plus medical costs' : ''}.`,
   /** U10's second read, C-H4 fork (b): on a pair that differs in its style AND another lever, once both sides' rule
    *  readings land, each side's fact 3 count of futures that run out with its own rule, after the basis sentence, naming
    *  no winner (the basis reads the what-if ahead as entered; with each side's rule `budgetguardrails`' two-change
    *  what-if lasts in slightly fewer futures). `left` and `right` are each side's name inside a sentence; each part is a
    *  share in fact 3's split words ({@link probabilityRuleRunOutsPart}, "all" for every future). */
   probabilityRuleRunOutsPair: (left: string, leftPart: string, right: string, rightPart: string): string =>
-    `With its own spending style, ${leftPart} of ${left}’s futures run out, and ${rightPart} of ${right}’s.`,
+    `With its own spending style, ${left} runs out in ${leftPart} futures, and ${right} in ${rightPart}.`,
   /** The pair law's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence where
    *  subtracting the two is correct (each a share of its own side's spending). Then, since the year after a run-out's U6
    *  (R7), each side's count of the futures read then whose money had already run out, as fact 1 says it (`ranA`,
@@ -9869,8 +9855,8 @@ export const slots = {
     const ran =
       sides.length === 0
         ? ''
-        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out. Each of those counts at what it spent that year.`
-    return `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}.${ran}`
+        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. Each counts at what it spent that year.`
+    return `${when.charAt(0).toUpperCase()}${when.slice(1)}, the middle future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}.${ran}`
   },
   /** Guardrails' stop (the second rails council, "what the row must carry"): its cuts and raises stop at the ages the
    *  household set, read on the first person's age until that person is gone, then on the one left (`ruleRailAge`); the
@@ -9881,25 +9867,25 @@ export const slots = {
     const ages = cutAge === raiseAge ? `Its cuts and raises stop at ${cutAge}` : `Its cuts stop at ${cutAge} and its raises at ${raiseAge}`
     const firstAge = first === '' ? 'your age' : `${first}’s age`
     const whose =
-      second === null ? `, by ${firstAge}` : `, by ${firstAge} (by ${second === '' ? 'the other’s' : `${second}’s`}, once ${second === '' ? 'the other is' : `${second} is`} the one left on their own)`
+      second === null ? `, by ${firstAge}` : `, by ${firstAge} (by ${second === '' ? 'the other’s' : `${second}’s`}, once ${second === '' ? 'the other is' : `${second} is`} on their own)`
     const where = door ? `. You can change ${cutAge === raiseAge ? 'that age' : 'those ages'} in Retirement expenses, under Profile → Expenses` : ''
-    return `${ages}${whose}${where}.${skip ? ' It keeps skipping the raise for inflation after a losing year, at any age.' : ''}`
+    return `${ages}${whose}${where}.${skip ? ' At any age, it skips the raise for inflation after a year with no investment gain.' : ''}`
   },
   /** Fact 3 for Guardrails (the second rails council): the run-outs, led by their total (pass 4, the Caddie's re-read:
-   *  eight seats stopped at the first part's "fewer than 1 in 100" and had to add the two), then the parts before its cuts
+   *  eight seats stopped at the first part's "fewer than 1 of 100" and had to add the two), then the parts before its cuts
    *  stop and after, each in its own share words without "futures" again ({@link probabilityRuleRunOutsPart}). `total`:
    *  Confidence's share words for every run-out; `plural`: its verb. A total of none keeps fact 3's own words. `last` (U10's
-   *  walk, C-W10 fork b: "About 14 in 100 still run out" sat under a heading reading "about 9 of 10" and read as two
+   *  walk, C-W10 fork b: "About 14 of 100 still run out" sat under a heading reading "about 9 of 10" and read as two
    *  figures that disagree): the share that lasts, the total's complement in its own share words, and the facts heading's
    *  count as it prints there, so the two are tied as one statistic; null where the heading prints no count. */
   probabilityRuleFactRunOutsSplit: (total: string, plural: boolean, before: string, after: string, rule: string, last: { readonly share: string; readonly heading: string } | null = null): string =>
     `${total.charAt(0).toUpperCase()}${total.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}: ${before} before its cuts stop, ${after} after${last === null ? '' : `. So ${last.share} last: the heading’s ${last.heading}`}.`,
   /** One part of fact 3's split, in Confidence's share kinds, "futures" left to the total before it. */
   probabilityRuleRunOutsPart: (kind: 'fewer' | 'about' | 'more' | 'every', n: number | undefined): string =>
-    kind === 'fewer' ? 'fewer than 1 in 100' : kind === 'more' ? 'more than 99 in 100' : kind === 'every' ? 'all of them' : `about ${n ?? 0} in 100`,
+    kind === 'fewer' ? 'fewer than 1 of 100' : kind === 'more' ? 'more than 99 of 100' : kind === 'every' ? 'all of them' : `about ${n ?? 0} of 100`,
   /** Fact 2's medical, where R9's line in the same group did not already name it (its figure form names it): the figures
    *  leave the out-of-pocket medical out, and the rule never cuts it. Said once per group. */
-  probabilityRuleMedicalApart: (rule: string, dollars: string): string => `These figures leave out your out-of-pocket medical ($${dollars} a year today), which ${rule} never cuts.`,
+  probabilityRuleMedicalApart: (rule: string, dollars: string): string => `These figures leave out your medical costs ($${dollars} a year today). ${rule} never cuts them.`,
   /** The not-lower caption where neither fact 1's drift nor the 1-in-10 low year sits below the side's own spending (the
    *  ruling's "say plainly", never an invented figure): the 1-in-10 future never went below it, so at least 9 in 10 did not.
    *  The run-out population council (wf_a4311f41-1e3, 2026-12-13) dropped pass 3b's "while their money lasts": every
@@ -9909,73 +9895,75 @@ export const slots = {
    *  certainty copyGuard never lets pass (`FALSE_CERTAINTY_INTERNAL`), whatever count leads it. */
   probabilityRuleNeverBelow: (rule: string, self: string, runOuts = false): string =>
     runOuts
-      ? `With ${rule}, at least 9 in 10 futures last and never spend below what ${self} spends.`
-      : `With ${rule}, at least 9 in 10 futures never spend below what ${self} spends.`,
-  /** Measured ruling 4 (b9-100, U10's C-H1): right after each "at least one year" count of futures on a limit, the
-   *  typical number of years such a future spends there (the engine's median over exactly the futures that count names,
-   *  `SpendingRuleFacts.yearsOnLimitMedian`, rounded to whole years), so "at least one year" never reads as one lean
-   *  year (measured: 11 years on `dateguardrails` at its rule date, 9 on `budgetguardrails`, 7 on `floorceiling`). U10's small read, P-W1:
+      ? `With ${rule}, at least 9 of 10 futures last and never spend less than ${self}.`
+      : `With ${rule}, at least 9 of 10 futures never spend less than ${self}.`,
+  /** Measured ruling 4 (b9-100, U10's C-H1): right after each count of futures with a year on a limit, the
+   *  middle number of years such a future spends there (the engine's median over exactly the futures that count names,
+   *  `SpendingRuleFacts.yearsOnLimitMedian`, rounded to whole years), so "a year" never reads as one lean year
+   *  (at a median of one year, more than half of them have exactly one, so "most"; measured: 11 years on `dateguardrails` at its rule date, 9 on `budgetguardrails`, 7 on `floorceiling`). U10's small read, P-W1:
    *  it names what it counts ("it" had two referents once the count of futures with any year cut led the sentence), the
    *  funded years AT the limit the count names (`limitSpentAt`), never "in a row": `lower`, Floor and Ceiling's lower limit
    *  where every counted year met it; `essentials`, the plan's own word for them (`essentials`), Guardrails' one limit or
    *  Floor and Ceiling's where every counted year met them; `lowest`, Floor and Ceiling's where its years met both, or
    *  beside a count of futures "at its lowest spending" (a year at either limit is a year at the higher of the two).
-   *  Its subject is the count just before it, left unsaid: the ruled "Those futures spend typically 6 years at its lower
+   *  Its subject is the futures the count just before it names (never "their middle future": "the middle future" is every
+   *  future's, and a pair's captions never print it), and "there" is the limit that count and its dollars name: the ruled "Those futures spend typically 6 years at its lower
    *  limit, not just one." put the two-change pair's what-if caption (the walk's state 08) at 742.5 px of 731, one line
-   *  past his window, where these words hold it at 722.2, as before (measured by swapping each into the live page). */
+   *  past his window, where the words of that day held it at 722.2 (measured by swapping each into the live page). Today's words are never
+   *  longer in characters than those; their pixels were not measured. */
   probabilityRuleYearsOnLimit: (years: number, limit: 'lower' | 'essentials' | 'lowest', essentials: string): string => {
-    const at = limit === 'lower' ? 'its lower limit' : limit === 'lowest' ? 'its lowest spending' : essentials
-    return years === 1 ? `Typically one year at ${at}.` : `Typically ${years} years at ${at}, not just one.`
+    const at = limit === 'lower' ? 'the lower limit' : limit === 'lowest' ? 'that lowest level' : essentials
+    return years === 1 ? `Most have one year at ${at}.` : `The middle of those futures has ${years} years there.`
   },
   /** U10's walk, C-W3: after Guardrails' count of futures at the essentials, where its skipped raise for inflation is on
    *  (a skip lowers the multiplier with no cut, R5j, and a year it brings to the essentials counts here), so a count
    *  above fact 2's count of cuts never reads as a data bug. `essentials`: the plan's own words for them. */
   probabilityRuleSkipToEssentials: (essentials: string): string =>
-    `A skipped raise for inflation can bring a year to ${essentials} with no cut. So this count can be above the count of its cuts.`,
+    `A skipped raise for inflation can also bring a year to ${essentials}. So this count can be above the count of cuts.`,
   /** R14, the lower count naming no cause (this run's lost futures never spent above the side's own spending). */
-  probabilityRuleLowerNoCause: (rule: string, self: string): string => `With ${rule}, the count is lower than ${self} reads without it.`,
+  probabilityRuleLowerNoCause: (rule: string, self: string): string => `With ${rule}, ${self} lasts in fewer futures than without it.`,
   /** R14, the lower count where this run's own lost futures spent above it (a Guardrails raise, a Floor and Ceiling year
    *  above it): the raises cost odds, said as what happened, never as "the raises cost odds". */
   probabilityRuleLowerRaises: (rule: string, self: string): string =>
-    `With ${rule}, the count is lower than ${self} reads without it. Some futures that last without it run out after it raised spending above what ${self} spends.`,
+    `With ${rule}, ${self} lasts in fewer futures than without it. Some futures that last without it run out after it raises spending above ${self}.`,
   /** A share of the plan as a whole percent (the engine's medians and shares, `shareOfPlan`). */
   probabilityRulePercent: (n: number): string => `${n}%`,
   /** A SETTING the household typed, as its entry box shows it (`formatPercent`'s string, up to two decimals: U11 round 1,
    *  C4, A2's rule): a Floor and Ceiling share, the survivor share. Never rounded to a whole percent. */
   probabilityRuleSettingPercent: (pct: string): string => `${pct}%`,
   /** R16, a failure inside the rule's pass (its engine reason is never printed): the first sentence. */
-  probabilityRuleUnreadFailed: (rule: string): string => `${rule} isn’t worked out in this run.`,
+  probabilityRuleUnreadFailed: (rule: string): string => `B9 couldn’t work out the count with ${rule}.`,
   /** R16, a style the run could not build, no budget and a blank hold figure: the first sentence. */
   probabilityRuleUnreadHold: (rule: string): string =>
-    `${rule} isn’t worked out. With no budget, it needs to know how much of your spending can’t be cut, and that isn’t answered yet.`,
+    `B9 can’t work out the count with ${rule} yet. It needs to know how much of your spending can’t be cut.`,
   /** R16, a style the run could not build, no savings (no tax overlay): the first sentence. */
-  probabilityRuleUnreadNoSavings: (rule: string): string => `${rule} isn’t worked out: this plan has no savings for it to work on.`,
+  probabilityRuleUnreadNoSavings: (rule: string): string => `B9 can’t work out the count with ${rule}, because this plan has no savings.`,
   /** R16's last sentence, every cause: the ring stands as entered. */
-  probabilityRuleUnreadRing: (self: string): string => `The ring shows ${self} as entered, without it.`,
+  probabilityRuleUnreadRing: (self: string): string => `The ring shows ${self} without the style.`,
   /** Beside the folder tabs where your plan's style was not worked out and neither half reads your plan (a kept what-if on
    *  the right, a what-if on the left: U11 round 1, C2, adv-probability [2]): no half, row or facts group on the page says
    *  why, so the clause says what shows it, the right half's picker set to "Your plan" ({@link copy.probabilityPlanTitle},
-   *  as the picker names it). `here` on Probability; else on the other four tabs. Measured at his window with Floor and Ceiling: 515.8
-   *  and 533.4 px of the clause's room (about 555 px); the longer "is on the Probability tab, with Your plan picked on
+   *  as the picker names it). `here` on Probability; else on the other four tabs. The words before 2026-12-23, 7 and 11 characters
+   *  longer than today's, measured 515.8 and 533.4 px of the clause's room at his window with Floor and Ceiling (about 555 px); the longer "is on the Probability tab, with Your plan picked on
    *  the right" ended at 626.7 and wrapped the folder tabs under it. */
   probabilityRuleWhereNoHalf: (rule: string, here: boolean): string =>
     here
-      ? `Your plan’s reading with ${rule} shows with ${copy.probabilityPlanTitle} picked on the right.`
-      : `Your plan’s reading with ${rule} is on Probability, with ${copy.probabilityPlanTitle} on the right.`,
+      ? `To see why ${rule} isn’t worked out, choose ${copy.probabilityPlanTitle} on the right.`
+      : `To see why ${rule} isn’t worked out, choose ${copy.probabilityPlanTitle} on Probability.`,
   /** Beside the folder tabs where the lead reads the style and no price is owed (a lower count, or nobody below the plan):
    *  the lead has given both counts, so this names what is still unread there, what the style does to spending. "Does to",
    *  never "cuts": raises cost the lost futures. `elsewhere`: on the other four tabs. Where neither of Probability's halves
    *  reads your plan, `noHalf` on those four and `noHalfHere` on Probability itself, in
    *  {@link probabilityRuleWhereNoHalf}'s own two forms; with your plan on a half it is {@link styledSpendingUnderRing}. */
   probabilityRuleSpendingWhere: (rule: string, at: 'elsewhere' | 'noHalf' | 'noHalfHere'): string => {
-    const what = `What ${rule} does to spending`
+    const what = `what ${rule} does to spending`
     switch (at) {
       case 'elsewhere':
-        return `${what} is on the Probability tab.`
+        return `${upperFirst(what)} is on Probability.`
       case 'noHalf':
-        return `${what} is on Probability, with ${copy.probabilityPlanTitle} on the right.`
+        return `To see ${what}, choose ${copy.probabilityPlanTitle} on Probability.`
       case 'noHalfHere':
-        return `${what} shows with ${copy.probabilityPlanTitle} picked on the right.`
+        return `To see ${what}, choose ${copy.probabilityPlanTitle} on the right.`
     }
   },
   /** One side's facts group's heading: the side, the rule, the count. */
@@ -9983,7 +9971,7 @@ export const slots = {
   probabilityRuleFactsHeadingUnread: (side: string, rule: string): string => `${side}, with ${rule}: not worked out`,
   /** R9, opening each facts group, where the floor has no one figure to quote (a ramped budget, a hold figure not
    *  answered: {@link probabilityRuleNeverAsksFigure} has the rest). */
-  probabilityRuleNeverAsks: (rule: string, essentials: string): string => `${rule} never asks you to spend less than ${essentials}, but a future can still run out of money.`,
+  probabilityRuleNeverAsks: (rule: string, essentials: string): string => `${rule} never cuts your spending below ${essentials}. Your money can still run out.`,
   /** R9 with the household's own floor in today's dollars, on the four facts' own basis: LIVING spending, the out-of-pocket
    *  medical in neither side (the rule's base leaves it out, `simulate.ts`'s `ruleLiving`). The floor is a budget's
    *  essential lines in the first year (the Retirement expenses drawer's own essentials total, `essentialLinesAtYearZero`), or
@@ -9996,7 +9984,7 @@ export const slots = {
    *  (`SpendingRuleFacts.survivorEssentials`, the year loop's essentials for one person), where it holds one figure over
    *  the rule's years; null where it moves, and the step-down is said in words. */
   probabilityRuleNeverAsksFigure: (rule: string, essentials: string, dollars: string, alone: boolean, medical: string | null, aloneDollars: string | null = null, above: string | null = null): string =>
-    `${rule} never asks you to spend less than ${essentials}. That’s $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living. Once one of you is on your own, it’s $${aloneDollars}` : ' while you are both living. Once one of you is on your own it’s less, as the rest of your spending is') : ''}.${above !== null ? ` ${above}` : ''}${medical !== null ? ` Your out-of-pocket medical ($${medical} a year today) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
+    `${rule} never cuts your spending below ${essentials}. That’s $${dollars} a year in today’s dollars${alone ? (aloneDollars !== null ? ` while you are both living. Once one of you is on your own, it’s $${aloneDollars}` : ' while you are both living. Once one of you is on your own, it drops with the rest of your spending') : ''}.${above !== null ? ` ${above}` : ''}${medical !== null ? ` Your medical costs ($${medical} a year today) are on top, and ${rule} never cuts them.` : ''} Your money can still run out.`,
   /** R9 where the floor's dollars move with the year (U10's second read, B-W11: a budget whose essential lines end or
    *  start, where the line carried no dollars at all): the engine's own floor with everyone living, its lowest and highest
    *  over the rule's years (`SpendingRuleFacts.coupleEssentials`), and, where it steps down once one of a couple is on
@@ -10016,21 +10004,21 @@ export const slots = {
       ? ', depending on the year'
       : aloneWords !== null
         ? ` while you are both living, depending on the year. Once one of you is on your own, it’s ${aloneWords}`
-        : ' while you are both living, depending on the year. Once one of you is on your own it’s less, as the rest of your spending is'
-    return `${rule} never asks you to spend less than ${essentials}. That’s $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year today) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`
+        : ' while you are both living, depending on the year. Once one of you is on your own, it drops with the rest of your spending'
+    return `${rule} never cuts your spending below ${essentials}. That’s $${low} to $${high} a year in today’s dollars${bases}.${medical !== null ? ` Your medical costs ($${medical} a year today) are on top, and ${rule} never cuts them.` : ''} Your money can still run out.`
   },
-  /** R9's figure and range forms, after "A future can still run out of money." (council E's Q1): what a year after the money
-   *  has run out typically spends on living, the engine's own figure from fact 3's base and on its grain, with no count and
+  /** R9's figure and range forms, after "Your money can still run out." (council E's Q1): what half the years after the money
+   *  has run out spend at most on living (a median, said as what it is), the engine's own figure from fact 3's base and on its grain, with no count and
    *  no cause. `base`: one of a couple on their own (`alone`, where the reading holds those years), else the years with both
    *  living (`couple`), or a household of one's years (null). `paid`: null where such a year typically spends nothing. */
   probabilityRulePromiseAfter: (base: 'couple' | 'alone' | null, paid: string | null): string =>
-    `After that, ${base === 'alone' ? 'once one of you is on your own, ' : base === 'couple' ? 'while you are both living, ' : ''}a year typically spends ${paid === null ? 'nothing' : `about $${paid}`} on living.`,
+    `Then, ${base === 'alone' ? 'once one of you is on your own, ' : base === 'couple' ? 'while you are both living, ' : ''}${paid === null ? 'at least half the years have nothing to spend' : `half the years spend about $${paid} or less`}.`,
   /** Floor and Ceiling's lower limit placed above R9's floor, right after it (U10's walk, C-W2 merged into table A): where
    *  every counted year met the lower limit, each base's limit is one figure and sits above that base's floor, its own
    *  figures from the reading's pinned form (`deepest.limit`, never the by-year arrays: 5007's NEGATIVE). Living spending,
    *  the medical apart, as the floor beside it. `alone` null for a household of one or a base not printed. */
   probabilityRuleLowerAbove: (share: string, self: string, couple: string, alone: string | null, twoPeople: boolean): string =>
-    `Its lower limit sits above that: ${share} of what ${self} spends. That’s $${couple} a year${twoPeople ? ' for the two of you' : ''}${alone !== null ? ` and $${alone} for one of you` : ''}.`,
+    `The lower limit is above that: ${share} of what ${self} spends. That’s $${couple} a year${twoPeople ? ' for the two of you' : ''}${alone !== null ? ` and $${alone} for one of you` : ''}.`,
   /** Floor and Ceiling's ceiling, at the end of fact 2 (U10's walk, C-W2): `openRuleYear` holds the multiplier at or under
    *  `1 + upper`, so living spending never goes above that share of the side's own. Then whose figures the two shares are:
    *  the tool's starting figures where the side's copy holds the defaults, else the side's own; `door` (your plan only)
@@ -10038,7 +10026,7 @@ export const slots = {
    *  drawer reads 15 and 20 where this read 85 and 120, and a saved 0 read back as 100). `below` and `above` are those
    *  two shares as the boxes show them; every share here is a setting, printed at the box's grain (U11 round 1, C4). */
   probabilityRuleCeiling: (high: string, self: string, low: string, isDefault: boolean, door: boolean, below: string, above: string): string =>
-    `It never raises living spending above ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'the tool’s starting figures' : `the figures ${self} holds`}${door ? `. They’re set in Retirement expenses as ${below}% below and ${above}% above. You can change them there, under Profile → Expenses` : ''}.`,
+    `The upper limit is ${high}% of what ${self} spends. ${low}% and ${high}% are ${isDefault ? 'B9’s starting figures' : `${self}’s own figures`}${door ? `. Retirement expenses shows them as ${below}% below and ${above}% above. You can change them there, under Profile → Expenses` : ''}.`,
   /** Fact 1 (R13): the median over the futures with someone living at the named age. `ran` (the year after a run-out's
    *  U6, R7): how many of those had already run out by then, in the page's share words over every future
    *  (`drift.ranOutBy`), the figure's population note (insight 141); null where none had. Each such future counts at
@@ -10046,7 +10034,7 @@ export const slots = {
    *  share can only be lower" is false since U4. Under half of them only: from half on the median is no typical spending,
    *  and {@link probabilityRuleFactDriftRanOut} prints in its place. */
   probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${ran === null ? '' : ` In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out. Each of those counts at what it spent that year.`}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the middle future spends ${share} of what ${self} spends that year. That counts the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${ran === null ? '' : ` In ${ran}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. Each counts at what it spent that year.`}`,
   /** Fact 1 where half or more of the futures read at that age had already run out (U6, R7; fact 4's
    *  {@link probabilityRuleFactSurvivorRanOut} is its twin): a median over such a population is no typical spending (a
    *  capped paid share can sit above a funded one, and at exactly half the median averages the two), and printed as a
@@ -10054,12 +10042,12 @@ export const slots = {
    *  in the page's share words. `pointer`: fact 3 prints a figure of what such a year spends (a base of
    *  `afterRunOut`), so the sentence says where; false where fact 3 has none to point at. */
   probabilityRuleFactDriftRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, couple: boolean, pointer: boolean): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living. In ${ran}, ${couple ? 'at least one of you is' : 'you are'} still living then and the money had already run out. So no typical share of what ${self} spends is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living. In ${ran}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. That’s at least half of those, so B9 gives no share of ${self}’s spending.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
   /** Fact 1 (and fact 4) where no such year falls inside the run. `whose`: a household of one's person; null for a couple,
    *  where the younger person has none (the engine then reads no one else's, and names whose only with a year:
    *  `drift.person`). */
   probabilityRuleFactDriftNone: (whose: string | null): string =>
-    `Not read: this run has no year ${whose === null ? 'with the younger of you at' : `at ${whose}`} 80, 85 or 90 in which at least half the futures still have ${whose === null ? 'one of you' : 'you'} living.`,
+    `No figure. B9 looks at ${whose === null ? 'the younger one’s' : whose} ages 80, 85 and 90. No such year has ${whose === null ? 'one of you' : 'you'} living in at least half the futures.`,
   /** Council P's Q1 (U11), after fact 1 as its own sentence: the futures with a funded year that spent a cent or more above
    *  the side's own spending (`SpendingRuleFacts.yearAbovePlanFutures`: a Guardrails raise in force, or a Floor and Ceiling
    *  year over its plan), in the page's share words over every future, and their typical years there
@@ -10068,29 +10056,29 @@ export const slots = {
    *  style raised spending, which on a typed starting share follows the setting, not the markets. `own`: the side is your
    *  plan, whose style is "your" style. `plural`: the share words name more than one future ("every future has"). */
   probabilityRuleFactAbove: (rule: string, own: boolean, self: string, futures: string, plural: boolean, years: number): string =>
-    `With ${own ? `your ${rule}` : rule}, ${futures} ${plural ? 'have' : 'has'} a year that spends more than ${self}, typically for ${years === 1 ? 'one year' : `${years} years`}.`,
+    `With ${own ? `your ${rule}` : rule}, ${futures} ${plural ? 'have' : 'has'} a year spending above ${self}. The middle one has ${years === 1 ? 'one year' : `${years} years`}.`,
   /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
    *  a skipped inflation raise is not one of its cuts (it shows in fact 1's drift), said only where the side's Guardrails
    *  skips the raise (`skip`, pass 5: with the skip off the sentence described something that never happens). A couple's
    *  form puts that window BEFORE its count (U10's small read, clerk probability §7, the chair's overrule): read after the
-   *  caption's count of every cut ("27 in 100 … at least one of its cuts"), "About 25 in 100 … at least one of its cuts"
+   *  caption's count of every cut ("27 of 100 … at least one cut"), "About 25 of 100 … at least one cut"
    *  was raised eight times over two reads as a contradiction, each kill resting on fact 4 below it. `shown`: fact 1 prints
    *  its typical share, so the skipped raises show there; where it prints none the pointer led to nothing (the U8 walk's
    *  panel, [8], [12]) and only the first half stays. */
   probabilityRuleFactCuts: (futures: string, plural: boolean, couple: boolean, skip: boolean, shown: boolean): string =>
-    `${couple ? 'This count leaves out the year one of you is left on your own and the three years after (below). ' : ''}${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts.${skip ? ` Years it skips the raise for inflation are not counted here${shown ? '; they show in the typical spending above' : ''}.` : ''}`,
+    `${couple ? 'This count leaves out the first four years one of you is on your own (below). ' : ''}${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one cut.${skip ? ` That leaves out skipped raises for inflation${shown ? '. They show in the middle future’s spending above' : ''}.` : ''}`,
   /** Fact 2, Floor and Ceiling off a limit (pass 3b, the six-lens review's engine-facts S2): futures with a year that SPENT
    *  at one of its limits, read at the cent (`yearOnLimitFutures`), never its bound events, which fire where nothing is
    *  cuttable and the year spends at the plan. `met` (pass 3c, the 3b verification's sentences N4): the limits those years
    *  met (`SpendingRuleFacts.limitsMet`), so the row says which it was; both named together, as the pinned form does, where
-   *  both were met or none was (a count of none). "At least one year" (pass 4), as the pinned form says it. */
+   *  both were met or none was (a count of none). "A year", as the pinned form says it; the years sentence after it says how many. */
   probabilityRuleFactLimitAny: (futures: string, plural: boolean, essentials: string, met: 'lower' | 'essentials' | 'both' | undefined, any: RuleAnyCut | null = null): string => {
-    const subject = `${anyCutHead(null, any, futures, plural)} ${any === null ? 'at least one year' : 'a year'} cut`
+    const subject = `${anyCutHead(null, any, futures, plural)} a year cut`
     return met === 'lower'
-      ? `${subject} to its lower limit.`
+      ? `${subject} to the lower limit.`
       : met === 'essentials'
         ? `${subject} to ${essentials}.`
-        : `${subject} as far as it can cut. The most it can cut is to its lower limit or to ${essentials}, whichever is higher.`
+        : `${subject} as far as it can go. A cut stops at the lower limit or at ${essentials}, whichever is higher.`
   },
   /** Fact 3, and the caption's lead where the 1-in-10 pick ran out (the ran-out caption council, wf_8992970e-325).
    *  Never "still" (the second sitting, wf_bb695dec-cde: measured false, futures that last as entered can run out with
@@ -10113,26 +10101,44 @@ export const slots = {
    *  nothing: a base with no years has no figure (insight 176), never "$0". */
   probabilityRuleAfterRunOut: (self: string, rule: string, date: number | null, medicalBlank: boolean, bases: readonly RuleAfterRunOutWords[]): string => {
     if (bases.length === 0) return ''
-    const yearsShare = (s: RuleYearsShare): string => (s.kind === 'every' ? 'every one' : slots.probabilityRuleRunOutsPart(s.kind, s.n))
+    // A share of YEARS, never of futures, so it keeps "in 100": every caller follows it with "of those years" or "Of all such years".
+    const yearsShare = (s: RuleYearsShare): string =>
+      s.kind === 'every' ? 'every one' : `${s.kind === 'fewer' ? 'fewer than 1' : s.kind === 'more' ? 'more than 99' : `about ${s.n ?? 0}`} in 100`
     const enteredOut = (s: RuleYearsShare, whole = ''): string =>
       ` ${date === null ? 'Without' : `Stopping in ${date} without`} ${rule}, ${self}’s money has run out in ${yearsShare(s)} of those years too.${whole}`
     // Every year of both bases: said once, after the second.
     const everyYear = bases.length > 1 && bases.every((b) => b.enteredOut?.kind === 'every')
-    const one = (b: RuleAfterRunOutWords): string => {
-      const who = b.base === 'couple' ? 'While you are both living, such' : b.base === 'alone' ? 'Once one of you is on your own, such' : 'Such'
-      const whose = b.base === 'couple' ? ' for the two of you' : b.base === 'alone' ? ' for one of you' : ' for living'
-      const spends = b.paid === null ? 'typically spends nothing on living' : `typically spends about $${b.paid} on living`
+    const one = (b: RuleAfterRunOutWords, i: number): string => {
+      // The median, said as what it is: half the years paid it or less. At a median of nothing, at least half paid nothing.
+      // "Spend", never "have to live on": the figure is what the year paid for living, capped at the last share the style
+      // asked for (`runOutYearPaid`), so a capped year has more income than this.
+      const half = b.paid === null ? 'at least half' : 'half'
+      // The first base names the years, the second points back at them. One of you alone and first: "Once one of you is on your
+      // own, half of the years after that" would read as the years after that, not after the money runs out. So it says
+      // "While", as the couple's form does. Never "…, with one of you on your own, spend…": a clause that opens on "spend"
+      // reads as an instruction (the copy guard's advice gate).
+      const years = i === 0 ? 'the years after that' : 'those years'
+      const who =
+        b.base === 'couple'
+          ? `While you are both living, ${half} of ${years}`
+          : b.base === 'alone'
+            ? i === 0
+              ? `While one of you is on your own, ${half} of ${years}`
+              : `Once one of you is on your own, ${half} of ${years}`
+            : `${upperFirst(half)} of ${years}`
+      const whose = b.base === 'couple' ? ' for the two of you' : b.base === 'alone' ? ' for one of you' : ' for spending'
+      const spends = b.paid === null ? 'spend nothing' : `spend about $${b.paid} or less`
       const out = b.enteredOut === null || everyYear ? '' : enteredOut(b.enteredOut)
       const part =
         b.nothing === null
           ? ''
           : b.nothing.kind === 'every'
-            ? ' Every one of those years leaves nothing for living.'
-            : ` ${b.nothing.futures.charAt(0).toUpperCase()}${b.nothing.futures.slice(1)} ${b.nothing.plural ? 'have' : 'has'} at least one such year that leaves nothing for living. Of all such years, ${yearsShare(b.nothing)} leave nothing for living.`
+            ? ' Every one of those years has nothing to spend.'
+            : ` ${b.nothing.futures.charAt(0).toUpperCase()}${b.nothing.futures.slice(1)} ${b.nothing.plural ? 'have' : 'has'} at least one such year with nothing to spend. Of all such years, ${yearsShare(b.nothing)} have nothing to spend.`
       // The dollars before the words they measure (the U8 review): after them, "not counting your out-of-pocket medical
       // ($29,100)" read as the medical bill.
       const under = b.under === null ? '' : `. That’s under ${b.under.low === b.under.high ? `$${b.under.low}` : `$${b.under.low} to $${b.under.high} depending on the year`}, ${b.under.essentials}`
-      return `${who} a year ${spends}${under}. ${upperFirst(self)} sets about $${b.plan}${whose} in those years. ${upperFirst(b.futures)} ${b.plural ? 'have' : 'has'} such a year.${out}${part}`
+      return `${who} ${spends}${under}. ${upperFirst(self)} sets about $${b.plan}${whose} then. ${upperFirst(b.futures)} ${b.plural ? 'have' : 'has'} such a year.${out}${part}`
     }
     const head = medicalBlank ? copy.probabilityRuleAfterRunOutHeadMedicalBlank : copy.probabilityRuleAfterRunOutHead
     return `${head} ${bases.map(one).join(' ')}${everyYear ? enteredOut({ kind: 'every', n: undefined }, ' That’s so whether you are both living or one of you is on your own.') : ''}`
@@ -10144,35 +10150,35 @@ export const slots = {
    *  own date (the pairing is at that candidate, never at the date as entered), opening the sentence; null on the retired
    *  route. `cause`: the lost futures' raise clause, only where every lost future spent above the plan in a funded year
    *  (`lostFuturesAbovePlan`) and the count is not none. A JOINT count, as fact 1 says its own (the U8 walk's panel, [3],
-   *  [13], [21]): the divisor is every future, so "about 31 in 100 futures that last on your plan … run out with it"
+   *  [13], [21]): the divisor is every future, so "about 31 of 100 futures that last on your plan … run out with it"
    *  named the wrong group (the share of those that last was 44). */
   probabilityRuleLost: (futures: string, rule: string, self: string, cause: boolean, date: number | null): string =>
-    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} lasts without ${rule} and runs out of money with it.${cause ? ` That’s after it raised spending above what ${self} spends.` : ''}`,
+    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} lasts without ${rule} and runs out of money with it.${cause ? ` That’s after it raised spending above ${self}.` : ''}`,
   /** The saved futures' sentence ({@link probabilityRuleLost}'s mirror). `cause`, only where every saved future spent under
    *  the plan in a year (`savedBelowPlan`) and the count is not none, by what can put a year under the plan on THIS side
    *  (the chair's call after the replay, 2026-12-14): `cut` where only a cut can (Floor and Ceiling, or Guardrails with
    *  its skip off); `cut-or-skip` where a skipped raise for inflation can too (Guardrails with the skip on: on
    *  `budgetguardrails` 183 of its 424 saved futures went under the plan through skips alone, with no cut, before 2026-12-19's price rate). */
   probabilityRuleSaved: (futures: string, rule: string, self: string, cause: 'cut' | 'cut-or-skip' | null, date: number | null): string =>
-    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} runs out of money without ${rule} and lasts with it.${cause === 'cut' ? ` That’s after it cut spending below what ${self} spends.` : cause === 'cut-or-skip' ? ` That’s after a cut or a skipped raise took spending below what ${self} spends.` : ''}`,
+    `${date === null ? 'In' : `Stopping in ${date}, in`} ${futures}${date === null ? ',' : ''} ${self} runs out of money without ${rule} and lasts with it.${cause === 'cut' ? ` That’s after it cut spending below ${self}.` : cause === 'cut-or-skip' ? ` That’s after a cut or a skipped raise took spending below ${self}.` : ''}`,
   /** The steady-market half of the rails' carry, moved into fact 3 as its closing sentence wherever the side's caption
-   *  leads with a run-out count and closes on {@link copy.probabilityRuleReactsShort} (the ran-out caption council: next to
+   *  leads with a run-out count and closes on {@link slots.probabilityRuleReactsShort} (the ran-out caption council: next to
    *  a run-out count the clause read as this plan's cause). */
-  probabilityRuleSteady: (rule: string): string => `${rule} can’t repair a plan that runs out on a steady market.`,
+  probabilityRuleSteady: (rule: string): string => `${rule} can’t repair a plan that runs out in a steady market.`,
   /** The rails' first clause, all retired, where a typed starting share puts the rule's start-year check over the cut line
-   *  (or under the raise line), in place of {@link copy.probabilityRuleReacts} (R4 and W12 of the U11 cold read; `offtrack` at
+   *  (or under the raise line), in place of {@link slots.probabilityRuleReacts} (R4 and W12 of the U11 cold read; `offtrack` at
    *  4%: the start year drew 11% of savings, so its bar starts at 270%). That check reads the year's draw over the share
    *  typed before any market move, so the move is due whatever the market does, in Retirement Details' words
    *  (`rdRuleTypedStart`); later years still read the markets. Never "only the markets fire a cut". `steady`: the rails'
    *  second clause follows as ruled; false where the caption leads with a run-out count and the steady half is fact 3's. */
-  probabilityRuleStartDue: (move: 'cut' | 'raise', year: number, steady: boolean): string =>
-    `At the starting share you typed, it has a ${move} due in ${year} whatever the market does${steady ? ', and it can’t repair a plan that runs out on a steady market.' : '.'}`,
+  probabilityRuleStartDue: (rule: string, move: 'cut' | 'raise', year: number, steady: boolean): string =>
+    `At the starting share you chose, ${rule} has a ${move} due in ${year} whatever the market does${steady ? '. It can’t repair a plan that runs out in a steady market.' : '.'}`,
   /** Fact 4, Guardrails: cuts landing in the year one of you is left on your own or the three after (the council,
    *  2026-12-11), counted apart. The survivor lexicon: never a word for the death itself. Its last clause (pass 4, the
    *  Caddie's re-read): readers added fact 2's count to this one and read the caption's every-cut count as a bug, so it
    *  says a future can sit in both. */
   probabilityRuleFactSurvivorCuts: (futures: string, plural: boolean): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the year one of you is left on your own or in the three years after. Those cuts are counted here, not in the cuts above. A future can have both kinds.`,
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the first four years one of you is on your own. B9 counts those cuts here, not above. A future can have both kinds.`,
   /** Fact 4, Guardrails, a couple (the plan's U7 step 8): after a first death with spending above the plan, the rule can
    *  cut in a year the markets did not fall, so "it reacts to the markets" never reads as every cut being the markets'.
    *  "In a year the markets did not fall", never "on a steady market" (U10's walk, C-W4: that named the steady FUTURE
@@ -10180,7 +10186,7 @@ export const slots = {
    *  multiplier as it stands and the steady savings to the year's opening; the steady path then steps on the entered
    *  pass's dollars, so spending above the plan draws savings below it with no fall in the markets. */
   probabilityRuleFactSurvivorSteady: (self: string): string =>
-    `After one of you is left on your own, it can also cut in a year the markets did not fall. That can happen where spending had risen above what ${self} spends.`,
+    `Once one of you is on your own, it can also cut in a year the markets did not fall. That can happen if spending had risen above ${self}.`,
   /** Fact 4, Floor and Ceiling: the survivor years' typical spending against the side's own, with how many futures. `ran`
    *  (U11 round 2, item P1): how many of those had already run out by then, in the page's share words over every future
    *  (`survivorDrift.ranOutBy`); null where none had, which keeps the first two sentences alone. Each such future sits in
@@ -10188,27 +10194,27 @@ export const slots = {
    *  U6, R7: "counts at what it last spent … the true share can only be lower" is false since U4). Under half of them
    *  only: from half on {@link probabilityRuleFactSurvivorRanOut} prints in its place. */
   probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, one of you is on your own and the money had already run out by then. Each of those counts at what it spent that year.`}`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)} and one of you is on your own, the middle future spends ${share} of what ${self} has for one person. That counts the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, the money has run out by then with one of you on your own. Each counts at what it spent that year.`}`,
   /** Fact 4 where half or more of the futures with one of you on your own had already run out by then (U11 round 2, item
    *  P1, the chair's words): a median over such a population is no typical spending (fact 1's
    *  {@link probabilityRuleFactDriftRanOut} says why), so no share is given. Both counts are of every future, in the
    *  page's share words. The old stopgap clause left with U6 (R9); `pointer` sends the reader up to fact 3's figure of
    *  what such a year spends, where fact 3 prints one. */
   probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, pointer = false): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, one of you is on your own and the money has already run out by then. So no typical share of what ${self} has for one person is given here.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
-  probabilityRuleFactSurvivorNone: (when: string): string => `Not read: no future in this run has one of you on your own ${when}.`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, the money has run out by then with one of you on your own. That’s at least half of those, so B9 gives no share of what ${self} has for one person.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
+  probabilityRuleFactSurvivorNone: (when: string): string => `No figure. No future has one of you on your own ${when}.`,
   /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
    *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */
   probabilityRuleFactSurvivorLimit: (lowest: string, alone: string, both: string, self: string): string =>
-    `The lowest it can take living spending then, for one of you on your own, is $${lowest} a year. ${upperFirst(self)} sets $${alone} a year for one of you and $${both} for the two of you.`,
+    `The lowest it can take spending for one of you then is $${lowest} a year. ${upperFirst(self)} sets $${alone} a year for one of you and $${both} for the two of you.`,
   /** The survivor share named as B9's default for the costs that step down, and only as that (never the survivor's share
    *  of the couple's spending, which a budget moves). `isDefault`: the plan holds B9's figure. */
   probabilityRuleFactSurvivorShare: (share: string, defaultShare: string, isDefault: boolean, self: string): string =>
     isDefault
-      ? `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. ${share} is the tool’s starting figure; you can change it in Retirement expenses, under Profile → Expenses.`
-      : `When one of you is on your own, some costs in ${self} step down. They fall to ${share} of what the two of you spend on them. The tool starts it at ${defaultShare}; you can change it in Retirement expenses, under Profile → Expenses.`,
+      ? `When one of you is on your own, some costs in ${self} drop. They fall to ${share} of what the two of you spend on them. That’s B9’s starting figure. You can change it in Retirement expenses, under Profile → Expenses.`
+      : `When one of you is on your own, some costs in ${self} drop. They fall to ${share} of what the two of you spend on them. B9 starts it at ${defaultShare}. You can change it in Retirement expenses, under Profile → Expenses.`,
   /** A side of the pair whose style was not worked out, and where its reason is. */
-  probabilityRuleUnreadUnder: (rule: string, side: string): string => `The reading with ${rule} under ${side} is not worked out; its row says why.`,
+  probabilityRuleUnreadUnder: (rule: string, side: string): string => `The count with ${rule} under ${side} isn’t worked out. Its row says why.`,
   /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, while someone works
    *  the year its ring reads in, in the ring's own caption (`stop`, "if you stop in 2034"; null all retired), its ring's
    *  count and the style it was read with, the count without it, then what it costs (`then`: the price in the full voice
@@ -10222,61 +10228,70 @@ export const slots = {
   /** A date named inside a sentence (`datePhrase`): its calendar year alone. */
   probabilityRuleDateAround: (year: number): string => `around ${year}`,
   /** R16 on the date route: the line; the caption carries the retired route's per-cause words. */
-  probabilityRuleDateUnread: (rule: string): string => `With ${rule}, your plan’s date: not worked out.`,
+  probabilityRuleDateUnread: (rule: string): string => `Your date with ${rule}: not worked out.`,
   /** Under a date the style makes later, or where it finds none (S8, with no earlier year that clears): that, and no cause. */
-  probabilityRuleDateLaterNoCause: (rule: string): string => `With ${rule}, your plan’s odds take longer to get as good.`,
-  probabilityRuleDateNoneNoCause: (rule: string, windowYears: number): string => `With ${rule}, your plan’s odds don’t get as good within those ${windowYears} years.`,
+  probabilityRuleDateLaterNoCause: (rule: string): string => `With ${rule}, your odds take longer to reach ${slots.xOfTen(9)}.`,
+  probabilityRuleDateNoneNoCause: (rule: string, lastYear: number): string => `With ${rule}, your odds don’t reach ${slots.xOfTen(9)} by ${lastYear}.`,
   /** In the facts' place where the page's answer is the essentials' own date: the style finds none, and the answer gives no
    *  stop year to read its facts at. */
-  probabilityRuleDateNoFacts: (rule: string): string => `The four facts for ${rule} need a stop year, and with it your plan has none.`,
+  probabilityRuleDateNoFacts: (rule: string): string => `Its facts need a stop year. With ${rule}, your plan has none.`,
   /** The block's name for assistive tech (a group, described by the R13 caveat). */
   probabilityRuleDateGroup: (rule: string): string => `Your plan with ${rule}`,
   /** THE BLOCK'S CAPTION, its first sentence: the futures that run out at the stop year the answer gives. It opens on that
    *  year, the style and whose plan it is, since a what-if beside it can hold the same style at the same year and a count with
    *  no owner could be either side's. `part`: {@link probabilityRuleRunOutsPart}'s share, or "all". */
-  probabilityRuleDateRunOuts: (year: number, rule: string, part: string): string => `Stopping in ${year} with ${rule}, ${part} of your plan’s futures run out of money.`,
-  /** Its third sentence. The style by name: the two before it speak of futures, so "it" would point at one of them. */
-  probabilityRuleDateReacts: (rule: string): string => `${rule} reacts to the markets.`,
-  /** The whole caption where the answer is the essentials' own date, so no count of the style's is read. */
-  probabilityRuleDateReactsSteady: (rule: string): string => `${rule} reacts to the markets, and it can’t repair a plan that runs out on a steady market.`,
+  probabilityRuleDateRunOuts: (year: number, rule: string, part: string): string => `Stopping in ${year} with ${rule}, your plan runs out of money in ${part} futures.`,
+  /** The rails' council's two clauses, on either route: every caption that carries a reading, all retired, after its figure,
+   *  and the whole caption where the answer is the essentials' own date, so no count of the style's is read. The style by
+   *  name: the sentences before it speak of futures, so "it" would point at one of them. */
+  probabilityRuleReacts: (rule: string): string => `${slots.probabilityRuleReactsShort(rule)} It can’t repair a plan that runs out in a steady market.`,
+  /** The first clause alone, after a run-out count: the block's third sentence here, and all retired the tail of a caption
+   *  that leads with that count (the ran-out caption council, wf_8992970e-325): beside it the steady-market half read as this
+   *  plan's cause, which it is not on every plan (state 05's run-outs come after the cuts stop at 80), so it moves into fact
+   *  3 as its closing sentence ({@link probabilityRuleSteady}). */
+  probabilityRuleReactsShort: (rule: string): string => `${rule} reacts to the markets.`,
   /** The facts block's heading: the rule and its date, and (pass 4, the Caddie's re-read: every seat asked whether the
    *  rule's date had odds of its own, and several guessed lower than the app's grade) the rule track's own odds at that
    *  date, in the words every date's odds take (`dateOddsText`). */
-  probabilityRuleDateFactsHeading: (rule: string, year: number, odds: string): string => `Stopping at your plan’s date with ${rule}, ${year}: ${odds}`,
+  probabilityRuleDateFactsHeading: (rule: string, year: number, odds: string): string => `Stopping at your date with ${rule}, ${year}: ${odds}`,
   /** The same where the style finds no date: the stop year the answer is read at, said for what it is (S11). */
-  probabilityRuleDateFactsHeadingLastYear: (rule: string, year: number, odds: string): string => `Stopping in ${year} with ${rule}, the window’s last year: ${odds}`,
-  probabilityRuleDateFactsHeadingNone: (rule: string, windowYears: number): string => `Your plan, with ${rule}: no date within the next ${windowYears} years`,
+  probabilityRuleDateFactsHeadingLastYear: (rule: string, year: number, odds: string): string => `Stopping in ${year} with ${rule}, the last year B9 tries: ${odds}`,
+  probabilityRuleDateFactsHeadingNone: (rule: string, lastYear: number): string => `Your plan, with ${rule}: no date ${triedThrough(lastYear)}`,
   /** The date route's key-metric odds line where your plan holds a style that was not worked out: the entered date's odds,
    *  said to be without the style, over the block that says why, and naming its calendar year. Where the answer is read with
    *  the style neither this line nor the tradeoff stands: the lead and the line under it say both dates and their odds. */
-  probabilityDateOddsWithout: (odds: string, rule: string, year: number): string => `Stopping in ${year}, without ${rule}: ${odds}.`,
+  probabilityDateOddsWithout: (odds: string, rule: string, year: number): string => `Stopping in ${year}, without ${rule}: your money lasts in ${odds}.`,
   /** The tradeoff line beside it (R28): the date it counts from named as a lead names a second date (`datePhrase`), and that
    *  it is without the rule. */
   dateTradeoffWithout: (rule: string, yearsSooner: number, entered: string, oddsText: string): string =>
     yearsSooner === 1
-      ? `Without ${rule}, about a year sooner than ${entered}, the odds are nearer ${oddsText}.`
-      : `Without ${rule}, about ${yearsSooner} years sooner than ${entered}, the odds are nearer ${oddsText}.`,
+      ? `Stopping a year sooner than ${entered}, without ${rule}: your money lasts in about ${oddsText} futures.`
+      : `Stopping ${yearsSooner} years sooner than ${entered}, without ${rule}: your money lasts in about ${oddsText} futures.`,
   /** The bars' scope where any side shown holds a spending style (gap 9's U7): both bars read each side's run with
    *  spending as entered, never a rule's pass. `rule` null where the two sides hold different rules. */
   probabilityBarAsEntered: (rule: string | null): string =>
-    rule === null ? 'The bars are drawn with spending as entered, without either side’s spending rule.' : `The bars are drawn with spending as entered, without ${rule}.`,
+    rule === null ? `The bars use ${SPENDS.full}, without either side’s spending style.` : `The bars use ${SPENDS.full}, without ${rule}.`,
 
   // --- The headline on the spending style (S1 to S27; the flat words and why no key here takes a guarded prefix sit beside
   // `copy.styledTopWord`). `rule`: the style's name. "Your <rule>" wherever a sentence gives the household's own setting its
   // result (insight 219). ---
+  /** The lead of a plan with no spending style, all retired, on Analysis and in the pinned answer: {@link styledLead}'s own
+   *  shape, the outcome word, then the outcome, then the count ("9 of 10" right after "Off track" read as nearly there).
+   *  Survival framing, never "failure". `count`: `verdictReadingText`'s. */
+  plainLead: (word: string, count: string): string => `${word}: your money lasts in ${count} futures.`,
   /** The lead, all retired: the grade first, then the outcome in words, then the count, so the grade never reads as the
    *  count's (insight 219). One grade, the style's. */
-  styledLead: (word: string, rule: string, count: string, against: StyledAgainst): string => `${word} with your ${rule}: the money lasts in ${count} futures${styledAgainst(against)}`,
+  styledLead: (word: string, rule: string, count: string, against: StyledAgainst): string => `${word} with your ${rule}: your money lasts in ${count} futures${styledAgainst(against)}`,
   /** The same fact on Snapshot, under a ring that already prints the grade. */
-  styledBasis: (rule: string, count: string, against: StyledAgainst): string => `With your ${rule}, the money lasts in ${count} futures${styledAgainst(against)}`,
+  styledBasis: (rule: string, count: string, against: StyledAgainst): string => `With your ${rule}, your money lasts in ${count} futures${styledAgainst(against)}`,
   /** The lead where the style was not read: the count as entered, then that. */
-  styledLeadUnread: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan covers with spending as entered. ${rule} isn’t worked out.`,
+  styledLeadUnread: (word: string, reading: string, rule: string): string => `${word}: your money lasts in ${reading} futures without your ${rule}, which isn’t worked out.`,
   /** What the style costs in spending (S2, S3). `base`: what its shares are shares of, under a what-if's ring. */
   styledPrice: (form: StyledPriceForm, seat: PriceSeat, base: PriceBase = 'plan'): string => `${seat === 'row' ? 'Less spending' : 'The cost is less spending'}: ${styledPriceWords(form, seat, base)}.`,
   /** The same price named by its stop year: at an earlier stop year that clears with the style (S8), and over Odds by stop
    *  year where the lead gives no date for the price to stand with (U10). */
   styledEarlierPrice: (year: number, form: StyledPriceForm, seat: PriceSeat): string => `Stopping in ${year} comes with less spending: ${styledPriceWords(form, seat)}.`,
-  /** When the typical share is read, in the strip voice (S2). */
+  /** When the middle future's share is read, in the strip voice (S2). */
   styledInYear: (year: number): string => `in ${year}`,
   /** Where a price is not owed (a lower count, or nobody below the plan), what the household can read instead, on
    *  Probability itself with your plan on a half; everywhere else it is {@link probabilityRuleSpendingWhere}. `half`: the
@@ -10292,29 +10307,23 @@ export const slots = {
    *  its own. Where one side holds none, the side with the style comes first, so "without it" follows the style's name.
    *  `stop`: beside your plan, a what-if that moves only the stop year, on one style and one set of settings, where the two
    *  run-out shares print apart (S6's form; null where they print alike, which is never a difference): one count read
-   *  alike hid about 4 in 100 fewer futures running out a year later on `dateguardrails`. */
+   *  alike hid about 4 of 100 fewer futures running out a year later on `dateguardrails`. */
   styledCell: (a: StyledCellSide, b: StyledCellSide, same: boolean, stop: StyledStopApart | null): string => {
     const even = a.count === b.count
     if (a.rule !== null && b.rule !== null && a.rule !== b.rule) {
-      return even ? `Both read ${a.count}, each with its own spending style.` : `${a.title} reads ${a.count} with ${a.rule}; ${b.mid} reads ${b.count} with ${b.rule}.`
+      return even ? `Both show ${a.count}, each with its own spending style.` : `${a.title} shows ${a.count} with ${a.rule}. ${b.title} shows ${b.count} with ${b.rule}.`
     }
     if (a.rule !== null && b.rule !== null) {
-      if (even && same && stop !== null) return `Both read ${a.count} with ${a.rule}; stopping in ${stop.year}, about ${stop.n} in 100 ${stop.more ? 'more' : 'fewer'} run out.`
-      if (even) return same ? `Both read ${a.count} with ${a.rule}.` : `Both read ${a.count}, each with its own ${a.rule} settings.`
-      return `With ${a.rule}, ${same ? '' : 'each on its own settings, '}${a.mid} reads ${a.count} and ${b.mid} reads ${b.count}.`
+      if (even && same && stop !== null) return `Both show ${a.count} with ${a.rule}. Stopping in ${stop.year}, about ${stop.n} ${stop.more ? 'more' : 'fewer'} of 100 run out.`
+      if (even) return same ? `Both show ${a.count} with ${a.rule}.` : `Both show ${a.count}, each with its own ${a.rule} settings.`
+      return `With ${a.rule}, ${same ? '' : 'each on its own settings, '}${a.mid} shows ${a.count} and ${b.mid} shows ${b.count}.`
     }
     const [held, none] = a.rule !== null ? [a, b] : [b, a]
-    return even ? `Both read ${held.count}, ${held.mid} with ${held.rule} and ${none.mid} without it.` : `${held.title} reads ${held.count} with ${held.rule}; ${none.mid} reads ${none.count} without it.`
+    return even ? `Both show ${held.count}, ${held.mid} with ${held.rule} and ${none.mid} without it.` : `${held.title} shows ${held.count} with ${held.rule}. ${none.title} shows ${none.count} without it.`
   },
-  /** All retired, after the cell, where one ring's word is the top word read with a style and the other's the top word as
-   *  entered (council N's Q1): why the two words differ at one count. `title`: the side read with the style. It says why the
-   *  top word as entered cannot apply to a reading with the style, and claims nothing about coverage or which side is
-   *  safer. Both words are the ring's own copy, never retyped. */
-  styledCellWordsApart: (title: string, rule: string): string =>
-    `${title} says “${copy.styledTopWord}”, not “${copy.outcomeOverFunded}”, because a reading with ${rule} isn’t held to the spending you entered.`,
-  /** The cell where Recommended reads lower than your plan with the household's style (S19). Why it can is the row under
+  /** The cell where Recommended has lower odds than your plan with the household's style (S19). Why it can is the row under
    *  Recommended's ring ({@link savedPickRankedWithout}). */
-  styledCellPickLower: (rule: string, its: string, plan: string): string => `With your ${rule}, Recommended reads lower than your plan: ${its} against ${plan}.`,
+  styledCellPickLower: (rule: string, its: string, plan: string): string => `With your ${rule}, Recommended has lower odds than your plan: ${its} against ${plan}.`,
   /** Still working, after the cell's counts, where a what-if holds another style or other settings than your plan's: whose
    *  year the rings are read in, and that nobody has searched for the other's. Without it a year picked by your plan's own
    *  style would read as one both were tested for. */
@@ -10323,62 +10332,64 @@ export const slots = {
     const yours =
       date.kind === 'dated'
         ? `${date.year} ${date.past ? 'was' : 'is'} your date${read}.`
-        : `Your plan has no date${style.kind === 'read' ? '' : ' in its window'}${read}${date.readIn === null ? '' : `, so both are read in ${date.readIn}, the window’s last year`}.`
+        : date.bothUseIt
+          ? `Your plan has no date${read}, so both use ${date.lastYear}, the last year B9 tries.`
+          : `Your plan has no date ${triedThrough(date.lastYear)}${read}.`
     const others = [...new Set(rivals.map((r) => (r.kind === 'style' ? `with ${r.rule}` : `with ${r.of ?? 'this what-if'}’s own settings`)))]
     return `${yours} ${others.length === 1 ? `The date ${others[0]} isn’t worked out.` : `Neither the date ${others[0]} nor the one ${others[1]} is worked out.`}`
   },
   /** Where your plan's one date is the essentials' own (S20): the row under a what-if's ring whose copy holds a style, and the
    *  cell on a pair that differs in its style alone (`rule` null: each side holds one). */
-  styledEssentialsRow: (rule: string): string => `Read on ${SPENDS.floor}, without ${rule}, like your plan’s ring.`,
-  styledEssentialsCell: (rule: string | null): string => `Both rings read ${SPENDS.floor}, without ${rule ?? 'either side’s spending rule'}, so no difference shows here.`,
+  styledEssentialsRow: (rule: string): string => `Uses ${SPENDS.floor}, without ${rule}, like your plan’s ring.`,
+  styledEssentialsCell: (rule: string | null): string => `Both rings use ${SPENDS.floor}, without ${rule ?? 'either side’s spending style'}, so no difference shows here.`,
   /** {@link noDateHowClose} on a plan that holds a style (S9): the count is the side without it, the only one it speaks for
    *  (the style's own stands in a ring or over the facts, beside its cost). `n`: the count out of 10; at the top of the scale
    *  the bound stands with no "about" before it. It names the line a date needs (W5 and D8 of the U11 cold read: "short of
    *  holding all the way through" was read as needing 10 of 10): under 9, the count falls short of it; at 9 or the top, that
-   *  year cleared it and a later one fell back under it (with no date, the window's last year never clears). */
+   *  year cleared it and a later one fell back under it (with no date, the last year B9 tries never clears). */
   styledNearest: (rule: string, n: number): string =>
-    `Without ${rule}, the nearest any year came was ${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`}, ${n >= 9 ? `but a later year falls back under ${slots.xOfTen(9)}` : `short of the ${ON_TRACK_LINE} a date needs`}.`,
+    `The closest year without ${rule}: your money lasts in ${n >= 10 ? XOFTEN_CEILING : `about ${slots.xOfTen(n)}`} futures. ${n >= 9 ? `But a later year falls back under ${slots.xOfTen(9)}` : `A date needs ${ON_TRACK_LINE} from then on`}.`,
   /** Odds by stop year, still working on a plan whose answer reads its style: the hatched bars are the odds without it, so
    *  the two notes about the date those bars mark say whose it is, and which year (`year` null: the bars mark none). Never
    *  of the style's own curve, whose earlier years are S8's line. */
-  styledOddsEdge: (rule: string, year: number): string => `Without ${rule}, ${year} is as far out as the window reaches, at the edge of what the math can confirm.`,
+  styledOddsEdge: (rule: string, year: number): string => `Without ${rule}, ${year} is the last year B9 tries, so no later year can confirm it.`,
   styledOddsDip: (rule: string, year: number | null): string =>
-    `Without ${rule}, an earlier year or two can look like it clears, then fall behind again${year === null ? '' : ` before ${year} finally holds`}. Health costs before Medicare are the usual reason.`,
+    `Without ${rule}, at least one earlier year is on track, but a year after it isn’t${year === null ? '' : `. So the date is ${year}`}. Health costs before Medicare are the usual reason.`,
   /** The whole plan's share of futures that run out, with the style and then without it (Confidence, and Comparisons' low
    *  line): one sentence wherever anyone runs out either way. Two shares that print alike are said once. */
   styledRunOutsWhole: (rule: string, withIt: StyledShare, without: StyledShare): string => {
     const alike = withIt.kind === without.kind && withIt.n === without.n
     const first = `${styledShare(withIt, 'full')}${withIt.kind === 'every' ? '' : ' futures'} ${styledVerb(withIt, 'run', 'runs')} out of money with your ${rule}`
-    return `Over the whole plan, ${first}${alike ? ' or without it' : `, and ${styledShare(without, 'full')} without it`}.`
+    return `Over the whole plan, ${first}${alike ? ' or without it' : `. Without it, ${styledShare(without, 'full')} ${styledVerb(without, 'do', 'does')}`}.`
   },
   /** The date lead where the style finds a date. `odds`: the style's own odds there, for a host with no ring of its own
    *  (S7), in brackets right after the style's name and never after the year, where one count would stand for both halves. */
   styledDateLead: (claim: StyledDateClaim, rule: string, odds: string | null, without: StyledDateWithout): string => {
     const own = `your ${rule}${odds === null ? '' : ` (${odds})`}`
     const same = without.kind === 'same'
-    const rest = without.kind === 'same' ? '' : ` Without it, ${without.kind === 'none' ? `none within the next ${without.windowYears} years` : without.date}.`
+    const rest = without.kind === 'same' ? '' : ` Without it, ${without.kind === 'none' ? `none ${triedThrough(without.lastYear)}` : without.date}.`
     if (claim.kind === 'ahead') return `${claim.claim}, with ${own}${same ? ' or without it' : ''}.${rest}`
-    const head = same ? `Your fuck-off date, with ${own} or without it,` : `Your fuck-off date with ${own}`
-    return claim.kind === 'past' ? `${head} was around ${claim.year}, and that year has already come and gone.${rest}` : `${head} is around ${claim.year}, and by the calendar that’s about now.${rest}`
+    const head = same ? `Your date, with ${own} or without it,` : `Your date with ${own}`
+    return claim.kind === 'past' ? `${head} was around ${claim.year}. That year has passed.${rest}` : `${head} is around ${claim.year}. That is about now.${rest}`
   },
   /** The date lead where the style finds none: without it there is one (`without`, in short), or none either (null). */
-  styledNoDateLead: (windowYears: number, rule: string, without: string | null): string =>
-    without === null ? `${noDateClaim(windowYears)}, with your ${rule} or without it.` : `${noDateClaim(windowYears)} with your ${rule}. Without it, ${without}.`,
+  styledNoDateLead: (lastYear: number, rule: string, without: string | null): string =>
+    without === null ? `${noDateClaim(lastYear)}, with your ${rule} or without it.` : `${noDateClaim(lastYear)} with your ${rule}. Without it, ${without}.`,
   /** After today's own date lead, where the style's date was not read. */
   styledDateUnread: (rule: string): string => `Your date with ${rule} isn’t worked out.`,
   /** What the headline's stop year reads without the style, closing the price under the date. */
   styledStopWithout: (year: number, rule: string, odds: string): string => `Stopping in ${year} without ${rule}: ${odds}.`,
   /** The same seat on one date with one count both ways: what still differs (S6). */
-  styledRunOutsWithout: (rule: string, n: number, more: boolean): string => `Without ${rule}, about ${n} in 100 ${more ? 'more' : 'fewer'} run out.`,
+  styledRunOutsWithout: (rule: string, n: number, more: boolean): string => `Without ${rule}, about ${n} ${more ? 'more' : 'fewer'} of 100 run out.`,
   /** S8: the earlier stop years that read at the line or above with the style, and the ones after the first of them that
    *  don't. "9 of 10" is the count the line a date must clear prints as (`BANDS.onTrack`): "clears the line" was explained
    *  nowhere on those pages. It opens on the rule that makes a date (W10 of the U11 cold read: on `dateborder` no line a
    *  sighted reader saw said why years that read 9 of 10 are no date): the date rule is the first year that clears AND keeps
    *  clearing, so the years after the first that clears and that miss are why there is none, or why it is later. */
   styledEarlier: (clear: string, miss: string, rule: string): string =>
-    `A date needs its year and every later one to read ${ON_TRACK_LINE}. Stopping in ${clear} reads ${ON_TRACK_LINE} with your ${rule}; stopping in ${miss} doesn’t.`,
+    `A date needs odds of ${ON_TRACK_LINE} in its year and every later one. Stopping in ${clear} has those odds with your ${rule}. Stopping in ${miss} doesn’t.`,
   /** S8's second half: the first of those years without the style. `year`: named where no price names it just before. */
-  styledEarlierWithout: (rule: string, count: string, year: number | null): string => (year === null ? `Without ${rule} it reads ${count}.` : `Stopping in ${year} without ${rule} reads ${count}.`),
+  styledEarlierWithout: (rule: string, count: string, year: number | null): string => (year === null ? `That year without ${rule}: ${count}.` : `Stopping in ${year} without ${rule}: ${count}.`),
   /** S8's cause, where the run's own count of futures lost after a year above the plan rises at the first year that misses.
    *  `adds`: what the later stop adds, more years of saving where the working years put money into the accounts, else the
    *  later stop alone, which is true either way (`dateborder` saves nothing while anyone works). */
@@ -10401,9 +10412,9 @@ export const slots = {
   /** R23's "where" for a page that draws your plan's own run: Probability's row (or, still working, its date block) and
    *  Retirement Details' rule chart. `details` false where the plan's style builds no rule (no hold figure answered, no
    *  savings): Retirement Details then has no rule chart, so the pointer names Probability alone, whose row says why.
-   *  "Reading", one word for read and unread. */
+   *  "Your plan with <style>", one name whether it was worked out or not. */
   ruleScopePlanWhere: (rule: string, details: boolean): string =>
-    details ? `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability and Retirement Details.` : `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability.`,
+    details ? `Retirement → Analysis shows your plan with ${rule}, under Probability and Retirement Details.` : `Retirement → Analysis shows your plan with ${rule}, under Probability.`,
   /** R23's pointer after its reason (U10's small read, O-W5): ONE pointer carries the costs the reason names and your
    *  plan's reading, so the line names Retirement → Analysis once. Only where those costs are read there (`costs`; on the
    *  date route wherever the answer is read with the style, whose facts Probability reads at that answer's stop year); where
@@ -10413,12 +10424,12 @@ export const slots = {
   ruleScopeCostsWhere: (rule: string, place: RuleScopePlace): string => {
     if (place.kind === 'reading') {
       return place.costs
-        ? `Those costs, and your plan’s reading with ${rule}, are on Retirement → Analysis, under ${place.details ? 'Probability and Retirement Details' : 'Probability'}.`
+        ? `Retirement → Analysis shows those costs, and your plan with ${rule}, under ${place.details ? 'Probability and Retirement Details' : 'Probability'}.`
         : slots.ruleScopePlanWhere(rule, place.details)
     }
     return place.date === 'neither'
-      ? `With ${rule}, your plan has no date either (on Retirement → Analysis → Probability).`
-      : `Your plan’s date with ${rule} isn’t worked out (on Retirement → Analysis → Probability).`
+      ? `With ${rule}, your plan has no date either. See Retirement → Analysis → Probability.`
+      : `Your plan’s date with ${rule} isn’t worked out. See Retirement → Analysis → Probability.`
   },
   /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test,
    *  Health Care, Tax → Calibration, Blueprint → Goals; while someone works and the answer reads the style, not Snapshot,
@@ -10449,21 +10460,21 @@ export const slots = {
   ruleScopePlanAlone: (rule: string, track: SpendTrack): string => `Every figure on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}.`,
   /** Cash Flows' and Maps' pointer where the answer pinned over them reads the style (S23): the count and its price are in
    *  that answer, so what is left to read is what the style does to spending, future by future. */
-  ruleScopeSpendingWhere: (rule: string): string => `What ${rule} does to your spending is on Retirement → Analysis, under Probability.`,
+  ruleScopeSpendingWhere: (rule: string): string => `Retirement → Analysis shows what ${rule} does to your spending, under Probability.`,
   /** Snapshot's ring card, for the whole page. `priced`: the ring reads the style and the price stands with it. `unpriced`:
    *  the ring reads the style and no price is owed (a lower count, or nobody below the plan), so the line says where what the style does is read; "changes your
    *  spending", never "cuts" first, since right after a lower count a list of cuts reads as its cause, and the lost futures
    *  had spent above the plan. Only a run that READ the style reaches it, so its facts and its chart are both there to point
    *  at. `unread`: the ring is as entered too, under the reason the style was not worked out, so no second reason follows. */
   ruleScopeSnapshot: (rule: string, style: 'priced' | 'unpriced' | 'unread'): string =>
-    `${style === 'unread' ? 'Every figure' : 'Every other figure'} on this page uses spending as entered, without ${rule}.${
-      style === 'unpriced' ? ` How much ${rule} changes your spending, how often it cuts, and how often a future runs out are on Retirement → Analysis, under Probability and Retirement Details.` : ''
+    `${style === 'unread' ? 'Every figure' : 'Every other figure'} on this page uses ${SPENDS.full}, without ${rule}.${
+      style === 'unpriced' ? ` Retirement → Analysis shows what ${rule} does to your spending, under Probability and Retirement Details.` : ''
     }`,
   /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline
    *  runs, Snapshot's Recommendations card): every strategy is ranked and drawn on your plan with spending as entered,
    *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). */
   ruleScopeStrategies: (rule: string, where: string): string =>
-    `Every figure on this page is read on your plan with spending as entered, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
+    `Every figure on this page uses ${SPENDS.full}, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
   /** Cash Flows with a what-if picked (the working one or a kept one): the run drawn is the what-if, the rule its copy
    *  holds; its own reading is its ring on Probability, once it is open there (`ring`), on either route (S21). Where your
    *  plan's only date is the essentials' own, every ring is read on the essentials without a style (S20), so the line
@@ -10472,13 +10483,13 @@ export const slots = {
    *  the steady sentence's file form, `workbenchSteadyWhatFile`, is the same move). `track`: {@link ruleScopePlan}'s, on
    *  the plan's own track (a what-if runs on it). */
   ruleScopeWhatIf: (rule: string, ring: boolean, file = false, track: SpendTrack = 'full'): string =>
-    `${file ? 'Every figure in this file is this what-if' : 'Apart from the answer pinned at the top, which reads your plan, every figure on this page is this what-if'}${track === 'floor' ? '' : ` ${spendingOn('full')},`} without ${rule}. That’s because ${tableReason(rule)}.${ring ? ` ${readingOnceOpen(rule)}` : ''}`,
+    `${file ? 'Every figure in this file is this what-if' : 'The answer pinned at the top uses your plan. Every other figure on this page is this what-if'}${track === 'floor' ? '' : ` ${spendingOn('full')},`} without ${rule}. That’s because ${tableReason(rule)}.${ring ? ` ${readingOnceOpen(rule)}` : ''}`,
   /** Cash Flows with Recommended picked: its table leaves the rule out for the table's own reason, as a what-if's does; its
    *  reading with the rule is where a what-if's is; and its ranking leaves the rule out too. The answer pinned over the page
    *  reads your plan and never the pick, so the line leaves it out as {@link ruleScopeWhatIf}'s does. `file`: the form that
    *  closes the downloaded file, which has no answer pinned over it. */
   ruleScopeRecommended: (rule: string, file = false): string =>
-    `${file ? 'Every figure' : 'Apart from the answer pinned at the top, which reads your plan, every figure'} on this page is the Recommended strategy with spending as entered, without ${rule}. That’s because ${tableReason(rule)}. ${readingOnceOpen(rule)} ${NEVER_RANKS_UNDER_A_RULE}`,
+    `${file ? 'Every figure' : 'The answer pinned at the top uses your plan. Every other figure'} on this page is the Recommended strategy ${spendingOn('full')}, without ${rule}. That’s because ${tableReason(rule)}. ${readingOnceOpen(rule)} ${NEVER_RANKS_UNDER_A_RULE}`,
   /** Cash Flows' "Your plan beside the what-if" where either side holds a style: both tables are drawn with spending as
    *  entered. `styleOnly`: the two differ only in their spending style, so the two tables are identical by construction,
    *  said so (KTD16's family, {@link analysisStyleOnly}). `rule` null where the two hold different rules. `where`: where
@@ -10486,18 +10497,18 @@ export const slots = {
    *  ONE table, its rows paired by side, so "both sides of this table" (U10's walk, C-W1: "both tables" named a second).
    *  `recommended`: the other side is Recommended, so the line closes on its ranking, which leaves the rule out too. */
   ruleScopePaired: (whatIf: string, rule: string | null, styleOnly: boolean, where: string, recommended = false, track: SpendTrack = 'full'): string =>
-    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both sides of this table are drawn ${spendingOn(track)}, so no difference shows here: ${tableReason(rule)}.` : `Both sides of this table are drawn ${spendingOn(track)}, ${rule === null ? 'without either side’s spending rule' : `without ${rule}`}. That’s because ${tableReason(rule)}.`}${where === '' ? '' : ` ${where}`}${recommended ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
+    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both sides of this table use ${SPENDS[track]}, so no difference shows here. ${tableReason(rule)}.` : `Both sides of this table use ${SPENDS[track]}, ${rule === null ? 'without either side’s spending style' : `without ${rule}`}. That’s because ${tableReason(rule)}.`}${where === '' ? '' : ` ${where}`}${recommended ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
   /** The paired form's "where", on either route: each side that holds a rule is read with it by its own ring on
    *  Probability. `one`: the only side that holds one, its name as it reads inside a sentence. */
   ruleScopePairedWhere: (one: { readonly rule: string; readonly side: string } | null): string =>
     one === null
-      ? 'Each side’s reading with its rule is its ring on Retirement → Analysis → Probability.'
-      : `The reading with ${one.rule} is ${one.side}’s ring on Retirement → Analysis → Probability.`,
+      ? 'Each side’s ring on Retirement → Analysis → Probability shows the count with its style.'
+      : `${upperFirst(one.side)}’s ring on Retirement → Analysis → Probability shows the count with ${one.rule}.`,
   /** U10's walk, C-W9 fork (a), with measured ruling 2 (b9-100): a side whose Guardrails settings are not the usual ones
    *  (a typed starting share, the skip off, other triggers, sizes or ages) says its reading uses them, in its rule block,
    *  since they move the count (the walk's state 05 on `budgetguardrails`, measured 2026-12-12: a typed 5% with the skip off read 7 of 10 where
    *  the usual settings read 9, and no word on the page named a setting). */
-  probabilityRuleOwnSettings: (rule: string): string => `This reading uses your own ${rule} settings, not the usual ones; they are on Settings → Methodology.`,
+  probabilityRuleOwnSettings: (rule: string): string => `This count uses your own ${rule} settings, not the usual ones. See Settings → Methodology.`,
   /** Odds by stop year's notes and spoken description, where your plan holds a style the answer does not read (not worked
    *  out, or the essentials' own date): each bar is the entered odds. `both`: the essentials' odds are drawn beside the full
    *  spending's, each series named for its own spending, so the line says only what is true of every bar. Where the answer
@@ -10508,7 +10519,7 @@ export const slots = {
    *  Recommended, its ring and that B9 never ranks strategies with a rule; `none` where no ring reads a style (your plan's
    *  only date is the essentials' own, S20). */
   analysisStyleSide: (side: string, rule: string, where: 'ring' | 'none' | 'recommended', track: SpendTrack = 'full'): string =>
-    `${side}’s charts are drawn ${spendingOn(track)}, without ${rule}.${where === 'none' ? '' : ` Its reading with ${rule} is its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
+    `${side}’s charts use ${SPENDS[track]}, without ${rule}.${where === 'none' ? '' : ` Its ring on Probability shows the count with ${rule}.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
   /** The same where your plan's side holds that rule too (U10's second read, C-W4: naming only the what-if's basis read
    *  your plan's line as drawn with the rule, its "Money ran out in 2058" as the rule's, where with it no year runs out).
    *  Both sides named; each reading is its ring, on either route (S21), or `none` where no ring reads a style (S20). `recommended`: the other
@@ -10516,7 +10527,7 @@ export const slots = {
    *  which leaves the rule out (U11 round 1, D1: Recommended's line alone read your plan's lines as drawn with the rule, on
    *  `recbudgetguardrails`' landing). */
   analysisStyleBoth: (rule: string, where: 'ring' | 'none' | 'recommended', spends: SpendTrack | SpendPair = 'full'): string =>
-    `Both sides’ charts are drawn ${apartOf(spends) === null ? `${spendingOn(trackOfPair(spends))}, without ${rule}` : `without ${rule}, ${apartOf(spends)}`}.${where === 'none' ? '' : ` Each side’s reading with ${rule} is its ring on the Probability tab.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
+    `Both sides’ charts ${apartOf(spends) === null ? `use ${SPENDS[trackOfPair(spends)]}, without ${rule}` : `leave out ${rule}: ${apartOf(spends)}`}.${where === 'none' ? '' : ` Each side’s ring on Probability shows the count with ${rule}.`}${where === 'recommended' ? ` ${NEVER_RANKS_UNDER_A_RULE}` : ''}`,
   /** The same for your plan shown alone (U10's small read, R-H3): the shared lead over the tabs speaks of the count or the
    *  date only, so a chart of your plan's own years read flat spending and "runs out in 2058" as the rule's own fate (with
    *  Guardrails, on `dateguardrails`' rough future, no year runs out). It speaks of the one chart it sits under (the
@@ -10529,12 +10540,12 @@ export const slots = {
    *  figured on the essentials too (`answerOnEssentials`), said as that note says it; else the year work stops. */
   analysisStylePlan: (rule: string, track: SpendTrack = 'full', stop: StopTimes | null = null, answerOnIt = false): string =>
     track === 'floor'
-      ? `This chart draws your plan without ${rule}, on the essentials alone once work stops${answerOnIt ? ': the level your answer’s date is figured on' : stop === null ? '' : stop.last === undefined ? ` in ${stop.year}` : ` for you both in ${stop.last.year}`}.`
-      : `This chart draws your plan ${spendingOn(track)}, without ${rule}${stop === null ? '' : `, with ${stoppingIn(stop)}${andLastStop(stop)}`}.`,
+      ? `This chart shows your plan without ${rule}, on the essentials alone once ${answerOnIt ? 'you stop working. Your answer’s date uses them too' : stop === null ? 'you stop working' : stop.last === undefined ? `you stop working in ${stop.year}` : `you both stop working in ${stop.last.year}`}.`
+      : `This chart shows your plan ${spendingOn(track)}, without ${rule}${stop === null ? '' : `, with ${stoppingIn(stop)}${andLastStop(stop)}`}.`,
   /** The same over Confidence's two charts of your plan, the fan and the run-out share under it (U11 round 1, D2), which
    *  stand under a lead whose count is read with the rule. The working route draws the fan alone, whose own note
    *  says it ({@link fanWithoutStyle}), so this one is never on the essentials' track. */
-  confidenceStylePlan: (rule: string): string => `These charts draw your plan ${spendingOn('full')}, without ${rule}.`,
+  confidenceStylePlan: (rule: string): string => `These charts show your plan ${spendingOn('full')}, without ${rule}.`,
   /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
    *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
    *  pair: each side's ring, the one rule's, or nothing where no ring reads a style. */
@@ -10563,16 +10574,14 @@ export const slots = {
    *  drawer's `spendStyleLowerZero`, which sits under the box that holds the 0, in the row's own terms. `openRuleYear`
    *  clamps the multiplier to [1 − 0, 1 + upper], so `ruleDelta` never takes a dollar off the plan's spending. */
   settingsSpendRuleLowerZero: (rule: string): string =>
-    `Your lower limit is 0%, so spending never goes below the plan’s and ${rule} can only raise it: no future lasts longer than it would keeping pace with inflation. A future can run out sooner.`,
+    `Your lower limit is 0%, so ${rule} can only raise your spending. Your money never lasts longer than with “Keeps pace with inflation”, and it can run out sooner.`,
   /** 1.1b: against reading a higher count or an earlier date as free. */
   settingsSpendRuleNotFree: (rule: string, working: boolean): string =>
-    `${working ? `An earlier date with ${rule} than without it` : `A higher count with ${rule} than without it`} is not free: it comes from spending less in some futures (and, now and then, from the tax and any income-based health premium moving with what the rule draws). The facts listed with ${rule} on Probability say how often and how deep.`,
-  /** 1.2, Guardrails (row 1 on a plan that holds it; row 2's first line on a Floor and Ceiling plan, `pointer` 'below'
-   *  there since that row IS the Guardrails row). The essentials take the household's own name. */
-  settingsSpendRuleGuardrailsDoes: (oneFigure: boolean, couple: boolean, pointer: 'row' | 'below', skip = true): string =>
-    `What it does: each year Guardrails compares two shares. The spending share is where Guardrails’ own ${skip ? 'cuts, raises and skipped raises' : 'cuts and raises'} have set your living spending, as a share of what you entered for that year; it starts at 100%. ${oneFigure ? 'The amount that can’t be cut can keep what you actually spend above it.' : 'Your essentials can hold what you actually spend above it.'}${couple ? ` After one of you is left on your own, it is counted from where it stood then (${pointer === 'row' ? GUARDRAILS_READS_ROW : 'below'}).` : ''} The savings share is your savings, as a share of where a steady market would have left them. When the spending share runs far enough above the savings share, Guardrails cuts your living spending. When it runs far enough below, it raises it. A cut or a raise decided from one year’s check takes effect in the next year’s spending.`,
-  /** 1.3, the plan's cut: `who` the first person ("you turn" for a one-person plan's blank name), `times` 1 plus the
-   *  trigger share as a plain number. `reading` (`triggerReadingOf`): with the start worked out (U10's second read, A-W1
+    `${working ? `An earlier date with ${rule} than without it` : `A higher count with ${rule} than without it`} is not free. It comes mostly from spending less in some futures. Probability shows how often ${rule} cuts your spending, and how deep.`,
+  /** 1.2, Guardrails (row 1 on a plan that holds it; row 2's first line on a Floor and Ceiling plan). */
+  settingsSpendRuleGuardrailsDoes: (): string =>
+    'What it does: each year Guardrails compares two shares. The spending share is your spending as a percent of what you entered, counting only the changes Guardrails makes. The savings share is your savings as a percent of what a steady market would give. When the spending share is far enough above the savings share, Guardrails cuts your spending the next year. When it is far enough below, Guardrails raises it.',
+  /** 1.3, the plan's cut: `who` the first person ("you turn" for a one-person plan's blank name). `reading` (`triggerReadingOf`): with the start worked out (U10's second read, A-W1
    *  fork (a)), how far behind a steady market the savings must fall while the spending share stands at 100%
    *  (`guardrailsDue`: `x = m × steady ÷ savings ÷ scale`, the scale 1 for a calculated start, so at `m` = 1 a cut needs
    *  savings under `1 ÷ (1 + trigger)` of the steady market's), whole percent, `about` where rounding moved it. A typed
@@ -10588,24 +10597,23 @@ export const slots = {
     age: number,
     size: string,
     trigger: string,
-    times: string,
     reading: TriggerReading | null = null,
     dollars: { readonly lines: string; readonly cut: string; readonly couple: boolean; readonly extras: string | null } | null = null,
   ): string =>
-    `Your cut: before ${you ? 'you turn' : `${who} turns`} ${age}, a cut of ${size}% each year ${shareTestLead('cut', trigger, reading)} (${shareTestWords('cut', trigger, times, reading)}).${
+    `Your cut: Guardrails can lower your spending by ${size}% each year ${shareTestLead('cut', trigger, reading)}.${shareTestWords('cut', trigger, reading)} A cut can come only before ${you ? 'you turn' : `${who} turns`} ${age}.${
       dollars === null
         ? ''
-        : ` From your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, ${
-            dollars.extras === null ? `a cut is $${dollars.cut} a year.` : `a cut would be $${dollars.cut} a year, more than your $${dollars.extras} of extras, so the first cut stops there.`
+        : ` On your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, ${
+            dollars.extras === null ? `a cut is $${dollars.cut} a year.` : `a cut would be $${dollars.cut} a year. Your extras are only $${dollars.extras}, so the first cut stops there.`
           }`
     }`,
-  /** The raise's two tests, each with its multiple (U10's walk, A-W1): the share test and RightCapital's level test, both
+  /** The raise's two tests (U10's walk, A-W1): the share test and RightCapital's level test, both
    *  strict in the engine (`guardrailsDue`: `x < 1 − trigger` and `rate < (1 − trigger) × start`), so both say "less
    *  than". `reading` as the cut's (a raise at `m` = 1 needs savings over `1 ÷ (1 − trigger)` of the steady market's; a
    *  typed start scales it, L-H4). `level` (U10's second read, A-W5): where the start is known (this year's own share on
-   *  the all-retired route, or a typed one), the level line and the start in place of the second multiple, so "savings
+   *  the all-retired route, or a typed one), the level line and the start in place of the bare percent, so "savings
    *  share" and "the share of your savings you draw" never read alike; both "about" for this year's worked-out share; a
-   *  typed start never (`startAbout`), its line only where the box's grain moved it (`lineAbout`; U11 round 2, S3). The level line is `(1 − trigger) × start` on any start, so its own multiple stays where it prints.
+   *  typed start never (`startAbout`), its line only where the box's grain moved it (`lineAbout`; U11 round 2, S3).
    *  `dollars` (U10's small read, L-W2): on a budget whose lines do not vary by year, a raise's size from the full lines
    *  (`ruleDelta`, `(m − 1) × L` from `m` = 1 to `1 + size`; a raise has no cap there), the cut's own basis. */
   settingsSpendRuleRaise: (
@@ -10614,25 +10622,23 @@ export const slots = {
     age: number,
     size: string,
     trigger: string,
-    times: string,
     reading: TriggerReading | null = null,
     level: { readonly line: string; readonly lineAbout: boolean; readonly start: string; readonly startAbout: boolean } | null = null,
     dollars: { readonly lines: string; readonly raise: string; readonly couple: boolean } | null = null,
   ): string =>
-    `Your raise: before ${you ? 'you turn' : `${who} turns`} ${age}, a raise of ${size}% each year ${shareTestLead('raise', trigger, reading)} (${shareTestWords('raise', trigger, times, reading)}), and the share of your savings you draw that year is also ${trigger}% below where it started${
-      level === null ? ` (less than ${times} times it).` : `: under ${aboutIf(level.lineAbout)}${level.line}%, when it starts at ${aboutIf(level.startAbout)}${level.start}%.`
-    }${dollars === null ? '' : ` From your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, a raise is $${dollars.raise} a year.`}`,
+    `Your raise: Guardrails can lift your spending by ${size}% each year ${shareTestLead('raise', trigger, reading)}.${shareTestWords('raise', trigger, reading)} A raise also needs you to draw a smaller share of your savings: ${
+      level === null ? `${trigger}% below where it started` : `under ${aboutIf(level.lineAbout)}${level.line}%, if it starts at ${aboutIf(level.startAbout)}${level.start}%`
+    }. A raise can come only before ${you ? 'you turn' : `${who} turns`} ${age}.${dollars === null ? '' : ` On your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, a raise is $${dollars.raise} a year.`}`,
   /** 1.3, a couple: whose ages they are (`first` the first person's possessive pronoun, "Alex’s" or "yours"). */
   settingsSpendRuleAgesPass: (first: string, second: string, secondPossessive: string): string =>
-    `Those ages are ${first}. If ${second} is later the one on their own, they are ${secondPossessive} from then on: if ${second} is already past an age then, no new cut or raise of that kind is made, and if ${second} is not yet at it, they can come again.`,
-  /** 1.3: moves repeat and stack (R5m), and every stop on them (U10's walk, A-H4): the ages, and the year the plan as
-   *  entered would have run out (`guardrailsDue`: from `ranOutAsEnteredYear` on, the year reads no rails), in 1.8's own
-   *  engine-checked words. */
-  settingsSpendRuleRepeat: (couple: boolean): string =>
-    `A cut or a raise is made again each year the gap stays that wide, each one taken from your living spending as the rule then has it, so cuts can stack. Once the cut’s age is reached no new cut is made, and once the raise’s age is reached no new raise${couple ? ', unless the ages pass to the younger of you (above)' : ''}; cuts and raises already made stay in place. And from the year your plan as entered would have run out in a future, Guardrails makes no more cuts or raises there (below).`,
+    `Those ages are ${first}, or ${secondPossessive} once ${second} is on their own.`,
+  /** 1.3: moves repeat and stack (R5m), and an age ends new ones only. The as-entered run-out year, their other stop, is
+   *  1.8's (`settingsSpendRuleEnds`). */
+  settingsSpendRuleRepeat: (): string =>
+    'A cut or a raise comes again each year the gap stays that wide, so cuts can stack. Past those ages no new ones come, but the ones already made stay.',
   /** 1.3, the skip on (R5c). */
-  settingsSpendRuleSkipOn: (oneFigure: boolean): string =>
-    `After a year your investments earn nothing or lose money, the next year’s raise for inflation is skipped, at any age (${GUARDRAILS_READS_ROW} says when it is held back). A skipped raise is never made up, so it keeps your spending lower in every later year ${oneFigure ? 'the amount that can’t be cut doesn’t hold it up' : 'your essentials don’t hold it up'}.`,
+  settingsSpendRuleSkipOn: (): string =>
+    'At any age, after a year with no investment gain, Guardrails skips the next raise for inflation. It doesn’t skip one when your income covers your spending. A skipped raise is never made up later, so your spending can stay lower from then on.',
   /** 1.3, a typed starting share (R5q; measured ruling 2, b9-100): the share typed, the plan's own first-year share
    *  beside it (`planNow`, the Living drawer's own figure, `steadyStats`; null on a plan still working, where each future
    *  starts in its own year and no one figure exists), which way a share above or below it pushes, and the first-year
@@ -10657,38 +10663,38 @@ export const slots = {
         ? null
         : first === null
           ? open.cut && open.raise
-            ? 'A share far from it can make a cut or a raise from the first year.'
+            ? 'A share far from what your plan draws can bring a cut or a raise in the first year.'
             : open.cut
-              ? 'A share far below it can make a cut from the first year.'
-              : 'A share far above it can make a raise from the first year.'
+              ? 'A share far below what your plan draws can bring a cut in the first year.'
+              : 'A share far above what your plan draws can bring a raise in the first year.'
           : open.cut && open.raise
             ? first.move === 'none'
-              ? `At ${rate}%, the first year’s check makes no cut or raise. On your plan, a first-year cut needs a share under about ${first.cutBelow}%. A first-year raise needs one over about ${first.raiseAbove}%.`
+              ? `At ${rate}%, the first year’s check makes no cut or raise. That takes a share under about ${first.cutBelow}% for a cut, or over about ${first.raiseAbove}% for a raise.`
               : first.move === 'cut'
-                ? `At ${rate}%, the first year’s check can make a cut. On your plan, a share under about ${first.cutBelow}% can do that. One over about ${first.raiseAbove}% can make a raise.`
-                : `At ${rate}%, the first year’s check can make a raise. On your plan, a share over about ${first.raiseAbove}% can do that. One under about ${first.cutBelow}% can make a cut.`
+                ? `At ${rate}%, the first year’s check can make a cut, as any share under about ${first.cutBelow}% can.`
+                : `At ${rate}%, the first year’s check can make a raise, as any share over about ${first.raiseAbove}% can.`
             : open.cut
               ? first.move === 'cut'
-                ? `At ${rate}%, the first year’s check can make a cut: on your plan a share under about ${first.cutBelow}% can.`
-                : `At ${rate}%, the first year’s check makes no cut. On your plan, a first-year cut needs a share under about ${first.cutBelow}%.`
+                ? `At ${rate}%, the first year’s check can make a cut, as any share under about ${first.cutBelow}% can.`
+                : `At ${rate}%, the first year’s check makes no cut. That takes a share under about ${first.cutBelow}%.`
               : first.move === 'raise'
-                ? `At ${rate}%, the first year’s check can make a raise: on your plan a share over about ${first.raiseAbove}% can.`
-                : `At ${rate}%, the first year’s check makes no raise. On your plan, a first-year raise needs a share over about ${first.raiseAbove}%.`
-    return `The rule starts from a share of your savings you chose: ${rate}%.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`} A share above what your plan draws means fewer cuts and earlier raises, and fewer futures that last. A share below it means cuts sooner, in any market.${firstYear === null ? '' : ` ${firstYear}`} ${upperFirst(GUARDRAILS_READS_ROW)} says how.`
+                ? `At ${rate}%, the first year’s check can make a raise, as any share over about ${first.raiseAbove}% can.`
+                : `At ${rate}%, the first year’s check makes no raise. That takes a share over about ${first.raiseAbove}%.`
+    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% this year`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${firstYear === null ? '' : ` ${firstYear}`}`
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
   settingsSpendRuleStartRetired: (planNow: string | null): string =>
-    `The rule starts from the share of your savings you draw in your plan’s first year, which is the rule’s first year. B9 works that out in each future; with no one working, each future starts from the same year.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`}`,
+    `Guardrails starts from the share of your savings you draw in your plan’s first year.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`}`,
   /** 1.5, a one-figure plan, keyed by style (U10's second read, A-H3 (2)). Guardrails' words stand. Floor and Ceiling's: a
    *  cut leaves the higher of the hold and the lower limit's dollars (`ruleDelta`'s `max(−X, (m − 1) × L)` with `m` at
    *  least `1 − lower`, and `X` the spending less the hold, `cashTermsForYear`), so on its seed the limit, never the hold,
    *  keeps a cut off those bills; the same holds once one of a couple is alone (both step down). */
   settingsSpendRuleFolded: (style: 'guardrails' | 'floor-and-ceiling'): string =>
-    `With one spending figure, anything you folded into that figure can’t be told apart from living spending: a premium, a tax, a loan payment, or medical costs you did not enter on their own. A raise lifts it too. ${
+    `You entered one spending figure, so B9 can’t tell what is inside it. Cuts and raises change any premium, tax or loan payment in it, and medical costs you didn’t enter on their own. ${
       style === 'guardrails'
-        ? 'A cut takes it down too, unless the amount that can’t be cut is large enough to cover it: that amount is the only thing that keeps a cut off those bills. It is also what keeps a cut off the housing, food and other spending you could not go without.'
-        : 'A cut takes it down too, unless what a cut must leave is large enough to cover it: the higher of the amount that can’t be cut and your lower limit in dollars. That is what keeps a cut off those bills, and off the housing, food and other spending you could not go without.'
+        ? 'Only the part that can’t be cut keeps a cut off them.'
+        : 'Only the higher of the part that can’t be cut and your lower limit keeps a cut off them.'
     }`,
   /** 1.3, Floor and Ceiling's limits; on a one-figure plan (U10's walk, A-W5) in dollars too, from the draft
    *  (`floorCeilingDollars`: the limits on the living spending, the out-of-pocket medical held whole), in the period the
@@ -10711,7 +10717,7 @@ export const slots = {
       readonly lines: { readonly total: string; readonly medical: string | null; readonly essentials: { readonly dollars: string; readonly above: boolean } | null } | null
     } | null,
   ): string => {
-    const head = `Your limits: spending can go ${lower}% below and ${upper}% above what your plan sets for that year`
+    const head = `Your limits: your spending can go ${lower}% below your plan for the year, or ${upper}% above it`
     if (dollars === null) return `${head}.`
     const both = dollars.couple ? ' while you are both living' : ''
     const range = `${aboutIf(dollars.about)}$${dollars.low} to $${dollars.high} a ${dollars.period}`
@@ -10721,55 +10727,55 @@ export const slots = {
         l.essentials === null
           ? ''
           : l.essentials.above
-            ? ` The lines you marked essential, $${l.essentials.dollars} a year, are more than the lower one, so the rule never asks you to spend less than that.`
-            : ` That is above the $${l.essentials.dollars} of lines you marked essential, so the lower limit is what stops a cut.`
-      return `${head}: ${range} on your $${l.total} of lines${both}.${stop}${l.medical === null ? '' : ` Your $${l.medical} of out-of-pocket medical comes on top.`}`
+            ? ` Your Essential lines, $${l.essentials.dollars} a year, are more than the lower limit, so a cut stops there.`
+            : ` Your Essential lines, $${l.essentials.dollars} a year, are less than the lower limit, so the limit stops a cut first.`
+      return `${head}. That’s ${range} on your $${l.total} of lines${both}.${stop}${l.medical === null ? '' : ` B9 adds your $${l.medical} of medical costs.`}`
     }
     const h = dollars.hold
     const stop =
       h === null
         ? ''
         : h.above
-          ? ` The amount that can’t be cut, $${h.dollars} a ${dollars.period}, is more than the lower one, so the rule never asks you to spend less than that.`
-          : ` That is above the $${h.dollars} that can’t be cut, so the lower limit is what stops a cut.`
-    return `${head}: ${range}${both}.${stop}`
+          ? ` The part that can’t be cut, $${h.dollars} a ${dollars.period}, is more than the lower limit, so a cut stops there.`
+          : ` The $${h.dollars} that can’t be cut is less than the lower limit, so the limit stops a cut first.`
+    return `${head}. That’s ${range}${both}.${stop}`
   },
-  /** 1.4 (R6): living spending only. `lead` names the rule: "It" on Settings, after the rule's own row name; the Living
+  /** 1.4 (R6): living spending only. `lead` opens it: "A cut or a raise" on Settings, where "It" had no noun near it; the Living
    *  drawer's budget path says "The rule" (U10's walk, A-W2). The budget branch (U10's second read, A-H2): a loan, premium
    *  or tax the household gave a budget line IS living spending to the rule (`cashTermsForYear`: `L` is every line less the
    *  held medical, and the cuttable dollars are the extras), so a raise lifts it and a cut can take it if it is an extra.
    *  U10's small read, L-W3: "tax" said two things, and no surface takes a tax on its own (property tax sits in a living
    *  line, a state tax gets a line): the tax outside the rule is the income tax the tool works out from the draws; the
    *  budget branch names what "one" was. */
-  settingsSpendRuleLivingOnly: (oneFigure: boolean, lead = 'It'): string =>
+  settingsSpendRuleLivingOnly: (oneFigure: boolean, lead = 'A cut or a raise'): string =>
     oneFigure
       ? `${lead} changes only your spending figure. ${RULE_NEVER_CHANGES} ${RULE_TAX_MOVES}`
-      : `${lead} changes only your lines. ${RULE_NEVER_CHANGES} If a line holds one of those, the rule can change it too. ${RULE_TAX_MOVES}`,
+      : `${lead} changes only your lines. ${RULE_NEVER_CHANGES} But if one of your lines holds any of these costs, a cut or a raise can change it. ${RULE_TAX_MOVES}`,
   /** 1.6 (R7, R9) with a budget. `essentials` (U10's second read, A-W1 fork (a)): on a budget whose lines do not vary by
    *  year, the essential lines' yearly total (`essentialLinesAtYearZero`, every year's while everyone is living), else
    *  null. `stepsDown` (A-W6): some essential line steps down once one of a couple is alone (a survivor share under 100%
    *  and an essential line outside the survivor-sticky categories, `isSurvivorSticky`); where none does, no sentence. */
   settingsSpendRuleNeverAsksBudget: (rule: string, couple: boolean, essentials: string | null = null, stepsDown = true): string =>
-    `${rule} never asks you to spend less than the lines you marked essential${essentials === null ? ', as your plan sets them for each year' : `: $${essentials} a year`}.${couple && stepsDown ? ` ${ESSENTIALS_STEP_DOWN}` : ''} A future can still run out of money.`,
+    `With ${rule}, a cut never takes your spending below your Essential lines${essentials === null ? ' for that year' : `, $${essentials} a year`}.${couple && stepsDown ? ` ${ESSENTIALS_STEP_DOWN}` : ''} ${copy.spendStyleNoneRunOut}`,
   /** 1.6 with one figure, the hold answered: `ratio` the plan's survivor share (a couple), null for a household of one.
    *  `medicalBlank` (U10's small read, L-H1): the out-of-pocket medical card is blank, so the survivor years step the whole
    *  figure, any medical folded into it included, and "kept whole" would promise what the engine gives only through the
    *  card (`MEDICAL_CARD_BLANK`). */
   settingsSpendRuleNeverAsksHold: (rule: string, ratio: string | null, medicalBlank = false): string =>
-    `${rule} never asks you to spend less than the amount you said can’t be cut.${
+    `With ${rule}, a cut never takes your spending below the part that can’t be cut.${
       ratio === null
         ? ''
         : medicalBlank
-          ? ` Once one of you is on your own, that amount steps down the way the rest of your spending does: to ${ratio}% of it. ${MEDICAL_CARD_BLANK}`
-          : ` Once one of you is on your own, that amount steps down the way the rest of your spending does: to ${ratio}% of it, with any out-of-pocket medical you entered kept whole.`
-    } A future can still run out of money.`,
+          ? ` Once one of you is on your own, that part drops to ${ratio}%, with the rest of your spending. ${MEDICAL_CARD_BLANK}`
+          : ` Once one of you is on your own, that part drops to ${ratio}%, with the rest of your spending. B9 keeps the medical costs you entered at the full amount.`
+    } ${copy.spendStyleNoneRunOut}`,
   /** 1.6 with one figure, the hold not answered. */
   settingsSpendRuleNeverAsksUnanswered: (rule: string): string =>
-    `${rule} will never ask you to spend less than the amount you say can’t be cut. That isn’t answered yet, so the rule isn’t worked out; Retirement expenses asks it. A future can still run out of money.`,
+    `You haven’t entered how much of your spending can’t be cut. So B9 can’t work out the count with ${rule} yet. Enter it in Retirement expenses. A cut never takes your spending below that part. ${copy.spendStyleNoneRunOut}`,
   /** 1.9, the yardstick's tilt, keyed by the plan's style. Its first two sentences, measured: `m` 1549 to 1568 (U4.5): the
    *  gap 0.39% to 0.41% at 56% to 61% stocks, 0.03% to 0.05% at 97% to 98%; year 10 above the steady savings 52.7% to
    *  56.1% at 56% to 61% stocks, 49.7% to 50.7% at 97% to 98% (re-measured equal at `0c44ab27c`). Its definition sits
-   *  higher in the row (A-W2 (1): `settingsSpendRuleSteadyDefines`), so this line is met after it.
+   *  higher in the row (A-W2 (1): the drawer's `spendStyleSteady`), so this line is met after it.
    *  U10's second read, row 4 (`b9-102-u10-fix2\m4-tilt\report.txt` and its `tables.md`, the rule as built at `0c44ab27c`,
    *  20 test plans, the shipped yardstick against one grown at the blend's middle): the parenthetical "(the raise side of
    *  the check)" left, since with the rule running the check's own figure sits on the raise side in 46.6% to 75.9% of
@@ -10783,19 +10789,17 @@ export const slots = {
    *    in 100, `borderline`), spending at 90 the same or higher, futures that last the same or fewer (at most 3.90,
    *    `healthgap`). Each "about N" is the page's whole-number rounding. */
   settingsSpendRuleSteady: (style: 'guardrails' | 'floor-and-ceiling'): string =>
-    `A mixed portfolio’s own middle future grows a little faster than the steady market’s yardstick: about 0.4% a year at 60% stocks, under 0.1% near all stocks. On B9’s test plans, ten years in, a little over half of futures sat ahead of it at about 60% stocks, and about half near all stocks. ${
-      style === 'guardrails'
-        ? 'Savings ahead of the yardstick lean the check toward a raise. Next to a yardstick set at that middle future, this lower one means cuts in the same number of futures or fewer (up to about 6 in 100 fewer on those test plans), as much or more to spend at 90, and the same number of futures that last or fewer (up to about 8 in 100 fewer).'
-        : 'Savings ahead of the yardstick lean Floor and Ceiling toward a raise. Next to a yardstick set at that middle future, this lower one means a year cut in the same number of futures or fewer (up to about 4 in 100 fewer on those test plans), as much or more to spend at 90, and the same number of futures that last or fewer (up to about 4 in 100 fewer).'
-    }`,
+    `At 60% stocks, the steady market grows about 0.4% a year slower than the middle future. So ${
+      style === 'guardrails' ? 'Guardrails' : 'Floor and Ceiling'
+    } can cut a little less often, and your money can run out in more futures. On B9’s test plans, that was up to about ${style === 'guardrails' ? '8' : '4'} of 100 futures.`,
   /** 1.7 (R5a): when the rule starts. */
   settingsSpendRuleStarts: (working: boolean): string =>
     working
-      ? 'The rule starts in each future’s first year with no one working, and does nothing before it. RightCapital’s pages don’t say when a rule starts; this is B9’s reading.'
-      : 'With no one working, the rule starts in your plan’s first year. RightCapital’s pages don’t say when a rule starts; this is B9’s reading.',
+      ? 'Your spending style starts in each future’s first year with no one working, and does nothing before that.'
+      : 'With no one working, your spending style starts in your plan’s first year.',
   /** 1.8 (R5o): what ends its cuts and raises. `skip`: the plan's Guardrails skips a raise for inflation. */
-  settingsSpendRuleEnds: (style: 'guardrails' | 'floor-and-ceiling', skip: boolean, oneFigure: boolean): string =>
-    `Two things end its cuts and raises in a future. Once that future’s savings are gone the rule stops, and the future counts as run out. And from the year your plan as entered would have run out in that future, the steady market’s path has no plan dollars left to follow, so even if spending less has left you money,${style === 'guardrails' ? ` Guardrails makes no more cuts or raises there: the spending share stays where its last move left it${skip ? ', though a raise for inflation can still be skipped' : ''}.` : ' from the year after, Floor and Ceiling holds the share of your plan it had last reached.'}${oneFigure ? ' The amount that can’t be cut can still keep what you spend above that share in a later year.' : ' Your essentials can still hold what you spend above that share in a later year.'}`,
+  settingsSpendRuleEnds: (style: 'guardrails' | 'floor-and-ceiling', skip: boolean): string =>
+    `Cuts and raises stop in a future once your money runs out there. They also stop ${style === 'guardrails' ? 'from' : 'after'} the year it would have run out without them, even if you still have money. Your spending then keeps its last share of your plan${skip ? ', though Guardrails can still skip a raise for inflation' : ''}.`,
   /** The year after a run-out's U11 (`docs/plans/features/after-run-out-build-spec.md`, KTD10, R12): what a year after a
    *  future's run-out pays for living, the basis the rule's facts now count it at (U4), and what is left out, each with the
    *  way it leans (insight 162). Checked against the engine as built: the tail is priced in `taxOverlay.ts`'
@@ -10807,69 +10811,54 @@ export const slots = {
    *  at the run-out and the tail takes none; gloomy); an HSA stranded at an HSA-branch run-out (forfeited, terminal 0;
    *  gloomy); an earlier Social Security claim (the claim stays as entered: gloomy before it, rosy from it on; U5
    *  counted 0 run-outs before a claim on every styled seed, so its re-pricing was not built, A6). No dollar figure:
-   *  the paragraph has none of its own. `rule` is the plan's own style's name; `oneFigure` names what the plan holds up
-   *  while savings last (the amount that can’t be cut, or the essentials), which a year with nothing left to draw cannot
-   *  (insight 160: the line above says they still hold in a later year, so this one says where they stop). */
-  settingsSpendRuleAfterRunOut: (rule: string, oneFigure: boolean): string =>
-    `Where the rule’s facts on Probability count a year after a future’s savings ran out, they count what that year’s income leaves for living once its costs are paid. Coming in: Social Security, pensions and any other income you entered. Paid first: the income tax the tool works out, Medicare’s premiums with their income surcharge and the extra coverage you entered (like a drug plan), the marketplace premium less the income-based discount the tool works out for anyone under 65, and the loan payments, long-term care cost and out-of-pocket medical you entered on their own. What is left, if anything, is that year’s living spending, never more than the share of your plan ${rule} was asking for in the year the money ran out. With nothing left to draw, ${oneFigure ? 'the amount that can’t be cut' : 'your essentials'} can’t hold it up. Four things are left out. Three can make those years read lower than they would be: Medicaid, and the help some people with low incomes get with Medicare’s costs (for anyone under 65 with income under the poverty line, the tool charges the full marketplace premium); one-time money and savings deposits dated after the run-out, like an inheritance or a home sale, which the tool doesn’t add; and money still in a health savings account when the rest of your savings ran out, which the tool doesn’t draw on after that, so medical costs come out of income. The fourth leans both ways: your Social Security claim stays at the age you entered, though a household with no money left might have to claim sooner, for a smaller check. The years before your claim can then read lower than they would be (no check yet), and the years from your claim on higher (the larger, later check).`,
+   *  the paragraph has none of its own. `rule` is the plan's own style's name. */
+  settingsSpendRuleAfterRunOut: (rule: string): string =>
+    `On Probability, the facts about ${rule} also count the years after your money runs out. B9 counts what each year’s income leaves for your spending. Tax, health premiums, medical costs, loan payments and long-term care come out first. It leaves out Medicaid, help with Medicare’s costs, money still in an HSA, and one-time money or deposits dated later. B9 charges someone under 65 with income below the poverty line the full marketplace premium, where Medicaid might pay instead. So those years can look lower than they would be. B9 also keeps the age you start Social Security, though with no money left you might have to start sooner. So the years before you start can look too low, and the years after too high.`,
   /** Rows 2 and 3's names: the other rule's row says it is the spending style the plan does not use. */
-  settingsSpendRuleGuardrailsName: (other: boolean): string => (other ? 'Guardrails, the other spending style: how B9 reads it' : GUARDRAILS_READS_NAME),
-  settingsSpendRuleFloorCeilingName: (other: boolean): string => (other ? 'Floor and Ceiling, the other spending style: how B9 reads it' : 'Floor and Ceiling: how B9 reads it'),
+  settingsSpendRuleGuardrailsName: (other: boolean): string => (other ? 'Guardrails, the other spending style: how B9 works it out' : GUARDRAILS_READS_NAME),
+  settingsSpendRuleFloorCeilingName: (other: boolean): string => (other ? 'Floor and Ceiling, the other spending style: how B9 works it out' : 'Floor and Ceiling: how B9 works it out'),
   /** The other rule's row, drawn closed: the one sentence always shown beside it, saying what is inside (round 2). */
   settingsSpendRuleOtherNote: (rule: string): string =>
-    `How B9 reads ${rule}, the spending style your plan doesn’t use, and what B9 measured: open this if you try it as a what-if.`,
+    `Your plan doesn’t use ${rule}. Open this if you try it as a what-if.`,
   /** 2.1's second half (a Floor and Ceiling plan): Guardrails at its starting settings, every figure from the defaults. */
   settingsSpendRuleGuardrailsDefaults: (cutAge: number, cutSize: string, cutTrigger: string, raiseAge: number, raiseSize: string, raiseTrigger: string, skip: boolean): string =>
-    `At its starting settings: before age ${cutAge} a cut of ${cutSize}% when the spending share is ${cutTrigger}% higher than the savings share, before age ${raiseAge} a raise of ${raiseSize}% when it is ${raiseTrigger}% lower${skip ? ', and the next year’s raise for inflation is skipped after a year your investments earn nothing or lose money' : ''}.`,
-  /** 2.4 (R5p, the departure, with every part that reads the year). `trigger`: the raise's share (the plan's, else the
-   *  default). U11's A3 (intake-settings [5], engine-wire [1]): the check holds no dollar of its year but for the two
+    `At its starting settings, a cut is ${cutSize}%, when the spending share is over ${cutTrigger}% higher than the savings share. A raise is ${raiseSize}%, when the spending share is over ${raiseTrigger}% lower. A raise also needs you to draw a share of your savings ${raiseTrigger}% below where it started. A cut can come only before age ${cutAge}, and a raise only before age ${raiseAge}.${skip ? ' After a year with no investment gain, Guardrails skips the next raise for inflation.' : ''}`,
+  /** 2.4 (R5p, the departure). U11's A3 (intake-settings [5], engine-wire [1]): the check holds no dollar of its year but for the two
    *  exceptions `spendingRule.ts`' header and `docs/architecture.md` §7.8 name. With a typed start the rule's first year
    *  sets the scale from that year's own share (`settleRuleYear`'s anchor), so its check is own ÷ typed and a step that
    *  year can bring a cut (or a raise); the year an inherited IRA leaves the run (left to someone else, its heir dead),
    *  `openRuleYear` takes its balance off the steady savings (`enteredExit`). A raise's level line reads the year's
    *  dollars, so any step can let a raise through or hold one back (the last sentence). */
-  settingsSpendRuleCheck: (couple: boolean, oneFigure: boolean, trigger: string): string =>
-    `B9 checks Guardrails against your own plan on a steady market. RightCapital checks it against the first year’s withdrawal rate (the share of your savings you draw in a year). This is B9’s reading, not RightCapital’s formula. Because of it, none of these brings a cut in the year it happens, except in the rule’s first year with a starting share you typed: a Social Security claim starting, Medicare at 65, a required withdrawal, a budget line ending, a loan’s last payment${couple ? ', or one of you being left on your own after the rule has started' : ''}. The check compares shares and holds no dollar of that year, with two exceptions. In the rule’s first year with a starting share you typed, the check sets that year’s own share against the one you typed. And in a year an inherited IRA goes to someone else, its balance leaves the steady market’s path too. A raise must also pass RightCapital’s own test, which does read the year’s dollars: the share of your savings you draw that year has to be ${trigger}% below where it started. A cut or a skipped raise is held back around a year your income already covers, and a raise landing in one stops at your plan (below). ${oneFigure ? 'And the amount that can’t be cut can stop a cut.' : 'And your essentials for the year a cut lands in can stop it.'} So in its own year a planned step in your spending or income can let a raise through or hold one back, and can decide whether a cut that is due is taken.`,
-  /** 2.8 (R5q, R5r): the typed share, as a warning. */
-  settingsSpendRuleTypedShare: (couple: boolean): string =>
-    `A starting share you type: read this before typing one. It stays as typed when you edit your plan. The check then starts from how far it sits from each future’s own first-year share, so a share typed far enough from what your plan really draws can make a cut or a raise from the first year, in any market.${couple ? ' It also sets the line a raise has to pass, until one of you is on your own after the rule has started, when that year’s own share takes its place.' : ' It also sets the line a raise has to pass.'} In a future whose first year draws nothing from savings, it only sets that line.`,
-  /** 2.15 (R5l): the essentials' bound. */
-  settingsSpendRuleEssentialsBound: (oneFigure: boolean): string =>
-    `A cut or a skipped raise never asks for less than ${oneFigure ? 'the amount that can’t be cut in the year it lands in' : 'your essentials for the year it lands in'}. One that would lower nothing is held back and shown as held, never as a cut. And a year with nothing to cut leaves earlier cuts as they were, so they still count once there is something to cut again.`,
-  /** 2.16 (R5g), a couple: `first` the first person (`you` for a blank name), `firstPossessive` theirs ("Alex’s",
-   *  "your"), `second` and `secondPossessive` the other. */
-  settingsSpendRuleAgesCouple: (first: string, you: boolean, firstPossessive: string, second: string, secondPossessive: string): string =>
-    `The cut’s age and the raise’s age are ${you ? 'yours while you are living' : `${firstPossessive} while ${first} is living`}; if ${second} is later the one on their own, they are ${secondPossessive}, so a cut or a raise that ${firstPossessive} age had closed can come again if ${second} is younger. RightCapital’s form reads the first person’s age, and has no rule for a year one of you is on your own.`,
-  /** 2.16m, a couple. Measured: R5g the first person's age −7.10 to +0.05 (`m` 11424 to 11463); the second person's
-   *  −2.20 to +3.65 (`m` 11724 to 11785). */
-  settingsSpendRuleAgesCoupleM: (firstPossessive: string, secondPossessive: string): string =>
-    `The other way, measured: ${firstPossessive} age throughout: from 7.10 points lower to 0.05 higher, almost all of the fall on one test plan, where 2 counts fell. ${secondPossessive.charAt(0).toUpperCase()}${secondPossessive.slice(1)} age throughout: mixed, from 2.20 points lower to 3.65 higher; no count moved.`,
+  settingsSpendRuleCheck: (): string =>
+    'Guardrails checks your savings against a steady market, where RightCapital checks the share of them you draw. So a planned step, like Social Security starting or a loan ending, brings no cut in the year it happens. It can still let a raise through or stop one, because a raise’s second test uses that year’s dollars. The first year is an exception if you entered a starting share. So is a year an inherited IRA goes to someone else.',
+  /** 2.8 (R5q): the typed share stays as typed. What it does is row 1's (`settingsSpendRuleStartTyped`). */
+  settingsSpendRuleTypedShare: (): string => 'A starting share you enter doesn’t change when you edit your plan.',
+  /** 2.16m, a couple (R5g; whose ages they are is `settingsSpendRuleAgesPass`). `firstPossessive` the first person's
+   *  ("Alex’s", "your"). Measured: the first person's age for life, −7.10 to +0.05 (`m` 11424 to 11463). */
+  settingsSpendRuleAgesCoupleM: (firstPossessive: string): string =>
+    `The other way, measured: judging cuts and raises by ${firstPossessive} age throughout. The money lasted in fewer futures, by up to about 7 of 100.`,
   /** 2.17 (R5f), a couple: the restart. `skip` the Guardrails settings the row speaks for. */
   settingsSpendRuleRestart: (skip: boolean): string =>
-    `When one of you is left on your own after the rule has started, Guardrails starts again from that year: on the savings then, from that year’s own share. It sets the earlier market gap aside, a shortfall and a cushion alike, and takes spending as it then stands, after earlier cuts and raises, as the new starting level. That year makes no cut and no raise${skip ? ', though a raise for inflation can still be skipped' : ''}. (If it happens before the rule starts, the rule simply starts on the one of you left.) Where spending then stands above your plan, the rule can later cut even on a steady market. RightCapital has no rule for this.`,
+    `When one of you is on your own, Guardrails starts again, from that year’s savings and that year’s own share. It sets aside how far your savings were behind or ahead of the steady market. Your spending as it then stands is the new starting level. That year brings no cut and no raise${skip ? ', though Guardrails can still skip a raise for inflation' : ''}.`,
   /** 3.2 (R5e): the limits each year (the chair's words). `atStart`: a Guardrails plan reads Floor and Ceiling at its
    *  starting settings. `oneFigure`: the added sentence for a one-figure plan, by household (null with a budget). `low` and
    *  `high`: 1 − the lower share and 1 + the upper, at the drawer box's own grain (`formatPercent`, U11's A2: "87.5", never
    *  a rounded "88"); so is 3.6's `low`. */
   settingsSpendRuleLimitsEach: (low: string, high: string, atStart: boolean, oneFigure: 'one' | 'couple' | null): string =>
-    `${atStart ? 'At its starting settings, Floor and Ceiling keeps living spending each year between' : 'Each year, Floor and Ceiling keeps living spending between'} ${low}% and ${high}% of what your plan sets for that year. RightCapital sets both limits once, from your first retirement year, and keeps them level in today’s dollars for life. This is B9’s reading, not RightCapital’s formula. When your living spending is level, the limits are the same.${
+    `${atStart ? 'At its starting settings, Floor and Ceiling keeps your spending each year between' : 'Each year, Floor and Ceiling keeps your spending between'} ${low}% and ${high}% of what your plan sets for that year. RightCapital sets both limits once, from your first year with no one working. The two ways differ only when your plan’s spending changes by year.${
       oneFigure === 'one'
-        ? ' Your plan has one spending figure, so its living spending is level; the example and the measurements below are about plans whose spending changes by year.'
+        ? ' Yours doesn’t, because you entered one spending figure.'
         : oneFigure === 'couple'
-          ? ' Your plan has one spending figure, so its living spending is level except in a year one of you is on your own (below). That step is where the measurements below reach a plan like yours; the example is about plans whose spending changes every year.'
+          ? ' With one spending figure, yours changes only once one of you is on your own.'
           : ''
     }`,
-  /** 3.3: the worked example, its dollars computed from the limits' unrounded shares (U11's A2); `above` false where the
-   *  level lower limit is at or under the later year's plan (a lower share of 50% or more), so the clause would be false. */
-  settingsSpendRuleExample: (lowLater: string, highLater: string, lowLevel: string, highLevel: string, above: boolean): string =>
-    `Say your plan sets $80,000 for your first year and $40,000 for a later year. In that later year, B9’s limits are $${lowLater} and $${highLater}. Limits held level from the first year would be $${lowLevel} and $${highLevel}${above ? ', which is above your plan even on a steady market' : ''}. A year planned higher than your first gets higher limits than RightCapital’s.`,
   /** 3.6, a one-figure couple: the least the rule spends for one of you, against the couple's spending. `isDefault`: the
    *  plan holds B9's starting survivor share. */
   settingsSpendRuleAloneLeastHold: (low: string, ratio: string, isDefault: boolean, together: string): string =>
-    `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan. At ${ratio}%, ${isDefault ? 'B9’s starting figure' : 'your plan’s figure'} for what one of you spends on the costs that step down (you can change it in Retirement expenses), that is about ${together}% of your living spending together, unless the amount that can’t be cut stops the cut first.`,
+    `When one of you is on your own, the lower limit is ${low}% of your plan’s spending that year. That is about ${together}% of your spending together. On the costs that drop, one of you spends ${ratio}% of what the two of you spend. That ${ratio}% is ${isDefault ? 'B9’s starting figure' : 'your plan’s figure'}, and you can change it in Retirement expenses.`,
   /** 3.6, a couple with a budget; `own` (a Floor and Ceiling plan) points at the rule's facts on Probability. */
   settingsSpendRuleAloneLeastBudget: (low: string, own: boolean): string =>
-    `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan, unless the essentials stop the cut first. With a budget, how that compares with what you spend together depends on which lines step down.${own ? ' The rule’s facts on Probability print your own figures.' : ''}`,
+    `When one of you is on your own, the lower limit is ${low}% of your plan’s spending that year. How that compares with your spending together depends on which lines drop.${own ? ' Probability shows your own figures.' : ''}`,
 
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
   planListCopyName: (name: string, n: number): string => (n <= 1 ? `Copy of ${name}` : `Copy of ${name} (${n})`),
@@ -10885,7 +10874,7 @@ export const slots = {
   /** The balance bar's printed figure (a projected figure: `~`). */
   probabilityBarFigure: (figure: string): string => `~${figure}`,
   /** The screen reader's sentence for one side's bar. */
-  probabilityBarPoint: (side: string, figure: string): string => `${side}: about ${figure}.`,
+  probabilityBarPoint: (side: string, figure: string): string => `${side}: about ${figure.replace(/^~/, '')}.`,
   /** The Odds by stop year chart's x-axis tick: the calendar year. */
   oddsYearTick: (year: number): string => `${year}`,
   /** A bar's printed words on one line (a wide chart): the crown's word, the count, the dip's word. */
@@ -10895,26 +10884,27 @@ export const slots = {
     const at = XOFTEN_CEILING.lastIndexOf(' 9 ')
     return at < 0 ? [XOFTEN_CEILING] : [XOFTEN_CEILING.slice(0, at), XOFTEN_CEILING.slice(at + 1)]
   },
-  /** The key-metric column's line for the date's own odds (the odds clause, `dateOddsText`, given its subject). */
-  probabilityDateOdds: (odds: string): string => `Stopping then: ${odds}.`,
+  /** The key-metric column's line for the date's own odds (the count, `dateOddsText`, given its subject). */
+  probabilityDateOdds: (odds: string): string => `Stopping then: your money lasts in ${odds}.`,
   /** The StaleBanner's aged-balances line (`agedBalancesYearFor`): the save's own year, never the build year. */
   /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
     `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
   staleAgedBalances: (savedCalendarYear: number): string =>
     `These answers read your account balances as you entered them in ${savedCalendarYear}; what you hold now may differ.`,
-  /** A column's screen-reader sentence and tooltip: the year, the series, the count and its state. */
-  oddsPoint: (year: number, series: string, count: string, state: 'crown' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
-    const odds = atCeiling ? count : `about ${count}`
+  /** A column's screen-reader sentence and tooltip: the year, what its series spends (null where the chart draws one series),
+   *  the count and its state. */
+  oddsPoint: (year: number, on: SpendTrack | null, count: string, state: 'crown' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
+    const spends = on === null ? '' : on === 'full' ? ' with your full spending' : ` ${spendingOn('floor')}`
     const tail =
       state === 'crown'
-        ? '. That’s your date: the first year the odds clear the line and stay above it for every later year'
+        ? '. That’s your date: the first year whose odds, and every later year’s, are at or above the line'
         : state === 'dip'
-          ? ' at first — but the odds slip below the line in the years after, so it doesn’t last'
+          ? '. That’s at or above the line, but a later year drops below it, so it doesn’t hold'
           : state === 'clears'
-            ? ' — clears the line'
-            : ' — below the line'
-    return `Stopping in ${year}, ${series.toLowerCase()}: ${odds}${tail}.`
+            ? ', at or above the line'
+            : ', below the line'
+    return `Stopping in ${year}${spends}: your money lasts in ${atCeiling ? count : `about ${count}`} futures${tail}.`
   },
   /** Odds by stop year's series where your plan's answer reads its spending style while someone works (U10, S15): the
    *  style's own curve, and your plan without it. The essentials' series is {@link copy.oddsSeriesFloorAlone}. */
@@ -10925,24 +10915,24 @@ export const slots = {
    *  a line of its own; a wide chart joins them on one line. */
   ladderCrownWithout: (rule: string): readonly string[] => ['Date without', rule],
   /** A bar's sentence and tooltip on that chart (S25): the stop year, whether the bar is read with the style or without it,
-   *  its odds, then its mark. A style's bar that clears and then doesn't hold says so, and the earlier years' line (S8)
-   *  follows it with the years; a bar without the style keeps the dip's own words. The crowned year without the style
+   *  the count of futures its money lasts in, then its mark. A style's bar that clears and then doesn't hold says so, and the
+   *  earlier years' line (S8) follows it with the years; a bar without the style keeps the dip's own words. The crowned year without the style
    *  (`crown-without`) names its mark first, as the printed label does, so "without" the style is said once. */
   oddsPointStyled: (year: number, rule: string, side: 'with' | 'without', count: string, state: 'crown' | 'crown-without' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
-    const odds = `${atCeiling ? count : `about ${count}`} odds`
-    const first = ', the first year the odds clear the line and stay above it for every later year'
-    if (state === 'crown-without') return `Stopping in ${year}, the date without your ${rule}: ${odds}${first}.`
+    const lasts = `your money lasts in ${atCeiling ? count : `about ${count}`} futures`
+    const first = 'the first year whose odds, and every later year’s, are at or above the line'
+    if (state === 'crown-without') return `Stopping in ${year}, the date without your ${rule}: ${lasts}. ${year} is ${first}.`
     const tail =
       state === 'crown'
-        ? `, your date${first}`
+        ? `. That’s your date: ${first}`
         : state === 'dip'
           ? side === 'with'
-            ? ' — clears the line, but doesn’t hold'
-            : ' at first — but the odds slip below the line in the years after, so it doesn’t last'
+            ? ', at or above the line, but it doesn’t hold'
+            : '. That’s at or above the line, but a later year drops below it, so it doesn’t hold'
           : state === 'clears'
-            ? ' — clears the line'
-            : ' — below the line'
-    return `Stopping in ${year} ${side} ${rule}: ${odds}${tail}.`
+            ? ', at or above the line'
+            : ', below the line'
+    return `Stopping in ${year} ${side} ${rule}: ${lasts}${tail}.`
   },
   /** That chart's key line, in its notes and its spoken description, saying only what the legend cannot (the legend names
    *  each series): where the essentials are drawn too (`essentials`), that they are without the style; and once, what a
@@ -10955,8 +10945,8 @@ export const slots = {
   oddsPricesLabel: (rule: string): string => `What each stop year costs with your ${rule}`,
   // --- Retirement → Analysis → Confidence (Act 6 · RC7; `confidenceView.ts`). `n` is a whole count from 1 to 99 (the
   // kinds outside it have their own words: fewer than 1 (none reads so too), more than 99, every). `plural` follows the
-  // share's own noun ("about 6 in 100 futures have", "every future has"). ---
-  confidenceShareAbout: (n: number): string => `about ${n} in 100 futures`,
+  // share's own noun ("about 6 of 100 futures have", "every future has"). ---
+  confidenceShareAbout: (n: number): string => `about ${n} of 100 futures`,
   // --- Tax → Tax Strategies (Act 6 · RC8). The Winner card's hero follows the goal and the run's built health pricing
   // (`recommendationView.ts`'s two pay-less-tax arms); the figure arrives in the delta dialect (`formatDeltaDollar`). ---
   taxStratHeroLeaveMore: (fig: string): string => `~$${fig} more left to your heirs`,
@@ -11161,7 +11151,7 @@ export const slots = {
    *  bullet; b9-40, flagged for Briggsy's read): after `rothCopayHelpTooHigh`, how often that dip happens, counted over the
    *  plan's own futures run without its conversion (the health readout's `copayHelpFraction`: a future counts where any
    *  year it is on the marketplace sits within reach of the help). `share` is the share-of-futures words
-   *  (`runOutShare`: "about 1 in 100 futures", "fewer than 1 in 100 futures" for a count of none, never "no future": a
+   *  (`runOutShare`: "about 1 of 100 futures", "fewer than 1 of 100 futures" for a count of none, never "no future": a
    *  sample's zero is a bound). "That dip" names the sentence before it, so the count is of the dip, never of the cost. */
   rothCopayHelpShare: (share: string): string => `That dip happens in ${share}.`,
   /** The Action Items tray's Roth row where the plan's own conversions end the marketplace discount (the register's Tier 2
@@ -11432,7 +11422,7 @@ export const slots = {
     `${mid} ${you ? 'have' : 'has'} already filed for Social Security; ${possessive} spousal benefit starts when ${otherMid} ${otherYou ? 'file' : 'files'}.`,
   claimsAsOfBuild: (year: number): string => `The ages and filing years on this page are as of ${year}, the year this plan was built.`,
   // --- Retirement → Health Care (Act 6 · RC10). Figures arrive in the delta dialect; the cliff count rides the sheet's
-  // own adverse phrase (`acaCostCliff`'s: "about 2 of 10", the "more than 9 in 10" ceiling, never "10 of 10"). ---
+  // own adverse phrase (`acaCostCliff`'s: "about 2 of 10", the "more than 9 of 10" ceiling, never "10 of 10"). ---
   healthInSteady: (title: string): string => `${title}, in the steady market`,
   healthAxisNote: (axis: string): string => `${axis} along the bottom of each chart`,
   healthFigure: (fig: string): string => `~$${fig}`,
@@ -11805,14 +11795,14 @@ export const slots = {
   cushionUnread: (accounts: readonly string[], many: boolean): string =>
     `B9 can’t see everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. Cash may be missing here.`,
   cushionTargetNote: (start: number): string => `The target starts at ${start} months each time you open B9.`,
-  confidenceShareFewer: (): string => 'fewer than 1 in 100 futures',
-  confidenceShareMore: (): string => 'more than 99 in 100 futures',
+  confidenceShareFewer: (): string => 'fewer than 1 of 100 futures',
+  confidenceShareMore: (): string => 'more than 99 of 100 futures',
   /** `unit`: the run-out chart's time axis (the Display drawer, `displaySettings.ts`): the first person's age or the year. */
-  confidenceRunOutTitle: (unit: 'age' | 'year' = 'age'): string => `Futures that have run out of money by this ${unit}, out of every 100`,
+  confidenceRunOutTitle: (unit: 'age' | 'year' = 'age'): string => `Futures that run out of money by this ${unit}, out of every 100`,
   /** The chart's printed title and its accessible name on a plan that holds a spending style: its count is without it. */
   confidenceRunOutWithout: (title: string, rule: string): string => `${title}, without ${rule}`,
   confidenceRunOutDescription: (unit: 'age' | 'year' = 'age'): string =>
-    `How many of every 100 futures the plan ran have used up their savings by each ${unit}.`,
+    `How many of every 100 futures run out of money by each ${unit}.`,
   confidenceRunOutTip: (share: string): string => `Run out by then: ${share}`,
   confidenceRunOutPoint: (ages: string, share: string): string => `${ages}. Run out by then: ${share}.`,
   /** `rule` (the three run-out sentences): the style the plan holds, which the count leaves out, said before the count. */
@@ -12371,7 +12361,7 @@ export const slots = {
    *  Security still pays (b9-42's second fresh read took "no money left" for ruin).
    *  `whole`, computed (the share of the run's futures that run out over the WHOLE plan, in the Confidence tab's own
    *  words, `runOutShare`; null where none does): the sentence after the tenth, the same one Confidence prints. The
-   *  header's "9 of 10 futures your plan covers" is lifetime coverage rounded to tenths (`healthnc` 93.85%), so a reader
+   *  header's "your money lasts in 9 of 10 futures" is lifetime coverage rounded to tenths (`healthnc` 93.85%), so a reader
    *  takes 1 in 10 for the futures that run out and asked why that tenth "still has $190k" (b9-42's second fresh read).
    *  Never "down to nothing" on the tenth (a $0 among the futures still living that year, which the page cannot see).
    *  ITS HISTORY (b9-43, then b9-63): the tenth first closed "; some have run out" (87 of `healthnc`'s 2,000 by 2058),

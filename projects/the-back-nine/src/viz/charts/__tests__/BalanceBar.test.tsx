@@ -3,7 +3,7 @@
  * Gap 9's U7, pass 4's key (pinned in pass 5: the review's mutant reverted it and every test passed). `BalanceBar` holds
  * its options on a key so a re-render with the same picture hands Highcharts the same object; the spoken description is
  * part of the picture. A re-render with new words must hand the chart new options carrying them (a what-if landing beside
- * a styled plan changes "without Floor and Ceiling" to "without either side's spending rule"), and one with the same
+ * a styled plan changes "without Floor and Ceiling" to "without either side's spending style"), and one with the same
  * words the very same object. The chart itself is stubbed: this pins what the component hands it.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -44,8 +44,8 @@ const descriptionOf = (o: Options) => (o.accessibility as { readonly description
 
 describe('BalanceBar hands the chart its current words', () => {
   it('a re-render with a new description hands new options carrying it; the same words hand the same object', () => {
-    const OLD = 'Each side’s savings… The bars are drawn with spending as entered, without Floor and Ceiling.'
-    const NEW = 'Each side’s savings… The bars are drawn with spending as entered, without either side’s spending rule.'
+    const OLD = 'Each side’s savings… The bars use spending as entered, without Floor and Ceiling.'
+    const NEW = 'Each side’s savings… The bars use spending as entered, without either side’s spending style.'
     const view = render(<BalanceBar {...props(OLD)} />)
     expect(descriptionOf(handed.at(-1)!)).toBe(OLD)
     const first = handed.at(-1)!

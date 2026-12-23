@@ -1550,7 +1550,7 @@ function typedBelowRunWords(s: TypedBelowSpan, c: TypedBelowRunContext): TypedBe
 
 /** The band caption's working-year half (U11 walk 8's W8-R7; `docs/plans/features/typed-below-walk8-form-build-spec.md`,
  *  U3): the figure the run counts a working year at, beside today's quote, wherever the two print differently, so the
- *  band's "prices your full budget" never reads as every year at the spending. `last` where W's answer is out of date
+ *  band's "uses your full spending" never reads as every year at the spending. `last` where W's answer is out of date
  *  (the run still carries its last figure: `buildDateInput`'s own W). Keyed on the figures the run and the quote carry,
  *  never on "typed": a kept figure, an out-of-date yes and a typed figure count alike, below or above the quote. `null`
  *  where the run carries no W, there is no quote, or the two print alike (a monthly entry a few cents off the quote). */

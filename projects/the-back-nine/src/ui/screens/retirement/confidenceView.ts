@@ -5,10 +5,10 @@
  * honesty decision of the tab lives here (insight 048: a rule inline in a render is untested). The page's title, intro,
  * states and R13 caveat are Probability's (`probabilityView.ts`): the two tabs are one page, one answer.
  *
- * THE FAN. "Range of balances, your plan": the plan's own fan full size, the same chart and the same words as Snapshot's
+ * THE FAN. "Your plan’s range of savings": the plan's own fan full size, the same chart and the same words as Snapshot's
  * card (`fanLabels`, `fanOptions.ts`), already cut where the cohort thins (`answerView.ts`'s `spineBand` and `dateBand`,
  * the cut kept: plan 4.0's disclosure map), with its named moments (`deriveSpineBandAnnotations`, or on the working route
- * `deriveDateBandAnnotations`, which carries the stop-year marker at the band's `offsetYears`; an aged plan's "Plan built"
+ * `deriveDateBandAnnotations`, which carries the stop-year marker at the band's `offsetYears`; an aged plan's "Plan start"
  * and "Today"). It reads the plan only: a what-if run carries no fan, so the title names your plan and takes no picker.
  *
  * THE RUN-OUT SHARE (retired route only). Under the fan, on its time axis (the first person's age or the calendar year,
@@ -18,17 +18,17 @@
  * depletes in simulated year d is at $0 at the end of that year, which the fan's grid calls `yearsFromNow` d + 1
  * (`decumulation.ts`, `simulate.ts`'s fan fold), so by year x the run-out count is the depletions with d < x. Over the
  * plan's whole horizon that is every depletion, so its share is exactly 1 − `survivalFraction`. The words are
- * "about N in 100 futures" from a WHOLE-COUNT rounding of count × 100 ÷ paths (integer arithmetic first, so a share that
- * sits on .5 rounds the same on every engine), with the edges worded apart (`runOutShare`): fewer than 1 in 100 (rounds
+ * "about N of 100 futures" from a WHOLE-COUNT rounding of count × 100 ÷ paths (integer arithmetic first, so a share that
+ * sits on .5 rounds the same on every engine), with the edges worded apart (`runOutShare`): fewer than 1 of 100 (rounds
  * below 1, none run out included: a sample's zero is a bound, never "no future", the false certainty the 10-of-10 clamp
- * refuses; never "0 in 100"), more than 99 in 100 (rounds to 100 while some future holds), every future. Never a
+ * refuses; never "0 of 100"), more than 99 of 100 (rounds to 100 while some future holds), every future. Never a
  * percent, never the X-of-10 slots (a 3% share would round to a false "0 of 10").
  *
- * THE KEY-METRIC COLUMN. Retired: the share by the last year the fan draws (the age the "Plan horizon" moment names) and
+ * THE KEY-METRIC COLUMN. Retired: the share by the last year the fan draws (the age the "Plan ends" moment names) and
  * the share over the whole plan (with no spending style, the one the ring's count reads), then the page's notes as Probability carries them (the
  * Medicare affirmation, the state clause) and its footnotes. Working: the same two lines at the
  * fan's own stop year (the finish plan's step 6), on whichever spending the fan draws, then the same notes. On an aged plan (the fan draws "Plan
- * built") the column carries the premise (`fanPremise`) first, with its re-confirm door where the tab can write.
+ * start") the column carries the premise (`fanPremise`) first, with its re-confirm door where the tab can write.
  *
  * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices.
  *
@@ -174,7 +174,7 @@ function retiredRunOut(
 }
 
 /** The line saying why the charts stop short of the plan, where the drawn fan ends before the engine's (the cohort
- *  cut, `truncateFanAtThinCohort`): the right-hand moment then says "Range ends", never "Plan horizon". `charts`: how
+ *  cut, `truncateFanAtThinCohort`): the right-hand moment then says "Range ends", never "Plan ends". `charts`: how
  *  many the tab draws (U11 round 2's C5). */
 function cutNote(raw: BandFan | undefined, lastDrawn: number, ageA: number, ageB: number, charts: 1 | 2): readonly string[] {
   const rawLast = raw?.byYear[raw.byYear.length - 1]?.yearsFromNow

@@ -71,12 +71,12 @@ const dollar = (value: number, direction: DollarAdjustment['direction']): Dollar
 })
 
 /** One representative couple's household-clock markers — the x-axis the band reads against (Today /
- *  work stops / plan horizon). Shared across every fixture; passed to the band so its x-axis isn't
+ *  you stop / plan horizon). Shared across every fixture; passed to the band so its x-axis isn't
  *  bare. In the real product these are derived from the scenario (the retirement ages, the horizon). */
 export const HOUSEHOLD_ANNOTATIONS: readonly XAnnotation[] = [
   { id: 'today', yearsFromNow: 0, label: 'Today', ages: '63 / 61', description: 'Today — ages 63 and 61' },
-  { id: 'retire', yearsFromNow: 2, label: 'Work stops', ages: '65 / 63', description: 'Work stops — around ages 65 and 63' },
-  { id: 'horizon', yearsFromNow: 30, label: 'Plan horizon', ages: '93 / 91', description: 'The plan horizon — ages 93 and 91' },
+  { id: 'retire', yearsFromNow: 2, label: 'Work ends', ages: '65 / 63', description: 'Work ends — around ages 65 and 63' },
+  { id: 'horizon', yearsFromNow: 30, label: 'Plan ends', ages: '93 / 91', description: 'The last year of your plan: ages 93 and 91' },
 ]
 
 export interface ReadingFixture {

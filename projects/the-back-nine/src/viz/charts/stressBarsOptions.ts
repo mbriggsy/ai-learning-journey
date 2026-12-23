@@ -16,7 +16,7 @@
  *
  * ELEVEN BARS (the engine-stresses plan's U9, measured 2026-12-08 with eleven planted bars at the ceiling): at his
  * 1440 px window a slot is about 111 px and the ceiling's count about 126 px on one line, so past six bars every count
- * wraps onto two lines ("better than / 9 in 10"), which a slot holds down to the 68rem window. On the phone eleven
+ * wraps onto two lines ("better than / 9 of 10"), which a slot holds down to the 68rem window. On the phone eleven
  * columns are 22 px each, with no room for a name or a count, so the phone draws the same bars HORIZONTALLY: a row per
  * bar, its name and size at the left, its count past the bar's end, the chart as tall as its rows (`StressTest.tsx`'s
  * `stressPhoneHeight`).
@@ -33,7 +33,7 @@ export interface StressChartBar {
   readonly detail: string
   /** The count the bar stands to, 0 to 9 (the ring's arc), or null where the bar has no count yet (no column). */
   readonly height: number | null
-  /** The printed count ("7 of 10", "better than 9 in 10"), or '' where the bar has none. */
+  /** The printed count ("7 of 10", "better than 9 of 10"), or '' where the bar has none. */
   readonly count: string
   readonly role: StressBarRole
   /** The series colour slot (`palette.ts`'s `RC_SERIES` order). */

@@ -17,6 +17,7 @@
  * A LEAF: it imports no screen and no stylesheet, so any host can read it, the ones in the start-up code included.
  */
 import { budgetGoverns } from '@budget/budgetModel'
+import { lastYearTried } from '@engine/dateSearch'
 import type { SpendingRuleFacts, SpendingStyleKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { offsetHasPassed } from '@viz/curveMarks'
@@ -85,7 +86,7 @@ export interface RuledWords {
   /** Beside the folder tabs, all retired, where no price is owed: where to read what the style does to spending. */
   readonly pointer: string | null
   /** Still working, the notes after the price, which a host prints through {@link notesUnderDate}: the style's date is the
-   *  window's last year; its earlier years that clear, or why its date is later; the essentials' own date, where that is the
+   *  last year B9 tries; its earlier years that clear, or why its date is later; the essentials' own date, where that is the
    *  only one as entered. */
   readonly edge: string | null
   readonly earlier: string | null
@@ -101,7 +102,7 @@ export type HeadlineWords<T> = TodayWords<T> | EnteredWords | RuledWords
 
 /**
  * Still working, the notes under a date read with the style and its price, as the one paragraph every host prints, or null
- * where none stands: the style's date is the window's last year, its earlier years that clear, then the essentials' line.
+ * where none stands: the style's date is the last year B9 tries, its earlier years that clear, then the essentials' line.
  * One paragraph: each on a line of its own would cost the rings under them a line apiece. `asEntered`: the
  * essentials' line as the host prints it beside today's date, with any note of its own after it. The composer hands a line
  * only where the essentials' date is the one date as entered, so on a split budget whose two dates are both found the host's
@@ -138,7 +139,7 @@ export function priceOwed(p: PricedReading): boolean {
   return p.facts.yearBelowPlanFutures > 0 && (p.dateGained || (ruled !== null && entered !== null && ruled.n >= entered.n))
 }
 
-/** The count in every 100 a share prints as, a bound at its end (S6: "fewer than 1 in 100" is 0, "more than 99" is 100), so
+/** The count in every 100 a share prints as, a bound at its end (S6: "fewer than 1 of 100" is 0, "more than 99" is 100), so
  *  a difference of two always agrees with the two Comparisons and Confidence print. */
 const printedShare = (s: RunOutShare): number => (s.kind === 'fewer' ? 0 : s.kind === 'about' ? (s.n ?? 0) : 100)
 
@@ -169,7 +170,7 @@ export function stylePriceForm(facts: SpendingRuleFacts, draft: PricedDraft, sea
   const d = facts.deepest
   // The like-for-like form: the futures below the plan lead, the ones at the essentials follow as a part of them (the
   // engine nests the two, `reduceRuleFacts`), with no typical share and no count of cuts beside them. Where no count at the
-  // essentials prints (none, or under 1 in 100), the 1-in-10 low year as a part instead, then the count below alone.
+  // essentials prints (none, or under 1 of 100), the 1-in-10 low year as a part instead, then the count below alone.
   if (pick === 'like-for-like') {
     if (facts.yearOnLimitFutures > 0 && limitCount.kind !== 'fewer') return { form: 'below-limit-part', below, ...limited }
     return d !== undefined ? belowLow(facts, d, belowCount) : { form: 'below', below }
@@ -191,8 +192,8 @@ export function stylePriceForm(facts: SpendingRuleFacts, draft: PricedDraft, sea
   return reachesLimit && seat !== 'row' ? { form: 'below-limit', below, ...limited } : { form: 'below', below }
 }
 
-/** The 1-in-10 low year's count: the tenth, or where many futures share that low year their measured count, always "in
- *  100": "1 in 10" right after "lasts in 9 of 10 futures" reads as the tenth that fails. */
+/** The 1-in-10 low year's count: the tenth, or where many futures share that low year their measured count, always "of
+ *  100": "1 of 10" right after "lasts in 9 of 10 futures" reads as the tenth that fails. */
 const lowShareOf = (facts: SpendingRuleFacts, d: Extract<NonNullable<SpendingRuleFacts['deepest']>, { ratio: number }>): RunOutShare =>
   lowYearTie(d, facts.futures) ?? futuresOf(Math.ceil(facts.futures / 10), facts.futures)
 
@@ -291,7 +292,7 @@ type Entered = Extract<HeadlineReading, { kind: 'entered' }>
 function enteredWords<T extends HostWords>(r: Entered, { host, planClockYears }: HeadlineContext, today: T): TodayWords<T> | EnteredWords {
   const rule = styleName(r.style)
   if (r.why === 'essentials') {
-    const lead = slots.styledNoDateLead(r.windowYears, rule, null)
+    const lead = slots.styledNoDateLead(lastYearOf(r), rule, null)
     const essentials = floorLineText(r.essentials, r.windowYears, clockOf(r.draft, planClockYears))
     return { kind: 'entered', lead, essentials, why: null, spoken: `${lead} ${essentials}` }
   }
@@ -357,8 +358,8 @@ function againstOf(r: Retired, figures: Figures): StyledAgainst {
     case 'same':
       return wide ? { kind: 'same-run-outs', n: 99, more: false } : gap === 0 ? { kind: 'same' } : { kind: 'same-run-outs', n: Math.abs(gap), more: gap > 0 }
     case 'ceiling':
-      // The two counts part at a whole 1 in 100, as the two run-out shares do, so they print alike only where the plan as
-      // entered sits on the half: 50 run-outs in 2,000 prints 3 in 100 under "better than 9 in 10", and so do 51 under 9.
+      // The two counts part at a whole 1 of 100, as the two run-out shares do, so they print alike only where the plan as
+      // entered sits on the half: 50 run-outs in 2,000 prints 3 of 100 under "better than 9 of 10", and so do 51 under 9.
       return { kind: 'ceiling', n: gap > 0 && !wide ? gap : null }
     case 'higher':
     case 'lower':
@@ -384,7 +385,7 @@ function workingWords(r: Working, { host, planClockYears }: HeadlineContext, fig
     ruledLead: dateLead(r, rule, planClockYears, host.kind === 'ringless', figures),
     price: under.text,
     pointer: null,
-    edge: r.edge ? copy.dateWindowEdgeNote : null,
+    edge: r.edge ? slots.dateWindowEdgeNote(lastYearOf(r)) : null,
     earlier: earlierNote(r, rule, seat, planClockYears, isProbability(host), figures),
     essentials,
     ring: {
@@ -397,8 +398,8 @@ function workingWords(r: Working, { host, planClockYears }: HeadlineContext, fig
 
 function dateLead(r: Working, rule: string, planClockYears: number, withOdds: boolean, figures: Figures): string {
   const other = r.enteredOffset === null ? null : datePhrase(r.enteredOffset, clockOf(r.draft, planClockYears))
-  if (r.state === 'neither' || r.state === 'none-with') return slots.styledNoDateLead(r.windowYears, rule, other)
-  const without: StyledDateWithout = r.state === 'same' ? { kind: 'same' } : other === null ? { kind: 'none', windowYears: r.windowYears } : { kind: 'other', date: other }
+  if (r.state === 'neither' || r.state === 'none-with') return slots.styledNoDateLead(lastYearOf(r), rule, other)
+  const without: StyledDateWithout = r.state === 'same' ? { kind: 'same' } : other === null ? { kind: 'none', lastYear: lastYearOf(r) } : { kind: 'other', date: other }
   const odds = !withOdds ? null : figures === 'widest' ? slots.withOddsAtCeiling() : oddsText(r.ruled)
   return slots.styledDateLead(dateClaim(r, planClockYears, figures), rule, odds, without)
 }
@@ -448,7 +449,7 @@ export function earlierLine(draft: PricedDraft, years: EarlierStopYears, rule: s
  *  a plan opened in a later year the years that have passed are left out, and where none is left nothing is said: the years
  *  did clear, so "take longer" would be false. */
 function earlierNote(r: Working, rule: string, seat: PriceSeat, planClockYears: number, withCause: boolean, figures: Figures): string | null {
-  if (r.earlier === null) return r.state === 'later' ? slots.probabilityRuleDateLaterNoCause(rule) : r.state === 'none-with' ? slots.probabilityRuleDateNoneNoCause(rule, r.windowYears) : null
+  if (r.earlier === null) return r.state === 'later' ? slots.probabilityRuleDateLaterNoCause(rule) : r.state === 'none-with' ? slots.probabilityRuleDateNoneNoCause(rule, lastYearOf(r)) : null
   const years = earlierStopYears(r, planClockYears)
   if (years === null) return null
   const { first, cause } = years
@@ -465,6 +466,9 @@ function earlierNote(r: Working, rule: string, seat: PriceSeat, planClockYears: 
 // ── Small readers ───────────────────────────────────────────────────────────────────────────────────────────────
 
 const isProbability = (host: HeadlineHost): boolean => host.kind === 'tabs' && host.tab === 'probability'
+
+/** The last year B9 tried for the answered plan's date. */
+const lastYearOf = (r: { readonly draft: ScenarioDraft; readonly windowYears: number }): number => lastYearTried(r.draft.startCalendarYear, r.windowYears)
 
 /** The answered plan's own clock: its build year, and how far today is past it. */
 const clockOf = (draft: ScenarioDraft, planClockYears: number) => ({ startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: planClockYears })
@@ -486,14 +490,14 @@ function ruledWord(r: Retired): string {
   return word
 }
 
-/** A reading's count on the "X of 10" frame, with no hedge ("9 of 10", "better than 9 in 10"). */
+/** A reading's count on the "X of 10" frame, with no hedge ("9 of 10", "better than 9 of 10"). */
 function countText(r: WhatIfReading): string {
   const count = countWords(r)
   if (count === null) throw new Error('headlineWords: a reading with no count')
   return count
 }
 
-/** A stop year's odds ("about 9 of 10 odds"). */
+/** A stop year's odds ("about 9 of 10 futures"). */
 const oddsText = (r: WhatIfReading): string => (r.kind === 'offset' ? dateOddsText(r.reading.quantizedLowerBound) : countText(r))
 
 const rowText = (entered: WhatIfReading, rule: string, figures: Figures): string => slots.styledRow(rule, figures === 'widest' ? slots.xOfTenAtCeiling() : countText(entered))
@@ -533,7 +537,7 @@ function priceForm(facts: SpendingRuleFacts, draft: PricedDraft, seat: PriceSeat
 /** Every form a style's price can take on this plan, each at its widest figures. */
 function widestForms(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSeat): readonly StyledPriceForm[] {
   const about: StyledShare = { kind: 'about', n: 99 }
-  // Its widest words differ by voice: "more than 99 in 100" in full, "about 99 in 100" beside the strip's "over 99 in 100".
+  // Its widest words differ by voice: "more than 99 of 100" in full, "about 99 of 100" beside the strip's "over 99 of 100".
   const most: StyledShare = seat === 'full' ? { kind: 'more' } : about
   const budget = budgetGoverns(draft.budget)
   const years = 99
@@ -563,7 +567,7 @@ function widestForms(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSe
 }
 
 /** The forms left where the 1-in-10 future never goes below the plan ({@link stylePriceForm}), each at its widest: fewer than
- *  1 in 10 futures have a year below it, so "fewer than 1 in 100" is the widest count. Guardrails' is that count alone;
+ *  1 in 10 futures have a year below it, so "fewer than 1 of 100" is the widest count. Guardrails' is that count alone;
  *  Floor and Ceiling's keeps its count of cuts and the limit. */
 function neverBelowForms(style: SpendingStyleKind, draft: PricedDraft, seat: PriceSeat): readonly StyledPriceForm[] {
   const few: StyledShare = { kind: 'fewer' }

@@ -142,7 +142,7 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                       {r.face.note}
                     </p>
                   ) : null}
-                  {/* Probability's hold clause, where the engine reads the plan close to the line (U10's second read, D-H5). */}
+                  {/* Probability's hold clause, on a borderline plan or one on track but close to the line (U10's second read, D-H5). */}
                   {ring.closeToLine !== null ? (
                     <p className="text-label text-stone-900" data-ring-close="">
                       {ring.closeToLine}

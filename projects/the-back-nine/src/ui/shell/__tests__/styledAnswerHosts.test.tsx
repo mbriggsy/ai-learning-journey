@@ -36,8 +36,8 @@ const common = {
   wallCalendarYear: answer.draft.startCalendarYear,
 }
 
-const PRICE = 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.'
-const ROW = 'Less spending: typically 85% of plan in 2048; about 18 in 100 fall to your essentials.'
+const PRICE = 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.'
+const ROW = 'Less spending: typically 85% of plan in 2048. About 18 of 100 fall to your essentials.'
 
 function open(route: Route, shown: MemoryModelSnapshot = snapshot): void {
   act(() => appModel.update(() => shown.draft))
@@ -49,7 +49,7 @@ describe('the price is drawn wherever the count it buys is', () => {
     open(PAGES.snapshot)
     const group = document.querySelector('[data-ring-reading]')!
     expect(group, 'the ring’s own grade, the style’s').toHaveTextContent('On track')
-    expect(group.querySelector('[data-ring-basis]')).toHaveTextContent('With your Guardrails, the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
+    expect(group.querySelector('[data-ring-basis]')).toHaveTextContent('With your Guardrails, your money lasts in 9 of 10 futures. Without it, 7 of 10.')
     const price = document.querySelector('[data-ring-price]')!
     expect(price.textContent).toBe(PRICE)
     expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id])
@@ -60,7 +60,7 @@ describe('the price is drawn wherever the count it buys is', () => {
   it.each(['probability', 'confidence', 'comparisons', 'savings', 'retirement-details'] as const)('Analysis, %s: beside the folder tabs, and for the phone right after the lead, one of the two at any width', (tab) => {
     open({ module: 'retirement', page: 'analysis', tab })
     const lead = document.querySelector('[data-intro-lead]')!
-    expect(lead.firstElementChild?.textContent).toBe('On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
+    expect(lead.firstElementChild?.textContent).toBe('On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.')
     const seats = [...document.querySelectorAll('[data-intro-price]')]
     expect(seats.map((e) => e.textContent)).toEqual([ROW, ROW])
     const [phone, row] = seats
@@ -75,8 +75,8 @@ describe('the price is drawn wherever the count it buys is', () => {
     const box = document.querySelector('[data-cash-flows-intro]')!
     const price = box.querySelector('[data-pinned-price]')!
     expect(price.textContent).toBe(PRICE)
-    expect(price.previousElementSibling?.textContent).toBe('On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
-    expect(box.querySelector('[aria-hidden="true"]')).toHaveTextContent('typically 99% of your plan when Alex is 90; about 99 in 100 fall to your essentials, typically for 99 years.')
+    expect(price.previousElementSibling?.textContent).toBe('On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.')
+    expect(box.querySelector('[aria-hidden="true"]')).toHaveTextContent('the middle future spends 99% of your plan when Alex is 90. About 99 of 100 futures fall to your Essential lines, the middle one for 99 years.')
   })
 
   it('the page shown when the shell does not load: under the lead', async () => {
@@ -86,7 +86,7 @@ describe('the price is drawn wherever the count it buys is', () => {
     expect(await screen.findByText(copy.workbenchLoadFailed)).toBeInTheDocument()
     const price = document.querySelector('[data-shell-failed] [data-pinned-price]')!
     expect(price.textContent).toBe(PRICE)
-    expect(price.previousElementSibling?.textContent).toBe('On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.')
+    expect(price.previousElementSibling?.textContent).toBe('On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.')
   })
 })
 
@@ -94,10 +94,10 @@ describe('still working, the price is drawn right under the date it buys', () =>
   const { answer: dated } = STYLED_WORKING.sooner
   if (dated.kind !== 'date') throw new Error('[test setup] a still-working household')
   const working: MemoryModelSnapshot = { ...snapshot, draft: dated.draft, answer: dated }
-  const WITHOUT = 'Stopping in 2033 without Guardrails: about 8 of 10 odds.'
-  const LEAD = 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails. Without it, around 2035.'
-  const COST = `The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years. ${WITHOUT}`
-  const LINE = `The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years. ${WITHOUT}`
+  const WITHOUT = 'Stopping in 2033 without Guardrails: about 8 of 10 futures.'
+  const LEAD = 'Your date is about 7 years out, around 2033, with your Guardrails. Without it, around 2035.'
+  const COST = `The cost is less spending: the middle future spends 86% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. ${WITHOUT}`
+  const LINE = `The cost is less spending: typically 86% of plan in 2058. About 26 of 100 fall to your Essential lines, typically for 11 years. ${WITHOUT}`
   const ESSENTIALS = 'If you cut your spending to the essentials alone for good, stopping around 2028 would have about 9 of 10 odds.'
 
   it('Snapshot: between the date and the ring, which stops in that year and is read out with it', () => {
@@ -129,7 +129,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
     expect(group.querySelector('[data-ring-row]')).toHaveTextContent('Without Guardrails: 7 of 10')
     const price = document.querySelector('[data-ring-price]')!
     expect(price.previousElementSibling, 'after the ring').toBe(group)
-    expect(price.textContent).toBe('The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.')
+    expect(price.textContent).toBe('The cost is less spending: the middle future spends 82% of your plan when Alex is 90. About 84 of 100 futures have a year below your plan.')
     expect(group.getAttribute('aria-describedby')?.split(' ')).toEqual([price.id])
   })
 
@@ -156,7 +156,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
     if (neither.kind !== 'date') throw new Error('[test setup]')
     open(PAGES.probability, { ...snapshot, draft: neither.draft, answer: neither })
     const prices = [...document.querySelectorAll('[data-half-price]')]
-    expect(prices.map((e) => e.textContent)).toEqual(['The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.'])
+    expect(prices.map((e) => e.textContent)).toEqual(['The cost is less spending: the middle future spends 82% of your plan when Alex is 90. About 84 of 100 futures have a year below your plan.'])
     expect(prices[0]!.closest('[data-shared-notes]'), 'in the seat the halves share').not.toBeNull()
     for (const side of ['alternative', 'compared']) expect(document.querySelector(`[data-ring-half="${side}"]`)!.getAttribute('aria-describedby')?.split(' ')).toContain(prices[0]!.id)
   })
@@ -165,7 +165,7 @@ describe('still working, the price is drawn right under the date it buys', () =>
     open(PAGES.table, working)
     const price = document.querySelector('[data-cash-flows-intro] [data-pinned-price]')!
     expect(price.textContent).toBe(COST)
-    expect(price.previousElementSibling?.textContent).toBe('Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.')
+    expect(price.previousElementSibling?.textContent).toBe('Your date is about 7 years out, around 2033, with your Guardrails (about 9 of 10 futures). Without it, around 2035.')
     expect(document.querySelector('[data-cash-flows-intro]')).toHaveTextContent(ESSENTIALS)
   })
 

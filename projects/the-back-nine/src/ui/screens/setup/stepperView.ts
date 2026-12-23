@@ -459,7 +459,7 @@ export function missingBlock(d: ScenarioDraft, refusal: StepBlock | null): Missi
   const limit = cannotPrice !== null ? [cannotPrice, copy.answerCannotPriceTail] : []
   const unsaid = d.people.some((p) => p.workStatus === undefined)
   return {
-    // The strip's keep-going lead ("takes shape as you go") reads wrong beside Complete; the withheld lead stands as it is.
+    // The strip's keep-going lead ("needs more from you") reads wrong beside Complete; the withheld lead stands as it is.
     lead: blockedLeadFor(missing) === copy.answerWithheldLead ? copy.answerWithheldLead : copy.setupMissingLead,
     steps,
     // What pressing Complete does now sits with the facts he can enter, never after the tool's-limit tail (one line since

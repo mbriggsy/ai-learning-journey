@@ -293,7 +293,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
   })
 
   it('gap 9’s U9 (R23): the host’s line closes the Winner card’s footnotes and the Summary’s; the empty ask with no record prints none', () => {
-    const line = 'Every figure on this page is read on your plan with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. Retirement → Analysis shows your plan with Guardrails, under Probability and Retirement Details.'
     const plain = solveView(strategiesView(solved()))
     const styled = solveView(strategiesView(solved(leaveMoreRec(), { ruleClause: line })))
     expect(styled.footnotes).toEqual([...plain.footnotes, line])

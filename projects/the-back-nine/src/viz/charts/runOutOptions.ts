@@ -1,7 +1,7 @@
 /*
  * src/viz/charts/runOutOptions.ts: "Futures run out by this age", the small chart under Confidence's fan on the retired
  * route (plan docs/plans/6-rightcapital-ui-plan.md, RC7; ref 2.9's "B9's version"). PURE: the run-out shares and the
- * composer's words in, Highcharts options out (decision 11: every word, including each year's "about N in 100 futures",
+ * composer's words in, Highcharts options out (decision 11: every word, including each year's "about N of 100 futures",
  * is `confidenceView.ts`'s, built through `copy.ts`).
  *
  * THE HONEST-CHART LAWS, as they bind a share of futures:
@@ -10,8 +10,8 @@
  * - the x axis is the fan's, to the year: the same first and last year, the same ticks (an age or a calendar year, the
  *   fan's `tickAt`), and the same plot margins, handed over from the fan as it drew (`PlotBox`), so a year sits under the
  *   same year;
- * - every year's share is in words in the tooltip and in the screen reader's sentence for that year ("about 6 in 100
- *   futures", never a percent, never "0 in 100"); no value is printed on the plot, whose few rows of height would put
+ * - every year's share is in words in the tooltip and in the screen reader's sentence for that year ("about 6 of 100
+ *   futures", never a percent, never "0 of 100"); no value is printed on the plot, whose few rows of height would put
  *   any label over the line (RC4's lesson: a label over a mark passes every automated check). The key-metric column
  *   beside the charts prints the share by the last year drawn and over the whole plan;
  * - one series, named by the title printed over the chart, so no legend; colour carries nothing (a single ink line over

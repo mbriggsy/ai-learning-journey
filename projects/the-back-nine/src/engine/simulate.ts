@@ -1163,7 +1163,7 @@ export function ownDepositsForYear(
 }
 
 /**
- * The spend the survivor verdict ASSUMES, beside the couple's — the survivor card's "This assumes about
+ * The spend the survivor verdict ASSUMES, beside the couple's — the survivor card's "B9 starts from about
  * $X a month of spending on your own (today: $Y together)." (the register's Tier 1 *The survivor card's
  * "still covers you" never says what spending it assumes…*, RULED 2026-10-14, b9-toronto1). See
  * {@link SurvivorSpendingBasis} for the contract.

@@ -88,7 +88,7 @@ function Bar({ bars, half }: { readonly bars: BarsView | undefined; readonly hal
 
 /** A line that holds its widest forms hidden in the same cell, so a new form (a count landing, a caption changing
  *  state) never moves what sits below it. `row`: one of a half's one-line rows, whose forms are held past the phone tier
- *  only, as the facts' are: on the phone "Without Floor and Ceiling: better than 9 in 10" takes two lines, a blank one under
+ *  only, as the facts' are: on the phone "Without Floor and Ceiling: better than 9 of 10" takes two lines, a blank one under
  *  every shorter count. */
 function Reserved({ text, reserve, className, id, row = false, ...rest }: { readonly text: string; readonly reserve: readonly string[]; readonly className: string; readonly id?: string; readonly row?: boolean } & Record<`data-${string}`, string>) {
   return (
@@ -670,7 +670,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
             </p>
           ))
         : null}
-      {/* The rule's four facts on Odds by stop year (gap 9's U7): after the notes, so the block's "facts below" holds. */}
+      {/* The rule's four facts on Odds by stop year (gap 9's U7): after the notes, so the caption's "facts are below" holds. */}
       {view.chart === 'odds' && view.facts !== undefined ? <FactsBlock groups={view.facts} /> : null}
     </div>
   )

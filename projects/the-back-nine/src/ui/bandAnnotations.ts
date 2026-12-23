@@ -7,11 +7,11 @@
  * the live product DERIVES the markers from the real scenario — this is that deriver.
  *
  * TWO ROUTES, TWO DERIVERS. The already-retired SPINE route ({@link deriveSpineBandAnnotations}) carries
- * Today + decade-age ticks + the plan horizon, but NO "work stops" marker: both spouses are already
+ * Today + decade-age ticks + the plan horizon, but NO "Work ends" marker: both spouses are already
  * retired (retirementAge ≤ currentAge — the work-status router sends any still-working member to the DATE
  * surface), so a work-stops marker would point into the PAST and read dishonestly (back-nine-design
- * honest-axis law). The DATE route ({@link deriveDateBandAnnotations}) adds a FUTURE "work stops" marker
- * at the crowned fuck-off date — honest precisely because the household has not stopped working yet.
+ * honest-axis law). The DATE route ({@link deriveDateBandAnnotations}) adds a FUTURE "Work ends" marker
+ * at the crowned date — honest precisely because the household has not stopped working yet.
  *
  * THE HORIZON IS THE FAN'S ACTUAL LAST YEAR, never a nominal maxHorizon: the living-cohort fan can end
  * before maxHorizonYears (it stops when the last couple dies), and the x-annotation must track that or
@@ -53,7 +53,7 @@ const HORIZON_TICK_PAD_YEARS = 3
  * caught live on the first `?vault=datestale` walk, 2026-07-10: the band's year 0 read
  * "Today 58 / 59" beside a gate that had just said "saved about 2 years ago"). The fan's
  * year 0 is the PLAN's own start year — on an aged plan that column is not today.
- * When `yearsSincePlanBuilt > 0`: the year-0 endpoint renames to "Plan built" (the BUILD-era
+ * When `yearsSincePlanBuilt > 0`: the year-0 endpoint renames to "Plan start" (the BUILD-era
  * ages, id 'built') and the REAL "Today" marker lands at x = yearsSincePlanBuilt wearing the
  * household's CURRENT ages — the reader finds themselves ON the picture. A plan clock of 0
  * (every fresh session) derives BYTE-IDENTICALLY to the un-anchored call. This is Result's own
@@ -159,7 +159,7 @@ function planClockWithin(anchor: BandPlanClockAnchor | undefined, horizonYears: 
   return elapsedYearsWithin(anchor?.yearsSincePlanBuilt ?? 0, horizonYears)
 }
 
-/** The year-0 endpoint: "Today" on a fresh session; "Plan built" (the BUILD year + the ages the
+/** The year-0 endpoint: "Today" on a fresh session; "Plan start" (the BUILD year + the ages the
  *  household entered then) on an aged plan — never a claim about the SAVE (U17 §S0.2). */
 function yearZeroMarker(ageA: number, ageB: number, aged: BandPlanClockAnchor | null): XAnnotation {
   return aged !== null
@@ -243,7 +243,7 @@ export function deriveDecadeAgeTicks(
  * (year 0) and the plan horizon (the fan's ACTUAL last year, not the nominal maxHorizon) — bracket a
  * run of intermediate decade-age TICKS (the primary person's round decades: 70, 80, 90, 100) so the
  * years between the endpoints are readable. The ticks carry just the ages (no named moment); the age
- * gap between spouses is preserved at every mark. NO "work stops" marker: on the spine route both
+ * gap between spouses is preserved at every mark. NO "Work ends" marker: on the spine route both
  * spouses are already retired, so it would point into the past (back-nine-design honest-axis law).
  *
  * @param currentAgeA  spouse A's (the primary "you") current whole-year age
@@ -288,7 +288,7 @@ export function deriveSpineBandAnnotations(
 
 /**
  * The household-clock markers for a NOT-yet-retired couple's DATE band — the spine deriver's markers
- * (Today + decade-age ticks + plan horizon) PLUS a FUTURE "work stops" marker at the crowned fuck-off
+ * (Today + decade-age ticks + plan horizon) PLUS a FUTURE "Work ends" marker at the crowned
  * date: the moment the household's last earner stops (the date search retires every still-working member
  * at currentAge + offsetYears). Unlike the spine route this marker points into the FUTURE, so it is
  * honest (back-nine-design honest-axis law) — it is the inflection where the fan turns from accumulation
@@ -298,14 +298,14 @@ export function deriveSpineBandAnnotations(
  *
  * @param currentAgeA  spouse A's (the primary "you") current whole-year age
  * @param currentAgeB  spouse B's current whole-year age
- * @param offsetYears  the crowned fuck-off offset — years from today the household stops working
+ * @param offsetYears  the crowned offset — years from today the household stops working
  * @param horizonYears the fan's actual last `yearsFromNow`
  * @param savedAnchor  the aged-vault wall-time anchor (see {@link BandPlanClockAnchor})
  * @param splitFloorCrowned  U17 §S2.5 — TRUE on a SPLIT reading (the band follows the essentials
  *   track while the hero speaks the lifestyle date): the marker then NAMES the essentials date,
- *   never a generic "Work stops" a reader would bind to the headline. The caller derives it from
+ *   never the generic "Work ends" a reader would bind to the headline. The caller derives it from
  *   `composeDateSplit` — the same producer the renderer composes from, never a re-derivation.
- * @param worksOn  one of them keeps working past the marked year, so it is the first stop and never "work stops".
+ * @param worksOn  one of them keeps working past the marked year, so it is the first stop ("First stop") and never "Work ends".
  */
 export function deriveDateBandAnnotations(
   currentAgeA: number,
@@ -325,15 +325,15 @@ export function deriveDateBandAnnotations(
       ? wallTodayMarker(currentAgeA, currentAgeB, yearsSinceBuilt, horizonYears)
       : null
   if (wallToday !== null) markers.push(wallToday)
-  // The work-stops moment (the fuck-off date) — only when strictly in the FUTURE OF WALL-TODAY
+  // The work-stops moment (the crowned date) — only when strictly in the FUTURE OF WALL-TODAY
   // and clear of the horizon endpoint. U17 §S2.1 (the honored hawk veto, council wf_f4ced3c8-2f6):
   // a crowned offset the plan clock has PASSED withdraws AT THE ARRAY — it leaves the a11y tree
   // with the geometry, and no future-tense named marker can ever render left of Today (the old
-  // "calendar-stable" reasoning drew "Work stops" BEFORE "Today", the five-reader stumble). The
+  // "calendar-stable" reasoning drew the stop BEFORE "Today", the five-reader stumble). The
   // honesty half is the §S0.1 predicate; the equality arm is the fresh offset-0 precedent
   // generalized — a stop AT the wall year is Today's own column, already marked. When the
   // surviving offset lands within the horizon pad, the HERO marker itself is dropped (not just
-  // bare ticks) to avoid colliding with Plan horizon — a SHALLOW-horizon residual (inside
+  // bare ticks) to avoid colliding with Plan ends — a SHALLOW-horizon residual (inside
   // dateSearch's disclosed shallow-window envelope).
   const stopsBehindOrAtToday =
     offsetHasPassed(offsetYears, yearsSinceBuilt) || offsetYears === yearsSinceBuilt

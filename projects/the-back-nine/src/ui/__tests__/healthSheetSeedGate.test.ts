@@ -460,7 +460,7 @@ describe('the conversions that take their years past the line, through the real 
         figure: slots.healthFigBlock(m.cost, '80,000'),
         lines: [slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', m.cost, m.tax, m.discount, 2026, m.first), slots.healthConversionCrossOdds(true)],
       })
-      // M3: the household's own income, and how far past the line it sits (more than 9 in 10 futures, its odds).
+      // M3: the household's own income, and how far past the line it sits (more than 9 of 10 futures, its odds).
       expect(factOf(view, 'discount')?.figure).toBe(slots.healthFigPast(m.past))
       // 2026 named on both figures, and the later marketplace years' own limit after the odds (the Tier 1 *Health Care quotes
       // one year's line…*, b9-cloud-23): from 2027, 4 × $21,640 ÷ 1.0241 ≈ $84,523 (the loop's `line` above) → '84,500'.

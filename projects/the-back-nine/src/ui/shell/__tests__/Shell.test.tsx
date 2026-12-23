@@ -177,7 +177,7 @@ describe('Shell — the answer the table waits on', () => {
     expect(screen.getByText(copy.workbenchWithheldNoRun)).toBeInTheDocument()
   })
 
-  it('a failed answer: the intro says the math hit a snag and the table never claims the answer is untouched; the retry is named where it lives', () => {
+  it('a failed answer: the intro says B9 hit a problem and the table never claims the answer is untouched; the retry is named where it lives', () => {
     const { lanes, lane } = heldLanes()
     renderRoom(snapshotWith({ kind: 'compute-error' } as unknown as ModelAnswer), lanes)
     expect(lane.request).not.toHaveBeenCalled()
@@ -596,7 +596,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(ruleText(), '[test setup] the steady rows landed: the share prints').toMatch(/This year your plan draws about \d+\.\d%\./)
     view.rerender(shellOver({ ...snapshotWith(finalAnswer(), true), draft: styled }, lanes))
     expect(ruleText()).not.toContain('This year your plan draws')
-    expect(ruleText()).toContain('with no one working, each future starts from the same year.')
+    expect(ruleText()).toContain('Guardrails starts from the share of your savings you draw in your plan’s first year.')
     // The new answer lands (no longer refiguring) on the same rows: the share prints again.
     view.rerender(shellOver({ ...snapshotWith(finalAnswer()), draft: styled }, lanes))
     expect(ruleText()).toMatch(/This year your plan draws about \d+\.\d%\./)
@@ -654,13 +654,13 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
   it('Cash Flows and Comparisons, off the plan’s own run', async () => {
     const table = styledRoom(STYLED_WORKING.sooner.answer, { module: 'retirement', page: 'cash-flows' })
     await table.settleAll('run')
-    expect(table.text()).toContain('In this table, work stops in 2035, the date without your Guardrails.')
+    expect(table.text()).toContain('In this table, you stop working in 2035, the date without your Guardrails.')
     cleanup()
     const cmp = styledRoom(STYLED_WORKING.sooner.answer, { module: 'retirement', page: 'analysis', tab: 'comparisons' })
     await cmp.settleAll('run')
     // The bold figure names its stop year beside its basis (the U11 cold read, D2).
-    expect(cmp.text()).toContain('With spending as entered and work stopping in 2035, your plan holds ~$')
-    expect(cmp.text()).toContain('This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2035.')
+    expect(cmp.text()).toContain('With spending as entered and you stopping work in 2035, your plan holds ~$')
+    expect(cmp.text()).toContain('This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2035.')
   })
 
   it('Stress Test, which has no rows of its own: the stop line, what no bar tests, the intro, and the tray’s line where the page stops in the plan’s first year', async () => {
@@ -687,7 +687,7 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
   it('Snapshot’s dials, Health Care and Goals’ stop tile, where the answer reads the style: the style’s own rows and words at 2033, with its price, never the date as entered', async () => {
     const answer = STYLED_WORKING.sooner.answer
     if (answer.kind !== 'date') throw new Error('[test setup] a date answer')
-    const PRICE = 'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years.'
+    const PRICE = 'The cost is less spending: the middle future spends 86% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years.'
     const room = (route: Route) => {
       const table = heldLanes()
       const rule = heldLanes()
@@ -711,7 +711,7 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     const health = room({ module: 'retirement', page: 'health-care' })
     await health.table.settleAll('run')
     await health.rule.settleAll('run')
-    expect(health.text()).toContain(`On this page, work stops in 2033, your date with your Guardrails. ${PRICE}`)
+    expect(health.text()).toContain(`On this page, you stop working in 2033, your date with your Guardrails. ${PRICE}`)
     expect(health.text()).not.toContain('the year your answer’s date gives')
     expect(health.text()).not.toContain('Every figure on this page')
     cleanup()
@@ -719,7 +719,7 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     const goals = room({ module: 'profile', page: 'blueprint' })
     fireEvent.click(screen.getByRole('tab', { name: copy.shellPageGoals }))
     const tiles = [...document.querySelectorAll('[data-profile-card^="retirement-"]')].map((t) => t.textContent ?? '')
-    expect(tiles.filter((t) => t.includes('around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.'))).toHaveLength(2)
+    expect(tiles.filter((t) => t.includes('around 2033, with your Guardrails (about 9 of 10 futures). Without it, around 2035.'))).toHaveLength(2)
     expect(tiles.filter((t) => t.includes(PRICE))).toHaveLength(1)
     expect(goals.text()).not.toContain('Every figure on this page')
   })
@@ -852,11 +852,11 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     fireEvent.click(download())
     const lines = (await blobs[0]!.text()).split('\r\n').map((l) => l.replace(/^"|"$/g, ''))
     click.mockRestore()
-    const plan = lines.filter((l) => l.startsWith(`${copy.workbenchRailPlanLabel}: work stops in`))
+    const plan = lines.filter((l) => l.startsWith(`${copy.workbenchRailPlanLabel}: you stop working in`))
     expect(plan, 'one line for your plan, at the year its rings read').toHaveLength(1)
-    expect(plan[0]).toContain('work stops in 2033')
+    expect(plan[0]).toContain('you stop working in 2033')
     expect(plan[0]!.endsWith(` ${price}`), `the plan’s line: ${plan[0]}`).toBe(true)
-    expect(lines.some((l) => l.includes('work stops in 2034, the year this what-if sets')), 'the what-if’s own line').toBe(true)
+    expect(lines.some((l) => l.includes('you stop working in 2034, the year this what-if sets')), 'the what-if’s own line').toBe(true)
   })
 })
 

@@ -1988,9 +1988,9 @@ export interface SpendingRuleFacts {
    *  3b: the page counts {@link yearOnLimitFutures}); only the measure record's script reads it. */
   readonly cutFutures: number
   /** Guardrails only (pass 3, the review's blocker 3): futures with at least one of its cuts, counted once, the
-   *  after-death window included (`cuts > 0`). The pair caption's count, where "at least one of its cuts" names every
-   *  cut; {@link cutFutures} keeps fact 2's own words ("Outside the year one of you is left on your own and the three
-   *  years after…").
+   *  after-death window included (`cuts > 0`). The pair caption's count, where "at least one cut" names every
+   *  cut; {@link cutFutures} keeps fact 2's own words ("This count leaves out the first four years one of you is on your
+   *  own").
    *  `undefined` for Floor and Ceiling. */
   readonly anyCutFutures: number | undefined
   /** Both rules (pass 3, the review's blocker 1): futures with ANY year on a limit, read at the cent on what the year
@@ -2461,7 +2461,7 @@ export interface SurvivorReading {
   readonly incomeBeforeStepMonthlyReal: number
   readonly incomeAfterStepMonthlyReal: number
   /** Pass-through of {@link SurvivorConditioned.spendingBasis} — the spend the survivor verdict assumes,
-   *  beside the couple's (the card's "This assumes about $X a month of spending on your own (today: $Y
+   *  beside the couple's (the card's "B9 starts from about $X a month of spending on your own (today: $Y
    *  together)." line; ruled 2026-10-14). Carried VERBATIM by `confidence.ts` `buildSurvivorReading`,
    *  never re-derived UI-side (insight 045).
    *

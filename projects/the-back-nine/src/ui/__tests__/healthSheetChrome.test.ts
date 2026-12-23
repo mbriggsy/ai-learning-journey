@@ -309,7 +309,7 @@ describe('composeHealthSheet', () => {
     expect(discount?.lines).toEqual([slots.acaCostCliffOverCliff(6, '84,600')])
   })
 
-  it('the CEILING over-cliff frequency renders the VALENCE-NEUTRAL "more than 9 in 10" — never the good-news "better than", never a stacked "about", never "10 of 10" (council 2026-07-18 Q3, the hawk’s veto: a ≥0.95 over-cliff household must never read its vanishing discount as reassurance)', () => {
+  it('the CEILING over-cliff frequency renders the VALENCE-NEUTRAL "more than 9 of 10" — never the good-news "better than", never a stacked "about", never "10 of 10" (council 2026-07-18 Q3, the hawk’s veto: a ≥0.95 over-cliff household must never read its vanishing discount as reassurance)', () => {
     // Below-cliff anchor (headroom branch): the cliffLine rides acaCostCliff at worstOfTen = 10.
     const headroomReadout: HealthReadout = {
       byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 12_000, acaMagiP50: 66_600, irmaaMagiP50: 60_000, overCliffFraction: 0.97 })],
@@ -317,7 +317,7 @@ describe('composeHealthSheet', () => {
     const headroomLines = factOf(composeHealthSheet(headroomReadout, draft(), FRESH, undefined), 'discount')?.lines ?? []
     const cliffLine = headroomLines[headroomLines.length - 1]!
     expect(cliffLine).toBe(slots.acaCostCliff(10))
-    expect(cliffLine).toContain('In more than 9 in 10 futures')
+    expect(cliffLine).toContain('In more than 9 of 10 futures')
     expect(cliffLine).not.toContain('better than')
     expect(cliffLine).not.toContain('about more than')
     expect(cliffLine).not.toContain('10 of 10')
@@ -334,7 +334,7 @@ describe('composeHealthSheet', () => {
     }
     const overLine = factOf(composeHealthSheet(atReadout, draft(), FRESH, undefined), 'discount')?.lines[0]
     expect(overLine).toBe(slots.acaCostCliffOverCliff(10, '84,600'))
-    expect(overLine).toContain('In more than 9 in 10 futures')
+    expect(overLine).toContain('In more than 9 of 10 futures')
     expect(overLine).not.toContain('better than')
     expect(overLine).not.toContain('about more than')
   })
@@ -1930,6 +1930,6 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     const calm: HealthReadout = { byYear: r.byYear.map((y) => (y.yearsFromNow <= 4 ? { ...y, overCliffFraction: 0.3 } : y)) }
     const discount = factOf(sheet(calm), 'discount')!
     expect(discount.lines).toContain(slots.acaCostCliff(3))
-    expect(discount.lines.join(' ')).not.toContain('more than 9 in 10')
+    expect(discount.lines.join(' ')).not.toContain('more than 9 of 10')
   })
 })

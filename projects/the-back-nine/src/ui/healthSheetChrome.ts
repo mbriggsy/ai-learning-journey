@@ -777,7 +777,7 @@ export function composeHealthSheet(
       .filter((y) => y.acaPricedFraction >= 0.5 && y.medicareBaseP50 === 0)
       .reduce((max, y) => Math.max(max, y.overCliffFraction), 0)
     // UNCLAMPED by design (insight 062's no-silent-clamp cousin): at ≥ 10 the slot renders the
-    // valence-neutral adverse ceiling ("more than 9 in 10"), never the good-news "better than"
+    // valence-neutral adverse ceiling ("more than 9 of 10"), never the good-news "better than"
     // and never a snapped "10 of 10" (council 2026-07-18 Q3, the hawk's veto).
     const worstOfTen = Math.round(worst * 10)
     const cliffLine = cliff !== null && worstOfTen >= 1 ? slots.acaCostCliff(worstOfTen) : undefined

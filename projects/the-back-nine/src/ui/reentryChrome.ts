@@ -448,7 +448,7 @@ export function composeReentry(
   const elapsedLine = years >= 1 ? slots.reentryElapsedYears(years) : null
 
   // ── a plan that owes a fact: the pages' own lines for it, from their producers ─────────
-  // The lead is setup's, beside buttons that do not give the fact ("takes shape as you go" reads wrong there, the
+  // The lead is setup's, beside buttons that do not give the fact ("needs more from you" reads wrong there, the
   // stepper's own ruling, `stepperView.ts`); where no entry can finish the answer, the withheld lead.
   const owedFacts = missingFactLines(owed)
   const owedLead = blockedLeadFor(owed) === copy.answerWithheldLead ? copy.answerWithheldLead : copy.setupMissingLead

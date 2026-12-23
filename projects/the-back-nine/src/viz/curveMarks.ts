@@ -22,7 +22,7 @@
  *  - a cleared-then-dipped offset (the non-monotone ACA-cliff signature, R26) is flagged isDip —
  *    it plots ABOVE the bar (it genuinely clears) carrying a worded "doesn't hold" tell: true
  *    geometry, neither hidden/smoothed nor alarmed.
- *  - atCeiling (rung ≥ 10, a ≥ 0.95 bound) must render "better than 9 in 10", NEVER "10 of 10"
+ *  - atCeiling (rung ≥ 10, a ≥ 0.95 bound) must render "better than 9 of 10", NEVER "10 of 10"
  *    (the same defensive clamp the headline odds ride — slots.xOfTen, injected by @ui).
  */
 import type { DateTrackOutcome } from '@shared/model'
@@ -51,7 +51,7 @@ export interface CurveMark {
   /** round(quantizedLowerBound·10) — the published X-of-10 count; the plotted rung and the spoken
    *  odds read this same number (plot ≡ text, dateOdds.ts). */
   readonly rung: number
-  /** rung ≥ {@link LADDER_MAX_RUNG} (a ≥ 0.95 bound): render "better than 9 in 10", NEVER a
+  /** rung ≥ {@link LADDER_MAX_RUNG} (a ≥ 0.95 bound): render "better than 9 of 10", NEVER a
    *  "10 of 10" certainty mark — the drawer plots it at the top honest rung, not the certainty line. */
   readonly atCeiling: boolean
   /** The engine's per-offset clear/fail (quantized lower bound ≥ the bar). Above {@link BAR_RUNG}
@@ -147,7 +147,7 @@ export function agedLadderMarks(
 // Moved out of `OddsLadder.tsx` by Act 6's RC0, unchanged.
 
 /** The copy the ladder renders — all injected by @ui (oddsLadderChrome) from copy.ts. The renderer
- *  formats nothing itself: the odds clamp ("better than 9 in 10") and the calm voice live in copy. */
+ *  formats nothing itself: the odds clamp ("better than 9 of 10") and the calm voice live in copy. */
 export interface OddsLadderLabels {
   /** Accessible caption for the whole figure (role="img"). */
   readonly caption: string

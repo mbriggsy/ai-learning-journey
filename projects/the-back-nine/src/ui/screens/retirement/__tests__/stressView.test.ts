@@ -122,7 +122,7 @@ describe('stressView — the bars', () => {
 
   it('gap 9’s U9 (R23): the host’s line closes the notes after the state clause; nothing with none', () => {
     const offers = stressOffers(DEV_SEEDS.retired)
-    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Retirement → Analysis shows your plan with Guardrails, under Probability and Retirement Details.'
     const v = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(), stateClause: 'STATE', refiguring: false, noDate: false, enteredStop: null, rule: null, ruleClause: line })
     expect(barsOf(v).notes).toEqual([...notRunLine(offers), 'STATE', line])
     expect(barsOf(view(headline(8), [], offers, 'STATE')).notes, 'no style: as it was').toEqual([...notRunLine(offers), 'STATE'])
@@ -625,14 +625,14 @@ describe('stressView — a plan that holds a spending style: every count is the 
     const none = 'No bar here tests stopping at your date with your Guardrails.'
     expect(at('without', true).readsAt).toEqual(['Every bar reads your odds if you stop in 2035, the date without your Guardrails.', none])
     expect(at('without', false).readsAt).toEqual(['Every bar reads your odds if you stop in 2035, the date without your Guardrails.'])
-    expect(at('only-with', true).readsAt).toEqual(['Without your Guardrails, your plan has no date in its window, so every bar reads your odds if you stop in 2035, the window’s last year.', none])
+    expect(at('only-with', true).readsAt).toEqual(['Without your Guardrails, B9 found no date in the years it tries. So every bar reads your odds if you stop in 2035, the last year B9 tries.', none])
     expect(at('essentials', true).readsAt).toEqual(['Every bar reads your odds if you stop in 2035, the date for the essentials alone, without your Guardrails.', none])
     // While the answer is worked out again the line over the old bars stays, with its own words.
     expect(at('without', true, true)).toMatchObject({ tag: copy.answerRefiguringCaption, readsAt: at('without', true).readsAt })
   })
 
   it('where no bar tests your date with your style, R23’s line is the scope alone, nothing after it: the line above is the real reason (the headline ruling’s form for Snapshot with the style not worked out)', () => {
-    const REASONED = 'Every figure on this page uses spending as entered, without Guardrails. That’s because a reading with Guardrails needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. POINTER'
+    const REASONED = 'Every figure on this page uses spending as entered, without Guardrails. That’s because a count with Guardrails needs its costs beside it: the cuts to your spending, and the futures that run out. POINTER'
     const ALONE = slots.ruleScopePlanAlone('Guardrails', 'full')
     expect(ALONE).toBe('Every figure on this page uses spending as entered, without Guardrails.')
     const at = (kind: 'without' | 'only-with' | 'essentials', styleDatedElsewhere: boolean) =>

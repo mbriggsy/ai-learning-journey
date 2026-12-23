@@ -99,7 +99,7 @@ describe('the first year nobody works, where one of them keeps working past the 
     const { meta, rows } = runAt(later, 3)
     const start = meta.startCalendarYear
     const words = cashFlows(later)
-    expect(words).toContain(`the first of you stops work in ${start + 3}, your date. Sam will stop in ${start + 7}.`)
+    expect(words).toContain(`the first of you stops working in ${start + 3}, your date. Sam will stop in ${start + 7}.`)
     expect(words).toContain(`From ${start + 3} through ${start + 6}, your income after taxes is about $`)
     // By hand: Sam's $20,000 less 7.65% payroll tax is $18,470, and savings pay at least what that leaves of the year's cost.
     const first = rows[3]!.workingYear!

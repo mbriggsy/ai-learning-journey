@@ -332,7 +332,7 @@ export const STYLED_RETIRED = {
     answer: retired(WALKED),
     expect: {
       state: 'higher', count: '9 of 10', without: '7 of 10', year: null, enteredYear: null, form: 'typical-limit',
-      price: 'The cost is less spending: typically 85% of your plan when Alex is 90; about 18 in 100 fall to your essentials, typically for 9 years.',
+      price: 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.',
     },
   },
   higherToTop: {
@@ -345,8 +345,8 @@ export const STYLED_RETIRED = {
       facts: [1_717, 717, 45, 5, 0.8889019, 4, [0.6548457, 'none', 200, 174], 43, 42, 42, 238],
     }),
     expect: {
-      state: 'higher', count: 'better than 9 in 10', without: '9 of 10', year: null, enteredYear: null, form: 'typical-low',
-      price: 'The cost is less spending: typically 89% of your plan when Sam is 90; about 10 in 100 have a year at 65% or less.',
+      state: 'higher', count: 'better than 9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'typical-low',
+      price: 'The cost is less spending: the middle future spends 89% of your plan when Sam is 90. About 10 of 100 futures have a year at 65% or less.',
     },
   },
   higherFloorCeiling: {
@@ -360,8 +360,8 @@ export const STYLED_RETIRED = {
       facts: [1_702, null, 1_125, 7, 1, 9, [0.85, 'lower', 1_126, 1_126], 44, 1, 1, 196],
     }),
     expect: {
-      state: 'higher', count: 'better than 9 in 10', without: '9 of 10', year: null, enteredYear: null, form: 'cut-limit',
-      price: 'The cost is less spending: about 85 in 100 are cut, 56 of them to 85% of your plan, typically for 7 years.',
+      state: 'higher', count: 'better than 9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'cut-limit',
+      price: 'The cost is less spending: about 85 of 100 futures take a cut, 56 of them to 85% of your plan, the middle one for 7 years.',
     },
   },
   higherAllCut: {
@@ -375,8 +375,8 @@ export const STYLED_RETIRED = {
       facts: [2_000, 2_000, 1_737, 9, 0.6149459, 10, [0.6, 'essentials', 1_740, 1_740], 43, 0, 0, 1_397],
     }),
     expect: {
-      state: 'higher', count: 'better than 9 in 10', without: '3 of 10', year: null, enteredYear: null, form: 'typical-limit',
-      price: 'The cost is less spending: typically 61% of your plan when Sam is 90; about 87 in 100 fall to what can’t be cut, typically for 9 years.',
+      state: 'higher', count: 'better than 9 of 10', without: '3 of 10', year: null, enteredYear: null, form: 'typical-limit',
+      price: 'The cost is less spending: the middle future spends 61% of your plan when Sam is 90. About 87 of 100 futures fall to what can’t be cut, the middle one for 9 years.',
     },
   },
   higherFewAtEssentials: {
@@ -391,7 +391,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'higher', count: '9 of 10', without: '7 of 10', year: null, enteredYear: null, form: 'typical-below',
-      price: 'The cost is less spending: typically 86% of your plan when Sam is 90; about 88 in 100 have a year below your plan.',
+      price: 'The cost is less spending: the middle future spends 86% of your plan when Sam is 90. About 88 of 100 futures have a year below your plan.',
     },
   },
   /** More than 1 in 10 futures run out with the style, so its caption on Probability opens on them. */
@@ -407,7 +407,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'higher', count: '9 of 10', without: '6 of 10', year: null, enteredYear: null, form: 'typical-limit',
-      price: 'The cost is less spending: typically 81% of your plan when Sam is 85; about 19 in 100 fall to what can’t be cut, typically for 18 years.',
+      price: 'The cost is less spending: the middle future spends 81% of your plan when Sam is 85. About 19 of 100 futures fall to what can’t be cut, the middle one for 18 years.',
     },
   },
   /** 814 of the 1,198 futures its typical share is read over had run out by then, so no typical share is printed. */
@@ -423,7 +423,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'higher', count: '4 of 10', without: '3 of 10', year: null, enteredYear: null, form: 'below-cut',
-      price: 'The cost is less spending: about 85 in 100 have a year below your plan; about 37 in 100 take a cut.',
+      price: 'The cost is less spending: about 85 of 100 futures have a year below your plan. About 37 of 100 take a cut.',
     },
   },
   /** 716 futures of 2,000 share the 1-in-10 low year (a tie), so the measured count stands in the tenth's place. */
@@ -437,8 +437,8 @@ export const STYLED_RETIRED = {
       facts: [2_000, 2_000, 51, 11, 0.729, 0, [0.6561, 'none', 716, 716], 4, 3, 3, 238],
     }),
     expect: {
-      state: 'higher', count: 'better than 9 in 10', without: '9 of 10', year: null, enteredYear: null, form: 'typical-low',
-      price: 'The cost is less spending: typically 73% of your plan when Sam is 90; about 36 in 100 have a year at 66% or less.',
+      state: 'higher', count: 'better than 9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'typical-low',
+      price: 'The cost is less spending: the middle future spends 73% of your plan when Sam is 90. About 36 of 100 futures have a year at 66% or less.',
     },
   },
   /** By hand: `budget` on Floor and Ceiling, its futures at a limit said to have met both (the record's all met the lower
@@ -448,7 +448,7 @@ export const STYLED_RETIRED = {
     answer: retired({ ...BUDGET_FC, over: { limitsMet: 'both' } }),
     expect: {
       state: 'higher', count: '8 of 10', without: '7 of 10', year: null, enteredYear: null, form: 'cut-limit',
-      price: 'The cost is less spending: about 82 in 100 are cut, 53 of them to your lower limit or your essentials, typically for 6 years.',
+      price: 'The cost is less spending: about 82 of 100 futures take a cut, 53 of them to your lower limit or Essential lines, the middle one for 6 years.',
     },
   },
   sameAlike: {
@@ -462,11 +462,11 @@ export const STYLED_RETIRED = {
       facts: [1_735, null, 1_270, 10, 1.1354291, 0, [0.85, 'lower', 1_270, 1_270], 0, 0, 0, 0],
     }),
     expect: {
-      state: 'same', count: 'better than 9 in 10', without: 'better than 9 in 10', year: null, enteredYear: null, form: 'cut-limit',
-      price: 'The cost is less spending: about 87 in 100 are cut, 64 of them to 85% of your plan, typically for 10 years.',
+      state: 'same', count: 'better than 9 of 10', without: 'better than 9 of 10', year: null, enteredYear: null, form: 'cut-limit',
+      price: 'The cost is less spending: about 87 of 100 futures take a cut, 64 of them to 85% of your plan, the middle one for 10 years.',
     },
   },
-  /** 110 futures run out without the style and 120 with it: both print "about 6 in 100". */
+  /** 110 futures run out without the style and 120 with it: both print "about 6 of 100". */
   sameUnderOne: {
     name: 'health on Guardrails, an 8% start',
     answer: retired({
@@ -478,7 +478,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'below',
-      price: 'The cost is less spending: about 41 in 100 have a year below your plan.',
+      price: 'The cost is less spending: about 41 of 100 futures have a year below your plan.',
     },
   },
   sameFewer: {
@@ -492,7 +492,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'typical-low',
-      price: 'The cost is less spending: typically 89% of your plan when Sam is 90; about 10 in 100 have a year at 65% or less.',
+      price: 'The cost is less spending: the middle future spends 89% of your plan when Sam is 90. About 10 of 100 futures have a year at 65% or less.',
     },
   },
   sameMore: {
@@ -507,7 +507,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'same', count: '7 of 10', without: '7 of 10', year: null, enteredYear: null, form: 'typical-below',
-      price: 'The cost is less spending: typically 95% of your plan when Alex is 90; about 59 in 100 have a year below your plan.',
+      price: 'The cost is less spending: the middle future spends 95% of your plan when Alex is 90. About 59 of 100 futures have a year below your plan.',
     },
   },
   /** 1,169 futures take a cut and 740 fall below the plan, so the cut count does not print. */
@@ -523,7 +523,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'below',
-      price: 'The cost is less spending: about 37 in 100 have a year below your plan.',
+      price: 'The cost is less spending: about 37 of 100 futures have a year below your plan.',
     },
   },
   sameHalfRanOut: {
@@ -538,7 +538,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'same', count: '3 of 10', without: '3 of 10', year: null, enteredYear: null, form: 'below-cut',
-      price: 'The cost is less spending: about 85 in 100 have a year below your plan; about 38 in 100 take a cut.',
+      price: 'The cost is less spending: about 85 of 100 futures have a year below your plan. About 38 of 100 take a cut.',
     },
   },
   /** The typical future spends 161% of its plan, and the 1-in-10 future never goes below it. */
@@ -552,8 +552,8 @@ export const STYLED_RETIRED = {
       facts: [154, 411, 0, null, 1.6088843, 0, null, 0, 0, 0, 0],
     }),
     expect: {
-      state: 'same', count: 'better than 9 in 10', without: 'better than 9 in 10', year: null, enteredYear: null, form: 'below',
-      price: 'The cost is less spending: about 8 in 100 have a year below your plan.',
+      state: 'same', count: 'better than 9 of 10', without: 'better than 9 of 10', year: null, enteredYear: null, form: 'below',
+      price: 'The cost is less spending: about 8 of 100 futures have a year below your plan.',
     },
   },
   /** The essentials sit above the lower limit, so nobody is cut to 85%. */
@@ -569,7 +569,7 @@ export const STYLED_RETIRED = {
     }),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: null, enteredYear: null, form: 'cut-limit',
-      price: 'The cost is less spending: about 85 in 100 are cut, 67 of them to what can’t be cut, typically for 9 years.',
+      price: 'The cost is less spending: about 85 of 100 futures take a cut, 67 of them to what can’t be cut, the middle one for 9 years.',
     },
   },
   lower: {
@@ -587,14 +587,14 @@ export const STYLED_RETIRED = {
   ceiling: {
     name: 'healthss on Guardrails, an 8% start',
     answer: retired(HEALTHSS_8),
-    expect: { state: 'ceiling', count: '9 of 10', without: 'better than 9 in 10', year: null, enteredYear: null, form: null, price: null },
+    expect: { state: 'ceiling', count: '9 of 10', without: 'better than 9 of 10', year: null, enteredYear: null, form: null, price: null },
   },
-  /** By hand: 50 futures run out without the style and 55 with it. Both print "about 3 in 100", and the counts part between
+  /** By hand: 50 futures run out without the style and 55 with it. Both print "about 3 of 100", and the counts part between
    *  them. */
   ceilingFew: {
     name: 'healthss on Guardrails, an 8% start, 50 run-outs against 55',
     answer: retired({ ...HEALTHSS_8, entered: ['over-funded', 9, 0.975], over: { runOuts: 55, runOutsPastCutAge: 55, lostFutures: 10, lostFuturesAbovePlan: 10, savedFutures: 5, savedBelowPlan: 5 } }),
-    expect: { state: 'ceiling', count: '9 of 10', without: 'better than 9 in 10', year: null, enteredYear: null, form: null, price: null },
+    expect: { state: 'ceiling', count: '9 of 10', without: 'better than 9 of 10', year: null, enteredYear: null, form: null, price: null },
   },
   /** Every future runs out both ways and no funded year sits below the plan, so nothing is owed. */
   failing: {
@@ -614,77 +614,77 @@ export const STYLED_RETIRED = {
  *  each fixture's own `expect.price`). Typed by hand. */
 export const RETIRED_SAID: Record<keyof typeof STYLED_RETIRED, { readonly lead: string; readonly row: string | null }> = {
   higher: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-    row: 'Less spending: typically 85% of plan in 2048; about 18 in 100 fall to your essentials.',
+    lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.',
+    row: 'Less spending: typically 85% of plan in 2048. About 18 of 100 fall to your essentials.',
   },
   higherToTop: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
-    row: 'Less spending: typically 89% of plan in 2051; about 10 in 100 fall to 65% or less.',
+    lead: 'Well on track with your Guardrails: your money lasts in better than 9 of 10 futures. Without it, 9 of 10.',
+    row: 'Less spending: typically 89% of plan in 2051. About 10 of 100 fall to 65% or less.',
   },
   higherFloorCeiling: {
-    lead: 'Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
-    row: 'Less spending: about 85 in 100 are cut, 56 of them to 85% of plan.',
+    lead: 'Well on track with your Floor and Ceiling: your money lasts in better than 9 of 10 futures. Without it, 9 of 10.',
+    row: 'Less spending: about 85 of 100 take a cut, 56 of them to 85% of plan.',
   },
   higherAllCut: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 3 of 10.',
-    row: 'Less spending: typically 61% of plan in 2051; about 87 in 100 fall to what can’t be cut.',
+    lead: 'Well on track with your Guardrails: your money lasts in better than 9 of 10 futures. Without it, 3 of 10.',
+    row: 'Less spending: typically 61% of plan in 2051. About 87 of 100 fall to what can’t be cut.',
   },
   higherFewAtEssentials: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 7 of 10.',
-    row: 'Less spending: typically 86% of plan in 2050; about 88 in 100 have a year below plan.',
+    lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 7 of 10.',
+    row: 'Less spending: typically 86% of plan in 2050. About 88 of 100 have a year below plan.',
   },
   higherRunOuts: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. Without it, in 6 of 10.',
-    row: 'Less spending: typically 81% of plan in 2071; about 19 in 100 fall to what can’t be cut.',
+    lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures. Without it, 6 of 10.',
+    row: 'Less spending: typically 81% of plan in 2071. About 19 of 100 fall to what can’t be cut.',
   },
   higherHalfRanOut: {
-    lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 3 of 10.',
-    row: 'Less spending: about 85 in 100 have a year below plan; about 37 in 100 take a cut.',
+    lead: 'Off track with your Guardrails: your money lasts in 4 of 10 futures. Without it, 3 of 10.',
+    row: 'Less spending: about 85 of 100 have a year below plan. About 37 of 100 take a cut.',
   },
   higherTie: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures. Without it, in 9 of 10.',
-    row: 'Less spending: typically 73% of plan in 2051; about 36 in 100 fall to 66% or less.',
+    lead: 'Well on track with your Guardrails: your money lasts in better than 9 of 10 futures. Without it, 9 of 10.',
+    row: 'Less spending: typically 73% of plan in 2051. About 36 of 100 fall to 66% or less.',
   },
   higherBothLimits: {
-    lead: 'On the line with your Floor and Ceiling: the money lasts in 8 of 10 futures. Without it, in 7 of 10.',
-    row: 'Less spending: about 82 in 100 are cut, 53 of them to your lower limit or essentials.',
+    lead: 'Borderline with your Floor and Ceiling: your money lasts in 8 of 10 futures. Without it, 7 of 10.',
+    row: 'Less spending: about 82 of 100 take a cut, 53 of them to your lowest spending.',
   },
   sameAlike: {
-    lead: 'Well on track with your Floor and Ceiling: the money lasts in better than 9 in 10 futures, the same count as without it.',
-    row: 'Less spending: about 87 in 100 are cut, 64 of them to 85% of plan.',
+    lead: 'Well on track with your Floor and Ceiling: your money lasts in better than 9 of 10 futures, the same as without it.',
+    row: 'Less spending: about 87 of 100 take a cut, 64 of them to 85% of plan.',
   },
   sameUnderOne: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, the same count as without it.',
-    row: 'Less spending: about 41 in 100 have a year below plan.',
+    lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures, the same as without it.',
+    row: 'Less spending: about 41 of 100 have a year below plan.',
   },
   sameFewer: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 10 in 100 fewer run out.',
-    row: 'Less spending: typically 89% of plan in 2051; about 10 in 100 fall to 65% or less.',
+    lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures, as without it. But about 10 fewer of 100 run out.',
+    row: 'Less spending: typically 89% of plan in 2051. About 10 of 100 fall to 65% or less.',
   },
   sameMore: {
-    lead: 'On the line with your Guardrails: the money lasts in 7 of 10 futures, as without it, but about 3 in 100 more run out.',
-    row: 'Less spending: typically 95% of plan in 2048; about 59 in 100 have a year below plan.',
+    lead: 'Borderline with your Guardrails: your money lasts in 7 of 10 futures, as without it. But about 3 more of 100 run out.',
+    row: 'Less spending: typically 95% of plan in 2048. About 59 of 100 have a year below plan.',
   },
   sameCutAbovePlan: {
-    lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures, as without it, but about 5 in 100 more run out.',
-    row: 'Less spending: about 37 in 100 have a year below plan.',
+    lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures, as without it. But about 5 more of 100 run out.',
+    row: 'Less spending: about 37 of 100 have a year below plan.',
   },
   sameHalfRanOut: {
-    lead: 'Off track with your Guardrails: the money lasts in 3 of 10 futures, as without it, but about 5 in 100 fewer run out.',
-    row: 'Less spending: about 85 in 100 have a year below plan; about 38 in 100 take a cut.',
+    lead: 'Off track with your Guardrails: your money lasts in 3 of 10 futures, as without it. But about 5 fewer of 100 run out.',
+    row: 'Less spending: about 85 of 100 have a year below plan. About 38 of 100 take a cut.',
   },
   sameNeverBelow: {
-    lead: 'Well on track with your Guardrails: the money lasts in better than 9 in 10 futures, the same count as without it.',
-    row: 'Less spending: about 8 in 100 have a year below plan.',
+    lead: 'Well on track with your Guardrails: your money lasts in better than 9 of 10 futures, the same as without it.',
+    row: 'Less spending: about 8 of 100 have a year below plan.',
   },
   sameAtEssentials: {
-    lead: 'On track with your Floor and Ceiling: the money lasts in 9 of 10 futures, as without it, but about 7 in 100 fewer run out.',
-    row: 'Less spending: about 85 in 100 are cut, 67 of them to what can’t be cut.',
+    lead: 'On track with your Floor and Ceiling: your money lasts in 9 of 10 futures, as without it. But about 7 fewer of 100 run out.',
+    row: 'Less spending: about 85 of 100 take a cut, 67 of them to what can’t be cut.',
   },
-  lower: { lead: 'Off track with your Guardrails: the money lasts in 4 of 10 futures. Without it, in 7 of 10.', row: null },
-  ceiling: { lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. About 14 in 100 more run out of money than without it.', row: null },
-  ceilingFew: { lead: 'On track with your Guardrails: the money lasts in 9 of 10 futures. A few more run out of money than without it, fewer than 1 in 100.', row: null },
-  failing: { lead: 'Already short with your Guardrails: the money lasts in 0 of 10 futures, the same count as without it.', row: null },
+  lower: { lead: 'Off track with your Guardrails: your money lasts in 4 of 10 futures. Without it, 7 of 10.', row: null },
+  ceiling: { lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures. About 14 more of 100 run out than without it.', row: null },
+  ceilingFew: { lead: 'On track with your Guardrails: your money lasts in 9 of 10 futures. A few more run out than without it: fewer than 1 of 100.', row: null },
+  failing: { lead: 'Runs out soon with your Guardrails: your money lasts in 0 of 10 futures, the same as without it.', row: null },
 }
 
 export const STYLED_WORKING = {
@@ -693,7 +693,7 @@ export const STYLED_WORKING = {
     answer: search(WALKED_WORKING),
     expect: {
       state: 'sooner', count: '9 of 10', without: '8 of 10', year: 2033, enteredYear: 2035, form: 'typical-limit',
-      price: 'The cost is less spending: typically 86% of your plan when Alex is 90; about 26 in 100 fall to your essentials, typically for 11 years.',
+      price: 'The cost is less spending: the middle future spends 86% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years.',
     },
   },
   soonerFloorCeiling: {
@@ -721,7 +721,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'sooner', count: '9 of 10', without: '8 of 10', year: 2034, enteredYear: 2035, form: 'cut-limit',
-      price: 'The cost is less spending: about 84 in 100 are cut, 61 of them to 85% of your plan, typically for 9 years.',
+      price: 'The cost is less spending: about 84 of 100 futures take a cut, 61 of them to 85% of your plan, the middle one for 9 years.',
     },
   },
   /** The typical future spends 100% of its plan, and every future is cut. */
@@ -749,7 +749,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'sooner', count: '9 of 10', without: '8 of 10', year: 2026, enteredYear: 2031, form: 'below-cut',
-      price: 'The cost is less spending: every future has a year below your plan; every future takes a cut.',
+      price: 'The cost is less spending: every future has a year below your plan. Every future takes a cut.',
     },
   },
   /** By hand: `dip` below, its plan as entered missing 2031 and 2032 (the record clears them). A date the style brings
@@ -759,7 +759,7 @@ export const STYLED_WORKING = {
     answer: search({ ...DIP, entered: DIP.entered.map((lasts, offset) => (offset === 5 || offset === 6 ? 0.84 : lasts)) }),
     expect: {
       state: 'sooner', count: '9 of 10', without: '8 of 10', year: 2031, enteredYear: 2033, form: 'below-cut',
-      price: 'The cost is less spending: about 69 in 100 have a year below your plan; about 43 in 100 take a cut.',
+      price: 'The cost is less spending: about 69 of 100 futures have a year below your plan. About 43 of 100 take a cut.',
     },
   },
   /** A date of today whose two counts differ. */
@@ -785,8 +785,8 @@ export const STYLED_WORKING = {
       ],
     }),
     expect: {
-      state: 'same', count: 'better than 9 in 10', without: '9 of 10', year: 2026, enteredYear: 2026, form: 'typical-low',
-      price: 'The cost is less spending: typically 85% of your plan when Sam is 90; about 10 in 100 have a year at 60% or less.',
+      state: 'same', count: 'better than 9 of 10', without: '9 of 10', year: 2026, enteredYear: 2026, form: 'typical-low',
+      price: 'The cost is less spending: the middle future spends 85% of your plan when Sam is 90. About 10 of 100 futures have a year at 60% or less.',
     },
   },
   sameEveryFuture: {
@@ -812,17 +812,17 @@ export const STYLED_WORKING = {
       ],
     }),
     expect: {
-      state: 'same', count: 'better than 9 in 10', without: 'better than 9 in 10', year: 2026, enteredYear: 2026, form: 'below-low',
-      price: 'The cost is less spending: every future has a year below your plan, about 22 in 100 at 68% or less.',
+      state: 'same', count: 'better than 9 of 10', without: 'better than 9 of 10', year: 2026, enteredYear: 2026, form: 'below-low',
+      price: 'The cost is less spending: every future has a year below your plan, about 22 of 100 at 68% or less.',
     },
   },
-  /** One count both ways, and 1 in 100 fewer run out without the style. Two earlier years clear and then dip. */
+  /** One count both ways, and 1 fewer of 100 run out without the style. Two earlier years clear and then dip. */
   sameFewer: {
     name: 'dip on Guardrails',
     answer: search(DIP),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: 2031, enteredYear: 2031, form: 'below-cut',
-      price: 'The cost is less spending: about 69 in 100 have a year below your plan; about 43 in 100 take a cut.',
+      price: 'The cost is less spending: about 69 of 100 futures have a year below your plan. About 43 of 100 take a cut.',
     },
   },
   sameMore: {
@@ -850,7 +850,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: 2031, enteredYear: 2031, form: 'cut-limit',
-      price: 'The cost is less spending: about 68 in 100 are cut, 38 of them to 85% of your plan, typically for 2 years.',
+      price: 'The cost is less spending: about 68 of 100 futures take a cut, 38 of them to 85% of your plan, the middle one for 2 years.',
     },
   },
   /** One count both ways and run-outs that print alike. */
@@ -879,7 +879,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'same', count: '9 of 10', without: '9 of 10', year: 2033, enteredYear: 2033, form: 'cut-limit',
-      price: 'The cost is less spending: about 68 in 100 are cut, 38 of them to 85% of your plan, typically for 2 years.',
+      price: 'The cost is less spending: about 68 of 100 futures take a cut, 38 of them to 85% of your plan, the middle one for 2 years.',
     },
   },
   later: {
@@ -903,7 +903,7 @@ export const STYLED_WORKING = {
         [679, 475, 10, 8, 1.300382, 285, null, 933, 657, 657, 23],
       ],
     }),
-    expect: { state: 'later', count: '9 of 10', without: 'better than 9 in 10', year: 2032, enteredYear: 2026, form: null, price: null },
+    expect: { state: 'later', count: '9 of 10', without: 'better than 9 of 10', year: 2032, enteredYear: 2026, form: null, price: null },
   },
   /** A later date whose counts are even, so it owes a price, and no earlier year clears. */
   laterEven: {
@@ -930,7 +930,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'later', count: '9 of 10', without: '9 of 10', year: 2033, enteredYear: 2032, form: 'below-limit',
-      price: 'The cost is less spending: about 36 in 100 have a year below your plan; about 10 in 100 fall to what can’t be cut, typically for 13 years.',
+      price: 'The cost is less spending: about 36 of 100 futures have a year below your plan. About 10 of 100 fall to what can’t be cut, the middle one for 13 years.',
     },
   },
   onlyWith: {
@@ -957,10 +957,10 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'only-with', count: '9 of 10', without: '8 of 10', year: 2033, enteredYear: 2036, form: 'typical-limit',
-      price: 'The cost is less spending: typically 81% of your plan when Alex is 90; about 22 in 100 fall to what can’t be cut, typically for 13 years.',
+      price: 'The cost is less spending: the middle future spends 81% of your plan when Alex is 90. About 22 of 100 futures fall to what can’t be cut, the middle one for 13 years.',
     },
   },
-  /** The style's date is the window's last year. */
+  /** The style's date is the last year B9 tries. */
   onlyWithEdge: {
     name: 'datesavedtypedmoved on Floor and Ceiling',
     answer: search({
@@ -985,10 +985,10 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'only-with', count: '9 of 10', without: '8 of 10', year: 2036, enteredYear: 2036, form: 'cut-limit',
-      price: 'The cost is less spending: about 85 in 100 are cut, 69 of them to 85% of your plan, typically for 9 years.',
+      price: 'The cost is less spending: about 85 of 100 futures take a cut, 69 of them to 85% of your plan, the middle one for 9 years.',
     },
   },
-  /** The window's last year again, past four earlier years that clear. */
+  /** The last year B9 tries again, past four earlier years that clear. */
   onlyWithEarlier: {
     name: 'datesavedfourbuckets on Guardrails, a 6% start',
     answer: search({
@@ -1013,7 +1013,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'only-with', count: '9 of 10', without: '8 of 10', year: 2036, enteredYear: 2036, form: 'below-cut',
-      price: 'The cost is less spending: about 45 in 100 have a year below your plan; about 44 in 100 take a cut.',
+      price: 'The cost is less spending: about 45 of 100 futures have a year below your plan. About 44 of 100 take a cut.',
     },
   },
   /** As entered only the essentials have a date (2033); the style finds one on the full budget. */
@@ -1042,7 +1042,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'only-with', count: '9 of 10', without: '4 of 10', year: 2034, enteredYear: 2033, form: 'typical-limit',
-      price: 'The cost is less spending: typically 63% of your plan when Alex is 90; about 61 in 100 fall to your essentials, typically for 14 years.',
+      price: 'The cost is less spending: the middle future spends 63% of your plan when Alex is 90. About 61 of 100 futures fall to your Essential lines, the middle one for 14 years.',
     },
   },
   noneWith: {
@@ -1118,7 +1118,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'neither', count: '8 of 10', without: '7 of 10', year: 2036, enteredYear: 2036, form: 'typical-below',
-      price: 'The cost is less spending: typically 82% of your plan when Alex is 90; about 84 in 100 have a year below your plan.',
+      price: 'The cost is less spending: the middle future spends 82% of your plan when Alex is 90. About 84 of 100 futures have a year below your plan.',
     },
   },
   neitherFloorCeiling: {
@@ -1145,7 +1145,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'neither', count: '8 of 10', without: '7 of 10', year: 2036, enteredYear: 2036, form: 'cut-limit',
-      price: 'The cost is less spending: about 80 in 100 are cut, 62 of them to 85% of your plan, typically for 6 years.',
+      price: 'The cost is less spending: about 80 of 100 futures take a cut, 62 of them to 85% of your plan, the middle one for 6 years.',
     },
   },
   neitherEarlier: {
@@ -1172,7 +1172,7 @@ export const STYLED_WORKING = {
     }),
     expect: {
       state: 'neither', count: '8 of 10', without: '7 of 10', year: 2036, enteredYear: 2036, form: 'below-cut',
-      price: 'The cost is less spending: about 49 in 100 have a year below your plan; about 47 in 100 take a cut.',
+      price: 'The cost is less spending: about 49 of 100 futures have a year below your plan. About 47 of 100 take a cut.',
     },
   },
   /** With no date either way the style's count is the lower one, so nothing is owed. */
@@ -1206,83 +1206,83 @@ export const STYLED_WORKING = {
  *  sentence that closes the element under the date, and that element's price in the strip voice. */
 export const WORKING_SAID: Record<keyof typeof STYLED_WORKING, { readonly lead: string; readonly line: string | null; readonly after: string | null; readonly essentials?: string }> = {
   sooner: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2035.',
-    line: 'The cost is less spending: typically 86% of plan in 2058; about 26 in 100 fall to your essentials, typically for 11 years.',
-    after: 'Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+    lead: 'Your date is about 7 years out, around 2033, with your Guardrails (about 9 of 10 futures). Without it, around 2035.',
+    line: 'The cost is less spending: typically 86% of plan in 2058. About 26 of 100 fall to your Essential lines, typically for 11 years.',
+    after: 'Stopping in 2033 without Guardrails: about 8 of 10 futures.',
   },
   soonerFloorCeiling: {
-    lead: 'Your fuck-off date is about 8 years out — around 2034, with your Floor and Ceiling (about 9 of 10 odds). Without it, around 2035.',
-    line: 'The cost is less spending: about 84 in 100 are cut, 61 of them to 85% of plan, typically for 9 years.',
-    after: 'Stopping in 2034 without Floor and Ceiling: about 8 of 10 odds.',
+    lead: 'Your date is about 8 years out, around 2034, with your Floor and Ceiling (about 9 of 10 futures). Without it, around 2035.',
+    line: 'The cost is less spending: about 84 of 100 take a cut, 61 of them to 85% of plan, typically for 9 years.',
+    after: 'Stopping in 2034 without Floor and Ceiling: about 8 of 10 futures.',
   },
   soonerEveryFuture: {
-    lead: 'Your fuck-off date is today, by this math, with your Guardrails (about 9 of 10 odds). Without it, around 2031.',
-    line: 'The cost is less spending: every future has a year below plan; every future takes a cut.',
-    after: 'Stopping in 2026 without Guardrails: about 8 of 10 odds.',
+    lead: 'Your date is today, by B9’s math, with your Guardrails (about 9 of 10 futures). Without it, around 2031.',
+    line: 'The cost is less spending: every future has a year below plan. Every future takes a cut.',
+    after: 'Stopping in 2026 without Guardrails: about 8 of 10 futures.',
   },
   soonerEarlier: {
-    lead: 'Your fuck-off date is about 5 years out — around 2031, with your Guardrails (about 9 of 10 odds). Without it, around 2033.',
-    line: 'The cost is less spending: about 69 in 100 have a year below plan; about 43 in 100 take a cut.',
-    after: 'Stopping in 2031 without Guardrails: about 8 of 10 odds.',
+    lead: 'Your date is about 5 years out, around 2031, with your Guardrails (about 9 of 10 futures). Without it, around 2033.',
+    line: 'The cost is less spending: about 69 of 100 have a year below plan. About 43 of 100 take a cut.',
+    after: 'Stopping in 2031 without Guardrails: about 8 of 10 futures.',
   },
   sameToday: {
-    lead: 'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it.',
-    line: 'The cost is less spending: typically 85% of plan in 2051; about 10 in 100 have a year at 60% or less.',
-    after: 'Stopping in 2026 without Guardrails: about 9 of 10 odds.',
+    lead: 'Your date is today, by B9’s math, with your Guardrails (better than 9 of 10 futures) or without it.',
+    line: 'The cost is less spending: typically 85% of plan in 2051. About 10 of 100 have a year at 60% or less.',
+    after: 'Stopping in 2026 without Guardrails: about 9 of 10 futures.',
   },
   sameEveryFuture: {
-    lead: 'Your fuck-off date is today, by this math, with your Guardrails (better than 9 in 10 odds) or without it.',
-    line: 'The cost is less spending: every future has a year below plan, about 22 in 100 at 68% or less.',
-    after: 'Without Guardrails, about 2 in 100 more run out.',
+    lead: 'Your date is today, by B9’s math, with your Guardrails (better than 9 of 10 futures) or without it.',
+    line: 'The cost is less spending: every future has a year below plan, about 22 of 100 at 68% or less.',
+    after: 'Without Guardrails, about 2 more of 100 run out.',
   },
   sameFewer: {
-    lead: 'Your fuck-off date is about 5 years out — around 2031, with your Guardrails (about 9 of 10 odds) or without it.',
-    line: 'The cost is less spending: about 69 in 100 have a year below plan; about 43 in 100 take a cut.',
-    after: 'Without Guardrails, about 1 in 100 fewer run out.',
+    lead: 'Your date is about 5 years out, around 2031, with your Guardrails (about 9 of 10 futures) or without it.',
+    line: 'The cost is less spending: about 69 of 100 have a year below plan. About 43 of 100 take a cut.',
+    after: 'Without Guardrails, about 1 fewer of 100 run out.',
   },
   sameMore: {
-    lead: 'Your fuck-off date is about 5 years out — around 2031, with your Floor and Ceiling (about 9 of 10 odds) or without it.',
-    line: 'The cost is less spending: about 68 in 100 are cut, 38 of them to 85% of plan, typically for 2 years.',
-    after: 'Without Floor and Ceiling, about 1 in 100 more run out.',
+    lead: 'Your date is about 5 years out, around 2031, with your Floor and Ceiling (about 9 of 10 futures) or without it.',
+    line: 'The cost is less spending: about 68 of 100 take a cut, 38 of them to 85% of plan, typically for 2 years.',
+    after: 'Without Floor and Ceiling, about 1 more of 100 run out.',
   },
   sameAlike: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Floor and Ceiling (about 9 of 10 odds) or without it.',
-    line: 'The cost is less spending: about 68 in 100 are cut, 38 of them to 85% of plan, typically for 2 years.',
-    after: 'Stopping in 2033 without Floor and Ceiling: about 9 of 10 odds.',
+    lead: 'Your date is about 7 years out, around 2033, with your Floor and Ceiling (about 9 of 10 futures) or without it.',
+    line: 'The cost is less spending: about 68 of 100 take a cut, 38 of them to 85% of plan, typically for 2 years.',
+    after: 'Stopping in 2033 without Floor and Ceiling: about 9 of 10 futures.',
   },
-  later: { lead: 'Your fuck-off date is about 6 years out — around 2032, with your Guardrails (about 9 of 10 odds). Without it, today.', line: null, after: null },
+  later: { lead: 'Your date is about 6 years out, around 2032, with your Guardrails (about 9 of 10 futures). Without it, today.', line: null, after: null },
   laterEven: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, around 2032.',
-    line: 'The cost is less spending: about 36 in 100 have a year below plan; about 10 in 100 fall to what can’t be cut, typically for 13 years.',
+    lead: 'Your date is about 7 years out, around 2033, with your Guardrails (about 9 of 10 futures). Without it, around 2032.',
+    line: 'The cost is less spending: about 36 of 100 have a year below plan. About 10 of 100 fall to what can’t be cut, typically for 13 years.',
     after: null,
   },
   onlyWith: {
-    lead: 'Your fuck-off date is about 7 years out — around 2033, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: typically 81% of plan in 2058; about 22 in 100 fall to what can’t be cut, typically for 13 years.',
-    after: 'Stopping in 2033 without Guardrails: about 8 of 10 odds.',
+    lead: 'Your date is about 7 years out, around 2033, with your Guardrails (about 9 of 10 futures). Without it, none through 2036.',
+    line: 'The cost is less spending: typically 81% of plan in 2058. About 22 of 100 fall to what can’t be cut, typically for 13 years.',
+    after: 'Stopping in 2033 without Guardrails: about 8 of 10 futures.',
   },
   onlyWithEdge: {
-    lead: 'Your fuck-off date is about 10 years out — around 2036, with your Floor and Ceiling (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: about 85 in 100 are cut, 69 of them to 85% of plan, typically for 9 years.',
-    after: 'Stopping in 2036 without Floor and Ceiling: about 8 of 10 odds.',
+    lead: 'Your date is about 10 years out, around 2036, with your Floor and Ceiling (about 9 of 10 futures). Without it, none through 2036.',
+    line: 'The cost is less spending: about 85 of 100 take a cut, 69 of them to 85% of plan, typically for 9 years.',
+    after: 'Stopping in 2036 without Floor and Ceiling: about 8 of 10 futures.',
   },
   onlyWithEarlier: {
-    lead: 'Your fuck-off date is about 10 years out — around 2036, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: about 45 in 100 have a year below plan; about 44 in 100 take a cut.',
-    after: 'Stopping in 2036 without Guardrails: about 8 of 10 odds.',
+    lead: 'Your date is about 10 years out, around 2036, with your Guardrails (about 9 of 10 futures). Without it, none through 2036.',
+    line: 'The cost is less spending: about 45 of 100 have a year below plan. About 44 of 100 take a cut.',
+    after: 'Stopping in 2036 without Guardrails: about 8 of 10 futures.',
   },
   onlyWithEssentials: {
-    lead: 'Your fuck-off date is about 8 years out — around 2034, with your Guardrails (about 9 of 10 odds). Without it, none within the next 10 years.',
-    line: 'The cost is less spending: typically 63% of plan in 2058; about 61 in 100 fall to your essentials, typically for 14 years.',
-    after: 'Stopping in 2034 without Guardrails: about 4 of 10 odds.',
+    lead: 'Your date is about 8 years out, around 2034, with your Guardrails (about 9 of 10 futures). Without it, none through 2036.',
+    line: 'The cost is less spending: typically 63% of plan in 2058. About 61 of 100 fall to your Essential lines, typically for 14 years.',
+    after: 'Stopping in 2034 without Guardrails: about 4 of 10 futures.',
     essentials: 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.',
   },
-  noneWith: { lead: 'No fuck-off date within the next 10 years with your Guardrails. Without it, around 2036.', line: null, after: null },
-  noneWithGap: { lead: 'No fuck-off date within the next 10 years with your Guardrails. Without it, around 2035.', line: null, after: null },
-  neither: { lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.', line: null, after: null },
-  neitherFloorCeiling: { lead: 'No fuck-off date within the next 10 years, with your Floor and Ceiling or without it.', line: null, after: null },
-  neitherEarlier: { lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.', line: null, after: null },
-  neitherLower: { lead: 'No fuck-off date within the next 10 years, with your Guardrails or without it.', line: null, after: null },
+  noneWith: { lead: 'B9 found no date through 2036 with your Guardrails. Without it, around 2036.', line: null, after: null },
+  noneWithGap: { lead: 'B9 found no date through 2036 with your Guardrails. Without it, around 2035.', line: null, after: null },
+  neither: { lead: 'B9 found no date through 2036, with your Guardrails or without it.', line: null, after: null },
+  neitherFloorCeiling: { lead: 'B9 found no date through 2036, with your Floor and Ceiling or without it.', line: null, after: null },
+  neitherEarlier: { lead: 'B9 found no date through 2036, with your Guardrails or without it.', line: null, after: null },
+  neitherLower: { lead: 'B9 found no date through 2036, with your Guardrails or without it.', line: null, after: null },
 }
 
 /** A styled plan whose answer stays as entered: what its ring reads, the stop year, and (the style unread) the cause. */

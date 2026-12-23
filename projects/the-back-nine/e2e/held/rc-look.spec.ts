@@ -2721,8 +2721,8 @@ for (const size of SIZES) {
 //    (Probability's bars, D-H4; Comparisons' end labels and low line, D-W5 and D-H3; Cash Flows' balances on Recommended,
 //    D-H4; the record card's width for D-W4); Stress Test's taxes row (D-H6, D-W10); Settings → Methodology's tilt (row 4).
 //    Filter: `-g "section D's words"`; run with `RC_UNIT=u10-fix2/D`. ─────────────────────────────────────────────────────
-const D_REASON_NEW = 'needs its costs beside it: how much it cuts your spending, how often, and how often a future runs out. Those are on Retirement → Analysis'
-const D_REASON_OLD = 'needs its costs beside it, and those are on Retirement → Analysis'
+const D_REASON_NEW = 'needs its costs beside it: the cuts to your spending, and the futures that run out. Retirement → Analysis shows those costs'
+const D_REASON_OLD = 'needs its costs beside it. Retirement → Analysis shows those costs'
 const D_TAX_NEW = 'Total income tax in the years after you stop working,'
 const D_TAX_OLD = 'Total income tax after you stop working,'
 
@@ -2851,10 +2851,10 @@ for (const size of SIZES) {
       console.log(`[rc-look ${UNIT} D bars] ${size.tag}: ${JSON.stringify(cap)}`)
       await shot(page, findings, 'd-prob-rec', seed, size.tag)
       await page.screenshot({ path: `${OUT}/d-prob-rec-${seed}-${size.tag}-full.png`, fullPage: true })
-      await page.evaluate(() => {
+      await page.evaluate((words) => {
         const el = document.querySelector('[data-bar-label]')
-        if (el?.firstChild?.textContent) el.firstChild.textContent = el.firstChild.textContent.replace(/ These figures count pre-tax money.*$/, '')
-      })
+        if (el?.firstChild?.textContent) el.firstChild.textContent = el.firstChild.textContent.split(` ${words}`)[0]!
+      }, copy.recommendedBeforeHeirsTax)
       await page.waitForTimeout(150)
       await logFrame(page, `d-prob-rec ${size.tag} BEFORE`)
       // Comparisons: the assets chart (end labels and the metric, D-W5; the low line, D-H3; the heirs' note, D-H4).
@@ -2914,15 +2914,15 @@ for (const size of SIZES) {
       // Last (it writes into the page): Comparisons' frame with the heirs' note taken out again (the "before").
       await analysisTabC(page, copy.comparisonsTab, size.phone)
       await page.waitForTimeout(800)
-      const cmpBefore = await page.evaluate(() => {
-        for (const el of document.querySelectorAll('[data-analysis-note]')) if (el.textContent?.startsWith('These figures count pre-tax money')) el.remove()
+      const cmpBefore = await page.evaluate((words) => {
+        for (const el of document.querySelectorAll('[data-analysis-note]')) if (el.textContent?.startsWith(words)) el.remove()
         window.scrollTo(0, 0)
         const b = (sel: string) => {
           const el = document.querySelector(sel)
           return el === null ? null : Math.round(el.getBoundingClientRect().bottom * 10) / 10
         }
         return { metrics: b('[data-analysis-panel] [data-metrics]'), handle: b('main.result [aria-controls="b9-action-items"]') }
-      })
+      }, copy.recommendedBeforeHeirsTax)
       console.log(`[rc-look ${UNIT} D comparisons frame BEFORE] ${size.tag}: ${JSON.stringify(cmpBefore)}`)
       console.log(`[rc-look ${UNIT} D rec ${size.tag}] ${JSON.stringify(findings)}`)
       auditAll(findings)
@@ -2949,7 +2949,7 @@ for (const size of SIZES) {
       for (const seed of ['budgetguardrails', 'floorceiling'] as const) {
         await enterStyledShell(page, seed)
         await methodology(page, size.phone)
-        const line = page.locator('main.result p').filter({ hasText: 'A mixed portfolio’s own middle future' }).first()
+        const line = page.locator('main.result p').filter({ hasText: slots.settingsSpendRuleSteady(seed === 'floorceiling' ? 'floor-and-ceiling' : 'guardrails') }).first()
         await line.scrollIntoViewIfNeeded()
         await page.waitForTimeout(300)
         console.log(`[rc-look ${UNIT} D words] methodology ${seed} ${size.tag}: ${JSON.stringify(await line.innerText())}`)

@@ -28,7 +28,7 @@ describe('ringFace: one reading, one face', () => {
     expect(ringFace(headline('borderline', 7), 'as-entered')).toEqual({ arc: 7, centre: slots.xOfTen(7), caption: copy.outcomeBorderline })
   })
 
-  it('the over-funded ceiling prints the bound "better than 9 in 10" with no second hedge, and a full-less-one arc', () => {
+  it('the over-funded ceiling prints the bound "better than 9 of 10" with no second hedge, and a full-less-one arc', () => {
     const face = ringFace(headline('over-funded', 9), 'as-entered')
     expect(face.centre).toBe(slots.xOfTenAtCeiling())
     expect(face.centre).not.toMatch(/about|~/)
@@ -94,13 +94,13 @@ describe('ringReading: the ring card over the elevated answer', () => {
   const anchor = planClockAnchor(2026, 2026)
   const noDate = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: [] } as const
 
-  it('no date in the window: the no-date words above the ring, and the ring names the window top’s year', () => {
+  it('no date in the window: the no-date words above the ring, and the ring names the last year B9 tries', () => {
     const elevated = { kind: 'date', view: { kind: 'dates', floor: noDate, lifestyle: noDate, windowTopYears: 10 } } as unknown as ElevatedAnswer
     const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026 } } } as never
     const view = ringReading(elevated, offset(10, 0.6), 'as-entered', snapshot, anchor)
     expect(view.kind).toBe('reading')
     if (view.kind !== 'reading') return
-    expect(view.lead).toBe(slots.noDateInWindow(10))
+    expect(view.lead).toBe(slots.noDateInWindow(2036))
     expect(view.face.caption).toBe(slots.snapshotRingStopIn(2036))
     expect(view.face.centre).toBe(slots.xOfTen(6))
   })

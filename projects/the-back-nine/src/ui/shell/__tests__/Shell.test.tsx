@@ -466,6 +466,7 @@ describe('Shell — the phone menu (plan 3.1, "The phone shape")', () => {
       copy.shellPageAssetAllocation,
       copy.shellPageSingleStocks,
       copy.shellPageTaxAllocation,
+      copy.shellPageHoldings,
       copy.shellPageAnalysis,
       copy.shellPageStressTest,
       copy.shellPageSocialSecurity,

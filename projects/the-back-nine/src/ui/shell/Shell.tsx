@@ -149,6 +149,8 @@ import { useStress } from '../workbench/useStress'
 import { AssetAllocation } from '../screens/investment/AssetAllocation'
 import { TaxAllocation } from '../screens/investment/TaxAllocation'
 import { SingleStocks } from '../screens/investment/SingleStocks'
+import { Holdings } from '../screens/investment/Holdings'
+import { holdingsView } from '../screens/investment/holdingsView'
 import { STOCK_LIMIT, singleStocksView } from '../screens/investment/singleStocksView'
 import { assetAllocationView, taxAllocationView, type AssetTab, type MixScope, type TaxBucketId } from '../screens/investment/investmentView'
 import { Snapshot, type SnapshotDoors } from '../screens/dashboard/Snapshot'
@@ -1941,6 +1943,8 @@ export default function Shell({
     () => (screen === 'single-stocks' ? singleStocksView(draft, stockLimit, agedBalancesYear) : null),
     [screen, draft, stockLimit, agedBalancesYear],
   )
+  // Investment → Holdings: one table of every holding, from the live draft.
+  const holdingsPage = useMemo(() => (screen === 'holdings' ? holdingsView(draft, agedBalancesYear) : null), [screen, draft, agedBalancesYear])
 
   // ── Dashboard → Balance Sheet (RC16): the live draft's entered balances by kind; the folder tab and the DETAILS
   // breakdown's open state held here, so a page move keeps them.
@@ -1984,6 +1988,7 @@ export default function Shell({
     screen === 'asset-allocation' ||
     screen === 'single-stocks' ||
     screen === 'tax-allocation' ||
+    screen === 'holdings' ||
     screen === 'profile-net-worth' ||
     screen === 'profile-blueprint'
   // A Profile drawer is open: the shell's Back ask is asked inside it (`ProfileDrawer.tsx`), never on the page beneath.
@@ -2420,6 +2425,11 @@ export default function Shell({
           <>
             {leave}
             <SingleStocks headingRef={headingRef} view={singleStocksPage} onLimit={setStockLimit} />
+          </>
+        ) : holdingsPage !== null ? (
+          <>
+            {leave}
+            <Holdings headingRef={headingRef} view={holdingsPage} />
           </>
         ) : taxAllocPage !== null ? (
           <>

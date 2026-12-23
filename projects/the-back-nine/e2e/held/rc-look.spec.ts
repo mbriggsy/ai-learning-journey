@@ -54,6 +54,7 @@ const ALL_SCREENS = [
   { id: 'asset-allocation', screen: 'asset-allocation', module: copy.shellModuleInvestment, page: copy.shellPageAssetAllocation },
   { id: 'single-stocks', screen: 'single-stocks', module: copy.shellModuleInvestment, page: copy.shellPageSingleStocks },
   { id: 'tax-allocation', screen: 'tax-allocation', module: copy.shellModuleInvestment, page: copy.shellPageTaxAllocation },
+  { id: 'holdings', screen: 'holdings', module: copy.shellModuleInvestment, page: copy.shellPageHoldings },
   { id: 'net-worth', screen: 'profile-net-worth', module: copy.shellModuleProfile, page: copy.shellPageNetWorth },
   { id: 'income', screen: 'profile-income', module: copy.shellModuleProfile, page: copy.shellPageIncome },
   { id: 'savings', screen: 'profile-savings', module: copy.shellModuleProfile, page: copy.shellPageSavings },

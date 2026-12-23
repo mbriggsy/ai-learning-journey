@@ -1668,8 +1668,8 @@ value-weighted household blend the run reads); the left plan's `mix` lever; bala
   Class, Current, What-if table beside diverging bars centred on 0%.
 - **Tax Allocation**: a donut of taxable, pre-tax, Roth and HSA (each with its pattern and word) beside their big
   numbers; clicking a slice or number lists that bucket's accounts.
-- Allocation Path and Holdings are absent until their builds (section 6). The mix stays a what-if that is never
-  applied (KTD15).
+- Allocation Path is absent until its build (section 6); Holdings was built 2026-12-23 (`holdingsView.ts`, his build
+  menu's "One table of everything you own"). The mix stays a what-if that is never applied (KTD15).
 
 **Fit decision.** One frame at REAL per tab.
 

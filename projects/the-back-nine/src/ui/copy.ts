@@ -4449,6 +4449,23 @@ export const copy = {
   singleStocksNone: 'B9 finds no single stocks in your accounts.',
   singleStocksPlanNote: 'Your plan treats a single stock like the whole stock market. One company can swing far more.',
   singleStocksPercentsNote: 'B9 cannot see a stock inside an account you entered as percents.',
+  // --- Investment → Holdings (`holdingsView.ts`; his build menu's "One table of everything you own", 2026-12-23): every
+  // holding in one table, with a cost basis and a gain or loss only where a cost basis was entered. ---
+  shellPageHoldings: 'Holdings',
+  holdingsTableIntro: 'Everything you hold, account by account. A row shows a cost basis and a gain or loss only where you entered a cost basis.',
+  holdingsTableTitle: 'Your holdings',
+  holdingsTableColHolding: 'Holding',
+  holdingsTableColAccount: 'Account',
+  holdingsTableColBalance: 'Balance',
+  holdingsTableColGain: 'Gain or loss',
+  holdingsTableTotal: 'Total',
+  holdingsTableCash: 'Cash',
+  holdingsTableYourMix: 'A fund, with the mix you entered',
+  holdingsTableUnknown: 'Not answered yet: a fund or a stock',
+  holdingsTableByPercents: 'Entered as percents',
+  holdingsTableNoGain: 'No gain or loss',
+  holdingsTableNoAccounts: 'No accounts are entered yet, so there are no holdings to list.',
+  holdingsTableNoCostNote: 'A retirement account or an HSA takes no cost basis, so its rows show none.',
   // --- Dashboard → Cash Cushion (`cashCushionView.ts`; his build menu's "Cash cushion check", 2026-12-23): the cash he
   // can reach today against a target number of months of expenses, and the gap in dollars. A check only: no answer
   // reads it, and the page never says what to do with the cash. ---
@@ -11485,6 +11502,19 @@ export const slots = {
   /** `choice`: the account drawer's own words for a single stock; `page`: where that drawer opens. */
   singleStocksHow: (choice: string, page: string): string => `B9 lists a stock here when you choose “${choice}” for it on ${page}.`,
   singleStocksLimitNote: (start: number): string => `The limit starts at ${start}% each time you open B9.`,
+  /** Investment → Holdings (`holdingsView.ts`). */
+  holdingsTableGain: (dollars: string): string => `${dollars} gain`,
+  holdingsTableLoss: (dollars: string): string => `${dollars} loss`,
+  holdingsTableMix: (stock: number, bond: number, cash: number): string => `${stock}% stocks, ${bond}% bonds, ${cash}% cash`,
+  /** The taxable accounts together, by the cost basis the plan taxes by. `gain`: the gain or loss in words. */
+  holdingsTableTaxable: (balance: string, cost: string, gain: string): string =>
+    `Your taxable accounts hold ${balance}. Their cost basis is ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}.`,
+  holdingsTableWholeAccount: (account: string, cost: string, gain: string): string =>
+    `You entered one cost basis for all of ${account}, ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}. B9 does not split it between the rows.`,
+  holdingsTableCostOwed: (accounts: readonly string[]): string =>
+    `B9 has no cost basis yet for everything in ${accounts.join(', ')}. A row with no cost basis shows no gain or loss.`,
+  holdingsTableScaled: (accounts: readonly string[], many: boolean): string =>
+    `The lines in ${accounts.join(', ')} do not add up to ${many ? 'their balances' : 'its balance'}. B9 shows each line by its share of the balance, with no cost basis.`,
   /** Dashboard → Cash Cushion (`cashCushionView.ts`). `months` is cut to one decimal, never rounded up. `partial`: a
    *  taxable account B9 can't see into is in the plan. `retired`: the figure is Retirement expenses, which leave out the
    *  tax and the premiums B9 adds, so the lead says "before" them. */

@@ -122,7 +122,8 @@ working tree untouched; `fsck` proves nothing else was hit.
   port** (seen on 4197: still 200 after the stop). Before reading a port as free, probe it (`curl --max-time 5`), find the
   listener (`Get-NetTCPConnection -LocalPort <port> -State Listen`), confirm its command line is your Vite
   (`Get-CimInstance Win32_Process -Filter 'ProcessId=<pid>'`), then `Stop-Process` it. A second Vite on the same project
-  shares `node_modules/.vite` with a fit run's server: stop probe servers before a gate run.
+  shares `node_modules/.vite` with a fit run's server: stop probe servers before a gate run. Since Vite 8.4.5 (2026-12-23) a plain
+  second `pnpm dev` exits ("Found another Vite dev process", with its PID): pass `--bypass-lock` to run both, or stop an orphan it names.
 
 - **(b9-1, 11-20) A gate that times out in page setup or teardown with no assertion line can be the laptop asleep, not a
   regression.** The re-point's U2 builder saw `verify:fit` go 188/192: four arms timed out at 180 s, none on an assertion.

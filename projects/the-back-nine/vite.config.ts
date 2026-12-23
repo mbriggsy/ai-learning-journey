@@ -96,12 +96,17 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     exclude: ['highcharts', '@highcharts/react'],
   },
+  // The dev server and `pnpm preview` listen on this machine alone, except in mode 'phone' (`pnpm dev:phone`), the one
+  // command that opens the port to the network: a dev server anyone on the network can reach hands them this project's
+  // files, and before Vite 8.1.7 it ran their code (GHSA-p4f5-76q4-ffq7). '127.0.0.1' and not Vite's default
+  // 'localhost', which can resolve to ::1 alone: the test harnesses probe http://127.0.0.1.
   server: {
-    host: true,
+    host: mode === 'phone' ? true : '127.0.0.1',
     // `temp/` (gitignored) holds the screenshot walks, tens of thousands of files: watching them holds up a fresh server's
     // first page.
     watch: { ignored: ['**/temp/**'] },
   },
+  preview: { host: mode === 'phone' ? true : '127.0.0.1' },
   build: {
     // Native modulepreload is universal on our target (modern browsers; 2026
     // personal tool). Disabling Vite's polyfill removes the INLINE polyfill

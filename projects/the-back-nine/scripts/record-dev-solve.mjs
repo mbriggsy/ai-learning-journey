@@ -29,7 +29,8 @@ const FIXTURE = join(ROOT, 'src/ui/devSeedsRecordedSolve.ts')
 const probeOut = process.argv[2]
 const { chromium } = createRequire(join(ROOT, 'package.json'))('@playwright/test')
 
-const server = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], {
+// --bypass-lock: Vite 8.4 refuses a second dev server on one project, and this one runs beside an open `pnpm dev`.
+const server = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', String(PORT), '--strictPort', '--bypass-lock', '--host', '127.0.0.1'], {
   cwd: ROOT,
   stdio: ['ignore', 'ignore', 'inherit'],
 })

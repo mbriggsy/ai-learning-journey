@@ -46,7 +46,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
-    command: 'pnpm dev --port 4195 --strictPort',
+    // --bypass-lock: Vite 8.4 refuses a second dev server on one project, and this one runs beside an open `pnpm dev`.
+    command: 'pnpm dev --port 4195 --strictPort --bypass-lock',
     url: 'http://127.0.0.1:4195',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -67,7 +67,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
-    command: 'pnpm dev --port 4190 --strictPort',
+    // --bypass-lock: Vite 8.4 refuses a second dev server on one project, and this one runs beside an open `pnpm dev`.
+    command: 'pnpm dev --port 4190 --strictPort --bypass-lock',
     // The date-search answer cache (src/store/fitEngineCache.ts, preflight 2026-12-07): this server alone switches it on.
     // Each household's answer is computed once per run, live, and every later page with the identical request reads it
     // (the tests spent >=82% of their time on the engine and 72% of that re-derived answers already computed). A test

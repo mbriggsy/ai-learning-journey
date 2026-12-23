@@ -1,3 +1,5 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { simulate } from '@engine/simulate'
 import { accountSources, sourceBalance } from '@intake/intakeMap'
@@ -9,7 +11,7 @@ import type { DateSearchOutcome, DateTrackOutcome, LedgerYearRow, SavedRecommend
 import { DEV_SEEDS } from '../../../devSeeds'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { copy, slots } from '../../../copy'
-import { committed as committedSolve, workingRec } from '../../tax/__tests__/fixtures'
+import { committed as committedSolve, leaveMoreRec, workingRec } from '../../tax/__tests__/fixtures'
 import { formatMmDollar } from '../../../money'
 import { ringFace } from '../../../ringReading'
 import { tableRunFor, type TableMeta } from '../../../workbench/tableRun'
@@ -17,6 +19,7 @@ import { planReadingFor, whatIfRunFor } from '../../../workbench/whatIfRun'
 import type { RecommendationView } from '../../../recommendationView'
 import { axisTicks, fanOptions } from '@viz/charts/fanOptions'
 import { fanLabels, retiredRows, snapshotView, steadyStats, type SnapshotInput, type SteadyRows } from '../snapshotView'
+import { Snapshot } from '../Snapshot'
 import { taxAllocationView } from '../../investment/investmentView'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
@@ -561,6 +564,43 @@ describe('Snapshot: the Recommendations card', () => {
     const solve = { ...committedSolve(workingRec()), dateOutcome: { ...answer.outcome, lifestyle: { kind: 'confirmed-date', offsetYears: 6, nonMonotoneOffsets: [], curve: [] } } } as unknown as SolveAnswer
     const v = rec(solve)
     expect(v.kind === 'recommended' && v.stop).toBe(`In these figures, you stop working in ${d.startCalendarYear + 6}, your date.`)
+  })
+
+  // The gain is $150,000 on average (576k against 426k after tax) and $40,000 in the middle future.
+  const skewed = { deltaSkew: { meanReal: 150_000, medianReal: 40_000, p10Real: 0, p90Real: 300_000, skewDirection: 'upside', meanMinusMedianReal: 110_000 } } as const
+  const pageOf = (draft: ScenarioDraft, answer: ModelAnswer, solve: SolveAnswer) => {
+    const whole = snapshotView(input(snap(draft, answer, solve)))
+    // The fan in words, so the page never starts loading the chart's own chunk.
+    const view = { ...whole, fan: { ...whole.fan, view: { kind: 'words' as const, words: '' } } }
+    if (view.rec.view.kind !== 'recommended') throw new Error(`[test setup] a recommendation: ${view.rec.view.kind}`)
+    const door = { href: '#', onOpen: () => {} }
+    return { rec: view.rec.view, html: renderToStaticMarkup(createElement(Snapshot, { view, headingRef: null, doors: {}, strategies: door, onOpenFact: () => {} })) }
+  }
+
+  it('a dollar gain never stands alone: under it, that it is an average and what about half the futures gain, as on the Winner card', () => {
+    const { rec, html } = pageOf(RETIRED, headlineAnswer(RETIRED), committedSolve(leaveMoreRec(skewed)))
+    expect([rec.strategy, rec.hero]).toEqual([copy.leverPolicyTaxableFirst, slots.recDeltaLeaveMore('150,000')])
+    expect([rec.average, rec.qualifier]).toEqual([copy.taxStratHeroAverage, slots.recDeltaTypical('150,000', '40,000')])
+    const at = [rec.hero, rec.average!, rec.qualifier!].map((words) => html.indexOf(words))
+    expect(at[0], 'the page prints the gain').toBeGreaterThan(-1)
+    expect(at, 'then the label, then the caution').toEqual([...at].sort((a, b) => a - b))
+    // Someone still working: the gain is the middle future's own, so it says so and nothing qualifies an average.
+    const d = DEV_SEEDS.dip
+    const working = pageOf(d, dateAnswer(d, 6), committedSolve(workingRec()))
+    expect([working.rec.average, working.rec.qualifier]).toEqual([copy.taxStratHeroMiddle, undefined])
+    expect(working.html).toContain(copy.taxStratHeroMiddle)
+    // A pick that lasts in more futures and saves nothing: no gain to label, as on the Winner card.
+    const dearer = pageOf(d, dateAnswer(d, 6), committedSolve(workingRec({ pick: { middleReal: 523_000 } })))
+    expect([dearer.rec.average, dearer.rec.qualifier]).toEqual([undefined, undefined])
+    expect(dearer.rec.strategy, 'a real pick keeps its name').toBe(copy.leverPolicyBracketFill)
+  })
+
+  it('with no dollar gain it names no strategy, and prints no label or caution for a gain it doesn’t show', () => {
+    const { rec, html } = pageOf(RETIRED, headlineAnswer(RETIRED), committedSolve(leaveMoreRec({ noChange: true, ...skewed })))
+    expect(rec.hero).toBe(copy.recComposeAlready)
+    expect([rec.strategy, rec.average, rec.qualifier]).toEqual([undefined, undefined, undefined])
+    expect(html).toContain(copy.recComposeAlready)
+    expect(html).not.toContain(copy.leverPolicyTaxableFirst)
   })
 
   it('no action anywhere is labelled Apply', () => {

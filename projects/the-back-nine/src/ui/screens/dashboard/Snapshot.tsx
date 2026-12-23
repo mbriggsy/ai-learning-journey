@@ -313,8 +313,20 @@ function RecBody({
     case 'recommended':
       return (
         <div className="flex flex-col items-start gap-3">
-          <p className="text-body font-semibold text-stone-900">{view.strategy}</p>
-          <p className="text-body text-stone-900">{view.hero}</p>
+          {view.strategy !== undefined ? <p className="text-body font-semibold text-stone-900">{view.strategy}</p> : null}
+          <div className="flex flex-col gap-1">
+            <p className="text-body text-stone-900">{view.hero}</p>
+            {view.average !== undefined ? (
+              <p className="text-label text-stone-600" data-rec-average="">
+                {view.average}
+              </p>
+            ) : null}
+            {view.qualifier !== undefined ? (
+              <p className="text-label text-stone-600" data-rec-qualifier="">
+                {view.qualifier}
+              </p>
+            ) : null}
+          </div>
           {view.stop !== undefined ? (
             <p className="text-label text-stone-600" data-rec-stop="">
               {view.stop}

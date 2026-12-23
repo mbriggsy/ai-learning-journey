@@ -447,6 +447,9 @@ describe('recommendationView — the committed beat (Q1 delta-as-hero + source-b
     expect(v.skew!.medianQuote, 'never re-typed to full grouped digits').not.toMatch(/\d,\d{3},\d{3}/)
     // a symmetric (mean === median) skew is NOT disclosure-worthy — the leaveMoreRec default.
     expect(asRec(recommendationView(committed(leaveMoreRec()), { spineConfidence: spine })).skew).toBeUndefined()
+    // The no-dollar card names no strategy and shows no average, so the same skew stays quiet there.
+    const noDollar = asRec(recommendationView(committed({ ...payload, noChange: true }), { spineConfidence: spine }))
+    expect([noDollar.mode, noDollar.skew]).toEqual(['no-change', undefined])
   })
 
   it('conversion-only WITHHELD levers render their reason + the coupling caveat (dormant today, built anyway)', () => {

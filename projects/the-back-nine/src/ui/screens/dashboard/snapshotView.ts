@@ -31,7 +31,8 @@
  *   `deriveDateBandAnnotations` built for it (the date's carries the stop-year marker); under it the date route's track
  *   note (`bandTrackNote`: whose world the range prices, opening on the basis and the year where the plan holds a
  *   spending style) and, on an aged plan, the premise (`fanPremise`);
- * - Recommendations: a current saved record or this session's solve, in one sentence with its grade words. On an
+ * - Recommendations: a current saved record or this session's solve, in one sentence with its grade words. A gain in
+ *   dollars carries the Winner card's label and caution under it; a plan that would gain none names no strategy. On an
  *   unsaved solve only "Keep this recommendation"; "Try it in the plan" only with a current saved record whose action
  *   builds a bundle (`recommendationBundle`); nothing labelled Apply. With someone still working the
  *   card names the year its figures stop work in, and a saved strategy waits for the plan's first date.
@@ -65,6 +66,7 @@ import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStand
 import { ringReading, type RingView } from '../../ringReading'
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { balancesOwed } from '../investment/investmentView'
+import { heroWords } from '../tax/strategiesView'
 import { solveFactsFor } from '../../solveFacts'
 import { standingPickStop } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
@@ -165,9 +167,14 @@ export type RecCardView =
   | { readonly kind: 'held'; readonly heading: string; readonly reasons: readonly string[] }
   | {
       readonly kind: 'recommended'
-      readonly strategy: string
+      /** Absent where the hero says your plan already does about as well: the Winner card names no strategy there either. */
+      readonly strategy?: string
       readonly grade?: string
       readonly hero: string
+      /** Whose gain the hero's dollars are, the average's or the middle future's (`heroWords`). Absent with no dollar gain. */
+      readonly average?: string
+      /** What about half the futures gain instead (`deltaQualifier`), wherever the Winner card says it. */
+      readonly qualifier?: string
       /** The year work stops in the card's figures, with someone still working. */
       readonly stop?: string
       /** Present only on an unsaved solve the tab can keep; `noDollarRegister` rides the save ticket (the record keeps
@@ -467,8 +474,9 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
   const tryIt = record !== undefined && record.status.current && recommendationBundle(record.record) !== null ? { label: copy.snapshotRecTry } : undefined
   const solve = rec.solve
   if (solve.kind === 'committed' || solve.kind === 'stale' || solve.kind === 'compute-error' || solve.kind === 'pending') {
+    const facts = solveFactsFor(snapshot.draft)
     const view = recommendationView(solve, {
-      ...solveFactsFor(snapshot.draft),
+      ...facts,
       planClock: planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear),
     })
     switch (view.kind) {
@@ -487,11 +495,15 @@ function recView(snapshot: MemoryModelSnapshot, rec: SnapshotRecommendationInput
           save.kind === 'saved' ? copy.recommendSaveSavedBadge : save.kind === 'saving' ? copy.recommendSavePending : undefined
         const refused = save.kind === 'refused' ? REFUSAL_WORDS[save.reason] : undefined
         const stop = standingPickStop(snapshot, 'figures')?.[0]
+        const { average } = heroWords(view, facts.healthcarePriced)
+        const qualifier = view.grade.deltaQualifier
         return {
           kind: 'recommended',
-          strategy: copy[view.winnerStrategyKey],
+          ...(view.mode !== 'no-change' ? { strategy: copy[view.winnerStrategyKey] } : {}),
           ...(view.grade.word !== undefined ? { grade: view.grade.word } : {}),
           hero: view.grade.heroLine,
+          ...(average !== undefined ? { average } : {}),
+          ...(qualifier !== undefined ? { qualifier } : {}),
           ...(stop !== undefined ? { stop } : {}),
           ...(keep !== undefined ? { keep } : {}),
           ...(status !== undefined ? { status } : {}),

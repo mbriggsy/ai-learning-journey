@@ -52,6 +52,15 @@ describe('the rule, in counts', () => {
     expect(viewOf(workingRec({}, { grade: grade('coin-flip') })).grade.word).toBe('A close call with the runner-up')
   })
 
+  it('a clear lead over the runner-up, close only to a plan that converts nothing and ranks below yours: a plain close call', () => {
+    const below = { id: 'taxable-first|conventional|0', policy: 'taxable-first', isPlanToday: false, ranksAboveToday: false, winnerTwin: 'ranked-below' } as const
+    const v = viewOf(workingRec({}, { grade: demotedGrade(), noConversionComparator: below }))
+    expect([v.grade.word, v.grade.hingeNote]).toEqual(['A close call', undefined])
+    // The same demotion with the runner-up inside the noise too: the call is close with the runner-up after all.
+    const both = viewOf(workingRec({}, { grade: { ...grade('coin-flip'), demotionFired: true }, noConversionComparator: below }))
+    expect(both.grade.word).toBe('A close call with the runner-up')
+  })
+
   it('both counts, what the best odds would have cost, the rule and whose futures these are', () => {
     expect(viewOf(workingRec()).workingNotes).toEqual({
       card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631, but it costs more.',

@@ -282,8 +282,8 @@ export interface RecommendedView {
    *  the old winner-vs-runner-up picture retired with `RecommendationViz` (RC8).
    *  `undefined` only for a one-arm rankable set (never in a live solve). */
   readonly runnerUp: { readonly why: string } | undefined
-  /** The §S2 leave-more skew disclosure (QUOTES the median as the typical bequest) — present iff the
-   *  skew is disclosure-worthy (upside AND the humane-rounded median differs from the mean shown). */
+  /** The §S2 leave-more skew disclosure (QUOTES the median as the typical bequest) — present iff a gain shows (never in
+   *  NO-CHANGE mode) and the skew is disclosure-worthy (upside AND the rounded median differs from the mean shown). */
   readonly skew: { readonly medianQuote: string } | undefined
   /** The conversion-only WITHHELD hold (Q5) — the sequencing rec ships, conversions named-held with
    *  their true reason(s) + the coupling caveat. Present iff any lever is withheld (dormant today: the
@@ -747,7 +747,15 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   const directionalLevel = payload.disclosedDirectional.length > 0
 
   const hinge = payload.grade?.grade === 'coin-flip' ? hingeNote(payload.grade, payload) : undefined
-  const closeWithRunnerUp = payload.oddsTrade !== undefined && payload.grade?.grade === 'coin-flip' && hinge === undefined && payload.runnerUp !== undefined
+  // Close WITH THE RUNNER-UP only where that pair is inside the noise on some B-family member (`memberMargins` is the winner
+  // over the runner-up). A coin-flip whose every member clears its band comes from the conversion demotion alone, a close
+  // call with a plan that converts nothing; where that plan ranks below yours no hinge line names it, so the word is plain.
+  const closeWithRunnerUp =
+    payload.oddsTrade !== undefined &&
+    payload.grade?.grade === 'coin-flip' &&
+    hinge === undefined &&
+    payload.runnerUp !== undefined &&
+    payload.grade.memberMargins.some((m) => !m.beyondBand)
   const grade: RecommendationGradeView = {
     word: closeWithRunnerUp ? copy.recommendGradeCoinFlipRunnerUp : gradeWord(payload.grade?.grade),
     signalState: gradeSignalState(payload.grade?.grade),
@@ -771,7 +779,8 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     survivalContext: opts?.spineConfidence,
     baselineNameplate: copy.recommendBaselineNameplate,
     runnerUp: payload.runnerUp !== undefined ? { why: trade !== undefined ? copy.recRunnerUpWhyWorking : copy.recRunnerUpWhy } : undefined,
-    skew: skewQuote(payload),
+    // It says what the average hides, for the strategy the card names: the no-dollar card shows no average and names none.
+    skew: noDollar ? undefined : skewQuote(payload),
     withheldConversion: withheldConversionView(payload),
     disclosures: disclosuresFor(payload, opts?.pricedState, healthcarePriced, opts?.inheritedHeld === true),
     // The Summary tab's two bars: ACTIVE mode only. No-change, the seed-B display inversion and a $0 collapse show no

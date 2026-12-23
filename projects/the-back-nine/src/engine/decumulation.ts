@@ -118,6 +118,17 @@ export function droppedState(state: PortfolioState, drop: number): PortfolioStat
   return { stock: state.stock * (1 - drop), bond: state.bond }
 }
 
+/**
+ * The mix that shifts: a by-year stock share must cover every year the loop can reach, checked ONCE before the loop by
+ * both year loops (the spine's and the overlay's), so a year's read is a plain indexed read. `validateParams` holds a
+ * run's list to the run's whole horizon; this is the direct caller's guard. Absent ⇒ nothing to check.
+ */
+export function checkStockWeightByYear(stockWeightByYear: readonly number[] | undefined, horizon: number): void {
+  if (stockWeightByYear !== undefined && stockWeightByYear.length < horizon) {
+    throw new Error(`[decumulation] stockWeightByYear holds ${stockWeightByYear.length} years; the run has ${horizon}`)
+  }
+}
+
 /** The outcome of running a full decumulation path. */
 export interface DecumulationResult {
   /** Real portfolio value at the end of the horizon (0 if it depleted). */
@@ -161,6 +172,11 @@ export interface DecumulationResult {
  * pass, an observation it never reads; `pass` makes this the RULE'S pass, whose year net is formed after the drop and
  * before `stepYear` reads it (`rulePassNet`), and whose funded year is settled after the growth (`rulePassSettle`).
  * ABSENT ⇒ no rule code runs: the year's net is the literal read, the pre-U2 path verbatim.
+ *
+ * `stockWeightByYear` (the mix that shifts, appended LAST for the same reason): the stock share each year's `stepYear`
+ * rebalances to, indexed by ABSOLUTE year. It must cover the horizon (a short list THROWS: a missing year is never
+ * read as a share), and its entry 0 is `stockWeight`, which `initial` was split at. ABSENT ⇒ every year reads
+ * `stockWeight`, the same number in the same expressions: the pre-path run verbatim.
  */
 export function runDecumulation(
   initial: PortfolioState,
@@ -172,10 +188,12 @@ export function runDecumulation(
   balancesOut?: number[],
   stockShocks?: readonly StockShock[],
   rule?: RuleLoop,
+  stockWeightByYear?: readonly number[],
 ): DecumulationResult {
   let state = initial
   let depletionYear: DepletionYear = NEVER_DEPLETED
   const horizon = netWithdrawals.length
+  checkStockWeightByYear(stockWeightByYear, horizon)
   const rulePass = rule?.pass
   const ruleRecord = rule?.record
 
@@ -197,7 +215,8 @@ export function runDecumulation(
     const ruleOpening = rulePass !== undefined ? openingSavings(totalValue(state), undefined) : 0
     const net = rulePass === undefined ? w : rulePassNet(rulePass, t, ruleOpening, w)
     if (ruleRecord !== undefined) ruleRecord.dollars[t] = w
-    const step = stepYear(state, rs, rb, net, stockWeight, contributions?.[t] ?? 0)
+    const yearStockWeight = stockWeightByYear === undefined ? stockWeight : stockWeightByYear[t]!
+    const step = stepYear(state, rs, rb, net, yearStockWeight, contributions?.[t] ?? 0)
     state = step.state
     // Band fan (U6/U7): observe the post-step total — $0 exactly on the depletion year. Pure
     // observation; never perturbs the result (the reduce-to-spine fan byte-identity guard).
@@ -210,7 +229,7 @@ export function runDecumulation(
     if (rulePass !== undefined) {
       const shockYear = stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined
       const dropRatio = totalBeforeDrop > 0 ? ruleOpening / totalBeforeDrop : undefined
-      rulePassSettle(rulePass, t, net, ruleYearReturn(stockWeight, rs, rb, shockYear, dropRatio))
+      rulePassSettle(rulePass, t, net, ruleYearReturn(yearStockWeight, rs, rb, shockYear, dropRatio))
     }
   }
 

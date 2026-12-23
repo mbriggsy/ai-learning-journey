@@ -7,7 +7,7 @@
  */
 import type { Options, SeriesAreaOptions } from 'highcharts/highcharts.src'
 import { hcPlain } from './chartA11y'
-import { PATTERN_IDS, type PatternKind } from './patterns'
+import { DOTS_KEY_DEF, KEY_SIDE, PATTERN_IDS, type PatternKind } from './patterns'
 import { yearAreasFrame, type YearAreasShared, type YearPoint } from './stackedAreasOptions'
 
 export interface MixPathPart {
@@ -39,7 +39,9 @@ export function mixPathOptions(input: MixPathInput): Options {
   return {
     ...yearAreasFrame({ ...input, pointWords: words, lattice: { ceiling: 100, step: 25, intervals: 4 }, axisDollar: percent, figure: percent }),
     // Highcharts stacks the first series on top, so the series run top down and the legend runs reversed (bottom up).
-    legend: { enabled: true, align: 'center', verticalAlign: 'bottom', reversed: true, symbolRadius: 2 },
+    legend: { enabled: true, align: 'center', verticalAlign: 'bottom', reversed: true, symbolRadius: 2, symbolHeight: KEY_SIDE },
+    // Cash's key draws whole dots (`chartTheme.css`, `.b9-mixpath`).
+    defs: DOTS_KEY_DEF,
     tooltip: {
       shared: true,
       formatter: function () {

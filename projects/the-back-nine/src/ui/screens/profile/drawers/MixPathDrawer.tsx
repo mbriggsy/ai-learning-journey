@@ -74,7 +74,8 @@ export function MixPathDrawer({ model, open, readOnly, leaveAsk, onClose, onClos
             {mixPathPassed(draft) ? <p className={HELP}>{slots.mixPathPassed(draft.mixPath!.byYear, draft.startCalendarYear)}</p> : null}
             <div role="group" aria-label={copy.mixPathTargetHeading} className="flex flex-col gap-3">
               <h3 className="text-body font-semibold text-stone-900">{copy.mixPathTargetHeading}</h3>
-              <DrawerFields>
+              {/* Three short boxes share one row, so on the phone the two years and their help stay over the footer. */}
+              <DrawerFields className="grid-cols-3 gap-x-3 wide:grid-cols-3 wide:gap-x-6">
                 {PARTS.map((p) => (
                   <WholeInput
                     key={p.key}

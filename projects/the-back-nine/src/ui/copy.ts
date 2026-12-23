@@ -3472,7 +3472,7 @@ export const copy = {
   trayRefusedAccountOwner: 'This what-if adds an account for one of you who has stopped working. It would take no deposits, so B9 can’t run it.',
   trayRefusedSecondHsa: 'B9 can run an HSA for only one of you, so it can’t run this what-if.',
   // --- The what-if tray's loans: a change to one in the plan, and a new one ---
-  trayLoanEarly: 'Paid off early in',
+  trayLoanEarly: 'Ends early in',
   trayLoanGone: 'A loan no longer in your plan',
   // The heirs' figure and the savings left at the end hold a balance never paid (the register's Tier 0 entry).
   trayLoanOwed: 'If you still owe on a loan when the second of you passes, B9 doesn’t take it off your savings.',
@@ -9582,7 +9582,7 @@ export const slots = {
   trayAccountPutIn: (amount: string): string => `$${amount} a year in deposits`,
   /** The what-if tray's loans. The two boxes' whole names; the loan's own name leads. */
   trayLoanPaymentOf: (name: string): string => `${name}: monthly payment`,
-  trayLoanYearOf: (name: string): string => `${name}: paid off early in`,
+  trayLoanYearOf: (name: string): string => `${name}: ends early in`,
   trayLoanMonthly: (payment: string): string => `$${payment} a month`,
   /** A higher payment counts from the month the balance was read, so that month is named. */
   trayLoanEnds: (payment: string, from: string, end: string): string => `At $${payment} a month from ${from}, you pay it off in ${end}.`,
@@ -11948,7 +11948,7 @@ export const slots = {
   /** His sit-down's note 6: what rides on single stocks, in dollars and as a whole-percent share of every account. */
   assetSingleStocks: (dollars: string, pct: number): string =>
     `${dollars} of your savings, ${pct < 1 ? 'under 1%' : `about ${pct}%`}, is in single stocks. B9 treats them like the whole stock market. One company can swing far more.`,
-  /** Under a picker narrower than all accounts: the run grows every account at the household's one blend (one shared
+  /** Under every picker while the mix shifts (`assetOneMixLine` is the narrower pickers' line while it stays): the run grows every account at the household's one blend (one shared
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
   assetOneMixLinePath: (stockPct: number, thenPct: number, year: number): string =>
     `B9 grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks today and about ${thenPct}% stocks from ${year}.`,

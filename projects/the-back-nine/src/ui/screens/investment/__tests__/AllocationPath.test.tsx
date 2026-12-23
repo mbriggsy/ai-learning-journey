@@ -152,13 +152,18 @@ describe('the drawer', () => {
 })
 
 describe('where else it shows', () => {
-  it('Asset Allocation, on a picker narrower than all accounts, names the one mix today and the one it moves to', () => {
+  it('Asset Allocation, under every picker, names the one mix today and the one it moves to', () => {
     const { dip } = DEV_SEEDS
     const by = dip.startCalendarYear + 10
-    const v = assetAllocationView({ draft: { ...dip, mixPath: { ...PATH, byYear: by } }, scope: mixScopes(dip)[1]!.value, whatIf: { name: '', levers: [] } })
-    if (v.kind !== 'mix' || v.scope === 'all') throw new Error('[test setup] a narrower picker')
-    // The accounts' blend is 97.17% stocks (the run's own share, read off the built params).
-    expect(v.notes[0]).toBe(slots.assetOneMixLinePath(97, 40, by))
+    const scopes = mixScopes(dip).map((s) => s.value)
+    expect(scopes[0], '[test setup] all accounts, then narrower pickers').toBe('all')
+    expect(scopes.length).toBeGreaterThan(1)
+    for (const scope of scopes) {
+      const v = assetAllocationView({ draft: { ...dip, mixPath: { ...PATH, byYear: by } }, scope, whatIf: { name: '', levers: [] } })
+      if (v.kind !== 'mix' || v.scope !== scope) throw new Error('[test setup] the picker')
+      // The accounts' blend is 97.17% stocks (the run's own share, read off the built params).
+      expect(v.notes[0]).toBe(slots.assetOneMixLinePath(97, 40, by))
+    }
   })
 
   it('a line quoting a brokerage account’s payout says the figure changes with the mix, on a live path only', () => {

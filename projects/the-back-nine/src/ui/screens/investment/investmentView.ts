@@ -283,9 +283,10 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
   })
   const biggest = Math.max(0, ...shifts.map((s) => Math.abs(s ?? 0)))
   // The run grows every account at ONE blend (`decumulation.ts` `stepYear`'s one stock weight; one shared market draw,
-  // `taxOverlay.ts`), so a person's or a bucket's mix is never what those accounts grow at: say the household's.
-  const household = scope === 'all' ? null : blendedMix(d.enteredAccounts, d.tickerClassifications)
+  // `taxOverlay.ts`), so a person's or a bucket's mix is never what those accounts grow at: say the household's. A mix that
+  // shifts is said under every picker: all accounts' own mix is today's only.
   const path = liveMixPath(d)
+  const household = scope === 'all' && path === null ? null : blendedMix(d.enteredAccounts, d.tickerClassifications)
   const oneMix =
     household === null
       ? []

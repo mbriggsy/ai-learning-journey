@@ -83,3 +83,18 @@ export const PATTERN_DEFS: Record<string, ASTNode> = {
   [PATTERN_IDS.stripes]: pattern('stripes', [ink('path', { d: RISING })]),
   [PATTERN_IDS.checks]: pattern('checks', [ink('path', { d: CHECKS })]),
 }
+
+/** The dots of a 14 px square legend key (`KEY_SIDE`), placed from the key's own corner as `Swatch.tsx` places them. The
+ *  chart's tile is laid from the drawing's corner, so a key cut through its lower dots. A chart adds this to its `defs`. */
+export const KEY_SIDE = 14
+export const DOTS_KEY_ID = 'b9-dots-key'
+export const DOTS_KEY_DEF: Record<string, ASTNode> = {
+  [DOTS_KEY_ID]: {
+    tagName: 'pattern',
+    attributes: { id: DOTS_KEY_ID, class: 'b9-pattern b9-pattern--dots', patternUnits: 'objectBoundingBox', width: 1, height: 1 },
+    children: [
+      { tagName: 'rect', attributes: { class: 'b9-pattern-ground', x: 0, y: 0, width: KEY_SIDE, height: KEY_SIDE } },
+      ...[KEY_SIDE / 3, (KEY_SIDE * 2) / 3].flatMap((cy) => [KEY_SIDE / 3, (KEY_SIDE * 2) / 3].map((cx) => ink('circle', { cx, cy, r: 1.5 }))),
+    ],
+  },
+}

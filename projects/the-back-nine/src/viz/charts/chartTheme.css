@@ -557,6 +557,7 @@
     fill-opacity: 1;
   }
   .b9-mixpath .highcharts-legend-item.b9-dots .highcharts-point {
+    fill: url(#b9-dots-key);
     stroke: var(--b9-ink-dots);
     stroke-width: 1;
   }

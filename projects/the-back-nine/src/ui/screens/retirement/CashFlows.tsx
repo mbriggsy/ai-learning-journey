@@ -147,6 +147,15 @@ function kitColumns(nodes: readonly CfNode[], onDrill: (drill: SummaryDrill) => 
   })
 }
 
+/** Loan balances' width at the laptop tier, by how many loans it shows: Year and Age (10rem), then 13rem a loan. A table of
+ *  one figure column across the whole panel put each figure far from its year. Past four loans it takes the panel. */
+const LOANS_WIDTH: Readonly<Record<number, string>> = {
+  1: 'laptop:max-w-92',
+  2: 'laptop:max-w-144',
+  3: 'laptop:max-w-196',
+  4: 'laptop:max-w-248',
+}
+
 const BOM = String.fromCharCode(0xfeff)
 
 function downloadCsv(csv: string, name: string): void {
@@ -333,6 +342,7 @@ export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts,
                 {...(body.paired ? { rowGroup: (r: CfRow) => r.group ?? r.key } : {})}
                 busy={body.busy}
                 moreColumns={copy.cashFlowsMoreColumns}
+                {...(view.accountsSelect?.value === 'loans' ? { className: LOANS_WIDTH[body.columns.filter((c) => c.kind === 'group' || c.lead !== true).length] ?? '' } : {})}
               />
             </>
           )}

@@ -579,7 +579,9 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
           }
           {...(row.added !== undefined ? { added: row.added } : {})}
           {...withNotes(notes())}
-          control={<span className="text-body text-stone-900 tabular-nums">{c.kind === 'added-income' ? addedIncomeWords(draft, c.stream) : c.kind === 'added-account' ? addedAccountWords(c.account) : addedLoanWords(c.loan)}</span>}
+          // Held to a measure: the control column is as wide as its widest control, and this sentence on one line left every
+          // label in the column 90 px.
+          control={<span className="text-body text-stone-900 tabular-nums wide:max-w-52">{c.kind === 'added-income' ? addedIncomeWords(draft, c.stream) : c.kind === 'added-account' ? addedAccountWords(c.account) : addedLoanWords(c.loan)}</span>}
         />
       )
     case 'deposit': {
@@ -1052,7 +1054,7 @@ function LoanRows({ row, control, set, wallCalendarYear, firstYear }: { readonly
       <TrayRow
         rowId={row.id}
         group={row.lever}
-        label={row.label}
+        label={paymentName}
         compared={slots.trayLoanMonthly(formatMoneyCents(loan.monthlyPayment))}
         back={<Back label={paymentName} pulled={change.monthlyPayment !== undefined} onBack={() => setPayment(undefined)} />}
         {...(errorOn('payment') !== undefined ? { notes: <Notes notes={[]} error={errorOn('payment')} /> } : {})}

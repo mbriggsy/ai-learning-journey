@@ -1708,7 +1708,7 @@ export const copy = {
   // four, and three other wordings left 9 px). Since the rewrite pass (2026-12-18) the binding comes
   // first and the size is a sentence of its own.
   verdictResidualStatePA:
-    'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. The tax B9 adds is usually small, as most retirement income is untaxed there',
+    'B9 adds your Pennsylvania income tax on top of your spending. It’s usually small: most retirement income is untaxed there. B9 leaves out the tax on pay',
   verdictResidualStateFL: 'Florida has no state income tax, so there’s no state bill on your withdrawals',
   // Card 4 (the four-faces Caddie walk, 2026-09-11) — the STANDALONE state clause for the household
   // whose residual is WITHHELD (a pre-65 member ⇒ the Healthcare door carries the Medicare residual;

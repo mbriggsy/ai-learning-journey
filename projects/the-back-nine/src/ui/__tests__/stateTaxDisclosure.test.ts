@@ -55,16 +55,16 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
       'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending, for the two of you.',
     )
     expect(copy.verdictResidualStateNC).toBe('B9 adds your North Carolina income tax on top of your spending')
-    // Pennsylvania: "on top" first, in the North Carolina clause's own words; then the one tax B9 doesn't work out there, the
-    // tax on pay (`statePayTaxException`); then its size.
+    // Pennsylvania: "on top" first, in the North Carolina clause's own words; then its size; then the one tax B9 doesn't work
+    // out there, the tax on pay (`statePayTaxException`). Kept to three lines of Comparisons' notes column (`rc-screens.spec.ts`, `?seed=pa`).
     expect(copy.verdictResidualStatePA).toBe(
-      'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. The tax B9 adds is usually small, as most retirement income is untaxed there',
+      'B9 adds your Pennsylvania income tax on top of your spending. It’s usually small: most retirement income is untaxed there. B9 leaves out the tax on pay',
     )
     expect(copy.verdictResidualStatePA).toContain(copy.verdictResidualStateNC.replace('North Carolina', 'Pennsylvania'))
     // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).
     expect(copy.verdictResidualLead).toBe('B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.
-    expect(composeVerdictMedicareResidual('PA')).toContain('is untaxed there. B9 raises the premiums beyond Part B each year, faster than other prices.')
+    expect(composeVerdictMedicareResidual('PA')).toContain('B9 leaves out the tax on pay. B9 raises the premiums beyond Part B each year, faster than other prices.')
   })
 
   it('the affirmation NEVER renders alone — every priced variant ships WITH the narrowed residual (the still-flat clause)', () => {

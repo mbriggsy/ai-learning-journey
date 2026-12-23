@@ -56,8 +56,15 @@
  * non-CipherAuthError programming errors on purpose: their typed arms all describe
  * the VAULT's condition, and mislabeling an internal bug as "data damaged" would be
  * the calm-but-wrong sin in the scariest direction.
+ *
+ * RESTORE OVER A DAMAGED PLAN (2026-12-23): a session that has PROVEN the stored model
+ * unreadable (its credential opened the wrap, the model still failed authentication)
+ * remembers that exact record. `restore` hands it to `restoreVault`, which replaces the
+ * stored plan only while those bytes are still the ones on disk. Nothing else may ask
+ * for a replace: a wrong credential proves nothing, and a model that decrypts whole but
+ * this build cannot decode is not damage (a later build may read it).
  */
-import { type AnyScenario } from '@shared/model'
+import { type AnyScenario, type ModelRecord } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 
 import {
@@ -111,11 +118,24 @@ export type FirstSaveResult =
     }
   | { readonly ok: false; readonly reason: 'write-failed'; readonly detail: string }
 
+/** The one way on from a plan that cannot be read, decided here because only here is the cause known.
+ *  `restore`: the records themselves are broken (one is missing or malformed, or the model fails authentication under
+ *  a key the credential opened), so a backup may take their place. `newer-version`: the model decrypted WHOLE and this
+ *  build's decoder refused it, so a later build may read it and nothing may replace it. */
+export type DamageRemedy = 'restore' | 'newer-version'
+
+type DataDamaged = {
+  readonly ok: false
+  readonly reason: 'data-damaged'
+  readonly remedy: DamageRemedy
+  readonly detail: string
+}
+
 export type UnlockResult =
   | { readonly ok: true; readonly readOnly: boolean }
   | { readonly ok: false; readonly reason: 'not-locked' | 'no-vault' | 'wrong-passphrase' | 'cancelled' }
   | { readonly ok: false; readonly reason: 'newer-version'; readonly got: number }
-  | { readonly ok: false; readonly reason: 'data-damaged'; readonly detail: string }
+  | DataDamaged
 
 export type RecoveryUnlockResult =
   | { readonly ok: true }
@@ -124,7 +144,7 @@ export type RecoveryUnlockResult =
       readonly reason: 'not-locked' | 'no-vault' | 'wrong-recovery-passphrase' | 'open-in-another-tab' | 'cancelled'
     }
   | { readonly ok: false; readonly reason: 'newer-version'; readonly got: number }
-  | { readonly ok: false; readonly reason: 'data-damaged'; readonly detail: string }
+  | DataDamaged
 
 export type SaveResult =
   | { readonly ok: true }
@@ -168,9 +188,13 @@ export interface VaultSession {
   setNewPassphrase(passphrase: FloorCheckedPassphrase): Promise<SetPassphraseResult>
   save(scenario: AnyScenario): Promise<SaveResult>
   /** Restore a backup file over a no-vault OR damaged vault, minting a fresh passphrase —
-   *  the device-wiped survivor's door. A THIN wrapper over backup.restoreVault: it only
+   *  the device-wiped survivor's door. A THIN wrapper over backup.restoreVault: it
    *  brackets the op in the write-in-flight accounting so the PWA update defers skipWaiting
    *  across the WHOLE restore (a mid-restore reload must never drop the survivor's recovery).
+   *  After an unlock or recovery unlock that proved the stored model unreadable it may also
+   *  REPLACE that plan: it refuses `open-in-another-tab` while another tab is the active writer
+   *  (that tab may hold the last good copy), and otherwise names the unreadable record to
+   *  restoreVault, which matches it byte for byte against the disk.
    *  It installs NO session state — the caller re-enters via unlock(newPassphrase). */
   restore(
     fileText: string,
@@ -217,6 +241,11 @@ export function createSession(db: VaultDb): VaultSession {
   let model: AnyScenario | null = null
   let passphraseWrapCurrent = false
   let secondTab = false
+
+  /** The stored model record this session PROVED unreadable, and the only thing that lets `restore` replace a stored
+   *  plan. Ciphertext, never a secret. Set on the two arms where the credential opened the wrap and the model failed
+   *  authentication; dropped by an unlock, a recovery unlock or a restore that succeeds, and by a lock. */
+  let unreadable: ModelRecord | null = null
 
   let status: SessionStatus = 'locked'
   /** The generation token: bumped synchronously at lock() ENTRY. Long ops capture it
@@ -411,7 +440,7 @@ export function createSession(db: VaultDb): VaultSession {
       try {
         const vault = await loadVault(db)
         if (vault.kind === 'no-vault') return { ok: false, reason: 'no-vault' }
-        if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', detail: vault.detail }
+        if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: vault.detail }
 
         // The unlock path derives whatever was typed (NEVER floor-gated — see kdf.ts).
         const passKey = await derivePassphraseKey(passphrase, vault.passphraseWrap.salt)
@@ -436,14 +465,16 @@ export function createSession(db: VaultDb): VaultSession {
           })
         } catch (e) {
           if (e instanceof CipherAuthError) {
-            return { ok: false, reason: 'data-damaged', detail: 'model ciphertext failed authentication' }
+            if (epoch === gen) unreadable = vault.model
+            return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'model ciphertext failed authentication' }
           }
           throw e
         }
         const decoded = decodeScenario(plaintext)
         if (!decoded.ok) {
           if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
-          return { ok: false, reason: 'data-damaged', detail: decoded.detail }
+          // The model DECRYPTED: its bytes are whole, and a later build may read them. Never a restore over it.
+          return { ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: decoded.detail }
         }
         // `decoded.droppedAtoms` IS DELIBERATELY IGNORED HERE — the ruling, not an oversight. The
         // asymmetry is with the WRITE side, and it is REPORT-vs-IGNORE, not refuse-vs-ignore:
@@ -468,6 +499,7 @@ export function createSession(db: VaultDb): VaultSession {
           ciphertext: vault.passphraseWrap.wrappedDataKey as Uint8Array<ArrayBuffer>,
         }
         model = decoded.scenario
+        unreadable = null
         passphraseWrapCurrent = true
         secondTab = otherTabActive
         if (!otherTabActive) claimWriter()
@@ -486,7 +518,7 @@ export function createSession(db: VaultDb): VaultSession {
       try {
         const vault = await loadVault(db)
         if (vault.kind === 'no-vault') return { ok: false, reason: 'no-vault' }
-        if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', detail: vault.detail }
+        if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: vault.detail }
 
         // A recovery-unlocked session's ONLY exit is the re-mint WRITE — if another
         // tab is the active writer, refuse up front rather than open a dead end.
@@ -515,14 +547,16 @@ export function createSession(db: VaultDb): VaultSession {
           })
         } catch (e) {
           if (e instanceof CipherAuthError) {
-            return { ok: false, reason: 'data-damaged', detail: 'model ciphertext failed authentication' }
+            if (epoch === gen) unreadable = vault.model
+            return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'model ciphertext failed authentication' }
           }
           throw e
         }
         const decoded = decodeScenario(plaintext)
         if (!decoded.ok) {
           if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
-          return { ok: false, reason: 'data-damaged', detail: decoded.detail }
+          // The model DECRYPTED: its bytes are whole, and a later build may read them. Never a restore over it.
+          return { ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: decoded.detail }
         }
         // `decoded.droppedAtoms` DELIBERATELY IGNORED — same ruling as the passphrase unlock above,
         // and it binds harder here: recovery is the LAST door. Refusing to open a vault over a
@@ -537,6 +571,7 @@ export function createSession(db: VaultDb): VaultSession {
           ciphertext: vault.recoveryWrap.wrappedDataKey as Uint8Array<ArrayBuffer>,
         }
         model = decoded.scenario
+        unreadable = null
         // THE MANDATORY BLOCKING GATE: the on-disk passphraseWrap encodes a forgotten
         // passphrase — no write until setNewPassphrase re-mints it. Writer-hood is
         // still claimed NOW so no other tab unlocks underneath the recovery flow.
@@ -621,12 +656,23 @@ export function createSession(db: VaultDb): VaultSession {
     },
 
     restore(fileText, recoveryPassphrase, newPassphrase) {
-      // Thin accounting bracket ONLY: restoreVault owns the crypto, the validation, and
+      // A thin accounting bracket: restoreVault owns the crypto, the validation, and
       // its own atomic serialized write. trackWrite (not enqueueWrite) marks the op
       // in-flight without re-serializing — re-serializing restoreVault's internal write
       // would deadlock. Session secrets are untouched; unlock(newPassphrase) hydrates after.
-      return trackWrite(async () => {
-        const result = await restoreVault(db, fileText, recoveryPassphrase, newPassphrase)
+      return trackWrite<RestoreResult>(async () => {
+        // A REPLACE is being asked for. A tab that opened this plan before the damage still holds a good copy, and its
+        // next Save repairs the plan: replaced under it, that Save would put its model beside wraps that cannot open it.
+        const replacing = unreadable
+        if (replacing !== null) {
+          try {
+            if (await probeActiveWriter()) return { ok: false, reason: 'open-in-another-tab' }
+          } finally {
+            releaseChannelIfUnclaimed()
+          }
+        }
+        const result = await restoreVault(db, fileText, recoveryPassphrase, newPassphrase, replacing ?? undefined)
+        if (result.ok) unreadable = null
         // HONESTY ARM: the file the user JUST RESTORED FROM is itself the off-device artifact —
         // recoveryWrap + model rode in from it — so a post-restore re-offer would be FALSE. Record
         // the note NOW, serialized AFTER restoreVault's own committed write (its FIFO step already
@@ -654,6 +700,8 @@ export function createSession(db: VaultDb): VaultSession {
     },
 
     async lock() {
+      // Before the early return: an unlock that proved the plan unreadable leaves the session `locked`.
+      unreadable = null
       if (status === 'locked' || locking) return
       // SYNCHRONOUS AUTHORITY: bump the generation + raise the flag before any
       // await, so new writes are refused and in-flight ops cancel at their next

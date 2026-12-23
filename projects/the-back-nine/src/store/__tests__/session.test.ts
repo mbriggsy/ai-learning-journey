@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CURRENT_SCHEMA_VERSION, VAULT_STORE_NAME, type AnyScenario, type Scenario } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, VAULT_STORE_NAME, type AnyScenario, type ModelRecord, type Scenario } from '@shared/model'
 import { decrypt, unwrapDataKey } from '../../crypto/cipher'
 import { checkPassphraseFloor, derivePassphraseKey, type FloorCheckedPassphrase } from '../../crypto/kdf'
 import { clearVault, loadVault, markBackupMade, openVaultDb, type VaultDb } from '../db'
@@ -99,6 +99,39 @@ async function deleteRecord(db: VaultDb, key: 'model' | 'passphraseWrap' | 'reco
   await tx.done
 }
 
+/** Rot one byte of the stored model's ciphertext: three whole-shaped records, and a model no credential opens.
+ *  Returns the damaged record now on disk. */
+async function rotModel(db: VaultDb): Promise<ModelRecord> {
+  const loaded = await loadVault(db)
+  if (loaded.kind !== 'vault') throw new Error('expected vault')
+  const ciphertext = new Uint8Array(loaded.model.ciphertext)
+  ciphertext[0] = ciphertext[0]! ^ 0xff
+  const damaged = { iv: loaded.model.iv, ciphertext }
+  await db.put(VAULT_STORE_NAME, damaged, 'model')
+  return damaged
+}
+
+/** A vault whose model decrypts under both credentials and which this build's decoder refuses (firstSave encodes what
+ *  it is given and never decodes it). Left locked. */
+async function undecodableVault(): Promise<VaultDb> {
+  const db = await openVaultDb()
+  const session = createSession(db)
+  const undecodable = { ...MODEL, people: 'a shape this build does not know' } as unknown as Scenario
+  const saved = await session.firstSave(undecodable, await floorPass(PASSPHRASE), await floorPass(RECOVERY_PASSPHRASE))
+  if (!saved.ok) throw new Error(`firstSave failed: ${JSON.stringify(saved)}`)
+  await session.lock()
+  return db
+}
+
+/** Every record in the store, byte for byte. */
+async function rawStore(db: VaultDb): Promise<Record<string, unknown>> {
+  const tx = db.transaction(VAULT_STORE_NAME)
+  const store = tx.objectStore(VAULT_STORE_NAME)
+  const [keys, values] = await Promise.all([store.getAllKeys(), store.getAll()])
+  await tx.done
+  return Object.fromEntries(keys.map((k, i) => [String(k), values[i]]))
+}
+
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
@@ -157,6 +190,36 @@ describe('wrong passphrase (calm, unlimited retries)', () => {
     const result = await session.unlock(PASSPHRASE)
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.reason).toBe('data-damaged')
+  })
+
+  // The remedy is judged where the cause is known. A plan that DECRYPTS and will not decode is whole: calling it
+  // broken would offer to replace good bytes a later build may read.
+  describe.each(['unlock', 'recoveryUnlock'] as const)('%s names the one way on from a plan it cannot read', (via) => {
+    const open = (session: VaultSession) => session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)
+
+    it('a missing record → restore', async () => {
+      const { db, session } = await vaultedSession()
+      await session.lock()
+      await deleteRecord(db, via === 'unlock' ? 'recoveryWrap' : 'passphraseWrap')
+      expect(await open(session)).toEqual({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'vault holds 2 of 3 records' })
+    })
+
+    it('a model that fails authentication under the right credential → restore', async () => {
+      const { db, session } = await vaultedSession()
+      await session.lock()
+      await rotModel(db)
+      expect(await open(session)).toEqual({
+        ok: false,
+        reason: 'data-damaged',
+        remedy: 'restore',
+        detail: 'model ciphertext failed authentication',
+      })
+    })
+
+    it('a model that decrypts whole and this build cannot decode → newer-version, never restore', async () => {
+      const session = createSession(await undecodableVault())
+      expect(await open(session)).toMatchObject({ ok: false, reason: 'data-damaged', remedy: 'newer-version' })
+    })
   })
 
   it('an empty store unlocks to the clean no-vault state (restore is a first-class entry)', async () => {
@@ -414,6 +477,115 @@ describe('restore (the thin write-accounting bracket over backup.restoreVault)',
     expect((await reopened.unlock(NEW_PASSPHRASE)).ok).toBe(true)
     expect(reopened.currentModel()).toEqual(MODEL)
     await reopened.lock()
+  })
+})
+
+describe('restore over a plan this session PROVED unreadable', () => {
+  /** A vault, its backup, then one rotted byte in the stored model. The vault's own session is left locked. */
+  async function rottedVault(): Promise<{ db: VaultDb; file: string; damaged: ModelRecord }> {
+    const { db, session } = await vaultedSession()
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await session.lock()
+    return { db, file: exported.file, damaged: await rotModel(db) }
+  }
+
+  it.each(['unlock', 'recoveryUnlock'] as const)('after %s proved it, the restore replaces the plan', async (via) => {
+    const { db, file } = await rottedVault()
+    const session = createSession(db)
+    expect((await session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)).ok).toBe(false)
+    expect(await session.restore(file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+    expect(await session.unlock(NEW_PASSPHRASE)).toEqual({ ok: true, readOnly: false })
+    expect(session.currentModel()).toEqual(MODEL)
+  })
+
+  it('PLANTED-FAIL: a healthy plan is refused on a fresh session, and survives whole', async () => {
+    const { db, session } = await vaultedSession()
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await session.lock()
+    const before = await rawStore(db)
+    const fresh = createSession(db)
+    expect(await fresh.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+      ok: false,
+      reason: 'vault-exists',
+    })
+    expect(await rawStore(db)).toEqual(before)
+  })
+
+  it('PLANTED-FAIL: a refused credential proves nothing — the damaged plan is replaced only once the right one has failed on it', async () => {
+    const { db, file } = await rottedVault()
+    const before = await rawStore(db)
+    const newPass = await floorPass(NEW_PASSPHRASE)
+    const session = createSession(db)
+    expect(await session.unlock('not the passphrase at all')).toEqual({ ok: false, reason: 'wrong-passphrase' })
+    expect(await session.recoveryUnlock('not the recovery word at all')).toEqual({ ok: false, reason: 'wrong-recovery-passphrase' })
+    expect(await session.restore(file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await rawStore(db)).toEqual(before)
+    // [non-vacuity] The same plan, file and word, once the right passphrase has proved the plan unreadable.
+    expect((await session.unlock(PASSPHRASE)).ok).toBe(false)
+    expect(await session.restore(file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: true })
+  })
+
+  it.each(['unlock', 'recoveryUnlock'] as const)('PLANTED-FAIL: a plan %s decrypted but could not decode is never replaced (its bytes are whole)', async (via) => {
+    const { db: healthyDb, session: healthy } = await vaultedSession()
+    const exported = await exportVault(healthyDb)
+    if (!exported.ok) throw new Error('export failed')
+    await healthy.lock()
+    globalThis.indexedDB = new IDBFactory()
+    const db = await undecodableVault()
+    const before = await rawStore(db)
+    const session = createSession(db)
+    expect(await session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)).toMatchObject({ remedy: 'newer-version' })
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+      ok: false,
+      reason: 'vault-exists',
+    })
+    expect(await rawStore(db)).toEqual(before)
+  })
+
+  it('PLANTED-FAIL: while another tab has the plan open it writes nothing, and that tab’s Save then saves the plan', async () => {
+    const { db, session: otherTab } = await vaultedSession() // the writer, holding the good copy
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await rotModel(db)
+    const before = await rawStore(db)
+    const newPass = await floorPass(NEW_PASSPHRASE)
+    const session = createSession(db)
+    expect(await session.unlock(PASSPHRASE)).toMatchObject({ reason: 'data-damaged', remedy: 'restore' })
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'open-in-another-tab' })
+    expect(await rawStore(db)).toEqual(before)
+
+    // The good copy lands from that tab. The restore asked for against the damaged bytes is refused from then on.
+    const kept = { ...MODEL, annualSpendingReal: 54_000 }
+    expect((await otherTab.save(kept)).ok).toBe(true)
+    await otherTab.lock()
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await session.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: false })
+    expect(session.currentModel()).toEqual(kept)
+  })
+
+  it.each(['unlock', 'recoveryUnlock', 'lock'] as const)('PLANTED-FAIL: a later %s that succeeds drops the proof — the very same damaged bytes are refused again', async (via) => {
+    const { db, session: first } = await vaultedSession()
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await first.lock()
+    const loaded = await loadVault(db)
+    if (loaded.kind !== 'vault') throw new Error('expected vault')
+    const damaged = await rotModel(db)
+    const session = createSession(db)
+    expect((await session.unlock(PASSPHRASE)).ok).toBe(false)
+
+    if (via === 'lock') await session.lock()
+    else {
+      await db.put(VAULT_STORE_NAME, loaded.model, 'model') // repaired
+      expect((await session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)).ok).toBe(true)
+      await db.put(VAULT_STORE_NAME, damaged, 'model') // the exact bytes the dropped proof was about
+    }
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+      ok: false,
+      reason: 'vault-exists',
+    })
   })
 })
 

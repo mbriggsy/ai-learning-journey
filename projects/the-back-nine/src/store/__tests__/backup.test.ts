@@ -20,10 +20,11 @@ import {
   VAULT_STORE_NAME,
   type AnyScenario,
   type BackupFileV1,
+  type ModelRecord,
   type Scenario,
 } from '@shared/model'
 import { checkPassphraseFloor, type FloorCheckedPassphrase } from '../../crypto/kdf'
-import { clearVault, loadVault, openVaultDb, type VaultDb } from '../db'
+import { clearVault, loadVault, openVaultDb, serializeVaultWrite, type VaultDb } from '../db'
 import { exportVault, restoreVault } from '../backup'
 import { createSession as createSessionUnderTest, type VaultSession } from '../session'
 
@@ -208,6 +209,122 @@ describe('restore OVER a damaged vault (the survivor device-rot path — was unc
     expect((await reopened.unlock(NEW_PASSPHRASE)).ok).toBe(true)
     expect(reopened.currentModel()).toEqual(MODEL)
     await reopened.lock()
+  })
+})
+
+describe('REPLACE a plan proven unreadable (three whole-shaped records, a model no credential opens)', () => {
+  /** Every record in the store, byte for byte. */
+  async function rawStore(db: VaultDb): Promise<Record<string, unknown>> {
+    const tx = db.transaction(VAULT_STORE_NAME)
+    const store = tx.objectStore(VAULT_STORE_NAME)
+    const [keys, values] = await Promise.all([store.getAllKeys(), store.getAll()])
+    await tx.done
+    return Object.fromEntries(keys.map((k, i) => [String(k), values[i]]))
+  }
+
+  async function storedModel(db: VaultDb): Promise<ModelRecord> {
+    const loaded = await loadVault(db)
+    if (loaded.kind !== 'vault') throw new Error(`expected a vault, got ${loaded.kind}`)
+    return loaded.model
+  }
+
+  async function putModel(db: VaultDb, record: ModelRecord): Promise<void> {
+    await db.put(VAULT_STORE_NAME, record, 'model')
+  }
+
+  const flipped = (bytes: Uint8Array): Uint8Array => bytes.map((b, i) => (i === 0 ? b ^ 0xff : b))
+
+  /** A backup taken, one more Save after it, then the vault locked: the stored plan is newer than the file. */
+  async function backedUpThenChanged(): Promise<{ db: VaultDb; file: string }> {
+    const { db, session } = await vaulted()
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    expect((await session.save({ ...MODEL, annualSpendingReal: 51_000 })).ok).toBe(true)
+    await session.lock()
+    return { db, file: exported.file }
+  }
+
+  /** The same, with one byte of the stored model's ciphertext rotted. `damaged` is the record now on disk. */
+  async function rotted(): Promise<{ db: VaultDb; file: string; healthy: ModelRecord; damaged: ModelRecord }> {
+    const { db, file } = await backedUpThenChanged()
+    const healthy = await storedModel(db)
+    await putModel(db, { iv: healthy.iv, ciphertext: flipped(healthy.ciphertext) })
+    const damaged = await storedModel(db)
+    expect(damaged.ciphertext, '[non-vacuity] the byte really flipped').not.toEqual(healthy.ciphertext)
+    return { db, file, healthy, damaged }
+  }
+
+  it('replaces the damaged plan with the backup’s, openable with the new passphrase; unnamed, the same plan is refused', async () => {
+    const { db, file, damaged } = await rotted()
+    const newPass = await floorPass(NEW_PASSPHRASE)
+    const reader = createSession(db)
+    expect((await reader.unlock(PASSPHRASE)).ok, '[non-vacuity] the damaged plan does not open').toBe(false)
+
+    // PLANTED-FAIL: a restore that does not name the record it may replace is refused, damaged or not.
+    const before = await rawStore(db)
+    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await rawStore(db)).toEqual(before)
+
+    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, damaged)).toEqual({ ok: true })
+    expect(await storeKeys(db)).toEqual(['model', 'passphraseWrap', 'recoveryWrap'])
+    const reopened = createSession(db)
+    expect(await reopened.unlock(PASSPHRASE)).toEqual({ ok: false, reason: 'wrong-passphrase' })
+    expect((await reopened.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+    expect(reopened.currentModel()).toEqual(MODEL) // the backup's plan, not the later Save
+    await reopened.lock()
+  })
+
+  it.each([
+    { what: 'its ciphertext', other: (m: ModelRecord): ModelRecord => ({ iv: m.iv, ciphertext: flipped(m.ciphertext) }) },
+    { what: 'its iv', other: (m: ModelRecord): ModelRecord => ({ iv: flipped(m.iv), ciphertext: m.ciphertext }) },
+    { what: 'its length', other: (m: ModelRecord): ModelRecord => ({ iv: m.iv, ciphertext: m.ciphertext.slice(0, -1) }) },
+  ])('PLANTED-FAIL: a named record that differs from the stored one in $what replaces nothing (a healthy plan survives whole)', async ({ other }) => {
+    const { db, file } = await backedUpThenChanged()
+    const stored = await storedModel(db)
+    const before = await rawStore(db)
+    const newPass = await floorPass(NEW_PASSPHRASE)
+    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, other(stored))).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await rawStore(db)).toEqual(before)
+    // [non-vacuity] The stored record itself, named, goes through: the byte match alone refused the call above.
+    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, stored)).toEqual({ ok: true })
+  })
+
+  it('PLANTED-FAIL: a plan repaired DURING the restore is not replaced (the byte match is judged again inside the write)', async () => {
+    const { db, file, healthy, damaged } = await rotted()
+    const newPass = await floorPass(NEW_PASSPHRASE)
+    // Hold the write queue, so the restore passes its first check and then waits to write.
+    let release = (): void => undefined
+    const held = serializeVaultWrite(() => new Promise<void>((resolve) => (release = resolve)))
+    let settled = false
+    const pending = restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, damaged).finally(() => {
+      settled = true
+    })
+    await loadVault(db) // queued behind the restore's own first read
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(settled, '[non-vacuity] the first check let it by').toBe(false)
+
+    await putModel(db, healthy) // another tab's Save, holding the good copy, lands now
+    const repaired = await rawStore(db)
+    release()
+    await held
+    expect(await pending).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await rawStore(db)).toEqual(repaired)
+  })
+
+  it.each([
+    { what: 'a wrong recovery word', word: 'not the recovery passphrase at all', tamper: false, reason: 'wrong-recovery-passphrase' },
+    { what: 'a tampered file', word: RECOVERY_PASSPHRASE, tamper: true, reason: 'file-damaged' },
+  ])('PLANTED-FAIL: $what writes nothing over the damaged plan (proof comes before the write)', async ({ word, tamper, reason }) => {
+    const { db, file, damaged } = await rotted()
+    const parsed = JSON.parse(file) as { model: { ciphertext: string } }
+    const bytes = flipped(Uint8Array.from(atob(parsed.model.ciphertext), (c) => c.charCodeAt(0)))
+    parsed.model.ciphertext = btoa(String.fromCharCode(...bytes))
+    const before = await rawStore(db)
+    const newPass = await floorPass(NEW_PASSPHRASE)
+    expect(await restoreVault(db, tamper ? JSON.stringify(parsed) : file, word, newPass, damaged)).toEqual({ ok: false, reason })
+    expect(await rawStore(db)).toEqual(before)
+    // [non-vacuity] The right word and the whole file replace that same plan.
+    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, damaged)).toEqual({ ok: true })
   })
 })
 

@@ -16,7 +16,17 @@
  * atomic write that lands the vault — there is never a restored vault whose
  * passphrase wrap encodes anything but the fresh passphrase). Refuses over a
  * HEALTHY vault: silently overwriting live data is the one thing a durability
- * mechanism must never do — the P2 flow clears the vault explicitly first.
+ * mechanism must never do.
+ *
+ * REPLACE, AFTER PROOF (2026-12-23). A stored plan whose three records are whole in
+ * shape but whose model no credential can open reads as a `vault` here, so it was
+ * refused like a healthy one. `replacing` is the one way past that refusal: the exact
+ * model record the session proved unreadable (session.ts, a credential that OPENED the
+ * wrap and a model that still failed authentication). It is honoured only while the
+ * stored model's bytes still equal it, at both checks, so a healthy plan, or one
+ * another tab has since repaired, can never be overwritten whatever a screen does.
+ * There is no clear before the proof: the file and the word are proven first, and the
+ * damaged plan goes only in the one write that puts the restored one in.
  *
  * The raw DK bytes never surface here: the new wrap is minted via
  * `rewrapDataKey(recoveryKey, fileWrap, newPassphraseKey)` (function-scoped bytes,
@@ -27,13 +37,14 @@ import {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
   type BackupFileV1,
+  type ModelRecord,
   type WrapRecord,
 } from '@shared/model'
 import { decodeScenario } from '@shared/scenarioCodec'
 
 import { CipherAuthError, decrypt, rewrapDataKey, unwrapDataKey } from '../crypto/cipher'
 import { SALT_BYTES, deriveNewPassphraseKey, derivePassphraseKey, type FloorCheckedPassphrase } from '../crypto/kdf'
-import { loadVault, serializeVaultWrite, writeVault, type VaultDb } from './db'
+import { loadVault, serializeVaultWrite, writeVault, type VaultDb, type VaultLoad } from './db'
 
 export type ExportResult =
   | { readonly ok: true; readonly file: string }
@@ -51,9 +62,13 @@ export type RestoreResult =
        *  `recovery-equals-passphrase` MIRRORS firstSave (session.ts:336): a new daily
        *  passphrase equal to the recovery credential would let the everyday passphrase open
        *  the cloud-resident backup (the file carries ONLY the recoveryWrap), collapsing the
-       *  negative pairing — the exact collision firstSave hard-blocks. */
+       *  negative pairing — the exact collision firstSave hard-blocks.
+       *  `open-in-another-tab` is returned by `session.restore`, never here: a replace was
+       *  asked for while another tab holds the plan open, and that tab may hold its last
+       *  good copy. */
       readonly reason:
         | 'vault-exists'
+        | 'open-in-another-tab'
         | 'file-damaged'
         | 'newer-format'
         | 'wrong-recovery-passphrase'
@@ -117,22 +132,36 @@ function parseBackupFile(text: string): BackupFileV1 | 'damaged' | 'newer-format
   return obj as unknown as BackupFileV1
 }
 
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i])
+
+/** Whether what is stored stops a restore: a whole vault does, unless its model is still, byte for byte, the
+ *  record the caller proved unreadable. `no-vault` and `damaged` never do. */
+const refusesRestore = (stored: VaultLoad, replacing: ModelRecord | undefined): boolean =>
+  stored.kind === 'vault' &&
+  !(
+    replacing !== undefined &&
+    sameBytes(stored.model.iv, replacing.iv) &&
+    sameBytes(stored.model.ciphertext, replacing.ciphertext)
+  )
+
 /**
  * Restore a backup file with the recovery phrase, setting a NEW (floor-checked)
  * passphrase — the device-wiped survivor's door. One atomic vault write; nothing
- * lands on any failure path.
+ * lands on any failure path. `replacing` (the header's "replace, after proof") is the
+ * unreadable model record this restore may overwrite.
  */
 export async function restoreVault(
   db: VaultDb,
   fileText: string,
   recoveryPassphrase: string,
   newPassphrase: FloorCheckedPassphrase,
+  replacing?: ModelRecord,
 ): Promise<RestoreResult> {
   // Fast-path refusal before any crypto (UX); the AUTHORITATIVE check re-runs inside
   // the serialized critical section with the write (two no-vault tabs racing restores
   // cannot both pass that one — the U4 boundary-review TOCTOU fold).
   const existing = await loadVault(db)
-  if (existing.kind === 'vault') return { ok: false, reason: 'vault-exists' }
+  if (refusesRestore(existing, replacing)) return { ok: false, reason: 'vault-exists' }
 
   // MIRROR firstSave's negative-pairing guard (session.ts:336): the export file carries ONLY the
   // recoveryWrap, so a new daily passphrase equal to the recovery credential would let the everyday
@@ -196,8 +225,9 @@ export async function restoreVault(
   }
 
   // Mint the fresh passphrase wrap (raw DK stays function-scoped in cipher.ts) and
-  // land everything in ONE atomic write, with the no-vault check INSIDE the same
-  // serialized critical section (check-then-write is atomic realm-wide + cross-tab).
+  // land everything in ONE atomic write, with the authoritative check INSIDE the same
+  // serialized critical section (check-then-write is atomic realm-wide + cross-tab). The
+  // byte match is judged again here: the plan may have been repaired during the derives.
   const newSalt = crypto.getRandomValues(new Uint8Array(SALT_BYTES))
   const newPassKey = await deriveNewPassphraseKey(newPassphrase, newSalt)
   const newWrapBox = await rewrapDataKey(recoveryKey, fileWrap, newPassKey)
@@ -205,7 +235,7 @@ export async function restoreVault(
 
   const written = await serializeVaultWrite(async () => {
     const check = await loadVault(db)
-    if (check.kind === 'vault') return 'vault-exists' as const
+    if (refusesRestore(check, replacing)) return 'vault-exists' as const
     return writeVault(db, {
       model: { iv: modelIv, ciphertext: modelCiphertext },
       passphraseWrap,

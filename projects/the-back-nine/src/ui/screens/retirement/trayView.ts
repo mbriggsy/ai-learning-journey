@@ -78,8 +78,9 @@ import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 /** What a row's control is; the component switches on `kind`. */
 export type TrayControl =
   | { readonly kind: 'stop'; readonly value: number; readonly min: number; readonly max: number }
-  /** Where both people work: a stop year for each of them ({@link StopsForm}), your plan's beside it. */
-  | { readonly kind: 'stops'; readonly offer: StopsOffer; readonly value: StopsForm }
+  /** Where both people work: a stop year for each of them ({@link StopsForm}), your plan's beside it. `holdsStop`: the
+   *  what-if holds a first-stop lever, even one whose year your plan's own date has since reached. */
+  | { readonly kind: 'stops'; readonly offer: StopsOffer; readonly value: StopsForm; readonly holdsStop: boolean }
   | { readonly kind: 'deposit'; readonly offer: DepositOffer; readonly value: number }
   | { readonly kind: 'employer'; readonly offer: DepositOffer; readonly deposit: number; readonly value: number | undefined }
   | { readonly kind: 'total'; readonly plan: number | undefined; readonly value: number | undefined }
@@ -508,6 +509,7 @@ export function trayView(input: TrayInput): TrayView {
           kind: 'stops',
           offer: { min: stop.years[0]!, max: stop.years[stop.years.length - 1]!, planYear: stop.planYear, planLater: laterStopFor(draft) === undefined ? undefined : draft.laterStop },
           value: stopsFormFrom(year, run.laterStop),
+          holdsStop: lever !== undefined,
         },
       })
     } else if (shows('stop-year')) {
@@ -1102,10 +1104,10 @@ export function stopsCommit(
   return { kind: 'levers', stop, later: sameLaterStop(laterStop, offer.planLater) ? null : { kind: 'later-stop', choice: { kind: 'later', laterStop } } }
 }
 
-/** An added income's words on its row: what it pays in a year, and from when. */
+/** An added income's words on its row: what it pays in a year, from when, and to when where it ends. */
 export function addedIncomeWords(draft: ScenarioDraft, s: WhatIfIncomeStreamV24): string {
   const age = draft.people[s.ownerIndex]?.currentAge
-  return slots.trayIncomePays(railMoney(s.annualRealToday), age !== undefined && s.startAge <= age ? null : s.startAge)
+  return slots.trayIncomePays(railMoney(s.annualRealToday), age !== undefined && s.startAge <= age ? null : s.startAge, s.endAge)
 }
 
 /** An added account's words on its row: everything that goes in each year, an employer's part included. */

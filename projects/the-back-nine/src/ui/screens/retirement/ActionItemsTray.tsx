@@ -1033,6 +1033,9 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
   // live on both rows, or nothing on screen could take it off and open Apply.
   const settled = stopsCommit(offer, form)
   const idle = row.changed && settled.kind === 'levers' && settled.stop === null && settled.later === null
+  // The first stop alone can be the stale one, beside a later stop that still says something. Its way back sends the same
+  // years again, which drops that lever and keeps the later stop.
+  const staleStop = control.holdsStop && settled.kind === 'levers' && settled.stop === null
   // Your plan's own answers stand beside these only where they are of the same person.
   const planOwn = later !== undefined && plan.who === later ? plan : undefined
   const error = (on: typeof waitOn) => (wait !== undefined && waitOn === on ? { notes: <Notes notes={[]} error={wait} /> } : {})
@@ -1062,7 +1065,7 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
             {...mine}
             label={label}
             compared={String(plan.years[i])}
-            back={<Back label={label} pulled={moved || idle} onBack={() => move(undefined)} />}
+            back={<Back label={label} pulled={moved || idle || (staleStop && i !== later)} onBack={() => move(undefined)} />}
             {...error(i)}
             control={
               <>
@@ -1103,12 +1106,13 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
               rowId="stop-year:pay"
               {...mine}
               indent
-              label={copy.trayStopsPay}
+              label={copy.laterStopPayLabel}
               compared={planOwn?.pay === undefined ? '' : slots.trayDollars(formatMoney(planOwn.pay))}
-              {...error('pay')}
+              {...(planOwn?.pay === undefined ? {} : planBack(copy.laterStopPayLabel, form.pay !== planOwn.pay, { ...form, pay: planOwn.pay }))}
+              notes={<Notes notes={[copy.laterStopPayHelp]} error={waitOn === 'pay' ? wait : undefined} />}
               control={
                 <MoneyInput
-                  label={copy.trayStopsPay}
+                  label={copy.laterStopPayLabel}
                   hideLabel
                   value={form.pay}
                   changed={form.pay !== undefined && form.pay !== planOwn?.pay}

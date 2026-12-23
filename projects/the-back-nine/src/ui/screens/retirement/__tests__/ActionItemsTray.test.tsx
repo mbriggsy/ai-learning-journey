@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import userEvent from '@testing-library/user-event'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
+import { kindLabel } from '@intake/accountKinds'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
 import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
@@ -1161,18 +1162,114 @@ describe('who works longer, an income and an account in the tray (schema version
     expect(draftNow().laterStop).toEqual({ personIndex: 1, years: 3, coversBoth: true })
   })
 
-  it('Edit adds an income: the form refuses each blank by name, then the row stands with its dot, and its name opens it again', async () => {
-    const draft = DEV_SEEDS.dip
-    openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
-    const save = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: copy.traySave }))
+  /** The tray's Edit menu, down to one of its forms. */
+  const addNew = async (section: string, item: string, title: string) => {
     fireEvent.click(within(tray()).getByRole('button', { name: copy.trayEdit }))
     fireEvent.click(await screen.findByRole('button', { name: copy.trayEditAddNew }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: copy.traySectionIncome }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: copy.trayAddIncome }))
-    await screen.findByRole('dialog', { name: copy.trayIncomeTitle })
+    fireEvent.click(await screen.findByRole('menuitem', { name: section }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: item }))
+    await screen.findByRole('dialog', { name: title })
+  }
+  const form = () => within(screen.getByRole('dialog'))
+  const save = () => fireEvent.click(form().getByRole('button', { name: copy.traySave }))
+  const fill = (label: string, text: string) => {
+    const box = form().getByLabelText(label)
+    act(() => box.focus())
+    fireEvent.change(box, { target: { value: text } })
+    act(() => box.blur())
+  }
+  const choose = async (label: string, option: string) => {
+    const user = userEvent.setup()
+    await user.click(form().getByRole('combobox', { name: label }))
+    await user.click(await screen.findByRole('option', { name: option }))
+  }
+  const rowOf = (name: string) => within(tray()).getByRole('button', { name }).closest('[data-tray-row]') as HTMLElement
+
+  it('the smaller job’s pay says what stops with the main job, and its way back is your plan’s pay', () => {
+    const draft = DEV_SEEDS.datetwostops
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    const row = () => tray().querySelector('[data-tray-row="stop-year:pay"]') as HTMLElement
+    const back = () => row().querySelector(`[aria-label="${slots.workbenchRailBackName(copy.laterStopPayLabel)}"]`) as HTMLElement
+    expect(row()).toHaveTextContent(copy.laterStopPayHelp)
+    expect(back(), 'your plan’s own pay: nothing to go back from').toHaveAttribute('inert')
+    typeIn(copy.laterStopPayLabel, '20,000')
+    expect(back()).not.toHaveAttribute('inert')
+    fireEvent.click(back())
+    expect(within(row()).getByLabelText(copy.laterStopPayLabel)).toHaveValue('15,000')
+    fireEvent.click(refresh())
+    expect(l.many.request, 'back at your plan, no lever is left to run').not.toHaveBeenCalled()
+  })
+
+  it('a first stop your plan’s date has since reached can be taken off beside a later stop, and Apply opens', async () => {
+    const draft = DEV_SEEDS.dip
+    const Y = draft.startCalendarYear
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    typeIn(stopLabel(draft, 1), String(Y + 8))
+    await pick(copy.laterStopJobLegend, copy.laterStopJobSame)
+    await pick(copy.laterStopRowCovers, copy.laterStopCoversYes)
+    typeIn(stopLabel(draft, 0), String(Y + 6))
+    fireEvent.click(refresh())
+    await l.settleWhatIf()
+    // The plan's own date moves to the year tried: the first stop now says nothing new.
+    l.view.rerender(<Room answer={dated({ ...draft, seed: SEED }, 6, 'k2')} tableLanes={l.tableLanes} whatIfLanes={l.whatIfLanes} />)
+    await l.settleWhatIf()
+    const back = (i: number) => tray().querySelector(`[data-tray-row="stop-year:${i}"] [aria-label="${slots.workbenchRailBackName(stopLabel(draft, i))}"]`) as HTMLElement
+    expect(applyButton(), '[test setup] the stale first stop holds Apply').toHaveAttribute('aria-disabled', 'true')
+    expect(back(0)).not.toHaveAttribute('inert')
+    fireEvent.click(back(0))
+    expect(back(0)).toHaveAttribute('inert')
+    fireEvent.click(refresh())
+    await l.settleWhatIf()
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(applyButton())
+    expect(draftNow().laterStop, 'the later stop is kept: two more years').toEqual({ personIndex: 1, years: 2, coversBoth: true })
+  })
+
+  it('Edit adds an income: the form refuses each blank by name, then the row stands with its words, and its name opens it again', async () => {
+    const draft = DEV_SEEDS.dip
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    await addNew(copy.traySectionIncome, copy.trayAddIncome, copy.trayIncomeTitle)
+    expect(form().getByText(copy.trayIncomeNoAnnuity)).toBeInTheDocument()
     save()
-    expect(await screen.findByText(copy.errIncomeAmountRequired)).toBeInTheDocument()
-    expect(screen.getByText(copy.trayIncomeNoAnnuity)).toBeInTheDocument()
+    for (const words of [copy.errIncomeAmountRequired, copy.errIncomeTimingRequired, copy.errIncomeColaModeRequired, copy.errIncomeSurvivorRequired]) expect(await form().findByText(words)).toBeInTheDocument()
+    fill(copy.accountNameLabel, 'Harbor pension')
+    fireEvent.click(form().getByRole('radio', { name: copy.periodYear }))
+    fill(copy.incomeAmountLabel, '30,000')
+    await choose(copy.incomeTimingLegend, copy.incomeTimingLater)
+    fill(copy.incomeStartAgeLabel, '62')
+    fill(copy.incomeEndAgeLabel, '65')
+    await choose(copy.incomeColaLegend, copy.incomeColaReal)
+    fill(copy.incomeSurvivorLabel, '0')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(rowOf('Harbor pension')).toHaveTextContent('$30,000 a year, from age 62 to 65')
+    expect(rowOf('Harbor pension'), 'marked as added, in words').toHaveTextContent(copy.workbenchRailLineNew)
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(tray()).getByRole('button', { name: 'Harbor pension' }))
+    await screen.findByRole('dialog', { name: copy.trayIncomeTitle })
+    expect(form().getByLabelText(copy.incomeAmountLabel)).toHaveValue('30,000')
+    expect(form().getByLabelText(copy.incomeEndAgeLabel)).toHaveValue('65')
+  })
+
+  it('Edit adds an account: its kind, deposit and mix saved, the row says what goes in, Refresh runs it once, and its name opens it again', async () => {
+    const draft = DEV_SEEDS.dip
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    await addNew(copy.traySectionSavings, copy.trayAddAccount, copy.trayAccountTitle)
+    await choose(copy.profileKindLabel, kindLabel('brokerage'))
+    fill(copy.accountNameLabel, 'Harbor brokerage')
+    fill(copy.accountContributionLabel, '6,000')
+    fill(copy.classifierStockPct, '60')
+    fill(copy.classifierBondPct, '40')
+    fill(copy.classifierCashPct, '0')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(rowOf('Harbor brokerage')).toHaveTextContent(slots.trayAccountPutIn('6,000'))
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(tray()).getByRole('button', { name: 'Harbor brokerage' }))
+    await screen.findByRole('dialog', { name: copy.trayAccountTitle })
+    expect(form().getByLabelText(copy.accountContributionLabel)).toHaveValue('6,000')
   })
 })
 

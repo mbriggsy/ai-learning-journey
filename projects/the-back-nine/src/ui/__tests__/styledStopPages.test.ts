@@ -531,6 +531,8 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       // Where both of them work the row holds a year for each (schema version 24): every one the window's last.
       const c = stopRow.control
       expect(c.kind === 'stops' ? c.value.years : c.kind === 'stop' ? [c.value] : [], f.name).toEqual(c.kind === 'stops' ? [2036, 2036] : [2036])
+      // Your plan's own column: the year each of the two rows is read against, or the single row's printed one.
+      expect(c.kind === 'stops' ? String(c.offer.planYear) : stopRow.compared, f.name).toBe('2036')
       expect([stopRow.notes[1]], f.name).toEqual(['Your plan: work stops in 2036, the window’s last year. In the year tables, its spending is without Guardrails.'])
       expect(stopRow.notes.join(' '), f.name).not.toContain('here is without')
     }
@@ -538,7 +540,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     const draft = draftOf(STYLED_WORKING.sooner.answer)
     const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2033 }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
     const row = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
-    expect(row.control).toMatchObject({ kind: 'stops', value: { years: [2033, 2033] } })
+    expect(row.control).toMatchObject({ kind: 'stops', offer: { planYear: 2033 }, value: { years: [2033, 2033] } })
     expect(row.notes[1]).toBe('B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.')
   })
 

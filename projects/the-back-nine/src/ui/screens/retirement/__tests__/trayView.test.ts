@@ -41,6 +41,7 @@ import {
   employerCommit,
   lineAmountLine,
   lineCommit,
+  addedIncomeWords,
   addedLineWords,
   drawerLine,
   mixCommit,
@@ -1769,6 +1770,17 @@ describe('an income and an account a what-if adds (schema version 24)', () => {
     expect(left.find((s) => s.id === 'income')?.rows).toMatchObject([{ id: 'new-income:income-new', label: 'Harbor pension', added: copy.workbenchRailLineNew }])
     expect(left.find((s) => s.id === 'savings')?.rows.at(-1)).toMatchObject({ id: 'new-account:acct-new', label: 'New Roth', added: copy.workbenchRailLineNew })
     expect(view(draft, []).left.some((s) => s.id === 'income')).toBe(false)
+  })
+
+  it('an added income says when it starts, and when it ends where it does', () => {
+    const pays = (startAge: number, endAge?: number) =>
+      addedIncomeWords(draft, { id: 'income-new', name: 'Consulting', ownerIndex: 0, type: 'other', annualRealToday: 30_000, startAge, ...(endAge !== undefined ? { endAge } : {}), colaMode: 'real-flat', survivorPct: 0 })
+    expect(pays(62)).toBe('$30,000 a year, from age 62')
+    expect(pays(62, 65)).toBe('$30,000 a year, from age 62 to 65')
+    expect(pays(62, 62)).toBe('$30,000 a year, at age 62 only')
+    // Alex is 57: an income that began before then is already paying.
+    expect(pays(57)).toBe('$30,000 a year')
+    expect(pays(57, 65)).toBe('$30,000 a year, to age 65')
   })
 
   it('a new account is offered only while someone works', () => {

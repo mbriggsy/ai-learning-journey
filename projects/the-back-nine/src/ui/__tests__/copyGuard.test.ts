@@ -1433,7 +1433,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayStopPerson: [slots.trayStopPerson('Sam', false), slots.trayStopPerson('You', true)].join(' '),
     trayStopsWindow: slots.trayStopsWindow(2026, 2036),
     trayStopsGap: slots.trayStopsGap(20),
-    trayIncomePays: [slots.trayIncomePays('24,000', 65), slots.trayIncomePays('24,000', null)].join(' '),
+    trayIncomePays: [slots.trayIncomePays('24,000', 65), slots.trayIncomePays('24,000', null), slots.trayIncomePays('24,000', 62, 65), slots.trayIncomePays('24,000', null, 65), slots.trayIncomePays('24,000', 62, 62)].join(' '),
     trayAccountPutIn: slots.trayAccountPutIn('7,000'),
     workbenchRailStopBoth: slots.workbenchRailStopBoth(2033),
     workbenchRailStopFirst: slots.workbenchRailStopFirst(2033),

@@ -96,6 +96,10 @@ figure on top of them), which turned a blank from "probably in a line" into "now
 fact under a budget (`budgetOopOwed` in `src/budget/budgetToSpending.ts`, read by `missingRequiredFacts`), takes a typed
 $0 as an answer, and narrows B3 to households with no budget.
 
+> **Out of date (corrected 2026-12-23):** `budgetOopOwed`, and B3 still standing for households with no budget. Since
+> `78e4a0a0b` (2026-12-22) a blank is owed beside one spending figure too. The current rule lives in `medicalOwed`
+> (`src/budget/budgetToSpending.ts`).
+
 What it adds: an "Also applies to" list names gaps nobody has measured. File each line as a register entry the day it
 is written, or it waits for someone to trip on it. And a help change that tells the household where a cost goes changes
 what that cost's blank field means: in the same commit, re-read every ruling that rested on the old meaning and every

@@ -6225,7 +6225,10 @@ for (const size of RC12_SIZES) {
       await page.evaluate(() => (location.hash = '#/retirement/health-care'))
       const odds = page.locator('[data-care-odds]')
       await expect(odds.locator('.highcharts-data-label'), `${who}: a count on each bar`).toHaveCount(2, { timeout: FINAL_TIER_MS })
-      for (const name of [copy.careOddsWith, copy.careOddsWithout]) await expect(odds.locator('.highcharts-xaxis-labels')).toContainText(name)
+      // On the phone the chart wraps a name with a zero-width break, so the words are read without their spaces.
+      const bare = (t: string): string => t.replace(/[\s\u200b]/g, '')
+      const names = bare((await odds.locator('.highcharts-xaxis-labels').textContent()) ?? '')
+      for (const name of [copy.careOddsWith, copy.careOddsWithout]) expect(names, `${who}: the bar’s name`).toContain(bare(name))
       await noSidewaysScroll(page, `${who}: Health Care`)
     })
   })

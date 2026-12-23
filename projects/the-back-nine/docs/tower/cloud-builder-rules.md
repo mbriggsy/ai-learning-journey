@@ -50,6 +50,8 @@ Nobody can see that you are waiting: the laptop reads a waiting session as "idle
   2. Send Briggsy ONE push notification: your lane's name and what you need, in one plain sentence. No figures of his household.
   3. Keep building everything that does not depend on the answer. If nothing is left, end with the question as your last message.
 - Never end a turn with an open question and neither of those two signals sent.
+- **Your chat reaches nobody.** A question, a find or a "what is left" written only in your closing message is lost: it goes in the
+  report commit on a `ready/` branch, every time.
 
 ## Ready (for each item that lands by itself, and at the end)
 1. `git fetch origin && git rebase origin/main` (renumber a shape, ledger or solver step if main's moved).

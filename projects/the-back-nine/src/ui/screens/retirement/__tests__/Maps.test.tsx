@@ -73,7 +73,7 @@ describe('Maps: the Breakdown draws each side’s own tiles', () => {
 })
 
 describe('Maps: a run of one year draws no slider (milestone 4’s review, M3)', () => {
-  it('that year’s label with its "Runs out" mark and the readout, and no slider to move', () => {
+  it('that year’s label with its "Ran out" mark and the readout, and no slider to move', () => {
     const { meta, rows } = dipSteady()
     // A plan already running out in its first year (every `failing*` seed): one row, run out.
     const one = [{ ...rows[0]!, ranOut: true }]
@@ -88,7 +88,7 @@ describe('Maps: a run of one year draws no slider (milestone 4’s review, M3)',
   })
 })
 
-describe('Maps: where the "Work stops" word prints (milestone 4’s review, round 2, R2R2)', () => {
+describe('Maps: where the "Work ends" word prints (milestone 4’s review, round 2, R2R2)', () => {
   // A 600 px track, a 90 px word (its 8 px gap in it), the pin 12 px each side of its centre.
   const clear = (p: { side: 'right' | 'left' | 'pin'; px: number }, pin: number, word = 90) => {
     const [lo, hi] = p.side === 'left' ? [p.px - word, p.px] : [p.px, p.px + word]

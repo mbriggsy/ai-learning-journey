@@ -470,7 +470,7 @@ describe('Comparisons', () => {
     // stops in START + 3, so history's 1966 lands on a working year and the caption says where history's years fall.
     // Work stops before the drop: where the drop lands against the stop, in the rule chart lead's ruled words (U10's small
     // read, R-W2 fork (b)).
-    const rough = `One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market. History’s 1966 lands on ${START}, while you’re still working, and its 1973–74 stock market drop on ${START + 7} and ${START + 8}. Work stops in ${START + 3}, which meets history’s 1969, so the drop lands on ${START + 7} and ${START + 8}, after work stops. Markets can do worse. After those 30 years it is steady.`
+    const rough = `One future, in a rough market, with middle lifespans. The market repeats history’s 1966 to 1995, scaled to your plan’s returns. History’s 1966 lands on ${START}, while you’re still working. Its 1973–74 stock market drop lands on ${START + 7} and ${START + 8}. You stop working in ${START + 3}, which meets history’s 1969. The drop lands on ${START + 7} and ${START + 8}, after you stop working. Markets can do worse. After those 30 years the market is steady.`
     for (const chart of ['assets', 'tax', 'at-retirement'] as const) {
       const v = cmp(chart, { future: 'rough', compared: side('compared', ready(withPay(), WORKING_META)) })
       if (v.kind === 'words') throw new Error('words')

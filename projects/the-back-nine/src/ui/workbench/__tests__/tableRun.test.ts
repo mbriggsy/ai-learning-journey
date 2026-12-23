@@ -99,14 +99,14 @@ describe('the first year nobody works, where one of them keeps working past the 
     const { meta, rows } = runAt(later, 3)
     const start = meta.startCalendarYear
     const words = cashFlows(later)
-    expect(words).toContain(`the first of you stops work in ${start + 3}, the year your answer’s date gives. Sam will stop in ${start + 7}.`)
-    expect(words).toContain(`From ${start + 3} through ${start + 6}, pay and other income bring in about $`)
+    expect(words).toContain(`the first of you stops work in ${start + 3}, your date. Sam will stop in ${start + 7}.`)
+    expect(words).toContain(`From ${start + 3} through ${start + 6}, your income after taxes is about $`)
     // By hand: Sam's $20,000 less 7.65% payroll tax is $18,470, and savings pay at least what that leaves of the year's cost.
     const first = rows[3]!.workingYear!
     expect(first.pay - first.payrollTax).toBeCloseTo(18_470, 6)
     expect(withdrawn(rows[3]!)).toBeGreaterThanOrEqual(first.shortfall)
     expect(first.shortfall).toBeGreaterThan(0)
-    expect(cashFlows(DEV_SEEDS.dip), 'one stop: no such years').not.toContain('bring in about')
+    expect(cashFlows(DEV_SEEDS.dip), 'one stop: no such years').not.toContain('your income after taxes')
   })
 
   it('a plan that keeps its retirement accounts shut says how much is left in them when the rest runs out (D7)', () => {
@@ -115,7 +115,7 @@ describe('the first year nobody works, where one of them keeps working past the 
     const last = runAt(held, 0).rows.at(-1)!
     expect([last.t, last.ranOut]).toEqual([0, true])
     expect(last.heldAtRunOut).toBeCloseTo(1_083_000, 6) // $784,000 and $299,000
-    expect(cashFlows(held, 0)).toContain('About $1,083,000 is still in accounts this plan leaves alone until 59½.')
+    expect(cashFlows(held, 0)).toContain('About $1,083,000 is still in accounts B9 doesn’t draw from until 59½.')
     expect(cashFlows(DEV_SEEDS.dip, 0)).not.toContain('is still in accounts')
   })
 

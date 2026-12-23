@@ -312,7 +312,8 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
           },
     rows,
     detail: { rows: detailRows, axisMax: w === null ? null : Math.max(10, Math.ceil(biggest / 10) * 10) },
-    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine],
+    // The picker can offer the group by its label alone, so the notes say once what "Taxable" holds.
+    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine, ...(scopes.some((s) => s.value === 'bucket:taxable') ? [copy.investBucketTaxableHolds] : [])],
   }
 }
 
@@ -384,6 +385,7 @@ export function taxAllocationView(d: ScenarioDraft, picked: TaxBucketId | null, 
     picked: shown?.id ?? null,
     list: shown === null ? null : { title: slots.taxAllocListTitle(shown.name, shown.accounts.length), rows: shown.accounts },
     total: money(all),
-    notes: [agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap],
+    // What "Taxable" holds, only where that part shows.
+    notes: [...(buckets.some((b) => b.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap],
   }
 }

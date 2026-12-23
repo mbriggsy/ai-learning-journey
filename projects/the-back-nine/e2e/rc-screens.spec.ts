@@ -8830,7 +8830,7 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
       if (seed === 'dip') {
         for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
         await assertScrubberRow(page, rows, 9, `${seed} nine years on`)
-        await expect(page.locator('[data-maps-year]'), 'dip year 9: the readout says work has stopped').toContainText('work has stopped')
+        await expect(page.locator('[data-maps-year]'), 'dip year 9: the readout says no one is working').toContainText('no one working')
         await expect(page.locator('[data-maps-words]'), 'dip year 9 draws a map').toHaveCount(0)
         await mapsDrawn(page, `${seed} nine years on`)
         await assertMapIsChosenYear(page, `${seed} nine years on`)
@@ -8908,7 +8908,7 @@ test.describe(`RC20 · Cash Flows → Maps on the phone (${PHONE.width}×${PHONE
       await assertScrubberRow(page, rows, 1, `${seed} PHONE next year`)
       await noSidewaysScroll(page, `${seed} PHONE next year`)
       if (seed === 'dip') {
-        // Index 5, the pin just past the stop's tick (F14): "Work stops" stays inside the panel and clear of the pin.
+        // Index 5, the pin just past the stop's tick (F14): "Work ends" stays inside the panel and clear of the pin.
         for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
         await assertScrubberRow(page, rows, 5, `${seed} PHONE index 5`)
         const boxes = await page.evaluate(() => {
@@ -8918,9 +8918,9 @@ test.describe(`RC20 · Cash Flows → Maps on the phone (${PHONE.width}×${PHONE
           return { word: { left: w.left, right: w.right, top: w.top, bottom: w.bottom }, pin: { left: pin.left, right: pin.right, top: pin.top, bottom: pin.bottom }, panel: r('[data-maps]').left }
         })
         // The word's box carries an 8 px gap on its tick side; its text is what must stay inside.
-        expect(boxes.word.left, 'dip PHONE index 5: "Work stops" inside the panel').toBeGreaterThanOrEqual(boxes.panel - 0.5)
+        expect(boxes.word.left, 'dip PHONE index 5: "Work ends" inside the panel').toBeGreaterThanOrEqual(boxes.panel - 0.5)
         const meets = boxes.word.left < boxes.pin.right && boxes.pin.left < boxes.word.right && boxes.word.top < boxes.pin.bottom && boxes.pin.top < boxes.word.bottom
-        expect(meets, `dip PHONE index 5: "Work stops" clear of the pin ${JSON.stringify(boxes)}`).toBe(false)
+        expect(meets, `dip PHONE index 5: "Work ends" clear of the pin ${JSON.stringify(boxes)}`).toBe(false)
       }
     })
   }

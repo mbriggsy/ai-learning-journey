@@ -190,7 +190,7 @@ describe('mapsView — the balance over every dev seed, both futures', () => {
         if (formatTableDollars(r.incomeNotKept) !== '0') {
           const amount = formatTableDollars(r.incomeNotKept)
           if (r.workingYear === undefined) expect(v.yearNotes, `${run.name} ${year}: not kept`).toContain(slots.cashFlowsYearNote(year, slots.workbenchRowNotKeptRetired(amount)))
-          else expect(v.yearNotes.some((n) => n.startsWith(`${year}: `) && n.includes(`~$${amount}`)), `${run.name} ${year}: the left over not kept`).toBe(true)
+          else expect(v.yearNotes.some((n) => n.startsWith(`${year}: `) && n.includes(`About $${amount} `)), `${run.name} ${year}: the left over not kept`).toBe(true)
           notKept++
         }
         if (run.view === 'rough' && r.t === ROUGH_WINDOW_YEARS) {
@@ -327,7 +327,7 @@ describe('mapsView — the parts of a year', () => {
     const v = at(dip, null)
     expect(v.scrubber.stopIndex).toBeGreaterThan(0)
     expect(v.scrubber.years[0]!.text).toContain('a working year')
-    expect(v.scrubber.years[v.scrubber.stopIndex!]!.text).toContain('work has stopped')
+    expect(v.scrubber.years[v.scrubber.stopIndex!]!.text).toContain('no one working')
     const m = mapOf(v)
     const ids = m.nodes.map((n) => n.id)
     expect(ids).toContain('payroll')
@@ -552,7 +552,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     const meta = { ...dip.meta, stopYear: 2031, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } } as const
     const styled = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta, updating: false, answerKey: 'k' } }))
     expect(styled.lines).toContain('In these figures, work stops in 2031, the date for the essentials alone, without your Guardrails.')
-    expect(styled.lines).toContain('Once work stops, these figures show essentials-only spending.')
+    expect(styled.lines).toContain('With no one working, these figures count the essentials alone as spending.')
   })
 
   it('offers no "Your plan beside the what-if" (one map draws one run); a held pair reads your plan', () => {

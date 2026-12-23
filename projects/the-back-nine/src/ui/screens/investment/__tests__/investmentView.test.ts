@@ -164,7 +164,18 @@ describe('Asset Allocation — the pickers', () => {
       expect(v.notes[0]).toBe(slots.assetOneMixLine(allStock))
       expect(v.notes).toContain(copy.assetCashLine)
     }
-    expect(mixView(mixed).notes).toEqual([copy.assetOneSplitNote, copy.assetCashLine])
+    expect(mixView(mixed).notes).toEqual([copy.assetOneSplitNote, copy.assetCashLine, copy.investBucketTaxableHolds])
+  })
+
+  it('what “Taxable” holds is said only where the label shows: the picker’s option, and Tax Allocation’s part', () => {
+    const noTaxable: ScenarioDraft = { ...mixed, enteredAccounts: mixed.enteredAccounts.filter((a) => KIND_TO_BUCKET[a.kind] !== 'taxable') }
+    expect(mixView(mixed).scopes.some((s) => s.value === 'bucket:taxable')).toBe(true)
+    expect(mixView(noTaxable).scopes.some((s) => s.value === 'bucket:taxable')).toBe(false)
+    expect(mixView(noTaxable).notes).not.toContain(copy.investBucketTaxableHolds)
+    const parts = taxAllocationView(noTaxable, null, undefined)
+    if (parts.kind !== 'buckets') throw new Error('expected buckets')
+    expect(parts.notes).not.toContain(copy.investBucketTaxableHolds)
+    expect(copy.taxAllocIntro).not.toContain('Taxable')
   })
 })
 
@@ -261,8 +272,8 @@ describe('Tax Allocation', () => {
     const fresh = taxAllocationView(mixed, null, undefined)
     const aged = taxAllocationView(mixed, null, 2025)
     if (fresh.kind !== 'buckets' || aged.kind !== 'buckets') throw new Error('expected buckets')
-    expect(fresh.notes).toEqual([copy.snapshotInvestedAsEntered, copy.snapshotInvestedStopgap])
-    expect(aged.notes).toEqual([slots.snapshotInvestedAsEnteredIn(2025), copy.snapshotInvestedStopgap])
+    expect(fresh.notes).toEqual([copy.investBucketTaxableHolds, copy.snapshotInvestedAsEntered, copy.snapshotInvestedStopgap])
+    expect(aged.notes).toEqual([copy.investBucketTaxableHolds, slots.snapshotInvestedAsEnteredIn(2025), copy.snapshotInvestedStopgap])
   })
 
   it('cents: each account rounds first, so the listed accounts sum to their part and the parts to the hole’s total', () => {

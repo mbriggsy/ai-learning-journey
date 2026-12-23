@@ -553,7 +553,7 @@ describe('Snapshot: the Recommendations card', () => {
     if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup] a date answer')
     const solve = { ...committedSolve(workingRec()), dateOutcome: { ...answer.outcome, lifestyle: { kind: 'confirmed-date', offsetYears: 6, nonMonotoneOffsets: [], curve: [] } } } as unknown as SolveAnswer
     const v = rec(solve)
-    expect(v.kind === 'recommended' && v.stop).toBe(`In these figures, work stops in ${d.startCalendarYear + 6}, the year your answer’s date gives.`)
+    expect(v.kind === 'recommended' && v.stop).toBe(`In these figures, work stops in ${d.startCalendarYear + 6}, your date.`)
   })
 
   it('no action anywhere is labelled Apply', () => {

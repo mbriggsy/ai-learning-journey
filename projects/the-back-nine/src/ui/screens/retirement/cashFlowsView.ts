@@ -7,7 +7,7 @@
  * THE LAWS IT KEEPS (the year table's, U7, re-asserted on RightCapital's grid)
  *  - Every printed figure is ONE field of its run's row, on the table's one grain, through the one figure rule
  *    (`tableFigure`): "~" on a projected figure, year 0's entered pay, other income and spending exact, and the direction
- *    in each column's own words ("taken out", "put in"), never colour; a short left over in parentheses. Nothing here adds,
+ *    in each column's own words ("drawn", "deposits"), never colour; a short left over in parentheses. Nothing here adds,
  *    nets or re-derives a dollar figure. The Summary's two totals and the employer's part of the deposits
  *    are the engine's readers (`ledgerRowCashIn` and its neighbours in `@engine/sequencing`); RightCapital's summed Income
  *    Inflows / Planned Distribution / Planned Saving cells are not drawn: each is a header over its one-field columns, and
@@ -221,7 +221,7 @@ const APPROX = '~'
 const GONE = '–'
 
 /** A figure's words: "~" on a projection, a short year's left over (the one signed field) in parentheses (plan 4.0). Each
- *  column names its own direction in words ("Taxable, taken out", "Roth, put in"), so no "+" or "−" rides a figure: beside
+ *  column names its own direction in words ("Taxable, drawn", "Roth, deposits"), so no "+" or "−" rides a figure: beside
  *  "~" it read as a minus sign over a positive draw (the pilot's call, 2026-11-24, b9-6). */
 const textOf = (f: TableLine | PairedFigure | null): string => {
   if (f === null) return ''
@@ -793,6 +793,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     ...(shown.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
     ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
+    ...(shown.has('into-savings') ? [copy.cashFlowsIntoSavingsNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),
@@ -1021,6 +1022,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const footnotes = [
       copy.workbenchApproxNote,
       ...([...kept].some((id) => id.startsWith('put-in-')) ? [copy.workbenchMatchNote] : []),
+      // The pair has no "What each account group holds" list, so a "Taxable" column says here what the group holds.
+      ...([...kept].some((id) => id === 'taxable' || id.endsWith('-taxable')) ? [copy.investBucketTaxableHolds] : []),
       ...payCheck,
       ...(kept.has('required') ? [copy.workbenchRequiredPairedNote] : []),
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
@@ -1080,7 +1083,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       yearNotes: maps.yearNotes,
       tableNotes: [],
       footnotes: maps.notes,
-      // The Summary's own key for this run and future: the map's "Taxable, taken out" says what it holds the same way.
+      // The Summary's own key for this run and future: the map's "Taxable, drawn" says what it holds the same way.
       sourceKey: composeYearTable({ rows, meta, view: future }).sourceKey,
       csv: null,
       csvName: nameFor(false),

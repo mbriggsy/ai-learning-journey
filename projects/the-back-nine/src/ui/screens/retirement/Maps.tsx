@@ -5,7 +5,7 @@
  *
  * THE YEAR SCRUBBER (RightCapital's): a dashed line from the first year to the last, a hollow cap at each end with the
  * year in bold and both ages under it, a map pin on the chosen year. The years after work stops are drawn solid from a
- * tick named "Work stops" (a shape and a word, never a colour; an already-retired household's line is solid end to
+ * tick named "Work ends" (a shape and a word, never a colour; an already-retired household's line is solid end to
  * end), and the readout between the two ends prints the chosen year, both ages and what kind of year it is. It is a
  * slider (Base UI's): the arrow keys move a year, Home and End go to the ends, and its value text names the year and
  * each person with their age. A run of one year (a plan already running out in its first) has nowhere to move: no
@@ -88,7 +88,7 @@ export function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly 
   const place = useStopWordPlace(word, stopPct, pinPct)
   if (first === undefined || last === undefined) return null
   // A run of one year (a plan already running out in its first year, every `failing*` seed): there is no year to move
-  // to, so no slider (a 0-to-1 range would be inert, the same year at both caps). That year's label, with its "Runs
+  // to, so no slider (a 0-to-1 range would be inert, the same year at both caps). That year's label, with its "Ran
   // out" mark, and the readout stand in its place (milestone 4's review, M3).
   if (years.length < 2) {
     return (
@@ -157,7 +157,7 @@ export function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly 
   )
 }
 
-/** Where the "Work stops" word prints above the line, in px along the track (`width`), from the tick (`stopPx`), the
+/** Where the "Work ends" word prints above the line, in px along the track (`width`), from the tick (`stopPx`), the
  *  pin's centre (`pinPx`, 12 px each side) and the word's box (`wordPx`, its 8 px gap on the side facing what it stands
  *  beside). In order: right of the tick, unless the pin stands in the word's way or the word would run past the right
  *  edge (a late tick); left of the tick, where the word fits inside the panel and the pin stands wholly left of the word

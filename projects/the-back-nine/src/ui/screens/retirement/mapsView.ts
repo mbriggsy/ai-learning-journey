@@ -36,7 +36,7 @@
  * as `booked`, it is said in words and only its tax is on the map.
  * Where the two sides still differ by more than the grain, or the printed sides differ by more than a dollar of
  * flooring per part (a negative part, an ACA year's income tax below zero, prints unsigned), the difference is drawn as
- * its own labelled node on the short side ("Not explained by the year's figures") with a note, never absorbed into
+ * its own labelled node on the short side ("Unexplained difference") with a note, never absorbed into
  * another figure and never called rounding.
  *
  * THE YEARS WITH NO MAP. The year the money runs out (`ranOut`) records what it asked for, not what was paid, and its
@@ -112,7 +112,7 @@ export type MapsBody =
       readonly outTiles: readonly MapTile[]
       readonly totalIn: string
       readonly totalOut: string
-      /** The tiles' two header bars: "Total inflows ~$118,402". */
+      /** The tiles' two header bars: "Money in ~$118,402". */
       readonly totalInWords: string
       readonly totalOutWords: string
       /** The one-path sentence, the future named: also the chart's description. */
@@ -130,9 +130,9 @@ export interface ScrubberYear {
   /** "61/61", "–" for a person no longer alive. */
   readonly ages: string
   readonly working: boolean
-  /** The year as the readout prints it: "2048, age –/87: work has stopped". */
+  /** The year as the readout prints it: "2048, age –/87: no one working". */
   readonly text: string
-  /** The year as the slider speaks it, each person named: "2048: Sam is 87, on their own; work has stopped." */
+  /** The year as the slider speaks it, each person named: "2048: Sam is 87, on their own; no one working." */
   readonly spoken: string
 }
 
@@ -290,7 +290,7 @@ function tilesOf(groups: readonly MapGroup[], leaves: readonly Printed[]): MapTi
         group: g,
         name: GROUP_NAME[g],
         text: textOf(dollars, parts.some((p) => p.figure.approx)),
-        // A group whose one part bears the group's own name (Income not kept) lists no part: it would say itself twice.
+        // A group whose one part bears the group's own name (Income not counted as saved) lists no part: it would say itself twice.
         leaves:
           parts.length === 1 && parts[0]!.spec.name === GROUP_NAME[g]
             ? []

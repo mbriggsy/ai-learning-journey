@@ -468,7 +468,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     }
     // The tax on the pay creeps up about $49 a year after 2026, so the run says how close its years are, never "the same".
     const PLAN_KEEPS_NONE =
-      ' was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this. The amount stays within $600 of that each year through 2032.'
+      ' was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here. The amount stays within $600 of that each year through 2032.'
     const STARTS =
       'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved. So your answer can differ from this comparison.'
 
@@ -482,7 +482,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       const { meta, row, notes } = firstRowNotes(withBrokerage, bundle)
       expect(meta).toMatchObject({ leftOverState: 'not-asked', leftOverAnswer: 'saved', leftOverPlanKeepsNone: true })
       expect(row.leftOverCredit, 'the comparison credits nothing').toBe(0)
-      expect(notes[0]).toBe(`~$16,985${PLAN_KEEPS_NONE}`)
+      expect(notes[0]).toBe(`About $16,985${PLAN_KEEPS_NONE}`)
       expect(applyNote(withBrokerage, bundle)).toBe(STARTS)
     })
 
@@ -492,7 +492,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       const bundle = [spendTotal(84_000)]
       const { meta, notes } = firstRowNotes(stale, bundle)
       expect(meta).toMatchObject({ leftOverState: 'waiting-on-w', leftOverAnswer: 'saved', leftOverPlanKeepsNone: true })
-      expect(notes[0]).toBe(`~$16,985${PLAN_KEEPS_NONE}`)
+      expect(notes[0]).toBe(`About $16,985${PLAN_KEEPS_NONE}`)
       // The cause is the spending going back to the $84,000 the household said yes to, never "because you said all of it
       // is saved" (the answer did not change). "At most": R8 caps each working year's credit at the stored $16,985.
       const applied = applyBundle(stale, bundle, BALANCES_YEAR)
@@ -519,7 +519,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       expect(workingYearLeftOverShownState(applied.draft), '[test setup]').toBe('waiting-on-w')
       const { meta, notes } = firstRowNotes(payCut, bundle)
       expect(meta.leftOverPlanKeepsNone).toBe(true)
-      expect(notes[0]).toMatch(/your plan keeps none right now/)
+      expect(notes[0]).toMatch(/B9 counts no money left over as saved in your plan right now/)
       expect(applyNote(payCut, bundle)).toBeUndefined()
     })
 
@@ -530,7 +530,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       expect(same.meta.leftOverState).toBe('waiting-on-w')
       expect('leftOverPlanKeepsNone' in same.meta).toBe(false)
       expect(same.notes[0]).toBe(
-        '~$16,985 was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date. The amount stays within $600 of that each year through 2032.',
+        'About $16,985 was left over from pay. B9 counts none of it as saved until you bring “Expenses while you work” up to date. The amount stays within $600 of that each year through 2032.',
       )
       for (const plan of [withBrokerage, stale, payCut, datesaved]) {
         const own = tableRunFor(dated(plan, 9))

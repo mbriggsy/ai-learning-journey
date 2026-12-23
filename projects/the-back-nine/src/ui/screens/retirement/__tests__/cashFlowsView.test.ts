@@ -281,7 +281,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     expect(copy.cashFlowsYieldTaxed).toBe('Interest and dividends kept in the account (counted for tax)')
     // M36: its first sentence holds whether or not a brokerage account was entered (the run charges the whole taxable
     // balance, money it moved there included).
-    expect(copy.cashFlowsYieldTaxedNote).toMatch(/^Interest and dividends kept in the account are what the money in Taxable pays in the year: any brokerage account you entered, and money the plan moves there, such as required withdrawals you don’t spend./)
+    expect(copy.cashFlowsYieldTaxedNote).toMatch(/^Interest and dividends kept in the account are what the money in Taxable pays in the year\. Money B9 moves there counts too, such as required withdrawals you don’t spend\./)
     // Drill-only: the top level never shows it beside pay, and no money moves for it anywhere.
     expect(leafIds(tableOf(cashFlowsView(input({ plan: ready(rows) }))).columns)).not.toContain('yield-taxed')
     // A run with no yield in any year: no line and no note.
@@ -315,7 +315,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     const headers = (columns: readonly CfNode[]): string[] => columns.flatMap((c) => [c.header, ...(c.kind === 'group' ? headers(c.columns) : [])])
     for (const drill of [null, 'income', 'distribution', 'expenses', 'saving'] as const) {
       const all = headers(tableOf(cashFlowsView(input({ drill }))).columns).join(' | ')
-      expect(all).not.toMatch(drill === null ? /Goals|Other inflows|Federal|State|FICA|Net flows/i : /Total|Goals|Other inflows|Federal|State|FICA|Net flows/i)
+      expect(all).not.toMatch(drill === null ? /Goals|One-time money|Federal|State|FICA|Net flows/i : /Total|Goals|One-time money|Federal|State|FICA|Net flows/i)
     }
   })
 
@@ -648,7 +648,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     // The file closes with the page's own lines after one empty row (U10's walk, D-H3: it once closed with R23's line
     // alone, so its "Income tax" read as the whole bill): which future, the state clause, then R23's line (the kinds
     // line left with his sit-down's note 25). Typed by hand, each with its commas quoted.
-    const STEADY = '"One future, in a steady market, with stocks and bonds each at their own middle return every year. It is one future among many, never a forecast."'
+    const STEADY = '"One future, in a steady market, with stocks and bonds each at their own middle return every year. It is one of many futures, never a forecast."'
     const STATE = '"State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill."'
     // After the first line, every line the page prints around its table closes the file too (U10's second read, D-W2):
     // here only their place is pinned, the order whole in the next block.
@@ -679,7 +679,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(closing(filed).slice(-2)).toEqual([STATE, `"${FILE_LINE}"`])
     expect(filed.csv, 'the page’s line is not in the file').not.toContain('pinned at the top')
     expect(slots.workbenchRoughWhat(1966, 1995, 30)).toBe(
-      'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market. That was the worst 30-year start for a retiree with half in stocks. Markets can do worse. After those 30 years it is steady.',
+      'One future, in a rough market, with middle lifespans. The market repeats history’s 1966 to 1995, scaled to your plan’s returns. Those were the worst 30 years to live on savings held half in stocks. Markets can do worse. After those 30 years the market is steady.',
     )
   })
 })
@@ -769,12 +769,12 @@ describe('cashFlowsView — the sentences around the table', () => {
   })
 
   it('the rough market on a plan still working (section R of U10’s fix round 2): the first line says where history’s years fall for the run shown, the file closes on the same words, and the market select’s caption is that line; the pair names each run where they stop apart', () => {
-    const HEAD = 'One future, in a rough market, with middle lifespans. The market runs as history did from 1966 to 1995, scaled to your plan’s own market.'
-    const LANDS = 'History’s 1966 lands on 2026, while you’re still working, and its 1973–74 stock market drop on 2033 and 2034.'
-    const TAIL = 'Markets can do worse. After those 30 years it is steady.'
+    const HEAD = 'One future, in a rough market, with middle lifespans. The market repeats history’s 1966 to 1995, scaled to your plan’s returns.'
+    const LANDS = 'History’s 1966 lands on 2026, while you’re still working. Its 1973–74 stock market drop lands on 2033 and 2034.'
+    const TAIL = 'Markets can do worse. After those 30 years the market is steady.'
     const at = (year: number, from: 'answer' | 'lever' = 'answer'): TableMeta => ({ ...META, route: 'dated', stopYear: year, stopFrom: from })
     const one = cashFlowsView(input({ future: 'rough', plan: ready(ROWS, at(2035)) }))
-    const words = `${HEAD} ${LANDS} Work stops in 2035, which meets history’s 1975, after the drop. ${TAIL}`
+    const words = `${HEAD} ${LANDS} You stop working in 2035, which meets history’s 1975, after the drop. ${TAIL}`
     expect(one.lines[0]).toBe(words)
     expect(one.caption).toBe(words)
     const file = one.csv!.split('\r\n')
@@ -783,10 +783,10 @@ describe('cashFlowsView — the sentences around the table', () => {
     expect(cashFlowsView(input({ future: 'rough', plan: ready(ROWS, at(2035)), tab: 'maps' })).lines[0]).toBe(words)
     // A picked what-if that stops in another year: its own year.
     const other = cashFlowsView(input({ future: 'rough', pick: 'new', offers: { working: 'New what-if', kept: [], recommended: false, paired: null }, plan: ready(ROWS, at(2035)), other: ready(ROWS, at(2033, 'lever')), otherName: 'New what-if' }))
-    expect(other.lines[0]).toBe(`${HEAD} ${LANDS} Work stops in 2033, which meets history’s 1973, the drop’s first year. ${TAIL}`)
+    expect(other.lines[0]).toBe(`${HEAD} ${LANDS} You stop working in 2033, which meets history’s 1973, the drop’s first year. ${TAIL}`)
     // Your plan beside a what-if that stops two years sooner: each run named, the gap line, the odds' place named whole.
     const paired = cashFlowsView(input({ future: 'rough', pick: 'paired', offers: { working: null, kept: [], recommended: false, paired: 'Stop sooner' }, plan: ready(ROWS, at(2035)), other: ready(ROWS, at(2033, 'lever')), otherName: 'Stop sooner', pairedColumns: ['income-tax', 'end-total'] }))
-    const pairWords = `${HEAD} ${LANDS} Your plan: work stops in 2035, which meets history’s 1975, after the drop. Stop sooner: work stops in 2033, which meets history’s 1973, the drop’s first year. Part of any gap between the two here comes from where this one history’s drop lands against each stop. The odds on Retirement → Analysis → Probability compare the two stop years across many futures. ${TAIL}`
+    const pairWords = `${HEAD} ${LANDS} Your plan: you stop working in 2035, which meets history’s 1975, after the drop. Stop sooner: you stop working in 2033, which meets history’s 1973, the drop’s first year. These two stop at different points around that drop. That makes part of any gap between them. The odds on Retirement → Analysis → Probability compare them across many futures. ${TAIL}`
     expect(paired.lines[0]).toBe(pairWords)
     expect(paired.caption).toBe(pairWords)
     expect(paired.csv!.split('\r\n')).toContain(`"${pairWords}"`)
@@ -934,7 +934,7 @@ describe('cashFlowsView — the paired view keeps the pay check’s taxes (the m
     expect(side('No sale')[1]!.cells['income-tax']!.value).toBe(18_000)
     // The paired view's own note: its table has no Planned saving column to point at (U5's card).
     expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsOneTimeNotePairedSale, copy.cashFlowsPairedNote])
-    expect(copy.cashFlowsOneTimeNotePairedSale).not.toContain('Planned saving')
+    expect(copy.cashFlowsOneTimeNotePairedSale).not.toContain('Deposits')
     // Neither run with one-time money: the column drops, and its note with it.
     const none = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(ROWS)), otherName: 'No sale', pairedColumns: ['other-inflows', 'income-tax', 'end-total'] }))
     expect(leafIds(tableOf(none).columns)).toEqual(['year', 'run', 'income-tax', 'end-total'])
@@ -972,7 +972,11 @@ describe('cashFlowsView — the file’s name, the paired title and the notes be
     expect(cashFlowsView(input({ drill: 'distribution' })).footnotes).toContain(copy.workbenchRequiredNote)
     const conversions = cashFlowsView(input({ tab: 'accounts', accounts: 'conversions' }))
     expect(conversions.footnotes).toEqual([copy.workbenchApproxNote])
-    expect(cashFlowsView(input({ tab: 'accounts', accounts: 'deposits' })).footnotes).toContain(copy.workbenchMatchNote)
+    const deposits = cashFlowsView(input({ tab: 'accounts', accounts: 'deposits' })).footnotes
+    expect(deposits).toContain(copy.workbenchMatchNote)
+    // "Into savings" is a column of the Deposits drill alone, and the one under that heading with no employer money in it.
+    expect(cashFlowsView(input({ drill: 'saving' })).footnotes).toEqual(expect.arrayContaining([copy.workbenchMatchNote, copy.cashFlowsIntoSavingsNote]))
+    for (const f of [top.footnotes, deposits]) expect(f).not.toContain(copy.cashFlowsIntoSavingsNote)
   })
 })
 
@@ -1029,7 +1033,7 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     if (plainBase.kind === 'withheld') throw new Error(plainBase.reason)
     expect('loanPaidOffEarly' in tableRequestsOn(MORTGAGE, plainBase, MORTGAGE).meta, 'no early payoff: absent').toBe(false)
     expect(cashFlowsView(input({ plan: ready(rows, { ...META, loanPaidOffEarly: true }), drill: 'expenses' })).footnotes).toContain(
-      `${copy.cashFlowsLoanNote} In the year a loan is paid off early, this holds what was still owed on it, paid at once.`,
+      `${copy.cashFlowsLoanNote} In the year you pay a loan off early, this shows what you still owed, paid at once.`,
     )
   })
 
@@ -1096,7 +1100,7 @@ describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-
     expect(without.footnotes).toContain(copy.workbenchPayCheckStateInWPaired)
     expect(without.footnotes).not.toContain(copy.workbenchPayCheckStateInW)
     expect(without.csv!.split('\r\n')).toContain(`"${copy.workbenchPayCheckStateInWPaired}"`)
-    expect(copy.workbenchPayCheckStateInWPaired).toMatch(/which shows under Spending when one plan is shown\.$/)
+    expect(copy.workbenchPayCheckStateInWPaired).toMatch(/which shows as Spending when you choose one plan\.$/)
     const withSpending = pair(['spending', 'income-tax', 'end-total'])
     expect(withSpending.footnotes).toContain(copy.workbenchPayCheckStateInW)
     expect(withSpending.footnotes).not.toContain(copy.workbenchPayCheckStateInWPaired)
@@ -1104,7 +1108,7 @@ describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-
     const pa = ready(ROWS, { ...META, stateTaxReading: 'class-based' })
     const paPair = cashFlowsView(input({ offers, pick: 'paired', plan: pa, other: pa, otherName: 'Work to 63', pairedColumns: ['income-tax'] }))
     expect(paPair.footnotes).toContain(copy.workbenchPayCheckStatePayInWPaired)
-    expect(copy.workbenchPayCheckStatePayInWPaired).toMatch(/which shows under Spending when one plan is shown\.$/)
+    expect(copy.workbenchPayCheckStatePayInWPaired).toMatch(/which shows as Spending when you choose one plan\.$/)
     // One plan's table keeps the plain form (its Summary shows Spending).
     expect(cashFlowsView(input({ plan: unpriced })).footnotes).toContain(copy.workbenchPayCheckStateInW)
   })
@@ -1114,38 +1118,38 @@ describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-
     const sam = { payByPerson: [100_000, 0], alive: [true, true] }
     const rows = [working(0), working(1), working(2, { ...sam, premiums: premiums(5_000, 717) }), working(3, { ...sam, premiums: premiums(5_100, 720) })]
     const v = cashFlowsView(input({ plan: ready(rows) }))
-    const note = slots.cashFlowsYearNote(2028, 'From this year, Alex’s Medicare premiums are paid from savings while Sam still works: about ~$5,700 this year.')
+    const note = slots.cashFlowsYearNote(2028, 'From this year, your savings pay Alex’s Medicare premiums while Sam still works: about $5,700 this year.')
     expect(v.yearNotes).toContain(note)
-    expect(v.yearNotes.filter((n) => n.includes('Medicare premiums are paid from savings')), 'once, in its first year').toHaveLength(1)
+    expect(v.yearNotes.filter((n) => n.includes('your savings pay')), 'once, in its first year').toHaveLength(1)
     expect(v.csv!.split('\r\n')).toContain(`"${note}"`)
     // "you" as the one at work: the verb agrees.
     const you: TablePerson = { ...person('you', 60, 84), mid: 'you', possessive: 'your', you: true }
     const yours = cashFlowsView(input({ plan: ready(rows, { ...META, people: [you, person('Alex', 58, 92)] }) }))
-    expect(yours.yearNotes.join(' ')).toContain('Alex’s Medicare premiums are paid from savings while you still work:')
+    expect(yours.yearNotes.join(' ')).toContain('your savings pay Alex’s Medicare premiums while you still work:')
     for (const [why, over] of [
       ['both at work', { payByPerson: [100_000, 90_000] }],
       ['a Marketplace premium', { ...sam, premiums: premiums(5_000, 0, 3_000) }],
       ['the money runs out', { ...sam, premiums: premiums(5_000), ranOut: true }],
     ] as const) {
       const r = cashFlowsView(input({ plan: ready([working(0), working(1, over)]) }))
-      expect(r.yearNotes.join(' '), why).not.toContain('Medicare premiums are paid from savings')
+      expect(r.yearNotes.join(' '), why).not.toContain('your savings pay')
     }
     // U6: the one at work is charged Medicare too once their job gives no cover, so the figure holds two people's bills.
     const withWorkerFrom = (medicareFrom: number) => cashFlowsView(input({ plan: ready(rows, { ...META, lastStop: { person: 0, year: 2032, medicareFrom } }) })).yearNotes.join(' ')
-    expect(withWorkerFrom(2028), 'both are charged').not.toContain('Medicare premiums are paid from savings')
+    expect(withWorkerFrom(2028), 'both are charged').not.toContain('your savings pay')
     expect(withWorkerFrom(2029), 'only the one who stopped, yet').toContain(note)
     // A year priced on the Marketplace whose discount pays the whole premium is still one.
     const free = cashFlowsView(input({ plan: ready([working(0), working(1, { ...sam, premiums: premiums(5_000), acaIncome: 40_000 })]) }))
-    expect(free.yearNotes.join(' ')).not.toContain('Medicare premiums are paid from savings')
+    expect(free.yearNotes.join(' ')).not.toContain('your savings pay')
     // U7: a bill pay covered is not paid from savings, and the year says what covered it, once.
     const covered = (t: number) => working(t, { ...sam, premiums: premiums(5_000), workingYear: { ...distinctRow(t).workingYear!, paidFromLeftOver: 5_000 } })
     const pay = cashFlowsView(input({ plan: ready([working(0), covered(1), covered(2)]) })).yearNotes
-    expect(pay.join(' ')).not.toContain('Medicare premiums are paid from savings')
-    expect(pay.filter((n) => n.includes('money left over from pay'))).toEqual([
-      slots.cashFlowsYearNote(2027, 'From this year, money left over from pay covers premiums and taxes when your open accounts can’t: about ~$5,000 this year.'),
+    expect(pay.join(' ')).not.toContain('your savings pay')
+    expect(pay.filter((n) => n.includes('pay covers'))).toEqual([
+      slots.cashFlowsYearNote(2027, 'B9 doesn’t draw from some of your accounts until 59½. From this year, your other accounts can’t pay all your premiums and taxes. Money left over from pay covers about $5,000 this year.'),
     ])
     // A retired year's premiums are no working year's note.
     const { workingYear: _gone, ...retiredRow } = distinctRow(0)
-    expect(cashFlowsView(input({ plan: ready([{ ...retiredRow, payByPerson: [0, 0], premiums: premiums(5_000) }]) })).yearNotes.join(' ')).not.toContain('Medicare premiums are paid from savings')
+    expect(cashFlowsView(input({ plan: ready([{ ...retiredRow, payByPerson: [0, 0], premiums: premiums(5_000) }]) })).yearNotes.join(' ')).not.toContain('your savings pay')
   })
 })

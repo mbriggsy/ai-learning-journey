@@ -352,9 +352,9 @@ export const RC_PAIRS: readonly RcPair[] = [
   { a: 'stoneGap', b: 'stoneTax', where: 'Maps: the gap beside Taxes', verdict: { kind: 'floor' } },
   { a: 'stoneGap', b: 'orange', where: 'Maps: the gap beside what is taken from savings', verdict: { kind: 'floor' } },
   { a: 'stoneGap', b: 'deepIndigo', where: 'Maps: the gap beside Other inflows', verdict: { kind: 'floor' } },
-  { a: 'stoneGap', b: 'blue', where: 'Maps: the gap beside Planned saving', verdict: { kind: 'cue', cue: 'the gap hatched and named "Not explained by the year’s figures"; every node prints its name' } },
-  { a: 'stoneGap', b: 'red', where: 'Maps: the gap beside Expenses', verdict: { kind: 'cue', cue: 'the gap hatched and named "Not explained by the year’s figures"; every node prints its name' } },
-  { a: 'stoneGap', b: 'green', where: 'Maps: the gap beside an income', verdict: { kind: 'cue', cue: 'the gap hatched and named "Not explained by the year’s figures"; every node prints its name' } },
+  { a: 'stoneGap', b: 'blue', where: 'Maps: the gap beside Planned saving', verdict: { kind: 'cue', cue: 'the gap hatched and named "Unexplained difference"; every node prints its name' } },
+  { a: 'stoneGap', b: 'red', where: 'Maps: the gap beside Expenses', verdict: { kind: 'cue', cue: 'the gap hatched and named "Unexplained difference"; every node prints its name' } },
+  { a: 'stoneGap', b: 'green', where: 'Maps: the gap beside an income', verdict: { kind: 'cue', cue: 'the gap hatched and named "Unexplained difference"; every node prints its name' } },
   // The inherited IRA (U13), umber and zigzagged, its own group beside the other four wherever accounts are grouped: Tax
   // Allocation's ring, Balance Sheet's columns and the withdrawal stacks (taxable blue, pre-tax orange, Roth green, HSA
   // sky); Blueprint's tiles (the chrome's sky); Retirement Details' income parts (Social Security deep indigo, other

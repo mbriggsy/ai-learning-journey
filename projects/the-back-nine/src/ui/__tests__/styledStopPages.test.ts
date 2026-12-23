@@ -288,8 +288,8 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     chart: 'In this chart, work stops in 2033, the date for the essentials alone, without your Guardrails.',
     alone: ['This chart draws your plan without Guardrails, on the essentials alone once work stops in 2033.'],
     essentials: [
-      'Once work stops, this table shows essentials-only spending.',
-      'Once work stops, these figures show essentials-only spending.',
+      'With no one working, this table counts the essentials alone as spending.',
+      'With no one working, these figures count the essentials alone as spending.',
       null,
       'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
       'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
@@ -317,10 +317,10 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
     expect(health.some((l) => /^(On this page, work stops in|Your answer found no date in its window. So this page has)/.test(l)), 'Health Care’s stop line').toBe(true)
     for (const [page, lines] of Object.entries(said)) {
       const all = lines.join(' ')
-      expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses/)
+      expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses|, your date\.|(^|\. )B9 found no date/)
       if (want.elsewhere !== null) expect(all, `${page}: the style’s own year, with no price beside it`).not.toContain(String(want.elsewhere))
     }
-    const levels = [p.cashFlows, p.maps, p.assets, p.claims, health].map((lines) => lines.filter((l) => l.startsWith('Once work stops')))
+    const levels = [p.cashFlows, p.maps, p.assets, p.claims, health].map((lines) => lines.filter((l) => /^(Once work stops|After you stop working|With no one working), /.test(l)))
     expect(levels, 'the essentials-only line').toEqual((want.essentials ?? [null, null, null, null, null]).map((l) => (l === null ? [] : [l])))
   })
 })
@@ -334,14 +334,14 @@ describe('where the two years agree, every page prints what it printed before', 
   ] as const)('%s', (_name, answer, year, essentials) => {
     const p = pages(answer)
     expect(planOf(answer).meta).not.toHaveProperty('enteredStop')
-    expect(p.cashFlows).toContain(`In this table, work stops in ${year}, the year your answer’s date gives.`)
-    expect(p.file).toContain(`In this table, work stops in ${year}, the year your answer’s date gives.`)
-    expect(p.maps).toContain(`In these figures, work stops in ${year}, the year your answer’s date gives.`)
+    expect(p.cashFlows).toContain(`In this table, work stops in ${year}, your date.`)
+    expect(p.file).toContain(`In this table, work stops in ${year}, your date.`)
+    expect(p.maps).toContain(`In these figures, work stops in ${year}, your date.`)
     expect(p.claims).toContain(`Each strategy here has work stopping in ${year}, the year your answer’s date gives.`)
     expect(p.stress[0]).toBe(`Every bar reads your odds if you stop in ${year}, the stop year your plan’s answer uses.`)
     for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes.some((n) => /work stop(s|ping) in/.test(n))).toBe(false)
-    expect(p.cashFlows.includes('Once work stops, this table shows essentials-only spending: your answer’s date is figured on that level.')).toBe(essentials)
-    expect(p.maps.includes('Once work stops, these figures show essentials-only spending: your answer’s date is figured on that level.')).toBe(essentials)
+    expect(p.cashFlows.includes('With no one working, this table counts the essentials alone as spending. Your date does too.')).toBe(essentials)
+    expect(p.maps.includes('With no one working, these figures count the essentials alone as spending. Your date does too.')).toBe(essentials)
     // Your plan alone holds a style here, so its style line says what the figures count (the U11 cold read, W35: never twice).
     expect(p.assets.includes('This chart draws your plan without Guardrails, on the essentials alone once work stops: the level your answer’s date is figured on.')).toBe(essentials)
     expect(p.assets.filter((n) => n.includes('the essentials')).length, 'the essentials said once').toBe(essentials ? 1 : 0)
@@ -349,8 +349,8 @@ describe('where the two years agree, every page prints what it printed before', 
 
   it('no date either way (`dateshort`): today’s no-date words', () => {
     const p = pages(STYLED_WORKING.neither.answer)
-    expect(p.cashFlows).toContain('Your answer found no date in its window. So this table has work stopping in 2036, the window’s last year.')
-    expect(p.maps).toContain('Your answer found no date in its window. So these figures have work stopping in 2036, the window’s last year.')
+    expect(p.cashFlows).toContain('B9 found no date for your plan through 2036. So in this table, work stops in 2036.')
+    expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, work stops in 2036.')
     expect(p.claims).toContain('Your answer found no date in its window. So each strategy here has work stopping in 2036, the window’s last year.')
     expect(p.stress).toEqual(['Your answer found no date in its window. So every bar reads your odds if you stop in 2036, the window’s last year.'])
     for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has work stopping in 2036, the window’s last year.')
@@ -385,7 +385,7 @@ describe('your plan beside a what-if', () => {
     }
     const essentials = pair(STYLED_WORKING.onlyWithEssentials.answer, [dropped])
     expect(essentials.paired).toContain(C)
-    expect(essentials.paired).toContain('Once work stops, this table shows essentials-only spending.')
+    expect(essentials.paired).toContain('With no one working, this table counts the essentials alone as spending.')
   })
 
   it('a what-if with a stop year of its own: each side named, the lever’s sentence its own', () => {
@@ -395,9 +395,9 @@ describe('your plan beside a what-if', () => {
     const lever = 'New what-if: work stops in 2034, the year this what-if sets.'
     const named = (answer: ModelAnswer) => pair(answer, [stop2034]).paired.filter((l) => l.includes('work stops in'))
     expect(sooner.paired.filter((l) => l.includes('work stops in'))).toEqual(['Your plan: work stops in 2035, the date without your Guardrails.', lever])
-    expect(named(STYLED_WORKING.onlyWith.answer)).toEqual(['Your plan: without your Guardrails there is no date in its window, so work stops in 2036, the window’s last year.', lever])
+    expect(named(STYLED_WORKING.onlyWith.answer)).toEqual(['Your plan: without your Guardrails, B9 found no date through 2036. So work stops in 2036.', lever])
     expect(named(STYLED_WORKING.onlyWithEssentials.answer)).toEqual(['Your plan: work stops in 2033, the date for the essentials alone, without your Guardrails.', lever])
-    expect(named(UNSTYLED.working), 'no style: as it was').toEqual(['Your plan: work stops in 2035, the year your answer’s date gives.', lever])
+    expect(named(UNSTYLED.working), 'no style: as it was').toEqual(['Your plan: work stops in 2035, your date.', lever])
   })
 
   it('the comparing tabs: one line where the two sides stop in one year, each side’s where they do not; where the bars print their years the lever’s is still left out', () => {
@@ -418,7 +418,7 @@ describe('your plan beside a what-if', () => {
     const answer = STYLED_WORKING.onlyWith.answer
     const base = tabs(answer, planOf(answer), whatIfOf(answer, [stop2034]), 'Guardrails')
     const kept = { id: 'compared' as const, title: 'Claim at 70', mid: 'Claim at 70', rows: ready(whatIfOf(answer, [claims])), holds: { rule: 'Guardrails', recommended: false } }
-    expect(notesOf(comparisons({ ...base, compared: kept }, 'assets'))).toContain('Claim at 70: without your Guardrails, your plan has no date in its window, so work stops in 2036, the window’s last year.')
+    expect(notesOf(comparisons({ ...base, compared: kept }, 'assets'))).toContain('Claim at 70: without your Guardrails, B9 found no date for your plan through 2036. So work stops in 2036.')
   })
 })
 
@@ -469,7 +469,7 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
     const rough = viewOf(walked, headline, 'rough')
     expect(rough.years).toEqual({ from: 2033, through: 2059 })
     for (const said of [notesOf(rough).join(' '), 'caption' in rough ? rough.caption : '']) {
-      expect(said).toContain('Work stops in 2033, which meets history’s 1973, the drop’s first year.')
+      expect(said).toContain('You stop working in 2033, which meets history’s 1973, the drop’s first year.')
       expect(said).not.toContain('2035')
     }
     expect(rough.metrics.join(' ')).toContain('In 2033, the year work stops, savings are')
@@ -500,7 +500,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     expect(headlineSideFor(answer)!.ownRun, '2033 is not the table’s year: runs of its own').toBe(true)
     const whatIf = whatIfOf(answer, [stopAt(2034)])
     const v = cashFlows(side, { pick: 'paired', other: ready(whatIf), otherName: 'New what-if', planPrice: workingPrice(hostReadingFor(answer)) })
-    const PLAN = 'Your plan: work stops in 2033, the year your answer’s date gives. Its spending here is without Guardrails.'
+    const PLAN = 'Your plan: work stops in 2033, your date. Its spending here is without Guardrails.'
     expect(v.lines.filter((l) => l.includes('work stops in'))).toEqual([PLAN, 'New what-if: work stops in 2034, the year this what-if sets.'])
     expect(v.lines.join(' '), 'the page’s line has the pinned answer above it').not.toContain(PRICE)
     expect(v.csv).toContain(`"${PLAN} ${PRICE}"`)
@@ -520,7 +520,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     for (const f of [STYLED_WORKING.neither, STYLED_WORKING.noneWith]) {
       const side = sideOf(f.answer)
       expect(side.meta, f.name).toMatchObject({ stopYear: 2036, route: 'no-date', atHeadline: { style: 'guardrails' } })
-      const LAST = 'Your plan: work stops in 2036, the window’s last year. Its spending here is without Guardrails.'
+      const LAST = 'Your plan: work stops in 2036, the last year B9 tries. Its spending here is without Guardrails.'
       const v = cashFlows(side, { pick: 'paired', other: ready(whatIfOf(f.answer, [stopAt(2034)])), otherName: 'New what-if', planPrice: null })
       expect(v.lines, f.name).toContain(LAST)
       const draft = draftOf(f.answer)
@@ -533,7 +533,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       expect(c.kind === 'stops' ? c.value.years : c.kind === 'stop' ? [c.value] : [], f.name).toEqual(c.kind === 'stops' ? [2036, 2036] : [2036])
       // Your plan's own column: the year each of the two rows is read against, or the single row's printed one.
       expect(c.kind === 'stops' ? String(c.offer.planYear) : stopRow.compared, f.name).toBe('2036')
-      expect([stopRow.notes[1]], f.name).toEqual(['Your plan: work stops in 2036, the window’s last year. In the year tables, its spending is without Guardrails.'])
+      expect([stopRow.notes[1]], f.name).toEqual(['Your plan: work stops in 2036, the last year B9 tries. The year tables show its spending without Guardrails.'])
       expect(stopRow.notes.join(' '), f.name).not.toContain('here is without')
     }
     // With the style's date the row keeps its note: your plan's year is the answer's date.

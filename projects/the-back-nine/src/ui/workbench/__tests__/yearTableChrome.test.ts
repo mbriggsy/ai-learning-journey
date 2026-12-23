@@ -337,7 +337,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     // The question is on the drawer's face, unanswered: the line names it and where (U10's second read, D-W11), typed by hand.
     expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnanswered('3,000')])
     expect(slots.workbenchRowNotKeptUnanswered('3,000')).toBe(
-      '~$3,000 was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved. So it doesn’t keep this. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
+      'About $3,000 was left over from pay. B9 doesn’t count it as saved unless your first working year has money left over and you say it’s saved. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
     )
     // …said once per table, after the first such note and its run's "The same each year", never on every run.
     const runs = composeYearTable({
@@ -380,7 +380,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
       ['saved', 'saved'],
       ['saved-moved', 'saved'],
     ] as const) {
-      expect(said(state, answer).join(' '), state).not.toMatch(/Your answer on the left over/)
+      expect(said(state, answer).join(' '), state).not.toMatch(/You didn’t say all of it goes into savings/)
     }
   })
 
@@ -393,7 +393,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
         view: 'steady',
       }).rows[0]!.notes
     const words =
-      '~$3,000 was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this.'
+      'About $3,000 was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here.'
     expect(flagged('not-asked')).toEqual([words])
     expect(flagged('waiting-on-w')).toEqual([words])
     // After a death the death is the cause on any table: the flag never outranks it.
@@ -415,14 +415,14 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     const notesOf = (years: readonly (readonly [incomeNotKept: number, leftOverCredit: number])[]) =>
       composeYearTable({ rows: years.map(([incomeNotKept, leftOverCredit], t) => distinctRow(t, { incomeNotKept, leftOverCredit })), meta: META, view: 'steady' }).rows.map((r) => r.notes)
     expect(notesOf([[16_985, 0], [16_985, 0], [16_985, 0], [17_586, 0]]), 'level, then a step of $601').toEqual([
-      ['~$16,985 was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it. The same each year through 2028.'],
+      ['About $16,985 was left over from pay. You didn’t say all of it goes into savings, so B9 counts none of it as saved. The same each year through 2028.'],
       [],
       [],
       [slots.workbenchRowNotKeptNoCredit('17,586')],
     ])
     // $50 a year, as the tax creep moves it, and $600 from the first at the last: one run. The year after is $601 away.
     expect(notesOf([[16_985, 0], [16_935, 0], [16_385, 0], [16_384, 0]]), 'the tax drift').toEqual([
-      ['~$16,985 was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it. The amount stays within $600 of that each year through 2028.'],
+      ['About $16,985 was left over from pay. You didn’t say all of it goes into savings, so B9 counts none of it as saved. The amount stays within $600 of that each year through 2028.'],
       [],
       [],
       [slots.workbenchRowNotKeptNoCredit('16,384')],
@@ -480,12 +480,12 @@ describe('the lifespans line (KTD4)', () => {
 
   it('U10’s second read, D-W13: names both markets where the page offers both, and none on a page of the steady future alone; typed by hand', () => {
     expect(lifespansLine(META.people)).toBe(
-      'In the steady market and the rough one, Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach the first age. The second is the age when the chance that either of you is still alive falls to about a half.',
+      'In the steady and rough markets, Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach 84. In about half of couples like you, one is still alive when Alex would be 92.',
     )
     expect(lifespansLine(META.people, false)).toBe(
-      'Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach the first age. The second is the age when the chance that either of you is still alive falls to about a half.',
+      'Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach 84. In about half of couples like you, one is still alive when Alex would be 92.',
     )
-    expect(lifespansLine([person('You', 61, 88, true)], false)).toBe('You live to 88. About half of people of your age and sex reach that age.')
+    expect(lifespansLine([person('You', 61, 88, true)], false)).toBe('You live to 88. About half of people of your age and sex reach 88.')
     expect(lifespansLine(META.people)).not.toContain('both markets')
   })
 })
@@ -606,8 +606,8 @@ describe('the table on a real run (the engine’s own rows through the composer)
     const rows = out.distribution.ledgerRows ?? []
     expect(rows[2]!.ranOut, 'the premise: year 2 runs out').toBe(true)
     expect(composeYearTable({ rows, meta: run.meta, view: 'steady' }).rows[2]!.notes).toEqual([
-      '~$16,886 was left over from pay. In a year the money runs out, the tool keeps none of the left over.',
-      'The money runs out this year in this future.',
+      'About $16,886 was left over from pay. In the year the money ran out, B9 counts none of it as saved.',
+      'In this future, the money ran out this year.',
     ])
   })
 

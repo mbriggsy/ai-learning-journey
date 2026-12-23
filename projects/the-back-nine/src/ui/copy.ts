@@ -55,6 +55,10 @@ const STEADY_ONE = 'One future: a steady market, with stocks and bonds each at t
 /** Cash Flows' steady view, in the Analysis tabs' words for the market ({@link STEADY_ONE}): "stocks and bonds each earn the
  *  same return every year" read as stocks earning what bonds earn (B28 of the U11 cold read). */
 const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds each at their own middle return every year.'
+/** What the account group named "Taxable" holds, said once on every page that shows the label (`copy.investBucketTaxableHolds`).
+ *  One sentence for all of them, so no page's version can drift: a bank account is saved as a brokerage account that holds
+ *  only cash (`isBankAccount`), so "Brokerage" alone would be false as the group's name. */
+const TAXABLE_HOLDS = '“Taxable” is your brokerage and bank accounts.'
 
 /** Cash Flows' "~" key and its rounding line, shared by the tables that print them (Invested assets, the Summary, Loan
  *  balances), so each says it in the same words. */
@@ -3534,44 +3538,49 @@ export const copy = {
   // view is history's worst start for a retiree with half in stocks, at the plan's market level, never "the worst"
   // and never a floor. ---
   // The answer pinned beside the table (R9): the many-futures answer, the store's own.
-  workbenchPinnedLabel: 'Your answer, read across many futures',
+  workbenchPinnedLabel: 'Your answer, across many futures',
   workbenchPinnedWorking: 'Working out your answer…',
-  workbenchPinnedRefiguring: 'Being worked out again for your latest change.',
+  workbenchPinnedRefiguring: 'Updating your answer for your latest change.',
   workbenchViewLegend: 'This future’s market',
   workbenchViewSteady: 'Steady market',
   workbenchViewRough: 'Rough market',
-  workbenchSteadyWhat: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads all of them.`,
+  workbenchSteadyWhat: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast. Your answer, at the top, counts them all.`,
   /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
    *  which a file has no place for. */
-  workbenchSteadyWhatFile: `${STEADY_MARKET_ONE} It is one future among many, never a forecast.`,
-  workbenchApproxNote: 'A figure marked ~ is worked out by the tool. This year’s pay and spending show as you entered them.',
-  workbenchMatchNote: 'What’s put into each account includes any employer match.',
+  workbenchSteadyWhatFile: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast.`,
+  workbenchApproxNote: 'B9 works out every figure marked ~. The first year’s pay and spending you entered have no mark.',
+  workbenchMatchNote: 'Each account group’s deposits include any from your employer.',
+  /** After it, only where the "Into savings" column shows (the Summary's Deposits drill): that one holds no employer money
+   *  (`LedgerWorkingYear.ownDeposits`), under the same heading. {@link copy.mapsEmployerNote} says it on Maps. */
+  cashFlowsIntoSavingsNote: '“Into savings” is your own deposits alone.',
   // The pay check's income tax line holds the tax on everything that comes in outside savings, not only pay (the U7
   // review's W1), named by the run's state reading as the money picture names its own tax line ("federal" or "federal
   // and state", `workingLedgerIncomeTaxFederal…`). Where the W step asked the household to ADD its state's tax on pay
   // to W (unpriced, or PA), a second sentence says where that tax went: W is what a working year's Spending shows. Since
   // the yearly yield build's U4 a working year's yield is taxed in the portfolio's increment (`taxPaid`, AE12), never in
-  // the pay check's line, so the column's second sentence names it (U5's review; the Maps pair below says the same).
+  // the pay check's line, so the note names it (U5's review). Under a table the note also says
+  // what Income tax holds in the years after, when it is the whole tax; the Maps pair below leaves that out, since a map
+  // prints it on a working year alone.
   workbenchPayCheckNoteFederal:
-    'In a working year, the pay check’s income tax is the federal income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest. In every other year, “Income tax” is the whole income tax. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   workbenchPayCheckNoteFederalState:
-    'In a working year, the pay check’s income tax is the federal and state income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest. In every other year, “Income tax” is the whole income tax. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   workbenchPayCheckStateInW:
-    'If your state taxes pay, that tax isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending.',
+    'If your state taxes pay, that tax isn’t in the pay check’s income tax. Count it in “Expenses while you work”, which shows here as Spending.',
   workbenchPayCheckStatePayInW:
-    'Your state’s tax on pay isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending.',
+    'Your state’s tax on pay is the exception: the pay check’s income tax leaves it out. Count it in “Expenses while you work”, which shows here as Spending.',
   // The same two under Cash Flows' "Your plan beside the what-if" where the pair draws no Spending column (U10's small
   // read, R-W3): Spending is a column of one run's table, so the sentence says where it shows.
   workbenchPayCheckStateInWPaired:
-    'If your state taxes pay, that tax isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending when one plan is shown.',
+    'If your state taxes pay, that tax isn’t in the pay check’s income tax. Count it in “Expenses while you work”, which shows as Spending when you choose one plan.',
   workbenchPayCheckStatePayInWPaired:
-    'Your state’s tax on pay isn’t in the pay check’s income tax. It belongs in your figure for a working year, which shows under Spending when one plan is shown.',
-  // "Required" sits in Pre-tax moves beside Put in and To Roth, but it is not a move of its own (the U7 review's W7).
+    'Your state’s tax on pay is the exception: the pay check’s income tax leaves it out. Count it in “Expenses while you work”, which shows as Spending when you choose one plan.',
+  // "Required" sits in Pre-tax moves beside Deposits and To Roth, but it is not a move of its own (the U7 review's W7).
   workbenchRequiredNote:
-    'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable, and the row says so.',
-  // The paired table's Required note: its rows carry no per-year sentence for the part that moved, so no "the row says so".
+    'Required withdrawal is the least the law says must leave pre-tax accounts in a year. What B9 draws counts toward it. B9 moves the rest to your brokerage and bank accounts, and a note says when.',
+  // The paired table's Required note: its rows carry no per-year sentence for the part that moved, so no "a note says when".
   workbenchRequiredPairedNote:
-    'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable.',
+    'Required withdrawal is the least the law says must leave pre-tax accounts in a year. What B9 draws counts toward it. B9 moves the rest to your brokerage and bank accounts.',
   // The kinds stopgap line (U10 and U13 add kinds); it comes out with its build. (KTD32's yield stopgap left with the
   // yearly yield build's U4, which charges the yield in every year.)
   workbenchColYear: 'Year',
@@ -3587,12 +3596,12 @@ export const copy = {
   workbenchLinePayroll: 'Payroll tax',
   workbenchColFromPay: 'From pay',
   workbenchLineIntoSavings: 'Into savings',
-  workbenchLineLeftOver: 'Left over',
+  workbenchLineLeftOver: 'Left over from pay',
   workbenchLineKeptInTaxable: 'Kept in taxable',
   workbenchColHealth: 'Health premiums',
-  workbenchLineMarketplace: 'Marketplace plan',
+  workbenchLineMarketplace: 'Marketplace cover',
   workbenchLineMedicare: 'Medicare',
-  workbenchLineMedicareExtras: 'Medicare extras',
+  workbenchLineMedicareExtras: 'Premiums beyond Part B',
   workbenchColPretaxMoves: 'Pre-tax moves',
   workbenchLineRequired: 'Required',
   workbenchLineToRoth: 'To Roth',
@@ -3600,29 +3609,29 @@ export const copy = {
   workbenchSourcePretax: 'Pre-tax',
   workbenchSourceRoth: 'Roth',
   workbenchSourceHsa: 'HSA',
-  workbenchLinePutIn: 'Put in',
-  workbenchLineTakenOut: 'Taken out',
+  workbenchLinePutIn: 'Deposits',
+  workbenchLineTakenOut: 'Drawn',
   workbenchLineSpent: 'Spent',
   workbenchLineLeft: 'Left',
-  workbenchSourcesHeading: 'What each savings column holds',
-  workbenchSourceNoAccount: 'no account entered; money the plan moves here',
+  workbenchSourcesHeading: 'What each account group holds',
+  workbenchSourceNoAccount: 'no account entered; money B9 moves here',
   // A row's sentences (R13's flags and the plan's two known omissions).
-  workbenchRowRanOut: 'The money runs out this year in this future.',
+  workbenchRowRanOut: 'In this future, the money ran out this year.',
   workbenchRowEarlyDraw:
-    'This year takes money from a pre-tax account at 59 or younger. The tool charges no early-withdrawal penalty on it; a real withdrawal that young can owe one.',
+    'This year draws from a pre-tax account at 59 or younger. B9 adds no early-withdrawal penalty, but you could owe one.',
   // The table's three states, and why it is held back.
   workbenchTableLoading: 'Working out your plan year by year…',
   workbenchTableUpdating: 'Updating: these rows are from before your latest change.',
-  workbenchTableError: 'The year-by-year table couldn’t be worked out. Your plan and your answer are untouched.',
+  workbenchTableError: 'B9 couldn’t work out your plan year by year. Your plan and your answer haven’t changed.',
   /** The answer itself hit a snag (`compute-error`): the table has nothing to be built on, and the retry is Analysis's. */
-  workbenchTableAnswerError: 'Your answer couldn’t be worked out, so there’s no table to show. The Analysis page has Try again.',
-  workbenchWithheldNoRun: 'The table needs the same facts your answer does. Your answer names any that are missing.',
-  workbenchWithheldNoDate: 'The table waits for your answer’s dates.',
-  workbenchWithheldBand: 'Your answer has a date but not the run behind it, so this table can’t be shown for it.',
+  workbenchTableAnswerError: 'B9 couldn’t work out your answer, so there’s nothing to show here. Press Try again on Analysis.',
+  workbenchWithheldNoRun: 'This needs the same facts as your answer. Your answer names any that are missing.',
+  workbenchWithheldNoDate: 'This waits until B9 has your date.',
+  workbenchWithheldBand: 'B9 has your date but not the figures behind it, so it can’t show this.',
   // `buildOverlay`'s own condition: no account, no pension or other income stream, no health premium entered. Social
   // Security is not among them, so the words never say the plan has no income (the U7 review's W10).
   workbenchWithheldNoLedger:
-    'Your plan has no savings, no pension or other income, and no health premium entered, so there’s no year-by-year table to follow.',
+    'Your plan has no savings, no pension or other income, and no health premium. So B9 has nothing to show year by year.',
   // --- Retirement → Cash Flows (Act 6 · RC6): RightCapital's year table, its folder tabs, its selects and its drills.
   // Every figure is one field of the run's row or one reader of the engine's (its totals too), and Loan balances are
   // intake's own schedule (`src/intake/loanBalances.ts`); the page adds nothing. ---
@@ -3634,13 +3643,13 @@ export const copy = {
   cashFlowsDownload: 'Download',
   cashFlowsDownloadLabel: 'Download this table as a spreadsheet file (CSV)',
   cashFlowsBreadcrumbLabel: 'Where you are in the table',
-  cashFlowsBandIn: 'Cash inflows',
-  cashFlowsBandOut: 'Cash outflows',
+  cashFlowsBandIn: 'Money in',
+  cashFlowsBandOut: 'Money out',
   cashFlowsBandOwn: 'Also in this plan',
-  cashFlowsGroupIncome: 'Income inflows',
-  cashFlowsGroupDistribution: 'Planned distribution',
+  cashFlowsGroupIncome: 'Income',
+  cashFlowsGroupDistribution: 'Withdrawals',
   cashFlowsGroupExpenses: 'Expenses',
-  cashFlowsGroupSaving: 'Planned saving',
+  cashFlowsGroupSaving: 'Deposits',
   cashFlowsColAge: 'Age',
   cashFlowsColRun: 'Plan',
   cashFlowsColHsaSpent: 'HSA, spent on health costs',
@@ -3653,18 +3662,18 @@ export const copy = {
   // Gap 4's U10 (R10, KTD8): the year's loan payments, a part of Spending (the row's `spending` holds them), never on top.
   cashFlowsColLoanPayments: 'Loan payments, part of Spending',
   cashFlowsLoanNote:
-    'Loan payments are part of Spending, not added on top of it. A loan’s payment stays the same number of dollars, so in today’s dollars it shrinks each year until the loan is paid off.',
+    'Spending already includes loan payments. A loan’s payment stays the same in dollars, so in today’s dollars it shrinks each year until it’s paid off.',
   // After it, where a loan carries an early payoff year (`TableMeta.loanPaidOffEarly`): that year's cell holds the lump,
   // never a payment (b9-56, the loan half's review).
-  cashFlowsLoanPaidOffEarlyNote: 'In the year a loan is paid off early, this holds what was still owed on it, paid at once.',
-  cashFlowsColNotKept: 'Income not kept',
-  cashFlowsColShortYear: 'Short year',
-  cashFlowsShortYear: 'Runs out',
+  cashFlowsLoanPaidOffEarlyNote: 'In the year you pay a loan off early, this shows what you still owed, paid at once.',
+  cashFlowsColNotKept: 'Income not counted as saved',
+  cashFlowsColShortYear: 'Money ran out',
+  cashFlowsShortYear: 'Ran out',
   cashFlowsColTotal: 'Total',
   cashFlowsAccountsLabel: 'Accounts table',
   cashFlowsAccountsEnd: 'Ending balance by account',
-  cashFlowsAccountsDeposits: 'Additions to accounts',
-  cashFlowsAccountsWithdrawals: 'Withdrawals from accounts',
+  cashFlowsAccountsDeposits: 'Deposits by account',
+  cashFlowsAccountsWithdrawals: 'Withdrawals by account',
   cashFlowsAccountsRmd: 'Required withdrawals',
   cashFlowsAccountsConversions: 'Roth conversions',
   cashFlowsAccountsLoans: 'Loan balances',
@@ -3678,49 +3687,49 @@ export const copy = {
     'Each figure is what you still owe at the end of the year, in today’s dollars. In later years your lender’s statement will show more, because a loan’s dollars stay the same while prices rise. To plan a payoff, use your lender’s figure. B9 assumes you make every payment.',
   cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the balance you entered.',
   cashFlowsYearNotesHeading: 'Notes by year',
-  cashFlowsEndTotalNote: 'Total is the tool’s own sum of the year-end balances shown beside it.',
+  cashFlowsEndTotalNote: 'Total adds up the year-end balances beside it.',
   // Each inherited IRA's group on Required withdrawals (the Act 5 plan's U13), under its account's name.
   cashFlowsInheritedRequired: 'Required',
-  cashFlowsInheritedTaken: 'Taken out',
+  cashFlowsInheritedTaken: 'Drawn',
   cashFlowsInheritedBooked: 'Already out',
   cashFlowsInheritedMovedShort: 'Moved to taxable',
   cashFlowsInheritedRequiredNote:
-    'An inherited IRA’s Required is the least the law says must come out of it in a year; in its last year, that is everything left. What is taken out follows the pace set for it and is never less. Any part the year doesn’t need moves to taxable.',
+    'An inherited IRA’s Required is the least the law says must come out in a year. In its last year, that’s everything left. B9 draws at its set pace, never below Required. The part the year doesn’t need goes to your brokerage and bank accounts.',
   cashFlowsInheritedBookedNote:
-    'Already out is money that came out of an inherited IRA before the balance you entered for it. It counts as that year’s income, but it was no longer in the account.',
+    'Already out is money that left an inherited IRA before the balance you entered. It counts as that year’s income, but that balance doesn’t include it.',
   // An inheritance or gift (gap 5's U5, KTD9): RightCapital's Other Inflows, its total and each item by the household's
-  // own name in the drill (the item's name is its header there), the same total kept in taxable under Planned saving,
-  // and the Additions table's taxable line. Shipped flagged for Briggsy's read.
-  cashFlowsGroupOther: 'Other inflows',
+  // own name in the drill (the item's name is its header there), the same total kept in taxable under Deposits,
+  // and the Deposits table's taxable line. Shipped flagged for Briggsy's read.
+  cashFlowsGroupOther: 'One-time money',
   cashFlowsColOneTime: 'Inheritances and gifts',
   cashFlowsColOneTimeKept: 'Inheritances and gifts, kept in taxable',
   cashFlowsColOneTimeTaxable: 'Taxable, from inheritances and gifts',
   cashFlowsOneTimeNote:
-    'An inheritance or gift is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+    'B9 counts an inheritance or gift as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
   // The same columns and note on a plan holding a home sale (gap 5's U11): named by the kinds the plan holds, so a sale's
   // kept money is never called a gift (`oneTimeMixOf` in `tableRun.ts` picks the set).
   cashFlowsColOneTimeSale: 'Kept from home sales',
   cashFlowsColOneTimeKeptSale: 'Kept from home sales, in taxable',
   cashFlowsColOneTimeTaxableSale: 'Taxable, kept from home sales',
   cashFlowsOneTimeNoteSale:
-    'Money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+    'B9 counts money kept from a home sale as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
   cashFlowsColOneTimeBoth: 'Inheritances, gifts and home sales',
   cashFlowsColOneTimeKeptBoth: 'Inheritances, gifts and home sales, kept in taxable',
   cashFlowsColOneTimeTaxableBoth: 'Taxable, from inheritances, gifts and home sales',
   cashFlowsOneTimeNoteBoth:
-    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
-  // The same three notes under "Your plan beside the what-if", whose table has no Planned saving column to point at
+    'B9 counts inheritances, gifts and money kept from home sales as you entered them. Each comes at its year’s end. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
+  // The same three notes under "Your plan beside the what-if", whose table has no Deposits group to point at
   // (the one-time what-if plan's U5 card).
   cashFlowsOneTimeNotePaired:
-    'An inheritance or gift is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+    'B9 counts an inheritance or gift as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
   cashFlowsOneTimeNotePairedSale:
-    'Money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+    'B9 counts money kept from a home sale as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
   cashFlowsOneTimeNotePairedBoth:
-    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+    'B9 counts inheritances, gifts and money kept from home sales as you entered them. Each comes at its year’s end. None of it pays that year’s bills. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
   // A home sale's taxed slice in the Income drill (KTD9): income with no money moved, its tax inside Income tax.
   cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
   cashFlowsHomeSaleTaxedNote:
-    'Home sale gain counted for tax is the part of a sale’s gain above what’s left out of tax. It counts as that year’s income, so its tax is inside Income tax, but it isn’t money coming in: the money is what was kept, under Other inflows.',
+    'Home sale gain counted for tax is the part of the gain the law taxes. It counts as that year’s income, so Income tax includes the tax on it. It isn’t money coming in.',
   // The year's yield in the Income drill (the yearly yield build's U5, R23; KTD17), on the home sale's pattern above: income
   // with no money moved, its tax inside Income tax. Tax-free interest is left out of the figure. PILOT-DRAFTED, shipped flagged.
   // The U6 fix round: the header says the money stays in the account (M35; the note now sits directly under the table,
@@ -3728,8 +3737,8 @@ export const copy = {
   // run charges the yield on the whole taxable balance, money it moved there included).
   cashFlowsYieldTaxed: 'Interest and dividends kept in the account (counted for tax)',
   cashFlowsYieldTaxedNote:
-    'Interest and dividends kept in the account are what the money in Taxable pays in the year: any brokerage account you entered, and money the plan moves there, such as required withdrawals you don’t spend. They count as that year’s income, so their tax is inside Income tax, but the tool doesn’t count them as money coming in: it keeps them in the account, as if reinvested, so they’re already part of its growth. Tax-exempt interest isn’t in this figure.',
-  cashFlowsPairedNote: 'Each year shows your plan’s row over the what-if’s, each named. The what-if is the one open on Analysis.',
+    'Interest and dividends kept in the account are what the money in Taxable pays in the year. Money B9 moves there counts too, such as required withdrawals you don’t spend. They count as that year’s income, so Income tax includes the tax on them. They aren’t money coming in: they stay in the account, as part of its growth. Tax-exempt interest isn’t in this figure.',
+  cashFlowsPairedNote: 'In each year, your plan’s row is above the what-if’s. The what-if is the one open on Analysis.',
   // --- Retirement → Cash Flows → Invested assets (the growth-in-dollars build): RightCapital's Invested Asset tab. Every
   // figure is an engine reader over the year's row (`ledgerRowMarketGrowth` and its neighbours in `@engine/sequencing`). ---
   cashFlowsTabInvested: 'Invested assets',
@@ -3763,7 +3772,7 @@ export const copy = {
   cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank. Spending and health premiums here are what the year needed, not what it paid.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
-  cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads your plan across all of them.`,
+  cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast. The answer at the top counts them all for your plan.`,
   // --- Retirement → Cash Flows → Maps (Act 6 · RC20): one year of the shown run's rows as a flow of money in and out
   // (RightCapital's Sankey) or as tiles (its Breakdown). Every amount is a figure the Summary prints for that year, or a
   // sum of those, named; the employer's deposits and the moves inside savings stay off the map, said so. ---
@@ -3772,38 +3781,43 @@ export const copy = {
   mapsViewFlow: 'Flow',
   mapsViewBreakdown: 'Breakdown',
   mapsYearLabel: 'Year shown',
-  mapsWorkStops: 'Work stops',
-  mapsTotalIn: 'Total inflows',
-  mapsTotalOut: 'Total outflows',
+  // The tick stands at the first year with no one working. Where one of you stops later that is the last stop, never the
+  // stop year of the lines under the map, so the word is not "Stop year".
+  mapsWorkStops: 'Work ends',
+  mapsTotalIn: 'Money in',
+  mapsTotalOut: 'Money out',
   mapsGroupTaxes: 'Taxes',
-  mapsGap: 'Not explained by the year’s figures',
+  mapsGap: 'Unexplained difference',
   mapsGapNote:
-    'This year’s money in and money out don’t match. The difference shows as “Not explained by the year’s figures” rather than being hidden.',
-  mapsRoundingNote: 'Each figure is rounded down to the dollar, so the two totals can differ by a few dollars.',
+    'This year’s money in and money out don’t match. The map shows the gap as “Unexplained difference”.',
+  mapsRoundingNote: 'B9 rounds each figure down to the dollar, so the two totals can differ by a few dollars.',
   mapsEmployerNote:
-    'Into savings is your own money put away. Any deposits from your employer go straight into the accounts and aren’t your cash, so the map leaves them out. The Accounts tab’s Additions to accounts shows each account’s whole deposit.',
-  mapsRmdOff: 'The part of the required withdrawal that moved to taxable stays inside your savings, so it isn’t on the map.',
+    '“Into savings” is your own deposits. The map leaves out any deposits from your employer. Accounts → Deposits by account shows the two together.',
+  // "Pre-tax accounts": an inherited IRA's own required withdrawal is on the map (`mapsInheritedMoved`). Where the part moved
+  // is said with its amount in the year's own note, always beside this one (`workbenchRowRmdMoved`).
+  mapsRmdOff: 'Part of the required withdrawal from your pre-tax accounts stays in your savings, so it isn’t on the map.',
   // A Sankey narrower than the laptop tier can't print its names beside its flows without them meeting (the RC20 review
   // measured collisions at 820 and 900 px): below it the same figures show as tiles.
-  mapsPhoneTiles: 'On a narrower window the map shows as tiles: the same figures as the flow.',
+  mapsPhoneTiles: 'On a wider screen, the map shows these figures as a flow.',
   // The Summary's words where they name a table or a column, worded for Maps (one year's figures, no rows).
   // An inherited IRA's withdrawal beyond the year's need (the Act 5 plan's U13): drawn, so the sentence says where.
   mapsInheritedMoved:
-    'Part of an inherited IRA’s withdrawal was more than this year needed. It stays in your savings, so the map shows it going out again, moved to taxable.',
+    'This year didn’t need all of an inherited IRA’s withdrawal. The map shows the rest going out, into your savings.',
   // An inheritance or gift's year (gap 5's U5): drawn coming in under Other inflows and going out under Planned saving.
   mapsOneTimeKept:
-    'An inheritance or gift arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again, kept in taxable.',
+    'B9 counts an inheritance or gift at the end of its year. The money pays none of that year’s bills. The map shows it coming in, then going into your savings.',
   // …named by the kinds that bring money in that year (gap 5's U11).
   mapsOneTimeKeptSale:
-    'Money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills, the tax on the sale included. It goes into your savings, so the map shows it going out again, kept in taxable.',
+    'B9 counts the money you keep from a home sale at the end of its year. The money pays none of that year’s bills, or the sale’s tax. The map shows it coming in, then going into your savings.',
   mapsOneTimeKeptBoth:
-    'An inheritance, a gift or money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again, kept in taxable.',
+    'B9 counts an inheritance, a gift or money kept from a home sale at the end of its year. The money pays none of that year’s bills, or the sale’s tax. The map shows it coming in, then going into your savings.',
+  // "It includes", never a closed list: in a working year with a home sale, Income tax holds the sale's tax too.
   mapsPayCheckNoteFederal:
-    'In a working year, the pay check’s income tax is the federal income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'The pay check’s income tax is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. “Income tax” is the rest. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   mapsPayCheckNoteFederalState:
-    'In a working year, the pay check’s income tax is the federal and state income tax on income from outside your savings. That’s your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add. That’s the tax from drawing on them, money moved to Roth included, and the tax on what a brokerage account pays.',
+    'The pay check’s income tax is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. “Income tax” is the rest. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   mapsUpdating: 'Updating: these figures are from before your latest change.',
-  mapsSourcesHeading: 'What each savings source holds',
+  mapsSourcesHeading: 'What each account group holds',
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;
   // these outlived it). Facts read exactly (R11): no "~" and no "about" on a figure the household gave. ---
   workbenchFactsEdit: 'Edit',
@@ -4420,7 +4434,7 @@ export const copy = {
   mixPathTableTitle: 'Your mix, year by year',
   mixPathColYear: 'Year',
   shellPageTaxAllocation: 'Tax Allocation',
-  assetIntro: 'Your mix of stocks, bonds and cash, beside the what-if open on Analysis.',
+  assetIntro: 'Your mix of stocks, bonds and cash, and the mix of any what-if open on Analysis.',
   assetTabsLabel: 'Asset Allocation views',
   assetTabSummary: 'Summary',
   assetTabDetail: 'Detail',
@@ -4446,21 +4460,23 @@ export const copy = {
   assetCashLine: 'B9 grows cash the way it grows bonds: the same return and the same ups and downs.',
   assetDonutDescription: 'A ring split into stocks, bonds and cash: each part’s share of the accounts shown. The table shows each share.',
   assetWhatIfDescription: 'A ring split into stocks, bonds and cash: the what-if’s mix. The table shows each share.',
-  assetShiftTitle: 'What the what-if changes',
+  assetShiftTitle: 'The what-if mix against the accounts shown',
   assetShiftDescription:
-    'One bar for each part. A bar to the right means the what-if holds more of it than the accounts shown. A bar to the left means less. Each bar shows the change in percentage points.',
+    'One bar for each part. A bar to the right means a bigger share in the what-if mix than in the accounts shown. A bar to the left means a smaller share. Each bar shows the difference in percentage points.',
   assetNoAccounts: 'Your plan has no accounts yet, so it has no mix.',
   assetZero: 'Your accounts hold $0, so there is no mix to show.',
   taxAllocNoAccounts: 'Your plan has no accounts yet, so there are no savings to show.',
   taxAllocZero: 'Your accounts hold $0, so there are no savings to show.',
-  taxAllocIntro: 'Your savings split by how they’re taxed. “Taxable” means brokerage and bank accounts.',
-  taxAllocTitle: 'How your savings are taxed',
+  taxAllocIntro: 'Your savings split by how they’re taxed.',
+  taxAllocTitle: 'Your savings by how they’re taxed',
   taxAllocCentre: 'Your savings',
   taxAllocDescription: 'A ring of your savings, split by how each account is taxed. Each part’s total is on its button.',
   taxAllocHint: 'Choose a part to see its accounts.',
   taxAllocPartsLabel: 'Each part’s total',
   // Never "Brokerage": a bank account sits in this group too (`isBankAccount`), and Net Worth prints this word under its name.
   investBucketTaxable: 'Taxable',
+  /** The footnote for a table or chart that shows the label with no list of accounts beside it ({@link TAXABLE_HOLDS}). */
+  investBucketTaxableHolds: TAXABLE_HOLDS,
   investBucketPretax: 'Pre-tax',
   investBucketRoth: 'Roth',
   investBucketHsa: 'HSA',
@@ -6473,23 +6489,18 @@ const ruleSteadyPointer = (roughShown: boolean): string =>
   `${roughShown ? `The ${copy.workbenchViewRough} view shows it at work, and Probability` : 'Probability'} shows what it costs across many futures.`
 
 /** A run's stop against the rough market's history (`RoughStopWords`), as a sentence. `dropLandsOn`: the calendar year
- *  the drop's first year lands on. A stop before the drop says where the drop lands against it in the rule chart lead's
- *  own ruled words (`ruleRoughLeadSentence`'s `before`; U10's small read, R-W2 fork (b)): "before the drop" alone read as
+ *  the drop's first year lands on. A stop before the drop says where the drop lands against it, as the rule chart lead
+ *  does (`ruleRoughLeadSentence`'s `before`; U10's small read, R-W2 fork (b)): "before the drop" alone read as
  *  "we got out in time" on a plan retired through it. Placement only, never a direction (the rough-start council's item
  *  1, `wf_fda96909-e52`). */
 const roughStopSentence = (name: string | null, s: RoughStopWords, years: number, dropLandsOn: number): string => {
-  const stops = s.lastOfTwo ? 'the last of you stops work' : 'work stops'
+  const stops = s.lastOfTwo ? 'the last of you stops working' : 'you stop working'
   const head = name === null ? upperFirst(stops) : `${name}: ${stops}`
   if (s.kind === 'past') return `${head} in ${s.stopYear}, after those ${years} years end in ${s.windowEndsIn}.`
-  const where =
-    s.drop === 'before'
-      ? `so the drop lands on ${dropLandsOn} and ${dropLandsOn + 1}, after work stops`
-      : s.drop === 'first'
-        ? 'the drop’s first year'
-        : s.drop === 'second'
-          ? 'the drop’s second year'
-          : 'after the drop'
-  return `${head} in ${s.stopYear}, which meets history’s ${s.history}, ${where}.`
+  const meets = `${head} in ${s.stopYear}, which meets history’s ${s.history}`
+  if (s.drop === 'before') return `${meets}. The drop lands on ${dropLandsOn} and ${dropLandsOn + 1}, after ${stops}.`
+  const where = s.drop === 'first' ? 'the drop’s first year' : s.drop === 'second' ? 'the drop’s second year' : 'after the drop'
+  return `${meets}, ${where}.`
 }
 
 /**
@@ -8867,7 +8878,7 @@ export const slots = {
    *  lifespans are the steady future's middle ones (`roughSequence.ts`: "the rough market and the steady future's
    *  lifespans"), said so a step at a first death reads as one (U10's B-W1). */
   workbenchRoughWhat: (startYear: number, endYear: number, years: number): string =>
-    `One future, in a rough market, with middle lifespans. The market runs as history did from ${startYear} to ${endYear}, scaled to your plan’s own market. That was the worst ${years}-year start for a retiree with half in stocks. Markets can do worse. After those ${years} years it is steady.`,
+    `One future, in a rough market, with middle lifespans. The market repeats history’s ${startYear} to ${endYear}, scaled to your plan’s returns. Those were the worst ${years} years to live on savings held half in stocks. Markets can do worse. After those ${years} years the market is steady.`,
   /** The rough view's market where history's first year lands while a run shown still works (section R of U10's fix
    *  round 2; the council of 2026-12-14, `wf_fda96909-e52`, its option (b): the words change, never the engine). The run
    *  reads history from its own first year (`roughMarketScores` fills index t from the window's year t, and `simulate`
@@ -8879,20 +8890,20 @@ export const slots = {
    *  the steady clause stay (§5.2's floor law and §5.4). */
   workbenchRoughWhatWorking: (w: RoughWorkingWords): string =>
     [
-      `One future, in a rough market, with middle lifespans. The market runs as history did from ${w.startYear} to ${w.endYear}, scaled to your plan’s own market.`,
-      `History’s ${w.startYear} lands on ${w.landsOn}${w.working ? ', while you’re still working,' : ''} and its ${historySpan(w.dropYear)} stock market drop on ${w.dropLandsOn} and ${w.dropLandsOn + 1}.`,
+      `One future, in a rough market, with middle lifespans. The market repeats history’s ${w.startYear} to ${w.endYear}, scaled to your plan’s returns.`,
+      `History’s ${w.startYear} lands on ${w.landsOn}${w.working ? ', while you’re still working' : ''}. Its ${historySpan(w.dropYear)} stock market drop lands on ${w.dropLandsOn} and ${w.dropLandsOn + 1}.`,
       ...w.stops.map((s) => roughStopSentence(s.name, s.stop, w.years, w.dropLandsOn)),
       ...(w.stops.length > 1
         ? [
-            `Part of any gap between the two here comes from where this one history’s drop lands against each stop. ${w.where === 'tab' ? 'The Probability tab’s odds' : 'The odds on Retirement → Analysis → Probability'} compare the two stop years across many futures.`,
+            `These two stop at different points around that drop. That makes part of any gap between them. ${w.where === 'tab' ? 'The odds on Probability' : 'The odds on Retirement → Analysis → Probability'} compare them across many futures.`,
           ]
         : []),
-      `Markets can do worse. After those ${w.years} years it is steady.`,
+      `Markets can do worse. After those ${w.years} years the market is steady.`,
     ].join(' '),
   // U10's second read (D-W13): "In both markets" read wrong on a page that shows one market at a time; the two are named.
   //  On a page that shows the steady future alone (Social Security, Health Care: `bothMarkets` false) no market is named.
   workbenchLivesOne: (mid: string, you: boolean, possessive: string, age: number, bothMarkets = true): string =>
-    upperFirst(`${bothMarkets ? 'In the steady market and the rough one, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}. About half of people of ${possessive} age and sex reach that age.`),
+    upperFirst(`${bothMarkets ? 'In the steady and rough markets, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}. About half of people of ${possessive} age and sex reach ${age}.`),
   workbenchLivesTwo: (
     firstMid: string,
     firstYou: boolean,
@@ -8903,20 +8914,22 @@ export const slots = {
     bothMarkets = true,
   ): string =>
     upperFirst(
-      `${bothMarkets ? 'In the steady market and the rough one, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge} and ${survivorMid} to ${survivorAge}. About half of people of ${firstPossessive} age and sex reach the first age. The second is the age when the chance that either of you is still alive falls to about a half.`,
+      `${bothMarkets ? 'In the steady and rough markets, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge} and ${survivorMid} to ${survivorAge}. About half of people of ${firstPossessive} age and sex reach ${firstAge}. In about half of couples like you, one is still alive when ${survivorMid} would be ${survivorAge}.`,
     ),
-  workbenchStopsIn: (at: StopTimes): string => `In this table, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  workbenchStopsIn: (at: StopTimes): string => `In this table, ${stopsIn(at)}, your date.${thenLastStop(at)}`,
   // Only once work stops: a working year's Spending is the household's figure for a working year, on either track
   // (the U7 review's W5).
   /** `dateOnIt`: the answer's date is the essentials' own, so the line says why (false: {@link copy.analysisFloorTrackAlone}'s
    *  case). */
-  workbenchFloorTrack: (dateOnIt: boolean): string => `Once work stops, this table shows essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
+  workbenchFloorTrack: (dateOnIt: boolean): string => `With no one working, this table counts ${SPENDS.floor} as spending.${dateOnIt ? ' Your date does too.' : ''}`,
+  /** "For your plan": a what-if's table takes the PLAN's date outcome (`copyBasesFor`), and B9 tries no years for a
+   *  what-if, so the date it did not find is the plan's on every run this prints over. */
   workbenchNoDate: (at: StopTimes): string =>
-    `Your answer found no date in its window. So this table has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
+    `B9 found no date for your plan through ${at.year}. So in this table, ${stopsIn(at)}.${thenLastStop(at)}`,
   // Row one's year claims nothing about when the balances were entered (a re-saver entered them later: the build year
   // survives every save, U17 §S0.3's law, `bandAgedPremiseFresh`'s words); the StaleBanner's aged line says that cause,
   // from the save's own year (round 3 of the milestone-1 review).
-  workbenchAged: (year: number): string => `Row one is ${year}, the year this plan was built; the years since are modeled, not records.`,
+  workbenchAged: (year: number): string => `Row one is ${year}, the year your plan starts. Later years are B9’s figures, not records.`,
   workbenchSourcePretaxOf: (mid: string): string => `Pre-tax, ${mid}`,
   workbenchAccountOf: (possessive: string, kind: string): string => `${possessive} ${kind}`,
   // An inherited IRA named by the year its owner died (the Act 5 plan's U13): two of one heir's read apart, and each says
@@ -9002,7 +9015,7 @@ export const slots = {
   inheritedDiedAfterAsked: (year: number): string => `They can’t have died after ${year}. Check the year.`,
   inheritedPaceYearOutside: (paceYear: number, from: number, to: number): string =>
     `You set this IRA to be empty by ${paceYear}. The law allows ${from} to ${to}. First change its pace: Action Items → Strategies → Inherited IRA pace.`,
-  workbenchRolledIn: (year: number, accounts: string): string => `from ${year}, also ${accounts}, rolled in`,
+  workbenchRolledIn: (year: number, accounts: string): string => `from ${year}, also ${accounts}`,
   // An inherited IRA's year sentences (the Act 5 plan's U13; `inheritedYearNotes`, `cashFlowsView.ts`).
   cashFlowsInheritedLastNote: (name: string): string => `The law’s last year for ${name}: everything left in it comes out.`,
   // The year an inherited IRA is emptied before the law's last year (gap 3's review): by a chosen last year, or as the
@@ -9014,28 +9027,28 @@ export const slots = {
   cashFlowsInheritedLeftNote: (name: string): string =>
     `${upperFirst(name)} goes to someone outside this plan, so its balance leaves the plan this year.`,
   cashFlowsInheritedMovedNote: (amount: string, name: string): string =>
-    `~$${amount} taken from ${name} was more than this year needed, so it moved to taxable.`,
+    `This year didn’t need about $${amount} drawn from ${name}. B9 moved it to your brokerage and bank accounts.`,
   cashFlowsInheritedAlreadyOut: (label: string): string => `${label}, already out`,
   mapsInheritedBooked: (amount: string, name: string): string =>
-    `~$${amount} came out of ${name} before the balance you entered. It counts as this year’s income, so its tax is on the map, but the money isn’t.`,
+    `Before the balance you entered, about $${amount} came out of ${name}. It counts as this year’s income. The map shows its tax, not the money.`,
   cashFlowsInheritedMoved: (label: string): string => `${label}, moved to taxable`,
   /** A home sale's own column in the Other inflows drill, and its leaf on Maps (gap 5's U11): the money kept, by the
    *  household's own name for the sale. */
   cashFlowsOneTimeSaleItem: (name: string): string => `${name}, kept from the sale`,
   /** Maps in a year with a home sale's taxed slice (KTD9; `mapsInheritedBooked`'s shape): income with no money moved. */
   mapsHomeSaleTaxed: (amount: string): string =>
-    `~$${amount} of a home sale’s gain counts as this year’s income, so its tax is on the map, but the gain itself isn’t money coming in.`,
+    `About $${amount} of a home sale’s gain counts as this year’s income. The map shows the tax on it. The gain isn’t money coming in.`,
   workbenchRowRmdMoved: (amount: string): string =>
-    `~$${amount} of the required withdrawal was more than this year needed, so it moved to taxable.`,
+    `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to your brokerage and bank accounts.`,
   workbenchRowNotKeptRetired: (amount: string): string =>
-    `~$${amount} more came in than this year’s spending. The tool doesn’t keep it: it isn’t saved or grown here.`,
-  // A working year's left over the tool doesn't keep, said by why (the U7 review's W3, W4): the household's answer
+    `About $${amount} more came in than this year’s spending. B9 doesn’t count it as saved.`,
+  // A working year's left over B9 doesn't count as saved, said by why (the U7 review's W3, W4): the household's answer
   // (spent, or not sure), no answer yet or a first year with none to ask about, a figure for a working year gone out
   // of date, or the cap that binds (the figure they said, or their first working year's left over when it is smaller).
   workbenchRowNotKeptNoCredit: (amount: string): string =>
-    `~$${amount} was left over from pay. Your answer on the left over doesn’t count it as saved, so the tool doesn’t keep it.`,
+    `About $${amount} was left over from pay. You didn’t say all of it goes into savings, so B9 counts none of it as saved.`,
   workbenchRowNotKeptUnsaid: (amount: string): string =>
-    `~$${amount} was left over from pay. The tool keeps a left over only when your first working year has one and you say it’s saved. So it doesn’t keep this.`,
+    `About $${amount} was left over from pay. B9 doesn’t count it as saved unless your first working year has money left over and you say it’s saved.`,
   /** Where the question is asked and not yet answered (the shown state `absent`, whose face is the question,
    *  `LEFT_OVER_FACE`), the line names the question and where it is (U10's second read, D-W11: it named no place): once
    *  per table, after the first such note (`composeYearTable`), and on Maps' one year. Never in the states that draw no
@@ -9063,24 +9076,24 @@ export const slots = {
   workbenchRowNotKeptAskedWhere: (): string => `“${copy.profileWorkingCostName}”, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
   workbenchRowNotKeptUnanswered: (amount: string): string => `${slots.workbenchRowNotKeptUnsaid(amount)} ${slots.workbenchRowNotKeptAskedWhere()}`,
   workbenchRowNotKeptWaiting: (amount: string): string =>
-    `~$${amount} was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date.`,
+    `About $${amount} was left over from pay. B9 counts none of it as saved until you bring “${copy.profileWorkingCostName}” up to date.`,
   workbenchRowNotKeptAboveCap: (amount: string): string =>
-    `~$${amount} of the left over is above what you said goes into savings each year. The tool doesn’t keep it.`,
+    `About $${amount} of the money left over is above the yearly amount you said you save. B9 doesn’t count that part as saved.`,
   workbenchRowNotKeptAboveFirstYear: (amount: string): string =>
-    `~$${amount} of the left over is above what your first working year has left over, the most the tool keeps in a year, so it doesn’t keep it.`,
+    `About $${amount} of the money left over is above your first working year’s amount. B9 counts no more than that amount as saved in a year.`,
   workbenchRowNotKeptAfterDeath: (amount: string): string =>
-    `~$${amount} was left over from pay. After a death the tool counts none of the left over as saved, so it doesn’t keep it.`,
+    `About $${amount} was left over from pay. After one of you passes, B9 counts none of it as saved.`,
   // A saved answer's year the money runs out: the engine composed a credit and then forfeited it (`taxOverlay.ts`'s
   // run-out breaks write a zero credit), so the first working year's cap is not the reason (build 2's whole-file
   // review, round 1, correctness #1). The row's own `workbenchRowRanOut` line follows it.
   workbenchRowNotKeptRanOut: (amount: string): string =>
-    `~$${amount} was left over from pay. In a year the money runs out, the tool keeps none of the left over.`,
+    `About $${amount} was left over from pay. In the year the money ran out, B9 counts none of it as saved.`,
   // A what-if's row, where the plan carries no left over though "All of it" is stored, and the what-if's own draft reads
   // another state than the plan's (`TableMeta.leftOverPlanKeepsNone`): a what-if carries the PLAN's credit (U14), so the
   // plan is the cause. The plan's own reason ("your first working year has none", "your figure is out of date") would
   // sit beside rows that show the opposite (build 2's whole-file review, round 2).
   workbenchRowNotKeptPlanKeepsNone: (amount: string): string =>
-    `~$${amount} was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this.`,
+    `About $${amount} was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here.`,
   /** Apply's left-over note where the plan's figure for a working year is out of date and the what-if makes it current
    *  again (U10's walk, D-W1: the one "starts" line named the household's answer as the cause, when the cause is the
    *  spending going back to the figure it said yes to). `figure`: that figure (a yes, or a figure kept from one); `kept`:
@@ -9092,8 +9105,8 @@ export const slots = {
   workbenchRowSurvivor: (mid: string, you: boolean): string =>
     you ? 'From this year, you are on your own.' : `From this year, ${mid} is on their own.`,
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>
-    `${upperFirst(fromPossessive)} pre-tax savings are ${toPronoun} from this year.`,
-  workbenchRoughSteadyFrom: (endYear: number): string => `From here the market is steady: history’s run ends with ${endYear}.`,
+    `${upperFirst(fromPossessive)} pre-tax accounts are ${toPronoun} from this year.`,
+  workbenchRoughSteadyFrom: (endYear: number): string => `From here the market is steady: history’s years end in ${endYear}.`,
   /** A sentence that holds the same in a run of years is said once, on the run's first year. `within`: the run's figures
    *  differ by no more than this many dollars (the tax drift), so the words say how close, never "the same". */
   workbenchNoteThrough: (note: string, lastYear: number, within: string | null = null): string =>
@@ -9110,15 +9123,15 @@ export const slots = {
    *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the
    *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
   cashFlowsRowMedicareWhileWorking: (possessive: string, workerMid: string, workerYou: boolean, amount: string): string =>
-    `From this year, ${upperFirst(possessive)} Medicare premiums are paid from savings while ${workerMid} still ${workerYou ? 'work' : 'works'}: about ~$${amount} this year.`,
+    `From this year, your savings pay ${possessive} Medicare premiums while ${workerMid} still ${workerYou ? 'work' : 'works'}: about $${amount} this year.`,
   /** The first working year whose bill pay covers, since the 59½ hold keeps shut what would have (U7). */
   cashFlowsRowPayCovers: (amount: string): string =>
-    `From this year, money left over from pay covers premiums and taxes when your open accounts can’t: about ~$${amount} this year.`,
+    `B9 doesn’t draw from some of your accounts until 59½. From this year, your other accounts can’t pay all your premiums and taxes. Money left over from pay covers about $${amount} this year.`,
   /** Whose stop year a table's rows run at, by run, where it isn't the one line over the whole table: a what-if's
    *  stop-year lever (its own year, never the answer's date), and, in the paired view, each run's when they differ. */
-  cashFlowsRunStopsDated: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  cashFlowsRunStopsDated: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, your date.${thenLastStop(at)}`,
   cashFlowsRunStopsNoDate: (run: string, at: StopTimes): string =>
-    `${run}: your answer found no date in its window, so ${stopsIn(at)}, the window’s last year.${thenLastStop(at)}`,
+    `${run}: B9 found no date for your plan through ${at.year}. So ${stopsIn(at)}.${thenLastStop(at)}`,
   cashFlowsRunStopsLever: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, the year this what-if sets.${thenLastStop(at)}`,
   /** Your plan's side of a pair whose what-if holds a stop-year lever (STOP LEVER with S15, S22; KTD7): its rows stop at the
    *  year your plan's rings read, without the style. `found`: that year is your date with the style; else the window's
@@ -9126,27 +9139,29 @@ export const slots = {
    *  names where its spending is without the style (`seat` 'tray', W13 of the U11 cold read: in the tray "here" named
    *  nothing, and two of two readers took it against the ring above it, which reads the style); over a table, "here" is it. */
   cashFlowsRunStopsHeadline: (run: string, at: StopTimes, rule: string, found: boolean, seat: 'table' | 'tray'): string =>
-    `${run}: ${stopsIn(at)}, ${found ? 'the year your answer’s date gives' : 'the window’s last year'}.${thenLastStop(at)} ${seat === 'tray' ? `In the year tables, its spending is without ${rule}.` : `Its spending here is without ${rule}.`}`,
+    `${run}: ${stopsIn(at)}, ${found ? 'your date' : 'the last year B9 tries'}.${thenLastStop(at)} ${seat === 'tray' ? `The year tables show its spending without ${rule}.` : `Its spending here is without ${rule}.`}`,
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
   enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
   /** The same on Stress Test, its year inside the ring's own caption (`caption`). */
   stressEnteredStop: (caption: string, stop: EnteredStopWords): string => enteredStopIn(`Every bar reads your odds ${caption}`, `every bar reads your odds ${caption}`, stop),
-  /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan, so "its
-   *  window" is the plan's own; a what-if has no window searched, so its sentence says whose it is. */
+  /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan; B9
+   *  tries no years for a what-if, so its sentence says the date it did not find is your plan's. */
   enteredStopOfRun: (run: string, plan: boolean, at: StopTimes, { kind, rule }: EnteredStopWords): string =>
     (kind === 'only-with'
-      ? `${run}: ${plan ? `without your ${rule} there is no date in its window, so ` : lowerFirst(noDateWithoutStyle(rule))}${stopsIn(at)}, the window’s last year.`
+      ? `${run}: without your ${rule}, B9 found no date ${plan ? '' : 'for your plan '}through ${at.year}. So ${stopsIn(at)}.`
       : `${run}: ${stopsIn(at)}, ${enteredDateOf(kind, rule)}.`) + thenLastStop(at),
   // --- Retirement → Cash Flows → Maps (Act 6 · RC20) ---
   /** The chosen year and both ages ("2031, age 65/63"), with what kind of year it is where the run has working years. */
   mapsYear: (year: number, ages: string, kind: 'working' | 'retired' | 'plain'): string =>
-    `${year}, age ${ages}${kind === 'working' ? ': a working year' : kind === 'retired' ? ': work has stopped' : ''}`,
+    `${year}, age ${ages}${kind === 'working' ? ': a working year' : kind === 'retired' ? ': no one working' : ''}`,
   /** The year's one-path sentence: the future named (plan 4.0), each total with its own mark ("~$118,402"). */
   mapsKey: (year: number, inText: string, outText: string, steady: boolean): string =>
     `In ${year}, in the ${steady ? 'steady' : 'rough'} market, ${inText} comes in and ${outText} goes out.`,
+  /** Only that row's spending, loans and premiums are what the year asked for (`LedgerLoopRow`): its draws and tax are
+   *  money really paid, so the words name the first two and never "that year's figures". */
   mapsRanOut: (year: number): string =>
-    `The money runs out in ${year} in this future. That year’s figures hold what the year asked for, not what was paid, so it has no map.`,
+    `In this future, the money ran out in ${year}. That year has no map: its spending and premiums are what it needed, not what you paid.`,
   /** The slider's spoken value: the year, each person named with their age (one on their own after a death, in the
    *  catalog's calm frame, `workbenchRowSurvivor`), and what kind of year it is where the run has working years. */
   mapsYearSpoken: (
@@ -9160,30 +9175,30 @@ export const slots = {
       alive.length === people.length
         ? alive.map(is).join(' and ')
         : alive.map((p) => `${is(p)}, ${p.you ? 'on your own' : 'on their own'}`).join(' and ')
-    return `${year}: ${who}${kind === 'working' ? '; a working year.' : kind === 'retired' ? '; work has stopped.' : '.'}`
+    return `${year}: ${who}${kind === 'working' ? '; a working year.' : kind === 'retired' ? '; no one working.' : '.'}`
   },
   /** The first year's entered figures, named by year (on a later year's map "this year" would read as the year shown). */
   mapsApproxNote: (startYear: number): string =>
-    `A figure marked ~ is worked out by the tool. ${startYear}’s pay and spending show as you entered them.`,
+    `B9 works out every figure marked ~. The ${startYear} pay and spending you entered have no mark.`,
   /** The years between the two stops, off the table's own rows (the separate-stops build's U5): what comes in after taxes,
    *  and what savings pay. A figure that moves across the years gives both ends. `premiums`: a health premium is in what
    *  savings pay (U6: a later job with no cover, or Medicare for the one who stopped). */
   cashFlowsBetweenStops: (from: number, through: number, comesIn: readonly [string, string], savings: readonly [string, string], premiums: boolean): string => {
     const span = ([low, high]: readonly [string, string]) => (low === high ? `about $${low}` : `about $${low} to $${high}`)
     const each = from === through ? '' : ' a year'
-    const paid = savings[1] === '0' ? 'Savings pay nothing then.' : `Savings pay ${span(savings)}${each}${premiums ? ', health premiums included' : ''}.`
-    return `${fromThrough(from, through)}, pay and other income bring in ${span(comesIn)}${each} after taxes. ${paid}`
+    const paid = savings[1] === '0' ? 'Your savings pay nothing then.' : `Your savings pay ${span(savings)}${each}${premiums ? ', health premiums included' : ''}.`
+    return `${fromThrough(from, through)}, your income after taxes is ${span(comesIn)}${each}. ${paid}`
   },
-  mapsStopsIn: (at: StopTimes): string => `In these figures, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  mapsStopsIn: (at: StopTimes): string => `In these figures, ${stopsIn(at)}, your date.${thenLastStop(at)}`,
   mapsNoDate: (at: StopTimes): string =>
-    `Your answer found no date in its window. So these figures have ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
-  mapsAged: (year: number): string => `The first year shown is ${year}, the year this plan was built; the years since are modeled, not records.`,
+    `B9 found no date for your plan through ${at.year}. So in these figures, ${stopsIn(at)}.${thenLastStop(at)}`,
+  mapsAged: (year: number): string => `The first year shown is ${year}, the year your plan starts. Later years are B9’s figures, not records.`,
   /** `dateOnIt` as {@link workbenchFloorTrack}'s. */
-  mapsFloorTrack: (dateOnIt: boolean): string => `Once work stops, these figures show essentials-only spending${dateOnIt ? ': your answer’s date is figured on that level' : ''}.`,
-  mapsRunsOut: (year: number): string => `In this future the money runs out in ${year}.`,
+  mapsFloorTrack: (dateOnIt: boolean): string => `With no one working, these figures count ${SPENDS.floor} as spending.${dateOnIt ? ' Your date does too.' : ''}`,
+  mapsRunsOut: (year: number): string => `In this future, the money ran out in ${year}.`,
   mapsConversion: (amount: string): string =>
-    `~$${amount} moved from pre-tax to Roth this year. That move stays inside your savings, so it isn’t on the map; the income tax it adds is.`,
-  mapsIrmaa: (medicare: string, surcharge: string): string => `Medicare’s ~$${medicare} includes ~$${surcharge} of Medicare’s income surcharge.`,
+    `You convert about $${amount} from pre-tax to Roth this year. It stays in your savings, so it isn’t on the map. The income tax it adds is.`,
+  mapsIrmaa: (medicare: string, surcharge: string): string => `Of about $${medicare} for Medicare, about $${surcharge} is its income surcharge.`,
   mapsChartTitle: (year: number, run: string): string => `Where the money goes in ${year}: ${run}`,
   mapsNodeWords: (name: string, amount: string): string => `${name}: ${amount}`,
   mapsLinkWords: (from: string, to: string, amount: string): string => `${from} to ${to}: ${amount}`,
@@ -9434,12 +9449,12 @@ export const slots = {
     `${firstYear === lastYear ? `${firstYear} doesn’t have` : `No year from ${firstYear} to ${lastYear} has`} ${line} in this what-if, so filling up to it would convert nothing. This what-if isn’t run; choose another line or other years.`,
   // The paired form.
   workbenchPairPay: (label: string): string => `Pay, ${label}`,
-  workbenchPairPutIn: (source: string): string => `${source}, put in`,
-  workbenchPairTakenFrom: (source: string): string => `${source}, taken out`,
+  workbenchPairPutIn: (source: string): string => `${source}, deposits`,
+  workbenchPairTakenFrom: (source: string): string => `${source}, drawn`,
   workbenchPairRequiredOf: (source: string): string => `${source}, required`,
-  workbenchPairRanOut: (run: string, year: number): string => `${run}: the money runs out in ${year} in this future.`,
+  workbenchPairRanOut: (run: string, year: number): string => `${run}: in this future, the money ran out in ${year}.`,
   /** After a run-out that leaves money in accounts the plan keeps shut (the separate-stops build's D7, `heldAtRunOut`). */
-  stillHeldAtRunOut: (amount: string, run: string | null = null): string => `${run === null ? 'About' : `${run}: about`} $${amount} is still in accounts this plan leaves alone until 59½.`,
+  stillHeldAtRunOut: (amount: string, run: string | null = null): string => `${run === null ? 'About' : `${run}: about`} $${amount} is still in accounts B9 doesn’t draw from until 59½.`,
   // --- Act 6 · RC3, Snapshot (`snapshotView.ts`, `ringReading.ts`) ---
   /** The ring's caption on the date route: the stop year the reading is taken at. `first`: one of them keeps working past it,
    *  so it is the first stop, and {@link slots.snapshotRingLastStop} under the ring says the last. Short enough for the two
@@ -11545,7 +11560,7 @@ export const slots = {
   assetScopeBucket: (bucket: string): string => bucket,
   assetWhatIfFrom: (name: string): string => `The what-if open on Analysis: ${name}`,
   assetUnresolved: (accounts: readonly string[], many: boolean): string =>
-    `${upperFirst(andList(accounts))} ${many ? 'have' : 'has'} no mix yet, so B9 can’t show your mix. Enter what ${many ? 'they hold' : 'it holds'} on Net Worth. Your answer waits for it.`,
+    `${upperFirst(andList(accounts))} ${many ? 'have' : 'has'} no mix yet, so B9 can’t show your mix. Finish ${many ? 'those accounts' : 'that account'} on Net Worth. Your answer waits for ${many ? 'them' : 'it'}.`,
   /** His sit-down's note 6: what rides on single stocks, in dollars and as a whole-percent share of every account. */
   assetSingleStocks: (dollars: string, pct: number): string =>
     `${dollars} of your savings, ${pct < 1 ? 'under 1%' : `about ${pct}%`}, is in single stocks. B9 treats them like the whole stock market. One company can swing far more.`,
@@ -11569,7 +11584,7 @@ export const slots = {
   mixPathHeldYears: (from: number, to: number): string => `${from} to ${to}`,
   mixPathPoint: (axis: string, part: string, pct: number): string => `${axis}: ${part}, ${pct}%.`,
   assetOneMixLine: (stockPct: number): string =>
-    `B9 grows every account at the mix of all your savings, about ${stockPct}% stocks.`,
+    `In your plan, B9 grows every account at the mix of all your savings, about ${stockPct}% stocks.`,
   /** An account still owing its balance (his sit-down's note 27), on the pages whose totals leave it out. */
   balancesOwedLine: (accounts: readonly string[]): string =>
     `${noBalanceYet(accounts)}, so ${accounts.length > 1 ? 'they aren’t' : 'it isn’t'} counted here.`,

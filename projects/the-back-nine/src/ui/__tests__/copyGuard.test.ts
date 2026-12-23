@@ -2469,6 +2469,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     savPerYear: slots.savPerYear('150,000', 2026, 2030, true),
     savShare: slots.savShare('12', 2026, 2030, true),
     savLeftOver: [slots.savLeftOver('40,000', 2026, 2030, true), slots.savLeftOver('9,000', 2026, 2030, false)].join(' '),
+    cashFlowsLoanBalancesNote: [slots.cashFlowsLoanBalancesNote(null), slots.cashFlowsLoanBalancesNote(2026)].join(' '),
+    cashFlowsLoanNumbered: slots.cashFlowsLoanNumbered('Mortgage', 2),
     savGrowthOf: slots.savGrowthOf('Your plan'),
     savMarketUp: slots.savMarketUp('240,000', 2026, 2030, true),
     savMarketDown: slots.savMarketDown('90,000', 2026, 2030, false),

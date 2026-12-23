@@ -3661,9 +3661,6 @@ export const copy = {
   cashFlowsAccountsConversions: 'Roth conversions',
   cashFlowsAccountsLoans: 'Loan balances',
   cashFlowsWorkedOutNote: 'A figure marked ~ is worked out by B9.',
-  /** The balances are the loan's own schedule: the run can leave a payment unpaid once the money runs out. */
-  cashFlowsLoanBalancesNote:
-    'Each figure is what you still owe at the end of the year, in today’s dollars. It assumes you make every payment.',
   cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the balance you entered.',
   cashFlowsYearNotesHeading: 'Notes by year',
   cashFlowsEndTotalNote: 'Total is the tool’s own sum of the year-end balances shown beside it.',
@@ -9001,6 +8998,13 @@ export const slots = {
   cashFlowsPayTaxed: (label: string): string => `Pay counted for tax, ${label}`,
   cashFlowsOtherTaxed: (label: string): string => `Other income counted for tax, ${label}`,
   cashFlowsAgesKey: (labels: readonly string[]): string => `Age shows ${labels.join(' / ')}.`,
+  /** The balances are the loan's own schedule: the run can leave a payment unpaid once the money runs out. `agedFrom`: the
+   *  year a plan opened in a later one was built, whose dollars every table is in; a loan is the figure a reader can hold
+   *  against a statement. */
+  cashFlowsLoanBalancesNote: (agedFrom: number | null): string =>
+    `Each figure is what you still owe at the end of the year, in ${agedFrom === null ? 'today’s' : agedFrom} dollars. It assumes you make every payment.`,
+  /** Two loans of one name, told apart by their order on Net Worth. */
+  cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the

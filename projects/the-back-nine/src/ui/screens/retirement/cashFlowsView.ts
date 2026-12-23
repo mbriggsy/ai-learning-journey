@@ -519,7 +519,7 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
     // What each loan still owes at the year's end, one column a loan, never taken off the accounts' Total (the register's
     // net-worth negative). A paid-off year prints 0; a year before the balance was entered prints blank.
     case 'loans':
-      return loans.map((l): FieldSpec => ({ id: `loan-${l.id}`, header: l.name, read: (r) => l.endByT[r.t] ?? undefined, balance: true, always: true }))
+      return loans.map((l, k): FieldSpec => ({ id: `loan-${l.id}`, header: loans.filter((o) => o.name === l.name).length > 1 ? slots.cashFlowsLoanNumbered(l.name, loans.slice(0, k + 1).filter((o) => o.name === l.name).length) : l.name, read: (r) => l.endByT[r.t] ?? undefined, balance: true, always: true }))
     case 'conversions':
       return [{ id: 'conversion', header: copy.workbenchPairToRoth, read: (r) => r.conversion, always: true }]
   }
@@ -1121,7 +1121,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const sourceKey = tab === 'invested' || showsLoans ? [] : composed.sourceKey
   const footnotes = [
     ...(showsLoans
-      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
+      ? [copy.cashFlowsWorkedOutNote, slots.cashFlowsLoanBalancesNote(input.wallCalendarYear > meta.startCalendarYear ? meta.startCalendarYear : null), ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),

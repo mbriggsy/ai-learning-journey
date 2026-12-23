@@ -100,8 +100,11 @@
  *     how pay, a smaller job's pay, outside interest and an income's amount are shown), LABEL ONLY: it refuses first a plan
  *     whose disk label is 3 to 22 and that carries any of them (a writer bug, named), then relabels to its LITERAL
  *     successor, 23, and reads version 22 forever.
+ *   · 23 → 24 (the shifting mix build: the mix the savings move to and by which year, `mixPath`), LABEL ONLY: it refuses
+ *     first a plan whose disk label is 3 to 23 and that carries it (a writer bug, named), then relabels to its LITERAL
+ *     successor, 24, and reads version 23 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 23 carry, plus the fields versions 5 to 23 added).
+ *     field GENERATION, which versions 4 to 24 carry, plus the fields versions 5 to 24 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -1143,6 +1146,31 @@ function checkRothConversionChoiceV6(v: unknown, path: string): void {
  *  sum to exactly 100 in floating point. */
 const MIX_SUM_TOLERANCE = 0.001
 
+/** A household mix's three percentages, each ≥ 0 and together 100: the what-if's mix lever and a mix that shifts. */
+function checkMixPercents(v: Obj, p: string): void {
+  let sum = 0
+  for (const field of ['stockPct', 'bondPct', 'cashPct'] as const) {
+    needFinite(v, field, p)
+    const pct = v[field] as number
+    if (pct < 0) throw new Corrupt(`${p}.${field}: expected a percentage ≥ 0`)
+    sum += pct
+  }
+  if (Math.abs(sum - 100) >= MIX_SUM_TOLERANCE) {
+    throw new Corrupt(`${p}: the stock, bond and cash percentages must sum to 100 (got ${sum})`)
+  }
+}
+
+/** A mix that shifts (schema version 24): its target, then its years, whole calendar years with the start before the end.
+ *  An end at or before the plan's first year is legal: the change is over, and the run reads none of it. */
+function checkMixPath(v: unknown, p: string): void {
+  if (!isObj(v)) throw new Corrupt(`${p}: expected an object`)
+  checkMixPercents(v, p)
+  needInteger(v, 'byYear', p)
+  if (v.fromYear === undefined) return
+  needInteger(v, 'fromYear', p)
+  if ((v.fromYear as number) >= (v.byYear as number)) throw new Corrupt(`${p}.fromYear: the change starts before the year it ends`)
+}
+
 /** One spending op's arm: checks the op's own fields, refuses the others', returns the lever's target. */
 function spendingLineTarget(v: Obj, path: string): string {
   refuseFields(v, ['lineId', 'annualSpendingReal'], path, 'a line lever carries its whole line, whose id is the target')
@@ -1210,16 +1238,7 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
   // Its own rule (KTD16), stricter than an account mix's positive-sum check: each a finite percentage
   // ≥ 0, the three summing to 100.
   mix: (v, p) => {
-    let sum = 0
-    for (const field of ['stockPct', 'bondPct', 'cashPct'] as const) {
-      needFinite(v, field, p)
-      const pct = v[field] as number
-      if (pct < 0) throw new Corrupt(`${p}.${field}: expected a percentage ≥ 0`)
-      sum += pct
-    }
-    if (Math.abs(sum - 100) >= MIX_SUM_TOLERANCE) {
-      throw new Corrupt(`${p}: the stock, bond and cash percentages must sum to 100 (got ${sum})`)
-    }
+    checkMixPercents(v, p)
     return 'household'
   },
   roth: (v, p) => {
@@ -1876,6 +1895,8 @@ function checkV3Fields(o: Obj): string[] {
   if (o.retirementAccountsHeld !== undefined && o.retirementAccountsHeld !== true) {
     throw new Corrupt('scenario.retirementAccountsHeld: expected true, or no field at all')
   }
+  // A mix that shifts (schema version 24), optional.
+  if (o.mixPath !== undefined) checkMixPath(o.mixPath, 'scenario.mixPath')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2173,6 +2194,9 @@ function versionTwentyThreeFieldIn(o: Obj): string | undefined {
   }
   return inList(o.people, 'people', ['payPeriod', 'workInvestPeriod']) ?? inList(o.incomeStreams, 'incomeStreams', ['name', 'amountPeriod'])
 }
+
+/** The path of the field only version 24 writes (a mix that shifts) — `undefined` when the plan doesn't carry it. */
+const versionTwentyFourFieldIn = (o: Obj): string | undefined => (o.mixPath !== undefined ? 'scenario.mixPath' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -2503,6 +2527,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 23
     version = 23
+  }
+  // 23 → 24, LABEL ONLY (the shifting mix build): version 24 adds the mix the savings move to, so a version-23 plan is a
+  // version-24 plan that holds today's mix for life, and the step writes nothing into it. Before the relabel, a plan whose
+  // DISK label is 3 to 23 and that carries one is refused: no build writing those labels writes it, and a version-23 build
+  // would run the plan on today's mix (§7.3's rule (a)). The LITERAL successor again. Read forever.
+  if (version === 23) {
+    const newer = versionTwentyFourFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 24
+    version = 24
   }
   return { version, stepDrops }
 }

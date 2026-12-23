@@ -1,5 +1,5 @@
 /**
- * The mix that shifts (`docs/plans/features/shifting-mix-build-spec.md`): a run whose stock share moves by year
+ * The mix that shifts (`docs/plans/features/shifting-mix.md`): a run whose stock share moves by year
  * (`SimulationParams.stockWeightByYear`), and the yield that follows it (`TaxableYieldProfile.shift`).
  *
  * ORACLES (DND 012): Early Retirement Now's printed glidepath tables (through the spine in `decumulation.test.ts`, through

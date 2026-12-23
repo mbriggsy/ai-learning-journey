@@ -1668,7 +1668,7 @@ value-weighted household blend the run reads); the left plan's `mix` lever; bala
   Class, Current, What-if table beside diverging bars centred on 0%.
 - **Tax Allocation**: a donut of taxable, pre-tax, Roth and HSA (each with its pattern and word) beside their big
   numbers; clicking a slice or number lists that bucket's accounts.
-- Allocation Path and Holdings are absent until their builds (section 6). The mix stays a what-if that is never
+- Allocation Path (built 2026-12-23) and Holdings are absent until their builds (section 6). The mix stays a what-if that is never
   applied (KTD15).
 
 **Fit decision.** One frame at REAL per tab.
@@ -2297,7 +2297,7 @@ it:
 - **Health costs per person** (engine). Until then: Health Care's charts say "both of you".
 - **A future-dollars view** (check `src/engine/priceIndex.ts` first). Until then: "Today's dollars", no toggle.
 - **More named futures** (a flat 0% path, a crash in year one; engine). Until then: Steady and Rough only.
-- **Allocation Path** (a mix that changes over time; M, map §7). Until then: no Allocation Path tab.
+- **Allocation Path** (a mix that changes over time; M, map §7). Built 2026-12-23 (`docs/plans/features/shifting-mix.md`).
 
 **Left out on purpose, so nobody re-adds them** (the map's §8, Briggsy 2026-11-09, plus critique 13): Insurance,
 Education, Estate, Dashboard's Liquidity, Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,

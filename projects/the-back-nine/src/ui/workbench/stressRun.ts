@@ -74,7 +74,7 @@ export function stressPlan(answer: ModelAnswer): { readonly facts: StressPlanFac
   if (answer.kind !== 'headline' && answer.kind !== 'date') return null
   const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
   if (base.kind !== 'run') return null
-  return { facts: planFacts(base.params, base.stopOffsetYears), bases: stressBases(answer.draft, base.params, stopYearSavings(answer, base.stopOffsetYears)) }
+  return { facts: planFacts(base.params, base.stopOffsetYears), bases: stressBases(answer.draft, base.params, stopYearSavings(answer, base.stopOffsetYears), base.stopOffsetYears) }
 }
 
 /** The plan's middle-future savings at the opening of its stop year (`StressBases.stopYearSavings`): the answer's own

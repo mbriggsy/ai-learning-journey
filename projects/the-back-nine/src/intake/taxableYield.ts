@@ -77,6 +77,20 @@ export function estimateRates(mix: Mix, table: YieldTable): TaxableYieldRates {
   return { ordinary, qualified, capitalGainDistributions, taxFree: 0 }
 }
 
+/** What moving from one mix to another does to the estimate, rate by rate (a mix that shifts, `TaxableYieldShift.change`).
+ *  Signed: a rate the move lowers is below 0. The estimate holds no tax-free interest at any mix, so typed tax-free
+ *  interest is never moved. */
+export function yieldChangeBetween(from: Mix, to: Mix, table: YieldTable = SHIPPED_YIELD_TABLE): TaxableYieldRates {
+  const a = estimateRates(from, table)
+  const b = estimateRates(to, table)
+  return {
+    ordinary: b.ordinary - a.ordinary,
+    qualified: b.qualified - a.qualified,
+    capitalGainDistributions: b.capitalGainDistributions - a.capitalGainDistributions,
+    taxFree: b.taxFree - a.taxFree,
+  }
+}
+
 /** An entered brokerage account resting on the estimate: its place in the draft's list, and its id where it has one
  *  (`EnteredAccount.id` is optional). */
 export interface EstimatedAccount {

@@ -42,6 +42,7 @@ export type ScreenId =
   | 'stress-test'
   | 'asset-allocation'
   | 'tax-allocation'
+  | 'allocation-path'
   | 'profile-net-worth'
   | 'profile-goals'
   | 'profile-income'
@@ -86,6 +87,8 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   // RC12: Investment's two pages (its Summary and Detail folder tabs are Asset Allocation's own state, not routes).
   { module: 'investment', page: 'asset-allocation', pageLabel: copy.shellPageAssetAllocation, screen: 'asset-allocation', title: copy.shellPageAssetAllocation },
   { module: 'investment', page: 'tax-allocation', pageLabel: copy.shellPageTaxAllocation, screen: 'tax-allocation', title: copy.shellPageTaxAllocation },
+  // The shifting mix build: RightCapital's third Investment page.
+  { module: 'investment', page: 'allocation-path', pageLabel: copy.shellPageAllocationPath, screen: 'allocation-path', title: copy.shellPageAllocationPath },
   {
     module: 'retirement',
     page: 'analysis',

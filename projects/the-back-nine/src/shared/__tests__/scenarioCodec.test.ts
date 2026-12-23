@@ -59,6 +59,7 @@ import {
   SPENDING_STYLE_CHOICE_KINDS,
   type EnteredAccount,
   type LaterStop,
+  type MixPath,
   type LoanRecord,
   type RothConversionLinePlan,
   type SavedRecommendationV3,
@@ -477,6 +478,9 @@ const WITH_V23: CurrentScenario = {
   incomeStreams: [...WITH_V22.incomeStreams, { ...SHOWN_PENSION, name: 'State pension', amountPeriod: 'month' }],
   laterStop: { ...SHOWN_LATER_STOP, payPeriod: 'month' },
 }
+/** Version 24 (the shifting mix build): the mix the savings move to, by which year, from a start of its own. Made up. */
+const MIX_PATH: MixPath = { stockPct: 40, bondPct: 45, cashPct: 15, byYear: 2041, fromYear: 2031 }
+const WITH_V24: CurrentScenario = { ...WITH_V23, mixPath: MIX_PATH }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -678,13 +682,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'mixPath']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'mixPath']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -961,15 +965,53 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(new TextDecoder().decode(encodeScenario(decoded.scenario))).toBe(`{"schemaVersion":${CURRENT_SCHEMA_VERSION},${atEighteen.slice('{"schemaVersion":18,'.length)}`)
   })
 
-  // The schema-v23 bump's own literal (his sit-down, note 37). Under a reverted constant (22) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 23: a plan labeled with the literal 23 decodes as version 23 (the schema-v23 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  // The schema-v24 bump's own literal (the shifting mix build). Under a reverted constant (23) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 24: a plan labeled with the literal 24 decodes as version 24 (the schema-v24 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const { fromYear: _from, ...fromNow } = MIX_PATH
+    for (const plan of [WITH_V24, { ...WITH_V24, mixPath: fromNow }]) {
+      const decoded = decodeScenario(asVersion(plan, 24))
+      expect(decoded.ok, 'a version-24 save must open in this build and in every later one').toBe(true)
+      if (!decoded.ok) return
+      expect(decoded.scenario.schemaVersion).toBe(24)
+      expect(decoded.droppedAtoms).toEqual([])
+      expect(decoded.scenario, 'every step from 24 up writes nothing into the plan: it comes through field for field').toEqual(plan)
+    }
+  })
+
+  it('a plan whose DISK label is 22 or 23 and that holds a mix that shifts is refused as a writer bug naming it (insight 152)', () => {
+    for (const [label, plan] of [[23, WITH_V24], [22, { ...WITH_V22, mixPath: MIX_PATH }]] as const) {
+      expect(decodeScenario(asVersion(plan, label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `scenario.mixPath: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  it('a mix that shifts: three parts that add up to 100, whole years, the start before the end; an end already past is legal', () => {
+    const withPath = (edit: Obj) => mutated(WITH_V24, (o) => { o.mixPath = { ...(o.mixPath as Obj), ...edit } })
+    for (const [edit, field] of [
+      [{ stockPct: 41 }, 'must sum to 100'],
+      [{ stockPct: -5, bondPct: 90 }, 'scenario.mixPath.stockPct'],
+      [{ cashPct: 'x' }, 'scenario.mixPath.cashPct'],
+      [{ byYear: 2040.5 }, 'scenario.mixPath.byYear'],
+      [{ byYear: undefined }, 'scenario.mixPath.byYear'],
+      [{ fromYear: 2041 }, 'scenario.mixPath.fromYear'],
+      [{ fromYear: 'soon' }, 'scenario.mixPath.fromYear'],
+    ] as const) {
+      expect(refusalOf(withPath(edit)), JSON.stringify(edit)).toContain(field)
+    }
+    expect(refusalOf(mutated(WITH_V24, (o) => { o.mixPath = 60 }))).toContain('scenario.mixPath: expected an object')
+    expect(decodeScenario(withPath({ byYear: 2001, fromYear: undefined })).ok, 'a change already over still opens').toBe(true)
+  })
+
+  it('THE ABSOLUTE PIN AT 23: a plan labeled with the literal 23 opens in this build (the schema-v23 bump’s one typed literal here)', () => {
     const { laterStop: _later, ...noLater } = WITH_V23
     const together: CurrentScenario = { ...noLater, stopTogether: true }
     for (const plan of [WITH_V23, together]) {
       const decoded = decodeScenario(asVersion(plan, 23))
       expect(decoded.ok, 'a version-23 save must open in this build and in every later one').toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(23)
       expect(decoded.droppedAtoms).toEqual([])
       expect(decoded.scenario, 'every step from 23 up writes nothing into the plan: it comes through field for field').toEqual(plan)
     }
@@ -1508,7 +1550,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

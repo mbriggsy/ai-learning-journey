@@ -144,6 +144,9 @@ import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRow
 import { StressTest } from '../screens/retirement/StressTest'
 import { stressTrayView, stressView, type StressPageView } from '../screens/retirement/stressView'
 import { useStress } from '../workbench/useStress'
+import { liveMixPath } from '@intake/mixPath'
+import { AllocationPath } from '../screens/investment/AllocationPath'
+import { allocationPathView } from '../screens/investment/allocationPathView'
 import { AssetAllocation } from '../screens/investment/AssetAllocation'
 import { TaxAllocation } from '../screens/investment/TaxAllocation'
 import { assetAllocationView, taxAllocationView, type AssetTab, type MixScope, type TaxBucketId } from '../screens/investment/investmentView'
@@ -1645,6 +1648,7 @@ export default function Shell({
         trayRoth,
         answerKey: runKey,
         yieldSource: yieldSourceOf(committedAnswer.draft),
+        mixMoves: liveMixPath(committedAnswer.draft) !== null,
         ruleClause: planRuleScope(committedAnswer),
       })}
       chart={calChart}
@@ -1896,6 +1900,8 @@ export default function Shell({
     () => (screen === 'tax-allocation' ? taxAllocationView(draft, taxPick, agedBalancesYear) : null),
     [screen, draft, taxPick, agedBalancesYear],
   )
+  // Allocation Path (the shifting mix build): the live draft's mix, year by year.
+  const pathPage = useMemo(() => (screen === 'allocation-path' ? allocationPathView(draft, display.timeAxis) : null), [screen, draft, display.timeAxis])
 
   // ── Dashboard → Balance Sheet (RC16): the live draft's entered balances by kind; the folder tab and the DETAILS
   // breakdown's open state held here, so a page move keeps them.
@@ -1930,6 +1936,7 @@ export default function Shell({
     screen === 'balance-sheet' ||
     screen === 'asset-allocation' ||
     screen === 'tax-allocation' ||
+    screen === 'allocation-path' ||
     screen === 'profile-net-worth' ||
     screen === 'profile-blueprint'
   // A Profile drawer is open: the shell's Back ask is asked inside it (`ProfileDrawer.tsx`), never on the page beneath.
@@ -2353,6 +2360,11 @@ export default function Shell({
           <>
             {leave}
             <TaxAllocation headingRef={headingRef} view={taxAllocPage} onPick={setTaxPick} />
+          </>
+        ) : pathPage !== null ? (
+          <>
+            {leave}
+            <AllocationPath headingRef={headingRef} view={pathPage} {...(readOnly ? {} : { onEdit: () => openLiveDoor({ kind: 'mix-path' }) })} />
           </>
         ) : healthPage !== null ? (
           <>

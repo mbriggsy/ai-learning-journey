@@ -44,6 +44,7 @@ import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
 import { laterStopFor } from '@intake/laterStop'
+import { liveMixPath } from '@intake/mixPath'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -223,7 +224,11 @@ export interface RailOffers {
     | { readonly kind: 'total'; readonly plan: number | undefined }
   readonly deposits: readonly DepositOffer[]
   /** The plan's household stock share (its accounts' value-weighted blend), or null where it can't be read. */
-  readonly mix: { readonly planStockShare: number | null }
+  readonly mix: {
+    readonly planStockShare: number | null
+    /** Present only where the plan's mix shifts: the share it moves to and the year it gets there. */
+    readonly path?: { readonly stockShare: number; readonly byYear: number }
+  }
   readonly roth?: { readonly plan: RothConversionPlan | undefined }
   readonly order?: { readonly policy: DrawdownPolicy; readonly order: readonly DrawdownOrderKey[] | undefined }
   readonly claims: readonly ClaimOffer[]
@@ -296,6 +301,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
       ...(field !== undefined && planEmployer !== undefined && planEmployer > 0 ? { employer: { field, plan: planEmployer } } : {}),
     })
   }
+  const path = liveMixPath(draft)
   const claims: ClaimOffer[] = []
   draft.people.forEach((p, i) => {
     const age = p.currentAge
@@ -308,7 +314,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
     ...(stop !== undefined ? { stop } : {}),
     spending,
     deposits,
-    mix: { planStockShare: householdStockWeight(draft) },
+    mix: { planStockShare: householdStockWeight(draft), ...(path !== null ? { path: { stockShare: path.target.stock, byYear: path.byYear } } : {}) },
     ...(rothDoorOpen(draft) ? { roth: { plan: draft.rothConversion } } : {}),
     ...(draft.enteredAccounts.length > 0 ? { order: { policy: draft.drawdownPolicy, order: draft.drawdownOrder } } : {}),
     claims,

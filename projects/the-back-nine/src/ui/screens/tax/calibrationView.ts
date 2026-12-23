@@ -180,6 +180,8 @@ export interface CalibrationInput {
   readonly answerKey?: string | null
   /** Where the brokerage payouts the run counts come from (`taxableYield.ts`): the estimate, typed forms, or both. */
   readonly yieldSource?: YieldSource
+  /** The plan's mix shifts, so its brokerage rates move from the forms' or today's estimate (the shifting mix build). */
+  readonly mixMoves?: boolean
   /** R23's line (gap 9's U9), where the plan holds a spending style: both areas are your plan with spending as entered
    *  (a rule moves pre-tax draws and so the room under a line). The notes' last line on the figured view; null or absent
    *  with none. */
@@ -359,7 +361,7 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
       ? {
           id: line,
           state: 'at',
-          words: payout !== null ? slots.calibrationAtMarketplace(name, lineDollar(value), frame.calendarYear, payout.dollars, payout.source) : slots.calibrationAt(name, lineDollar(value)),
+          words: payout !== null ? slots.calibrationAtMarketplace(name, lineDollar(value), frame.calendarYear, payout.dollars, payout.source, payout.mixMoves) : slots.calibrationAt(name, lineDollar(value)),
         }
       : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
   }
@@ -374,6 +376,7 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
 interface Payout {
   readonly dollars: string
   readonly source: YieldSource
+  readonly mixMoves: boolean
 }
 
 /** The year's search filled to this line: its row records the line, converts a dollar or more, and was not stopped by
@@ -381,11 +384,11 @@ interface Payout {
 const filledTo = (r: LedgerYearRow, line: ConversionLine): boolean =>
   r.lineFill?.kind === line && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 0.01
 
-function payoutOf(r: LedgerYearRow, source: YieldSource): Payout | null {
+function payoutOf(r: LedgerYearRow, source: YieldSource, mixMoves: boolean): Payout | null {
   const y = r.taxableYield
   if (y === undefined) return null
   const dollars = sentenceDollars(y.ordinary + y.qualified + y.capitalGainDistributions + y.taxFree)
-  return dollars === null ? null : { dollars, source }
+  return dollars === null ? null : { dollars, source, mixMoves }
 }
 
 /** The marketplace limit on the brackets and Medicare charts (U11): in a year priced on the marketplace under rules with
@@ -598,7 +601,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const readout: CalibrationReadout = {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
-    lines: guardCliffGap([...yearLines.map((line) => readLine(line, yearIncome, frame, billYear, payoutOf(r, source), filledTo(r, line))), ...offChart]),
+    lines: guardCliffGap([...yearLines.map((line) => readLine(line, yearIncome, frame, billYear, payoutOf(r, source, input.mixMoves === true), filledTo(r, line))), ...offChart]),
     crossing: rowsCurrent ? crossingSentence(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.

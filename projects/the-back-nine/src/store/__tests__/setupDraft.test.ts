@@ -308,4 +308,13 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(23, answered)).toStrictEqual({ kind: 'kept', kept: { draft: answered, step: 'income', completed: false } })
     expect(read(22, answered).kind).toBe('unreadable')
   })
+
+  // The shifting mix build: a kept version-23 setup crosses with every entry as typed; the new field opens only under 24.
+  it('a half-typed setup kept at version 23 opens as typed; a mix that shifts opens only under version 24', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    expect(read(23, half)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    const shifting = { ...half, mixPath: { stockPct: 40, bondPct: 45, cashPct: 15, byYear: 2041 } }
+    expect(read(24, shifting)).toStrictEqual({ kind: 'kept', kept: { draft: shifting, step: 'income', completed: false } })
+    expect(read(23, shifting).kind).toBe('unreadable')
+  })
 })

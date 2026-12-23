@@ -134,7 +134,7 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 
 | RightCapital | B9 today | Status |
 |---|---|---|
-| Current vs target mix, the mix over time | One mix per account, blended into one household mix, fixed for life | Gap: a mix what-if S (on the runner); a mix that changes over time M |
+| Current vs target mix, the mix over time | One mix per account, blended into one household mix; held for life, or moving to a new mix by a year he enters (Investment → Allocation Path, 2026-12-23) | Have. RightCapital's own steps by years to retirement, several of them, are not built |
 | Risk questionnaire | None | Out |
 | Different mixes in different accounts | Barred by the one-shared-market-draw rule ([architecture.md](../architecture.md) §3) | Out unless that rule is reopened |
 

@@ -4163,7 +4163,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22 and 22 → 23), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23 and 23 → 24), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4174,10 +4174,22 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 23
+export const CURRENT_SCHEMA_VERSION = 24
+
+/** A mix that shifts (schema version 24; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
+ *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
+ *  need no "whose age". `fromYear`, where entered, is the last year at today's mix and falls before `byYear`; absent, the
+ *  move starts in the plan's first year. */
+export interface MixPath {
+  readonly stockPct: number
+  readonly bondPct: number
+  readonly cashPct: number
+  readonly byYear: number
+  readonly fromYear?: number
+}
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 22 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 23 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4187,7 +4199,7 @@ export const CURRENT_SCHEMA_VERSION = 23
  *  basis at 18; the single-stock lever at 19; how an account's deposits are shown, and the health premiums inside a
  *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22;
  *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
- *  at 23 — and relabel at decode).
+ *  at 23; a mix that moves to a new one by a year at 24 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4451,6 +4463,10 @@ export interface CurrentScenario {
    *  59½" (schema version 16; the separate-stops build's D6 and D7). `true` or ABSENT, never `false`: a plan with no rule
    *  writes no key (D8). A USER FACT carried through `...draft` at Save. */
   readonly retirementAccountsHeld?: true
+  /** The mix of stocks, bonds and cash the household's savings move to, and by which year (schema version 24; the shifting
+   *  mix build). OPTIONAL, and ABSENT holds today's mix for life. Household-level, never one per account. A USER FACT
+   *  carried through `...draft` at Save; intake reads it only through `src/intake/mixPath.ts`. */
+  readonly mixPath?: MixPath
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -5213,6 +5229,7 @@ export const SCENARIO_V3_FIELDS = [
   'laterStop',
   'stopTogether',
   'retirementAccountsHeld',
+  'mixPath',
   'savedRecommendation',
 ] as const
 

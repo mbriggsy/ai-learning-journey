@@ -112,7 +112,7 @@ Sources: `rc-shell/planoverview-01/03/05/10/11`, `rc-cashflow-tax/help-*`, the h
 | Top-bar word | B9 sub-tabs now | Added later, as their gap lands |
 |---|---|---|
 | Dashboard | Snapshot (the home) · Balance Sheet | |
-| Investment | Asset Allocation · Tax Allocation | Allocation Path (a mix over time) · Holdings (U20) |
+| Investment | Asset Allocation · Tax Allocation · Allocation Path | Holdings (U20) |
 | Retirement | Analysis · Health Care · Cash Flows | Stress Test (map gap 8) · Social Security (map gap 7), each in RightCapital's slot |
 | Tax | Tax Strategies | Tax Estimate (map gap 10) |
 | Profile | Net Worth · Goals · Income · Savings · Expenses · Family · Blueprint | |
@@ -1055,7 +1055,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 14 | Analysis → Retirement Details | income sources, withdrawal rate, spending, comparisons | ledger: `socialSecurity`, `otherIncomeByPerson`, `draw`, `hsaSpend`, `spending`, `taxPaid`, `premiums`, `ranOut` | Compose | none for map gap 9: its rule charts landed (the rule lane's rows, `LedgerRuleYear`), the Income Lab if/then card deferred by its plan |
 | 15 | Analysis → Savings | deposits, savings rate | `contribution`, `LedgerWorkingYear` | Compose | portfolio-return dollars (row 7) |
 | 16 | Retirement → Health Care: Cost Analysis | yearly cost stack, totals | `HealthReadout.byYear`, lifetime premium and Medicare totals | Have (ahead: ACA years and the cliff) | per-person split (readout is household medians) |
-| 17 | Investment → Asset Allocation, Tax Allocation | current vs target mix, bucket donut | entered mixes and balances; `mix` lever | Have | Allocation Path (a mix over time, M); Holdings (U20) |
+| 17 | Investment → Asset Allocation, Tax Allocation | current vs target mix, bucket donut | entered mixes and balances; `mix` lever | Have, Allocation Path since 2026-12-23 | Holdings (U20) |
 | 18 | Settings + Display drawer | assumptions with live sentences | `assumptionRegistry.ts` | Have | a future-dollars view (check `priceIndex.ts`) |
 | 19 | Profile → Blueprint | household picture | the draft | Have | |
 | 20 | Retirement → Social Security | claim strategies, break-even | `claim-age` lever on the runner; ledger `socialSecurity` | Compose | the "optimal" claim search, L (map gap 7) |

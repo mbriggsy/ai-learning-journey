@@ -730,13 +730,19 @@ export function trayView(input: TrayInput): TrayView {
   if (shows('mix')) {
     const lever = find(pending, 'mix')
     const share = offers.mix.planStockShare
+    const path = offers.mix.path
     strategies.push({
       id: 'mix',
       lever: 'mix',
       label: copy.workbenchRailMixTitle,
-      compared: share === null ? copy.workbenchRailRothNone : slots.trayMixPlan(String(Math.round(share * 100))),
+      compared:
+        share === null
+          ? copy.workbenchRailRothNone
+          : path === undefined
+            ? slots.trayMixPlan(String(Math.round(share * 100)))
+            : slots.trayMixPlanPath(String(Math.round(share * 100)), String(Math.round(path.stockShare * 100)), path.byYear),
       changed: lever !== undefined,
-      notes: [copy.workbenchRailMixNote],
+      notes: [...(path !== undefined ? [slots.trayMixHoldsOne(path.byYear)] : []), copy.workbenchRailMixNote],
       control: { kind: 'mix', held: lever?.kind === 'mix' ? { stock: lever.stockPct, bond: lever.bondPct, cash: lever.cashPct } : undefined },
     })
   }

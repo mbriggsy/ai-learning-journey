@@ -31,6 +31,7 @@ import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
 import { KIND_TO_BUCKET, draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { liveMixPath } from '@intake/mixPath'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { LEFT_OVER_FACE, leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -367,7 +368,7 @@ export function settingsRows(
     seat: 'taxable-yield',
     name: copy.assumptionYieldName,
     values: [],
-    lines: [slots.assumptionYieldLine(yieldTableDateWords(), blend === null ? null : mixWords(blend.mix), yieldTableRateWords())],
+    lines: [slots.assumptionYieldLine(yieldTableDateWords(), blend === null ? null : mixWords(blend.mix), yieldTableRateWords(), liveMixPath(d)?.byYear)],
   }
   const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow, yieldRow]
   // The heirs' bracket ranks only the leave-more goal's strategies: anywhere else a row would be a hollow door. Unchosen,

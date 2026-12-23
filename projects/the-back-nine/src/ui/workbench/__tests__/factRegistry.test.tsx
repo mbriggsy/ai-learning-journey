@@ -27,7 +27,7 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'person', 'state', 'salary', 'social-security', 'work-invest', 'income', 'new-income', 'account', 'new-account',
   'living', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
   'loan', 'new-loan',
-  'later-stop', 'retirement-hold',
+  'later-stop', 'retirement-hold', 'mix-path',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>

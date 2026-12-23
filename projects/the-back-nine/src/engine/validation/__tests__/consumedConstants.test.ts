@@ -293,7 +293,7 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   // ONE binding the bill site and the step card's crossing price both read); the witness moves with it.
   ['health.partB2026', 'src/engine/healthOverlay.ts', 'partB2026'],
   ['health.medicareCostTrend', 'src/engine/healthOverlay.ts', 'medicareCostTrend'], // the trend unit's consumption half (074)
-  ['health.acaAgeRatingCurve', 'src/intake/intakeMap.ts', 'acaAgeRatingCurve'],
+  ['health.acaAgeRatingCurve', 'src/engine/healthOverlay.ts', 'acaAgeRatingCurve'],
   ['health.medicareExtrasTypical', 'src/intake/intakeMap.ts', 'medicareExtrasTypicalMonthly'],
   ['socialSecurity.fullRetirementAge', 'src/engine/socialSecurityBenefit.ts', 'fraMonthsForBirthYear'],
   ['socialSecurity.survivorFullRetirementAge', 'src/engine/socialSecurityBenefit.ts', 'fraMonthsForBirthYear'],

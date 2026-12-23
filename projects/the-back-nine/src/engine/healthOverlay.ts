@@ -40,6 +40,7 @@
  *      feeding it is computed from the provisional income), and the provisional income alone would understate both.
  */
 import {
+  acaAgeRatingCurve,
   acaApplicablePercentageByCoverageYear,
   acaApplicablePercentageEnhanced,
   costSharingReductionCeiling,
@@ -58,7 +59,7 @@ import {
   type MarketplaceGrowthPin,
   type MedicareCostTrendTable,
 } from '@engine/constants'
-import type { FilingStatus } from '@shared/model'
+import type { FilingStatus, PersonPremiums } from '@shared/model'
 import { cpiGrowth, cumulativePriceIndex, priceFrameBase, type PriceShift } from '@engine/priceIndex'
 
 /**
@@ -1240,4 +1241,70 @@ export function hsaQualifiedSpend(args: {
     throw new Error(`[healthOverlay] hsaQualifiedSpend: fundingNeed must be finite and ≥ 0 (got ${fundingNeed}) — insight 010`)
   const qualifiedCap = oopMedical + (ownerIs65Plus ? medicareCost : 0)
   return Math.min(hsaBalance, qualifiedCap, fundingNeed)
+}
+
+// =========================================================================
+// Who pays which part of a year's premiums
+// =========================================================================
+
+/** What an insurer charges a person of this age, as a multiple of a 21-year-old's price (the federal default curve; 64 and
+ *  up read the 64 row). Intake builds the marketplace price from it (`intakeMap.escalateQuote`) and
+ *  {@link premiumsByPerson} splits the price by it. */
+export function marketplaceAgeFactor(age: number): number {
+  // Whole-year convention: currentAge is always integer, but escalateQuote is an
+  // exported test seam — floor a fractional age so the curve lookup resolves
+  // instead of throwing "no factor for 64.5". The throw stays for a genuinely
+  // out-of-domain input (e.g. a negative age).
+  const a = Math.trunc(age)
+  if (a <= 14) return acaAgeRatingCurve.value.childFactorThrough14
+  const row = acaAgeRatingCurve.value.factors.find((r) => r.age === Math.min(a, 64))
+  if (row === undefined) throw new Error(`[healthOverlay] no age-curve factor for age ${age}`)
+  return row.factor
+}
+
+/** A year's premiums as charged, and who could owe them. */
+export interface PremiumSplitInputs {
+  /** Each person's age in the year, and whether they are alive in it, in the run's people order. */
+  readonly ages: readonly number[]
+  readonly alive: readonly boolean[]
+  /** The living people the year's Medicare bill was priced on. */
+  readonly medicareEnrolledIndices: readonly number[]
+  /** The year was priced on the marketplace (its premium after the discount can still be $0). */
+  readonly marketplacePriced: boolean
+  readonly acaNet: number
+  readonly medicare: number
+  readonly irmaaSurcharge: number
+  /** Each enrolled person's own premiums beyond Part B that year. */
+  readonly medicareExtrasOf: (person: number) => number
+}
+
+/**
+ * Splits a year's premiums by person. It moves no money: the parts add up to what the year was charged.
+ *  - Part B and the surcharge are the same for each person on Medicare, so the bill is shared equally.
+ *  - The premiums beyond Part B are each person's own figure, never a count times an average.
+ *  - The marketplace premium, after the discount, is shared by the living people under 65 in the proportion the price was
+ *    built in: their age factors that year (the quote, its growth and the first year's ages are common to both and cancel).
+ *    Where one under 65 has died, the one still under 65 carries the whole charge: nobody who has died has a cost, and no
+ *    charged dollar is lost. (The price is built from ages alone, so it would still hold the one who died. No run reaches
+ *    that: the mortality table starts at 65, so nobody is sampled to die before it, `longevity.ts`.)
+ * Throws where a charge has nobody to carry it: a defect, or a direct caller's people who are not the household's own.
+ */
+export function premiumsByPerson(inputs: PremiumSplitInputs): readonly PersonPremiums[] {
+  const { ages, alive, medicareEnrolledIndices: enrolled } = inputs
+  const factors = ages.map((age, i) => (inputs.marketplacePriced && alive[i] === true && age < 65 ? marketplaceAgeFactor(age) : 0))
+  const factorSum = factors.reduce((a, b) => a + b, 0)
+  if ((inputs.acaNet > 0 && !(factorSum > 0)) || (inputs.medicare > 0 && enrolled.length === 0)) {
+    throw new Error('[healthOverlay] a premium was charged in a year with nobody in the household to carry it — a defect')
+  }
+  return ages.map((_, i): PersonPremiums => {
+    const factor = factors[i]!
+    const onMedicare = enrolled.includes(i)
+    return {
+      acaNet: factor > 0 ? inputs.acaNet * (factor / factorSum) : 0,
+      medicare: onMedicare ? inputs.medicare / enrolled.length : 0,
+      irmaaSurcharge: onMedicare ? inputs.irmaaSurcharge / enrolled.length : 0,
+      medicareExtras: onMedicare ? inputs.medicareExtrasOf(i) : 0,
+      cover: onMedicare ? 'medicare' : factor > 0 ? 'marketplace' : 'none',
+    }
+  })
 }

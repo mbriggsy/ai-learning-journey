@@ -32,7 +32,7 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
-import { marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
+import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
 import { cpiGrowth, priceFrameBase, priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
 import {
   expandRothConversion,
@@ -60,7 +60,7 @@ import { survivorMedicalLeanMoves } from '@engine/simulate'
 import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYearLedger'
 import { productionMarket } from '@engine/reference/methodology'
 import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend'
-import { acaAgeRatingCurve, medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
+import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -516,19 +516,6 @@ export function householdStockWeight(d: ScenarioDraft): number | null {
 // ---------------------------------------------------------------------------
 // the ACA quote escalator (§3b)
 // ---------------------------------------------------------------------------
-
-function ageFactor(age: number): number {
-  // Whole-year convention: currentAge is always integer, but escalateQuote is an
-  // exported test seam — floor a fractional age so the curve lookup resolves
-  // instead of throwing "no factor for 64.5". The throw stays for a genuinely
-  // out-of-domain input (e.g. a negative age).
-  const a = Math.trunc(age)
-  if (a <= 14) return acaAgeRatingCurve.value.childFactorThrough14
-  const rows = acaAgeRatingCurve.value.factors
-  const row = rows.find((r) => r.age === Math.min(a, 64))
-  if (row === undefined) throw new Error(`[intakeMap] no age-curve factor for age ${age}`)
-  return row.factor
-}
 
 /** Expand a household monthly today's-quote into the AGE-ANCHORED per-sim-year
  *  ANNUAL schedule (the escalator + the staggered-exit composition). `growth`: how far

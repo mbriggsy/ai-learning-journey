@@ -1297,6 +1297,9 @@ export interface LedgerLoopRow {
     readonly irmaaSurcharge: number
     readonly medicareExtras: number
   }
+  /** Each person's part of {@link premiums}, in the run's people order ({@link PersonPremiums}): the same dollars split, never
+   *  more dollars, so nothing adds them beside `premiums`. $0 for a person who has died. */
+  readonly premiumsByPerson: readonly PersonPremiums[]
   /** The income the ACA cliff reads (ACA-MAGI), present only in a year the overlay priced the ACA. */
   readonly acaIncome?: number
   /** The income IRMAA reads: the figure the overlay recorded for the bill two years on (KTD7), present
@@ -2719,6 +2722,66 @@ export interface HealthReadout {
    *  never consumed. Read on a run WITHOUT the household's conversion, it says how often that help is within reach for a
    *  conversion to cost (the Action Items tray's copay sentence). */
   readonly copayHelpFraction?: number
+  /** What each person pays, in the run's people order. `simulate` always emits it with the series; absent only where a
+   *  caller reduces collectors that hold no person's. */
+  readonly byPerson?: readonly HealthPersonReadout[]
+}
+
+/** How a person's premiums were priced in a year, as the engine decided it (never read off an age: cover at work can delay
+ *  Medicare). `none`: B9 priced no premium for them that year (cover through work, or they have died). */
+export type PremiumCover = 'marketplace' | 'medicare' | 'none'
+
+/** One person's part of a year's health premiums (`healthOverlay.premiumsByPerson` makes the split). The four figures mean
+ *  what the household's do: `medicare` already holds `irmaaSurcharge`. */
+export interface PersonPremiums {
+  readonly acaNet: number
+  readonly medicare: number
+  readonly irmaaSurcharge: number
+  readonly medicareExtras: number
+  readonly cover: PremiumCover
+}
+
+/** A person's whole premium for a year: the surcharge is inside the Medicare bill, so it is not added again. */
+export const personPremiumTotal = (p: PersonPremiums): number => p.acaNet + p.medicare + p.medicareExtras
+
+/** The age bands of a person's premiums, on their own age, in order. */
+export const HEALTH_AGE_BANDS = ['before-65', '65-79', '80-on'] as const
+export type HealthAgeBand = (typeof HEALTH_AGE_BANDS)[number]
+export const healthAgeBand = (age: number): HealthAgeBand => (age < 65 ? 'before-65' : age < 80 ? '65-79' : '80-on')
+
+/** One person's premiums across the futures. Every figure is the middle of a set of futures' own figures, so two people's
+ *  need not add up to the household's. Real dollars. */
+export interface HealthPersonReadout {
+  /** The middle of every future's own sum over that person's paid years. */
+  readonly lifetimeP50: number
+  /** One entry per {@link HealthReadout.byYear} year, in step with it. */
+  readonly years: readonly HealthPersonYear[]
+  /** The bands that person still has ahead, in {@link HEALTH_AGE_BANDS} order; a band already behind them has no entry. */
+  readonly bands: readonly HealthPersonBand[]
+}
+
+export interface HealthPersonYear {
+  readonly yearsFromNow: number
+  /** Their whole premium that year, the middle of the futures counted in {@link payingFraction}: a future where they have
+   *  died, or the money has run out, is not in it and never counts as $0. */
+  readonly premiumP50: number
+  /** The share of ALL futures where they are alive that year. */
+  readonly livingFraction: number
+  /** The share of ALL futures where they are alive and the year was funded. */
+  readonly payingFraction: number
+  /** The shares of ALL futures where B9 priced their marketplace cover, or their Medicare, in a funded year. */
+  readonly marketplaceFraction: number
+  readonly medicareFraction: number
+}
+
+export interface HealthPersonBand {
+  readonly band: HealthAgeBand
+  /** The middle of each future's own sum over the band, among the futures in {@link reachedFraction}. */
+  readonly premiumP50: number
+  /** The share of ALL futures with a funded year in the band that they are alive for. */
+  readonly reachedFraction: number
+  /** The share of ALL futures where B9 priced any premium for them in the band. */
+  readonly coveredFraction: number
 }
 
 /** The survivor-conditioned outcome (U7 e1 — the "as the survivor" reading). An OBSERVED surface,

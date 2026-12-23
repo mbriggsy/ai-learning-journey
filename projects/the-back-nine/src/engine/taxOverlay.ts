@@ -148,7 +148,7 @@ import {
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
-import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, medicareExtrasGrowth, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
+import { premiumsByPerson, solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, medicareExtrasGrowth, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -174,6 +174,7 @@ import {
   type LedgerTaxParts,
   type LedgerWorkingYear,
   type OneTimeInflowParams,
+  type PersonPremiums,
   type RetirementState,
   type RunOutRetiredEntry,
   type RunOutTailEntry,
@@ -657,6 +658,10 @@ export interface HealthYearSink {
    *  over it; -1 = not a year priced on the marketplace (the ledger's `acaIncome` presence, the tray gate's population).
    *  Observed, never consumed: the readout counts the futures with a year at 1. */
   readonly acaCopayHelp: number[]
+  /** Each person's part of the year's premiums, in the run's people order (`healthOverlay.premiumsByPerson`: the same split
+   *  the ledger's row carries), and who is alive in the year. Filled only where the caller gives the array. Observed, never
+   *  consumed. */
+  readonly people?: { readonly premiums: readonly PersonPremiums[]; readonly alive: readonly boolean[] }[]
 }
 
 /** One year's per-person, per-bucket contribution inflow (C2). All real $, finite ≥ 0
@@ -1147,6 +1152,9 @@ export interface MedicareChargeInputs {
   readonly partBPricing?: readonly PartBYearPricing[]
 }
 
+/** One person's own premiums beyond Part B for a year, at the year's growth ({@link medicareExtrasGrowth}). */
+const medicareExtrasForYear = (monthly: readonly number[], person: number, growth: number): number => (monthly[person] ?? 0) * 12 * growth
+
 const NO_MEDICARE_YEAR_CHARGE: MedicareYearCharge = Object.freeze({ cost: 0, surcharge: 0, extras: 0 })
 
 /**
@@ -1220,7 +1228,7 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
   let extras = 0
   if (inputs.medicareExtrasMonthly !== undefined) {
     const growth = medicareExtrasGrowth(household.startCalendarYear, household.startCalendarYear + t)
-    for (const idx of year.medicareEnrolledIndices) extras += (inputs.medicareExtrasMonthly[idx] ?? 0) * 12 * growth
+    for (const idx of year.medicareEnrolledIndices) extras += medicareExtrasForYear(inputs.medicareExtrasMonthly, idx, growth)
   }
   return { cost: bill.cost, surcharge: bill.surcharge, extras }
 }
@@ -4626,8 +4634,26 @@ export function runTaxAwareDecumulation(
             yieldThisYear?.qualified ?? 0,
           )
         : undefined
+    // The year's premiums by person, for the two sinks alone: a run that asks for neither never splits a year.
+    const splitPremiums =
+      household === undefined || (healthOut?.people === undefined && ledgerOut === undefined)
+        ? undefined
+        : (aliveNow: readonly boolean[]): readonly PersonPremiums[] => {
+            const startYear = household.startCalendarYear
+            return premiumsByPerson({
+              ages: people.map((p) => ageInSimYear(p, startYear, t)),
+              alive: aliveNow,
+              medicareEnrolledIndices: regime?.medicareEnrolledIndices ?? [],
+              marketplacePriced: acaCliffStateThisYear >= 0,
+              acaNet: acaNetPremiumThisYear,
+              medicare: medicareCostThisYear,
+              irmaaSurcharge: irmaaSurchargeThisYear,
+              medicareExtrasOf: (i) =>
+                medicareExtrasMonthly === undefined || medicareExtrasThisYear === 0 ? 0 : medicareExtrasForYear(medicareExtrasMonthly, i, medicareExtrasGrowth(startYear, startYear + t)),
+            })
+          }
     const recordLedgerRow =
-      ledgerOut && ledgerStart && regime && household
+      ledgerOut && ledgerStart && regime && household && splitPremiums
         ? (ranOut: boolean, heldAtRunOut = 0): void => {
             const aliveNow = alive ?? aliveCanonical(people, householdYears, t)
             const startYear = household.startCalendarYear
@@ -4677,6 +4703,7 @@ export function runTaxAwareDecumulation(
                 irmaaSurcharge: irmaaSurchargeThisYear,
                 medicareExtras: medicareExtrasThisYear,
               },
+              premiumsByPerson: splitPremiums(aliveNow),
               ...(ledgerAcaIncome !== undefined ? { acaIncome: ledgerAcaIncome } : {}),
               ...(ledgerIrmaaIncome !== undefined ? { irmaaIncome: ledgerIrmaaIncome } : {}),
               bracketIncome,
@@ -4847,6 +4874,10 @@ export function runTaxAwareDecumulation(
       healthOut.conversion.push(conversion)
       healthOut.acaCliffState.push(acaCliffStateThisYear)
       healthOut.acaCopayHelp.push(acaCopayHelpThisYear)
+      if (healthOut.people !== undefined && splitPremiums !== undefined) {
+        const aliveNow = alive ?? aliveCanonical(people, householdYears, t)
+        healthOut.people.push({ premiums: splitPremiums(aliveNow), alive: [...aliveNow] })
+      }
     }
 
     // Re-derive the buckets as fractions of the authoritative new total: each bucket's

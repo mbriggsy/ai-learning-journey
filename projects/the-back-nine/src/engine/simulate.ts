@@ -84,8 +84,13 @@ import {
   type BandFanYear,
   type DepletionYear,
   type Distribution,
+  HEALTH_AGE_BANDS,
+  healthAgeBand,
+  type HealthAgeBand,
+  type HealthPersonReadout,
   type HealthReadout,
   type HealthReadoutYear,
+  personPremiumTotal,
   type IncomeParams,
   type LedgerAfterRunOut,
   type LedgerLoopRow,
@@ -2324,6 +2329,83 @@ interface HealthAgg {
   /** The run-level copay counts (one cell each, so the readonly record holds them): `priced`, the paths with any funded
    *  year priced on the marketplace; `within`, those with such a year within reach of help with copays and deductibles. */
   readonly copayHelp: { priced: number; within: number }
+  /** Each person's collectors, in the run's people order; absent, the readout carries no person's figures. */
+  readonly byPerson?: readonly HealthPersonAgg[]
+}
+
+/** One person's premiums as the futures come in: a year's figures come only from futures where they are alive and the year
+ *  was funded, so a year after a death adds nothing (never a $0). */
+export interface HealthPersonAgg {
+  readonly currentAge: number
+  /** One sum per future, over that person's paid years. */
+  readonly lifetime: number[]
+  readonly premium: number[][]
+  readonly living: number[]
+  readonly marketplace: number[]
+  readonly medicare: number[]
+  /** Per band: one sum per future with a paid year in it, and how many of those had any premium priced. */
+  readonly bands: Readonly<Record<HealthAgeBand, { readonly sums: number[]; covered: number }>>
+}
+
+/** Empty collectors for one person of this age. */
+export function healthPersonAgg(currentAge: number, years: number): HealthPersonAgg {
+  const count = (): number[] => new Array<number>(years).fill(0)
+  return {
+    currentAge,
+    lifetime: [],
+    premium: Array.from({ length: years }, (): number[] => []),
+    living: count(),
+    marketplace: count(),
+    medicare: count(),
+    bands: { 'before-65': { sums: [], covered: 0 }, '65-79': { sums: [], covered: 0 }, '80-on': { sums: [], covered: 0 } },
+  }
+}
+
+/** Adds one future to one person's collectors: `paid` holds the future's funded years in order, `livingYears` how many years
+ *  they live inside the run (a future can outlive its money). */
+export function foldHealthPerson(agg: HealthPersonAgg, person: number, paid: NonNullable<HealthYearSink['people']>, livingYears: number): void {
+  for (let t = 0; t < livingYears; t++) agg.living[t]!++
+  let lifetime = 0
+  const bands = new Map<HealthAgeBand, { sum: number; covered: boolean }>()
+  for (let t = 0; t < paid.length; t++) {
+    if (paid[t]!.alive[person] !== true) continue
+    const part = paid[t]!.premiums[person]!
+    const premium = personPremiumTotal(part)
+    lifetime += premium
+    agg.premium[t]!.push(premium)
+    if (part.cover === 'marketplace') agg.marketplace[t]!++
+    if (part.cover === 'medicare') agg.medicare[t]!++
+    const id = healthAgeBand(agg.currentAge + t)
+    const band = bands.get(id) ?? { sum: 0, covered: false }
+    bands.set(id, { sum: band.sum + premium, covered: band.covered || part.cover !== 'none' })
+  }
+  agg.lifetime.push(lifetime)
+  for (const [id, band] of bands) {
+    agg.bands[id].sums.push(band.sum)
+    if (band.covered) agg.bands[id].covered++
+  }
+}
+
+/** One person's collectors reduced to their readout, over the readout's `years` years. */
+function buildHealthPerson(agg: HealthPersonAgg, years: number, paths: number, median: (values: readonly number[]) => number): HealthPersonReadout {
+  const share = (n: number): number => (paths > 0 ? n / paths : 0)
+  return {
+    lifetimeP50: median(agg.lifetime),
+    years: Array.from({ length: years }, (_, t) => ({
+      yearsFromNow: t + 1,
+      premiumP50: median(agg.premium[t] ?? []),
+      livingFraction: share(agg.living[t] ?? 0),
+      payingFraction: share(agg.premium[t]?.length ?? 0),
+      marketplaceFraction: share(agg.marketplace[t] ?? 0),
+      medicareFraction: share(agg.medicare[t] ?? 0),
+    })),
+    bands: HEALTH_AGE_BANDS.filter((id) => agg.bands[id].sums.length > 0).map((id) => ({
+      band: id,
+      premiumP50: median(agg.bands[id].sums),
+      reachedFraction: share(agg.bands[id].sums.length),
+      coveredFraction: share(agg.bands[id].covered),
+    })),
+  }
 }
 
 /** The readout's PRESENT-only investment-income field (the surtax build's U4, KTD9): absent ⇔ the year's median is $0,
@@ -2394,7 +2476,11 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
   // PRESENT-only (the surtax build's KTD9 precedent): a run with no year priced on the marketplace in any future emits
   // the readout it always emitted.
   const { priced, within } = agg.copayHelp
-  return { byYear, ...(priced > 0 && paths > 0 ? { copayHelpFraction: within / paths } : {}) }
+  return {
+    byYear,
+    ...(priced > 0 && paths > 0 ? { copayHelpFraction: within / paths } : {}),
+    ...(agg.byPerson !== undefined ? { byPerson: agg.byPerson.map((person) => buildHealthPerson(person, byYear.length, paths, median)) } : {}),
+  }
 }
 
 /** Reduce the year-major living-cohort balances into the {@link BandFan} the band renders.
@@ -2838,6 +2924,7 @@ export function simulate(
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
         copayHelp: { priced: 0, within: 0 },
+        byPerson: params.people.map((person) => healthPersonAgg(person.currentAge, maxHorizon)),
       }
     : undefined
 
@@ -2910,6 +2997,8 @@ export function simulate(
         floorDepletionYears[p] = NEVER_DEPLETED
         floorSurvivors++
       }
+      // No year ran, so no premium was paid: a $0 lifetime for each, as the household's own sums read below.
+      healthAgg?.byPerson.forEach((person) => person.lifetime.push(0))
       // The rule's pass never ran either: the future lasts, the rule never started, and it joins no year (KTD7).
       if (ruleRun !== undefined && ruleRun.unread === undefined) foldRuleFutureUnrun(ruleRun.bins, p)
       if (taxAware && overlay) {
@@ -3062,7 +3151,7 @@ export function simulate(
     const floorSink = fanTrack === 'floor' ? pathBalances : undefined
     // P3·U11 — this path's healthcare observation sink (FULL track only; fresh per path).
     const healthSink: HealthYearSink | undefined = wantHealth
-      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [] }
+      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [], people: [] }
       : undefined
     // Map gap 9 (KTD4, KTD6): the ENTERED pass's record for the rule's centre (each year's watched dollars, year-end
     // credits and inherited exit), one entry per year of this future, 0 until the entered pass writes it; allocated only when the
@@ -3594,6 +3683,7 @@ export function simulate(
       const reach = healthSink.acaCopayHelp
       if (reach.some((r) => r >= 0)) healthAgg.copayHelp.priced++
       if (reach.some((r) => r === 1)) healthAgg.copayHelp.within++
+      healthAgg.byPerson.forEach((person, i) => foldHealthPerson(person, i, healthSink.people ?? [], Math.min(horizon, Math.max(0, deathOffsets[i] ?? 0))))
     }
   }
 

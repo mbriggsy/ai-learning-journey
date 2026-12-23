@@ -88,6 +88,7 @@ function row(t: number, base: number, over: Partial<LedgerYearRow> = {}): Ledger
     end: { taxable: 0, pretax: v(), roth: v(), hsa: v() },
     taxPaid: v(),
     premiums: { acaNet: v(), medicare: v(), irmaaSurcharge: v(), medicareExtras: v() },
+    premiumsByPerson: [],
     bracketIncome: 0, // a literal, so no later v() moves
     filing: 'mfj',
     alive: [true, true],

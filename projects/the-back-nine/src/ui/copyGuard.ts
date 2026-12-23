@@ -118,7 +118,7 @@ export const CONTROL_KEY_PREFIXES: readonly string[] = [
   // must WEAR its modal (the "live silent hole" the spec named — require-hedge did not bite these keys
   // before this line). DELIBERATELY NOT a bare `recommend`/`recGrade` sweep: the terse GRADE WORDS,
   // baseline nameplate, held HEADINGS, and the calm-unavailable ride `recommend*` = verdict-scoped, and a
-  // forced hedge would mush a terse verdict ("A confident lean") into weaker copy (the isControlKey law).
+  // forced hedge would mush a terse verdict ("A close call") into weaker copy (the isControlKey law).
   'recDelta', 'recSkew', 'recGradeNote', 'recCompose', 'recHold', 'recRunnerUp',
   // U16 §S3b — the disclosures adjacent to the delta (the state-tax scope, the SS-claim-held-fixed
   // note, the leave-more heir bracket): each qualifies a plan-moving figure, so it must WEAR its modal.

@@ -101,7 +101,7 @@ const DISCLOSURE_BUILDERS: Record<
   'inherited-pace': (_p, _pricedState, _healthcarePriced, inheritedHeld) =>
     inheritedHeld ? { id: 'inherited-pace', text: copy.recDiscInheritedPace, disposition: 'disclosure' } : null,
   // pay-less-tax on a healthcare-PRICED run ONLY (2026-10-05, HIS words): the objective counts income
-  // tax + the premiums a strategy can move, and the hero names "health-insurance premiums" — this note
+  // tax + the premiums a strategy can move, and the hero names "health premiums" — this note
   // names the residual the hero cannot (plan cost-sharing is not counted), so "premiums" is never read
   // as out-of-pocket costs. Off on an unpriced run (no premium was counted — the hero's unpriced arm
   // says "tax" only) and off on leave-more (its objective is the bequest, not a cost).
@@ -165,7 +165,7 @@ export function disclosuresFor(
 // ---- the grade lockup (Q1: grade word + delta figure + shape note + coin-flip hinge) --------------
 
 export interface RecommendationGradeView {
-  /** The humane grade WORD ("A confident lean" / "A close call") — `undefined` when the grade could
+  /** The humane grade WORD ("B9 is fairly sure of this ranking" / "A close call") — `undefined` when the grade could
    *  not be computed (a one-arm set, or the B-floor unmet); the caveat then rides `ungradedNote`. */
   readonly word: string | undefined
   /** The non-color GRADE SIGNAL state (the {@link GradeSignal} glyph pick) — `confident` / `coin-flip`
@@ -417,15 +417,11 @@ export function withheldReasonText(reason: WithheldReason): string {
  * The UNWITNESSABLE household's reason line (2026-09-04). Both household classes read the GENERIC hold
  * — an interim by decision: the ranking IS a number we cannot stand behind here (the harness could not
  * witness it), and the frame is the deliberate-decision HOLD, never the "try again" malfunction card
- * (a retry cannot succeed — the vacuity is structural). WHAT IS STILL SOFT IS NOT ONE WORD: four
- * temporal promises ride this frame and none is keepable for a structurally inert household — "for
- * now", "can't YET stand behind" and "we'd rather WAIT than guess" in the string, plus a second "for
- * now" in the heading it renders under (`recommendHeldHeading`, shared with the token-withheld and
- * demotion holds). They ship because the frame they replace was worse (insight 109), not because they
- * are true here. The household-true frame is therefore TWO keys, not one: Briggsy's N=1 sentence as
- * its OWN reason key (`recHoldUnwitnessable`, say) AND its own heading (a heading field on the held
- * view, or a second key) — swapping the reason line alone leaves a "for now" on the frame. Whatever
- * key lands here is added BY NAME to `isMortalityKey`: this arm's readers INCLUDE the already-failing
+ * (a retry cannot succeed — the vacuity is structural). NEITHER the reason NOR the heading it renders
+ * under (`recommendHeldHeading`, shared with the token-withheld and demotion holds) may promise a
+ * later answer: "for now", "yet" and "we'd rather wait" stood here until the plain-words pass of
+ * 2026-12-23, and none is keepable for a structurally inert household (insight 109). Any
+ * key that lands here is added BY NAME to `isMortalityKey`: this arm's readers INCLUDE the already-failing
  * worst moment (`?seed=failing` is the live witness), so the catastrophe net must hold for the worst
  * reader on the key (`recHoldGeneric` joined that net the day this arm shipped, on the same ground).
  * Insight 101 binds the sentence: it must be true across the predicate's WHOLE extension — every
@@ -596,7 +592,7 @@ function heldView(payload: SolveTokenWithheld): RecommendationView {
  *      naming the order — no branch to write, no second bucket vocabulary to mint.
  *
  * The no-change register is DELIBERATELY not served: there the hero already says the honest thing
- * ("You're already on one of the strongest paths we tested"), and naming a strategy beside it is a
+ * ("your plan already does about as well as anything B9 would recommend"), and naming a strategy beside it is a
  * different, weaker claim — plus `mode === 'no-change'` is NOT "the winner is the plan you run" (it
  * also fires on a seed-B display inversion and a $0 collapse, where the crowned plan genuinely
  * differs), so a single register-gated sentence could not be true on all three arms.
@@ -716,12 +712,12 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   const deltaCollapsesToZero = formatDeltaDollar(deltaReal) === '0'
 
   // The no-DOLLAR compose register: a true no-change OR a seed-B display inversion OR a delta that
-  // formats to zero. All show the "already on one of the strongest paths we tested" reassurance — never
+  // formats to zero. All show the "already does about as well" reassurance (`recComposeAlready`) — never
   // a fabricated positive dollar (a fabricated positive, a $0 hero, and a winner-ahead bar the ranking
   // would contradict are all calm-but-wrong).
   const dollarMisleads = !winnerDisplaysAhead || deltaCollapsesToZero
   // With someone still working the pick can owe its place to the odds alone: no better on the goal's figure than your plan
-  // today, and lasting in more futures. "Already on one of the strongest paths" is then false, so it says what it is.
+  // today, and lasting in more futures. "Already does about as well" then hides the odds, so it says what it is.
   const trade = payload.oddsTrade
   const moreFutures = !isNoChange && dollarMisleads && trade !== undefined && trade.pick.lasting > trade.today.lasting
   const noDollar = isNoChange || (dollarMisleads && !moreFutures)
@@ -847,7 +843,7 @@ const NO_CONVERSION_HINGE: Record<NoConversionHingeBranch, (order: string, winne
 /** Which line the plan the demotion read takes, or `undefined` for the generic hinge. The plan today comes first (it
  *  never ranks above itself, so `ranksAboveToday` is false there by its definition). Then the council's fallback: a plan
  *  that ranks below the plan today takes the generic hinge (`copy.recGradeNoteHingeGeneric`, its second role), since
- *  naming it would point at a plan placed below the household's own; its "which one comes out ahead" speaks of the shown
+ *  naming it would point at a plan placed below the household's own; its "which strategy ranks first" speaks of the shown
  *  pair loosely, the price the council accepted for that case. EXCEPT when the recommended plan IS the plan today
  *  (`winnerIsPlanToday`: a household that converts today and is told to keep doing so): every other plan ranks below it
  *  by construction, so the fallback would always fire and drop "whether to convert at all" for exactly that household
@@ -875,15 +871,15 @@ function noConversionHingeBranch(c: NoConversionComparator, runnerUpId: string |
  *  sentinel renders the sampling-framed hinge; a probe name we don't recognize fails CLOSED to the generic
  *  hinge, never a fabricated cause. */
 function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, payload: SolveRecommendation): string | undefined {
-  // With someone still working the pick and the runner-up sit close on the odds by the rule itself, so "which one edges
-  // ahead can come down to chance" would explain nothing: only a cause that can be named is said. The rule's own lines
+  // With someone still working the pick and the runner-up sit close on the odds by the rule itself, so "luck could
+  // decide which one ranks first" would explain nothing: only a cause that can be named is said. The rule's own lines
   // (`workingNotes`) say how close, in counts.
   const working = payload.oddsTrade !== undefined
   // The conversion demotion with the shown pair clear of the noise (every B-family member of the winner-over-runner-up
   // margins beyond its band): the close call is on whether to convert at all — against the runner-up when the runner-up
   // itself converts nothing, otherwise (solver 18) against the best-ranked plan that converts nothing
-  // (`gradeCalibration.ts`). Either way the pair is not inside the noise, so the named-driver lines ("these two run so
-  // close…", "which one comes out ahead…") would misdescribe it. Keyed on the margins the shown pair carries (insight
+  // (`gradeCalibration.ts`). Either way the pair is not inside the noise, so the named-driver lines ("the top two strategies
+  // are so close…", "…which strategy ranks first") would misdescribe it. Keyed on the margins the shown pair carries (insight
   // 099). The line names the plan the demotion read and the cause (the projections can flatter converting: the shape
   // residual the demotion guards), never an odds tie, a direction or a figure (council wf_be96737b-9a7). Where no plan
   // can be named (`noConversionHingeBranch`'s fallback) the generic line stands in, a looser read of the shown pair.

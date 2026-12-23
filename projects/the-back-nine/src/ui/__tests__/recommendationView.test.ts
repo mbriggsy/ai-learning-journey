@@ -393,7 +393,7 @@ describe('recommendationView — the committed beat (Q1 delta-as-hero + source-b
     // health / healthnc: another order, the winner's own order at 0 scored below it — the pair sentence with its rank.
     expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toBe(slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, W))
     expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toContain('“A little from each”')
-    expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toContain('Keeping “Brokerage first” but dropping its conversion is a different plan, and it ranked below the “A little from each” plan.')
+    expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toContain('“Taxable first” without its conversion is a different strategy, and it ranked below the “A little from each” one.')
     // Another order with the winner's twin not in the scored ranking: the pair sentence, no rank clause.
     expect(hinge({ ...other, winnerTwin: 'unscored' })).toBe(slots.recGradeNoteHingeNoConversionOtherOrderUnscored(copy.leverPolicyProportional, W))
     // The comparator is the winner's twin (solver 18's comparator, not the runner-up).
@@ -653,9 +653,9 @@ describe('recommendationView — the Summary bars (RC8: the hero’s statistic, 
     expect(runner.note).toBe(slots.recRunnerUpAheadHere(true))
     // A reason true on every crown (a tie-break crown included): never a frequency nothing counts. The odds are named as
     // the ranking's first key (round 3: a crown won on odds alone, with the runner-up's figure ahead on both sets).
-    expect(runner.note).toContain('puts the odds the money lasts ahead of this figure')
-    expect(runner.note).toContain('a hair’s difference in those odds, or this figure as it reads there, can put it first')
-    expect(copy.recRunnerUpWhy).toContain('the odds the money lasts first')
+    expect(runner.note).toContain('the odds your money lasts come before this figure')
+    expect(runner.note).toContain('a tiny difference in those odds, or this figure on those futures, can put the recommended strategy first')
+    expect(copy.recRunnerUpWhy).toContain('The odds your money lasts come first')
     expect(copy.recRunnerUpWhy, 'never "ran close": the runner-up can trail by a wide margin').not.toMatch(/ran close/)
     expect(runner.note).not.toMatch(/more often/)
   })
@@ -753,20 +753,20 @@ describe('recommendationView — the pay-less-tax ALL-IN hero follows the run’
     tax.reduce((s, t, i) => s + t + prem[i]! + med[i]!, 0) / tax.length
   const ownMean = (v: readonly number[]): number => v.reduce((s, x) => s + x, 0) / v.length
 
-  it('the five strings are HIS ruled words, verbatim (the word packet, 2026-10-05)', () => {
+  it('the five strings say what the figure counts and what it leaves out (the all-in ruling, 2026-10-05)', () => {
     expect(slots.recDeltaPayLessTax('12,000')).toBe(
-      'Keeps about $12,000 more out of your lifetime tax and health-insurance premiums than today’s plan.',
+      'Costs about $12,000 less in lifetime tax and health premiums than your plan.',
     )
-    expect(slots.recDeltaPayLessTaxUnpriced('12,000')).toBe('Keeps about $12,000 more out of your lifetime tax than today’s plan.')
+    expect(slots.recDeltaPayLessTaxUnpriced('12,000')).toBe('Costs about $12,000 less in lifetime income tax than your plan.')
     expect(copy.goalPayLessTaxGloss).toBe('Less paid over your lifetime in tax, and in the health-insurance premiums this tool counts.')
     expect(copy.recDiscAllInScope).toBe(
-      'This counts your income tax plus the health-insurance premiums a strategy can move; changes to your copays and deductibles aren’t counted and could move this.',
+      'This counts your income tax and your health premiums. It leaves out copays and deductibles, which a strategy could change.',
     )
     // His NIIT words ("A federal surtax on higher investment income isn’t counted here, and it could apply.") left with
     // the surtax build's U5: the surtax is counted, so the sentence was false. Named for him in that commit.
     expect('recDiscNiit' in copy, 'the NIIT note is gone, not re-worded').toBe(false)
     expect(copy.recDiscStateTax).toBe(
-      'Where we can’t yet price a state’s income tax, it’s left out of this comparison — the state piece could move it either way.',
+      'This comparison leaves out your state’s income tax, which could move it either way.',
     )
     expect(copy.goalPayLessTaxLabel, 'the label stays (his call)').toBe('Pay less tax')
   })
@@ -788,7 +788,7 @@ describe('recommendationView — the pay-less-tax ALL-IN hero follows the run’
     expect(v.mode).toBe('active')
     expect(v.grade.deltaFigure, 'the hero quotes the ALL-IN delta').toBe(formatDeltaDollar(allInDelta))
     expect(v.grade.heroLine).toBe(slots.recDeltaPayLessTax(formatDeltaDollar(allInDelta)))
-    expect(v.grade.heroLine, 'the priced arm names what the figure counts').toMatch(/health-insurance premiums/)
+    expect(v.grade.heroLine, 'the priced arm names what the figure counts').toMatch(/health premiums/)
     const ids = v.disclosures.map((d) => d.id)
     expect(ids, 'the scope note rides on a priced pay-less-tax run').toContain('all-in-scope')
     expect(ids as readonly string[], 'no surtax note follows the scope note (the surtax build’s U5)').not.toContain('niit')

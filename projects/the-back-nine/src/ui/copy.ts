@@ -2282,16 +2282,16 @@ export const copy = {
   // name a rulebook that moved under a SAVED answer; this names the user's OWN in-session edits moving
   // out from under an unsaved strategy read. `recommend*` = verdict-scoped (superlative/free-numeral
   // gated), no figure to hedge — the recommendNoPretaxNote precedent.
-  recommendStaleHeading: 'This strategy read is out of date',
+  recommendStaleHeading: 'B9’s strategy comparison is out of date',
   recommendStaleBody:
-    'Some of your numbers have changed. Your plan’s answer already reflects them; this strategy read doesn’t yet.',
+    'Some numbers behind this comparison have changed. Your answer already reflects them. This comparison doesn’t yet.',
 
   // --- Act-4 · U17 §S5 — the save GESTURE (`recommendSave*`) + the saved-record CARD
   //     (`recommendRecord*`) ---
   // SCOPE: both families inherit VERDICT scope from `VERDICT_KEY_PREFIXES`' existing 'recommend'
   // entry (copyGuard.ts:64-66) — no gate-source edit — and correctly stay OUTSIDE control scope
   // (the record carries enums, never a figure). Every line here is DIGIT-FREE: the free-numeral
-  // gate is /\d/, so "two passphrases" is spelled out and the mint year rides
+  // gate is /\d/, so no count is typed as a digit and the mint year rides
   // `slots.recommendRecordSavedIn`.
   //
   // `recommendSaveSavedBadge` IS THE ONLY KEY IN EITHER FAMILY PERMITTED TO CLAIM A COMPLETED SAVE.
@@ -2306,32 +2306,32 @@ export const copy = {
   // so the CONTROL says both, rather than letting a confirmation explain what already happened.
   // Two sentences by design; step 14 measures the fold, and content is never trimmed to fit layout.
   recommendSaveHintCeremony:
-    'This keeps everything you’ve entered, along with this strategy read. It also sets up your vault on this device — you’ll pick two passphrases and download a backup copy.',
+    'This saves everything you’ve entered, and this recommendation, on this device. You’ll set a passphrase and a recovery word, and save a backup.',
   // R2 alone — the vault already exists, but the write is still the whole plan, not a note.
-  recommendSaveHintUpdate: 'This keeps everything you’ve entered, along with this strategy read.',
-  recommendSavePending: 'Keeping your plan and this strategy read…',
-  recommendSaveSavedBadge: 'Saved to this device — your plan and this strategy read',
+  recommendSaveHintUpdate: 'This saves everything you’ve entered, and this recommendation.',
+  recommendSavePending: 'Saving your plan and this recommendation…',
+  recommendSaveSavedBadge: 'Saved to this device: your plan and this recommendation',
   // THE REFUSALS. None carries a retry control: the mint is deterministic, so a retry re-fails
   // identically, and an affordance that cannot succeed is the lying-remedy shape
   // (SaveSlot.tsx:44-62). Each says what did NOT happen, in the reader's frame.
-  recommendSaveRefusalRecordInvalidHeading: 'This strategy read couldn’t be kept',
+  recommendSaveRefusalRecordInvalidHeading: 'B9 couldn’t save this recommendation',
   recommendSaveRefusalRecordInvalidBody:
-    'We couldn’t build a record of it, so nothing reached this device — your plan here is exactly as you left it. The answer above is still current.',
-  recommendSaveRefusalWriteHeading: 'Nothing reached this device',
+    'Nothing reached this device. Your plan is as you left it.',
+  recommendSaveRefusalWriteHeading: 'B9 couldn’t save to this device',
   recommendSaveRefusalWriteBody:
-    'The write didn’t go through, so your plan here is exactly as you left it. The answer above is still current.',
+    'The save didn’t go through, so nothing changed on this device. Your plan is as you left it.',
   // The recovery-unlocked state: the passphrase wrap is not current, so no write can land at all.
   // Names the state and the way out — never a dead control with no explanation.
-  recommendSaveRefusalRecoveryLockedHeading: 'This device is open with your recovery passphrase',
+  recommendSaveRefusalRecoveryLockedHeading: 'You opened this plan with your recovery word',
   recommendSaveRefusalRecoveryLockedBody:
-    'Nothing new can be written here until you pick a new everyday passphrase. Once you have, this strategy read can go with your plan.',
+    'B9 can’t save here until you set a new passphrase. Then you can keep this recommendation.',
 
   // THE CARD (R3 — minimal by ruling): that a saved read exists, how old it is, whether it still
   // holds, and the way back. The remembered grade/verdict enums stay PERSISTED BUT UNQUOTED — a
   // card that quotes a remembered figure as if it were current is precisely what the preserved
   // council dissent aims at, and leaving them out means the card can grow later with no schema
   // change.
-  recommendRecordHeading: 'Your saved strategy read',
+  recommendRecordHeading: 'Your saved recommendation',
   // ⚠️ THE HOLDS LINE — REWORDED 2026-08-03, and nothing defended it before that. It read
   // "It still matches your plan as it stands today." Cold-read Card 8 graded that HARD-FLAG.
   //
@@ -2361,8 +2361,8 @@ export const copy = {
   // true-sounding proof that is about a different comparison entirely.
   //
   // WIDTH IS GATE-ARBITRATED, NEVER GUESSED (the sibling's own law at `recommendRecordSuperseded`
-  // below): 50 chars, one line, verified under `pnpm verify:fit` on the `rec` plant.
-  recommendRecordHolds: 'It still lines up with the numbers you’ve entered.',
+  // below): 44 chars, one line; the 50-character line before it was verified under `pnpm verify:fit` on the `rec` plant.
+  recommendRecordHolds: 'It still matches the numbers you’ve entered.',
   // THE SUPERSEDED LEAD — the negative mirror of `recommendRecordHolds`, and it exists because the
   // superseded arm's cause clauses MAY BE EMPTY (`SavedRecordStanding`, recommendationSaveView.ts:254-259:
   // the fail-closed output of the broken-contract split, where the store demoted the record without
@@ -2406,11 +2406,11 @@ export const copy = {
   // frame, with no blame register — "your numbers have changed" is neutral, never a fault.
   recommendRecordSupersededInputs: 'Your numbers have changed since then.',
   /** The same with someone still working: the run was made at the year work stops, and that year can move on its own. */
-  recommendRecordSupersededInputsWorking: 'Your numbers, or the year work stops, have changed since then.',
+  recommendRecordSupersededInputsWorking: 'Your numbers, or the year you stop working, have changed since then.',
   recommendRecordSupersededUnavailable:
-    'It can’t be lined up against your plan right now.',
-  recommendRecordSupersededSolver: 'The way strategies are worked out has changed since then.',
-  recommendRecordSupersededRules: 'The tax and health-cost rules have moved since then.',
+    'B9 can’t check it against your plan right now.',
+  recommendRecordSupersededSolver: 'B9’s way of comparing strategies has changed since then.',
+  recommendRecordSupersededRules: 'Some tax or health cost rules have changed since then.',
   recommendRecordReopenCta: 'Work out the current strategy',
   // The cost, worded the way `recommendPendingLabel` does (true and untrue in the same places — see it): a
   // real duration in plain words, never a spinner, a percentage, or a fabricated progress clock.
@@ -2496,33 +2496,33 @@ export const copy = {
   // REWORDED same-day (review wf_6f89fe6f-35a P1, refuters 2-0): the first draft claimed "this plan
   // has none entered" — FALSE on the small-IRA arm (candidates.ts:707 rejects every rail-anchored
   // conversion amount above the post-RMD headroom, so a household with a $25k IRA below every rail
-  // ALSO lands no-pretax). "needs more … than this plan has entered" is true on BOTH sub-arms (zero
-  // entered, and entered-but-under-every-rail — extension-monotone, insight 101), and the steer's
-  // promise ("with more…") is the one the self-heal genuinely fulfills.
+  // ALSO lands no-pretax). "don’t have enough in pre-tax accounts" is true on BOTH sub-arms (zero
+  // entered, and entered-but-under-every-rail — extension-monotone, insight 101), and entering
+  // more clears the refusal (the self-heal).
   // TIGHTENED by the A/B walk's chair (wf_91a3fa9a-b2e): the three-line draft pushed the protected
   // R13 disclaimer 38px past the 1536×791 fold on the steer-note frame (the Sonnet copy-law seat's
   // survivor, confirmed against fold.json) — the shorter TRUE sentence is the layout fix (insight
   // 097's law), and naming "a withdrawal strategy" outright also cures the panel's unglossed-"order"
   // stumble (two spouse lenses).
   recommendNoPretaxNote:
-    'A withdrawal strategy needs more pre-tax savings — a traditional IRA or a pre-tax workplace plan — than this plan has entered. With more in the picture, we can work one out.',
+    'You don’t have enough in pre-tax accounts for B9 to compare strategies. Those are traditional IRAs and pre-tax workplace plans.',
   // The same refusal beside an inherited IRA (R24, KTD22): it sits outside the withdrawal order and can't be converted, so
-  // "with more in the picture" would send the household to enter what is already there. "More … than this plan has
-  // entered", as its sibling: the gap also fires on own pre-tax savings too small for any conversion (`solveDispatch.ts`).
+  // the sibling alone would send the household to enter what is already there. "Don’t have enough … of your own", as its
+  // sibling: the gap also fires on own pre-tax savings too small for any conversion (`solveDispatch.ts`).
   recommendNoPretaxInheritedNote:
-    'A withdrawal strategy needs more pre-tax savings of your own — a traditional IRA or a pre-tax workplace plan — than this plan has entered. An inherited IRA can’t be converted and comes out on its own schedule, so it doesn’t count toward that.',
+    'You don’t have enough in pre-tax accounts of your own for B9 to compare strategies. Those are traditional IRAs and pre-tax workplace plans. An inherited IRA doesn’t count: it can’t be converted, and it has its own withdrawal schedule.',
   // The `blocked{spine-unready}` sibling (the steer-seed increment): the strategy read FOLLOWS the
   // main answer, and on a facts-broken re-dispatch (a committed rec goes stale, a fact is cleared,
   // the stale card's re-open control survives) the old note blamed the ACCOUNTS — a false diagnosis.
   // This arm names the true dependency without re-diagnosing the missing fact (the answer's own
   // incomplete strip above already names it). Same calm declarative register.
   recommendSpineUnreadyNote:
-    'This strategy builds on your plan’s answer. Once that answer is complete again, this can run.',
+    'Your answer isn’t complete yet. B9 needs it before it can compare strategies.',
   // Act-4 · U16 §S4 — the goal RE-PICK door (the committed beat's "aim at something else"): the
   // un-saved hypothetical is freely re-aimable, and a re-pick VISIBLY re-solves (both futures
-  // update). A calm door label, NOT an imperative advice verb ("aim" is not a directive verb, so it
+  // update). A calm door label, NOT an imperative advice verb ("change" is not a directive verb, so it
   // never trips copyGuard) — `recommend*` = verdict-scoped, so no forced hedge mushes it.
-  recommendRepickCta: 'Aim at a different goal',
+  recommendRepickCta: 'Change the goal',
   // The solve's pending tell — the shipped thinking-breathe family's plain-language label (burned/045
   // clear-after-announce owns the a11y side). Its duration phrase exists so the reader never wonders if it
   // stalled, so it must be TRUE. It was not (8.9–26.0 min on the 2026-10-01 production build); since the
@@ -2532,7 +2532,7 @@ export const copy = {
   // ~9 min at v8; unmeasured at v9) and UNMEASURED on his phone (register *The recommendation's pending line…*). Ends with the ellipsis glyph; NO
   // spinner / % / count / ETA / countdown (a real duration in plain words reassures; a fabricated
   // progress clock would lie).
-  recommendPendingLabel: 'Working out your strategy — this can take a few minutes…',
+  recommendPendingLabel: 'B9 is comparing strategies. This can take a few minutes…',
   // The GoalPicker (the Tier-2 goal that precedes the solve — RECOMMENDATION_GOALS, model.ts). A real
   // labelled-radio dialog; three-goals-each-a-gloss per the spec, live vocabulary = {leave-more,
   // pay-less-tax} today (live-bigger-now is deferred). Unset sentinel — no goal is pre-selected.
@@ -2572,8 +2572,9 @@ export const copy = {
   //     exact reframe TONE is the N=1 cold-read's call (spec ⚑ #2). ---
 
   // The grade WORDS (the calibrated-confidence lockup headline; hedged-confident, never an absolute).
-  // just-do-it → a confident lean; coin-flip → a close call. Terse verdicts (recommend* = verdict-scoped).
-  recommendGradeConfident: 'A confident lean',
+  // just-do-it → fairly sure of the RANKING (never of the dollars above it); coin-flip → a close call. Terse verdicts
+  // (recommend* = verdict-scoped).
+  recommendGradeConfident: 'B9 is fairly sure of this ranking',
   recommendGradeCoinFlip: 'A close call',
   /** With someone still working, where no cause follows: the rule picks among plans close on the odds, so the call is close
    *  with the runner-up, never with the plan today. */
@@ -2597,26 +2598,26 @@ export const copy = {
   // the baseline arm, and `solveAnchor.test.ts` pins the identity as a REDUCE-TO-SPINE assertion
   // (`applyCandidate(base, userBaseline)` deep-equals the household's own params).
   //
-  // FIVE STRINGS RIDE THAT ONE SEAM: this nameplate, `recVizWithoutLabel` ("Your plan today"), and
+  // FIVE STRINGS RIDE THAT ONE SEAM: this nameplate, `recVizWithoutLabel` ("Your plan"), and
   // ALL THREE hero slots (`recDeltaLeaveMore` / `recDeltaPayLessTax` / `recDeltaPayLessTaxUnpriced`,
-  // "than today's plan"). They are worded as claims about the READER'S OWN plan and are only true while the displayed baseline is the user
+  // "than your plan"). They are worded as claims about the READER'S OWN plan and are only true while the displayed baseline is the user
   // baseline AND that baseline carries BOTH of the household's controls. ⛔ IF YOU EVER RE-ANCHOR
   // `solve.ts`'s displayed baseline back to the conventional arm — OR DROP EITHER CONTROL FROM THE
   // INJECTED BASELINE — ALL FIVE BECOME LIES IN THE SAME COMMIT: rename them in that commit or do not
   // make the change. `solve.test.ts` pins the display seam and `solveAnchor.test.ts` pins the
   // baseline's contents, so neither half can drift silently.
-  recommendBaselineNameplate: 'Compared with your plan today',
+  recommendBaselineNameplate: 'Compared with your plan',
 
   // The winning-plan card's three labels (`recommendAction*`) retired with `RecommendationSurface.tsx` at Act 6's RC8: the
   // Winner card names the winner's levers as chips and states the crowned plan in one sentence (`strategiesView.ts`).
   // The calm couldn't-work-it-out state (a solve refusal / mint-failure / demotion-withhold — each a
   // structured bin, surfaced as ONE honest retry line, never a raw reason code or a blank).
   recommendUnavailable:
-    'We couldn’t work out a recommendation just now — adjust a number, or re-open this, to try again.',
+    'B9 couldn’t work out a recommendation this time. Try again, or change a figure in your plan.',
   // The withheld-render HEADINGS (calm-competent, never an alarm / red badge). The whole-solve hold
   // (a household waiting on a certification) and the conversion-only hold (the sequencing rec ships).
-  recommendHeldHeading: 'Holding this recommendation for now',
-  recommendWithheldConversionsHeading: 'Roth conversions — held for now',
+  recommendHeldHeading: 'B9 isn’t recommending a strategy',
+  recommendWithheldConversionsHeading: 'Roth conversions: not ranked',
 
   // The DELTA-as-hero comparative is a SLOT (recDelta*, below). These are the non-figure claim lines.
 
@@ -2631,7 +2632,7 @@ export const copy = {
   // milestone 2's review, round 3 (a P0): it compares winner and runner-up, never the household's plan, so `order`
   // read "already" while switching saved ~$45,000.
   recComposeAlready:
-    'You’re already on one of the strongest paths we tested — nothing else we tried looks likely to pull clearly ahead.',
+    'For your goal, your plan already does about as well as anything B9 would recommend.',
 
   // The ShapeDisclosure note (composeShapeDisclosure → HUMANE): the grade's LEVEL rides methodology
   // substrate that isn't final, so treat the exact edge as a lean, not a lock. recGradeNote* ⇒ swept
@@ -2641,21 +2642,21 @@ export const copy = {
   // walk consumes them whenever the run carries the default bytes — i.e. any household that has not
   // overridden those assumptions. Witnessed rendering on the ?seed=buckets leave-more commit.
   recGradeNoteShape:
-    'A couple of the figures behind this are still being finalized, so the exact gap could shift — it’s a lean here, not a lock.',
+    'Some of the figures behind this are B9’s own estimates. The gap between strategies could be bigger or smaller than shown.',
   // The coin-flip HINGE — names WHAT IT HINGES ON from the payload's named driver (never a fabricated
   // cause). The ACA-regime probe, the sampling-noise sentinel, and a fail-closed generic for any future
   // probe name. recGradeNote* ⇒ swept ("can" carries each). The generic has a SECOND role since council
   // wf_be96737b-9a7 (2026-12-03): the conversion demotion's fallback (`recommendationView` `hingeNote`) where the payload
   // names no plan that converts nothing (a payload from before the field), or where the plan it read ranks below the
   // household's plan today — a plan today that itself converts, ranked above that plan, while the recommendation is a
-  // switch. There its "which one comes out ahead" speaks of the two shown loosely; naming the plan read would point at a
+  // switch. There its "which strategy ranks first" speaks of the two shown loosely; naming the plan read would point at a
   // plan placed below the household's own (the council's ruling).
   recGradeNoteHingeAca:
-    'Which one comes out ahead can hinge on whether the enhanced ACA discount returns — and we can’t call that yet.',
+    'Whether the bigger marketplace discount returns could change which strategy ranks first. No one can know that yet.',
   recGradeNoteHingeSampling:
-    'These two run so close that which one edges ahead can come down to chance across the futures we tested.',
+    'The top two strategies are so close that luck could decide which one ranks first.',
   recGradeNoteHingeGeneric:
-    'Which one comes out ahead can hinge on an assumption we can’t pin down yet, so it’s a lean here, not a lock.',
+    'One of B9’s assumptions could change which strategy ranks first, and B9 can’t pin it down.',
   // The conversion demotion's hinge (solver 18, council wf_61a00a4d-cc4): the close call is against a plan that converts
   // nothing while the two shown sit clear of the noise, so it OUTRANKS the named-driver lines above (`recommendationView`
   // `hingeNote`: `demotionFired` and every member beyond its band). Since council wf_be96737b-9a7 (2026-12-03) it NAMES the
@@ -2669,43 +2670,43 @@ export const copy = {
   // order and the recommended one's).
   // recGradeNote* ⇒ swept ("can" / "could" carry each). ⚑ Every branch's words are Briggsy's to close.
   recGradeNoteHingeNoConversionPlanToday:
-    'Our projections can overstate what converting gains. That could explain the gap to your plan today, which converts nothing. Converting could go either way.',
+    'B9 can overstate what a Roth conversion gains. That could explain the gap to your plan, which converts nothing. Converting could help or hurt.',
   recGradeNoteHingeNoConversionTwin:
-    'Our projections can overstate what converting gains. That could explain the gap to this same order with no conversion. Converting could go either way.',
+    'B9 can overstate what a Roth conversion gains. That could explain the gap to the same withdrawal order with no conversion. Converting could help or hurt.',
   recGradeNoteHingeNoConversionRunnerUp:
-    'Our projections can overstate what converting gains. That could explain the gap to the runner-up below, this same order with no conversion. Converting could go either way.',
+    'B9 can overstate what a Roth conversion gains. That could explain the gap to the runner-up, the same withdrawal order with no conversion. Converting could help or hurt.',
   // The calm caveat when the confidence GRADE couldn't be computed (a one-arm set, or the paths were
   // too few) — the delta still shows, but the "how close is this call" read is withheld honestly.
   recGradeNoteUngraded:
-    'We couldn’t grade how close this call is here, so the exact edge could be rough — lean on the numbers, not a confidence read.',
+    'B9 couldn’t tell how close this call is. It may be closer than it looks.',
 
   // The runner-up, one tap down as TEXT (R23 — retained + reachable; stripping it fails the suite).
-  // recRunnerUp* ⇒ swept ("often" carries it).
+  // recRunnerUp* ⇒ swept ("can" and "likely" carry it).
   // The ranking's own rule, true on every crown (`select.ts`): odds first, then the goal's figure (milestone 2's review,
   // round 3: "came out ahead" alone read as the figure, though a crown can be won on odds alone with the runner-up's
   // figure ahead on both sets of futures; and "ran close" was unsupported where the runner-up trails by a wide margin).
   // The RULE only, never a survival win or tie for the crown (`SURVIVAL_CLAIMS`, council `wf_6e72eca9-c20`).
   /** With someone still working (D1, the quarter-point rule): why the pick leads, and what its counts are. */
   recRunnerUpWhyWorking:
-    'B9 looks first at how often the money lasts. Among the strategies within 1 future in 400 of the highest count, this one looks likely to do the most for your goal.',
+    'B9 first counts the futures your money lasts in. It keeps each strategy within 1 of 400 futures of the highest count. Of those, the recommended strategy looks likely to do the most for your goal.',
   taxStratRule: 'B9 chose this strategy with one set of futures. To help your goal, B9 can pass over the strategy with the best odds. Your money then runs out in at most 1 more of every 400 futures.',
   taxStratCountsScope: 'The counts here come from a second set, so the gap can be a little wider. They can also differ a little from the counts on your other pages.',
   recRunnerUpWhy:
-    'The strategies are ranked on a separate set of futures, the odds the money lasts first and this goal’s figure only after that, so a hair’s difference in those odds, or the figure as it reads there, can be what puts this one ahead of the runner-up.',
+    'B9 ranks strategies on one set of futures and shows figures from another. The odds your money lasts come first, and your goal’s figure only breaks a tie. So a tiny difference in the odds can decide which one comes first.',
 
   // The WITHHELD reasons — one humane string per WithheldReason arm (Q5: the TRUE reason, the DIRECTION
   // honestly, framed as REFUSING TO GUESS; an unclassified reason fails CLOSED with the generic). The
   // state-cert arm is a SLOT (recHoldStateCert, below — it names the state). recHold* ⇒ swept.
   recHoldTrend:
-    'We’re holding off on ranking Roth conversions here — the numbers hinge on how Medicare’s costs climb over the years, and we won’t lean on an estimate we can’t yet stand behind. Converting could help or hurt, so we’d rather wait than guess.',
+    'B9 has no figure it can stand behind for how fast Medicare’s costs grow. So it isn’t ranking Roth conversions, which could help or hurt.',
   recHoldAcaUnverified:
-    'Our health-insurance figures are past their re-check date, so we’re holding the recommendation until we re-verify the marketplace rules — a stale read there could tip which strategy comes out ahead.',
+    'B9’s marketplace rules are past their check date. If they’ve changed, a different strategy could rank first. So B9 isn’t recommending one until they’re checked.',
   recHoldPrimaryDirectional:
-    'A figure this recommendation leans on hasn’t been finalized yet, so we’re holding off rather than rank on a number that could still move.',
+    'A figure this ranking leans on isn’t final yet. It could still change, so B9 isn’t recommending a strategy.',
   recHoldEpsilon:
-    'One of the tool’s own calibration numbers isn’t set, so we’re holding the recommendation rather than risk a ranking that could be off.',
+    'B9 is missing one of the numbers it uses to judge a ranking. The ranking could be wrong, so it isn’t recommending a strategy.',
   recHoldGeneric:
-    'We’re holding this recommendation back for now — leaning on a number we can’t yet stand behind could mislead, and we’d rather wait than guess.',
+    'B9 can’t rank strategies for this plan well enough to recommend one. A guess could mislead you.',
   // The DEMOTION-AXIS hold (the Tier-0 crash fix, 2026-08-03). Before this key existed, a well-funded
   // household whose winning strategy converts hit `gradeCalibration`'s plain throw, which `solve.ts`
   // rethrows — landing them on the GENERIC compute-error card, indistinguishable from "the worker
@@ -2716,11 +2717,11 @@ export const copy = {
   // that says "these two are neck and neck" would be a fabricated finding.
   // Names the direction honestly (it may well be the right move) — a hold is not a warning against it.
   recHoldDemotionAxis:
-    'We’re holding this recommendation back — the strategy that came out ahead uses a Roth conversion, and on this goal we can’t yet tell how close that call really is. It could well be the better path; we’d rather wait than hand you a confidence we haven’t earned.',
+    'The strategy that ranked first uses a Roth conversion. B9 can’t measure how close it is to the next one. So B9 isn’t recommending it, though it could be the better choice.',
   // The COUPLING caveat (Q5, from the red team's Attack 4): withdrawal order and conversions rank
   // JOINTLY, so a sequencing-only winner is a coupled sub-solution — the read for now, not the last word.
   recHoldCoupling:
-    'Withdrawal order and conversions are weighed together, so this could still shift once those rates are certified — it’s the read for now, not the last word.',
+    'B9 weighs withdrawal order and Roth conversions together. So this order could change once it can rank conversions too.',
 
   // --- Act-4 · U16 §S3b — the disclosures adjacent to the delta (R7 nets) + the viz arm labels + the
   //     grade-signal standalone aria name. recDisc* ⇒ require-hedge-swept (each wears its modal — a
@@ -2728,37 +2729,37 @@ export const copy = {
   //     (not plan-moving), and the viz aria SLOT below wears the hedge. ---
   // The SS claim-age held-fixed note (a disclosure seat — NOT optimized in the comparison). "assume" hedges.
   recDiscSsClaimFixed:
-    'We assume you each claim Social Security at the ages you entered, and hold those steady while we compare.',
+    'B9 assumes you each start Social Security at the age you entered. Every strategy here uses those ages.',
   // The NIIT scope note (`recDiscNiit`, HIS words 2026-10-05: "A federal surtax on higher investment income isn't
   // counted here, and it could apply.") left with the surtax build's U5: U3 charges the surtax in every federal figure the
   // comparison ranks on, so the sentence became false. Settings → Tax Assumptions' row says how it is counted.
   // The held-pace note (the Act 5 plan's U13, KTD21): only on a plan with an inherited IRA; the solver keeps its pace.
   recDiscInheritedPace:
-    'We assume each inherited IRA keeps the withdrawal pace set for it, and hold that steady while we compare.',
+    'B9 assumes each inherited IRA keeps the same withdrawal pace in every strategy here.',
   // The state-tax scope note — priced only for the roster states; elsewhere the state piece is left
   // out. HIS words (2026-10-05): "compares federal tax only" became false on pay-less-tax once premiums
   // are in the comparison, and renders on BOTH goals. Drops for a priced state (stateTaxDisclosure.ts).
   recDiscStateTax:
-    'Where we can’t yet price a state’s income tax, it’s left out of this comparison — the state piece could move it either way.',
-  // The pay-less-tax ALL-IN scope note (HIS words 2026-10-05; its tail refined 2026-10-06 on the pre-land Caddie read, from "differences in plan cost-sharing" to the plain "changes to your copays and deductibles") — rendered ONLY on a pay-less-tax run
+    'This comparison leaves out your state’s income tax, which could move it either way.',
+  // The pay-less-tax ALL-IN scope note (the all-in cost ruling, 2026-10-05) — rendered ONLY on a pay-less-tax run
   // whose BUILT overlay priced healthcare (`healthcarePriced`, recommendationView.ts). It names the
   // residual the hero cannot: "premiums" must never read as out-of-pocket costs, and plan cost-sharing
   // (deductibles, copays) is not in the objective. "could" hedges.
   recDiscAllInScopeWorking:
-    'This counts income tax on your withdrawals and the health premiums a strategy can move. It leaves out the tax on your pay, premiums a job covers, copays and deductibles.',
+    'This counts your health premiums and income tax. In a working year, that’s only the tax your savings add, not the tax on your pay. It leaves out premiums a job covers. It also leaves out copays and deductibles, which a strategy could change.',
   recDiscAllInScope:
-    'This counts your income tax plus the health-insurance premiums a strategy can move; changes to your copays and deductibles aren’t counted and could move this.',
+    'This counts your income tax and your health premiums. It leaves out copays and deductibles, which a strategy could change.',
   // The ACA SLCSP/CSR caveat, by reference — shown only when the delta LEANS ON ACA. "could" hedges.
   recDiscAcaSlcsp:
-    'This leans on your marketplace benchmark and cost-sharing figures; if those shift, the edge here could move.',
+    'This ranking leans on marketplace rules and prices. If either changes, a different strategy could rank first.',
   // The two sides' names, on the Summary bars' legend and the Comparison charts (RC8). Plain nouns.
   recVizWithLabel: 'The recommended strategy',
   // Names the household's OWN plan — true only while `solve.ts` displays `search.userBaseline`.
   // See the coupling warning on `recommendBaselineNameplate`; all five strings move together.
-  recVizWithoutLabel: 'Your plan today',
+  recVizWithoutLabel: 'Your plan',
   // The runner-up's one-tap-down toggle label (R23: retained + reachable). NOT control-scoped (a
   // disclosure TOGGLE, never a plan-moving claim — the claim itself is `recRunnerUpWhy`, hedged).
-  recSeeRunnerUp: 'How the runner-up compared',
+  recSeeRunnerUp: 'Why not the runner-up?',
   // --- The workbench room (Act 5, U6): the door on the answer's quiet row, the room's own chrome, its load
   // failure and its leave-with-an-open-entry ask. The pilot's drafts, shipped flagged for Briggsy's cold read. ---
   workbenchDoorCta: 'See your plan’s pages',
@@ -3357,10 +3358,10 @@ export const copy = {
   trayLineOut: 'Left out',
   trayPending: 'Your changes show once you press Refresh.',
   /** Would the recommended strategy move the year work stops (`pickDates.ts`)? On the pick's card and beside Apply. */
-  pickDatesChecking: 'B9 is checking whether this strategy moves the year work stops.',
-  pickDatesUnchecked: 'B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.',
-  pickDatesRothStays: 'The Roth years don’t move with it.',
-  pickDatesNone: 'With this strategy, your plan still has no date in its window.',
+  pickDatesChecking: 'B9 is checking whether this strategy moves the year you stop working.',
+  pickDatesUnchecked: 'B9 hasn’t checked whether this strategy moves the year you stop working. When you apply it, B9 works that year out again.',
+  pickDatesRothStays: 'The Roth conversions keep their years.',
+  pickDatesNone: 'With this strategy, B9 still found no date for you.',
   trayApplyRefreshFirst: 'Press Refresh first. B9 hasn’t worked out your changes yet.',
   /** Beside an open Apply while the what-if changes the marketplace subsidy rules (the rules line group's (d), b9-32;
    *  flagged for Briggsy's read): what Apply writes, named; the door's walk found no worded route from the comparison to
@@ -3858,7 +3859,6 @@ export const copy = {
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;
   // these outlived it). Facts read exactly (R11): no "~" and no "about" on a figure the household gave. ---
   workbenchFactsEdit: 'Edit',
-  workbenchFactBlank: 'Left blank',
   /** The out-of-pocket row while its figure is owed (`medicalOwed`): W's own form
    *  (`assumptionWorkingCostUnanswered`), so the card the still-needed door opens says the answer waits for it. */
   profileMedicalOwed: 'Not answered yet. Your answer waits for it.',
@@ -4228,7 +4228,7 @@ export const copy = {
     'B9 leaves out the 10% early-withdrawal penalty on retirement accounts before age 59½. So a strategy that uses them that early looks better than it is.',
   /** Find's hold for a working couple whose every Roth year falls after required withdrawals begin. */
   recommendNoRothYearsNote:
-    'Required withdrawals begin by the year work stops, so no year is left for Roth conversions. Comparing strategies needs at least one.',
+    'Required withdrawals begin by the year you stop working, so no year is left for Roth conversions. B9 needs at least one to compare strategies.',
   taxStratLevers: 'What it changes',
   taxStratNoConversion: 'No Roth conversions',
   taxStratRowWinner: 'Recommended',
@@ -4247,7 +4247,7 @@ export const copy = {
   taxStratListCaptionMiddle: 'The recommended strategy, the runner-up and your plan, each with its figure in the middle future.',
   taxStratWaiting: 'This fills in once B9 has found a strategy.',
   /** With someone still working, a saved strategy is judged at the date the answer gives: until the first one lands. */
-  savedStrategyWaiting: 'Your saved strategy shows here once your plan’s answer is worked out.',
+  savedStrategyWaiting: 'Your saved recommendation shows here once B9 works out your answer.',
   /** Comparison's income tax chart, where its years include ones with pay (`taxPaid` is what savings add on top of pay). */
   taxStratTaxWorkingNote: 'In years with pay, this leaves out the income tax on that pay.',
   /** The same tabs on a plan that holds a saved strategy with none worked out in this visit: the saved record keeps no
@@ -8958,47 +8958,47 @@ export const slots = {
   //     renders in copyGuard.test.ts's SLOT_RENDER must WEAR a modal — each does). ---
   /** The delta-as-hero for `leave-more`: the goal-dollar DELTA as a comparative, the WORD ("more")
    *  carrying direction so the magnitude reads sign-free. "about" is the require-hedge modal.
-   *  ⚠️ "today's plan" names the READER'S OWN order — true only while `solve.ts` displays
+   *  ⚠️ "your plan" names the READER'S OWN order — true only while `solve.ts` displays
    *  `search.userBaseline`. See the coupling warning on `recommendBaselineNameplate`. */
   recDeltaLeaveMore: (deltaFormatted: string): string =>
-    `Leaves about $${deltaFormatted} more to your heirs than today’s plan, after taxes.`,
-  /** The delta-as-hero for `pay-less-tax`, PRICED arm (the run's BUILT overlay priced healthcare) — HIS
-   *  words, RULED 2026-10-05: the objective is lifetime ALL-IN cost (income tax + the ACA premium after
+    `About $${deltaFormatted} more left to your heirs, after taxes, than with your plan.`,
+  /** The delta-as-hero for `pay-less-tax`, PRICED arm (the run's BUILT overlay priced healthcare).
+   *  RULED 2026-10-05: the objective is lifetime ALL-IN cost (income tax + the ACA premium after
    *  the credit + Medicare base/IRMAA/extras), so the hero names both halves of what the figure counts.
-   *  "Health-insurance premiums" literally covers the after-credit marketplace premium, Part B, the
+   *  "Health premiums" literally covers the after-credit marketplace premium, Part B, the
    *  Part D / Medigap extras and IRMAA (a premium surcharge); the cost-sharing residual rides
-   *  `recDiscAllInScope`. Keeps "$X more", so the `recDeltaTypical*` quotes stay valid. "about" is the
-   *  require-hedge modal. ⚠️ "today's plan" — see the coupling warning on `recommendBaselineNameplate`. */
+   *  `recDiscAllInScope`. The `recDeltaTypical*` lines quote this same figure. "about" is the
+   *  require-hedge modal. ⚠️ "your plan" — see the coupling warning on `recommendBaselineNameplate`. */
   recDeltaPayLessTax: (deltaFormatted: string): string =>
-    `Keeps about $${deltaFormatted} more out of your lifetime tax and health-insurance premiums than today’s plan.`,
-  /** The delta-as-hero for `pay-less-tax`, UNPRICED arm (build spec D7 — HIS words: today's string,
-   *  unchanged). A run whose built overlay did NOT price healthcare ranks on income tax alone (all-in ≡
+    `Costs about $${deltaFormatted} less in lifetime tax and health premiums than your plan.`,
+  /** The delta-as-hero for `pay-less-tax`, UNPRICED arm (build spec D7: the words that name income
+   *  tax alone). A run whose built overlay did NOT price healthcare ranks on income tax alone (all-in ≡
    *  income tax there, byte for byte), so a hero naming premiums would claim a count that never ran.
    *  UNREACHABLE from intake today (`missingRequiredFacts` requires the quote pair for any pre-65
    *  member) — kept as defence-in-depth so a future intake change can never make the hero overclaim.
    *  "about" is the require-hedge modal. */
   recDeltaPayLessTaxUnpriced: (deltaFormatted: string): string =>
-    `Keeps about $${deltaFormatted} more out of your lifetime tax than today’s plan.`,
+    `Costs about $${deltaFormatted} less in lifetime income tax than your plan.`,
   /** The §S2 skew disclosure (leave-more): the MEAN ranks + displays, but a few lucky futures pull it
    *  up, so the disclosure QUOTES THE MEDIAN as the typical bequest. "about" is the require-hedge modal;
    *  the median arrives pre-formatted (single-sourced against the band's percentile convention).
    *  REWORDED by the A/B walk's chair (wf_91a3fa9a-b2e survivor, Sonnet calm seat + four convergent
    *  formulations): the old "the more typical outcome" named no referent — and the average it corrected
-   *  never renders as a visible figure, so the sentence qualified a number the reader never saw. "What
-   *  you'd more typically leave behind" names the outcome (this slot renders for leave-more only), and
-   *  the average clause becomes the explanation rather than the subject. */
+   *  never renders as a visible figure, so the sentence qualified a number the reader never saw. "The
+   *  recommended strategy leaves your heirs" names the outcome (this slot renders for leave-more only) and whose it is,
+   *  since "Compared with your plan" stands right above it; the average clause is the explanation. */
   recSkewMedian: (medianFormatted: string): string =>
-    `What you’d more typically leave behind is closer to about $${medianFormatted} — a few very good futures pull the average above it.`,
+    `In the middle future, the recommended strategy leaves your heirs about $${medianFormatted}. A few very good futures lift the average.`,
   /** The DELTA hero's median qualification (the median-advantage increment, 2026-07-23): the hero's
    *  "$X more" is a MEAN of the per-future advantage, and when its skew is upside the TYPICAL future
    *  gains less — say so, quoting BOTH endpoints in-sentence (the don't-make-users-think law: the
-   *  referent by its own verbatim figure, the typical by its own dollar). TWO sentences, one fact
-   *  each (no em-dash apposition on a load-bearing figure). Deliberately a DIFFERENT construction
+   *  referent by its own verbatim figure, the typical by its own dollar). Two short sentences set
+   *  them against each other (no em-dash apposition on a load-bearing figure). Deliberately a DIFFERENT construction
    *  from `recSkewMedian` (the level's line) so the two stacked disclosures never read as one
    *  repeated sentence (the anaphora-density class). "about" is the require-hedge modal. Both figures
    *  arrive pre-formatted in the DELTA dialect (formatDeltaDollar — the hero's own ruler). */
   recDeltaTypical: (deltaFormatted: string, medianFormatted: string): string =>
-    `The ~$${deltaFormatted} above is an average across the futures we tested. In the typical future the edge is closer to about $${medianFormatted}.`,
+    `The average is about $${deltaFormatted}. But in about half the futures, this strategy likely gains about $${medianFormatted} or less.`,
   /** The qualification's NO-DOLLAR arm: the typical per-future advantage sits at zero (or under
    *  the display step in EITHER direction), so quoting a median dollar would fabricate a figure —
    *  the honest sentence is that at least half the tested futures gain little or nothing from the
@@ -9007,7 +9007,7 @@ export const slots = {
    *  {@link slots.recDeltaTypicalBehind} instead (review wf_6f89fe6f-35a P2 — "little or nothing"
    *  floors a real loss at zero, the optimistic direction). */
   recDeltaTypicalNone: (deltaFormatted: string): string =>
-    `The ~$${deltaFormatted} above is an average across the futures we tested. In at least half of them, this change likely gains little or nothing.`,
+    `The average is about $${deltaFormatted}. But in at least half the futures, this strategy likely gains little or nothing.`,
   /** The qualification's BEHIND arm (review wf_6f89fe6f-35a P2, refuters 4-0 across two lenses):
    *  when the typical per-future advantage is MATERIALLY negative — the median future actively
    *  loses vs doing nothing while a few strong futures prop the average up — "gains little or
@@ -9016,7 +9016,7 @@ export const slots = {
    *  futures sit at-or-beyond the median, so "about $Y or more behind" is exact). "likely" + "about"
    *  carry require-hedge. */
   recDeltaTypicalBehind: (deltaFormatted: string, behindFormatted: string): string =>
-    `The ~$${deltaFormatted} above is an average across the futures we tested. In about half of them, this change likely comes out about $${behindFormatted} or more behind.`,
+    `The average is about $${deltaFormatted}. But in about half the futures, this strategy likely comes out about $${behindFormatted} or more behind.`,
   /** The withheld reason for `state-certification-pending` (Q5): the STATE by name, the TRUE reason
    *  (rates not officially set), the DIRECTION honestly, framed as REFUSING to guess. "could" carries
    *  require-hedge on its own. `stateName` arrives from the existing stateOption* copy (no re-typed
@@ -9030,7 +9030,7 @@ export const slots = {
    *  cannot keep is exactly the promise this product must not make. A future state's pin event may
    *  have any timing, so this sentence commits to none. */
   recHoldStateCert: (stateName: string): string =>
-    `${stateName} hasn’t officially set its upcoming income-tax rates yet, so we’re holding off rather than guess — converting could help or hurt depending on the final rate, and we won’t call it until those rates are settled.`,
+    `${stateName} hasn’t set its coming income tax rates yet. Converting could help or hurt, depending on the final rate. So B9 isn’t recommending a strategy until the rates are set.`,
 
   // --- Act-4 · U16 §S3b — the heir-bracket disclosure (leave-more) + the viz aria sentence (AT parity:
   //     every disclosed figure reachable inside the role="img" name). Figures PRE-FORMATTED (money.ts). ---
@@ -9038,9 +9038,11 @@ export const slots = {
    *  DERIVED from `ordinaryBracketsMFJ` — never re-typed — so this slot only dresses the figure. */
   assumptionHeirBracketOption: (percentFormatted: string): string => `${percentFormatted}%`,
   /** The leave-more heir-bracket note — the assumed IRD bracket the after-tax bequest is computed at
-   *  (recDisc* ⇒ require-hedge-swept; "Assumes" + "roughly" carry it). The percent arrives pre-formatted.
+   *  (recDisc* ⇒ require-hedge-swept; "assumes" + "about" carry it). The percent arrives pre-formatted.
    *
-   *  ✅ THE "adjust it in your assumptions if that's off" CLAUSE IS RESTORED (2026-08-14), in the same
+   *  ✅ ITS SECOND SENTENCE NAMES THE SEAT AS IT IS NOW: the bracket picker beside the goals (`strategiesView.ts` `askFor`,
+   *  leave-more only), which the re-pick button opens on the Strategies tab. History, from the assumption panel's days:
+   *  THE "adjust it in your assumptions if that's off" CLAUSE WAS RESTORED (2026-08-14), in the same
    *  change that shipped the seat — which is the ONLY condition under which it may exist. It was
    *  dropped 2026-08-02 because it was a DEAD END: no heir-bracket seat existed in
    *  `assumptionRegistry.ts` or `AssumptionPanel.tsx`, so the sentence sent the reader hunting for a
@@ -9051,7 +9053,7 @@ export const slots = {
    *  narrowed so this note can render without a reachable row, DROP THIS CLAUSE IN THE SAME CHANGE.
    *  The note and the row ship together or not at all. */
   recDiscHeirBracket: (percentFormatted: string): string =>
-    `Assumes your heirs are in roughly the ${percentFormatted}% tax bracket when they inherit — adjust it in your assumptions if that’s off.`,
+    `B9 assumes your heirs are in about the ${percentFormatted}% tax bracket when they inherit. To change it, choose “${copy.recommendRepickCta}” on ${copy.taxStratTabStrategies}.`,
   // --- Act-4 · U17 §S5 — the saved record's AGE on the card. ---
   /** The mint year, spoken as a calendar year rather than a day count. It rides a SLOT because the
    *  free-numeral gate (/\d/) reds any digit written into a static `recommend*` line — and because
@@ -9251,23 +9253,23 @@ export const slots = {
   /** The saved record's card on a plan that holds a spending style (U10's second read, D-W4 fork (a)): its tick checks the
    *  entered numbers alone, and the ranking leaves the rule out (KTD10: `planAsEntered` strips `spendingRule`). One line
    *  at his window on `recbudgetguardrails` (measured 380 px for Guardrails and 427.8 for Floor and Ceiling in a 1,244 px card). */
-  savedRecordRankedAsEntered: (rule: string): string => `Ranked with spending as entered, without ${rule}.`,
+  savedRecordRankedAsEntered: (rule: string): string => `B9 ranked it ${spendingOn('full')}, without ${rule}.`,
   /** Probability's Recommended half, on a plan that holds a spending style: its own line, under its reading with the rule.
    *  Its display run reads the household's style; only the ranking leaves it out. */
   savedPickRankedWithout: (rule: string): string => `B9 ranked this without ${rule}.`,
   /** Beside Apply, where Recommended's printed count with the household's style is lower than your plan's with it: a pick
    *  ranked first without the rule can read lower with it. `its` and `plan`: the two counts as their rings print them. */
-  pickDatesSame: (at: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${at.last === undefined ? 'work still stops' : 'the first of you still stops work'} in ${at.year}.`,
-  pickDatesMoved: (pick: StopTimes, plan: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. In your plan today, ${stopsIn(plan)}.`,
-  pickDatesGained: (pick: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. Your plan today has no date in its window.`,
-  pickDatesLost: (plan: StopTimes): string => `With this strategy, your plan has no date in its window. In your plan today, ${stopsIn(plan)}.`,
+  pickDatesSame: (at: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${at.last === undefined ? 'you still stop working' : 'the first of you still stops working'} in ${at.year}.`,
+  pickDatesMoved: (pick: StopTimes, plan: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. In your plan, ${stopsIn(plan)}.`,
+  pickDatesGained: (pick: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. B9 found no date for your plan.`,
+  pickDatesLost: (plan: StopTimes): string => `With this strategy, B9 found no date for you. In your plan, ${stopsIn(plan)}.`,
   /** A date under the year the household reads, where that year stands still and this one does not. */
   pickDatesUnder: (which: 'full' | 'essentials', plan: number | null, pick: number | null): string => {
-    const name = which === 'full' ? 'The date on your full budget' : 'The date for the essentials alone'
-    return pick === null ? `${name} is lost: your plan today has ${plan}.` : plan === null ? `${name} is now found, in ${pick}.` : `${name} moves from ${plan} to ${pick}.`
+    const name = `The date for ${which === 'full' ? 'your full spending' : SPENDS.floor}`
+    return pick === null ? `${name} is lost: your plan has ${plan}.` : plan === null ? `${name} is now found, in ${pick}.` : `${name} moves from ${plan} to ${pick}.`
   },
   savedPickReadsLower: (rule: string, its: string, plan: string): string =>
-    `With your ${rule}, this reads lower than your plan: ${its} against ${plan}. B9 ranked it without ${rule}.`,
+    `With your ${rule}, this strategy has lower odds than your plan: ${its} against ${plan}. B9 ranked it without ${rule}.`,
   workbenchRowNotKeptAskedWhere: (): string => `“${copy.profileWorkingCostName}”, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
   workbenchRowNotKeptUnanswered: (amount: string): string => `${slots.workbenchRowNotKeptUnsaid(amount)} ${slots.workbenchRowNotKeptAskedWhere()}`,
   workbenchRowNotKeptWaiting: (amount: string): string =>
@@ -11102,7 +11104,7 @@ export const slots = {
       ? `Another strategy lasts in ${lasting}, but it ${goal === 'pay-less-tax' ? 'costs more' : 'leaves less to your heirs'}.`
       : `Another strategy lasts in ${lasting} here. It did worse on your goal in the futures B9 chose with.`,
   recRunnerUpAheadHere: (higher: boolean): string =>
-    `Its average prints ${higher ? 'higher' : 'lower'} here, yet the recommended strategy ranks first: the ranking reads a separate set of futures and puts the odds the money lasts ahead of this figure, so a hair’s difference in those odds, or this figure as it reads there, can put it first.`,
+    `Its figure is ${higher ? 'higher' : 'lower'} here, but B9 ranks on a different set of futures. There, the odds your money lasts come before this figure. So a tiny difference in those odds, or this figure on those futures, can put the recommended strategy first.`,
   taxStratValue: (fig: string): string => `~$${fig}`,
   /** `from`: the first conversion year, said only where it is later than the plan's own first year. */
   taxStratRothRow: (amount: string, years: number, from?: number): string =>
@@ -11125,13 +11127,13 @@ export const slots = {
    *  direction between the recommended plan and the plan read. Review wf F1 (2026-12-03). ⚑ The words are Briggsy's to
    *  close. */
   recGradeNoteHingeNoConversionOtherOrderRanked: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains. That could explain the gap to a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the “${order}” plan.`,
+    `B9 can overstate what a Roth conversion gains. That could explain the gap to a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy, and it ranked below the “${order}” one.`,
   recGradeNoteHingeNoConversionOtherOrderUnscored: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains. That could explain the gap to a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
+    `B9 can overstate what a Roth conversion gains. That could explain the gap to a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the runner-up.`,
+    `B9 can overstate what a Roth conversion gains. That could explain the gap to the runner-up, a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy, and it ranked below the runner-up.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: (order: string, winnerOrder: string): string =>
-    `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
+    `B9 can overstate what a Roth conversion gains. That could explain the gap to the runner-up, a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy.`,
   // --- Tax → Tax Estimate (tax by year, `taxEstimateView.ts`). Figures arrive formatted, to the dollar. ---
   form1040Title: (year: number): string => `U.S. Individual Income Tax Return, ${year}`,
   taxEstimateYear: (year: number): string => `Your taxes in ${year}`,
@@ -11495,7 +11497,7 @@ export const slots = {
   claimsWorkStops: (at: StopTimes): string => `In all these figures, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
   /** No date on the full budget, where the essentials alone have one. `rule`: the style that does give the full budget a date. */
   strategyNoFullDate: (place: 'claims' | 'figures', at: StopTimes, rule: string | null): string =>
-    `${rule === null ? 'Your answer found no date on your full budget. So' : `Without your ${rule}, your full budget has no date in its window. So`} ${ENTERED_STOP_PLACES[place].has(at)}, the window’s last year.${thenLastStop(at)}`,
+    `With your full spending${rule === null ? '' : ` and without your ${rule}`}, B9 found no date through ${at.year}. So ${ENTERED_STOP_PLACES[place].has(at)}, the last year B9 tries.${thenLastStop(at)}`,
   claimsWorkStopsNoDate: (at: StopTimes): string =>
     `B9 found no date through ${at.year}. So in all these figures, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,

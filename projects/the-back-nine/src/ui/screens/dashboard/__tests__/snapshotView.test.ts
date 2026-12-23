@@ -537,7 +537,7 @@ describe('Snapshot: the Recommendations card', () => {
     expect(plain.kind === 'record' && plain.ranked).toBeUndefined()
     const g = DEV_SEEDS.budgetguardrails
     const styled = snapshotView(input(snap(g, headlineAnswer(g)), { recommendation: rec })).rec.view
-    expect(styled.kind === 'record' && styled.ranked).toBe('Ranked with spending as entered, without Guardrails.')
+    expect(styled.kind === 'record' && styled.ranked).toBe('B9 ranked it with spending as entered, without Guardrails.')
   })
 
   it('a current record whose action builds no bundle (saved before version 6) offers no try action', () => {

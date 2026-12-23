@@ -29,7 +29,7 @@ describe('the pick’s headline, on the figures the page prints', () => {
     expect([v.grade.deltaQualifier, v.skew], 'nothing qualifies an average no one shows').toEqual([undefined, undefined])
   })
 
-  it('it does not save, and the money lasts in more futures: says both, and never “already on one of the strongest paths”', () => {
+  it('it does not save, and the money lasts in more futures: says both, and never that your plan already does about as well', () => {
     const dearer = viewOf(workingRec({ pick: { middleReal: 523_000 } }))
     expect([dearer.mode, heroWords(dearer, true)]).toEqual(['active', { hero: 'Your money lasts in more futures. It costs about $11,000 more.' }])
     expect(heroWords(viewOf(workingRec({ pick: { middleReal: 512_000 } })), true).hero).toBe('Your money lasts in more futures, for about the same cost.')
@@ -96,7 +96,7 @@ describe('the ranked list and the levers', () => {
 
   it('the scope leaves out the tax on pay; a retired couple keeps every word it had', () => {
     const scope = (p: SolveRecommendation) => viewOf(p).disclosures.find((d) => d.id === 'all-in-scope')!.text
-    expect(scope(workingRec())).toBe('This counts income tax on your withdrawals and the health premiums a strategy can move. It leaves out the tax on your pay, premiums a job covers, copays and deductibles.')
+    expect(scope(workingRec())).toBe('This counts your health premiums and income tax. In a working year, that’s only the tax your savings add, not the tax on your pay. It leaves out premiums a job covers. It also leaves out copays and deductibles, which a strategy could change.')
     const retired = viewOf(payLessRec())
     expect([scope(payLessRec()), retired.runnerUp!.why, retired.workingNotes]).toEqual([copy.recDiscAllInScope, copy.recRunnerUpWhy, undefined])
     expect(viewOf(workingRec()).runnerUp!.why).toBe(copy.recRunnerUpWhyWorking)

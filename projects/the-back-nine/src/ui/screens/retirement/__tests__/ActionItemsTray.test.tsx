@@ -623,9 +623,9 @@ describe('the Recommended side (R22)', () => {
     it('a pick that reads lower than your plan with Guardrails says so beside Apply and in the comparison cell, on the two counts the rings print, and Apply stays open', async () => {
       const l = await onRecommended()
       await l.settle([l.many], () => ({ kind: 'ok', value: reads(7) }))
-      expect(words()).toBe('With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
+      expect(words()).toBe('With your Guardrails, this strategy has lower odds than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
       expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
-      expect(applyButton(), 'and the button carries it').toHaveAccessibleDescription('With your Guardrails, this reads lower than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
+      expect(applyButton(), 'and the button carries it').toHaveAccessibleDescription('With your Guardrails, this strategy has lower odds than your plan: 7 of 10 against 8 of 10. B9 ranked it without Guardrails.')
       const ring = (side: string) => document.querySelector(`[data-half="${side}"] [data-ring-centre]`)!.textContent
       expect([ring('alternative'), ring('compared')]).toEqual(['7 of 10', '8 of 10'])
       expect(document.querySelector('[data-difference] > span')!.textContent).toBe('With your Guardrails, Recommended has lower odds than your plan: 7 of 10 against 8 of 10.')

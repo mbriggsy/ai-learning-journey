@@ -178,7 +178,7 @@ export interface StrategiesView {
   readonly calculating?: { readonly sentence: string; readonly label: string }
   readonly winner?: WinnerView
   readonly ask?: StrategiesAsk
-  /** The re-pick door beside a Winner card ("Aim at a different goal"), which shows the empty state again. */
+  /** The re-pick door beside a Winner card ("Change the goal"), which shows the empty state again. */
   readonly repick?: { readonly label: string }
   readonly disclosures: readonly RecommendationDisclosure[]
   /** The footnote row: the shape disclosure and, where no state-tax disclosure already speaks, the state clause. */

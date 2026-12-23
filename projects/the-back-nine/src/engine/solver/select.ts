@@ -19,8 +19,8 @@
  * Two anchors, two jobs. The SHRINKAGE PRIOR and the INCUMBENT TIE-BREAK stay conventional — that is
  * the sentence above, and moving them would let a household's habit win near-ties and manufacture a
  * "stay put" recommendation. `noChange` answers a different question entirely — "is the crowned plan
- * the one they already run?" — which is what the shipped copy ("You're already on one of the strongest
- * paths") actually claims. It used to be keyed on the conventional index, so a `proportional`
+ * the one they already run?" — which is what the shipped copy ("your plan already does about as well
+ * as…") actually claims. It used to be keyed on the conventional index, so a `proportional`
  * household was told it was already on a strong path while the real recommendation was to switch.
  * Read `isNoChange` before assuming this module is conventional-keyed throughout.
  *
@@ -172,7 +172,7 @@ export interface SelectCoreInput {
    * household's own habit would let it win near-ties and manufacture a "stay put" recommendation:
    * a new calm-but-wrong in the opposite direction. What was wrong was only the QUESTION `noChange`
    * answers — it asked "is the winner the conventional default?" while the shipped copy says
-   * "compared with your plan today". Two anchors, two jobs.
+   * "compared with your plan". Two anchors, two jobs.
    *
    * `undefined` ⇒ no user baseline was enumerated (every oracle fixture) ⇒ `noChange` falls back to
    * the conventional index, byte-identically to the pre-2026-08-03 behaviour, so the goldens hold.

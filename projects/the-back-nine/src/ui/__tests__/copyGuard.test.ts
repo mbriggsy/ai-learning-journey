@@ -520,7 +520,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(body, 'no find/produce claim a hold predecessor would falsify').not.toMatch(/\b(found|we made|worked out|we built)\b/i)
     // (2) the positive anchor (non-vacuity — burned/070): the body affirms the plan's answer is current (Act 6 · RC8: no
     // answer sits ABOVE it on Tax Strategies, so "your answer above" named nothing there).
-    expect(body, 'the body affirms the plan’s answer already reflects the change').toContain('Your plan’s answer already reflects them')
+    expect(body, 'the body affirms the plan’s answer already reflects the change').toContain('Your answer already reflects them')
     // The heading names the state calmly (the strategy READ is out of date — true for held OR recommended).
     expect(copy.recommendStaleHeading, 'the heading names the strategy read out of date').toContain('out of date')
   })
@@ -4093,8 +4093,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // comparand (review F1: "it ranked lower" named none, so a reader filled in "your plan today").
     for (const [k, s] of lines.slice(3)) {
       expect(s, k).toContain(`“${order}”`)
-      expect(s, k).toContain(`Keeping “${winnerOrder}” but dropping its conversion is a different plan`)
-      if (/ranked/.test(s)) expect(s, k).toMatch(/ranked below (the “[^”]+” plan|the runner-up)\.$/)
+      expect(s, k).toContain(`“${winnerOrder}” without its conversion is a different strategy`)
+      if (/ranked/.test(s)) expect(s, k).toMatch(/ranked below (the “[^”]+” one|the runner-up)\.$/)
     }
   })
 

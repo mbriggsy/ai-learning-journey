@@ -921,8 +921,8 @@ describe('solve() — the DELTA skew disclosure (the median-advantage increment)
  * THE DISPLAYED BASELINE IS THE HOUSEHOLD'S OWN PLAN (re-anchored 2026-08-03) — the seam four shipped
  * strings depend on and none of them can check.
  *
- * `copy.ts` renders "Compared with your plan today", "Your plan today", and BOTH dollar heroes as
- * "…than today's plan". Those are claims about the READER'S OWN order. Until this change `solve.ts`
+ * `copy.ts` renders "Compared with your plan", "Your plan", and BOTH dollar heroes as
+ * "…than your plan". Those are claims about the READER'S OWN order. Until this change `solve.ts`
  * built the displayed arm from `search.conventionalBaseline` — the FIXED `taxable-first`/conversion-0
  * candidate — so for every household whose entered order was not `taxable-first` (including the
  * DEFAULT `proportional` draft) the hero was measured against a plan they never chose, under a label
@@ -1008,8 +1008,8 @@ describe('solve() — the displayed baseline is the household’s OWN entered st
       _gradeMinPaths: 50,
     })
     if (out.kind !== 'recommended') throw new Error('unreachable')
-    // `noChange` is ONE of four disjuncts that route to `recComposeAlready` — "You're already on
-    // one of the strongest paths" (`recommendationView.ts` `noDollar`). The flag is true ONLY
+    // `noChange` is ONE of the disjuncts that route to `recComposeAlready` — "your plan already does
+    // about as well…" (`recommendationView.ts` `noDollar`). The flag is true ONLY
     // when the crowned PLAN is the one the household already runs. Whatever wins here, the flag
     // must agree with the crowned id rather than with the conventional arm's identity.
     const winnerIsTheirs = out.winner.id === 'baseline:proportional:0' || out.winner.id === 'grid:proportional:0'

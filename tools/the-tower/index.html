@@ -55,10 +55,9 @@
     background-attachment: fixed;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(var(--need, 0px), 1fr) auto; /* --need: the room the crew takes, from stand() */
     grid-template-areas: "head feed" "sky feed" "board feed" "bench feed";
-    height: 100dvh;
-    overflow: hidden;
+    overflow: hidden auto; /* the page fills the window, and scrolls only when the board needs more than the window has */
   }
 
   header { grid-area: head; padding: var(--s-3) var(--s-4) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem); align-items: start; gap: var(--s-2) var(--s-4); }
@@ -297,6 +296,7 @@
   /* ---- the strip rack: the latest messages ---- */
   aside {
     grid-area: feed; min-height: 0; display: flex; flex-direction: column;
+    position: sticky; top: 0; align-self: start; height: 100dvh; /* the list stays in the window when the page scrolls */
     border-left: 1px solid var(--rule);
     background: linear-gradient(180deg, rgba(5, 9, 21, 0.25), rgba(5, 9, 21, 0.6));
   }
@@ -385,7 +385,7 @@
   @media (max-width: 760px) {
     body { display: block; height: auto; overflow: visible; background-attachment: scroll; }
     header { padding: max(var(--s-3), env(safe-area-inset-top)) var(--s-3) 0; }
-    #board { height: max(62dvh, var(--need, 0px)); min-height: 26rem; margin: 0 var(--s-1); } /* --need: place() asks for the room a big crew takes */
+    #board { height: max(62dvh, var(--need, 0px)); min-height: 26rem; margin: 0 var(--s-1); }
     #nodes .inner { width: 6.5rem; margin-left: -3.25rem; }
     #nodes .tag { max-width: 7.25rem; }
     #benchWrap { padding: var(--s-3); }
@@ -398,7 +398,7 @@
     .held { white-space: normal; } /* a long name breaks inside the label, never past the edge of the screen */
     header { display: block; }
     #week { margin-top: var(--s-2); }
-    aside { border-left: 0; border-top: 1px solid var(--rule); }
+    aside { position: static; height: auto; border-left: 0; border-top: 1px solid var(--rule); }
     /* on a phone the list is under the board: folded, its heading stays as one row */
     #feedToggle i { transform: rotate(45deg); }
     body.feed-closed #feedToggle { flex-direction: row; justify-content: space-between; height: auto; padding: var(--s-3); }
@@ -656,87 +656,119 @@ function paintFold() {
 doneChip.addEventListener('click', (e) => setFold(!foldOpen, e.detail === 0)) // detail 0: the keyboard pressed it
 document.addEventListener('pointerdown', (e) => { if (foldOpen && !e.target.closest?.('#donePanel, #fold')) setFold(false) })
 
-// On a phone the board is narrow and the page scrolls, so the board grows until every lamp has room. The lamps stand
-// in two files, one down each side of a tall oval, still in name order clockwise from the top. Each lamp takes the
-// height its own label needs, measured as drawn, so no lamp or label sits on another session's.
-function standTall(ringed, hub, W, lampPx) {
+// Where everyone stands. The board asks for the room its crew needs (--need, which the page's rows read), and the page
+// scrolls when the window cannot give it, so no lamp or label sits on another session's: each label is measured as
+// drawn, and the oval grows until all of them are clear. On a laptop the lamps go round a wide oval. A phone is
+// narrow, so there they stand in two files, one down each side of a tall oval, still in name order clockwise from
+// the top, and each lamp takes the height its own label needs.
+function stand(ringed, hub, W, lampPx, tall) {
   const GAP = 10, padTop = lampPx * 0.9
-  const half = Math.max(lampPx / 2, ...ringed.map((s) => nodes.get(s.id).tag.offsetWidth / 2)) + 2 // half the widest label
-  const rx = Math.max(half + 8, W / 2 - half)
-  // no lamp stands nearer the top or the foot of the oval than this, or the two labels of one row would touch
-  const reach = Math.sqrt(Math.max(0.05, 1 - (half / rx) ** 2))
-  const first = Math.ceil(ringed.length / 2)
-  const files = [ringed.slice(0, first), ringed.slice(first).reverse()].filter((file) => file.length).map((file, side) => {
-    const steps = file.slice(0, -1).map((s) => nodes.get(s.id).inner.offsetHeight + GAP) // from one lamp's middle down to the next one's
-    // a small crew stands where the round oval put it; a big one spreads to the limit
-    return { file, side, steps, need: steps.reduce((a, b) => a + b, 0), frac: Math.min(reach, Math.cos(Math.PI / (2 * file.length))) }
-  })
-  const lay = (ry) => {
-    const at = new Map()
-    if (hub) at.set(hub.id, { x: W / 2, y: padTop + ry })
-    for (const f of files) {
-      const span = Math.max(2 * f.frac * ry, f.need)
-      const spare = f.file.length > 1 ? (span - f.need) / (f.file.length - 1) : 0
-      let y = -span / 2
-      f.file.forEach((s, j) => {
-        const x = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))
-        at.set(s.id, { x: W / 2 + (f.side ? -x : x), y: padTop + ry + y })
-        y += (f.steps[j] ?? 0) + spare
-      })
-    }
-    return at
+  let rx, least = 40, rings
+  if (tall) {
+    const half = Math.max(lampPx / 2, ...ringed.map((s) => nodes.get(s.id).tag.offsetWidth / 2)) + 2 // half the widest label
+    rx = Math.max(half + 8, W / 2 - half)
+    // no lamp stands nearer the top or the foot of the oval than this, or the two labels of one row would touch
+    const reach = Math.sqrt(Math.max(0.05, 1 - (half / rx) ** 2))
+    const first = Math.ceil(ringed.length / 2)
+    const files = [ringed.slice(0, first), ringed.slice(first).reverse()].filter((file) => file.length).map((file, side) => {
+      const steps = file.slice(0, -1).map((s) => nodes.get(s.id).inner.offsetHeight + GAP) // from one lamp's middle down to the next one's
+      // a small crew stands where the round oval put it; a big one spreads to the limit
+      return { file, side, steps, need: steps.reduce((a, b) => a + b, 0), frac: Math.min(reach, Math.cos(Math.PI / (2 * file.length))) }
+    })
+    least = Math.max(40, ...files.map((f) => (f.need ? f.need / (2 * f.frac) : 0)))
+    rings = [(ry, put) => {
+      for (const f of files) {
+        const span = Math.max(2 * f.frac * ry, f.need)
+        const spare = f.file.length > 1 ? (span - f.need) / (f.file.length - 1) : 0
+        let y = -span / 2
+        f.file.forEach((s, j) => {
+          const x = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))
+          put(s, f.side ? -x : x, y)
+          y += (f.steps[j] ?? 0) + spare
+        })
+      }
+    }]
+  } else {
+    rx = Math.max(40, W / 2 - Math.max(84, W * 0.08))
+    // Two ways round the oval: a lamp at the very top, or the top between two lamps. An even crew starts between two,
+    // an odd one with a lamp at the top; the other way is taken only when it needs clearly less height, and kept.
+    const n = ringed.length
+    const ring = (between) => (ry, put) => ringed.forEach((s, i) => {
+      const t = -Math.PI / 2 + (i * 2 * Math.PI) / n + (between ? Math.PI / n : 0)
+      // equal angles bunch the lamps at the two flat ends of a wide oval; this spreads them evenly along it
+      const a = t + 0.5 * ((rx - ry) / (rx + ry)) * Math.sin(2 * t)
+      put(s, rx * Math.cos(a), ry * Math.sin(a))
+    })
+    const kept = stand.way?.n === n ? stand.way.between : n % 2 === 0
+    rings = [ring(kept), ring(!kept)]
+    stand.way = { n, between: kept }
   }
   const boxes = (id, p) => {
-    const n = nodes.get(id), l = n.lamp.offsetWidth
-    return [[p.x - l / 2, p.y - l / 2, l, l], [p.x - n.tag.offsetWidth / 2, p.y - l / 2 + n.tag.offsetTop, n.tag.offsetWidth, n.tag.offsetHeight]]
+    const n = nodes.get(id), l = n.lamp.offsetWidth, ring = l * 1.24 // a lamp's ring and its beads are drawn outside the lamp itself
+    return [[p.x - ring / 2, p.y - ring / 2, ring, ring], [p.x - n.tag.offsetWidth / 2, p.y - l / 2 + n.tag.offsetTop, n.tag.offsetWidth, n.tag.offsetHeight]]
   }
   const hit = (a, b) => a[0] < b[0] + b[2] - 1 && b[0] < a[0] + a[2] - 1 && a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1 // edges that only touch are not on each other
   const clear = (at) => {
     const all = [...at].map(([id, p]) => boxes(id, p))
     return !all.some((a, i) => all.some((b, j) => j > i && a.some((p) => b.some((q) => hit(p, q)))))
   }
-  let ry = Math.max(40, ...files.map((f) => (f.need ? f.need / (2 * f.frac) : 0)))
-  let at = lay(ry)
-  // the coordinator's label can reach down into the lower rows: a taller oval moves them clear of it
-  let more = ry, tried = at
-  while (!clear(tried) && more < 3 * ry + 600) tried = lay((more *= 1.06))
-  if (clear(tried)) { ry = more; at = tried } // if not, the screen is too narrow for height to help, and the board stays as it was
-  // under the oval: the lowest label of each file, and the coordinator's
-  const foot = (ry) => Math.max(12, ...[...at].map(([id, p]) => p.y - nodes.get(id).lamp.offsetWidth / 2 + nodes.get(id).inner.offsetHeight + GAP - (padTop + 2 * ry)))
-  const need = padTop + 2 * ry + foot(ry)
-  board.style.setProperty('--need', Math.ceil(need) + 'px')
+  // the room under the oval: the lowest label, whoever has it
+  const foot = (at, ry) => Math.max(12, ...[...at].map(([id, p]) => p.y - nodes.get(id).lamp.offsetWidth / 2 + nodes.get(id).inner.offsetHeight + GAP - (padTop + 2 * ry)))
+  // The least height at which nothing sits on anything. A flat oval puts the lamps over and under the coordinator on
+  // its lamp and its label, and the two at each end on each other: a taller one moves them clear.
+  const fit = (ring) => {
+    const lay = (ry) => {
+      const at = new Map()
+      if (hub) at.set(hub.id, { x: W / 2, y: padTop + ry })
+      ring(ry, (s, x, y) => at.set(s.id, { x: W / 2 + x, y: padTop + ry + y }))
+      return at
+    }
+    let ry = least, at = lay(ry), more = ry, tried = at
+    while (!clear(tried) && more < 3 * ry + 600) tried = lay((more *= 1.06))
+    const ok = clear(tried)
+    if (ok && more > ry) {
+      let low = more / 1.06 // the last height that was not clear: the least that is clear lies between the two
+      for (let i = 0; i < 5; i++) {
+        const mid = (low + more) / 2, half = lay(mid)
+        if (clear(half)) { more = mid; tried = half } else low = mid
+      }
+      ry = more; at = tried
+    } // if none was clear, height cannot help, and the lamps stand as they did before
+    return { lay, ry, at, ok, need: padTop + 2 * ry + foot(at, ry) }
+  }
+  let best = fit(rings[0])
+  if (rings[1]) {
+    const other = fit(rings[1])
+    if (other.ok && (!best.ok || other.need < best.need - 24)) { best = other; stand.way.between = !stand.way.between }
+  }
+  let { lay, ry, at } = best
+  document.body.style.setProperty('--need', Math.ceil(best.need) + 'px')
   const H = board.clientHeight
-  if (H - need > 1) at = lay((ry += (H - need) / 2)) // a small crew spreads over the room the board has anyway
+  // a small crew spreads over the room the board has anyway
+  for (let i = 0; i < 4; i++) {
+    const spare = H - (padTop + 2 * ry + foot(at, ry))
+    if (spare <= 1) break
+    const wider = lay(ry + spare / 2)
+    if (best.ok && !clear(wider)) break
+    ry += spare / 2; at = wider
+  }
   return { H, cx: W / 2, cy: padTop + ry, rx, ry, at }
 }
 
 // The coordinator sits in the middle; everyone else it has talked with stands on an oval around it, in name order.
 function place(glide = true) {
   const W = board.clientWidth
-  let H = board.clientHeight
   const skyAt = skyEl.offsetTop + ':' + skyEl.offsetHeight + ':' + skyEl.childElementCount
-  if (!glide && place.W === W && place.H === H && place.sky === skyAt) return // the size watcher, for a size already laid out
+  if (!glide && place.W === W && place.H === board.clientHeight && place.sky === skyAt) return // the size watcher, for a size already laid out
   const lampPx = $('probe').offsetWidth || 44
   const ringed = snap.sessions.filter((s) => s.talked && s.id !== snap.hub)
   const hub = snap.sessions.find((s) => s.talked && s.id === snap.hub)
-  const tall = phoneWide.matches ? standTall(ringed, hub, W, lampPx) : null
-  if (tall) H = tall.H
+  const { H, cx, cy, rx, ry, at } = stand(ringed, hub, W, lampPx, phoneWide.matches)
   place.W = W; place.H = H; place.sky = skyAt
-  const padX = Math.max(84, W * 0.08)
-  const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 104 // room under the lowest lamps for a name and three more lines ("Needs you", "Time to wrap", "Waiting on ...")
-  const cx = W / 2, cy = tall ? tall.cy : padTop + (H - padTop - padBottom) / 2
-  const rx = tall ? tall.rx : Math.max(40, W / 2 - padX), ry = tall ? tall.ry : Math.max(40, (H - padTop - padBottom) / 2)
 
   spots.clear()
   if (hub) spots.set(hub.id, { x: cx, y: cy, r: lampPx * 1.4 * 0.72 })
-  ringed.forEach((s, i) => {
-    if (tall) return spots.set(s.id, { ...tall.at.get(s.id), r: lampPx * 0.72 })
-    const t = -Math.PI / 2 + (i * 2 * Math.PI) / ringed.length + (ringed.length % 2 ? 0 : Math.PI / ringed.length)
-    // equal angles bunch the lamps at the two flat ends of a wide oval; this spreads them evenly along it
-    const a = t + 0.5 * ((rx - ry) / (rx + ry)) * Math.sin(2 * t)
-    spots.set(s.id, { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a), r: lampPx * 0.72 })
-  })
+  for (const s of ringed) spots.set(s.id, { ...at.get(s.id), r: lampPx * 0.72 })
   // A resize snaps. A change of who is on the board glides, and the lines step aside until everyone has landed.
   let moved = false
   for (const [id, p] of spots) {

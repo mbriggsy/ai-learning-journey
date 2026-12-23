@@ -25,10 +25,16 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
 
 - **Each open session is a lamp with its name under it.** The session that has talked the most in the last three hours
   sits in the middle, with a double ring. Every session it has messaged with today stands on the oval around it.
-  On a phone the oval stands tall, the lamps in two files down its sides, and the board grows down the page until
-  each lamp and label has its own room (`standTall` in `index.html` measures the labels as drawn). Measured
-  2026-12-23 at 390 px wide with 15 sessions: 7 lamps or labels sat on another session's before, none after, and
-  none with made-up crews of 1 to 28 at 320 to 700 px wide.
+- **No lamp or label sits on another session's.** The board measures each label as drawn and takes the least height
+  at which all of them are clear (`stand` in `index.html`). When the window has more, the oval spreads over it.
+  When the window has less, the page scrolls and the list on the right stays where it is. On a laptop the lamps go
+  round a wide oval, either with a lamp at the very top or with the top between two lamps, whichever needs less
+  height; it changes over only for a saving of more than 24 px, so the lamps do not shuffle. On a phone the oval
+  stands tall, the lamps in two files down its sides, and the board grows down the page. Measured 2026-12-23 on the
+  real board: at 390 px wide with 15 sessions, 7 lamps or labels sat on another session's before and none after; at
+  1440 x 731 with 13 sessions and 12 cloud lamps, 5 before and none after, for 33 px of scroll (103 px once a
+  fourteenth session joined). The limit: a laptop oval runs out of rim, and past about 20 sessions with every label
+  at its longest no height clears it, so the lamps then stand on the room there is, as before.
 - **A message is a streak of light** that leaves the sender and lands on the receiver. The line between two sessions gets
   thicker the more they have talked today, and fades the longer they have been quiet.
 - **Each state has its own shape and its own words**, so nothing depends on telling two colours apart:
@@ -344,5 +350,16 @@ transcripts while it runs, and checks the pulses, the unread count, a turn that 
 lamp out), a question between two sessions (and what answers it), helpers and a workflow coming and going, the cloud lamps, the lookout against a stand-in for Claude Code,
 a session closing, and that no message body or address reaches the page.
 
-It reads the server's feed and never opens the page, so it cannot see a change to `index.html`. Look at a page
-change in a browser, at 1440 x 731 and at a phone's width, with `?demo` and `?demo=full`.
+It reads the server's feed and never opens the page, so it cannot see a change to `index.html`. For where the lamps
+stand there is a second check:
+
+```
+node tools/the-tower/page-check.mjs
+```
+
+It opens the page in a headless browser (Playwright, borrowed from `projects/the-back-nine`), hands it 41 made-up
+crews of 1 to 28 sessions at phone and laptop sizes, and fails if a lamp or label sits on another session's, if one
+is off the board, or if the same facts a second time move anything. It serves the page itself on a free port, so
+the live board is not touched. `--shots <folder>` saves a picture of each case. With the fit loop taken out, 10 of
+the 41 fail. For any other page change, look in a browser, at 1440 x 731 and at a phone's width, with `?demo` and
+`?demo=full`.

@@ -1583,7 +1583,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:974` builds `slcsp` into the overlay params, `taxOverlay.ts:357` calls it "the
+  // `intakeMap.ts:975` builds `slcsp` into the overlay params, `taxOverlay.ts:357` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:442-452) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1592,7 +1592,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:205`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:979-982`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:980-983`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -2369,7 +2369,7 @@ export const copy = {
   // below): 50 chars, one line, verified under `pnpm verify:fit` on the `rec` plant.
   recommendRecordHolds: 'It still lines up with the numbers you’ve entered.',
   // THE SUPERSEDED LEAD — the negative mirror of `recommendRecordHolds`, and it exists because the
-  // superseded arm's cause clauses MAY BE EMPTY (`SavedRecordStanding`, recommendationSaveView.ts:254-259:
+  // superseded arm's cause clauses MAY BE EMPTY (`SavedRecordStanding`, recommendationSaveView.ts:256-261:
   // the fail-closed output of the broken-contract split, where the store demoted the record without
   // reporting a cause). Without a lead the card would draw a heading over nothing — a blank exactly
   // where the disclosure belongs — so this line is what the non-colour marker stands on with zero
@@ -2387,7 +2387,7 @@ export const copy = {
   // WHY "may … fit" AND NOT THE TIDY MIRROR. "It no longer matches your plan" is FALSE on the
   // 'inputs-unavailable' cause, which says the opposite — that we cannot line it up at all. The hedge
   // is therefore load-bearing rather than soft: this sentence must be true across FIVE arms, not four
-  // — the four named causes plus the fail-CLOSED broken-contract arm (recommendationSaveView.ts:322-325),
+  // — the four named causes plus the fail-CLOSED broken-contract arm (recommendationSaveView.ts:330-333),
   // where the card renders this line ALONE over an empty list. "May no longer fit" is honest on all
   // five, including the one where the honest content is our own uncertainty, and it claims no
   // knowledge the trichotomy does not have. It speaks the household's frame ("the two of you"), never

@@ -1311,7 +1311,7 @@ export const cashInRunFor = (d: ScenarioDraft): boolean => builtRunParams(d)?.ca
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay
- *  (`intakeMap.ts:653`) and `consumedConstants.ts:117` gates the whole `tax.` family on exactly
+ *  (`intakeMap.ts:653`) and `consumedConstants.ts:118` gates the whole `tax.` family on exactly
  *  that flag, so overlay-absent ⟺ no tax constant was consumed ⟺ the recompute is byte-identical
  *  under any tax vintage. The population that reads FALSE is real and save-ready: `buildOverlay`'s
  *  degenerate early return (no accounts, no marketplace premium, no ongoing income) — a
@@ -1348,7 +1348,7 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  `accumulation` only when {@link workingYearsContribute} holds: some WORKING owner's account carries a
  *  positive contribution, match, or employer-HSA dollar. A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
- *  with `{}` streams and reads no limit: `consumedConstants.ts:170` gates the `contributions.`
+ *  with `{}` streams and reads no limit: `consumedConstants.ts:171` gates the `contributions.`
  *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s
  *  §415(c) match trim INSIDE `contributionStreamsFor`, which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */

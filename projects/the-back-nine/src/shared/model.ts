@@ -915,6 +915,18 @@ export interface TaxableYieldRates {
 export interface TaxableYieldProfile {
   readonly pool: TaxableYieldRates
   readonly built: TaxableYieldRates
+  /** The mix that shifts: how the rates follow the plan's mix. Year `t` pays each running rate plus share[t] of `change`,
+   *  never under 0. PRESENCE-KEYED: absent ⇒ the running rates, read as before. */
+  readonly shift?: TaxableYieldShift
+}
+
+/** The yield's half of a mix that shifts ({@link TaxableYieldProfile.shift}): the estimate at the target mix LESS the
+ *  estimate at today's (each rate signed), and how far along the path each sim year stands (0 today, 1 at the target), one
+ *  entry per year of the horizon. A change, never the target's own rates, so the 1099 figures a household typed stay under
+ *  it: only what the move itself does to the estimate is added. */
+export interface TaxableYieldShift {
+  readonly change: TaxableYieldRates
+  readonly share: readonly number[]
 }
 
 /** One funded year's yield in dollars (the yearly yield build's U4, KTD6 and KTD17): the year's opening taxable balance
@@ -2116,6 +2128,16 @@ export interface SimulationParams {
   readonly annualSpendingReal: number
   /** Fraction of the portfolio in stocks (the rest in bonds); rebalanced annually. */
   readonly stockWeight: number
+  /** The mix that shifts (the shifting mix build): the stock share the savings are split at in each sim year, one entry
+   *  per year of the horizon, read by both year loops in place of {@link stockWeight} and by the steady growth factor
+   *  (`simulate.steadyGrowthFactor`). Household-level, like the scalar: every account shares it, and the year's ONE
+   *  (stock, bond) return pair is drawn exactly as before (a by-year share is arithmetic after the draw, never a draw).
+   *  Entry 0 IS `stockWeight` (today's mix), so the opening split and a drop in year 0 read the same number.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ every year reads `stockWeight` in the same expressions (byte-identical to every earlier
+   *  run). Exactly `maxHorizonYears` entries, each finite and in [0, 1] (`validateParams`). Built from the household's
+   *  saved path by `intakeMap.buildParams`. */
+  readonly stockWeightByYear?: readonly number[]
   /** The couple. MVP models two persons; a single person is the degenerate case. */
   readonly people: readonly PersonInputs[]
   /** Survivor spending as a fraction of the couple's spending after the first death

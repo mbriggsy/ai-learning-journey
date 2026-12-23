@@ -22,6 +22,7 @@ import {
   inheritedCommittedIncome,
   runTaxAwareDecumulation,
   taxableYieldProfileValid,
+  taxableYieldShiftValid,
   type HealthYearSink,
   type TaxOverlayConfig,
   type Household,
@@ -55,6 +56,7 @@ import {
   type RuleReadingBins,
   type RuleSkipFrame,
   type RuleSurvivorPlan,
+  type SteadyGrowth,
 } from '@engine/spendingRule'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
@@ -199,10 +201,13 @@ export function steadyFuture(params: Pick<SimulationParams, 'maxHorizonYears' | 
  * earns the engine's own transform of 0 (`simpleReturnFromNormal(toLogMoments(mean, stdDev), 0)`, the bond's score
  * mixed through the correlation is 0 too), split at the run's stock weight the way `stepYear` splits a year's
  * after-withdrawal total. The factor every account on the steady path grows by in a year.
+ *
+ * On a plan whose mix shifts (`stockWeightByYear`), one factor per sim year, each split at that year's share.
  */
-export function steadyGrowthFactor(params: Pick<SimulationParams, 'market' | 'stockWeight'>): number {
+export function steadyGrowthFactor(params: Pick<SimulationParams, 'market' | 'stockWeight' | 'stockWeightByYear'>): SteadyGrowth {
   const stock = simpleReturnFromNormal(toLogMoments(params.market.stock.mean, params.market.stock.stdDev), 0)
   const bond = simpleReturnFromNormal(toLogMoments(params.market.bond.mean, params.market.bond.stdDev), 0)
+  if (params.stockWeightByYear !== undefined) return params.stockWeightByYear.map((w) => w * (1 + stock) + (1 - w) * (1 + bond))
   return params.stockWeight * (1 + stock) + (1 - params.stockWeight) * (1 + bond)
 }
 
@@ -1465,6 +1470,18 @@ export function validateParams(params: SimulationParams): string | null {
     return 'maxHorizonYears must be a positive integer'
   if (params.maxHorizonYears > ENGINE_MAX_HORIZON_YEARS)
     return 'maxHorizonYears exceeds the engine horizon domain'
+  // The mix that shifts: a by-year share for every year of the horizon, today's mix first (R19; insight 010, finite first).
+  if (params.stockWeightByYear !== undefined) {
+    const weights: unknown = params.stockWeightByYear
+    if (!Array.isArray(weights)) return 'stockWeightByYear must be a list'
+    if (weights.length !== params.maxHorizonYears) return `stockWeightByYear has ${weights.length} years (the run has ${params.maxHorizonYears})`
+    // An indexed read, never `every`: a hole reads undefined here, and `every` would step over it.
+    for (let t = 0; t < weights.length; t++) {
+      const w: unknown = weights[t]
+      if (typeof w !== 'number' || !Number.isFinite(w) || w < 0 || w > 1) return `stockWeightByYear year ${t} out of [0,1]`
+    }
+    if (weights[0] !== params.stockWeight) return 'stockWeightByYear must open at stockWeight'
+  }
   // The engine-stresses plan's KTD3 (R16): only what is malformed in every world is refused here (insight 203); whether
   // a plan has stocks to drop, or a stop year to drop them at, is the offer gates' call in intake (KTD7).
   if (params.stockShocks !== undefined) {
@@ -1678,6 +1695,12 @@ export function validateParams(params: SimulationParams): string | null {
     // predicate). A NaN would poison every year's yield once U4 charges it; a negative rate would net income away.
     if (o.taxableYield !== undefined && !taxableYieldProfileValid(o.taxableYield))
       return 'overlay taxableYield rates must be finite and ≥ 0 in both profiles (pool and built)'
+    // The mix that shifts: the profile's own path, when carried, rides only beside the shares it follows, one share a year.
+    if (o.taxableYield?.shift !== undefined) {
+      if (params.stockWeightByYear === undefined) return 'overlay taxableYield shift rides only beside stockWeightByYear'
+      if (!taxableYieldShiftValid(o.taxableYield.shift, params.maxHorizonYears))
+        return 'overlay taxableYield shift must hold a finite change in each rate and one share in [0,1] a year, opening at 0'
+    }
     const bucketSum = portfolioTotal(b, inh?.map((l) => l.balance))
     if (Math.abs(bucketSum - params.initialPortfolio) > 1e-6 * Math.max(1, Math.abs(params.initialPortfolio)))
       return inh === undefined
@@ -2663,6 +2686,8 @@ export function simulate(
 
   // The engine-stresses plan's KTD3: the stock drops a stress copy carries (absent on every plan's own run).
   const stockShocks = params.stockShocks
+  // The mix that shifts: the household's stock share by year (absent on every plan with one mix for life).
+  const stockWeightByYear = params.stockWeightByYear
   // KTD4: the years a stress copy adds to every drawn lifespan (absent on every plan's own run).
   const lifespanShift = params.lifespanShiftYears
   // KTD5: the multiple of every tax rate a stress copy carries (absent on every plan's own run).
@@ -3067,6 +3092,8 @@ export function simulate(
           // `taxInputs` so the essentials-floor pass credits the SAME money.
           ...(overlay.oneTimeInflows !== undefined ? { oneTimeInflows: overlay.oneTimeInflows } : {}),
           ...(stockShocks !== undefined ? { stockShocks } : {}),
+          // The mix that shifts, inside `taxInputs` so every tax-loop pass (essentials, rule, run-out tail) reads the SAME path.
+          ...(stockWeightByYear !== undefined ? { stockWeightByYear } : {}),
           ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
           ...(inflationShift !== undefined ? { inflationShift } : {}),
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
@@ -3318,6 +3345,7 @@ export function simulate(
         stockShocks,
         // Map gap 9 (KTD6): the entered pass's record, on this call only (absent without a rule).
         enteredRecord ? { record: enteredRecord } : undefined,
+        stockWeightByYear,
       )
       // P3·U9 — the spine floor pass (the validation twin of the overlay's): same initial
       // state and returns, the essentials-only withdrawals. Pure + draw-free ⇒ CRN holds.
@@ -3331,6 +3359,8 @@ export function simulate(
           undefined,
           floorSink,
           stockShocks,
+          undefined,
+          stockWeightByYear,
         )
       }
       // The spine arm of the finiteness seam (see the overlay arm above): a pre-existing
@@ -3348,7 +3378,7 @@ export function simulate(
       // Map gap 9 (KTD6): the spine's rule pass, on the same initial state and returns.
       if (enteredRecord !== undefined) {
         runRulePass = (pass) => {
-          const ruleRes = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, undefined, stockShocks, { pass })
+          const ruleRes = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, undefined, stockShocks, { pass }, stockWeightByYear)
           // The year after a run-out (KTD6): the spine's tail, from the rule terms alone, with no change to the loop.
           fillRunOutTailFromTerms(pass, ruleRes.depletionYear, withdrawals)
           return { depletionYear: ruleRes.depletionYear, figures: [ruleRes.terminalReal] }
@@ -3648,7 +3678,7 @@ interface RuleRun {
   readonly rule: SpendingRule
   readonly bins: RuleReadingBins
   /** `steadyGrowthFactor(params)`, once: the centre's growth (KTD4). */
-  readonly steadyGrowth: number
+  readonly steadyGrowth: SteadyGrowth
   readonly skip: RuleSkipFrame | undefined
   /** Why the reading is void, once any future's pass has failed; `undefined` while it holds. */
   unread: string | undefined

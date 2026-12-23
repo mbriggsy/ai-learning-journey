@@ -97,7 +97,7 @@ import {
   type BucketWithdrawals,
   type GeneralBucketKey,
 } from '@engine/sequencing'
-import { ruleLedgerYear, rulePassNet, rulePassSettle, ruleYearReturn, type RuleLoop } from '@engine/spendingRule'
+import { ruleLedgerYear, rulePassNet, rulePassSettle, ruleYearReturn, steadyGrowthAt, type RuleLoop, type SteadyGrowth } from '@engine/spendingRule'
 import {
   inheritedLastYear,
   inheritedMinimum,
@@ -178,6 +178,7 @@ import {
   type StockShock,
   type TaxableYieldProfile,
   type TaxableYieldRates,
+  type TaxableYieldShift,
   type TaxableYieldYear,
 } from '@shared/model'
 
@@ -2773,14 +2774,45 @@ const TAXABLE_YIELD_RATE_KEYS = ['ordinary', 'qualified', 'capitalGainDistributi
  * its tax year can read high, and the plan's non-goals keep it (the drawer's dollar sentence shows it, U5).
  */
 export function taxableYieldProfileValid(profile: TaxableYieldProfile): boolean {
-  const ratesValid = (rates: unknown): boolean =>
-    typeof rates === 'object' &&
-    rates !== null &&
-    TAXABLE_YIELD_RATE_KEYS.every((k) => {
-      const x = (rates as Record<string, unknown>)[k]
-      return typeof x === 'number' && Number.isFinite(x) && x >= 0
-    })
-  return typeof profile === 'object' && profile !== null && ratesValid(profile.pool) && ratesValid(profile.built)
+  return typeof profile === 'object' && profile !== null && yieldRatesValid(profile.pool) && yieldRatesValid(profile.built)
+}
+
+/** One set of yield rates: all four finite and at least 0. */
+const yieldRatesValid = (rates: unknown): boolean =>
+  typeof rates === 'object' &&
+  rates !== null &&
+  TAXABLE_YIELD_RATE_KEYS.every((k) => {
+    const x = (rates as Record<string, unknown>)[k]
+    return typeof x === 'number' && Number.isFinite(x) && x >= 0
+  })
+
+/** The mix that shifts: is the yield's path well formed for a run of `horizon` years? `validateParams`' check, made once a
+ *  run; the overlay, which runs once a future, only holds the list to the future's own length. Year 0 is today's rates, so its share is 0
+ *  (the readers of year 0's yield read `pool` alone). An indexed read, so a hole is refused. */
+export function taxableYieldShiftValid(shift: TaxableYieldShift, horizon: number): boolean {
+  if (typeof shift !== 'object' || shift === null) return false
+  const change: unknown = shift.change
+  if (typeof change !== 'object' || change === null) return false
+  for (const k of TAXABLE_YIELD_RATE_KEYS) {
+    const x = (change as Record<string, unknown>)[k]
+    if (typeof x !== 'number' || !Number.isFinite(x)) return false
+  }
+  const share: unknown = shift.share
+  if (!Array.isArray(share) || share.length !== horizon || share[0] !== 0) return false
+  for (let t = 0; t < share.length; t++) {
+    const s: unknown = share[t]
+    if (typeof s !== 'number' || !Number.isFinite(s) || s < 0 || s > 1) return false
+  }
+  return true
+}
+
+/** The mix that shifts: the rates the taxable money pays in a year standing `share` of the way to the target mix: each
+ *  running rate plus that share of the change, never under 0 (a typed rate can sit under the estimate it is moved by). The
+ *  running rates themselves at 0. */
+export function shiftedYieldRates(running: TaxableYieldRates, change: TaxableYieldRates, share: number): TaxableYieldRates {
+  if (share === 0) return running
+  const at = (k: (typeof TAXABLE_YIELD_RATE_KEYS)[number]) => Math.max(0, running[k] + change[k] * share)
+  return { ordinary: at('ordinary'), qualified: at('qualified'), capitalGainDistributions: at('capitalGainDistributions'), taxFree: at('taxFree') }
 }
 
 /**
@@ -3413,6 +3445,12 @@ export function runTaxAwareDecumulation(
   // The yearly yield build's U4 (KTD6, KTD7): the running yield profile — year 0's pool, re-weighted toward the estimate
   // only when run-built money lands. Tax on only (KTD6 step 1: the yield is priced nowhere else); absent ⇒ no yield code runs.
   let yieldRates: TaxableYieldRates | undefined = config.taxEnabled ? taxableYield?.pool : undefined
+  // The mix that shifts: the running rates stay in today's mix (the re-weighting below never sees a moved rate), and each
+  // year reads them moved along the path.
+  const yieldShift = taxableYield?.shift
+  if (yieldShift !== undefined && yieldShift.share.length < netWithdrawals.length) {
+    throw new Error(`[taxOverlay] taxableYield shift holds ${yieldShift.share.length} years; the run has ${netWithdrawals.length}`)
+  }
   const total0 = portfolioTotal(initialBuckets, ledgers?.map((l) => l.balance))
   // Construct the initial state with the SAME formula simulate.ts uses (stock = w·P,
   // bond = (1−w)·P) so a collapsed-pool run is byte-identical to the spine's
@@ -3643,7 +3681,8 @@ export function runTaxAwareDecumulation(
     // Reinvested: no cash, no second draw, the balance itself unmoved (the year's one total return already holds it).
     // Undefined in a tax-off year, a run with no profile, or a year whose opening balance is $0: every reader below then
     // keeps its literal expression (R4).
-    const yieldThisYear = yieldRates !== undefined ? taxableYieldForYear(buckets.taxable, yieldRates) : undefined
+    const yearYieldRates = yieldRates !== undefined && yieldShift !== undefined ? shiftedYieldRates(yieldRates, yieldShift.change, yieldShift.share[t]!) : yieldRates
+    const yieldThisYear = yearYieldRates !== undefined ? taxableYieldForYear(buckets.taxable, yearYieldRates) : undefined
     const yieldReads = yieldThisYear !== undefined ? taxableYieldReads(yieldThisYear) : undefined
     if (yieldReads !== undefined) basis += yieldReads.basisCredit
 
@@ -5178,7 +5217,7 @@ function inheritedRowEntries(
 /**
  * The inherited ledgers' COMMITTED income in each of the first `rows` rows (U12, slice 2): what each row books plus
  * what its pace takes (KTD21, KTD25), on one deterministic walk with everyone alive and no last-source draw, each
- * ledger carried to the next row by `growth` (the walk's one yearly factor; row 0 never reads it). The loop's own
+ * ledger carried to the next row by its year's factor of `growth` (row 0 never reads it). The loop's own
  * functions, so the walk and the loop can never compute a row's terms differently. Read by the solver's anchor
  * (`solveAnchor.committedIncomeForYear`, through `simulate.inheritedCommittedIncomeSteady`) and the money picture's
  * savings-tax line. THROWS on any input `validateParams` refuses.
@@ -5189,13 +5228,17 @@ export function inheritedCommittedIncome(
   people: readonly OverlayPerson[],
   horizon: number,
   rows: number,
-  growth: number,
+  growth: SteadyGrowth,
 ): number[] {
   if (!Number.isInteger(rows) || rows < 0 || rows > horizon) {
     throw new Error(`[taxOverlay] inheritedCommittedIncome: ${rows} rows is outside the horizon [0, ${horizon}]`)
   }
-  if (!(Number.isFinite(growth) && growth >= 0)) {
-    throw new Error(`[taxOverlay] inheritedCommittedIncome: the growth factor must be finite and at least 0 (got ${growth}) — insight 010`)
+  // One factor, or a by-year list: each factor the walk will read, checked before it starts.
+  for (let t = 0; t < (typeof growth === 'number' ? 1 : rows - 1); t++) {
+    const factor = steadyGrowthAt(growth, t)
+    if (!(Number.isFinite(factor) && factor >= 0)) {
+      throw new Error(`[taxOverlay] inheritedCommittedIncome: the growth factor must be finite and at least 0 (got ${factor}) — insight 010`)
+    }
   }
   const ledgers = buildInheritedLedgers(input, config, people, horizon)
   if (!config.taxEnabled) throw new Error('[taxOverlay] inheritedCommittedIncome: unreachable — buildInheritedLedgers refuses tax off')
@@ -5205,7 +5248,7 @@ export function inheritedCommittedIncome(
   for (let t = 0; t < rows; t++) {
     const year = inheritedYearTerms(ledgers, allAlive, start + t, t)
     out.push(year.draw.paced + year.draw.booked)
-    if (t + 1 < rows) advanceInheritedLedgers(ledgers, year, 0, growth)
+    if (t + 1 < rows) advanceInheritedLedgers(ledgers, year, 0, steadyGrowthAt(growth, t))
   }
   return out
 }

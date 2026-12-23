@@ -111,6 +111,13 @@ import {
   type SpendingRuleYearTerms,
 } from '@shared/model'
 
+/** This script's steady market is one factor for life: it measures plans with one mix, and refuses one whose mix shifts. */
+function oneSteadyGrowth(params: Parameters<typeof steadyGrowthFactor>[0]): number {
+  const growth = steadyGrowthFactor(params)
+  if (typeof growth !== 'number') throw new Error('[measure-spending-rule] a plan whose mix shifts has no one steady factor')
+  return growth
+}
+
 /**
  * THE TREE CARRIES THE FINAL FORM, AND THE WALK'S DEFAULT ARM REPLAYS IT (`--arm=final`, the default; `final-nr` is the
  * same with no restart at a first death, the ruling's arm NR, a planted edit). The fourth rails' council's final form
@@ -598,7 +605,7 @@ function factsOf(params: SimulationParams): RunFacts {
   const startCalendarYear = params.overlay?.startCalendarYear
   if (startCalendarYear === undefined) throw new Error('the run has no tax overlay, so no build year')
   const i = params.market.inflation.mean
-  return { params, retire: offsets.map((o) => o.retire), age0: params.people[0]!.currentAge, startCalendarYear, skipLine: 1 / (1 + i) - 1, marketInflation: i, steadyGrowth: steadyGrowthFactor(params) }
+  return { params, retire: offsets.map((o) => o.retire), age0: params.people[0]!.currentAge, startCalendarYear, skipLine: 1 / (1 + i) - 1, marketInflation: i, steadyGrowth: oneSteadyGrowth(params) }
 }
 
 /** The year's blended real return, rebuilt from the future's scores through the engine's own transform (the loop keeps
@@ -3437,7 +3444,7 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
   const plain = resolvedRun(simulate(params, seed), `${run.key}: the seed's own run`)
   const facts12 = factsOf(params)
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
-  const steadyGrowth = steadyGrowthFactor(params)
+  const steadyGrowth = oneSteadyGrowth(params)
   // The re-run's year terms come from `cashTermsForYear` on the rule's params (every rule here carries the same two
   // figures, so the terms are the same under each); the skip's trigger is the engine's own (`ruleRunFor`).
   if (params.stockShocks !== undefined) throw new Error(`${run.key}: a run with market drops; the skip's replay reads the year's return without them`)

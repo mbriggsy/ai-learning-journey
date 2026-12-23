@@ -542,28 +542,25 @@ function head() {
   for (const s of snap.sessions) n[lookOf(s)]++
   const sum = $('sum')
   sum.textContent = ''
-  if (!snap.sessions.length) {
-    sum.textContent = 'No sessions are open on this laptop.'
-  } else {
-    const parts = []
-    if (n.waiting) parts.push([n.waiting + (n.waiting === 1 ? ' needs you' : ' need you'), true])
-    if (n.busy) parts.push([n.busy + ' working', false])
-    if (n.idle) parts.push([n.idle + ' idle', false])
-    if (n.ready) parts.push([n.ready + ' ready', false])
-    parts.forEach(([text, strong], i) => {
-      if (i) sum.append(', ')
-      if (strong) el('b', '', sum).textContent = text
-      else sum.append(text)
-    })
-    sum.append('. ')
-    const out = snap.sessions.reduce((n, s) => n + crewCount(s), 0)
-    if (out) sum.append(out === 1 ? '1 helper at work. ' : out + ' helpers at work. ')
-  }
+  // One count of everyone, on this laptop and in the cloud, and each figure says how many of it are in the cloud.
   const sky = snap.cloud ?? []
-  if (sky.length) {
-    const up = sky.filter((c) => c.state === 'running').length
-    sum.append(' ' + sky.length + ' in the cloud' + (up ? ', ' + up + ' working' : '') + '.')
-  }
+  const up = sky.filter((c) => c.state === 'running').length, due = sky.filter((c) => c.state === 'due').length
+  const both = (here, there, word) => here + there + ' ' + word + (there ? ' (' + there + ' in the cloud)' : '')
+  const parts = []
+  if (n.waiting) parts.push([n.waiting + (n.waiting === 1 ? ' needs you' : ' need you'), true])
+  if (n.busy + up) parts.push([both(n.busy, up, 'working'), false])
+  if (n.idle + sky.length - up - due) parts.push([both(n.idle, sky.length - up - due, 'idle'), false])
+  if (n.ready) parts.push([n.ready + ' ready', false])
+  if (due) parts.push([due + ' in the cloud not started', false])
+  if (!snap.sessions.length) sum.append('No sessions are open on this laptop. ')
+  parts.forEach(([text, strong], i) => {
+    if (i) sum.append(', ')
+    if (strong) el('b', '', sum).textContent = text
+    else sum.append(text)
+  })
+  if (parts.length) sum.append('. ')
+  const out = snap.sessions.reduce((n, s) => n + crewCount(s), 0)
+  if (out) sum.append(out === 1 ? '1 helper at work.' : out + ' helpers at work.')
   $('skyWrap').hidden = !sky.length
   document.title = (n.waiting ? '(' + n.waiting + ') ' : '') + 'The Tower'
   $('feedHead').textContent = snap.total === 1 ? '1 message today' : snap.total + ' messages today'

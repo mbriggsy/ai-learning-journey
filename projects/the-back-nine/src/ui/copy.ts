@@ -3767,12 +3767,12 @@ export const copy = {
   /** The run-out year's row: no growth is worked out (`ledgerRowMarketGrowth` is undefined there). */
   cashFlowsRunOutNoGrowth: 'B9 works out no growth for the year the money runs out.',
   cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
-  // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`). "Total inflows" is Maps' name for
-  // the same sum (`mapsTotalIn`). Maps' "Total outflows" also holds the income not kept, so this one has its own name.
+  // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`). "Money in" is Maps' name for
+  // the same sum (`mapsTotalIn`). Maps' "Money out" also holds the income not counted as saved, so this one has its own name.
   cashFlowsColTotalOut: 'Total spent and saved',
   cashFlowsColEmployerPart: 'From an employer, part of the deposits',
   cashFlowsTotalsNote:
-    'Total spent and saved counts spending, health premiums, taxes and the money you put into savings. Income not kept is what is left after that. B9 does not carry it into the next year.',
+    'Total spent and saved counts spending, health premiums, taxes and your deposits. “Not counted as saved” is what is left after that. B9 does not carry it into the next year.',
   cashFlowsTotalsRoundingNote: CASH_FLOWS_ROUNDED,
   cashFlowsEmployerPartNote: 'An employer’s deposits go straight into the accounts, so neither total counts them.',
   cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank. Spending and health premiums here are what the year needed, not what it paid.',

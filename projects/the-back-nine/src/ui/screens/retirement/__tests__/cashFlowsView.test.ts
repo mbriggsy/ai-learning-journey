@@ -456,6 +456,10 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       expect(run({}, after, rows.map((r) => (r.ranOut ? r : { ...r, careCost: 50_000 }))).footnotes).not.toContain(copy.cashFlowsCareAfterRunOutNote)
     })
 
+    it('the Summary pins its two totals, and no other column', () => {
+      expect(leavesOf(tableOf(run()).columns).filter((l) => l.pin).map((l) => l.id)).toEqual(['total-out', 'not-kept'])
+    })
+
     it('a Medicare surcharge in the first two later years names the year whose income set it, and in no later one', () => {
       const [first, second, third] = after.years
       const surcharge = (y: LedgerYearAfterRunOut | undefined, t: number) => {

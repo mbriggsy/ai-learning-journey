@@ -80,6 +80,8 @@ export interface CfLeaf {
   readonly numeric: boolean
   /** A sticky leading column (Year, Age). */
   readonly lead?: boolean
+  /** Held at the table's right edge on a laptop: the Summary's two totals, in view with no scroll however many columns. */
+  readonly pin?: boolean
   /** The row's header cell (`th scope="row"`). */
   readonly rowHeader?: boolean
   /** Drawn once per row group, spanning its rows (the paired form's year). */
@@ -250,6 +252,7 @@ interface FieldSpec {
   readonly always?: boolean
   /** Shown only inside its group's drill. */
   readonly drillOnly?: boolean
+  readonly pin?: boolean
   /** The field in a year after the money runs out; absent, the column is blank there. */
   readonly after?: (y: LaterYear) => number | undefined
   readonly afterWord?: (y: LaterYear) => string | null
@@ -298,7 +301,7 @@ function fieldCell(f: FieldSpec, r: LedgerYearRow): CfCell {
   return cellOf(figureOf(f, r))
 }
 
-const leaf = (f: FieldSpec): CfLeaf => ({ kind: 'leaf', id: f.id, header: f.header, numeric: f.word === undefined })
+const leaf = (f: FieldSpec): CfLeaf => ({ kind: 'leaf', id: f.id, header: f.header, numeric: f.word === undefined, ...(f.pin === true ? { pin: true } : {}) })
 
 /** Gap 5's one-time money (KTD9): the year's total coming in (Other inflows) and the same total going into taxable
  *  (Planned saving's drill), each the engine's one row field. An item's amount is the household's own, so year 0's
@@ -463,7 +466,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
             ...meta.inherited.map((inh, k): FieldSpec => ({ id: `inherited-${k}-moved`, header: slots.cashFlowsInheritedMoved(inh.label), read: (r) => r.inherited?.[k]?.movedToTaxable })),
           ],
         },
-        { id: 'total-out', header: copy.cashFlowsColTotalOut, read: (r) => ledgerRowCashOut(r, paid), after: ledgerLaterCashOut, zeroFromRunOut: true, always: true },
+        { id: 'total-out', header: copy.cashFlowsColTotalOut, read: (r) => ledgerRowCashOut(r, paid), after: ledgerLaterCashOut, zeroFromRunOut: true, always: true, pin: true },
       ],
     },
     {
@@ -474,7 +477,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
         // match prints ~0, so a reader sees that the year adds up.
         // A year from the run-out on prints it only where it did not fall short (`ledgerIncomeLeft`), and a run-out year the
         // engine did not price prints no 0: its shortage is not known.
-        { id: 'not-kept', header: copy.cashFlowsColNotKept, read: notKept, after: ledgerLaterIncomeLeft, balance: true, always: true },
+        { id: 'not-kept', header: copy.cashFlowsColNotKept, read: notKept, after: ledgerLaterIncomeLeft, balance: true, always: true, pin: true },
         shortageField(paid),
         { id: 'conversion', header: copy.workbenchPairToRoth, read: (r) => r.conversion },
       ],

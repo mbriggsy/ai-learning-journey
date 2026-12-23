@@ -12,6 +12,11 @@
  * reader can scroll it; the table is named by the heading above it (`labelledBy`), never a `<caption>`, which scrolls
  * with the table and is cut at the frame's edge (landmines, UI and product).
  *
+ * Pinned columns (`pin`): from the laptop tier up, a wide table's totals stay at the frame's right edge while the columns
+ * between scroll under them, so the figures a year adds up to never need a scroll. Such a table is set tighter. Where it
+ * still outgrows the frame, `moreColumns` says so over it, and the columns between are widened by the space left over
+ * (`fitWholeColumns`), so it opens on whole columns and never on half a header.
+ *
  * Row headers: a column marked `rowHeader` is each row's `th scope="row"`, so every cell is tied to its year (or, in a
  * row group, to the run it belongs to). `rowGroup` draws each run of rows sharing a key in its own `<tbody>`, and a
  * `spanGroup` column once per group (`th scope="rowgroup"`, spanning its rows): U15's paired form, a year over two runs.
@@ -20,7 +25,7 @@
  * a dashed rule down the frame's left edge, so the state never rests on the dimming alone. The rule's width is held in
  * every state (transparent when idle), so going busy moves nothing.
  */
-import { Fragment, useMemo } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createColumnHelper, tableFeatures, useTable, type ColumnDef, type RowData } from '@tanstack/react-table'
 import { Download } from 'lucide-react'
 import { Button } from './Button'
@@ -35,6 +40,8 @@ export interface DataColumn<Row> {
   readonly numeric?: boolean
   /** A leading column (Year, Age): sticky at the left while the rest scrolls. At most two, first in the list. */
   readonly lead?: boolean
+  /** Held at the frame's right edge from the laptop tier up. At most two, side by side; other columns may follow them. */
+  readonly pin?: boolean
   /** The row's header cell (`th scope="row"`). */
   readonly rowHeader?: boolean
   /** Drawn once per row group, spanning its rows (`th scope="rowgroup"`). Needs `rowGroup`. */
@@ -67,6 +74,8 @@ export interface DataTableProps<Row> {
   readonly download?: { readonly label: string; readonly onDownload: () => void }
   /** Rows from before the latest change, kept on screen while the new ones are worked out. */
   readonly busy?: boolean
+  /** Said over a table with pinned columns where it outgrows its frame at the laptop tier. */
+  readonly moreColumns?: string
   readonly className?: string
 }
 
@@ -87,6 +96,36 @@ const GROUP_NAME_HELD = [
   'left-[10.75rem] max-w-[calc(100cqw_-_11.5rem)]',
 ] as const
 
+/** The pinned columns' right offsets, last first (each is 6.5rem wide: a seven-digit figure and its "~"). */
+const PIN_OFFSET = ['laptop:right-0', 'laptop:right-26'] as const
+/** Where a group's name stops short of the pinned columns, by how many there are. */
+const GROUP_NAME_PINNED = ['', 'laptop:right-[7.25rem]', 'laptop:right-[13.75rem]'] as const
+
+/** Widen the columns between the held ones so a whole number of them fills the space the held ones leave: the table opens
+ *  on whole columns. True where columns are held and the table outgrows its frame. */
+function fitWholeColumns(frame: HTMLElement): boolean {
+  const heads = [...frame.querySelectorAll<HTMLElement>('thead th[data-col]')]
+  for (const th of heads) th.style.removeProperty('min-width')
+  if (frame.scrollWidth <= frame.clientWidth) return false
+  const width = (th: HTMLElement) => th.getBoundingClientRect().width
+  const held = heads.filter((th) => th.dataset.held !== undefined)
+  // Below the laptop tier nothing is pinned, and the columns keep their own widths.
+  if (!held.some((th) => th.dataset.held === 'end' && getComputedStyle(th).position === 'sticky')) return false
+  const room = frame.clientWidth - held.reduce((s, th) => s + width(th), 0)
+  const whole: { readonly th: HTMLElement; readonly w: number }[] = []
+  let used = 0
+  for (const th of heads) {
+    if (th.dataset.held !== undefined) continue
+    const w = width(th)
+    if (used + w > room) break
+    used += w
+    whole.push({ th, w })
+  }
+  const extra = whole.length === 0 ? 0 : (room - used) / whole.length
+  for (const { th, w } of whole) th.style.setProperty('min-width', `${w + extra}px`)
+  return true
+}
+
 const DRILL_CLASSES = 'cursor-pointer underline underline-offset-4 hover:text-stone-900'
 
 /** The white gutters between header groups, drawn inside each cell (inset shadows), never as side borders: a collapsed
@@ -102,6 +141,7 @@ export function DataTable<Row extends RowData>({
   formatNumber = tableNumber,
   download,
   busy = false,
+  moreColumns,
   className,
 }: DataTableProps<Row>) {
   const { defs, specs, groups } = useMemo(() => {
@@ -138,6 +178,55 @@ export function DataTable<Row extends RowData>({
     return i >= 0 && i < LEAD_OFFSET.length && cn('sticky z-[1] w-20 min-w-20', LEAD_OFFSET[i])
   }
 
+  const pins = leaves.filter((s) => s.pin)
+  const pinClasses = (id: string, edge = false): string | false => {
+    const i = [...pins].reverse().findIndex((s) => s.id === id)
+    return (
+      i >= 0 &&
+      i < PIN_OFFSET.length &&
+      cn('laptop:sticky laptop:z-[1] laptop:w-26 laptop:min-w-26', PIN_OFFSET[i], edge && outgrows && i === pins.length - 1 && 'laptop:shadow-[inset_1px_0_0_var(--color-stone-600)]')
+    )
+  }
+  /** A band's header cells. Where columns are held over a scrolling table, the band breaks at each of them: a held column
+   *  keeps its own band's name over it, never the band that scrolls past. What follows a held column shows only beside it,
+   *  so its piece carries the name for a screen reader alone. */
+  const bandPieces = (ids: readonly string[]): { readonly span: number; readonly pin?: string; readonly named: boolean }[] => {
+    if (!outgrows) return [{ span: ids.length, named: true }]
+    const out: { span: number; pin?: string; named: boolean }[] = []
+    for (const id of ids) {
+      const last = out.at(-1)
+      if (pins.some((p) => p.id === id)) out.push({ span: 1, pin: id, named: true })
+      else if (last !== undefined && last.pin === undefined) last.span++
+      else out.push({ span: 1, named: last === undefined })
+    }
+    return out
+  }
+  const pad = pins.length > 0 ? 'px-3 laptop:px-2' : 'px-3'
+
+  // Whether the table outgrows its frame, read off the laid-out table: on each new set of figures and each new width.
+  const frameRef = useRef<HTMLDivElement>(null)
+  const scrolled = useRef(0)
+  const [outgrows, setOutgrows] = useState(false)
+  const pinned = pins.length > 0
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (frame === null || !pinned) {
+      setOutgrows(false)
+      return
+    }
+    const read = () => {
+      setOutgrows(fitWholeColumns(frame))
+      // New rows, and the widths coming off to be read, shrink the table for a moment, which pulls the scroll back: it goes
+      // back to where the reader left it (a scroll event comes after this, so `scrolled` still says where).
+      if (frame.scrollLeft !== scrolled.current) frame.scrollLeft = scrolled.current
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const seen = new ResizeObserver(read)
+    seen.observe(frame)
+    return () => seen.disconnect()
+  }, [pinned, columns, rows])
+
   const headerGroups = table.getHeaderGroups()
   const lastRow = headerGroups.length - 1
   const leadCount = Math.min(LEAD_OFFSET.length, leaves.filter((s) => s.lead).length)
@@ -163,7 +252,7 @@ export function DataTable<Row extends RowData>({
     <tr key={rowKey(row)} data-row-key={rowKey(row)} className={zebra}>
       {leaves.map((spec) => {
         if (spec.spanGroup && rowGroup !== undefined && !first) return null
-        const classes = cn('bg-inherit px-3 py-1.5', spec.numeric ? 'text-right' : 'text-left', leadClasses(spec.id))
+        const classes = cn('bg-inherit py-1.5', pad, spec.numeric ? 'text-right' : 'text-left', leadClasses(spec.id), pinClasses(spec.id, true))
         const text = cellText(spec, row)
         if (spec.spanGroup && rowGroup !== undefined) {
           return (
@@ -198,7 +287,16 @@ export function DataTable<Row extends RowData>({
           </Button>
         </div>
       ) : null}
+      {moreColumns !== undefined && outgrows ? (
+        <p className="text-label text-stone-600" data-table-more="">
+          {moreColumns}
+        </p>
+      ) : null}
       <div
+        ref={frameRef}
+        onScroll={(e) => {
+          scrolled.current = e.currentTarget.scrollLeft
+        }}
         role="region"
         aria-labelledby={labelledBy}
         tabIndex={0}
@@ -214,7 +312,7 @@ export function DataTable<Row extends RowData>({
           <thead>
             {headerGroups.map((group, rowIndex) => (
               <tr key={group.id}>
-                {group.headers.map((header) => {
+                {group.headers.flatMap((header) => {
                   const id = header.column.id
                   const spec = specs.get(id)
                   const isLeafRow = rowIndex === lastRow
@@ -227,21 +325,21 @@ export function DataTable<Row extends RowData>({
                         key={header.id}
                         colSpan={header.colSpan}
                         aria-hidden="true"
-                        className={cn(inBand ? cn(BAND_GUTTERS, 'bg-stone-250') : 'bg-bg', leadClasses(id))}
+                        className={cn(inBand ? cn(BAND_GUTTERS, 'bg-stone-250') : 'bg-bg', leadClasses(id), pinClasses(id))}
                       />
                     )
                   }
                   if (spec === undefined) {
                     const g = groups.get(id)
-                    return (
+                    return bandPieces(header.column.getLeafColumns().map((c) => c.id)).map((piece, i) => (
                       <th
-                        key={header.id}
-                        colSpan={header.colSpan}
+                        key={`${header.id}-${i}`}
+                        colSpan={piece.span}
                         scope="colgroup"
                         data-group={id}
-                        className={cn(BAND_GUTTERS, 'bg-stone-250 px-3 py-2 text-center font-regular text-stone-900')}
+                        className={cn(BAND_GUTTERS, 'bg-stone-250 py-2 text-center font-regular text-stone-900', pad, piece.pin !== undefined && pinClasses(piece.pin))}
                       >
-                        <span className={cn('sticky right-3 inline-block', GROUP_NAME_HELD[leadCount])} data-group-name="">
+                        <span className={cn('sticky right-3 inline-block', GROUP_NAME_HELD[leadCount], outgrows && piece.pin === undefined && GROUP_NAME_PINNED[Math.min(2, pins.length)], !piece.named && 'sr-only')} data-group-name="">
                           {g?.onDrill !== undefined ? (
                             <button type="button" onClick={g.onDrill} className={DRILL_CLASSES}>
                               {g.header}
@@ -251,17 +349,20 @@ export function DataTable<Row extends RowData>({
                           )}
                         </span>
                       </th>
-                    )
+                    ))
                   }
                   return (
                     <th
                       key={header.id}
                       scope="col"
                       data-col={spec.id}
+                      data-held={spec.lead ? 'start' : spec.pin ? 'end' : undefined}
                       className={cn(
-                        'bg-stone-200 px-3 py-2 align-bottom font-regular text-stone-600',
+                        'bg-stone-200 py-2 align-bottom font-regular text-stone-600',
+                        pad,
                         spec.numeric ? 'text-right' : 'text-left',
                         leadClasses(spec.id),
+                        pinClasses(spec.id, true),
                       )}
                     >
                       {spec.onDrill !== undefined ? (

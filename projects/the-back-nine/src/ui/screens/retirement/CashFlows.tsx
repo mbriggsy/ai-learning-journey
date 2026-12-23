@@ -140,6 +140,7 @@ function kitColumns(nodes: readonly CfNode[], onDrill: (drill: SummaryDrill) => 
       value: (row) => row.cells[n.id]?.text ?? '',
       numeric: n.numeric,
       ...(n.lead === true ? { lead: true } : {}),
+      ...(n.pin === true ? { pin: true } : {}),
       ...(n.rowHeader === true ? { rowHeader: true } : {}),
       ...(n.spanGroup === true ? { spanGroup: true } : {}),
     }
@@ -331,6 +332,7 @@ export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts,
                 rowKey={(r) => r.key}
                 {...(body.paired ? { rowGroup: (r: CfRow) => r.group ?? r.key } : {})}
                 busy={body.busy}
+                moreColumns={copy.cashFlowsMoreColumns}
               />
             </>
           )}

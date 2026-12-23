@@ -3787,6 +3787,8 @@ export const copy = {
   cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
   // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`). "Money in" is Maps' name for
   // the same sum (`mapsTotalIn`). Maps' "Money out" also holds the income not counted as saved, so this one has its own name.
+  /** Over the Summary on a laptop, where its columns outgrow the page. */
+  cashFlowsMoreColumns: 'This table has more columns. Scroll it sideways to see them.',
   /** The total under the "Money in" band: the band's own name on a column would say it twice. */
   cashFlowsColTotalIn: 'Total money in',
   cashFlowsColTotalOut: 'Total spent and saved',

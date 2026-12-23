@@ -3637,6 +3637,94 @@ for (const size of [
   })
 }
 
+// ── The Summary's two totals at his window (2026-12-23): with someone still working the Summary outgrows the page, and
+// "Total spent and saved" and "Not counted as saved" sat off its right edge with nothing to say so. On `dip` and on
+// `tablewidest` (the widest dev seed, about 2,480 px in the rough market before the totals were held), in both markets:
+// with no scroll both totals show whole, every other header is whole or out of sight, and a line says there are more
+// columns; scrolled to the end, the last column is whole, so none is out of reach. On the phone nothing is held.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Each header's box against the frame's own, with the held ones named. */
+const summaryHeads = (page: Page) =>
+  cfFrame(page).evaluate((frame) => {
+    const box = frame.getBoundingClientRect()
+    const inner = { left: box.left + frame.clientLeft, right: box.left + frame.clientLeft + frame.clientWidth }
+    return {
+      outgrows: frame.scrollWidth > frame.clientWidth,
+      width: frame.clientWidth,
+      heads: [...frame.querySelectorAll<HTMLElement>('thead th[data-col]')].map((th) => {
+        const r = th.getBoundingClientRect()
+        return { id: th.dataset.col!, held: getComputedStyle(th).position === 'sticky', left: r.left - inner.left, right: r.right - inner.left }
+      }),
+    }
+  })
+const PINNED_TOTALS = ['total-out', 'not-kept']
+
+/** Scrolled to the end: the last column before the totals ends at them, and the table's last column ends in the frame. */
+async function expectEndWhole(page: Page, at: string): Promise<void> {
+  const { width, heads } = await summaryHeads(page)
+  const i = heads.findIndex((h) => h.id === PINNED_TOTALS[0])
+  const [before, pin, last] = [heads[i - 1]!, heads[i]!, heads.at(-1)!]
+  expect(before.right, `${at}: ${before.id} is whole at the end`).toBeLessThanOrEqual(pin.left + 1)
+  expect(last.right, `${at}: ${last.id} is whole at the end`).toBeLessThanOrEqual(width + 1)
+}
+
+test.describe(`Cash Flows: the Summary’s two totals in view (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+  for (const seed of ['dip', 'tablewidest'] as const) {
+    test(`?seed=${seed}: both totals whole with no scroll, in both markets; no header cut; the page says there are more columns`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 120_000)
+      await toCashFlows(page, seed, false)
+      for (const market of [copy.workbenchViewSteady, copy.workbenchViewRough]) {
+        const at = `${seed}, ${market}`
+        await pickCf(page, copy.workbenchViewLegend, market)
+        await cfLanded(page)
+        const { outgrows, width, heads } = await summaryHeads(page)
+        console.log(`[summary totals ${at}] ${JSON.stringify(heads.map((h) => [h.id, Math.round(h.left), Math.round(h.right)]))}`)
+        expect(outgrows, `${at}: the table outgrows its frame, so the law reads something`).toBe(true)
+        const pins = heads.filter((h) => PINNED_TOTALS.includes(h.id))
+        expect(pins.map((h) => h.id), at).toEqual(PINNED_TOTALS)
+        for (const h of pins) expect(h.left >= 0 && h.right <= width + 1, `${at}: ${h.id} in view (${h.left} to ${h.right} of ${width})`).toBe(true)
+        const edge = pins[0]!.left
+        for (const h of heads.filter((x) => !x.held)) expect(h.right <= edge + 1 || h.left >= edge - 1, `${at}: ${h.id} is cut at the totals (${h.left} to ${h.right}, edge ${edge})`).toBe(true)
+        await expect(page.locator('[data-table-more]')).toHaveText(copy.cashFlowsMoreColumns)
+        await expect(page.locator('[data-table-more]')).toBeInViewport()
+        // The band's name over each held total is that total's own, whatever band scrolls past.
+        const bands = await cfFrame(page).evaluate((frame) =>
+          [...frame.querySelectorAll<HTMLElement>('thead tr:first-child th[data-group]')].filter((th) => getComputedStyle(th).position === 'sticky').map((th) => [Math.round(th.getBoundingClientRect().left), th.textContent]),
+        )
+        const at0 = await cfFrame(page).evaluate((f) => f.getBoundingClientRect().left + f.clientLeft)
+        expect(bands, `${at}: the bands over the totals`).toEqual([[Math.round(pins[0]!.left + at0), copy.cashFlowsBandOut], [Math.round(pins[1]!.left + at0), copy.cashFlowsBandOwn]])
+        // Scrolled to the end, the last columns on both sides of the totals are whole.
+        await cfFrame(page).evaluate((f) => { f.scrollLeft = f.scrollWidth })
+        await expectEndWhole(page, at)
+        await cfFrame(page).evaluate((f) => { f.scrollLeft = 0 })
+      }
+      // A switch of market keeps the scroll, and the end stays the end.
+      await cfFrame(page).evaluate((f) => { f.scrollLeft = f.scrollWidth })
+      for (const market of [copy.workbenchViewSteady, copy.workbenchViewRough]) {
+        const before = await cfFrame(page).evaluate((f) => f.scrollLeft)
+        await pickCf(page, copy.workbenchViewLegend, market)
+        await cfLanded(page)
+        const after = await cfFrame(page).evaluate((f) => ({ left: f.scrollLeft, max: f.scrollWidth - f.clientWidth }))
+        expect(Math.abs(after.left - Math.min(before, after.max)), `${seed}, to ${market}: the scroll is kept`).toBeLessThanOrEqual(1)
+      }
+    })
+  }
+})
+
+test.describe(`Cash Flows: the Summary on the phone holds no total (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+  test('?seed=retired: only Year and Age are held, and no line over the table takes its room', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCashFlows(page, 'retired', true)
+    const { outgrows, heads } = await summaryHeads(page)
+    expect(outgrows).toBe(true)
+    expect(heads.filter((h) => h.held).map((h) => h.id)).toEqual(['year', 'age'])
+    await expect(page.locator('[data-table-more]')).toBeHidden()
+  })
+})
+
 // ── U13 · Cash Flows → Accounts on the two-inherited seed (the Act 5 plan's U13, slice 2; its test scenario "fits by Act 6
 // §4.0's rules at 1440×731, 1280×800 and a raised font, and reads on a phone, on the made-up seed holding two inherited
 // IRAs with their own columns"). `?seed=inherited` holds two inherited IRAs of one heir, so Ending balance and Withdrawals

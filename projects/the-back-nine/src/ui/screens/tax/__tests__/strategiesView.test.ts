@@ -187,6 +187,15 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     expect(list.rows.map((r) => r.name)).toEqual([copy.taxStratRowWinner, copy.taxStratRowBaselineRunnerUp])
     expect(list.others).toBe(slots.taxStratOthers(1))
   })
+
+  it('the card counts your plan once, though the ranking holds it twice: the count is the rows shown plus the others the closing line names', () => {
+    const ids = realIds()
+    const rankedIds = [ids.winner.id, ids.runnerUp.id, 'grid:bracket-fill:21900', 'grid:proportional:0', ids.noActionBaseline.id, 'grid:proportional:21900']
+    const w = winnerOf(strategiesView(solved(leaveMoreRec({ ...ids, rankedIds }))))
+    expect(w.list!.others, 'one above your plan, one below').toBe(slots.taxStratOthersAbove(1, 1))
+    expect(rankedIds.length, '[test setup] the ranking holds one more than the page shows').toBe(w.list!.rows.length + 2 + 1)
+    expect(w.compared).toBe(slots.taxStratCompared(w.list!.rows.length + 2))
+  })
 })
 
 describe('Strategies: the Winner card', () => {

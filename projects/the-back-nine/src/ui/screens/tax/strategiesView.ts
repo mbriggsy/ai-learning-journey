@@ -359,6 +359,10 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
   }
 }
 
+/** How many different strategies the ranking holds: your plan once, though the roster can hold it twice ({@link rankedList}'s
+ *  twin). The list's rows and the closing line's others add to it. */
+const comparedCount = ({ rankedIds, noActionBaseline }: SolveRecommendation): number => rankedIds.filter((id) => !isPlanTodayId(id, noActionBaseline)).length + 1
+
 function recordFace(input: StrategiesInput): RecordFace | undefined {
   if (input.record === undefined) return undefined
   const card = savedRecordCardView(input.record.status, input.record.record, input.todayEpochDay, savedRecordCopyFor(input.snapshot.draft))
@@ -452,7 +456,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     nameplate: view.baselineNameplate,
     ...(view.skew !== undefined ? { skew: view.skew.medianQuote } : {}),
     ...(g.deltaQualifier !== undefined ? { qualifier: g.deltaQualifier } : {}),
-    compared: slots.taxStratCompared(payload.rankedIds.length),
+    compared: slots.taxStratCompared(comparedCount(payload)),
     leversLabel: copy.taxStratLevers,
     // The winner's levers name what the crowned plan SETS; in the no-change register the hero already says the honest
     // thing, and naming a strategy beside it would be a different, weaker claim (`winnerActionView`'s rule).

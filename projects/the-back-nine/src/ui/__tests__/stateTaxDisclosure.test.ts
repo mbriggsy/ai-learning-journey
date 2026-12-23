@@ -58,7 +58,7 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
     // Pennsylvania: "on top" first, in the North Carolina clause's own words; then the one tax B9 doesn't work out there, the
     // tax on pay (`statePayTaxException`); then its size.
     expect(copy.verdictResidualStatePA).toBe(
-      'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. After you stop working it’s usually small, as most retirement income is untaxed there',
+      'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. The tax B9 adds is usually small, as most retirement income is untaxed there',
     )
     expect(copy.verdictResidualStatePA).toContain(copy.verdictResidualStateNC.replace('North Carolina', 'Pennsylvania'))
     // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).

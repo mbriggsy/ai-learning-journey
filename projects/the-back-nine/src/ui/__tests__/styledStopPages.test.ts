@@ -292,7 +292,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
       'With no one working, these figures count the essentials alone as spending.',
       null,
       'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
-      'After you stop working, these figures count your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
+      'After you stop working, these figures assume you spend on your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
     ],
   },
 }

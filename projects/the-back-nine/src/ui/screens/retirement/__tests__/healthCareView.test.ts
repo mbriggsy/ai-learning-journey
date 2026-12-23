@@ -427,7 +427,7 @@ describe('the working route: the steady market’s own rows', () => {
     // essentials; the stop line is today's until this page follows that date.
     const styled = charts(working({ track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } }))
     expect(styled.footnotes).toContain(
-      'After you stop working, these figures count your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
+      'After you stop working, these figures assume you spend on your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
     )
     expect(styled.footnotes.filter((l) => l !== copy.healthFloorTrackAlone)).toEqual(floor.footnotes.filter((l) => l !== copy.healthFloorTrack))
     const full = charts(working({ track: 'full' }))

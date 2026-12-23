@@ -1532,7 +1532,7 @@ export const copy = {
   // The gloss leads (2026-09-14, his eyebrow ruling): the naive-spouse seat met "Part B" in the hero
   // sentence with no home for it — this is the one line every Medicare arm renders first.
   irmaaStepStory:
-    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. One dollar over a step, and you pay the higher charge for the whole year.',
+    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. The surcharge goes up in steps: one dollar over a step, and you pay more for the whole year.',
   // --- The two-figure premium card (council 2026-09-13, 8/10 — the era-loud frame): the surcharge
   //     clause binds PER QUOTED YEAR, never one predicate spanning two years. These are the
   //     digit-free arms; the figure-carrying arms are `slots.irmaaStep*` below. ---
@@ -1604,13 +1604,13 @@ export const copy = {
   //
   // The surtax build's U5 (KTD11): the net-investment-income tax left both arms once U3 charged it.
   controlHealthOmissionsNote:
-    'B9 also leaves out four things that could change what you pay. One is your state’s income tax. Copays and deductibles differ from plan to plan. Some states add their own help with premiums. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
+    'B9 also leaves out some things that could change what you pay. One is your state’s income tax. Copays and deductibles differ from plan to plan, and B9 uses only the medical costs you entered. Some states add their own help with premiums. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   // S5.2 — the state-priced twin (the state-tax unit), gated INDEPENDENTLY of the other homes
   // (insight 078 — different population, own chrome): the state-tax item DROPS for a priced
   // household. Everything else (cost-sharing, top-ups, the survivor recheck) stays.
   // 'control' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   controlHealthOmissionsNoteStatePriced:
-    'B9 also leaves out three things that could change what you pay. Copays and deductibles differ from plan to plan. Some states add their own help with premiums. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
+    'B9 also leaves out some things that could change what you pay. Copays and deductibles differ from plan to plan, and B9 uses only the medical costs you entered. Some states add their own help with premiums. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   // The extras block's lead (the ask-for-Medicare-extras unit, F5's door home). Deliberately
   // NOT a control* key (the require-hedge sweep is for plan-moving readouts; this is a
   // mechanism disclosure — the universal gates still apply). Mechanism-named (rule 37):
@@ -1640,7 +1640,7 @@ export const copy = {
   controlHealthSurvivorNote:
     'If one of you is on your own later, the same income could end the marketplace discount that year. It could also bring Medicare’s income surcharge about two years later.',
   controlHealthHsaNote:
-    'B9 lets your HSA pay the medical costs you pay yourself, tax-free, at any age. Once its owner is 65, it can also pay Part B and any surcharge, but no other premiums. B9 stops the HSA deposits when the owner’s Medicare starts.',
+    'B9 uses your HSA for the medical costs you pay yourself, tax-free, from your first year with no one working. Once its owner is 65, B9 can also use it for Part B and any surcharge. B9 never uses it for other premiums, such as marketplace cover. B9 stops the HSA deposits when the owner’s Medicare starts.',
   // The post-65 PRICED-Medicare disclosure (the Medicare-pricing unit, 2026-07-10 — supersedes the
   // retired age-keyed "unpriced" note). An all-65+ household reaches no ACA door, so these two lines
   // are its ONLY Medicare honesty surface: the AFFIRMATION that base Part B + the income surcharge
@@ -1708,7 +1708,7 @@ export const copy = {
   // four, and three other wordings left 9 px). Since the rewrite pass (2026-12-18) the binding comes
   // first and the size is a sentence of its own.
   verdictResidualStatePA:
-    'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. After you stop working it’s usually small, as most retirement income is untaxed there',
+    'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. The tax B9 adds is usually small, as most retirement income is untaxed there',
   verdictResidualStateFL: 'Florida has no state income tax, so there’s no state bill on your withdrawals',
   // Card 4 (the four-faces Caddie walk, 2026-09-11) — the STANDALONE state clause for the household
   // whose residual is WITHHELD (a pre-65 member ⇒ the Healthcare door carries the Medicare residual;
@@ -1732,7 +1732,7 @@ export const copy = {
   // tool leaves out") and say where the list is; his ruling on the pilot's re-word. Swap the string,
   // keep the composition (the healthnc fit arm and stateTaxDisclosure.test pin the CONSTANT, never
   // the lexeme). Since RC10 the list lives on the Health Care page, named so.
-  verdictStatePricedDoorTail: '. Health Care lists the costs B9 leaves out.',
+  verdictStatePricedDoorTail: '. Health Care lists some costs B9 leaves out.',
   // The same tail on a plan that counts no long-term care cost (Build 1's follow-up): the largest cost left out is named
   // here, not only on the page it points to. "What else", never "other costs": where everyone is 65 or older that page's
   // list holds no cost. Pennsylvania's clause has three lines on Comparisons, so a longer tail does not fit.
@@ -4385,7 +4385,7 @@ export const copy = {
   // middle total, and the surcharge's middle cost reads $0 in any year fewer than half the futures pay it. The parts are
   // the household's together, so the words say "the two of you together"; each person's are on Each of you, below. ---
   healthIntro:
-    'Your health premiums each year, on top of your spending: marketplace cover before Medicare, then Medicare’s own premiums.',
+    'Your health premiums each year, on top of your spending. That’s marketplace cover before Medicare, then Medicare and the premiums beyond Part B.',
   healthTabsLabel: 'Health Care views',
   healthTabCost: 'Cost Analysis',
   healthChartTitle: 'Health premiums each year, for the two of you together',
@@ -4411,13 +4411,13 @@ export const copy = {
   /** A floor-keyed band (the lifestyle track undated): the steady rows are the essentials-only pass once work stops. */
   healthHeroLineSteadyEssentials: 'in health premiums over your lifetimes in the steady market, on top of your Essential lines after you stop working',
   healthFloorTrack:
-    'After you stop working, these figures count your Essential lines and leave out your extras. Your date leaves them out too. Less spending can mean less income, and so lower premiums than with your full spending.',
+    'After you stop working, these figures assume you spend on your Essential lines and leave out your extras. Your date leaves them out too. Less spending can mean less income, and so lower premiums than with your full spending.',
   /** {@link copy.analysisFloorTrackAlone}'s case. */
   healthFloorTrackAlone:
-    'After you stop working, these figures count your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
+    'After you stop working, these figures assume you spend on your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
   healthLifetimeEachOwn: 'B9 finds the middle of each figure on its own. So the parts may not add up to the total.',
   /** Each future's lifetime sums accrue only the years it could pay for (the rosy direction where money runs out). */
-  healthLifetimeStopsAtRunOut: 'If your money runs out in a future, B9 counts no premiums after that year. So these lifetime figures can be too low.',
+  healthLifetimeStopsAtRunOut: 'If your money runs out in a future, B9 counts no premiums from that year on. So these lifetime figures can be too low.',
   /** The survivor and omissions notes for a household with no marketplace years (everyone 65 or older): the Medicare
    *  items alone (the marketplace ones speak of a discount and cost-sharing it never buys). */
   /** The survivor note under the bigger discount (b9-cloud-29's pre-walk): those rules have no line where the discount
@@ -4428,7 +4428,7 @@ export const copy = {
   healthSurvivorNoteMedicare:
     'If one of you is on your own later, Medicare’s income surcharge starts at a lower income. That shows about two years later, because Medicare uses your income from two years before.',
   healthOmissionsNoteMedicare:
-    'B9 also leaves out one thing that could change what you pay. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
+    'B9 also leaves out something that could change what you pay. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   healthCliffKey:
     'Each count under the marketplace chart is of 10 futures that buy marketplace cover that year. It shows about how many go over the income limit and lose that year’s whole discount.',
   healthIrmaaStopgap:
@@ -4441,7 +4441,7 @@ export const copy = {
   healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} This page shows all the futures only when your spending style is “Keeps pace with inflation”.`,
   /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
-  healthCoverThroughWork: 'While cover comes through work, its premiums are in “Expenses while you work”, not in these charts.',
+  healthCoverThroughWork: 'While cover comes through work, its premiums belong in “Expenses while you work”, not in these charts.',
   // Each of you (`healthPeopleView.ts`): the same premiums by person. Every figure is a middle of its own futures, so two
   // facts print wherever the futures do: the two people need not add up, and a person's bars need not either.
   healthTabPeople: 'Each of you',

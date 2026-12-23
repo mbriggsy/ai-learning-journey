@@ -54,17 +54,17 @@ describe('the rule, in counts', () => {
 
   it('both counts, what the best odds would have cost, the rule and whose futures these are', () => {
     expect(viewOf(workingRec()).workingNotes).toEqual({
-      card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan today. Another strategy lasts in 13,631, but it costs more.',
+      card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631, but it costs more.',
       scope: [
-        'B9 chose on one set of futures. There it gave up at most 1 in 400 to do better on your goal.',
-        'The counts here are from a second set, so the gap can be a little wider. They can also differ a little from what your other pages count.',
+        'B9 chose this strategy with one set of futures. To help your goal, B9 can pass over the strategy with the best odds. Your money then runs out in at most 1 more of every 400 futures.',
+        'The counts here come from a second set, so the gap can be a little wider. They can also differ a little from the counts on your other pages.',
       ],
     })
   })
 
   it('another strategy is named only where its count is higher here, and says so where it reads better on both', () => {
     expect(viewOf(workingRec({ bestOdds: { lasting: 13_600 } })).workingNotes!.card).not.toContain('Another strategy')
-    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes!.card).toContain('Another strategy lasts in 13,631 here. It did worse on your goal on the futures B9 chose with.')
+    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes!.card).toContain('Another strategy lasts in 13,631 here. It did worse on your goal in the futures B9 chose with.')
   })
 
   it('a close call names a cause it knows, and never chance: the rule itself picks inside that gap', () => {
@@ -81,11 +81,11 @@ describe('the ranked list and the levers', () => {
     expect(list.rows.map((r) => [r.role, r.value])).toEqual([['winner', '~$410,000'], ['runner-up', '~$420,000'], ['baseline', '~$510,000']])
     expect(list.rows[0]!.levers[1]).toBe('Roth: ~$80,000 a year for 5 years, from 2032')
     expect(list.rows.map((r) => r.nearTie)).toEqual([undefined, undefined, undefined])
-    expect(list.caption).toBe('The recommended strategy, the runner-up and your plan today, each with its figure in the middle future.')
+    expect(list.caption).toBe('The recommended strategy, the runner-up and your plan, each with its figure in the middle future.')
   })
 
   it('a runner-up that reads better here says why it is second', () => {
-    expect(rankedList(workingRec({ runnerUp: { middleReal: 395_000 } }), true, 2026).rows[1]!.note).toBe('It reads better here, but the recommended strategy came out ahead on the futures B9 chose with.')
+    expect(rankedList(workingRec({ runnerUp: { middleReal: 395_000 } }), true, 2026).rows[1]!.note).toBe('Its figure is better here, but the recommended strategy came out ahead in the futures B9 chose with.')
   })
 
   it('a window that opens later than the plan is never called the plan’s first year', () => {

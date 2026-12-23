@@ -129,7 +129,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     for (const file of [false, true]) expect(cashFlowsRuleScope(unreadAnswer(G_PLAN), { kind: 'plan' }, file)).toBe(`Every ${FIGURES} ${WHERE_G}`)
     // Recommended drawn: the pinned answer reads your plan and never the pick, worked out or not.
     const PICK =
-      'figure on this page is the Recommended strategy with spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. Its ring on Retirement → Analysis → Probability shows the count with Guardrails, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+      'figure on this page is the Recommended strategy with spending as entered, without Guardrails. That’s because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is its ring on Retirement → Analysis → Probability, once it is open there. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
     for (const a of [headlineAnswer(G_PLAN, 7, 9), headlineAnswer(G_PLAN, 7, 4, 'off-track'), unreadAnswer(G_PLAN)]) {
       expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(`The answer pinned at the top uses your plan. Every other ${PICK}`)
       expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] }, true)).toBe(`Every ${PICK}`)
@@ -237,7 +237,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
 
   it('the solver’s pages say every strategy is ranked with spending as entered, and why', () => {
     expect(strategiesRuleScope(headlineAnswer(G_PLAN))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. ${WHERE_G}`,
+      `Every figure on this page is read on your plan with spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. ${WHERE_G}`,
     )
   })
 
@@ -256,7 +256,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     // Recommended's table leaves the rule out for the table's reason, its reading is where a what-if's is, and only its
     // ranking leaves the rule out for good.
     expect(cashFlowsRuleScope(a, { kind: 'recommended', bundle: [] })).toBe(
-      'The answer pinned at the top uses your plan. Every other figure on this page is the Recommended strategy with spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. Its ring on Retirement → Analysis → Probability shows the count with Guardrails, once it is open there. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
+      'Apart from the answer pinned at the top, which reads your plan, every figure on this page is the Recommended strategy with spending as entered, without Guardrails. That’s because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Its reading with Guardrails is its ring on Retirement → Analysis → Probability, once it is open there. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.',
     )
     expect(cashFlowsRuleScope(headlineAnswer(RETIRED), { kind: 'recommended', bundle: [] }), 'no style: no line').toBeNull()
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [styleLever('none')], whatIfName: 'new what-if', styleOnly: true, recommended: false })).toBe(
@@ -267,7 +267,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
     // Recommended beside your plan: both readings are their rings, and the line closes on the ranking.
     expect(cashFlowsRuleScope(a, { kind: 'paired', bundle: [], whatIfName: 'recommended', styleOnly: false, recommended: true })).toBe(
-      'Both sides of this table use spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. Each side’s ring on Retirement → Analysis → Probability shows the count with its style. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.',
+      'Both sides of this table are drawn with spending as entered, without Guardrails. That’s because each year’s spending with Guardrails and that year’s savings have to come from one run, and that table isn’t built yet. Each side’s reading with its rule is its ring on Retirement → Analysis → Probability. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.',
     )
   })
 

@@ -98,7 +98,7 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
 
   it('the tags key on the SHOWN PAIR (solver 18): a close call from the conversion demotion alone, every pair member clear of its band, tags no row', () => {
     // The pair 6 SE apart (beyond every band) under the sampling driver: the close call is against a plan that converts
-    // nothing, so "too close to call apart" would be false about these two rows (the grade's hinge line says the truth).
+    // nothing, so "too close to call" would be false about these two rows (the grade's hinge line says the truth).
     const demoted = winnerOf(strategiesView(solved(leaveMoreRec({ grade: demotedGrade(), namedDriver: 'sampling-noise-near-tie', gradeStatistic: 'survival' })))).list!
     expect(demoted.rows.every((r) => r.nearTie === undefined)).toBe(true)
     // The same demotion with ONE pair member inside its band: the pair IS inside the noise there, so the tags return.
@@ -179,7 +179,7 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     expect(rankedList(converting, false, 2026).others).toBe(slots.taxStratOthersAbove(1, 0))
   })
 
-  it('a runner-up that is the baseline’s twin is the one "Your plan today, the runner-up" row, never your plan printed twice', () => {
+  it('a runner-up that is the baseline’s twin is the one "Your plan, the runner-up" row, never your plan printed twice', () => {
     const ids = realIds()
     const twin = { ...ids.noActionBaseline, id: 'grid:proportional:0' }
     const p = leaveMoreRec({ ...ids, runnerUp: twin, rankedIds: [ids.winner.id, twin.id, ids.noActionBaseline.id, 'grid:bracket-fill:0'] })
@@ -293,7 +293,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
   })
 
   it('gap 9’s U9 (R23): the host’s line closes the Winner card’s footnotes and the Summary’s; the empty ask with no record prints none', () => {
-    const line = 'Every figure on this page uses spending as entered, without Guardrails. B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts. Retirement → Analysis shows your plan with Guardrails, under Probability and Retirement Details.'
+    const line = 'Every figure on this page is read on your plan with spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
     const plain = solveView(strategiesView(solved()))
     const styled = solveView(strategiesView(solved(leaveMoreRec(), { ruleClause: line })))
     expect(styled.footnotes).toEqual([...plain.footnotes, line])
@@ -510,7 +510,7 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
     expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED)), null, true)).toEqual({ kind: 'waiting', words: copy.taxStratWaitingSaved, action: copy.taxStratToStrategies })
     // A live solve draws the bars whether or not a record is saved.
     expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), null, true).kind).toBe('bars')
-    // A solve worked out in this visit that recommends nothing: "once the Strategies tab works it out again" would be
+    // A solve worked out in this visit that recommends nothing: "once “Find the best strategy” has run again" would be
     // false (it just did), so the plain words, as `taxRunsGate` gives (only the payload's kind is read on this path).
     const refused = { ...payLessRec(), kind: 'refused' } as unknown as SolveRecommendation
     expect(summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(refused)), null, true)).toEqual({ kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies })

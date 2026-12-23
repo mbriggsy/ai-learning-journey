@@ -2963,9 +2963,9 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await expect(page.locator('[data-ranked-list] [data-row-name]')).toHaveText([copy.taxStratRowWinner, copy.taxStratRowRunnerUp, copy.taxStratRowBaseline])
     await expect(page.locator('[data-ranked-list] th[scope="col"]')).toHaveCount(2)
     // The closing line is whichever the composer prints: all unshown below (`taxStratOthers`) or some above your plan today
-    // (`taxStratOthersAbove`); both shapes count the rest in words and say their figures aren’t shown.
+    // (`taxStratOthersAbove`); both shapes count the rest in words.
     await expect(page.locator('[data-ranked-others]')).toHaveText(
-      /^(\d+ other strateg(y was|ies were) compared and ranked below these; (its figure isn’t|their figures aren’t) shown\.|Also compared: \d+ other strateg(y|ies) that ranked between the runner-up and your plan today(, and \d+ that ranked below your plan today)?\. (Its figure isn’t|Their figures aren’t) shown\.)$/,
+      /^B9 also compared \d+ other strateg(y|ies)\. ((It|They) ranked (below these|between the runner-up and your plan)|Of these, \d+ ranked between the runner-up and your plan, and \d+ ranked below it)\.$/,
     )
     const values = await page.locator('[data-row-value]').allTextContents()
     // SUMMARY: the bars print the list's own figures, drawn on one scale in their ratio (insight 169), in one frame.

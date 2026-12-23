@@ -2688,8 +2688,8 @@ export const copy = {
   /** With someone still working (D1, the quarter-point rule): why the pick leads, and what its counts are. */
   recRunnerUpWhyWorking:
     'B9 looks first at how often the money lasts. Among the strategies within 1 future in 400 of the highest count, this one looks likely to do the most for your goal.',
-  taxStratRule: 'B9 chose on one set of futures. There it gave up at most 1 in 400 to do better on your goal.',
-  taxStratCountsScope: 'The counts here are from a second set, so the gap can be a little wider. They can also differ a little from what your other pages count.',
+  taxStratRule: 'B9 chose this strategy with one set of futures. To help your goal, B9 can pass over the strategy with the best odds. Your money then runs out in at most 1 more of every 400 futures.',
+  taxStratCountsScope: 'The counts here come from a second set, so the gap can be a little wider. They can also differ a little from the counts on your other pages.',
   recRunnerUpWhy:
     'The strategies are ranked on a separate set of futures, the odds the money lasts first and this goal’s figure only after that, so a hair’s difference in those odds, or the figure as it reads there, can be what puts this one ahead of the runner-up.',
 
@@ -4179,7 +4179,7 @@ export const copy = {
   calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
   calibrationTitleBrackets: 'Taxable income against the tax bracket tops',
   calibrationTitleMedicare: 'Income for Medicare against the surcharge lines',
-  calibrationTitleMarketplace: 'Income for the marketplace against its discount limit',
+  calibrationTitleMarketplace: 'Income for the marketplace against its income limit',
   /** The plan's own area: with its conversions where it holds a Roth plan, else the plan alone. */
   calibrationWith: 'Your plan, with its conversions',
   calibrationWithout: 'Your plan without its conversions',
@@ -4194,13 +4194,13 @@ export const copy = {
    *  72% to 98% of the printed gap (round 3). Shipped flagged for Briggsy's read. */
   calibrationGapGuard:
     'That is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of that can put the year over.',
-  calibrationError: 'Your plan’s years couldn’t be worked out just now.',
-  calibrationWithoutFailed: 'The run without your conversions couldn’t be worked out just now, so only your plan is drawn.',
-  calibrationTrayRoth: 'Your action items hold a Roth change that isn’t applied. This page draws your plan as it stands.',
+  calibrationError: 'B9 couldn’t work out your plan year by year just now.',
+  calibrationWithoutFailed: 'B9 couldn’t work out your plan without its conversions just now. The chart shows only your plan with them.',
+  calibrationTrayRoth: 'You have a Roth change in Action items that isn’t applied. Calibration shows your plan without it.',
   // The bracket chart's income is the ledger's `bracketIncome` (gap 6's U6): ordinary taxable income, long-term gains
   // stacked above it and taxed at their own rates, so it can sit below the return's whole taxable income.
   calibrationBracketsNote:
-    'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates. In today’s dollars each bracket’s top falls a little every year, because the law raises it more slowly than prices.',
+    'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates. In today’s dollars, each bracket’s top falls a little every year. The law raises it more slowly than prices rise.',
   calibrationMarketplaceNote:
     'A year at the limit keeps its discount. One dollar over it loses the whole year’s discount.',
   // The Medicare and marketplace charts' incomes, defined as the bracket chart's is (the Tier 2 Calibration leftovers'
@@ -4209,23 +4209,23 @@ export const copy = {
   // `acaMagi` (that plus the untaxed part of Social Security, so all of it), `src/engine/healthOverlay.ts`. Flagged for
   // his read.
   calibrationMedicareIncomeNote:
-    'Income for Medicare here is your income for tax before deductions, plus any tax-free interest. It isn’t what you live on: money drawn from a Roth account isn’t in it, and a sale from a brokerage account counts only its gain.',
+    'Income for Medicare is your income for tax before deductions, plus any tax-free interest. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
   calibrationMarketplaceIncomeNote:
-    'Income for the marketplace here is your income for tax before deductions, plus any tax-free interest and all of your Social Security. It isn’t what you live on: money drawn from a Roth account isn’t in it, and a sale from a brokerage account counts only its gain.',
+    'Income for the marketplace is your income for tax before deductions, plus any tax-free interest and all your Social Security. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
   // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.
-  calibrationMarketplaceFillNote: 'Your plan fills a year to the limit as if that year’s income were known to the dollar.',
+  calibrationMarketplaceFillNote: 'Your plan fills a year right up to the limit, as if you knew that year’s income to the dollar.',
   calibrationLinesLabel: 'Where this year’s income sits',
   taxStratTopTitle: 'Top strategies',
   taxStratAsk:
-    'Pick a goal, and B9 compares withdrawal orders and Roth conversion plans to find the strategy that does the most for it.',
+    'Choose a goal. B9 compares withdrawal orders and Roth conversions to find the strategy that does the most for it.',
   taxStratFind: 'Find the best strategy',
-  taxStratAnswerWaiting: 'Your plan’s answer is still being worked out. Once it lands, this can run.',
+  taxStratAnswerWaiting: 'B9 is still working out your answer. Once it’s ready, you can run this.',
   taxStratCalculating: 'Calculating',
   taxStratWinner: 'Winner',
   taxStratHeroAverage: '(average across futures)',
   taxStratHeroMiddle: '(in the middle future)',
   taxStratEarlyDraw:
-    'A withdrawal from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here. So a strategy that makes one looks a little better than it really is.',
+    'B9 leaves out the 10% early-withdrawal penalty on retirement accounts before age 59½. So a strategy that uses them that early looks better than it is.',
   /** Find's hold for a working couple whose every Roth year falls after required withdrawals begin. */
   recommendNoRothYearsNote:
     'Required withdrawals begin by the year work stops, so no year is left for Roth conversions. Comparing strategies needs at least one.',
@@ -4233,19 +4233,19 @@ export const copy = {
   taxStratNoConversion: 'No Roth conversions',
   taxStratRowWinner: 'Recommended',
   taxStratRowRunnerUp: 'Runner-up',
-  taxStratRowBaseline: 'Your plan today',
-  taxStratRowBaselineRunnerUp: 'Your plan today, the runner-up',
-  taxStratRowNearTie: 'Too close to call apart',
+  taxStratRowBaseline: 'Your plan',
+  taxStratRowBaselineRunnerUp: 'Your plan, the runner-up',
+  taxStratRowNearTie: 'Too close to call',
   // The near-tie on the SURVIVAL grade axis (a plan that is not over-funded, `gradeAxisFor`): the call is on the odds the
   // money lasts, not on the dollar figures printed beside it, which can sit well apart.
-  taxStratRowNearTieOdds: 'Too close to call apart on the odds the money lasts',
+  taxStratRowNearTieOdds: 'Too close to call on the odds',
   taxStratListStrategy: 'Strategy',
   taxStratMetricLeaveMore: 'Left to your heirs, after taxes',
   taxStratMetricPayLessTax: 'Lifetime tax and health premiums',
   taxStratMetricPayLessTaxUnpriced: 'Lifetime income tax',
-  taxStratListCaption: 'The recommended strategy, the runner-up and your plan today, each with its average across futures.',
-  taxStratListCaptionMiddle: 'The recommended strategy, the runner-up and your plan today, each with its figure in the middle future.',
-  taxStratWaiting: 'This view fills in once the Strategies tab has found a strategy.',
+  taxStratListCaption: 'The recommended strategy, the runner-up and your plan, each with its average across futures.',
+  taxStratListCaptionMiddle: 'The recommended strategy, the runner-up and your plan, each with its figure in the middle future.',
+  taxStratWaiting: 'This fills in once B9 has found a strategy.',
   /** With someone still working, a saved strategy is judged at the date the answer gives: until the first one lands. */
   savedStrategyWaiting: 'Your saved strategy shows here once your plan’s answer is worked out.',
   /** Comparison's income tax chart, where its years include ones with pay (`taxPaid` is what savings add on top of pay). */
@@ -4253,17 +4253,17 @@ export const copy = {
   /** The same tabs on a plan that holds a saved strategy with none worked out in this visit: the saved record keeps no
    *  figures (no remembered dollars, `SavedRecommendationV3`), so the tabs wait for the Strategies tab to work it out again,
    *  and never say that no strategy has been found beside the saved one's card. */
-  taxStratWaitingSaved: 'Your saved strategy’s figures fill in here once the Strategies tab works it out again.',
+  taxStratWaitingSaved: 'Your saved recommendation doesn’t keep its figures. This fills in once “Find the best strategy” has run again on Strategies.',
   taxStratToStrategies: 'Go to Strategies',
-  taxStratSameAsPlan: 'The recommended strategy is your plan as it stands, so there is nothing to compare year by year.',
+  taxStratSameAsPlan: 'Your plan already uses the recommended strategy, so there is nothing to compare.',
   taxStratSummaryTitle: 'Summary of the recommendation',
   taxStratSummaryDescriptionMiddle:
-    'Two bars: the recommended strategy’s figure in the middle future beside your plan today’s, each with its value printed above it.',
+    'Two bars: the recommended strategy’s figure in the middle future, and your plan’s.',
   taxStratSummaryDescription:
-    'Two bars: the recommended strategy’s average across futures beside your plan today’s, each with its value printed above it.',
+    'Two bars: the recommended strategy’s average across futures, and your plan’s.',
   taxStratMarketLabel: 'Market',
   taxStratPlanLabel: 'Strategy shown',
-  taxStratChartAssets: 'Invested assets',
+  taxStratChartAssets: 'Your savings',
   taxStratChartTax: 'Income tax',
   taxStratChartRmd: 'Required withdrawals',
   taxStratChartWithdrawals: 'Withdrawals',
@@ -4276,12 +4276,12 @@ export const copy = {
   // Invested assets count pre-tax money at its full balance; the leave-more figure on Strategies is what heirs keep after the
   // tax on it, so a strategy that converts can hold less here and still leave more (insight 160: explain the figure).
   taxStratAssetsNote:
-    'Invested assets count pre-tax savings at their full balance, before the income tax owed when the money comes out. A strategy that moves money to Roth pays that tax sooner, so it can hold less here and still leave more after tax.',
-  taxStratStackOrder: 'Stacked from the bottom: taxable (solid), pre-tax (hatched), Roth (dotted), HSA (lined).',
+    'Your savings here count pre-tax accounts at their full balance, before the income tax owed when the money comes out. A strategy that converts to Roth pays that tax sooner. So it can hold less here and still leave more to your heirs, after taxes.',
+  taxStratStackOrder: 'Stacked from the bottom: taxable (solid), pre-tax (hatched), Roth (dotted), HSA (lined). Taxable is your brokerage and bank accounts.',
   taxStratStackOrderInherited:
-    'Stacked from the bottom: taxable (solid), pre-tax (hatched), Roth (dotted), HSA (lined), inherited IRAs (zigzag).',
+    'Stacked from the bottom: taxable (solid), pre-tax (hatched), Roth (dotted), HSA (lined), inherited IRAs (zigzag). Taxable is your brokerage and bank accounts.',
   taxStratRunsWaiting: 'Working out both strategies year by year…',
-  taxStratRunsError: 'These year-by-year runs couldn’t be worked out just now.',
+  taxStratRunsError: 'B9 couldn’t work out these strategies year by year just now.',
   taxStratDetailsTitle: 'Details',
   taxStratTableLabel: 'Table',
   taxStratTableWithdrawals: 'Withdrawal and conversion',
@@ -4300,20 +4300,20 @@ export const copy = {
   taxStratColFromInherited: 'From inherited IRAs',
   taxStratColInheritedEnd: 'Inherited IRAs at year’s end',
   taxStratDetailsInheritedNote:
-    'From inherited IRAs counts what they paid toward the year. Any part of a withdrawal the year doesn’t need moves to taxable savings, so Taxable at year’s end includes it.',
+    '“From inherited IRAs” counts only the money each year needed. B9 counts the rest of a withdrawal with your brokerage and bank accounts, so “Taxable at year’s end” includes it.',
   // The comparison's required-withdrawals line is the household's own: each inherited IRA keeps its pace on both sides.
   taxStratRmdInheritedNote:
-    'This counts the required withdrawals from your own pre-tax savings. The inherited IRAs’ required withdrawals aren’t in it; Retirement → Cash Flows → Accounts → Required withdrawals shows them.',
+    'This counts the required withdrawals from your own pre-tax accounts. It leaves out the ones from inherited IRAs. To see those, go to Retirement → Cash Flows → Accounts → Required withdrawals.',
   // The ledger records each year's income for the Medicare bill two years later (the lookback, `irmaaIncome`), so the row's
   // income never sets the same row's bill.
-  taxStratColIrmaaIncome: 'This year’s income, which sets the Medicare bill two years later',
+  taxStratColIrmaaIncome: 'This year’s income for Medicare, for the bill two years later',
   taxStratColIrmaaLine: 'That bill’s surcharge starts above',
   // The bill columns are the row's own year's bill (set by the income two rows up), never "that bill" two years on.
-  taxStratColMedicareBase: 'This year’s Medicare premium before the surcharge',
+  taxStratColMedicareBase: 'This year’s Part B premium before the surcharge',
   // Never "This year's income surcharge": beside the first column it reads as the surcharge this year's income sets.
   taxStratColSurcharge: 'This year’s surcharge, set by income two years earlier',
-  taxStratColMedicareTotal: 'This year’s Medicare premium in all',
-  taxStratMedicareNone: 'No Medicare years in this run.',
+  taxStratColMedicareTotal: 'This year’s Part B premium and surcharge',
+  taxStratMedicareNone: 'There are no Medicare years to show.',
   // --- Retirement → Social Security (Act 6 · RC9; `socialSecurityView.ts`): a few fixed claiming ages compared, each a
   // claim-age what-if on the plan. Every yearly figure is the steady market's, so each chart and sentence names it; the
   // odds under each Summary bar are that strategy's many-futures reading. B9 does not search every claiming age yet (map
@@ -5634,7 +5634,7 @@ const shareTestWords = (kind: 'cut' | 'raise', trigger: string, r: TriggerReadin
  *  Flows on Recommended, the comparing tabs' Recommended side). The reason is KTD10's (the Honesty Hawk's veto: ranked under
  *  a rule, a strategy that trips more cuts would win by them). It speaks of the ranking: Recommended's own ring
  *  reads the rule, so a line about Recommended says where that is before this. */
-const NEVER_RANKS_UNDER_A_RULE = 'B9 never ranks strategies with a spending rule: under one, a strategy could win just by forcing more cuts.'
+const NEVER_RANKS_UNDER_A_RULE = 'B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
 
 /** Why a page that draws your plan's own run leaves its spending rule out (U10's walk, D-W3, fork (a)): R23's reason for
  *  counts and readings, "a count under a rule may not show without its four facts" (R13's facts, said as the rule's costs),
@@ -9213,7 +9213,7 @@ export const slots = {
   cashFlowsInheritedEmptiedNote: (name: string): string => `Everything left in ${name} comes out.`,
   // Tax Strategies' Details table, the same event by its year (`detailsView`).
   taxStratDetailsInheritedLeft: (name: string, year: number): string =>
-    `${upperFirst(name)} goes to someone outside this plan, so its balance left the plan in ${year}.`,
+    `${upperFirst(name)} goes to someone outside your plan, so its balance leaves your plan in ${year}.`,
   cashFlowsInheritedLeftNote: (name: string): string =>
     `${upperFirst(name)} goes to someone outside this plan, so its balance leaves the plan this year.`,
   cashFlowsInheritedMovedNote: (amount: string, name: string): string =>
@@ -9464,7 +9464,7 @@ export const slots = {
    *  is never left for the household to add up (the register pass of milestone 3's review). */
   budgetWindowYearIs: (year: number): string => `That’s ${year}.`,
   /** The heirs' bracket never chosen: the shown rate is the tool's (Tax Strategies' picker, RC13b; the facts page said it). */
-  taxStratHeirDefault: (pct: string): string => `${pct}% is the tool’s starting figure until you choose one.`,
+  taxStratHeirDefault: (pct: string): string => `${pct}% is B9’s starting figure until you choose one.`,
   /** The tray's compared value for a figure the household entered (exact, a fact). */
   trayDollars: (amount: string): string => `$${amount}`,
   /** A repeating line's figure in the tray (gap 4's U9): the cost each time and how often, never "a year"; "every N years" held on one line (no-break spaces: free, the phone split "5" from "years"). */
@@ -11063,14 +11063,14 @@ export const slots = {
    *  `hingeNote`), never with a figure. */
   taxStratOthers: (n: number): string =>
     n === 1
-      ? '1 other strategy was compared and ranked below these; its figure isn’t shown.'
-      : `${n} other strategies were compared and ranked below these; their figures aren’t shown.`,
+      ? 'B9 also compared 1 other strategy. It ranked below these.'
+      : `B9 also compared ${n} other strategies. They ranked below these.`,
   /** The closing line when some unshown candidates rank ABOVE your plan today (`rankedIds` is best-first; the runner-up
    *  is always second, so they sit between it and your plan): both counts, never "all ranked below these". */
   taxStratOthersAbove: (above: number, below: number): string => {
-    const head = above === 1 ? '1 other strategy that ranked' : `${above} other strategies that ranked`
-    const tail = below === 0 ? '' : `, and ${below} that ranked below your plan today`
-    return `Also compared: ${head} between the runner-up and your plan today${tail}. ${above + below === 1 ? 'Its figure isn’t' : 'Their figures aren’t'} shown.`
+    const n = above + below
+    const head = `B9 also compared ${n} other ${n === 1 ? 'strategy' : 'strategies'}.`
+    return below === 0 ? `${head} ${n === 1 ? 'It' : 'They'} ranked between the runner-up and your plan.` : `${head} Of these, ${above} ranked between the runner-up and your plan, and ${below} ranked below it.`
   },
   /** Under the runner-up's row when its figure beats the recommended one's in the goal's direction. The reason holds on
    *  every crown (`select.ts`): the ranking reads its own set of futures (seed A; the printed figures are seed B's), odds
@@ -11081,13 +11081,13 @@ export const slots = {
    *  the runner-up leaves about $10,000 more on both sets, and "came out ahead" alone read as the figure, so a steady
    *  lead read as a quirk of one set. It states the RULE, never a survival win or tie for the crown (`SURVIVAL_CLAIMS`,
    *  council `wf_6e72eca9-c20`: a tolerance-0 crown's edge on the odds can be noise). "Can" carries the hedge sweep. */
-  taxStratRunnerUpAheadWorking: (): string => 'It reads better here, but the recommended strategy came out ahead on the futures B9 chose with.',
+  taxStratRunnerUpAheadWorking: (): string => 'Its figure is better here, but the recommended strategy came out ahead in the futures B9 chose with.',
   /** The pick's headline with someone still working, where its figure is no better than your plan today's but its money
    *  lasts in more futures. `fig` null: the two figures print the same. */
   taxStratHeroMoreFutures: (goal: 'pay-less-tax' | 'leave-more', fig: string | null): string =>
     `Your money lasts in more futures${fig === null ? (goal === 'pay-less-tax' ? ', for about the same cost.' : ', with about the same left to your heirs.') : goal === 'pay-less-tax' ? `. It costs about $${fig} more.` : `. It leaves about $${fig} less to your heirs.`}`,
   taxStratCounts: (pick: string, today: string, futures: string): string =>
-    `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan today.`,
+    `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan.`,
   /** The strategy with the best odds, where it is not the pick and its count is higher here. `worse`: its figure is worse
    *  here too; otherwise it was worse on the futures the pick was chosen with, which is why it was passed over. */
   taxStratHigherCount: (lasting: string, goal: 'pay-less-tax' | 'leave-more', worse: boolean | 'level'): string =>
@@ -11095,7 +11095,7 @@ export const slots = {
       ? `Another strategy lasts in ${lasting} here.`
       : worse
       ? `Another strategy lasts in ${lasting}, but it ${goal === 'pay-less-tax' ? 'costs more' : 'leaves less to your heirs'}.`
-      : `Another strategy lasts in ${lasting} here. It did worse on your goal on the futures B9 chose with.`,
+      : `Another strategy lasts in ${lasting} here. It did worse on your goal in the futures B9 chose with.`,
   recRunnerUpAheadHere: (higher: boolean): string =>
     `Its average prints ${higher ? 'higher' : 'lower'} here, yet the recommended strategy ranks first: the ranking reads a separate set of futures and puts the odds the money lasts ahead of this figure, so a hair’s difference in those odds, or this figure as it reads there, can put it first.`,
   taxStratValue: (fig: string): string => `~$${fig}`,
@@ -11158,7 +11158,7 @@ export const slots = {
    *  withdrawal, `taxOverlay.ts`'s `cMax`), short of its line (U11: "up to the 22% top" beside "About $211,000 under" it
    *  on `health` 2030). `rmd`: the year has a required withdrawal. */
   calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean): string =>
-    `In ${year} your plan converts about $${fig}, all that is left in your pre-tax accounts${rmd ? ' after the year’s required withdrawal' : ''}, so it stops short of ${line}.`,
+    `In ${year} your plan converts about $${fig}. That is all that is left in your pre-tax accounts${rmd ? ' after the year’s required withdrawal' : ''}. So it stops short of ${line}.`,
   calibrationConvertsNothing: (year: number): string => `In ${year} your plan converts nothing.`,
   /** The year's income on the shown chart, and each over and gap beside it, print to the dollar with no "about" or "~"
    *  (the fill-to-a-line plan's U9 card, (d)): every over and gap is the printed income less the printed line, so a reader
@@ -11189,13 +11189,13 @@ export const slots = {
    *  capital-gain distributions), the typed year-end forms, or both. KTD11's floor is never called a margin. Shipped
    *  flagged for Briggsy's read. */
   calibrationAtMarketplace: (line: string, value: string, year: number, payout: string, source: 'estimate' | 'forms' | 'mixed', mixMoves = false): string =>
-    `At ${line} ($${value}). That counts about $${payout} of interest and dividends from your brokerage savings in ${year}, ${
+    `At ${line} ($${value}). That includes about $${payout} of interest and dividends from your brokerage and bank accounts in ${year}. ${
       source === 'estimate'
-        ? 'estimated from the mix of stocks, bonds and cash across all your savings, with no capital-gain payouts'
+        ? 'B9 estimates it from the mix of stocks, bonds and cash across all your savings, with no capital-gain payouts.'
         : source === 'forms'
-          ? 'at the rates on the year-end tax forms you entered'
-          : 'at the rates on the tax forms you entered and an estimate for your other brokerage accounts'
-    }${mixMoves ? ', adjusted as your mix changes' : ''}. More than that, or a sale the plan doesn’t make, puts the year over and costs its whole discount.`,
+          ? 'B9 uses the rates on the year-end tax forms you entered.'
+          : 'B9 uses the rates on the tax forms you entered, and estimates the rest.'
+    }${mixMoves ? ' B9 adjusts this as your mix changes.' : ''} If your accounts pay more, or you make a sale your plan doesn’t, the year goes over. It then loses its whole discount.`,
   /** Under the marketplace limit (U11, insight 162's extension): the gap is income, and a conversion's own tax draws can
    *  add income too, so the figure is never an amount to convert (`health` with no plan read "About $19,000 under" in
    *  2026, where converting $19,000 lands at $89,868 and loses the whole $10,301 discount). */
@@ -11208,20 +11208,20 @@ export const slots = {
    *  carries {@link copy.calibrationGapGuard} once after its last such gap. `gap` null: at the limit. Flagged for
    *  Briggsy's read. */
   calibrationMarketplaceOffChart: (value: string, gap: string | null): string =>
-    `Income for the marketplace is ${gap === null ? 'at' : `about $${gap} under`} its discount limit ($${value}) this year, where one dollar over loses the year’s whole discount.`,
+    `One dollar over the income limit for the marketplace discount ($${value}) loses the whole year’s discount. Income for the marketplace sits ${gap === null ? 'right at it' : `about $${gap} under it`} this year.`,
   /** The next Medicare surcharge line on the brackets and marketplace charts, in an income year whose bill the run prices
    *  (the register's Tier 1 *Calibration's readout across its charts…*, (1): `surplus` 2026 read "About $26,000 under the
    *  top of the 22% tax bracket" with its Medicare income $676 under the first line's aim, where converting $26,000 more
-   *  adds $2,392 to the 2028 bill). Read as the Medicare chart reads it: the gap counts from the aim, a year's price rise
-   *  below the line (U5's ruling), and the line's own value comes last; then what crossing the line does to the bill. The
+   *  adds $2,392 to the 2028 bill). What crossing the line does to the bill comes first, with the line's own value; then the
+   *  gap, read as the Medicare chart reads it: from the aim, a year's price rise below the line (U5's ruling). The
    *  first line adds a surcharge; a later one raises it. `gap` null with `past` null: at the aim. `past`: the year's
    *  income for Medicare, rounded up, where it is past the aim but under the line (these charts print another income, so
    *  "past" alone hid a year $207 under the line: U11 round 3, `healthss` on pre-tax-first converting $130,000, 2030).
    *  Flagged for Briggsy's read. */
   calibrationMedicareOffChart: (gap: string | null, past: string | null, line: string, aim: string, value: string, billYear: number, first: boolean): string =>
-    `${past !== null ? `Income for Medicare, $${past}, is past` : `Income for Medicare is ${gap === null ? 'at' : `about $${gap} under`}`} $${aim} this year, a year’s price rise below ${line}${
-      past !== null ? `, but under the line itself ($${value})` : ` ($${value})`
-    }; over that line, the ${billYear} bill ${first ? 'carries a surcharge' : 'carries a higher surcharge'}.`,
+    `If income for Medicare goes over ${line} ($${value}), the ${billYear} bill ${first ? 'carries a surcharge' : 'carries a higher surcharge'}. That line is a forecast, so B9 measures from $${aim}, a year’s price rise below it. Income for Medicare ${
+      past !== null ? `($${past}) is over` : gap === null ? 'sits right at' : `sits about $${gap} under`
+    } $${aim} this year${past !== null ? ', but still under the line' : ''}.`,
   calibrationOver: (fig: string, line: string, value: string): string => `$${fig} over ${line} ($${value}).`,
   /** Over a Medicare line: the bill it lands on. */
   calibrationOverMedicare: (fig: string, line: string, value: string, billYear: number): string =>
@@ -11236,7 +11236,7 @@ export const slots = {
   calibrationAtMedicare: (line: string, aim: string, value: string): string => `At $${aim}, a year’s price rise below ${line} ($${value}).`,
   /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
   calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>
-    `Past $${aim}, a year’s price rise below ${line}, but under the line itself ($${value}).`,
+    `Over $${aim}, a year’s price rise below ${line}, but under the line itself ($${value}).`,
   /** The year the plan's conversions take past the marketplace limit while the run without them stays under it (the Tier 0
    *  *Calibration names a year past the marketplace limit…*, b9-cloud-19): the cause, then the year's cost from the two
    *  runs (its tax and net premium, with against without), rounded up. On the marketplace chart it follows the over line,
@@ -11253,9 +11253,9 @@ export const slots = {
   calibrationMarketplaceCrossing: (year: number, limit: string | null, cost: string | null, discount: string | null, earlier = false): string =>
     `${
       limit === null
-        ? `Your plan’s ${earlier ? 'earlier ' : ''}conversions are what take ${year}’s income past that limit`
-        : `Your plan’s ${earlier ? 'earlier ' : ''}conversions take ${year}’s income for the marketplace past its discount limit ($${limit})`
-    }; without them, it would stay under.${
+        ? `Your plan’s ${earlier ? 'earlier ' : ''}conversions take ${year}’s income over that limit`
+        : `Your plan’s ${earlier ? 'earlier ' : ''}conversions take ${year}’s income for the marketplace over the income limit for the discount ($${limit})`
+    }. Without them, it would stay under.${
       cost === null || discount === null ? '' : ` So in ${year} they cost about $${cost}: the year’s whole discount, about $${discount}, plus more income tax.`
     }`,
   /** The copay gate's D7 depth (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*, its open D7
@@ -11404,7 +11404,7 @@ export const slots = {
   ): string =>
     `In the steady market, with its middle lifespans, ${gone.mid} ${gone.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. From ${lastYear + 1} ${left.mid} ${left.you ? 'are on your own' : 'is on their own'}, and ${
       chart === 'brackets' ? 'the bracket tops here are' : chart === 'gains' ? 'the gains rates’ tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
-    } one person’s: lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
+    } one person’s. ${chart === 'marketplace' ? 'It is' : 'They are'} lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
   /** After {@link slots.calibrationOnTheirOwn}, where the many futures' halfway year for the first death
    *  ({@link TableMeta.firstDeathHalfway}) falls before the steady future's first year alone: the first-dying person's
    *  year here is the middle of their own lifespan, and the first of two deaths comes sooner, named with its year and
@@ -11416,23 +11416,23 @@ export const slots = {
    *  lifespans", false for the survivor (the steady future gives them the couple's last-survivor middle year). */
   calibrationOnTheirOwnMiddle: (gone: { possessive: string; mid: string; you: boolean }, halfwayYear: number, age: number): string => {
     const whose = gone.possessive.charAt(0).toUpperCase() + gone.possessive.slice(1)
-    return `${whose} year here is the middle of ${gone.possessive} own lifespan. The first of two deaths comes sooner: in more than half of the many futures, one of you has died by ${halfwayYear}, when ${gone.mid} ${gone.you ? 'are' : 'is'} ${age}.`
+    return `${whose} year here is the middle of ${gone.possessive} own lifespan. One of you usually passes sooner: by ${halfwayYear}, when ${gone.mid} ${gone.you ? 'are' : 'is'} ${age}, in more than half of the many futures.`
   },
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
-      ? `At the end of ${year}, both strategies hold about the same in savings, in the ${steady ? 'steady' : 'rough'} market.`
-      : `At the end of ${year}, the recommended strategy holds ~$${fig} ${dir} in savings than your plan today, in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy and your plan end ${year} with about the same savings.`
+      : `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy ends ${year} with about $${fig} ${dir} in savings than your plan.`,
   // `through`: a run ran out early, so the totals stop at the last year both runs reach (said beside it by taxStratRanOut).
   taxStratCompareTax: (fig: string, dir: 'more' | 'less' | 'same', steady: boolean, through?: number): string =>
     dir === 'same'
-      ? `${through === undefined ? 'Over the years shown' : `Through ${through}`}, both strategies pay about the same income tax, in the ${steady ? 'steady' : 'rough'} market.`
-      : `${through === undefined ? 'Over the years shown' : `Through ${through}`}, the recommended strategy pays ~$${fig} ${dir} income tax than your plan today, in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy and your plan pay about the same income tax ${through === undefined ? 'over these years' : `through ${through}`}.`
+      : `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy pays about $${fig} ${dir} income tax than your plan ${through === undefined ? 'over these years' : `through ${through}`}.`,
   taxStratCompareRmd: (fig: string, dir: 'more' | 'less' | 'same', steady: boolean, through?: number): string =>
     dir === 'same'
-      ? `${through === undefined ? 'Over the years shown' : `Through ${through}`}, both strategies take about the same in required withdrawals, in the ${steady ? 'steady' : 'rough'} market.`
-      : `${through === undefined ? 'Over the years shown' : `Through ${through}`}, the recommended strategy takes ~$${fig} ${dir} in required withdrawals than your plan today, in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy and your plan draw about the same in required withdrawals ${through === undefined ? 'over these years' : `through ${through}`}.`
+      : `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy draws about $${fig} ${dir} in required withdrawals than your plan ${through === undefined ? 'over these years' : `through ${through}`}.`,
   taxStratCompareConversions: (ours: string, theirs: string, steady: boolean, through?: number): string =>
-    `${through === undefined ? 'Over the years shown' : `Through ${through}`}, the recommended strategy moves ~$${ours} to Roth and your plan today moves ~$${theirs}, in the ${steady ? 'steady' : 'rough'} market.`,
+    `In the ${steady ? 'steady' : 'rough'} market, the recommended strategy converts ${ours === '0' ? 'nothing' : `about $${ours} to Roth`} ${through === undefined ? 'over these years' : `through ${through}`}. Your plan converts ${theirs === '0' ? 'nothing' : `about $${theirs}`}.`,
   /** A run whose money ran out (its rows stop at the ran-out year, `ranOut`): each run that ran out is named with its
    *  own year, the earlier first, so a later run-out is never left unsaid. `counted`: the chart prints a figure cut at
    *  the last year both reach (tax, required withdrawals, conversions, the closing balance), so the line says so; the
@@ -11440,20 +11440,20 @@ export const slots = {
   taxStratRanOut: (recommended: number | null, plan: number | null, steady: boolean, counted: boolean): string => {
     const market = `In the ${steady ? 'steady' : 'rough'} market`
     if (recommended !== null && plan !== null && recommended === plan)
-      return `${market} the money runs out in ${recommended} on both strategies, and their year-by-year figures stop there.`
+      return `${market} the money ran out in ${recommended} on both strategies, so their years stop there.`
     const runs = [
       ...(recommended !== null ? [{ year: recommended, name: 'the recommended strategy' }] : []),
-      ...(plan !== null ? [{ year: plan, name: 'your plan today' }] : []),
+      ...(plan !== null ? [{ year: plan, name: 'your plan' }] : []),
     ].sort((a, b) => a.year - b.year)
     const through = runs[0]!.year
     const head =
       runs.length === 2
-        ? `${market} the money runs out in ${runs[0]!.year} on ${runs[0]!.name} and in ${runs[1]!.year} on ${runs[1]!.name}, and each one’s year-by-year figures stop there`
-        : `${market} the money runs out in ${through} on ${runs[0]!.name}, and its year-by-year figures stop there`
-    return counted ? `${head}, so the comparison here counts only the years through ${through}, which both strategies reach.` : `${head}.`
+        ? `${market} the money ran out in ${runs[0]!.year} on ${runs[0]!.name}. On ${runs[1]!.name}, it ran out in ${runs[1]!.year}. Each one’s years stop there.`
+        : `${market} the money ran out in ${through} on ${runs[0]!.name}, so its years stop there.`
+    return counted ? `${head} The figures here count the years through ${through}, which both reach.` : head
   },
   taxStratDetailsRanOut: (year: number, steady: boolean): string =>
-    `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year} on this strategy, and its rows stop there.`,
+    `In the ${steady ? 'steady' : 'rough'} market the money ran out in ${year} on this strategy, and its rows stop there.`,
   taxStratBarPoint: (name: string, fig: string): string => `${name}: ~$${fig}`,
   /** `hedged` false: a figure printed to the dollar from the engine's own sums (Calibration's lines and incomes). */
   taxStratChartPoint: (year: number, name: string, fig: string, hedged = true): string => `${year}, ${name}: ${hedged ? '~' : ''}$${fig}`,
@@ -11470,7 +11470,7 @@ export const slots = {
    *  fill AT the line (council `wf_db3f07a5-428`; the register's *The solver fills Roth conversions to the exact forecast
    *  Medicare surcharge line…*, closed by this). */
   taxStratIrmaaLineNote: (pinnedYear: number, couple: string, single: string): string =>
-    `The surcharge line rises with prices each year: ${pinnedYear}’s is $${couple} for a couple and $${single} for one person. Each year’s income is weighed against the line of the bill it sets two years later, shown here in today’s dollars. That later line is a forecast, set only once prices are known, so a strategy that fills a year up to the surcharge line stops at the line already published when that year’s money moves, about a year’s rise below the one shown here: the year stays under it unless prices fall. For years further out even that published line is still a forecast here, so if prices barely rise, a filled year could land a little over its line.`,
+    `Medicare’s income surcharge starts above a line that rises with prices. In ${pinnedYear} the line is $${couple} for a couple and $${single} for one person. B9 compares each year’s income with the line for the bill it sets two years later, in today’s dollars. That line is a forecast, so a strategy that fills up to it stops about a year’s price rise short. The year then stays under its line unless prices fall. For years further out, a filled year could land a little over if prices barely rise.`,
   // --- Retirement → Social Security (Act 6 · RC9). `mid` is the person as the table speaks of them, capitalized by the
   // composer where it opens a sentence; `you` makes the verb agree with "You". Figures arrive in the delta dialect. ---
   claimsCoincideOne: (mid: string, phrases: string, age: number, n: number): string =>

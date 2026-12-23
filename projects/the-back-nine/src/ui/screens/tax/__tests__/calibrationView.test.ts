@@ -247,7 +247,7 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
       const line = viewOf(d, 'medicare', { year: y.year }).readout.lines.find((l) => l.id === 'medicare-1')!
       expect(['at', 'past-aim'], `${y.year}: ${line.words}`).toContain(line.state)
       // The line it stops short of, then the line's own value last (the U9 card's rewording).
-      expect(line.words).toMatch(/^(At|Past) \$[\d,]+, a year’s price rise below the first Medicare surcharge line(, but under the line itself)? \(\$[\d,]+\)\.$/)
+      expect(line.words).toMatch(/^(At|Over) \$[\d,]+, a year’s price rise below the first Medicare surcharge line(, but under the line itself)? \(\$[\d,]+\)\.$/)
     }
   })
 
@@ -343,10 +343,10 @@ describe('calibrationView: the year the plan’s conversions take past the marke
       }
       crossing.push(year)
       expect(at('marketplace', year).readout.crossing).toBe(
-        `Your plan’s conversions are what take ${year}’s income past that limit; without them, it would stay under.${costWords(p, w, year)}`,
+        `Your plan’s conversions take ${year}’s income over that limit. Without them, it would stay under.${costWords(p, w, year)}`,
       )
       expect(v.readout.crossing).toBe(
-        `Your plan’s conversions take ${year}’s income for the marketplace past its discount limit ($${limit.toLocaleString('en-US')}); without them, it would stay under.${costWords(p, w, year)}`,
+        `Your plan’s conversions take ${year}’s income for the marketplace over the income limit for the discount ($${limit.toLocaleString('en-US')}). Without them, it would stay under.${costWords(p, w, year)}`,
       )
     }
     // Re-measured 2026-12-19 on the 2.41 % price path, spending $1,250 a year more than `health` (whose own 2029 sits $546
@@ -362,7 +362,7 @@ describe('calibrationView: the year the plan’s conversions take past the marke
       const p = plan.rows.find((r) => start + r.t === year)!
       const w = without.rows.find((r) => r.t === p.t)!
       const words = at('marketplace', year).readout.crossing
-      expect(words, `${year}`).toBe(`Your plan’s conversions are what take ${year}’s income past that limit; without them, it would stay under.${costWords(p, w, year)}`)
+      expect(words, `${year}`).toBe(`Your plan’s conversions take ${year}’s income over that limit. Without them, it would stay under.${costWords(p, w, year)}`)
       // The trace (the register entry's "unexplained, trace first"): nothing counts twice.
       const draws = (r: LedgerYearRow) => r.draw.pretax + r.draw.roth + r.draw.taxable
       expect(draws(p) - draws(w)).toBeCloseTo(p.taxPaid - w.taxPaid + p.premiums.acaNet - w.premiums.acaNet, 0)
@@ -535,7 +535,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const m = viewOf(d, 'marketplace', { year: 2039 })
     expect(m.readout.conversion).toBe(slots.calibrationConvertsNothing(2039))
     expect(m.readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, null, cost, discount, true))
-    expect(m.readout.crossing).toMatch(/^Your plan’s earlier conversions are what take 2039’s income past that limit; without them, it would stay under\. So in 2039 they cost about \$18,000: the year’s whole discount, about \$7,700, plus more income tax\.$/)
+    expect(m.readout.crossing).toMatch(/^Your plan’s earlier conversions take 2039’s income over that limit\. Without them, it would stay under\. So in 2039 they cost about \$18,000: the year’s whole discount, about \$7,700, plus more income tax\.$/)
     expect(viewOf(d, 'brackets', { year: 2039 }).readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, '84,523', cost, discount, true))
   })
 
@@ -556,7 +556,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const twin = at(viewOf(d, 'brackets', { year: 2030 }), 'medicare-1')
     expect(twin?.state).toBe('past-aim')
     const income = Math.ceil(Math.round(r.irmaaIncome! * 100) / 100).toLocaleString('en-US') // the page's grain: up to the dollar
-    expect(twin?.words).toMatch(new RegExp(`^Income for Medicare, \\$${income.replace(',', ',')}, is past \\$[\\d,]+ this year, a year’s price rise below the first Medicare surcharge line, but under the line itself \\(\\$[\\d,]+\\); over that line, the 2032 bill carries a surcharge\\.$`))
+    expect(twin?.words).toMatch(new RegExp(`^If income for Medicare goes over the first Medicare surcharge line \\(\\$[\\d,]+\\), the 2032 bill carries a surcharge\\. That line is a forecast, so B9 measures from (\\$[\\d,]+), a year’s price rise below it\\. Income for Medicare \\(\\$${income}\\) is over \\1 this year, but still under the line\\.$`))
   })
 
   it('U11 round 3: a year whose discount is $0 either way names no crossing (healthgap 2030 to 2033 on its own plan)', () => {
@@ -669,15 +669,15 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
     const alexLast = plan.meta.startCalendarYear + (alex!.lastAge - alex!.currentAge)
     expect(alexLast < plan.meta.startCalendarYear + (sam!.lastAge - sam!.currentAge), 'Alex’s lifespan ends first in the steady future').toBe(true)
     const lead = `In the steady market, with its middle lifespans, Alex lives through ${alexLast}, at ${alex!.lastAge}. From ${alexLast + 1} Sam is on their own, and`
-    expect(viewOf(d, 'brackets').chartNotes, 'brackets').toContain(`${lead} the bracket tops here are one person’s: lower than a couple’s, so it takes less income to reach them.`)
-    expect(viewOf(d, 'medicare').chartNotes, 'medicare').toContain(`${lead} the surcharge lines here are one person’s: lower than a couple’s, so it takes less income to reach them.`)
+    expect(viewOf(d, 'brackets').chartNotes, 'brackets').toContain(`${lead} the bracket tops here are one person’s. They are lower than a couple’s, so it takes less income to reach them.`)
+    expect(viewOf(d, 'medicare').chartNotes, 'medicare').toContain(`${lead} the surcharge lines here are one person’s. They are lower than a couple’s, so it takes less income to reach them.`)
     // Its death-year half (the register's Tier 2 *Three "middle" end balances…*, b9-41): Alex's year here is the middle of
     // Alex's own lifespan, and the many futures lose one of the two sooner: their halfway year, right after the lead.
     const notes = viewOf(d, 'brackets').chartNotes
     const halfway = plan.meta.firstDeathHalfway!
     expect(halfway, 'the halfway year comes before the first year alone here').toBeLessThan(alexLast + 1)
     const middle = slots.calibrationOnTheirOwnMiddle(alex!, halfway, alex!.currentAge + (halfway - plan.meta.startCalendarYear))
-    expect(middle).toBe(`Alex’s year here is the middle of Alex’s own lifespan. The first of two deaths comes sooner: in more than half of the many futures, one of you has died by ${halfway}, when Alex is ${alex!.currentAge + (halfway - plan.meta.startCalendarYear)}.`)
+    expect(middle).toBe(`Alex’s year here is the middle of Alex’s own lifespan. One of you usually passes sooner: by ${halfway}, when Alex is ${alex!.currentAge + (halfway - plan.meta.startCalendarYear)}, in more than half of the many futures.`)
     expect(notes.indexOf(middle), 'right after the lead').toBe(notes.findIndex((n) => n.startsWith(lead)) + 1)
     // The witness, off the many futures' own sampled paths (the health readout, another engine surface): Health Care's
     // one-left year counts the LIVING futures on Medicare, so it can only fall at or after the halfway year (exactly one

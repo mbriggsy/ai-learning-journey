@@ -240,7 +240,7 @@ describe('Comparison', () => {
     const stacks = comparisonView({ roughYears: ROUGH, timeAxis: 'ages', chart: 'withdrawals', future: 'steady', winner: ready(short), baseline: ready(), stateClause: null })
     if (stacks.kind !== 'stacks') throw new Error(stacks.kind)
     expect(stacks.notes).toEqual([copy.taxStratStackOrder, slots.taxStratRanOut(through, null, true, false)])
-    expect(stacks.notes.join(' ')).not.toMatch(/counts only/)
+    expect(stacks.notes.join(' ')).not.toMatch(/count the years/)
     // Details names it under the run that ran out.
     const d = detailsView({ estimate: [], table: 'withdrawals', pick: 'recommended', future: 'rough', rows: ready(short) })
     expect(d.kind === 'table' && d.notes).toEqual([slots.taxStratDetailsRanOut(through, false)])
@@ -257,9 +257,9 @@ describe('Comparison', () => {
     if (v.kind !== 'pair') throw new Error(v.kind)
     expect(v.notes).toEqual([slots.taxStratRanOut(late, early, false, true), ROUGH_WHAT])
     expect(v.notes[0]).toBe(
-      `In the rough market the money runs out in ${early} on your plan today and in ${late} on the recommended strategy, and each one’s year-by-year figures stop there, so the comparison here counts only the years through ${early}, which both strategies reach.`,
+      `In the rough market the money ran out in ${early} on your plan. On the recommended strategy, it ran out in ${late}. Each one’s years stop there. The figures here count the years through ${early}, which both reach.`,
     )
-    expect(v.metric).toContain(`Through ${early}`)
+    expect(v.metric).toContain(`through ${early}`)
   })
 
   it('the time axis (Act 6 · RC18): by default the first person’s age (it was the calendar year before the Display drawer), on the years axis the year; the points keep their years and each spoken point names the axis’s number', () => {
@@ -365,7 +365,7 @@ describe('Details', () => {
     })
     expect(inh.rows.some((r) => (r.inherited ?? []).some((e) => e.taken > 0)), '[test setup] the ledgers pay something').toBe(true)
     expect(v.notes).toContain(copy.taxStratDetailsInheritedNote)
-    expect(v.notes.filter((n) => n.includes('outside this plan')), 'no account left the plan, no left note').toEqual([])
+    expect(v.notes.filter((n) => n.includes('outside your plan')), 'no account left the plan, no left note').toEqual([])
     // An account left to someone outside the plan leaves it at the heir's death: the year is named (gap 3's review, round 2).
     const t = 3
     const leftRows = inh.rows.map((r) => (r.t === t ? { ...r, inherited: (r.inherited ?? []).map((e, k) => (k === 0 ? { ...e, leftTheRun: e.start, end: 0 } : e)) } : r))

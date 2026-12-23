@@ -80,7 +80,7 @@ export function compactDollars(dollars: number): string {
 export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | null, saved: boolean): SummaryView {
   const solve = snapshot.solve
   // The saved strategy's words only where nothing was worked out in this visit, as `taxRunsGate` does: after a solve that
-  // recommends nothing, "once the Strategies tab works it out again" would be false.
+  // recommends nothing, "once “Find the best strategy” has run again" would be false.
   const waiting: SummaryView = { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
   if (solve.kind !== 'committed') return saved ? { ...waiting, words: copy.taxStratWaitingSaved } : waiting
   if (solve.payload.kind !== 'recommended') return waiting

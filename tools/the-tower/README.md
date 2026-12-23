@@ -232,11 +232,57 @@ runs the door against a stand-in board that writes down every request that reach
 refused, and that the board only ever sees the two requests. With the old `Host: localhost` bypass put back, 10 of
 them fail.
 
-**To switch it on** (each step is Briggsy's yes; none is done): install Tailscale on the laptop (a Windows
-administrator click at the laptop) and on the phone, and sign both in to one account; write the settings file; add a
-start-at-sign-in entry for `door.mjs` beside the board's; run `tailscale serve --bg http://127.0.0.1:9012`, never
-`funnel`; confirm `tailscale serve status` says `tailnet only`; then, from the phone, confirm the page opens with
-Tailscale on and does not with it off.
+### Switching it on
+
+None of this is done. Each OWNER step is Briggsy's, at home, at the laptop: never start it while he is away. The
+order comes from a security review of Tailscale for this use (2026-12-23: trust model, the Windows client's history,
+hardening, and what this laptop exposes; each part checked by a second reader, then one critic). Its verdict was
+**go, with these conditions**. Nothing in it has been tried on a live Tailscale network: step 12 is the proof.
+
+1. AGENT, first, and needed with or without Tailscale: no dev server on this laptop may listen on the network with
+   a Vite older than 8.1.7 (GHSA-p4f5-76q4-ffq7, on CISA's exploited list). That is the retirement app's job and
+   every copy of it in `C:\wt`.
+2. AGENT: `node tools/the-tower/door-check.mjs` says `all passed`.
+3. OWNER: save your work and restart Windows (a restart was already pending on 2026-12-23).
+4. AGENT prepares one administrator script, OWNER clicks Yes on its one Windows prompt. The script: (a) installs
+   Tailscale (current stable from pkgs.tailscale.com, signature checked) without opening it; (b) adds a Windows
+   Firewall rule that blocks everything inbound on Tailscale's addresses, `100.64.0.0/10` and
+   `fd7a:115c:a1e0::/48` (Serve is answered inside Tailscale, so the page should still load: read from the client's
+   source, not tested); (c) turns the two `Node.js JavaScript Runtime` inbound rules from Allow to Block. (c) also
+   ends phone testing over home Wi-Fi, so it is Briggsy's choice.
+5. AGENT: check that `localhost:9009` and `localhost:9010` still open. Then
+   `tailscale up --hostname=tower --accept-dns=false --accept-routes=false`, and hand the sign-in link to the owner.
+   Do not sign in from the tray app first: it would start with Tailscale's DNS on.
+6. OWNER: sign in with the link. In the admin console, Users must show only you and Machines only the laptop. If
+   anyone else is there, stop.
+7. OWNER, in the admin console, before the phone joins: device approval ON; auto-update ON; key expiry disabled for
+   the laptop only; Send Files OFF; MagicDNS ON; HTTPS Certificates OFF; admin session timeout one hour or less.
+8. OWNER: replace the whole access-control file with one grant, from your login to the laptop's `100.x` address on
+   `tcp:80` and nothing else, keeping an empty `"acls": []` line (without it Tailscale goes back to allowing
+   everything), and with tests that port 80 is accepted and 135, 443, 445, 9009 and 9010 are denied.
+9. AGENT: write the settings file with the login and two names, `tower` and the full `.ts.net` name. Start
+   `door.mjs` and add it to Windows sign-in beside the board. Run exactly
+   `tailscale serve --bg --http=80 http://127.0.0.1:9012`. Plain `--http` is deliberate: it needs no certificate, puts
+   no device name on a public list, and Funnel cannot be turned on for it. `tailscale serve status` must show that
+   one entry and `tailscale funnel status` nothing. Then `tailscale set --auto-update`.
+10. OWNER, on the phone: a strong passcode and a short auto-lock; install Tailscale, sign in, approve the phone on
+    the Machines page; turn off "Allow incoming connections". Do not tag the phone.
+11. OWNER: prove you can sign in to Google without the phone (a spare security key or another passkey) before
+    relying on this away from home.
+12. OWNER, on mobile data with Wi-Fi off: `http://tower/` loads; `http://tower:9010/`, `http://tower:9009/` and
+    `http://tower:445/` do not; with Tailscale off, nothing loads.
+13. AGENT with OWNER at home: normal internet still works on the laptop with Tailscale connected, through one
+    restart and one sleep and wake. If it stalls, disconnect or uninstall.
+
+**A lost phone:** Tailscale console, Machines, Remove; then sign the phone out of the Google account; then check
+Users and Machines for anything you did not add. Any session on the laptop can also run `tailscale down`.
+
+**What stays true after every step:** Tailscale is an always-running network program with full system rights on
+the laptop that holds the code and the keys, so auto-update stays on. Any program or agent running as the normal
+Windows user can change Tailscale's settings with no administrator prompt, so no agent runs `tailscale funnel`, or
+any `tailscale serve`, `set` or `up` other than the two above, and none clicks approve on a Tailscale page. An
+unlocked lost phone opens the page until it is removed. The page shows whatever the sessions write in their message
+summaries. Never put the network's name, the login or a `100.x` address in this repo.
 
 ## What it cannot tell
 

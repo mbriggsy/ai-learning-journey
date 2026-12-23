@@ -8017,36 +8017,42 @@ re-clear it from this list.
   backup" takes the file, the word and a new passphrase, asks once, then replaces the plan. `RestoreFlow` now mounts on
   `restore-cold`, `damaged` and `restore-damaged`; the entry graph is `unlock → {began, recover, restore-damaged}`,
   `recover → {began, unlock, restore-damaged}`. The store replaces a stored plan only while its model is byte for byte the
-  record this session's right credential proved unreadable (`restoreVault`'s `replacing`), and never while another tab answers
-  as the plan's writer, when the session proved the stored model unreadable. The file and the word are proven first, and the
+  record this session's right credential proved unreadable (`restoreVault`'s `replacing`). It asks for another open tab before
+  that replace only; a tab that did not answer, a frozen one included, is stopped later, when its own Save finds another plan's
+  wraps stored and is refused inside the write (below). The file and the word are proven first, and the
   damaged plan goes only in the one write that lands the restored one. A refused passphrase or word still gets no door (it
   cannot tell a typo from damage), and a plan that decrypts whole but will not decode gets the door to a newer version instead
   (`unlockDataUnopenable`). **The pre-clear stays killed:** no production code calls `clearVault`. The other findings are
   untouched.
-- **Still open after the 2026-12-23 review (`review-damaged.md`, record folder `b9-155-ship/`).** Four prescriptions, none built:
-  - **The export of a rotted plan (its finding 1).** Harm: a backup made in a tab whose stored plan has rotted packs the rotted
-    data and says "Backup downloaded.", so closing that tab loses the last good copy. Change: `exportVault`
-    (`src/store/backup.ts`) checks only the records' shapes and holds no key, so give the session (`src/store/session.ts`) the
-    export. It decrypts the stored model once with its data key before the file is built; if that fails it saves the model it
-    holds in memory first, then exports; a view-only tab, which cannot save, refuses. `exportVaultFile`
-    (`src/ui/vaultSession.ts`) calls it in place of `exportVault`.
-  - **A restore over a plan the backup's own key opens (its finding 5).** Harm: a restore puts the backup's older plan over a
-    stored plan that the backup's own key could open, so newer entries go for nothing. Change, about ten lines in `restoreVault`
-    (`src/store/backup.ts`), inside its `serializeVaultWrite` step: if a well-shaped model record is stored, try it with the
-    file's data key. If it decrypts and decodes, write THAT model with the new wraps in place of the file's; otherwise go on as
-    now. `loadVault` (`src/store/db.ts`) hands back no records when a wrap is missing, so this needs its own read of `model`.
-  - **A whole backup this build cannot decode (its finding 6).** Harm: it is called damaged ("This doesn’t look like a backup
-    made by this app — or the file is damaged."), and a person told that may throw away a good backup. Change: in `restoreVault`
-    the decoder's refusal (the `file-damaged` return under `!decoded.ok`) gets its own reason; `describeRestoreFailure`
-    (`src/ui/unlockCopy.ts`) maps it to a new file-step key, "This version of B9 can’t open this backup. A newer version of B9
-    may open it."; and `RestoreFlow.tsx` draws `NewerVersionDoor` under that key too.
-  - **A Save landing beside another backup's wraps (its finding 7).** Harm: the restores on the startup `damaged` mount and over a
-    wiped store still do not probe for another tab, and where the backup came from a different first Save, that tab's next Save
-    puts its model beside wraps that cannot open it. Change, in the write and not with the probe: the session keeps the
-    `recoveryWrap` it opened or saved with (it never changes for the life of a data key; only `writeVault` writes it), and
-    `rewriteModel` and `replacePassphraseWrap` (`src/store/db.ts`) refuse, in the same transaction, when the stored one differs.
-    ⚑ Do not add the probe to those two mounts: with a wrap missing that tab's Save is refused, so "save the change" there would
-    be false.
+- ✅ **BUILT 2026-12-23 (b9-167): the four prescriptions left by that day's review** (`review-damaged.md`, record folder
+  `b9-155-ship/`). Three blind readers of the plan proved three of the filed fixes unsafe or false, so what was built differs
+  (their reports: record folder `b9-167-ship2/`):
+  - **The backup of a plan whose stored copy went bad (finding 1).** Filed: decrypt the stored model, save the one in memory if
+    that fails, refuse where the tab can't save. Built: `session.exportBackup` always gives a file, made from the record and the
+    recovery wrap the session holds, and repairs the stored model first as a best effort. Why: a refusal left him with no way to
+    get the last good copy out of the tab, and one that said "reload" would have deleted it.
+  - **A restore over a plan the backup's own key opens (finding 5).** Built as filed, with three additions. `RestoreFlow` says
+    which plan he got before it opens (`restoreKeptStored`), and claims neither is newer. The backup note is still written. A
+    stored plan that decrypts and will not decode is whole, so the restore refuses `stored-plan-unopenable` and writes nothing
+    (the filed "otherwise go on as now" would have deleted it).
+  - **A whole backup this build cannot decode (finding 6).** Built as filed: `file-unopenable`, in its own words
+    (`restoreFileUnopenable`), with the door to a newer version.
+  - **A Save landing beside another backup's wraps (finding 7).** Filed: refuse whenever the stored `recoveryWrap` differs. Built:
+    `judgeWraps` (`src/store/db.ts`) reads both wraps. A recovery wrap that differs beside the session's OWN passphrase wrap is
+    rot, since every restore mints a new passphrase wrap, so the good one is put back in the same write. Anything else is another
+    plan: `plan-changed`, nothing written, and the lock menu offers the backup, then Reload. Why: refused for rot, he would have
+    reloaded and taken the rotted wrap as his own. ⚑ Still true: do not add the probe to the startup `damaged` mount or to a
+    wiped store. With a wrap missing that tab's Save may be refused, so "save the change" there would be false.
+- **Still open after those four:**
+  - Two screens flatten every Save refusal, so they can point at a Save that cannot finish: the plan list
+    (`planListSaveFailed`, `planListWritesFailed`) and the recommendation's own Save (`recommendSaveRefusalWriteBody`). Both stand
+    beside the lock menu, which shows the true sentence.
+  - A recovery wrap that rotted BEFORE this tab opened the plan by passphrase can't be seen without the recovery word. The
+    backup file then carries the rotted wrap, and no word opens it.
+  - A stored plan under ANOTHER first Save, which the typed recovery word could open, is still replaced by a restore. Root:
+    `recoveryUnlock` stops at a `damaged` store before it tries the word (`src/store/session.ts`).
+  - A restore keeps the stored plan even where the file's is newer (a second browser's later work). The file still holds the
+    newer one, and the kept step says to use it in another browser.
 - **🟠 Neither recovery NOR restore ever confirms it worked.** Both land byte-identically on
   *"Are these still your numbers?"* with no acknowledgement that the household is back in, and none
   that **the new passphrase is now the live one**. `App.tsx:282` passes `notice: null` on recovery and

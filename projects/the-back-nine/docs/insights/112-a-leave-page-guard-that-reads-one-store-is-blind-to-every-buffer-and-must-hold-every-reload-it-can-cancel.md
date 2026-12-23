@@ -43,6 +43,11 @@ scenarios witnessed live. The unit-boundary review then converged four lenses ea
   the refused tap renders `copy.updateHeld` instead of a live-looking button that does nothing.
 - Both witnessed live at 1536×791 (account editor, budget sheet); fifteen mutants killed in all.
 
+> **Out of date (corrected 2026-12-23):** the four typed forms named above were deleted in Act 6 (`10da60f2a`,
+> `c43d7a503`, 2026-11-24 and 25). The current holds live in `src/ui/screens/profile/drawers/useDrawerBuffer.ts` and
+> `ProfileDrawer.tsx` beside it, both through `useUnsavedBufferHold`; the refused tap's words live in
+> `src/ui/entryCopy.ts`'s `updateHeld`.
+
 ## Key Insight
 
 **A "would a reload lose work?" guard must enumerate every buffer typed work lives in, not the one

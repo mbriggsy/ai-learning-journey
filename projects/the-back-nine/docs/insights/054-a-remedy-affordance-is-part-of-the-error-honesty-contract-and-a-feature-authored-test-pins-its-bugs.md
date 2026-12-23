@@ -37,6 +37,9 @@ broken key as its example. A suite can be the bug's bodyguard.
 transient `quota`/`write-failed` keep the genuine retry. The enshrined test now asserts
 reload-not-retry for the deterministic arm. Verified live in a real two-tab session.
 
+> **Out of date (corrected 2026-12-23):** `Result.tsx` was deleted in Act 6 (`f0a89a604`, 2026-11-25). The current
+> reload-or-retry branch lives in `src/ui/shell/lockMenu.ts`, `composeLockMenu`'s `failed` arm.
+
 ## Key Insight
 
 **An error's remedy affordance is part of the honesty contract, not chrome.** Classify

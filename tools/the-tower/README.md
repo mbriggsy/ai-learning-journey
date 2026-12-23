@@ -239,17 +239,18 @@ order comes from a security review of Tailscale for this use (2026-12-23: trust 
 hardening, and what this laptop exposes; each part checked by a second reader, then one critic). Its verdict was
 **go, with these conditions**. Nothing in it has been tried on a live Tailscale network: step 12 is the proof.
 
-1. AGENT, first, and needed with or without Tailscale: no dev server on this laptop may listen on the network with
-   a Vite older than 8.1.7 (GHSA-p4f5-76q4-ffq7, on CISA's exploited list). That is the retirement app's job and
-   every copy of it in `C:\wt`.
+1. AGENT: check that the projects' dev servers are on Vite 8.1.7 or later (GHSA-p4f5-76q4-ffq7: a dev server that
+   listens on the network could be made to run code). Routine upkeep, found by this review and handed to each
+   project on 2026-12-23. The home Wi-Fi is trusted, so it does not hold up the install.
 2. AGENT: `node tools/the-tower/door-check.mjs` says `all passed`.
 3. OWNER: save your work and restart Windows (a restart was already pending on 2026-12-23).
 4. AGENT prepares one administrator script, OWNER clicks Yes on its one Windows prompt. The script: (a) installs
    Tailscale (current stable from pkgs.tailscale.com, signature checked) without opening it; (b) adds a Windows
    Firewall rule that blocks everything inbound on Tailscale's addresses, `100.64.0.0/10` and
    `fd7a:115c:a1e0::/48` (Serve is answered inside Tailscale, so the page should still load: read from the client's
-   source, not tested); (c) turns the two `Node.js JavaScript Runtime` inbound rules from Allow to Block. (c) also
-   ends phone testing over home Wi-Fi, so it is Briggsy's choice.
+   source, not tested); The review also wanted the two `Node.js JavaScript Runtime` inbound
+   rules turned to Block. Briggsy ruled that out on 2026-12-23: the home network is his family's and needs no
+   guardrail, and the block would end phone testing over home Wi-Fi. Rule (b) is about Tailscale's addresses only.
 5. AGENT: check that `localhost:9009` and `localhost:9010` still open. Then
    `tailscale up --hostname=tower --accept-dns=false --accept-routes=false`, and hand the sign-in link to the owner.
    Do not sign in from the tray app first: it would start with Tailscale's DNS on.
@@ -265,10 +266,11 @@ hardening, and what this laptop exposes; each part checked by a second reader, t
    `tailscale serve --bg --http=80 http://127.0.0.1:9012`. Plain `--http` is deliberate: it needs no certificate, puts
    no device name on a public list, and Funnel cannot be turned on for it. `tailscale serve status` must show that
    one entry and `tailscale funnel status` nothing. Then `tailscale set --auto-update`.
-10. OWNER, on the phone: a strong passcode and a short auto-lock; install Tailscale, sign in, approve the phone on
-    the Machines page; turn off "Allow incoming connections". Do not tag the phone.
-11. OWNER: prove you can sign in to Google without the phone (a spare security key or another passkey) before
-    relying on this away from home.
+10. OWNER, on the phone (a Pixel, so Android): a strong passcode and a short auto-lock; install Tailscale from the
+    Play Store, sign in, approve the phone on the Machines page; turn off "Allow incoming connections". Do not tag
+    the phone. The address is plain `http`, so Chrome shows no padlock and may ask before opening it; the traffic
+    is still encrypted between the two devices.
+11. If the phone is lost, Briggsy reaches Google and the Tailscale console from a laptop (his answer, 2026-12-23).
 12. OWNER, on mobile data with Wi-Fi off: `http://tower/` loads; `http://tower:9010/`, `http://tower:9009/` and
     `http://tower:445/` do not; with Tailscale off, nothing loads.
 13. AGENT with OWNER at home: normal internet still works on the laptop with Tailscale connected, through one

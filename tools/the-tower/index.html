@@ -168,7 +168,7 @@
   #sky { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); padding-left: 0.4rem; }
   #sky .node { --lamp: 1.5rem; }
   #sky .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; }
-  #sky .tag { margin: 0; max-width: 22rem; text-align: left; padding: 0 0.3em; border-radius: 0.3em; background: rgba(10, 18, 38, 0.86); }
+  #sky .tag { margin: 0; max-width: 22rem; text-align: left; padding: 0.05em 0.45em 0.1em; border-radius: 0.45em; background: rgba(10, 18, 38, 0.38); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
   #sky .win { display: none; }
   .sky { display: none; fill: none; stroke: var(--steel); stroke-width: 4; stroke-linejoin: round; opacity: 0.75; transition: stroke 400ms ease, opacity 400ms ease; }
   .node[data-cloud] .ring { animation: none; }
@@ -182,8 +182,9 @@
   @keyframes turn { to { transform: rotate(360deg); } }
   @keyframes blink { from { opacity: 0.3; } to { opacity: 1; } }
 
-  /* a plate behind each label on the board, so a line between two lamps passes behind the words, never through them */
-  #nodes .tag { padding: 0 0.3em; border-radius: 0.3em; background: rgba(10, 18, 38, 0.86); }
+  /* a plate behind each label on the board, so a line between two lamps passes behind the words, never through them.
+     It is mostly see-through: it blurs and dims what is behind it, enough for the words to read, and no more */
+  #nodes .tag { padding: 0.05em 0.45em 0.1em; border-radius: 0.45em; background: rgba(10, 18, 38, 0.38); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
   .tag { width: max-content; max-width: 13rem; margin-top: calc(var(--lamp) * var(--k) * 0.3); text-align: center; text-shadow: 0 1px 3px var(--deep), 0 0 10px var(--deep); }
   .name { display: block; font-size: var(--t-1); font-weight: 600; font-stretch: 88%; overflow-wrap: anywhere; }
   .node[data-hub] .name { font-size: var(--t-2); }
@@ -224,6 +225,49 @@
   .unread { color: var(--chrome); }
   #nofeed { padding: 0 var(--s-3); color: var(--steel); }
 
+  /* ---- the blow-up: hold the pointer on a lamp, tab to it or tap it, and a strip opens beside it with everything the
+     board knows about that session. It grows out of the lamp, and it never takes the pointer. ---- */
+  .node:focus-visible { outline: none; }
+  .node:focus-visible .lamp { outline: 2px solid var(--chrome); outline-offset: 0.5rem; }
+  #card {
+    position: fixed; left: 0; top: 0; z-index: 5; width: min(21rem, calc(100vw - 1rem)); pointer-events: none;
+    padding: var(--s-3); border-radius: 0.7rem; border: 1px solid #4a5f8f;
+    background:
+      linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, 0.07) 44%, rgba(255, 255, 255, 0.015) 52%, transparent 64%),
+      linear-gradient(165deg, rgba(40, 60, 112, 0.97), rgba(9, 15, 34, 0.98) 70%);
+    box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(5, 9, 21, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    opacity: 0; visibility: hidden; transform: scale(0.96);
+    transition: opacity 90ms ease, transform 90ms ease, visibility 0s 90ms;
+  }
+  #card[data-open] { opacity: 1; visibility: visible; transform: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s; }
+  #card[data-instant] { transition-duration: 0s; } /* from one lamp straight to the next, or by keyboard: no wait, no motion */
+  #card h3 { margin: 0; font-size: var(--t-2); font-weight: 700; font-stretch: 84%; line-height: 1.15; overflow-wrap: anywhere; }
+  #card .lead { margin: 0.2em 0 0; }
+  #card .cap { margin: 0.45em 0 0; color: var(--steel); font-size: var(--t-0); }
+  #card h4 { margin: var(--s-3) 0 0.45em; padding-top: var(--s-2); border-top: 1px solid var(--rule); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
+  #card dl { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.3em var(--s-2); margin: var(--s-3) 0 0; }
+  #card dt { color: var(--steel); }
+  #card dd { margin: 0; overflow-wrap: anywhere; }
+  #card dd span { display: block; }
+  #card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35em; }
+  #card li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: 0.5rem; align-items: start; overflow-wrap: anywhere; }
+  #card li > i { width: 0.6rem; height: 0.6rem; margin-top: 0.38em; justify-self: center; border-radius: 50%; background: var(--sodium); box-shadow: 0 0 0.4em rgba(255, 184, 77, 0.7); }
+  #card li[data-kind="helper"] > i { background: transparent; border: 2px solid var(--chrome); box-shadow: none; }
+  #card li[data-kind="head"], #card li[data-kind="more"] { grid-template-columns: minmax(0, 1fr); }
+  #card li[data-kind="head"] { font-weight: 600; }
+  #card li[data-kind="more"] { color: var(--steel); }
+  #card li svg { width: 1.05rem; height: 0.9rem; margin-top: 0.22em; overflow: visible; }
+  #card li svg path { fill: none; stroke: var(--chrome); stroke-width: 9; stroke-linejoin: round; }
+  #card li small { display: block; color: var(--steel); font-size: var(--t-0); }
+  /* the window gauge: a bar that fills, with a mark at the wrap line. Past the mark the fill is striped, not just amber */
+  .meter { margin: var(--s-3) 0 0; }
+  .meter p { display: flex; justify-content: space-between; gap: var(--s-2); margin: 0 0 0.45em; }
+  .meter p span { color: var(--steel); }
+  .gauge { position: relative; height: 0.6rem; border-radius: 0.3rem; background: rgba(238, 243, 251, 0.13); }
+  .gauge i { display: block; height: 100%; min-width: 0.3rem; border-radius: inherit; background: var(--chrome); }
+  .gauge[data-over] i { background: repeating-linear-gradient(135deg, var(--sodium) 0 5px, rgba(255, 184, 77, 0.3) 5px 9px); }
+  .gauge b { position: absolute; left: 60%; top: -0.3rem; bottom: -0.3rem; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--chrome); }
+
   /* a message in flight: a short bright streak with its head at the leading end */
   .pulse {
     position: absolute; left: 0; top: 0; width: 3.75rem; height: 0.5rem; margin: -0.25rem 0 0 -3.75rem;
@@ -249,6 +293,7 @@
     .node[data-state="busy"] .ring, .node[data-state="waiting"] .diamond, .orbit, .node[data-cloud] .sky { animation: none; }
     #nodes .node { transition: none; }
     .inner, #feed li { transition: opacity 200ms ease; @starting-style { transform: none; } }
+    #card, #card[data-open] { transform: none; }
   }
 </style>
 </head>
@@ -282,6 +327,8 @@
   <p id="nofeed">None yet.</p>
   <ol id="feed"></ol>
 </aside>
+
+<div id="card" aria-hidden="true"></div>
 
 <script>
 'use strict'
@@ -359,16 +406,8 @@ function paintCrew(n, s) {
   for (const f of s.crew?.flows ?? []) for (let i = 0; i < f.working.length; i++) kinds.push('flow')
   for (let i = 0; i < (s.crew?.helpers.length ?? 0); i++) kinds.push('helper')
   kinds.length = Math.min(kinds.length, 16) // the words carry the true count
+  // the beads say how many are at work; who they are and what each is doing is in the blow-up, not under the lamp
   n.root.toggleAttribute('data-crew', lines.length > 0)
-  const key = lines.join('\n')
-  if (n.crew.dataset.key !== key) {
-    n.crew.dataset.key = key
-    n.crew.textContent = ''
-    for (const line of lines) el('span', '', n.crew).textContent = line
-  }
-  // hover (or a screen reader) names what each helper is doing
-  const names = [...(s.crew?.flows ?? []).flatMap((f) => f.working), ...(s.crew?.helpers ?? [])]
-  n.crew.title = names.join(', ')
   while (n.orbit.children.length > kinds.length) n.orbit.lastChild.remove()
   while (n.orbit.children.length < kinds.length) el('b', '', el('i', 'bead', n.orbit))
   kinds.forEach((kind, i) => {
@@ -389,7 +428,6 @@ function paint(n, s) {
   n.win.textContent = windowWords(s)
   paintCrew(n, s)
   n.pip.textContent = s.unread ? String(s.unread) : ''
-  n.pip.title = s.unread ? s.unread + ' sent to it and not read yet' : ''
   n.root.setAttribute('aria-label', [s.name, stateWords(s), ...crewLines(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
   const home = s.talked ? nodesEl : benchEl
   if (n.root.parentNode !== home) {
@@ -429,7 +467,7 @@ function place(glide = true) {
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
   const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 118 // room under the lowest lamps for a name, a state, two helper lines and the window
+  const padBottom = lampPx * 0.5 + 84 // room under the lowest lamps for a name, a state and the window
   const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
   const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
 
@@ -574,14 +612,17 @@ function apply(next) {
     n.root.setAttribute('data-leaving', '')
     setTimeout(() => { n.root.remove(); place() }, 220) // the strips close up, so every spot is measured again
   }
-  for (const s of snap.sessions) {
-    if (!nodes.has(s.id)) nodes.set(s.id, makeNode())
-    paint(nodes.get(s.id), s)
+  const nodeFor = (id) => {
+    if (!nodes.has(id)) {
+      const n = makeNode()
+      n.root.dataset.id = id
+      n.root.tabIndex = 0
+      nodes.set(id, n)
+    }
+    return nodes.get(id)
   }
-  for (const c of sky) {
-    if (!nodes.has(c.id)) nodes.set(c.id, makeNode())
-    paintCloud(nodes.get(c.id), c)
-  }
+  for (const s of snap.sessions) paint(nodeFor(s.id), s)
+  for (const c of sky) paintCloud(nodeFor(c.id), c)
   // standing by and the cloud strip keep name order; a row is only moved when the order really changed, since moving
   // it restarts its motion
   const inOrder = (home, row) => {
@@ -595,7 +636,183 @@ function apply(next) {
   inOrder(benchEl, snap.sessions.filter((s) => !s.talked).map((s) => nodes.get(s.id).root))
   inOrder(skyEl, sky.map((c) => nodes.get(c.id).root))
   head(); place(); feed() // head() shows or hides the standing-by strip, which changes the board's height
+  refreshCard()
 }
+
+// ---- the blow-up ----
+const cardEl = $('card')
+let held = null // the id of the lamp the strip is open for
+let openTimer = 0, closeTimer = 0, underPointer = null
+const nameOf = (id) => snap.sessions.find((s) => s.id === id)?.name ?? (snap.cloud ?? []).find((c) => c.id === id)?.name
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many)
+function pairRow(dl, label, value) {
+  if (value == null || value === '') return
+  el('dt', '', dl).textContent = label
+  const dd = el('dd', '', dl)
+  for (const line of [].concat(value)) el('span', '', dd).textContent = line
+}
+function item(ul, kind, text, small) {
+  const li = el('li', '', ul)
+  li.dataset.kind = kind
+  if (kind === 'cloud') svg('path', { d: CLOUD }, svg('svg', { viewBox: '0 0 104 100', 'aria-hidden': 'true' }, li))
+  else if (kind === 'agent' || kind === 'helper') el('i', '', li)
+  const words = el('span', '', li)
+  words.textContent = text
+  if (small) el('small', '', words).textContent = small
+}
+
+function sessionCard(box, s) {
+  const look = lookOf(s)
+  el('h3', '', box).textContent = s.name
+  el('p', 'lead', box).textContent =
+    look === 'ready' ? 'Ready. Open, and not given a turn yet.'
+    : look === 'waiting' ? 'Needs you: ' + (s.waitingFor || 'waiting') + '. Waiting ' + howLong(s.since) + '.'
+    : look === 'busy' ? 'Working for ' + howLong(s.since) + '.'
+    : look === 'idle' ? 'Idle for ' + howLong(s.since) + '.'
+    : s.status
+  if (typeof s.pct === 'number') {
+    const meter = el('div', 'meter', box), top = el('p', '', meter)
+    el('span', '', top).textContent = 'Window'
+    top.append(Math.round(s.pct) + '% full' + (s.pct >= 60 ? ', time to wrap' : ''))
+    const gauge = el('div', 'gauge', meter)
+    gauge.toggleAttribute('data-over', s.pct >= 60)
+    el('i', '', gauge).style.width = Math.min(100, Math.max(0, s.pct)).toFixed(1) + '%'
+    el('b', '', gauge)
+    el('p', 'cap', box).textContent = 'The mark on the bar is the wrap line, at 60%.'
+  }
+  const dl = el('dl', '', box)
+  pairRow(dl, 'Open for', s.started ? howLong(s.started) : '')
+  pairRow(dl, 'Folder', s.folder)
+  pairRow(dl, 'Messages', s.said ? s.said + ' today' + (s.unread ? ', ' + s.unread + ' not read yet' : '') : 'None today')
+  const talks = snap.pairs.filter((p) => p.a === s.id || p.b === s.id).sort((x, y) => y.n - x.n)
+  const most = talks.slice(0, 4).map((p) => nameOf(p.a === s.id ? p.b : p.a) + ', ' + p.n)
+  if (talks.length > 4) most.push('and ' + (talks.length - 4) + ' more')
+  pairRow(dl, 'Talks with', most)
+
+  const flows = s.crew?.flows ?? [], helpers = s.crew?.helpers ?? []
+  if (flows.length || helpers.length) {
+    el('h4', '', box).textContent = plural(crewCount(s), 'helper', 'helpers') + ' at work'
+    const ul = el('ul', '', box)
+    let room = 9 // lines of names; the heading above carries the true count
+    for (const f of flows) {
+      item(ul, 'head', 'Workflow ' + f.name + ': ' + f.working.length + ' at work' + (f.done ? ', ' + f.done + ' done' : ''))
+      for (const label of f.working.slice(0, room)) item(ul, 'agent', label)
+      if (f.working.length > room) item(ul, 'more', 'and ' + (f.working.length - room) + ' more')
+      room = Math.max(0, room - f.working.length)
+    }
+    for (const label of helpers.slice(0, room)) item(ul, 'helper', label)
+    if (helpers.length > room) item(ul, 'more', 'and ' + plural(helpers.length - room, 'more helper', 'more helpers'))
+  }
+  const mine = (snap.ties ?? []).filter((t) => t.a === s.id)
+  if (mine.length) {
+    el('h4', '', box).textContent = plural(mine.length, 'cloud session', 'cloud sessions') + ' it started, checked or wrote to'
+    const ul = el('ul', '', box)
+    for (const t of mine.slice(0, 8)) {
+      const c = snap.cloud.find((x) => x.id === t.b)
+      if (c) item(ul, 'cloud', c.name, cloudWords(c))
+    }
+    if (mine.length > 8) item(ul, 'more', 'and ' + (mine.length - 8) + ' more')
+  }
+}
+
+function cloudCard(box, c) {
+  el('h3', '', box).textContent = c.name
+  el('p', 'lead', box).textContent =
+    c.state === 'running' ? 'A cloud session. Working when last checked.'
+    : c.state === 'idle' ? 'A cloud session. Idle when last checked.'
+    : c.state === 'due' && c.due ? (c.due > Date.now() ? 'A cloud task. It starts at ' : 'A cloud task. It was due to start at ') + clock(c.due) + '.'
+    : 'A cloud session. Nothing here has checked its state today.'
+  const dl = el('dl', '', box)
+  const mine = (snap.ties ?? []).filter((t) => t.b === c.id)
+  pairRow(dl, 'Checked', c.at ? howLong(c.at) + ' ago, at ' + clock(c.at) : 'Not yet')
+  pairRow(dl, 'Started by', mine.filter((t) => t.made).map((t) => nameOf(t.a)))
+  pairRow(dl, 'Written to by', mine.filter((t) => t.n).map((t) => nameOf(t.a) + ', ' + plural(t.n, 'message', 'messages')))
+  el('p', 'cap', box).textContent = 'The board cannot ask the cloud. It shows what a session on this laptop saw the last time one checked, so this lamp can be behind.'
+}
+
+function fillCard() {
+  const s = snap.sessions.find((x) => x.id === held), c = s ? null : (snap.cloud ?? []).find((x) => x.id === held)
+  if (!s && !c) return false
+  const box = document.createElement('div')
+  if (s) sessionCard(box, s)
+  else cloudCard(box, c)
+  if (fillCard.html !== box.innerHTML) { // the board resends every second; the strip is redrawn only when its words change
+    fillCard.html = box.innerHTML
+    cardEl.replaceChildren(...box.childNodes)
+  }
+  return true
+}
+// Beside a lamp on the board, under a lamp in the cloud strip, over one in standing by; always inside the window.
+// It grows out of the lamp's own middle.
+function seat() {
+  const n = nodes.get(held)
+  if (!n) return
+  const lamp = n.lamp.getBoundingClientRect(), inner = n.inner.getBoundingClientRect()
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, w = cardEl.offsetWidth, h = cardEl.offsetHeight
+  const gap = 14 + lamp.width * 0.3
+  let x, y
+  if (n.root.parentNode === skyEl) { x = inner.left; y = inner.bottom + 8 }
+  else if (n.root.parentNode === benchEl) { x = inner.left; y = inner.top - 8 - h }
+  else if (vw < 620) { x = lamp.left + lamp.width / 2 - w / 2; y = inner.bottom + 8; if (y + h > vh - 8) y = lamp.top - gap - h }
+  else { x = lamp.right + gap; if (x + w > vw - 8) x = lamp.left - gap - w; y = lamp.top + lamp.height / 2 - Math.min(h * 0.3, 90) }
+  x = Math.max(8, Math.min(x, vw - w - 8))
+  y = Math.max(8, Math.min(y, vh - h - 8))
+  cardEl.style.left = x.toFixed(1) + 'px'
+  cardEl.style.top = y.toFixed(1) + 'px'
+  cardEl.style.transformOrigin = (lamp.left + lamp.width / 2 - x).toFixed(1) + 'px ' + (lamp.top + lamp.height / 2 - y).toFixed(1) + 'px'
+}
+function refreshCard() {
+  if (!held) return
+  if (!fillCard()) return shut(true)
+  seat()
+  clearTimeout(refreshCard.after)
+  refreshCard.after = setTimeout(() => held && seat(), 700) // a lamp that is gliding to a new spot takes its strip along
+}
+// A pointer that rests on a lamp opens the strip after a moment. Straight from one lamp to the next, or by keyboard or
+// a tap, it is there at once with no motion.
+function hold(id, how) {
+  clearTimeout(openTimer); clearTimeout(closeTimer)
+  const wasOpen = cardEl.hasAttribute('data-open')
+  const show = () => {
+    held = id
+    if (!fillCard()) return shut(true)
+    cardEl.toggleAttribute('data-instant', wasOpen || how === 'key')
+    seat()
+    cardEl.setAttribute('data-open', '')
+  }
+  if (wasOpen || how !== 'mouse') show()
+  else openTimer = setTimeout(show, 140)
+}
+function shut(now) {
+  clearTimeout(openTimer); clearTimeout(closeTimer)
+  const close = () => {
+    held = null
+    cardEl.toggleAttribute('data-instant', Boolean(now))
+    cardEl.removeAttribute('data-open')
+  }
+  if (now) close()
+  else closeTimer = setTimeout(close, 90)
+}
+const idAt = (target) => target?.closest?.('.node:not([data-leaving])')?.dataset.id ?? null
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return
+  const id = idAt(e.target)
+  if (id === underPointer) return
+  underPointer = id
+  if (id) hold(id, 'mouse')
+  else shut()
+})
+document.documentElement.addEventListener('pointerleave', () => { underPointer = null; shut() })
+document.addEventListener('focusin', (e) => { const id = idAt(e.target); if (id && e.target.matches(':focus-visible')) hold(id, 'key') })
+document.addEventListener('focusout', (e) => { if (idAt(e.target) && held === idAt(e.target) && !underPointer) shut(true) })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) shut(true) })
+document.addEventListener('click', (e) => {
+  if (e.pointerType === 'mouse') return // a mouse already has hover
+  const id = idAt(e.target)
+  if (id && id !== held) hold(id, 'tap')
+  else shut(true)
+})
+window.addEventListener('scroll', () => held && seat(), { passive: true })
 
 // A message leaves the sender's rim and lands on the receiver's, which rings once as it catches it.
 const waiting = []
@@ -634,7 +851,8 @@ new ResizeObserver(() => place(false)).observe(board)
 setInterval(() => {
   for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) n.state.textContent = stateWords(s) }
   for (const c of snap.cloud ?? []) { const n = nodes.get(c.id); if (n) paintCloud(n, c) }
-  place() // nobody moves; the lines between quiet sessions fade
+  place()
+  refreshCard() // nobody moves; the lines between quiet sessions fade
 }, 15000)
 
 if (new URLSearchParams(location.search).has('demo')) demo()
@@ -649,7 +867,7 @@ else {
 // ?demo : a made-up crew, so the page can be looked at (and pictured) without showing real sessions.
 function demo() {
   const now = Date.now(), min = 60000
-  const s = (id, name, status, ago, extra) => Object.assign({ id, name, status, since: now - ago * min, talked: true, pct: 20 + ((id.charCodeAt(1) * 7) % 45) }, extra)
+  const s = (id, name, status, ago, extra) => Object.assign({ id, name, status, since: now - ago * min, started: now - (ago + 62) * min, folder: 'the-project', said: 3 + id.charCodeAt(1) % 9, talked: true, pct: 20 + ((id.charCodeAt(1) * 7) % 45) }, extra)
   const crew = [
     s('t1', 'tower-1', 'idle', 2),
     s('b1', 'build-1', 'busy', 14, { crew: { helpers: [], flows: [{ name: 'review-changes', working: ['review:bugs', 'review:speed', 'verify:bugs'], done: 2 }] } }),
@@ -665,7 +883,7 @@ function demo() {
     { id: 'c1', name: 'cloud-1', state: 'running', at: now - 4 * min }, { id: 'c2', name: 'cloud-2', state: 'idle', at: now - 12 * min },
     { id: 'c3', name: 'cloud-3', state: 'due', due: now + 9 * min },
   ]
-  state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min }, { a: 'b1', b: 'c3', n: 0, last: now }]
+  state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min, made: true }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min, made: true }, { a: 'b1', b: 'c3', n: 0, last: now, made: true }]
   let k = 0
   const say = (from, to, read) => {
     const name = (id) => [...crew, ...state.cloud].find((c) => c.id === id).name

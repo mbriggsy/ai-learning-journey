@@ -203,6 +203,7 @@ function sawCloud(f, r, at) {
     const e = tasks.get(t.id) ?? tasks.set(t.id, {}).get(t.id)
     e.name = t.name.slice(0, 80)
     if (js.outcome || !e.by) e.by = f.sid // the session that scheduled it, over one that only looked at it
+    if (js.outcome) e.maker = true
     e.made = Math.max(e.made ?? 0, at)
     e.due = Date.parse(t.next_run_at ?? t.run_once_at) || e.due
   } else if (typeof js?.trigger_id === 'string' && Array.isArray(js.data)) {
@@ -550,12 +551,13 @@ function build() {
   const sky = new Map() // cloud key -> the lamp the page gets
   const named = new Map() // a cloud session's name -> its key
   const ties = new Map() // one line from an open session to a cloud lamp it started or messaged
-  const tie = (sid, key, at, n) => {
+  const tie = (sid, key, at, n, made) => {
     if (!registry.has(sid)) return
     const k = sid + '|' + key
     const t = ties.get(k) ?? ties.set(k, { a: sid, b: 'c:' + key, n: 0, last: 0 }).get(k)
     t.n += n
     t.last = Math.max(t.last, at ?? 0)
+    if (made) t.made = true // this session scheduled it; without the mark it only checked it or wrote to it
   }
   for (const [id, e] of tasks) {
     const newest = Math.max(e.made ?? 0, e.at ?? 0, e.due ?? 0)
@@ -565,7 +567,7 @@ function build() {
     }
     sky.set(id, { id: 'c:' + id, name: e.name ?? 'cloud task', state: e.state ?? 'due', at: e.at, due: e.state ? undefined : e.due })
     if (e.name) named.set(e.name, id)
-    tie(e.by, id, e.made ?? e.at, 0)
+    tie(e.by, id, e.made ?? e.at, 0, e.maker)
   }
   const listed = roster.at >= since ? roster.rows : new Map()
   for (const [name, state] of listed) {
@@ -642,6 +644,8 @@ function build() {
         status: str(j.status) ?? 'unknown',
         waitingFor: str(j.waitingFor),
         since: j.statusUpdatedAt ?? j.updatedAt ?? j.startedAt,
+        started: j.startedAt,
+        said: c?.today || undefined,
         folder: j.cwd ? path.basename(j.cwd) : undefined,
         pct: f?.pct ?? undefined,
         ready: j.status === 'idle' && !f?.hasTurn && !c && !tied.has(j.sessionId),

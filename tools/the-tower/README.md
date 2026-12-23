@@ -36,10 +36,14 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   | Needs you | a blinking diamond instead of the ring, and a filled label | `Needs you: permission prompt` |
   | Ready | an empty dotted outline | `Ready` (open, and never given a turn) |
 
+- **Under a lamp: its name, its state with how long, and its window.** Nothing else.
 - **Beads circling a lamp are that session's helpers at work.** A solid bead is one agent of a workflow; a hollow bead
-  is one plain helper (a subagent). The words under the lamp say which and how many: `Workflow review-changes: 3 at
-  work, 2 done`, `1 helper at work`. Hover over those words to read what each one is doing. The line at the top of the
-  page adds them all up.
+  is one plain helper (a subagent). The line at the top of the page adds them all up.
+- **Rest the pointer on a lamp and a strip opens beside it** with the rest: how long the session has been open, its
+  folder, a gauge of its window with a mark at the 60% wrap line, its messages today, whom it talks with most, each
+  helper and workflow agent by name, and the cloud sessions it started, checked or wrote to. A cloud lamp's strip says
+  when it was last checked and by whom it was started and written to. With the keyboard, Tab to a lamp; on a phone,
+  tap it. Escape, or a tap elsewhere, closes it.
 - **A small number on a lamp** counts messages sent to that session that it has not read yet.
 - **`Window 48%`** is how full that session's context window is. At 60% it adds `time to wrap`.
 - **In the cloud**, along the top, holds cloud sessions: each cloud task a session here scheduled or checked today,

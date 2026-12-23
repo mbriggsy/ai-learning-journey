@@ -977,6 +977,14 @@ describe('cashFlowsView — the file’s name, the paired title and the notes be
     // "Into savings" is a column of the Deposits drill alone, and the one under that heading with no employer money in it.
     expect(cashFlowsView(input({ drill: 'saving' })).footnotes).toEqual(expect.arrayContaining([copy.workbenchMatchNote, copy.cashFlowsIntoSavingsNote]))
     for (const f of [top.footnotes, deposits]) expect(f).not.toContain(copy.cashFlowsIntoSavingsNote)
+    // What a pre-tax draw leaves out: said wherever that draw shows, only in a run that moved some of the required withdrawal.
+    const withdrawals = { tab: 'accounts', accounts: 'withdrawals' } as const
+    for (const over of [{}, { drill: 'distribution' }, withdrawals] as const) {
+      expect(cashFlowsView(input(over)).footnotes, JSON.stringify(over)).toContain(copy.cashFlowsPretaxDrawnNote)
+      const none = ready(ROWS.map((r) => ({ ...r, rmdToTaxable: 0 })))
+      expect(cashFlowsView(input({ ...over, plan: none })).footnotes, `${JSON.stringify(over)}, nothing moved`).not.toContain(copy.cashFlowsPretaxDrawnNote)
+    }
+    expect(cashFlowsView(input({ tab: 'accounts', accounts: 'end' })).footnotes, 'balances, no draw').not.toContain(copy.cashFlowsPretaxDrawnNote)
   })
 })
 

@@ -3548,7 +3548,7 @@ export const copy = {
   /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
    *  which a file has no place for. */
   workbenchSteadyWhatFile: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast.`,
-  workbenchApproxNote: 'B9 works out every figure marked ~. The first year’s pay and spending you entered have no mark.',
+  workbenchApproxNote: 'B9 works out every figure marked ~. A figure with no mark comes from what you entered.',
   workbenchMatchNote: 'Each account group’s deposits include any from your employer.',
   /** After it, only where the "Into savings" column shows (the Summary's Deposits drill): that one holds no employer money
    *  (`LedgerWorkingYear.ownDeposits`), under the same heading. {@link copy.mapsEmployerNote} says it on Maps. */
@@ -3559,12 +3559,12 @@ export const copy = {
   // to W (unpriced, or PA), a second sentence says where that tax went: W is what a working year's Spending shows. Since
   // the yearly yield build's U4 a working year's yield is taxed in the portfolio's increment (`taxPaid`, AE12), never in
   // the pay check's line, so the note names it (U5's review). Under a table the note also says
-  // what Income tax holds in the years after, when it is the whole tax; the Maps pair below leaves that out, since a map
-  // prints it on a working year alone.
+  // what Income tax holds in the years after, when it is the whole tax. A map shows one year, so Maps says what its
+  // Income tax holds in a line of its own, only where the map shows one (`mapsIncomeTaxNote`).
   workbenchPayCheckNoteFederal:
-    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest. In every other year, “Income tax” is the whole income tax. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   workbenchPayCheckNoteFederalState:
-    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest. In every other year, “Income tax” is the whole income tax. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   workbenchPayCheckStateInW:
     'If your state taxes pay, that tax isn’t in the pay check’s income tax. Count it in “Expenses while you work”, which shows here as Spending.',
   workbenchPayCheckStatePayInW:
@@ -3614,7 +3614,10 @@ export const copy = {
   workbenchLineSpent: 'Spent',
   workbenchLineLeft: 'Left',
   workbenchSourcesHeading: 'What each account group holds',
-  workbenchSourceNoAccount: 'no account entered; money B9 moves here',
+  workbenchSourceNoAccount: 'You entered none. B9 moves money here.',
+  /** The taxable group says what it holds on every page that shows the label, accounts entered ({@link
+   *  slots.workbenchSourceTaxableOf}) or not. */
+  workbenchSourceTaxableNone: 'your brokerage and bank accounts. You entered none. B9 moves money here.',
   // A row's sentences (R13's flags and the plan's two known omissions).
   workbenchRowRanOut: 'In this future, the money ran out this year.',
   workbenchRowEarlyDraw:
@@ -3666,7 +3669,7 @@ export const copy = {
   // After it, where a loan carries an early payoff year (`TableMeta.loanPaidOffEarly`): that year's cell holds the lump,
   // never a payment (b9-56, the loan half's review).
   cashFlowsLoanPaidOffEarlyNote: 'In the year you pay a loan off early, this shows what you still owed, paid at once.',
-  cashFlowsColNotKept: 'Income not counted as saved',
+  cashFlowsColNotKept: 'Not counted as saved',
   cashFlowsColShortYear: 'Money ran out',
   cashFlowsShortYear: 'Ran out',
   cashFlowsColTotal: 'Total',
@@ -3693,6 +3696,9 @@ export const copy = {
   cashFlowsInheritedTaken: 'Drawn',
   cashFlowsInheritedBooked: 'Already out',
   cashFlowsInheritedMovedShort: 'Moved to taxable',
+  /** Where a pre-tax draw shows and some year moved part of the required withdrawal (`rmdToTaxable`): the draw's column is
+   *  what the year used (`draw.pretax`), never the part that only moved. An inherited IRA's own column holds both. */
+  cashFlowsPretaxDrawnNote: 'Pre-tax money drawn leaves out what B9 moved to your brokerage and bank accounts.',
   cashFlowsInheritedRequiredNote:
     'An inherited IRA’s Required is the least the law says must come out in a year. In its last year, that’s everything left. B9 draws at its set pace, never below Required. The part the year doesn’t need goes to your brokerage and bank accounts.',
   cashFlowsInheritedBookedNote:
@@ -3811,11 +3817,14 @@ export const copy = {
     'B9 counts the money you keep from a home sale at the end of its year. The money pays none of that year’s bills, or the sale’s tax. The map shows it coming in, then going into your savings.',
   mapsOneTimeKeptBoth:
     'B9 counts an inheritance, a gift or money kept from a home sale at the end of its year. The money pays none of that year’s bills, or the sale’s tax. The map shows it coming in, then going into your savings.',
-  // "It includes", never a closed list: in a working year with a home sale, Income tax holds the sale's tax too.
   mapsPayCheckNoteFederal:
-    'The pay check’s income tax is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. “Income tax” is the rest. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too.',
   mapsPayCheckNoteFederalState:
-    'The pay check’s income tax is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. “Income tax” is the rest. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too.',
+  // After it, only on a map that shows an "Income tax" of its own: a working year with none shows the pay check's two taxes
+  // alone. "It includes", never a closed list: in a working year with a home sale, Income tax holds the sale's tax too.
+  mapsIncomeTaxNote:
+    '“Income tax” is the rest of your income tax. It includes the tax on money you draw or convert to Roth, and on what brokerage and bank accounts pay.',
   mapsUpdating: 'Updating: these figures are from before your latest change.',
   mapsSourcesHeading: 'What each account group holds',
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;
@@ -3976,7 +3985,7 @@ export const copy = {
    *  on "gift" as the directive verb. Shipped flagged for Briggsy's read. */
   workbenchRailRefusedOneTimeGone: 'This what-if changes an inheritance, a gift or a home sale that’s no longer in your plan. So it isn’t run.',
   // The paired form.
-  workbenchPairToRoth: 'Moved to Roth',
+  workbenchPairToRoth: 'Converted to Roth',
   workbenchPairRequired: 'Required withdrawal',
   workbenchPairEndTotal: 'All savings at year’s end',
   // --- Retirement → Analysis → Confidence (Act 6 · RC7; `confidenceView.ts`): the plan's fan full size, its named
@@ -5752,6 +5761,8 @@ const shortRunHead = (firstYear: number, lastYear: number, bothAlive: boolean): 
   bothAlive ? `From ${firstYear} through ${lastYear}, each working year you’re both alive` : `Each working year from ${firstYear} through ${lastYear}`
 /** A sentence-opening phrase set mid-sentence (after "At $X a year,"). */
 const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
+/** A marked figure ("~$118,402") as a sentence says it ("about $118,402"); one with no mark as it is. */
+const aboutMarked = (figure: string): string => (figure.startsWith('~') ? `about ${figure.slice(1)}` : figure)
 
 /** The plan's marketplace subsidy rules, as a room or trim sentence names them where a side on screen runs other rules
  *  (council `wf_22c66859-ea9`, b9-cloud-31): the plan assumes the bigger discount, or the plan is on current law. */
@@ -9015,7 +9026,12 @@ export const slots = {
   inheritedDiedAfterAsked: (year: number): string => `They can’t have died after ${year}. Check the year.`,
   inheritedPaceYearOutside: (paceYear: number, from: number, to: number): string =>
     `You set this IRA to be empty by ${paceYear}. The law allows ${from} to ${to}. First change its pace: Action Items → Strategies → Inherited IRA pace.`,
-  workbenchRolledIn: (year: number, accounts: string): string => `from ${year}, also ${accounts}`,
+  /** `also`: the group holds an account of its own, so these are beside it; with none, "also" would add to nothing. */
+  workbenchRolledIn: (year: number, accounts: string, also = true): string => `from ${year}, ${also ? 'also ' : ''}${accounts}`,
+  /** The taxable group's accounts, with what the group is: a name the household gave ("Fidelity") doesn't say. */
+  workbenchSourceTaxableOf: (accounts: string): string => `your brokerage and bank accounts (${accounts})`,
+  /** The Roth accounts of a run that converts: its conversions land there. */
+  workbenchSourceRothOf: (accounts: string): string => `${accounts}, and money B9 converts`,
   // An inherited IRA's year sentences (the Act 5 plan's U13; `inheritedYearNotes`, `cashFlowsView.ts`).
   cashFlowsInheritedLastNote: (name: string): string => `The law’s last year for ${name}: everything left in it comes out.`,
   // The year an inherited IRA is emptied before the law's last year (gap 3's review): by a chosen last year, or as the
@@ -9027,7 +9043,7 @@ export const slots = {
   cashFlowsInheritedLeftNote: (name: string): string =>
     `${upperFirst(name)} goes to someone outside this plan, so its balance leaves the plan this year.`,
   cashFlowsInheritedMovedNote: (amount: string, name: string): string =>
-    `This year didn’t need about $${amount} drawn from ${name}. B9 moved it to your brokerage and bank accounts.`,
+    `This year didn’t need about $${amount} drawn from ${name}. B9 moved it to Taxable.`,
   cashFlowsInheritedAlreadyOut: (label: string): string => `${label}, already out`,
   mapsInheritedBooked: (amount: string, name: string): string =>
     `Before the balance you entered, about $${amount} came out of ${name}. It counts as this year’s income. The map shows its tax, not the money.`,
@@ -9039,7 +9055,7 @@ export const slots = {
   mapsHomeSaleTaxed: (amount: string): string =>
     `About $${amount} of a home sale’s gain counts as this year’s income. The map shows the tax on it. The gain isn’t money coming in.`,
   workbenchRowRmdMoved: (amount: string): string =>
-    `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to your brokerage and bank accounts.`,
+    `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
   workbenchRowNotKeptRetired: (amount: string): string =>
     `About $${amount} more came in than this year’s spending. B9 doesn’t count it as saved.`,
   // A working year's left over B9 doesn't count as saved, said by why (the U7 review's W3, W4): the household's answer
@@ -9048,7 +9064,7 @@ export const slots = {
   workbenchRowNotKeptNoCredit: (amount: string): string =>
     `About $${amount} was left over from pay. You didn’t say all of it goes into savings, so B9 counts none of it as saved.`,
   workbenchRowNotKeptUnsaid: (amount: string): string =>
-    `About $${amount} was left over from pay. B9 doesn’t count it as saved unless your first working year has money left over and you say it’s saved.`,
+    `About $${amount} was left over from pay. B9 doesn’t count this as saved. It counts money left over only if your first working year has some and you say it’s saved.`,
   /** Where the question is asked and not yet answered (the shown state `absent`, whose face is the question,
    *  `LEFT_OVER_FACE`), the line names the question and where it is (U10's second read, D-W11: it named no place): once
    *  per table, after the first such note (`composeYearTable`), and on Maps' one year. Never in the states that draw no
@@ -9155,9 +9171,10 @@ export const slots = {
   /** The chosen year and both ages ("2031, age 65/63"), with what kind of year it is where the run has working years. */
   mapsYear: (year: number, ages: string, kind: 'working' | 'retired' | 'plain'): string =>
     `${year}, age ${ages}${kind === 'working' ? ': a working year' : kind === 'retired' ? ': no one working' : ''}`,
-  /** The year's one-path sentence: the future named (plan 4.0), each total with its own mark ("~$118,402"). */
+  /** The year's one-path sentence: the future named (plan 4.0), each total taken as the map marks it ("~$118,402") and said
+   *  as a sentence says it ("about $118,402"). */
   mapsKey: (year: number, inText: string, outText: string, steady: boolean): string =>
-    `In ${year}, in the ${steady ? 'steady' : 'rough'} market, ${inText} comes in and ${outText} goes out.`,
+    `In ${year}, in the ${steady ? 'steady' : 'rough'} market, ${aboutMarked(inText)} comes in and ${aboutMarked(outText)} goes out.`,
   /** Only that row's spending, loans and premiums are what the year asked for (`LedgerLoopRow`): its draws and tax are
    *  money really paid, so the words name the first two and never "that year's figures". */
   mapsRanOut: (year: number): string =>
@@ -9179,7 +9196,7 @@ export const slots = {
   },
   /** The first year's entered figures, named by year (on a later year's map "this year" would read as the year shown). */
   mapsApproxNote: (startYear: number): string =>
-    `B9 works out every figure marked ~. The ${startYear} pay and spending you entered have no mark.`,
+    `B9 works out every figure marked ~. A figure with no mark comes from what you entered for ${startYear}.`,
   /** The years between the two stops, off the table's own rows (the separate-stops build's U5): what comes in after taxes,
    *  and what savings pay. A figure that moves across the years gives both ends. `premiums`: a health premium is in what
    *  savings pay (U6: a later job with no cover, or Medicare for the one who stopped). */

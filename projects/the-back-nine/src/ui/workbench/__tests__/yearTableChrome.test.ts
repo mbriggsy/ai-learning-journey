@@ -337,7 +337,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     // The question is on the drawer's face, unanswered: the line names it and where (U10's second read, D-W11), typed by hand.
     expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnanswered('3,000')])
     expect(slots.workbenchRowNotKeptUnanswered('3,000')).toBe(
-      'About $3,000 was left over from pay. B9 doesn’t count it as saved unless your first working year has money left over and you say it’s saved. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
+      'About $3,000 was left over from pay. B9 doesn’t count this as saved. It counts money left over only if your first working year has some and you say it’s saved. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
     )
     // …said once per table, after the first such note and its run's "The same each year", never on every run.
     const runs = composeYearTable({
@@ -447,14 +447,16 @@ describe('composeYearTable — each savings column names its accounts (R6, AE1)'
     const table = composeYearTable({ rows: [distinctRow(0)], meta: META, view: 'steady' })
     expect(table.columns.filter((c) => c.id === 'roth')).toHaveLength(1)
     const key = Object.fromEntries(table.sourceKey.map((e) => [e.label, e.accounts]))
-    expect(key[copy.workbenchSourceRoth]).toBe('Sam’s Roth IRA, Alex’s Roth IRA')
+    // The rows convert, so the Roth line says that money lands there; the taxable line says what its group is.
+    expect(key[copy.workbenchSourceRoth]).toBe('Sam’s Roth IRA, Alex’s Roth IRA, and money B9 converts')
+    expect(key[copy.workbenchSourceTaxable]).toBe('your brokerage and bank accounts (Sam’s Brokerage account)')
     expect(key[slots.workbenchSourcePretaxOf('Sam')]).toBe('Sam’s 401(k)')
     expect(key[slots.workbenchSourcePretaxOf('Alex')]).toBe('Alex’s Traditional IRA')
   })
 
   it('an account the household named reads by that name; its neighbour keeps its owner and kind', () => {
     const roth = META.sources.roth.map((a, i) => (i === 0 ? { ...a, name: 'Rainy day Roth' } : a))
-    const table = composeYearTable({ rows: [distinctRow(0)], meta: { ...META, sources: { ...META.sources, roth } }, view: 'steady' })
+    const table = composeYearTable({ rows: [distinctRow(0, { conversion: 0 })], meta: { ...META, sources: { ...META.sources, roth } }, view: 'steady' })
     const line = table.sourceKey.find((e) => e.label === copy.workbenchSourceRoth)!.accounts
     expect(line).toBe('Rainy day Roth, Alex’s Roth IRA')
   })
@@ -463,12 +465,16 @@ describe('composeYearTable — each savings column names its accounts (R6, AE1)'
     const rows = [distinctRow(0), distinctRow(1, { alive: [false, true], rolledOver: true })]
     const key = Object.fromEntries(composeYearTable({ rows, meta: META, view: 'steady' }).sourceKey.map((e) => [e.label, e.accounts]))
     expect(key[slots.workbenchSourcePretaxOf('Alex')]).toBe(`Alex’s Traditional IRA; ${slots.workbenchRolledIn(2027, 'Sam’s 401(k)')}`)
+    // With no pre-tax account of Alex's own, nothing for "also" to add to.
+    const none = { ...META, sources: { ...META.sources, pretaxByPerson: [META.sources.pretaxByPerson[0]!, []] } }
+    const alone = composeYearTable({ rows, meta: none, view: 'steady' }).sourceKey.find((e) => e.label === slots.workbenchSourcePretaxOf('Alex'))
+    expect(alone?.accounts).toBe('from 2027, Sam’s 401(k)')
   })
 
   it('taxable money with no taxable account says where it comes from', () => {
     const meta = { ...META, sources: { ...META.sources, taxable: [] } }
     const key = composeYearTable({ rows: [distinctRow(0)], meta, view: 'steady' }).sourceKey
-    expect(key.find((e) => e.label === copy.workbenchSourceTaxable)?.accounts).toBe(copy.workbenchSourceNoAccount)
+    expect(key.find((e) => e.label === copy.workbenchSourceTaxable)?.accounts).toBe(copy.workbenchSourceTaxableNone)
   })
 })
 

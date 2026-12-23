@@ -335,6 +335,12 @@ describe('mapsView — the parts of a year', () => {
     for (const n of payCheckNotes(dip.meta.stateTaxReading, 'map')) expect(v.notes).toContain(n)
     expect(v.notes[0]).toBe(slots.mapsApproxNote(dip.meta.startCalendarYear))
     expect(v.notes).toContain(copy.mapsEmployerNote)
+    // What "Income tax" holds is said only on a map that shows one beside the pay check's taxes.
+    for (const taxPaid of [0, 5_000]) {
+      const year0 = at({ ...dip, rows: dip.rows.map((r, k) => (k === 0 ? { ...r, taxPaid } : r)) }, null)
+      expect(mapOf(year0).nodes.some((n) => n.id === 'income-tax'), `tax ${taxPaid}`).toBe(taxPaid > 0)
+      expect(year0.notes.includes(copy.mapsIncomeTaxNote), `tax ${taxPaid}: its line`).toBe(taxPaid > 0)
+    }
     // Never the employer-inclusive put-ins, never income tax folded with payroll.
     expect(ids.some((id) => id.startsWith('put-in-'))).toBe(false)
   })
@@ -355,6 +361,10 @@ describe('mapsView — the parts of a year', () => {
     expect(mapOf(at(retired!, null)).key).toContain('in the steady market')
     const rough = seedRuns(['retired']).find((r) => r.view === 'rough')!
     expect(mapOf(at(rough, null)).key).toContain('in the rough market')
+    // A marked total is "about" in the sentence: one hedge, never the map's own mark.
+    expect(mapOf(at(rough, null)).totalIn).toMatch(/^~/)
+    expect(mapOf(at(rough, null)).key).toContain(` about ${mapOf(at(rough, null)).totalIn.slice(1)} comes in`)
+    expect(mapOf(at(rough, null)).key).not.toContain('~')
   })
 
   it('the moves inside savings stay off the map, said in words; Medicare’s surcharge is said, never a second node', () => {

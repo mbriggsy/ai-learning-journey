@@ -781,10 +781,14 @@ function loanLines(meta: TableMeta, input: CashFlowsInput): string[] {
     meta.people.length > 1 ? slots.cashFlowsAgesKey(meta.people.map((p) => p.label)) : '',
   ].filter((s) => s !== '')
 }
+/** Some year of the run moved part of its required withdrawal to taxable, at the table's own grain: money a pre-tax draw's
+ *  column leaves out. */
+const movesRequired = (rows: readonly LedgerYearRow[]): boolean => rows.some((r) => tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null)
 
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
- *  show other columns than the year table `composeYearTable` notes for). */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean): string[] {
+ *  show other columns than the year table `composeYearTable` notes for). `pretaxMoved`: a pre-tax draw shows, and some of
+ *  the required withdrawal only moved. */
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
@@ -797,6 +801,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),
+    ...(pretaxMoved ? [copy.cashFlowsPretaxDrawnNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
@@ -1026,6 +1031,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...([...kept].some((id) => id === 'taxable' || id.endsWith('-taxable')) ? [copy.investBucketTaxableHolds] : []),
       ...payCheck,
       ...(kept.has('required') ? [copy.workbenchRequiredPairedNote] : []),
+      ...(kept.has('taken-pretax') && (movesRequired(input.plan.rows) || movesRequired(other.rows)) ? [copy.cashFlowsPretaxDrawnNote] : []),
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
@@ -1145,10 +1151,13 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const putInShown = (tab === 'accounts' && accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
   // Neither Invested assets nor Loan balances has an account's own column, so neither prints a key to them.
   const sourceKey = tab === 'invested' || showsLoans ? [] : composed.sourceKey
+  // The pre-tax draw's columns: the Summary's (and its Withdrawals drill's), and Accounts' Withdrawals table's.
+  const pretaxDraw = tab === 'summary' ? 'draw-pretax' : tab === 'accounts' && accounts === 'withdrawals' ? 'pretax' : null
+  const pretaxMoved = pretaxDraw !== null && leavesOf(columns).some((l) => l.id.startsWith(pretaxDraw)) && movesRequired(rows)
   const footnotes = [
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
-      : singleFootnotes(columns, meta, putInShown, showsTotal)),
+      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
   ]

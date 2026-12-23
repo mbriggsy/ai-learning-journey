@@ -8748,10 +8748,11 @@ async function auditMapsProportion(page: Page, who: string): Promise<string> {
   return reading
 }
 
-/** The drawn map is the chosen year's (F11): Total inflows' printed amount equals the "~$X comes in" of the sentence
- *  React prints outside the chart for that year. */
+/** The drawn map is the chosen year's (F11): Total inflows' printed amount equals the "about $X comes in" of the sentence
+ *  React prints outside the chart for that year, its mark included ("about" in the sentence is "~" on the map). */
 async function assertMapIsChosenYear(page: Page, who: string): Promise<void> {
-  const keyAmount = ((await page.locator('[data-maps-key]').textContent()) ?? '').match(/(~?\$[\d,]+) comes in/)?.[1]
+  const said = ((await page.locator('[data-maps-key]').textContent()) ?? '').match(/(about )?(\$[\d,]+) comes in/)
+  const keyAmount = said === null ? undefined : `${said[1] === undefined ? '' : '~'}${said[2]}`
   expect(keyAmount, `${who}: the year's sentence names what comes in`).toBeDefined()
   await expect
     .poll(

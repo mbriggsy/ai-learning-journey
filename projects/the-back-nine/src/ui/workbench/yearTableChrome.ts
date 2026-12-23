@@ -403,12 +403,19 @@ function sourceKey(meta: TableMeta, columns: readonly TableColumn[], rows: reado
   const accountsOr = (accounts: readonly SourceAccount[]): string =>
     accounts.length > 0 ? listOf(meta, accounts) : copy.workbenchSourceNoAccount
   const rolled = rows.find((r) => r.rolledOver)
+  const converts = rows.some((r) => nonZero(r.conversion))
   const entries: SourceKeyEntry[] = []
   for (const c of columns) {
     if (c.group !== 'savings' || c.id === 'pretax-moves') continue
-    if (c.id === 'taxable') entries.push({ label: c.header, accounts: accountsOr(meta.sources.taxable) })
+    if (c.id === 'taxable') {
+      const own = meta.sources.taxable
+      entries.push({ label: c.header, accounts: own.length > 0 ? slots.workbenchSourceTaxableOf(listOf(meta, own)) : copy.workbenchSourceTaxableNone })
+    }
     else if (c.id === 'pretax') entries.push({ label: c.header, accounts: accountsOr(meta.sources.pretax) })
-    else if (c.id === 'roth') entries.push({ label: c.header, accounts: accountsOr(meta.sources.roth) })
+    else if (c.id === 'roth') {
+      const accounts = accountsOr(meta.sources.roth)
+      entries.push({ label: c.header, accounts: converts && meta.sources.roth.length > 0 ? slots.workbenchSourceRothOf(accounts) : accounts })
+    }
     else if (c.id === 'hsa') entries.push({ label: c.header, accounts: accountsOr(meta.sources.hsa) })
     else if (c.id.startsWith('pretax-')) {
       const i = Number(c.id.slice('pretax-'.length))
@@ -418,7 +425,7 @@ function sourceKey(meta: TableMeta, columns: readonly TableColumn[], rows: reado
       // After a first death the survivor's ledger holds the deceased's pre-tax money too: name it, from its year.
       const inherits = rolled !== undefined && rolled.alive[i] === true && rolled.alive[d] === false && theirs.length > 0
       const base = own.length > 0 ? listOf(meta, own) : inherits ? '' : copy.workbenchSourceNoAccount
-      const roll = inherits ? slots.workbenchRolledIn(meta.startCalendarYear + rolled.t, listOf(meta, theirs)) : ''
+      const roll = inherits ? slots.workbenchRolledIn(meta.startCalendarYear + rolled.t, listOf(meta, theirs), own.length > 0) : ''
       entries.push({ label: c.header, accounts: [base, roll].filter((s) => s !== '').join('; ') })
     }
   }

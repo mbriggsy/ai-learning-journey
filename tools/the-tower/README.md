@@ -126,7 +126,9 @@ window. A session whose tab was renamed by hand is not found.
 
 ## What it cannot tell
 
-- **Working and stuck look the same.** A session that has said "working" for an hour may be fine.
+- **Working and stuck look the same on the lamp.** `Working for 2 hr 40 min` is the length of one turn, not of one
+  command. The strip's `Last wrote` row says when the session or one of its helpers last wrote to its transcript, and
+  that is the sign to read. A session inside one long command, or waiting in a queue, writes nothing until it returns.
 - **Idle because it is done, and idle because it asked you a question in plain words, look the same.** Only a
   permission prompt or a dialog reads as "needs you".
 - **A helper that died without writing an ending looks like one still at work**, for up to 20 minutes, while its

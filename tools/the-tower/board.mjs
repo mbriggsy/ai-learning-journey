@@ -675,6 +675,11 @@ function build() {
   }
 
   const tied = new Set([...ties.values()].map((t) => t.a)) // a session with a cloud lamp of its own stands on the board
+  // When each session, or a helper of it, last wrote to its transcript: the one sign that tells a long turn from a
+  // stuck one. To the minute, so the picture is not resent for every line written.
+  const helperWrote = new Map()
+  for (const f of sides.values()) if (f.mtime > (helperWrote.get(f.sid) ?? 0)) helperWrote.set(f.sid, f.mtime)
+  const wroteAt = (sid) => Math.floor(Math.max(files.get(sid)?.mtime ?? 0, helperWrote.get(sid) ?? 0) / 60000) * 60000 || undefined
   const sessions = [...registry.values()]
     .map((j) => {
       const f = files.get(j.sessionId)
@@ -686,6 +691,7 @@ function build() {
         waitingFor: str(j.waitingFor),
         since: j.statusUpdatedAt ?? j.updatedAt ?? j.startedAt,
         started: j.startedAt,
+        wrote: wroteAt(j.sessionId),
         said: c?.today || undefined,
         folder: j.cwd ? path.basename(j.cwd) : undefined,
         pct: f?.pct ?? undefined,

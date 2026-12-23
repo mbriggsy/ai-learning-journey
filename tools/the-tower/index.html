@@ -726,7 +726,7 @@ function sessionCard(box, s) {
   el('p', 'lead', box).textContent =
     look === 'ready' ? 'Ready. Open, and not given a turn yet.'
     : look === 'waiting' ? 'Needs you: ' + (s.waitingFor || 'waiting') + '. Waiting ' + howLong(s.since) + '.'
-    : look === 'busy' ? 'Working for ' + howLong(s.since) + '.'
+    : look === 'busy' ? 'Working for ' + howLong(s.since) + ', in one turn.'
     : look === 'idle' ? 'Idle for ' + howLong(s.since) + '.'
     : s.status
   if (typeof s.pct === 'number') {
@@ -740,6 +740,8 @@ function sessionCard(box, s) {
     el('p', 'cap', box).textContent = 'The mark on the bar is the wrap line, at 60%.'
   }
   const dl = el('dl', '', box)
+  // a long "Working" is one long turn; this row says whether anything is still happening inside it
+  pairRow(dl, 'Last wrote', s.wrote ? howLong(s.wrote) + ' ago, it or a helper' : '')
   pairRow(dl, 'Open for', s.started ? howLong(s.started) : '')
   pairRow(dl, 'Folder', s.folder)
   pairRow(dl, 'Messages', s.said ? s.said + ' today' + (s.unread ? ', ' + s.unread + ' not read yet' : '') : 'None today')

@@ -584,13 +584,15 @@ function legsRefusal(legs: Legs): string | null {
 /** Save's one rule for the account drawer. `balanceMayWait`: an account still owing its balance saves without one, and the
  *  plan's still-needed list names it on Net Worth: on Savings, which shows no balance box (his sit-down's note 27), and on
  *  Net Worth for an account already in the plan without one, so he can rename it (note 36). A bank account's box is shown
- *  on Savings too, and its blank cash is still refused there. */
+ *  on Savings too, and its blank cash is still refused there. `yearlyMayWait`: the balances drawer enters a balance alone,
+ *  so an inherited IRA already in the plan with yearly questions unanswered keeps the answers it has, and the plan's
+ *  still-needed list goes on naming them. An answer that refuses the account refuses it there too. */
 export function buildAccountEdit(
   d: ScenarioDraft,
   index: number | 'new',
   seed: AccountDrawerForm,
   form: AccountDrawerForm,
-  { balanceMayWait = false }: { readonly balanceMayWait?: boolean } = {},
+  { balanceMayWait = false, yearlyMayWait = false }: { readonly balanceMayWait?: boolean; readonly yearlyMayWait?: boolean } = {},
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<AccountField> } {
   const initial: EnteredAccount | undefined = index === 'new' ? undefined : d.enteredAccounts[index]
   const basis = accountBasisOf(form)
@@ -640,12 +642,13 @@ export function buildAccountEdit(
     if (walk.needsHeirBirthYear) {
       return { ok: false, fields: { owner: slots.inheritedNeedsHeirBirthYear(tablePerson(d, form.ownerIndex, 0, 0).possessive) } }
     }
-    if (walk.facts === null) {
+    const facts = walk.facts ?? (yearlyMayWait ? initial?.inherited : undefined)
+    if (facts === undefined) {
       const blank: Partial<Record<AccountField, string>> = {}
       for (const id of walk.blank) blank[id] = copy.errInheritedAnswerRequired
       return { ok: false, fields: blank }
     }
-    state.inherited = walk.facts
+    state.inherited = facts
   }
   // Hand-typed, with every box blank, on an account that held a ticker or a list: saved, it would drop what it held
   // without a word. A mix never yet given still saves blank, and the plan's still-needed list names it. So does a bank

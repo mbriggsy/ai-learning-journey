@@ -14,8 +14,9 @@
  * that skips a year of withdrawals, the rosy side (the plan readers' find, 2026-12-23). So:
  *  - in the plan's own year, a box left blank keeps its balance and its date;
  *  - in a later year, this drawer's Save owes every box, then moves the plan (`movedToYear`). The same figure entered again
- *    is an entry: he looked. An inherited IRA has no box here: its yearly figures have their own questions, the plan
- *    asks for them again after the move, and no answer runs until they are in;
+ *    is an entry: he looked. An inherited IRA's balance is owed like any other (left out, money he took from it into another
+ *    account was counted in both: the review's finding 2). Its yearly questions stay in its own drawer: the plan names
+ *    them as still needed after the move, and no answer runs until they are in;
  *  - an account's own drawer never takes a balance into a saved plan that is behind the calendar. It says where to go
  *    (`buildAccountSave`). Every other edit there is as before.
  *
@@ -24,6 +25,9 @@
  * the new age alone puts over its limit is not refused on a balance box that can't fix it. The moved plan with no edit
  * is the `base` the drawer frame judges the edit against (`saveEdit`): what the new year alone trips is left to its own
  * card, and named in the drawer before he saves (`moveChecks`).
+ *
+ * AN ACCOUNT THAT HOLDS NOTHING. A bank account, or one held by its lines, can't be saved at $0 (`readHoldings`), so its
+ * refusal here says what to do instead: delete it. One held as one figure takes $0.
  */
 import { canonicalIdentityToken } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
@@ -53,13 +57,15 @@ export interface BalanceBox {
 export interface BalanceRow {
   readonly index: number
   readonly name: string
-  /** `one`: one figure. `lines`: a box for each line and one for cash. `own-drawer`: asked in the account's own drawer. */
-  readonly how: 'one' | 'lines' | 'own-drawer'
+  /** `one`: one figure. `lines`: a box for each line and one for cash. */
+  readonly how: 'one' | 'lines'
   /** The account's balance now; undefined while it is still owed. */
   readonly was: number | undefined
   /** The day that balance was entered (a local epoch day); undefined where it carries no date. */
   readonly asOf: number | undefined
   readonly boxes: readonly BalanceBox[]
+  /** An inherited IRA's: the year its yearly figures are for. A move past it asks for them again, in the account's own drawer. */
+  readonly yearlyFor?: number
 }
 
 /** What he has entered: a figure for each box he filled. A box left blank is absent or undefined. */
@@ -68,8 +74,7 @@ export type BalancesForm = Readonly<Partial<Record<BalanceBoxId, number | undefi
 /** The drawer's rows, in the plan's order. */
 export function balanceRows(d: ScenarioDraft): readonly BalanceRow[] {
   return d.enteredAccounts.map((a, index): BalanceRow => {
-    const row = { index, name: accountName(d, a), was: a.valueToday, asOf: a.balanceAsOf }
-    if (a.kind === 'inherited-ira') return { ...row, how: 'own-drawer', boxes: [] }
+    const row = { index, name: accountName(d, a), was: a.valueToday, asOf: a.balanceAsOf, ...(a.inherited !== undefined ? { yearlyFor: a.inherited.askedYear } : {}) }
     if (isBankAccount(a)) return { ...row, how: 'one', boxes: [{ id: `${index}:cash`, label: copy.balancesBoxBalance, was: a.valueToday }] }
     if (a.holdings === undefined) return { ...row, how: 'one', boxes: [{ id: `${index}:value`, label: copy.balancesBoxBalance, was: a.valueToday }] }
     const funds = a.holdings.filter((h) => h.kind === 'fund')
@@ -145,7 +150,8 @@ function formWith(seed: AccountDrawerForm, row: BalanceRow, form: BalancesForm):
  *  - An account that lists what it holds is entered whole in any year: once one box is filled, every box that held a
  *    figure is owed, since one date can't say which lines are fresh.
  * The figure a new balance replaces is kept, with its date (`withBalanceEntered`). A refusal from the account's own rule
- * shows on the row's first filled box.
+ * shows on the row's first filled box. An inherited IRA whose yearly figures are already owed takes its balance alone
+ * (`yearlyMayWait`): they are asked in its own drawer, before this Save and after it.
  */
 export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: number, balances?: BalancesYear): Built<BalanceBoxId> {
   const year = movesToYear(d, today)
@@ -158,8 +164,12 @@ export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: n
     const owed = year !== null ? row.boxes.filter(owes) : row.how === 'lines' && filled.length > 0 ? row.boxes.filter(owes) : []
     for (const b of owed) fields[b.id] = year !== null ? copy.errBalancesEveryBalance : copy.errBalancesEveryLine
     if (filled.length === 0 || owed.length > 0) continue
+    if ((row.how === 'lines' || isBankAccount(d.enteredAccounts[row.index]!)) && filled.every((b) => form[b.id] === 0)) {
+      fields[filled[0]!.id] = copy.errBalancesZero
+      continue
+    }
     const seed = accountFormFromDraft(draft, { index: row.index }, d.startCalendarYear, balances)
-    const built = buildAccountEdit(draft, row.index, seed, formWith(seed, row, form))
+    const built = buildAccountEdit(draft, row.index, seed, formWith(seed, row, form), { yearlyMayWait: true })
     if (!built.ok) {
       fields[filled[0]!.id] = Object.values(built.fields).join(' ')
       continue

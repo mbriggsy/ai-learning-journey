@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { validateParams } from '@engine/simulate'
 import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { computedAskedFigure } from '@intake/inheritedIra'
 import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -164,14 +165,89 @@ describe('a later year owes every balance before the plan moves', () => {
     expect(blank.ok && blank.draft).toBe(working)
   })
 
-  it('an inherited IRA has no box and is never owed here: the plan asks for its yearly figures after the move', () => {
+  describe('an inherited IRA', () => {
     const d = savedOn(DEV_SEEDS.inherited, SAVED)
-    const row = balanceRows(d).find((r) => r.how === 'own-drawer')
-    expect(row, '[non-vacuity] the seed holds an inherited IRA').toBeDefined()
-    expect(row!.boxes).toEqual([])
-    const built = buildBalancesEdit(d, everyBox(d, 1_000), NEXT_YEAR)
-    expect(built.ok && built.draft.startCalendarYear).toBe(2027)
-    expect(built.ok && missingRequiredFacts(built.draft).some((m) => m.accountIndex === row!.index), 'and no answer runs until they are in').toBe(true)
+    const mine = balanceRows(d).filter((r) => r.yearlyFor !== undefined)
+    /** The questions a plan still owes on these accounts, by the account and the question's own words. */
+    const owed = (plan: ScenarioDraft) => missingRequiredFacts(plan).flatMap((m) => (mine.some((r) => r.index === m.accountIndex) ? [[m.accountIndex, m.labelKey]] : []))
+
+    it('[non-vacuity] the seed holds two, one with a yearly figure and one the law asks none of, and nothing is owed before the move', () => {
+      expect(mine.map((r) => [r.how, r.boxes.length, r.yearlyFor])).toEqual([['one', 1, 2026], ['one', 1, 2026]])
+      expect(mine.map((r) => d.enteredAccounts[r.index]!.inherited!.askedFigure.kind)).toEqual(['computed', 'not-asked'])
+      expect(owed(d)).toEqual([])
+    })
+
+    it('its balance is owed in a later year like every other: left blank it stops the move, by name', () => {
+      const { [mine[0]!.boxes[0]!.id]: _blank, ...form } = everyBox(d, 1_000)
+      const built = buildBalancesEdit(d, form, NEXT_YEAR)
+      expect(built).toEqual({ ok: false, fields: { [mine[0]!.boxes[0]!.id]: copy.errBalancesEveryBalance } })
+    })
+
+    it('entered, the plan moves with the new balance on it, dated; its yearly figure is still asked, and the plan can be saved meanwhile', () => {
+      const built = buildBalancesEdit(d, everyBox(d, -30_000), NEXT_YEAR)
+      expect(built.ok, JSON.stringify(built)).toBe(true)
+      if (!built.ok) return
+      expect(built.draft.startCalendarYear).toBe(2027)
+      for (const r of mine) {
+        const was = d.enteredAccounts[r.index]!
+        expect(built.draft.enteredAccounts[r.index]).toEqual({ ...was, valueToday: was.valueToday! - 30_000, balanceAsOf: NEXT_YEAR, pastBalances: [{ asOf: SAVED, valueToday: was.valueToday }] })
+      }
+      expect(owed(built.draft)).toEqual(mine.map((r) => [r.index, 'inheritedFigureLabel']))
+      expect(buildSpineParams(withLookBack(built.draft)), 'no answer runs until they are in').toBeNull()
+      expect(scenarioFromDraft(built.draft).ready, 'and the balances just entered are never lost to a closed tab').toBe(true)
+    })
+
+    // The review's open question: every shape the asked year's figure takes, with the amounts asked beside it.
+    it.each([
+      ['the custodian’s figure', { ownerBirthYear: 1938, ownerDeathYear: 2023 }, { askedFigure: { kind: 'custodian', decemberBalance: 190_000 } }],
+      ['a death in the asked year: the owner’s own amount still to come out', { ownerBirthYear: 1938, ownerDeathYear: 2026 }, { askedFigure: { kind: 'death-year', untaken: 5_000 }, takenInAskedYear: 2_000 }],
+      ['a death the year before, its amount still owed beside this year’s figure', { ownerBirthYear: 1938, ownerDeathYear: 2025 }, { askedFigure: { kind: 'computed', decemberBalance: 190_000 }, deathYearUntaken: 3_000 }],
+      ['a chosen last year', { ownerBirthYear: 1938, ownerDeathYear: 2023 }, { pace: { kind: 'even-to-year', lastYear: 2031 } }],
+    ] as const)('its box takes a new balance and leaves every answer as it was: %s', (_why, owner, facts) => {
+      const at = mine[0]!.index
+      const account = d.enteredAccounts[at]!
+      const figure = 'askedFigure' in facts && facts.askedFigure.kind === 'custodian' ? { askedFigure: { ...facts.askedFigure, figure: Math.round(computedAskedFigure({ ...owner, heirBirthYear: d.people[account.ownerIndex]!.birthYear! }, 2026, 190_000)) } } : {}
+      const inherited = { ...account.inherited!, ...owner, ...facts, ...figure } as NonNullable<EnteredAccount['inherited']>
+      const plan: ScenarioDraft = { ...d, enteredAccounts: d.enteredAccounts.map((a, i) => (i === at ? { ...a, inherited } : a)) }
+      expect(owed(plan), '[test setup] the plan owes nothing on it').toEqual([])
+      const built = buildBalancesEdit(plan, everyBox(plan, 1_000), NEXT_YEAR)
+      expect(built.ok, JSON.stringify(built)).toBe(true)
+      if (!built.ok) return
+      expect(built.draft.enteredAccounts[at]).toMatchObject({ valueToday: account.valueToday! + 1_000, balanceAsOf: NEXT_YEAR })
+      expect(built.draft.enteredAccounts[at]!.inherited).toEqual(inherited)
+      expect(owed(built.draft)).toContainEqual([at, 'inheritedFigureLabel'])
+    })
+
+    it('while its yearly figure is still owed, a balance entered again is taken, and the figure is still asked', () => {
+      const moved = buildBalancesEdit(d, everyBox(d, 0), NEXT_YEAR)
+      if (!moved.ok) throw new Error('[test setup] the plan moves')
+      const box = mine[0]!.boxes[0]!.id
+      for (const [today, first] of [[NEXT_YEAR + 40, 2027], [day(2028, 1, 9), 2028]] as const) {
+        const again = buildBalancesEdit(moved.draft, first === 2027 ? { [box]: 171_000 } : { ...everyBox(moved.draft, 0), [box]: 171_000 }, today)
+        expect(again.ok, JSON.stringify(again)).toBe(true)
+        if (!again.ok) return
+        expect(again.draft.startCalendarYear).toBe(first)
+        expect(again.draft.enteredAccounts[mine[0]!.index]).toMatchObject({ valueToday: 171_000, balanceAsOf: today, inherited: d.enteredAccounts[mine[0]!.index]!.inherited })
+        expect(owed(again.draft)).toContainEqual([mine[0]!.index, 'inheritedFigureLabel'])
+      }
+      // The account's own drawer still asks them: a balance there never saves past a blank question.
+      const own = accountFormFromDraft(moved.draft, { index: mine[0]!.index })
+      expect(buildAccountSave(moved.draft, mine[0]!.index, own, { ...own, valueToday: 171_000 }, NEXT_YEAR + 40, { saved: true }).ok).toBe(false)
+    })
+  })
+
+  it('an account that now holds nothing: a bank account and one held by lines say to delete it; one held as one figure takes $0', () => {
+    const [first] = working.enteredAccounts
+    const { manualBlend: _mix, ticker: _fund, ...bare } = first!
+    const bank: EnteredAccount = { id: 'bank', ownerIndex: 0, kind: 'brokerage', name: 'Bank', valueToday: 9_000, basis: 9_000, balanceAsOf: SAVED, holdings: [{ kind: 'cash', valueToday: 9_000 }] }
+    const listed: EnteredAccount = { ...bare, id: 'listed', valueToday: 65_000, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }, { kind: 'cash', valueToday: 5_000 }] }
+    const d: ScenarioDraft = { ...working, enteredAccounts: [bank, listed, ...working.enteredAccounts] }
+    const none = Object.fromEntries(balanceRows(d).flatMap((r) => r.boxes.map((b) => [b.id, 0])))
+    for (const today of [SAVED + 5, NEXT_YEAR]) {
+      expect(buildBalancesEdit(d, none, today)).toEqual({ ok: false, fields: { '0:cash': copy.errBalancesZero, '1:line:0': copy.errBalancesZero } })
+    }
+    const one = buildBalancesEdit(working, { [balanceRows(working)[0]!.boxes[0]!.id]: 0 }, SAVED + 5)
+    expect(one.ok && one.draft.enteredAccounts[0]!.valueToday).toBe(0)
   })
 
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {

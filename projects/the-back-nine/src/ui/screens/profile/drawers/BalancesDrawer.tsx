@@ -3,8 +3,8 @@
  * and moving your plan to the new year", 2026-12-23), opened from Net Worth, the line beside an answer that uses old
  * balances, and the re-entry gate's Update. Draws `balancesFields.ts`'s rows and decides nothing: each account's name, its
  * last balance with the day it was entered, and a BLANK box (one for each line and one for cash where the account lists
- * what it holds). In the plan's own year a blank box keeps its balance and its date. An inherited IRA has its own
- * questions, so its row names its own drawer.
+ * what it holds). In the plan's own year a blank box keeps its balance and its date. Under an inherited IRA's name, a move
+ * to a later year says B9 asks for its yearly figures after it: those have their own questions, in its own drawer.
  *
  * IN A LATER YEAR THAN THE PLAN'S FIRST, Save moves the plan, and owes every box first. The title, Save's own word and a
  * short block at the top say so before he presses it: what moves, what stays as he entered it, what the new year puts
@@ -136,10 +136,13 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
                     <p id={`${ids}-was-${row.index}`} className="text-label text-stone-600 tabular-nums" data-balance-was="">
                       {wasWords(row)}
                     </p>
+                    {moveTo !== null && row.yearlyFor !== undefined && row.yearlyFor < moveTo ? (
+                      <p className="text-label text-stone-600" data-balance-yearly="">
+                        {copy.balancesYearlyAfterMove}
+                      </p>
+                    ) : null}
                   </div>
-                  {row.how === 'own-drawer' ? (
-                    <p className="text-body text-stone-900">{copy.balancesOwnDrawer}</p>
-                  ) : row.how === 'one' ? (
+                  {row.how === 'one' ? (
                     <Fact stamp="account.valueToday">{row.boxes.map((box) => boxOf(row, box))}</Fact>
                   ) : (
                     <Fact stamp="account.valueToday account.holdings">

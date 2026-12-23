@@ -111,13 +111,20 @@ describe('the rows', () => {
     expect(row(0)).toHaveTextContent(copy.profileNotAnswered)
   })
 
-  it('an inherited IRA names its own drawer and has no box', () => {
+  it('an inherited IRA has its box; before a move its row says its yearly figures are asked after it, in the plan’s own year nothing', () => {
     const d = planOf(YEAR, DEV_SEEDS.inherited)
     const at = d.enteredAccounts.findIndex((a) => a.kind === 'inherited-ira')
     expect(at, '[non-vacuity] the seed holds one').toBeGreaterThanOrEqual(0)
-    const { row } = openFromNetWorth(d)
-    expect(row(at)).toHaveTextContent(copy.balancesOwnDrawer)
-    expect(within(row(at)).queryByRole('textbox')).toBeNull()
+    const here = openFromNetWorth(d)
+    expect(within(here.row(at)).getByLabelText(copy.balancesBoxBalance)).toHaveValue('')
+    expect(here.dialog.querySelector('[data-balance-yearly]')).toBeNull()
+    cleanup()
+    const behind = planOf(YEAR - 1, DEV_SEEDS.inherited)
+    const old: ScenarioDraft = { ...behind, enteredAccounts: behind.enteredAccounts.map((a) => (a.inherited === undefined ? a : { ...a, inherited: { ...a.inherited, askedYear: YEAR - 1 } })) }
+    const { dialog, row } = openFromNetWorth(old)
+    expect(within(row(at)).getByLabelText(copy.balancesBoxBalance)).toHaveValue('')
+    expect(row(at)).toHaveTextContent(copy.balancesYearlyAfterMove)
+    expect(dialog.querySelectorAll('[data-balance-yearly]'), 'on those rows alone').toHaveLength(old.enteredAccounts.filter((a) => a.kind === 'inherited-ira').length)
   })
 
   it('an account held by lines: a box for each with its own last figure; a blank one is owed under its own box once another is filled, and forgiven once none is', () => {

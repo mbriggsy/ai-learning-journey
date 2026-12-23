@@ -11477,7 +11477,7 @@ export const slots = {
     chart: 'brackets' | 'gains' | 'medicare' | 'marketplace',
   ): string =>
     `In the steady market, with its middle lifespans, ${gone.mid} ${gone.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. From ${lastYear + 1} ${left.mid} ${left.you ? 'are on your own' : 'is on their own'}, and ${
-      chart === 'brackets' ? 'the bracket tops here are' : chart === 'gains' ? 'the gains rates’ tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
+      chart === 'brackets' ? 'the bracket tops here are' : chart === 'gains' ? 'the gains rates’ tops here are' : chart === 'medicare' ? 'the surcharge’s steps here are' : 'the limit here is'
     } one person’s. ${chart === 'marketplace' ? 'It is' : 'They are'} lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
   /** After {@link slots.calibrationOnTheirOwn}, where the many futures' halfway year for the first death
    *  ({@link TableMeta.firstDeathHalfway}) falls before the steady future's first year alone: the first-dying person's

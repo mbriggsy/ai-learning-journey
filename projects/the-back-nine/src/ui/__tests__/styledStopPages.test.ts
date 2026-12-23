@@ -528,14 +528,18 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       const stopRow = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
       // W13 of the U11 cold read: in the tray "here" named nothing and read against the ring above it, which reads the style,
       // so the row says where its spending is without the style; over the table it stays "here".
-      expect([stopRow.compared, stopRow.notes[1]], f.name).toEqual(['2036', 'Your plan: work stops in 2036, the window’s last year. In the year tables, its spending is without Guardrails.'])
+      // Where both of them work the row holds a year for each (schema version 24): every one the window's last.
+      const c = stopRow.control
+      expect(c.kind === 'stops' ? c.value.years : c.kind === 'stop' ? [c.value] : [], f.name).toEqual(c.kind === 'stops' ? [2036, 2036] : [2036])
+      expect([stopRow.notes[1]], f.name).toEqual(['Your plan: work stops in 2036, the window’s last year. In the year tables, its spending is without Guardrails.'])
       expect(stopRow.notes.join(' '), f.name).not.toContain('here is without')
     }
     // With the style's date the row keeps its note: your plan's year is the answer's date.
     const draft = draftOf(STYLED_WORKING.sooner.answer)
     const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2033 }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
     const row = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
-    expect([row.compared, row.notes[1]]).toEqual(['2033', 'A stop year can be tried here but not applied. Your plan’s stop year is your answer’s date, which the tool works out.'])
+    expect(row.control).toMatchObject({ kind: 'stops', value: { years: [2033, 2033] } })
+    expect(row.notes[1]).toBe('B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.')
   })
 
   it('no side of its own where the answer is not read with the style, or the plan holds none', () => {

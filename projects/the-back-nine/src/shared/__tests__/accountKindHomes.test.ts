@@ -139,6 +139,9 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/ui/screens/profile/drawers/accountFields.ts | compare | kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (a holdings line asks its own cost basis on no other kind)' },
   "src/intake/whatIf.ts | compare | account.kind !== 'hsa'": { reason: 'safe: an HSA check (HSA employer money on any other kind is refused)' },
   "src/ui/workbench/railChrome.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (which employer field a kind takes; a new kind takes none)' },
+  "src/intake/whatIf.ts | compare | l.account.kind === 'hsa'": { reason: 'safe: an HSA check (the run holds one HSA owner)' },
+  "src/intake/whatIf.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (the run holds one HSA owner)' },
+  "src/ui/screens/retirement/TrayRecordDrawers.tsx | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field)' },
   "src/intake/accountForm.ts | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field)' },
   "src/intake/accountForm.ts | compare | form.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis' },
   // The yearly yield build's U5: the ONE keep-and-drop rule for the 1099 figures (`takesYieldForm`), read by `buildAccount`

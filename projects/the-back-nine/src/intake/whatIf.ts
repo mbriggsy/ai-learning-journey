@@ -51,6 +51,18 @@
  *    line alone loses no money (a line only weighs the mix, insight 173), and cutting the balance alone leaves the mix too
  *    heavy in stock. Refused by name: a stock the plan no longer holds, one whose cost basis is blank on a brokerage
  *    account, and a fall that leaves a household still working with no savings to test.
+ *  - later stop (schema version 24): who works past the first stop, for how long, at which pay and with which cover, or
+ *    neither, written on the copy exactly as the Profile card writes it (`laterStop`, or `stopTogether`). It runs only
+ *    while both people work (`laterStopFor`'s own rule), so a household with one worker is refused by name, never run as
+ *    if the lever were absent.
+ *  - new income (schema version 24): the lever's whole stream joins the END of the copy's list (the plan's own streams
+ *    keep their places), under the id it was kept with. Refused by name where a stream on the copy already holds that
+ *    id: Apply wrote it into the plan, and a second run would pay it twice.
+ *  - new account (schema version 24): the lever's whole account joins the END of the copy's list (a stock fall finds
+ *    accounts by their place on the plan), at a balance of $0 with deposits only. Refused by name: an id the copy already
+ *    holds, an owner who isn't working (their deposits would compile to nothing), and a second owner's HSA (the run holds
+ *    one HSA owner). Its deposits join the family ceilings' check. Every new account is applied BEFORE the other levers,
+ *    whatever the bundle's order, so a mix lever writes its split on it too.
  * A lever whose line or account is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
@@ -76,6 +88,7 @@ import type {
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
 import { isRothLinePlan } from '@shared/model'
 import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
+import { bothWork, withoutLaterStop } from './laterStop'
 import { linePlanHasLineYear } from './conversionLines'
 import { singleStockPositions } from './householdMix'
 import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
@@ -223,6 +236,16 @@ export type WhatIfRefusal =
    *  and `lastYear` are the window's calendar years. */
   | { readonly kind: 'roth-line-absent'; readonly line: ConversionLine; readonly firstYear: number; readonly lastYear: number }
   | StockFallRefusal
+  /** A later-stop lever on a plan where fewer than two people work: there is no first stop to work past. */
+  | { readonly kind: 'later-stop-one-works' }
+  /** A new-income lever whose stream the plan already holds (Apply wrote it): a second copy would pay it twice. */
+  | { readonly kind: 'income-already-there'; readonly incomeId: string }
+  /** A new-account lever whose account the plan already holds (Apply wrote it). */
+  | { readonly kind: 'account-already-there'; readonly accountId: string }
+  /** A new account whose owner no longer works: it takes deposits only, and theirs would compile to nothing. */
+  | { readonly kind: 'new-account-owner-not-working'; readonly accountId: string }
+  /** A new HSA where the other person already has one: the run holds one HSA owner. */
+  | { readonly kind: 'new-account-second-hsa'; readonly accountId: string }
 
 /** Why a single stock's fall can't run (U21), each naming the stock. */
 export type StockFallRefusal =
@@ -274,6 +297,9 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   'one-time-inflow': (l) => `item:${l.itemId}`,
   'spending-style': () => 'household',
   'stock-fall': (l) => `ticker:${l.ticker}`,
+  'later-stop': () => 'household',
+  'new-income': (l) => `income:${l.stream.id}`,
+  'new-account': (l) => `account:${l.account.id}`,
 }
 
 /** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
@@ -593,6 +619,31 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     w.draft = { ...w.draft, enteredAccounts: out.accounts }
     return null
   },
+  // Schema version 24: the Profile card's own write (`buildLaterStop`), on the copy.
+  'later-stop': (w, l) => {
+    if (!bothWork(w.draft)) return { kind: 'later-stop-one-works' }
+    const rest = withoutLaterStop(w.draft)
+    w.draft = l.choice.kind === 'later' ? { ...rest, laterStop: l.choice.laterStop } : { ...rest, stopTogether: true }
+    return null
+  },
+  // Schema version 24: the stream as kept, at the end of the copy's list.
+  'new-income': (w, l) => {
+    if (w.draft.incomeStreams.some((s) => s.id === l.stream.id)) return { kind: 'income-already-there', incomeId: l.stream.id }
+    w.draft = { ...w.draft, incomeStreams: [...w.draft.incomeStreams, l.stream] }
+    return null
+  },
+  // Schema version 24: the account as kept, at the end of the copy's list, its deposits under the ceilings' check.
+  'new-account': (w, l) => {
+    const accountId = l.account.id
+    if (w.draft.enteredAccounts.some((a) => a.id === accountId)) return { kind: 'account-already-there', accountId }
+    if (!isWorkingOwner(w.draft, l.account.ownerIndex)) return { kind: 'new-account-owner-not-working', accountId }
+    if (l.account.kind === 'hsa' && w.draft.enteredAccounts.some((a) => a.kind === 'hsa' && a.ownerIndex !== l.account.ownerIndex)) {
+      return { kind: 'new-account-second-hsa', accountId }
+    }
+    w.draft = { ...w.draft, enteredAccounts: [...w.draft.enteredAccounts, l.account] }
+    w.depositIndices.push(w.draft.enteredAccounts.length - 1)
+    return null
+  },
 }
 
 /** The deposits-ceiling rules of the family-wide draft rule (`validateDraft`). */
@@ -623,7 +674,10 @@ export function applyBundle(
     targets.add(key)
   }
   const w: Working = { draft, plan: draft, balancesYear, depositIndices: [] }
-  for (const lever of bundle) {
+  // New accounts first, whatever the bundle's order: a mix lever rewrites every account on the copy, so [mix, account] and
+  // [account, mix] would otherwise run two different what-ifs.
+  const ordered = [...bundle.filter((l) => l.kind === 'new-account'), ...bundle.filter((l) => l.kind !== 'new-account')]
+  for (const lever of ordered) {
     const refusal = (ARMS[lever.kind] as Arm<WhatIfLeverKind>)(w, lever as never)
     if (refusal !== null) return { ok: false, refusal }
   }

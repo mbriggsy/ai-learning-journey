@@ -3960,6 +3960,10 @@ export type IncomeTaxTreatment =
  *  `exclusionFraction` ∈ [0,1]) are range-gated ENTITY-side (intake sanity + U8's codec): they are
  *  multiplied away at compile, so the engine never sees them to range-check (KTD-4). */
 export type IncomeStream = {
+  /** The stream's stable id (schema version 24): what a what-if's new-income lever names the stream it adds by, so the
+   *  same stream is never added twice. Optional: an income entered on the Income page carries none. Never blank when
+   *  present, unique among the plan's streams (codec-enforced), and never read by a params builder. */
+  readonly id?: string
   /** Whose stream this is — the `people` index (0 = owner, 1 = spouse). Its OWNER's sampled death gates
    *  the SURVIVOR variant, independently per person (KTD-7). */
   readonly ownerIndex: 0 | 1
@@ -4191,7 +4195,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22 and 22 → 23), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23 and 23 → 24), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4202,10 +4206,10 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 23
+export const CURRENT_SCHEMA_VERSION = 24
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 22 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 23 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4215,7 +4219,7 @@ export const CURRENT_SCHEMA_VERSION = 23
  *  basis at 18; the single-stock lever at 19; how an account's deposits are shown, and the health premiums inside a
  *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22;
  *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
- *  at 23 — and relabel at decode).
+ *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4872,9 +4876,10 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The twelve lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+/** The fifteen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
  *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3; `spending-style` at version 15, the
- *  reacting-spending plan's U5; `stock-fall` at version 19, U21): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+ *  reacting-spending plan's U5; `stock-fall` at version 19, U21; `later-stop`, `new-income` and `new-account` at version
+ *  24, his build menu's what-if pair): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -4890,6 +4895,9 @@ export const WHAT_IF_LEVER_KINDS = [
   'one-time-inflow',
   'spending-style',
   'stock-fall',
+  'later-stop',
+  'new-income',
+  'new-account',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -4908,6 +4916,24 @@ export type WhatIfOneTimeOp = (typeof WHAT_IF_ONE_TIME_OPS)[number]
  *  real save carries them (§7.3's newer reader's half). */
 export const WHAT_IF_STOCK_FALLS = ['half', 'zero'] as const
 export type WhatIfStockFall = (typeof WHAT_IF_STOCK_FALLS)[number]
+
+/** Who works longer in a what-if (schema version 24): the plan's own answer in the plan's own shape (insight 167), years
+ *  counted from the first stop, or the explicit "neither" (a real answer, the Roth lever's shape). Persisted forever once
+ *  a real save carries them (§7.3's newer reader's half). */
+export const WHAT_IF_LATER_STOP_KINDS = ['together', 'later'] as const
+export type WhatIfLaterStopKind = (typeof WHAT_IF_LATER_STOP_KINDS)[number]
+export type WhatIfLaterStopV24 = { readonly kind: 'together' } | { readonly kind: 'later'; readonly laterStop: LaterStopV23 }
+
+/** An income a what-if adds (schema version 24): {@link IncomeStream}'s own shape, so Apply writes it unchanged, which is
+ *  why its id is required here (an added stream lands in the plan with the id it was kept under, and a second run on
+ *  that plan is refused by name, never counted twice). */
+export type WhatIfIncomeStreamV24 = IncomeStream & { readonly id: string }
+
+/** An account a what-if adds (schema version 24): {@link EnteredAccount}'s own shape with its id required, for the same
+ *  reason. It opens at $0 and takes deposits only: an opening balance would be money the household doesn't have. So it
+ *  carries its mix as typed (`manualBlend`), a balance of 0, and never a ticker, lines, 1099 figures or inherited facts
+ *  (codec-enforced). */
+export type WhatIfAccountV24 = EnteredAccount & { readonly id: string; readonly valueToday: 0; readonly manualBlend: TickerClassification }
 
 /** A budget line inside a spending lever: `BudgetLineItem`'s own shape, years counted from the stop
  *  exactly as the plan's lines are (KTD18), so Apply writes it unchanged — which is why its id is
@@ -4952,6 +4978,11 @@ export type WhatIfWithdrawalOrderV6 =
  *  - `stock-fall` (schema version 19, U21): one company's stock, by its `ticker`, falls today by half or to zero, in
  *    EVERY account that holds it (one company's fall reaches them all). Never a dollar figure or a line's place: the cut
  *    is worked from what the plan holds when the what-if runs (insight 167). Kept and compared, never applied.
+ *  - `later-stop` (schema version 24): who works past the first stop, for how many years, at which pay and with which
+ *    cover, or neither ({@link WhatIfLaterStopV24}). One per plan. The first stop stays the `stop-year` lever's (or the
+ *    plan's own): this lever never holds a calendar year. Runs only while both people work.
+ *  - `new-income` (schema version 24): one lever per added stream, by the stream's own `id` ({@link WhatIfIncomeStreamV24}).
+ *  - `new-account` (schema version 24): one lever per added account, by the account's own `id` ({@link WhatIfAccountV24}).
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -4976,6 +5007,9 @@ export interface WhatIfLeverFieldsV6 {
     | { readonly itemId: string; readonly op: 'move'; readonly year: number }
   readonly 'spending-style': { readonly choice: SpendingStyleChoiceV15 }
   readonly 'stock-fall': { readonly ticker: string; readonly to: WhatIfStockFall }
+  readonly 'later-stop': { readonly choice: WhatIfLaterStopV24 }
+  readonly 'new-income': { readonly stream: WhatIfIncomeStreamV24 }
+  readonly 'new-account': { readonly account: WhatIfAccountV24 }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array

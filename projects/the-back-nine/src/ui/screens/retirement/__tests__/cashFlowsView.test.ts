@@ -477,6 +477,8 @@ describe('cashFlowsView — Invested assets: how the year’s money went from on
     expect(values(v, 1)['market-growth']).toBe('(~9,000)')
     expect(v.breadcrumb).toEqual([{ label: copy.cashFlowsTabInvested, drill: null }])
     expect(v.accountsSelect).toBeNull()
+    expect(v.sourceKey, 'no account has a column here').toEqual([])
+    expect(v.footnotes).not.toContain(copy.workbenchApproxNote)
     expect(v.csvName).toBe('cash-flows-invested-your-plan-steady.csv')
     for (const n of [copy.cashFlowsInvestedOrderNote, copy.marketGrowthNote, copy.cashFlowsGrowthLossNote, copy.workbenchMatchNote]) expect(v.footnotes).toContain(n)
     expect(v.footnotes).not.toContain(copy.cashFlowsWithdrawalsMovedNote)

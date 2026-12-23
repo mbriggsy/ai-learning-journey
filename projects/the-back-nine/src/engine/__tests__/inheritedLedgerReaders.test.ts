@@ -199,19 +199,25 @@ describe('a year’s market growth in dollars (`ledgerRowMarketGrowth`)', () => 
     const heir = person(1968)
     const spouse = person(1970)
     const householdYears: HouseholdYear[] = Array.from({ length: 5 }, (_, t) => ({ living: t < 4 ? [heir, spouse] : [spouse] }))
-    const { rows } = run({
+    const at = (rate: number) => run({
       years: 5,
       net: 30_000,
+      rs: rate,
+      rb: rate,
       household: { startCalendarYear: START, filing: 'mfj', owner: heir, spouse },
       buckets: roth,
       ledgers: [ae5({ leftTo: 'someone-else' })],
       inputs: { householdYears },
     })
-    const row = rows[4]!
+    const row = at(0).rows[4]!
     const left = ae5Schedule().top[4]!
     expect(ledgerRowLeftTheRun(row)).toBeCloseTo(left, 6)
     expect(ledgerRowMoneyOut(row)).toBeCloseTo(30_000 + left, 6)
-    expect(ledgerRowMarketGrowth(row)).toBeCloseTo(0, 6)
+    // In a 5% market the balance that left earns nothing: 5% of what stayed, less the $30,000 spent.
+    const up = at(0.05).rows[4]!
+    expect(up.inherited![0]!.leftTheRun).toBeGreaterThan(90_000)
+    expect(ledgerRowMarketGrowth(up)).toBeCloseTo((up.start.roth - 30_000) * 0.05, 6)
+    expect(ledgerRowEndTotal(up)).toBeCloseTo((up.start.roth - 30_000) * 1.05, 6)
   })
 })
 

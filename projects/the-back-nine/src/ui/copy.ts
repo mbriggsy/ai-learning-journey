@@ -3695,6 +3695,7 @@ export const copy = {
   cashFlowsColLeftToOthers: 'Left to someone else',
   cashFlowsColMarketGrowth: 'Growth from the market',
   cashFlowsColEndingBalance: 'Ending balance',
+  cashFlowsInvestedApproxNote: 'A figure marked ~ is worked out by B9. This year’s starting balance shows as you entered it.',
   /** The loop's own order (`stepYear`: withdrawals, then growth, then deposits), so he can follow a row across. */
   cashFlowsInvestedOrderNote:
     'B9 takes a year’s withdrawals out at its start and puts deposits in at its end. Growth is on the money in between. Each figure is rounded on its own, so a row can miss by a few dollars.',

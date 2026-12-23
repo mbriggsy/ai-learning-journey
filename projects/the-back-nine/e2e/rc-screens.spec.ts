@@ -7826,10 +7826,10 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     expect(dollars.every((d) => d > 0), `the figures ${bars.figs.join(', ')}`).toBe(true)
     expect(dollars[0], 'the later stop opens retirement with more').toBeGreaterThan(dollars[1]!)
     expect(Math.abs(bars.pts[1]! - bars.pts[0]! * (dollars[1]! / dollars[0]!)), `the bars’ heights (${bars.pts.join(', ')}) in the ratio of ${bars.figs.join(' to ')}`).toBeLessThanOrEqual(5)
-    // Savings: a working household's four charts on each side.
+    // Savings: a working household's five charts on each side.
     await toAnalysisTab(page, 'dip', RC17_TABS[1])
     await page.locator('[data-analysis-panel] h2 button').click()
-    await expect(page.getByRole('menuitemradio'), 'dip: four Savings charts on each of two sides').toHaveCount(8)
+    await expect(page.getByRole('menuitemradio'), 'dip: five Savings charts on each of two sides').toHaveCount(10)
     await page.keyboard.press('Escape')
     await auditRc17Text(page, 'dip this year', { 'axis-label': 3 })
     // Retirement Details' income comparison: the two rings, their caption and the key, in one frame.
@@ -8713,7 +8713,7 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
       await toMaps(page)
       await mapsDrawn(page, seed)
       // The tabs in RightCapital's order; no download (no table), the future select where it stood.
-      expect(await page.getByRole('tab').allTextContents()).toEqual([copy.cashFlowsTabMaps, copy.cashFlowsTabSummary, copy.cashFlowsTabAccounts])
+      expect(await page.getByRole('tab').allTextContents()).toEqual([copy.cashFlowsTabMaps, copy.cashFlowsTabSummary, copy.cashFlowsTabInvested, copy.cashFlowsTabAccounts])
       await expect(page.getByRole('button', { name: copy.cashFlowsDownloadLabel })).toHaveCount(0)
       await expect(cfSelect(page, copy.workbenchViewLegend)).toBeVisible()
       await assertScrubberRow(page, rows, 0, `${seed} first year`)

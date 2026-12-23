@@ -750,7 +750,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
-    copy.workbenchApproxNote,
+    shown.has('start-total') ? copy.cashFlowsInvestedApproxNote : copy.workbenchApproxNote,
     ...(putIn ? [copy.workbenchMatchNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
@@ -1115,6 +1115,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const tableNotes = [...(premiums !== null ? [premiums.page] : []), ...yieldNote]
   const fileTableNotes = [...(premiums !== null ? [premiums.file] : []), ...yieldNote]
   const putInShown = (tab === 'accounts' && input.accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
+  // The tab shows no account's own column, so it prints no key to them.
+  const sourceKey = tab === 'invested' ? [] : composed.sourceKey
   const footnotes = [
     ...singleFootnotes(columns, meta, putInShown, showsTotal),
     ...(tab === 'invested' ? investedNotes(rows) : []),
@@ -1131,8 +1133,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     yearNotes,
     tableNotes,
     footnotes,
-    sourceKey: composed.sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes: fileTableNotes, yearNotes, sourceKey: composed.sourceKey, footnotes })),
+    sourceKey,
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes: fileTableNotes, yearNotes, sourceKey, footnotes })),
     csvName: nameFor(validDrill),
   }
 }

@@ -113,6 +113,7 @@ const FIELD: Readonly<Record<HouseholdPairedColumnId, (r: LedgerYearRow) => numb
   'pay-0': (r) => r.payByPerson[0],
   'pay-1': (r) => r.payByPerson[1],
   'social-security': (r) => r.socialSecurity,
+  'other-income': (r) => (r.otherIncomeByPerson[0]?.gross ?? 0) + (r.otherIncomeByPerson[1]?.gross ?? 0),
   'other-inflows': (r) => r.oneTimeIn,
   spending: (r) => r.spending,
   marketplace: (r) => r.premiums.acaNet,
@@ -195,6 +196,25 @@ describe('a single stock’s fall: what the tray offers (U21)', () => {
     expect(fallOffers(blank)).toEqual([{ ticker: 'ZZZQX', dollars: 100_000, open: [], shut: { kind: 'stock-basis-blank', ticker: 'ZZZQX' } }])
     const only = { ...holdsStock, enteredAccounts: [holdsStock.enteredAccounts.at(-1)!] }
     expect(fallOffers(only)).toEqual([{ ticker: 'ZZZQX', dollars: 20_000, open: ['half'], shut: { kind: 'stock-fall-empties', ticker: 'ZZZQX' } }])
+  })
+})
+
+describe('applyState — who works longer, a new income and a new account (schema version 24)', () => {
+  const draft = DEV_SEEDS.dip
+  const later: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 1, years: 2, coversBoth: true } } }
+  const income: WhatIfLeverV6 = { kind: 'new-income', stream: { id: 'income-new', ownerIndex: 0, type: 'pension', annualRealToday: 12_000, startAge: 65, colaMode: 'real-flat', survivorPct: 0 } }
+
+  it('a later stop alone applies, and says the date is found again; an income applies with no such words', () => {
+    expect(applyState(draft, [later], BALANCES_YEAR, true)).toMatchObject({ kind: 'open', laterStopNote: copy.trayStopsApplyNote })
+    const plain = applyState(draft, [income], BALANCES_YEAR, true)
+    expect(plain.kind).toBe('open')
+    expect(plain).not.toHaveProperty('laterStopNote')
+  })
+
+  it('beside a moved first stop Apply waits, and never says the rest applies exactly as compared', () => {
+    const stop: WhatIfLeverV6 = { kind: 'stop-year', calendarYear: draft.startCalendarYear + 3 }
+    expect(applyState(draft, [stop, later], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.trayStopsApplyWithheld })
+    expect(copy.trayStopsApplyWithheld).not.toContain('exactly as compared')
   })
 })
 
@@ -475,6 +495,11 @@ describe('the bundle the rail holds', () => {
       { kind: 'stock-gone', ticker: 'ZZZQX' },
       { kind: 'stock-basis-blank', ticker: 'ZZZQX' },
       { kind: 'stock-fall-empties', ticker: 'ZZZQX' },
+      { kind: 'later-stop-one-works' },
+      { kind: 'income-already-there', incomeId: 'x' },
+      { kind: 'account-already-there', accountId: 'x' },
+      { kind: 'new-account-owner-not-working', accountId: 'x' },
+      { kind: 'new-account-second-hsa', accountId: 'x' },
       ...ONE_TIME_REFUSALS,
     ] as const
     const words = kinds.map((r) => refusalWords(r, 2026))

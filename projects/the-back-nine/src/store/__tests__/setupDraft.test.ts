@@ -308,4 +308,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(23, answered)).toStrictEqual({ kind: 'kept', kept: { draft: answered, step: 'income', completed: false } })
     expect(read(22, answered).kind).toBe('unreadable')
   })
+
+  // His setup sits at 23 today, half typed: it must cross the 23 to 24 step untouched. An income's id opens only under 24.
+  it('a half-typed setup kept at version 23 opens as typed, a half-filled income list included; an income’s id opens only under version 24', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const pension = { ownerIndex: 0, type: 'pension', annualRealToday: 12_000, startAge: 65, colaMode: 'real-flat', survivorPct: 0, name: 'Harbor pension', amountPeriod: 'month' }
+    for (const draft of [half, { ...half, stopTogether: true, incomeStreams: [pension] }]) {
+      expect(read(23, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+    }
+    const withId = { ...half, incomeStreams: [{ ...pension, id: 'income-1' }] }
+    expect(read(24, withId)).toStrictEqual({ kind: 'kept', kept: { draft: withId, step: 'income', completed: false } })
+    expect(read(23, withId).kind).toBe('unreadable')
+  })
 })

@@ -48,6 +48,7 @@ import {
   ROTH_CONVERSION_CHOICE_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
+  WHAT_IF_LATER_STOP_KINDS,
   WHAT_IF_STOCK_FALLS,
   WHAT_IF_ONE_TIME_OPS,
   INHERITED_ASKED_FIGURE_KINDS,
@@ -476,6 +477,19 @@ const WITH_V23: CurrentScenario = {
   people: WITH_V22.people.map((p) => ({ ...p, payPeriod: 'month' as const, workInvestPeriod: 'month' as const })),
   incomeStreams: [...WITH_V22.incomeStreams, { ...SHOWN_PENSION, name: 'State pension', amountPeriod: 'month' }],
   laterStop: { ...SHOWN_LATER_STOP, payPeriod: 'month' },
+}
+const NEW_STREAM = { id: 'income-new', ...SHOWN_PENSION, name: 'Harbor pension', amountPeriod: 'month' } as const
+const NEW_ACCOUNT = { id: 'acct-new', ownerIndex: 0, kind: 'brokerage', valueToday: 0, basis: 0, annualContribution: 6_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 } } as const
+const LEVERS_V24: readonly WhatIfLeverV6[] = [
+  { kind: 'later-stop', choice: { kind: 'later', laterStop: { ...SHOWN_LATER_STOP, payPeriod: 'month' } } },
+  { kind: 'new-income', stream: NEW_STREAM },
+  { kind: 'new-account', account: NEW_ACCOUNT },
+]
+const KEPT_V24 = { id: 'wi-24', name: 'Works longer', levers: LEVERS_V24 } as const
+const WITH_V24: CurrentScenario = {
+  ...WITH_V23,
+  incomeStreams: [...WITH_V23.incomeStreams, { ...SHOWN_PENSION, id: 'income-applied' }],
+  keptWhatIfs: [...WITH_V23.keptWhatIfs!, KEPT_V24, { id: 'wi-together', name: 'Together', levers: [{ kind: 'later-stop', choice: { kind: 'together' } }] }],
 }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
@@ -969,10 +983,66 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
       const decoded = decodeScenario(asVersion(plan, 23))
       expect(decoded.ok, 'a version-23 save must open in this build and in every later one').toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(23)
+      expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
       expect(decoded.droppedAtoms).toEqual([])
-      expect(decoded.scenario, 'every step from 23 up writes nothing into the plan: it comes through field for field').toEqual(plan)
+      expect(decoded.scenario, 'every step from 23 up writes nothing into the plan: it comes through field for field').toEqual({ ...plan, schemaVersion: CURRENT_SCHEMA_VERSION })
     }
+  })
+
+  // The schema-v24 bump's own literal (the what-if tray's new levers). Under a reverted constant (23) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 24: a plan labeled with the literal 24 decodes as version 24, every new lever kind and an income’s id included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V24, 24))
+    expect(decoded.ok, 'a version-24 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(24)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V24)
+  })
+
+  it('a plan whose DISK label is 22 or 23 and that holds a version-24 field is refused as a writer bug naming the field — its version-24 twin opens (insight 152)', () => {
+    const at = WITH_V23.incomeStreams.length
+    const k = WITH_V23.keptWhatIfs!.length
+    const cases: readonly (readonly [string, CurrentScenario])[] = [
+      [`incomeStreams[${at}].id`, { ...WITH_V23, incomeStreams: [...WITH_V23.incomeStreams, { ...SHOWN_PENSION, id: 'income-applied' }] }],
+      ...LEVERS_V24.map((lever) => [`keptWhatIfs[${k}].levers[0].kind`, { ...WITH_V23, keptWhatIfs: [...WITH_V23.keptWhatIfs!, { id: 'wi-24', name: 'One', levers: [lever] }] }] as const),
+    ]
+    for (const [field, plan] of cases) {
+      expect(decodeScenario(asVersion(plan, 24)).ok, `${field}: the version-24 twin opens`).toBe(true)
+      expect(decodeScenario(asVersion(plan, 23)), field).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `${field}: a plan saved as version 23 cannot carry it — no build that writes version 23 writes it (writer bug)`,
+      })
+    }
+    const older = decodeScenario(asVersion({ ...WITH_V22, incomeStreams: [{ ...SHOWN_PENSION, id: 'income-applied' }] }, 22))
+    expect(older.ok ? '' : 'detail' in older ? older.detail : '').toContain('incomeStreams[0].id: a plan saved as version 22')
+  })
+
+  it('each version-24 lever is checked as the plan’s own record is, and an added account opens at $0 with its typed mix alone', () => {
+    const at = WITH_V23.keptWhatIfs!.length
+    const lever = (i: number, edit: (l: Obj) => void) => refusalOf(mutated(WITH_V24, (o) => edit(((o.keptWhatIfs as Obj[])[at]!.levers as Obj[])[i]!)))
+    const stop = (edit: (c: Obj) => void) => lever(0, (l) => edit(l.choice as Obj))
+    expect(stop((c) => { c.kind = 'maybe' })).toContain('.choice.kind')
+    expect(stop((c) => { c.kind = 'together' })).toContain('.choice.laterStop')
+    expect(stop((c) => { delete (c.laterStop as Obj).coversBoth })).toContain('coversBoth')
+    expect(stop((c) => { (c.laterStop as Obj).payReal = 0 })).toContain('payReal')
+    expect(stop((c) => { (c.laterStop as Obj).years = 21 })).toContain('years')
+    const stream = (edit: (s: Obj) => void) => lever(1, (l) => edit(l.stream as Obj))
+    expect(stream((s) => { delete s.id })).toContain('.stream.id')
+    expect(stream((s) => { s.id = '' })).toContain('.stream.id')
+    expect(stream((s) => { s.ownerIndex = 2 })).toContain('.stream.ownerIndex')
+    expect(stream((s) => { s.annualRealToday = -1 })).toContain('.stream.annualRealToday')
+    const account = (edit: (a: Obj) => void) => lever(2, (l) => edit(l.account as Obj))
+    expect(account((a) => { delete a.id })).toContain('.account.id')
+    expect(account((a) => { a.valueToday = 1 })).toContain('opens at $0')
+    expect(account((a) => { a.basis = 5 })).toContain('.account.basis')
+    expect(account((a) => { delete a.basis }), 'a brokerage account with no basis would build no run').toContain('.account.basis')
+    expect(account((a) => { delete a.manualBlend })).toContain('.account.manualBlend')
+    expect(account((a) => { a.ticker = 'ZZZQX' })).toContain('.account.ticker')
+    const twice = mutated(WITH_V24, (o) => { ((o.keptWhatIfs as Obj[])[at]!.levers as Obj[]).push({ kind: 'later-stop', choice: { kind: 'together' } }) })
+    expect(refusalOf(twice)).toContain('a second later-stop lever on the same target')
+    const sameId = mutated(WITH_V24, (o) => { const list = o.incomeStreams as Obj[]; list.push({ ...list.at(-1)! }) })
+    expect(refusalOf(sameId)).toContain('is already another entry')
   })
 
   it('a plan whose DISK label is 21 or 22 and that holds a version-23 field is refused as a writer bug naming the field — its version-23 twin opens (insight 152)', () => {
@@ -1508,7 +1578,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -1584,7 +1654,10 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     // both recorded in the bump's own commit (§7.3 rule (b)).
     // `spending-style` joins at the schema-v15 bump (the reacting-spending plan's U5), with the two vocabularies below, all
     // recorded in the bump's own commit (§7.3 rule (b)).
-    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style', 'stock-fall'],
+    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account'],
+    // `later-stop`, `new-income` and `new-account` join at the schema-v24 bump, with the later-stop choice below, recorded in
+    // the bump's own commit (§7.3 rule (b)).
+    WHAT_IF_LATER_STOP_KINDS: ['together', 'later'],
     // `stock-fall` and its two falls join at the schema-v19 bump (U21), recorded in the bump's own commit (§7.3 rule (b)).
     WHAT_IF_STOCK_FALLS: ['half', 'zero'],
     WHAT_IF_SPENDING_OPS: ['add', 'replace', 'remove', 'total'],
@@ -1649,6 +1722,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     TICKER_CLASSIFICATION_CHOICES,
     WHAT_IF_LEVER_KINDS,
     WHAT_IF_SPENDING_OPS,
+    WHAT_IF_LATER_STOP_KINDS,
     WHAT_IF_STOCK_FALLS,
     WHAT_IF_ONE_TIME_OPS,
     WORK_STATUSES,
@@ -3743,8 +3817,8 @@ describe('schema version 15 — the spending style, the hold figure and the styl
 })
 
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
-  it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever, the version-15 style lever and the version-19 stock fall included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V19.keptWhatIfs!.flatMap((k) => k.levers)
+  it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever, the version-15 style lever the version-19 stock fall and the three version-24 kinds included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
+    const levers = WITH_V24.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
@@ -3756,9 +3830,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V19)
+    const bytes = encodeScenario(WITH_V24)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V19, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V24, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

@@ -833,11 +833,14 @@ describe('whatIfRunFor — keys and waiting states', () => {
       'one-time-inflow': { kind: 'one-time-inflow', itemId: 'gift-1', op: 'leave-out' },
       'spending-style': { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } },
       'stock-fall': { kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' },
+      'later-stop': { kind: 'later-stop', choice: { kind: 'together' } },
+      'new-income': { kind: 'new-income', stream: { id: 'income-new', ownerIndex: 0, type: 'pension', annualRealToday: 12_000, startAge: 65, colaMode: 'real-flat', survivorPct: 0 } },
+      'new-account': { kind: 'new-account', account: { id: 'acct-new', ownerIndex: 0, kind: 'roth-ira', valueToday: 0, annualContribution: 1_000, manualBlend: { kind: 'simple', choice: 'stocks' } } },
     }
-    // The one kind that reads the balances' year (U3's), and the two that read the committed draft (the reacting-spending
-    // plan's U5 and U21, each its own test below); every other key stays byte for byte.
+    // The one kind that reads the balances' year (U3's), and those that read the committed draft (the reacting-spending
+    // plan's U5 and U21, each its own test below, and version 24's three); every other key stays byte for byte.
     const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
-    const readsDraft = (l: WhatIfLeverV6) => l.kind === 'spending-style' || l.kind === 'stock-fall'
+    const readsDraft = (l: WhatIfLeverV6) => ['spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account'].includes(l.kind)
     const levers = Object.values(sample)
     const quiet = levers.filter((l) => !readsClock(l) && !readsDraft(l))
     const bundles: (readonly WhatIfLeverV6[])[] = [[], ...quiet.map((l) => [l]), quiet]

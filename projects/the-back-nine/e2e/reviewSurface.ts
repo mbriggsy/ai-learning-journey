@@ -507,3 +507,15 @@ export async function saveLivingDrawer(page: Page, dialog: Locator, finalMs: num
   await page.locator('main.result[data-answer-refiguring]').waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {})
   await expect(page.locator(SETTLED_RESULT), 'the saved plan’s answer never settled').toBeAttached({ timeout: finalMs })
 }
+
+/** The tray's stop rows: one where one person works, one for each of them where both do (`StopRows`). */
+export const STOP_ROWS = '[data-tray-row="stop-year"], [data-tray-row="stop-year:0"], [data-tray-row="stop-year:1"]'
+/** The boxes of those rows; the first is read for the year your plan stops in where both stop together. */
+export const stopBoxes = (tray: Locator): Locator => tray.locator(STOP_ROWS).locator('input[inputmode="numeric"]')
+/** Everyone who works stops in `year`: each row's box, so a couple who stop together still do. */
+export async function stopEveryoneIn(tray: Locator, year: number): Promise<void> {
+  for (const box of await stopBoxes(tray).all()) {
+    await box.fill(String(year))
+    await box.press('Enter')
+  }
+}

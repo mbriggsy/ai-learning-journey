@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, test, unfoldLine } from '../reviewSurface'
+import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, stopBoxes, stopEveryoneIn, test, unfoldLine } from '../reviewSurface'
 import { hcAudit, hcFloorPx, hcTextFailures } from '../hcTextAudit'
 import { copy, slots } from '../../src/ui/copy'
 import { DEV_SEEDS } from '../../src/ui/devSeeds'
@@ -250,11 +250,10 @@ for (const size of SIZES) {
           const tray = page.locator('#b9-action-items')
           await expect(tray).toBeVisible()
           await page.waitForTimeout(400)
-          const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+          const stop = stopBoxes(tray).first()
           if ((await stop.count()) > 0) {
             const year = Number(await stop.inputValue())
-            await stop.fill(String(year + 2))
-            await stop.press('Enter')
+            await stopEveryoneIn(tray, year + 2)
           } else {
             const spend = tray.locator('[data-tray-row="spending:total"] input').first()
             if ((await spend.count()) > 0) {
@@ -539,9 +538,8 @@ for (const size of SIZES) {
           await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
           const tray = page.locator('#b9-action-items')
           await expect(tray).toBeVisible()
-          const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
-          await stop.fill(String(Number(await stop.inputValue()) + 2))
-          await stop.press('Enter')
+          const stop = stopBoxes(tray).first()
+          await stopEveryoneIn(tray, Number(await stop.inputValue()) + 2)
           await tray.locator('[data-tray-refresh]').click()
           await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
           // On the phone the Refresh shut the sheet itself (the kit's `TrayRefresh`).
@@ -775,10 +773,9 @@ for (const size of SIZES) {
         await handle.click()
         const tray = page.locator('#b9-action-items')
         await expect(tray).toBeVisible()
-        const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+        const stop = stopBoxes(tray).first()
         if ((await stop.count()) > 0) {
-          await stop.fill(String(Number(await stop.inputValue()) + 2))
-          await stop.press('Enter')
+          await stopEveryoneIn(tray, Number(await stop.inputValue()) + 2)
         } else {
           const spend = tray.locator('[data-tray-row="spending:total"] input').first()
           await spend.fill(String(Number((await spend.inputValue()).replace(/[^0-9]/g, '')) - 10_000))
@@ -2605,9 +2602,8 @@ for (const size of SIZES) {
           await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
           const tray = page.locator('#b9-action-items')
           await expect(tray).toBeVisible()
-          const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
-          await stop.fill(String(Number(await stop.inputValue()) + 2))
-          await stop.press('Enter')
+          const stop = stopBoxes(tray).first()
+          await stopEveryoneIn(tray, Number(await stop.inputValue()) + 2)
           await tray.locator('[data-tray-refresh]').click()
           await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
           if (!size.phone) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
@@ -3239,9 +3235,8 @@ for (const size of SIZES) {
       await enterRoughSeed(page, seed)
       await showScreen(page, PROBABILITY, size.phone)
       const tray = await openTrayC(page)
-      const stop = tray.locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
-      await stop.fill(String(Number(await stop.inputValue()) + 2))
-      await stop.press('Enter')
+      const stop = stopBoxes(tray).first()
+      await stopEveryoneIn(tray, Number(await stop.inputValue()) + 2)
       await refreshTrayC(page, tray, size.phone)
       if (size.phone && (await page.locator('#b9-action-items').count()) > 0) await page.keyboard.press('Escape')
       for (const tab of [CMP, SAV, RD]) await r3Tab(page, findings, size.phone, tab, 'rough', seed, size.tag)

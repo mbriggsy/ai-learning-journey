@@ -20,6 +20,7 @@ import type { BalancesYear } from '../../../resultSave'
 import { appModel } from '../../../appModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
+import { tablePerson } from '../../../workbench/tableRun'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
 import { runOutShare } from '../../../runOutShare'
 import { verdictReadingText } from '../../../verdictSentence'
@@ -45,6 +46,11 @@ beforeEach(() => {
   dispatchSolve.mockClear()
 })
 
+/** One person's own stop box, by its words. */
+const stopLabel = (d: ScenarioDraft, i: number): string => {
+  const p = tablePerson(d, i, 0, 0)
+  return slots.trayStopPerson(p.mid, p.you)
+}
 const SEED = 0xbada55
 
 interface Held {
@@ -430,7 +436,8 @@ describe('Apply — the one write (R16, R22; insight 158)', () => {
   it('a stop-year what-if withholds Apply with its reason, and a press writes nothing; the left ring names its own year', async () => {
     const draft = DEV_SEEDS.dip
     const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
-    typeIn(copy.workbenchRailStopLabel, String(draft.startCalendarYear + 7))
+    // Both of them two years later: the first alone would ask about the second one's job, and hold Refresh.
+    for (const i of [0, 1]) typeIn(stopLabel(draft, i), String(draft.startCalendarYear + 7))
     fireEvent.click(refresh())
     expect(l.many.request).toHaveBeenCalledTimes(1)
     await l.settleWhatIf()
@@ -493,9 +500,8 @@ describe('deposits — the employer’s figure at a lower deposit (D7)', () => {
     act(() => own.focus())
     fireEvent.change(own, { target: { value: '6,000' } })
     act(() => own.blur())
-    // Another edit beside it: the year work stops, one later.
-    const stopBox = within(tray()).getAllByLabelText(copy.workbenchRailStopLabel).find((el) => el instanceof HTMLInputElement && el.type === 'text') as HTMLInputElement
-    typeIn(copy.workbenchRailStopLabel, String(Number(stopBox.value) + 1))
+    // Another edit beside it: the year each of them stops, both one later.
+    for (const i of [0, 1]) typeIn(stopLabel(draft, i), String(draft.startCalendarYear + 6))
     expect(within(tray()).getByText(copy.workbenchRailEmployerWaiting)).toHaveAttribute('role', 'alert')
     fireEvent.click(refresh())
     expect(l.many.request, 'no run of the stop-year edit without the lowered deposit').not.toHaveBeenCalled()
@@ -1131,14 +1137,53 @@ describe('one-time money (the one-time what-if plan’s U4)', () => {
   })
 })
 
+describe('who works longer, an income and an account in the tray (schema version 24)', () => {
+  const pick = async (label: string, option: string) => {
+    fireEvent.click(within(tray()).getByRole('combobox', { name: label }))
+    fireEvent.click(await screen.findByRole('option', { name: option }))
+  }
+
+  it('one of them later holds Refresh until the job and its cover are chosen, then runs, and Apply writes the plan’s own field', async () => {
+    const draft = DEV_SEEDS.dip
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    typeIn(stopLabel(draft, 1), String(draft.startCalendarYear + 8))
+    expect(within(tray()).getByText(copy.laterStopJobNeeded)).toHaveAttribute('role', 'alert')
+    fireEvent.click(refresh())
+    expect(l.many.request, 'no run of half an answer').not.toHaveBeenCalled()
+    await pick(copy.laterStopJobLegend, copy.laterStopJobSame)
+    expect(within(tray()).getByText(copy.trayStopsCoversNeeded)).toHaveAttribute('role', 'alert')
+    await pick(copy.laterStopCoversLegend, copy.laterStopCoversYes)
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    await l.settleWhatIf()
+    expect(within(tray()).getByText(copy.trayStopsApplyNote)).toBeInTheDocument()
+    fireEvent.click(applyButton())
+    expect(draftNow().laterStop).toEqual({ personIndex: 1, years: 3, coversBoth: true })
+  })
+
+  it('Edit adds an income: the form refuses each blank by name, then the row stands with its dot, and its name opens it again', async () => {
+    const draft = DEV_SEEDS.dip
+    openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    const save = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: copy.traySave }))
+    fireEvent.click(within(tray()).getByRole('button', { name: copy.trayEdit }))
+    fireEvent.click(await screen.findByRole('button', { name: copy.trayEditAddNew }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: copy.traySectionIncome }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: copy.trayAddIncome }))
+    await screen.findByRole('dialog', { name: copy.trayIncomeTitle })
+    save()
+    expect(await screen.findByText(copy.errIncomeAmountRequired)).toBeInTheDocument()
+    expect(screen.getByText(copy.trayIncomeNoAnnuity)).toBeInTheDocument()
+  })
+})
+
 describe('the stop row’s refusal goes with its value (gap 3’s review, round 2)', () => {
   it('a refused stop year, then the box cleared (or Back), leaves no refusal to hold Refresh and Apply', async () => {
     const draft = DEV_SEEDS.dip
     const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
-    const stopRow = () => within(tray()).getAllByLabelText(copy.workbenchRailStopLabel)[0]!.closest('[data-tray-row]') as HTMLElement
-    typeIn(copy.workbenchRailStopLabel, '2226')
+    const stopRow = () => within(tray()).getAllByLabelText(stopLabel(draft, 0))[0]!.closest('[data-tray-row]') as HTMLElement
+    typeIn(stopLabel(draft, 0), '2226')
     await waitFor(() => expect(within(stopRow()).getByRole('alert')).toBeInTheDocument())
-    typeIn(copy.workbenchRailStopLabel, '')
+    typeIn(stopLabel(draft, 0), '')
     await waitFor(() => expect(within(stopRow()).queryByRole('alert')).toBeNull())
     // Another edit (a raised deposit asks nothing), then Refresh runs it.
     const own = within(tray()).getByLabelText(/^Into .*401\(k\), dollars a year$/)

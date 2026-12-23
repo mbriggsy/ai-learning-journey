@@ -29,6 +29,8 @@ import {
   settleLayout,
   test,
   expectRefiguringSeen,
+  stopBoxes,
+  stopEveryoneIn,
 } from './reviewSurface'
 import { copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
 import { NAME_CEILING } from '../src/shared/nameBounds'
@@ -1528,10 +1530,9 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     const before = await dateRuleSeat(page)
     await trayHandle(page).click()
     await expect(tray(page), 'the tray never opened').toBeVisible()
-    const stop = tray(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+    const stop = stopBoxes(tray(page)).first()
     const year = Number(await stop.inputValue())
-    await stop.fill(String(year + 2))
-    await stop.press('Enter')
+    await stopEveryoneIn(tray(page), year + 2)
     await tray(page).locator('[data-tray-refresh]').click()
     await expect(page.locator('[data-half="alternative"]'), 'the left ring names its own stop year').toContainText(String(year + 2), { timeout: 180_000 })
     await expect(page.locator('main.result [aria-busy="true"]'), 'the stop-year run never landed').toHaveCount(0, { timeout: 180_000 })
@@ -1857,10 +1858,9 @@ test.describe(`RC4b · the Action Items tray at his window (${REAL.width}×${REA
   test('?seed=dip: a stop year pulled and refreshed withholds Apply with its reason; a press writes nothing', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await openTrayOn(page, 'dip')
-    const stop = tray(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+    const stop = stopBoxes(tray(page)).first()
     const year = Number(await stop.inputValue())
-    await stop.fill(String(year + 2))
-    await stop.press('Enter')
+    await stopEveryoneIn(tray(page), year + 2)
     await tray(page).locator('[data-tray-refresh]').click()
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the stop-year run never landed').toHaveCount(0, { timeout: 120_000 })
     const apply = tray(page).getByRole('button', { name: copy.workbenchRailApply, exact: true })
@@ -7790,10 +7790,9 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
   test('?seed=dip: a stop-year what-if beside your plan; the two bars as retirement begins, each named with its own year, drawn in the ratio of their figures; each tab in one frame', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 240_000)
     await openTrayOn(page, 'dip')
-    const stop = tray(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+    const stop = stopBoxes(tray(page)).first()
     const year = Number(await stop.inputValue())
-    await stop.fill(String(year + 2))
-    await stop.press('Enter')
+    await stopEveryoneIn(tray(page), year + 2)
     await tray(page).locator('[data-tray-refresh]').click()
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the stop-year run never landed').toHaveCount(0, { timeout: 120_000 })
     await trayHandle(page).click()

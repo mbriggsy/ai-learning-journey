@@ -1,7 +1,7 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
+import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
@@ -2579,7 +2579,7 @@ async function walkWorkingLevers(page: Page, target: string, outDir: string, sty
   // holds Refresh on the refusal). A plan whose date is this year sits on the window's first year (`dateloan-4`,
   // `datencguardrails`: 2026); one with no date inside the window sits on its last (`dateshort`, `dateborder-6`: 2036,
   // "the window's last year"), where a year later is refused, so that plan's what-if stops a year earlier.
-  const stopRow = trayOf(page).locator('[data-tray-row="stop-year"]')
+  const stopRow = trayOf(page).locator(STOP_ROWS).first()
   const stop = stopRow.locator('input[inputmode="numeric"]')
   const range = stopRow.locator('input[type="range"]')
   await stop.scrollIntoViewIfNeeded()
@@ -2592,8 +2592,7 @@ async function walkWorkingLevers(page: Page, target: string, outDir: string, sty
   expect(was, '[walk setup] the stop year reads a year inside its window').toBeLessThanOrEqual(last)
   const to = was < last ? was + 1 : was - 1
   const moved = to > was ? 'a year later' : 'a year earlier (your plan stops in the window’s last year)'
-  await stop.fill(String(to))
-  await stop.press('Enter')
+  await stopEveryoneIn(trayOf(page), to)
   await refreshTray(page, `${target}: the stop year ${moved}`, () => workingHalfLanded(page))
   await stopRow.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
@@ -2842,16 +2841,15 @@ async function walkDateMarkets(page: Page, outDir: string): Promise<void> {
 async function walkStopYearPair(page: Page, outDir: string): Promise<void> {
   await showPage(page, hashOf('probability'), 'probability')
   await openTray(page)
-  const stop = trayOf(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+  const stop = stopBoxes(trayOf(page)).first()
   await stop.scrollIntoViewIfNeeded()
   const was = Number(await stop.inputValue())
   expect(was, '[walk setup] the stop year reads').toBeGreaterThan(SEED_BUILD_YEAR)
-  await stop.fill(String(was + 2))
-  await stop.press('Enter')
+  await stopEveryoneIn(trayOf(page), was + 2)
   await refreshTray(page, 'the stop year two years later', async () => {
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
   })
-  await trayOf(page).locator('[data-tray-row="stop-year"]').scrollIntoViewIfNeeded()
+  await trayOf(page).locator(STOP_ROWS).first().scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
   await captureProved(page, path.join(outDir, '68-tray-stop-year-later'), `The tray after Refresh, the stop year moved from ${was} to ${was + 2}`, [copy.workbenchRailApply], trayOf(page), { stopYear: { plan: was, whatIf: Number(await stop.inputValue()) } })
   await shutTray(page)

@@ -1062,7 +1062,9 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
             {...error(i)}
             control={
               <>
-                <Slider label={label} value={Math.min(form.years[i], offer.max + offer.max - offer.min)} min={offer.min} max={offer.max + offer.max - offer.min} onValueChange={move} className={SLIDER} />
+                {/* The slider spans the first stop's window; the later of the two can be typed past it, and the slider then
+                    stands at its end. */}
+                <Slider label={label} value={Math.max(offer.min, Math.min(form.years[i], offer.max))} min={offer.min} max={offer.max} onValueChange={move} className={SLIDER} />
                 <WholeInput label={label} hideLabel value={form.years[i]} changed={moved} invalidMessage={copy.trayInvalidWhole} onCommit={move} className={NARROW_BOX} />
               </>
             }

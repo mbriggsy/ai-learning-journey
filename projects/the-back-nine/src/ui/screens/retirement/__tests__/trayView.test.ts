@@ -58,6 +58,9 @@ import {
   rothNotes,
   stockFallCommit,
   stopCommit,
+  stopsCommit,
+  stopsFormFrom,
+  stopsMove,
   styleCommit,
   totalCommit,
   trayApply,
@@ -106,10 +109,13 @@ describe('the column groups (ref 2.8’s table)', () => {
     expect(v.left.map((s) => s.title)).toEqual([copy.traySectionGoals, copy.traySectionSavings, copy.traySectionExpenses])
     expect(v.right.map((s) => s.title)).toEqual([copy.traySectionStrategies])
     const stop = row(v, 'stop-year')!
-    expect(stop.control).toMatchObject({ kind: 'stop', value: dip.startCalendarYear + 5, min: dip.startCalendarYear, max: dip.startCalendarYear + DATE_OFFSET_WINDOW_TOP })
-    expect(stop.compared).toBe(String(dip.startCalendarYear + 5))
-    // Two earners: "both of you" stop together (KTD15), and the stop year can be tried, never applied.
-    expect(stop.notes).toEqual([stopWords(dip, railOffers(dip, { year: dip.startCalendarYear + 5 }).stop!.working, dip.startCalendarYear + 5), copy.workbenchRailStopNote])
+    // Two earners: a year for each of them (schema version 24), both your plan's own.
+    expect(stop.control).toMatchObject({
+      kind: 'stops',
+      value: { years: [dip.startCalendarYear + 5, dip.startCalendarYear + 5] },
+      offer: { planYear: dip.startCalendarYear + 5, min: dip.startCalendarYear, max: dip.startCalendarYear + DATE_OFFSET_WINDOW_TOP },
+    })
+    expect(stop.notes).toEqual([stopWords(dip, railOffers(dip, { year: dip.startCalendarYear + 5 }).stop!.working, dip.startCalendarYear + 5), copy.trayStopsNote])
     // What a deposit change means rides the Savings group.
     expect(v.left.find((s) => s.id === 'savings')!.notes).toEqual([copy.workbenchRailDepositsSpent])
   })
@@ -1682,5 +1688,91 @@ describe('U9: the Roth row’s line years beside a stop row that names the year 
     expect(rothOf({}).notes.join(' ')).not.toContain('These conversion years')
     // A plan whose rows name no year of its line: no years to read, so nothing to say of them.
     expect(rothOf({ committedRows: { ...committedRows, rows: [] }, committedStop: { at: { year: at }, stop: { kind: 'without', rule: 'Guardrails' } } }).notes.join(' ')).not.toContain('These conversion years')
+  })
+})
+
+describe('a stop year for each of two people who both work (schema version 24)', () => {
+  const draft = DEV_SEEDS.dip
+  const Y = draft.startCalendarYear
+  const offer = { min: Y, max: Y + 10, planYear: Y + 5, planLater: undefined }
+  const both = stopsFormFrom(Y + 5, undefined)
+  const tray = (d: ScenarioDraft, pending: readonly WhatIfLeverV6[]) =>
+    trayView({ draft: d, balancesYear: BALANCES_YEAR, offers: railOffers(d, { year: Y + 5 }), pending, committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(d.startCalendarYear, d.startCalendarYear) })
+  const stopRow = (d: ScenarioDraft, pending: readonly WhatIfLeverV6[]) => tray(d, pending).left.flatMap((s) => s.rows).find((r) => r.id === 'stop-year')!
+
+  it('your plan’s own years are no lever; both moved alike are the first stop alone', () => {
+    expect(stopsCommit(offer, both)).toEqual({ kind: 'levers', stop: null, later: null })
+    expect(stopsCommit(offer, { years: [Y + 7, Y + 7] })).toEqual({ kind: 'levers', stop: { kind: 'stop-year', calendarYear: Y + 7 }, later: null })
+  })
+
+  it('one of them later waits for the job, then its pay, then its cover, and only then is a lever', () => {
+    const later = stopsMove(offer, both, 1, Y + 8)
+    expect(stopsCommit(offer, later)).toEqual({ kind: 'wait', words: copy.laterStopJobNeeded, on: 'job' })
+    expect(stopsCommit(offer, { ...later, job: 'smaller' })).toEqual({ kind: 'wait', words: copy.laterStopPayNeeded, on: 'pay' })
+    expect(stopsCommit(offer, { ...later, job: 'smaller', pay: 20_000 })).toEqual({ kind: 'wait', words: copy.trayStopsCoversNeeded, on: 'covers' })
+    expect(stopsCommit(offer, { ...later, job: 'smaller', pay: 20_000, covers: false })).toEqual({
+      kind: 'levers',
+      stop: null,
+      later: { kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 1, years: 3, payReal: 20_000, coversBoth: false } } },
+    })
+  })
+
+  it('when the two cross, one person’s job and cover never pass to the other', () => {
+    const planLater = { personIndex: 1, years: 2, payReal: 20_000, payPeriod: 'month', coversBoth: true } as const
+    const plan = { ...offer, planLater }
+    const form = stopsFormFrom(Y + 5, planLater)
+    expect(form.years).toEqual([Y + 5, Y + 7])
+    expect(stopsCommit(plan, form), 'your plan’s own later stop is no lever').toEqual({ kind: 'levers', stop: null, later: null })
+    const crossed = stopsMove(plan, form, 0, Y + 9)
+    expect(crossed).toEqual({ years: [Y + 9, Y + 7], who: 0 })
+    expect(stopsMove(plan, crossed, 0, Y + 5), 'back again reads your plan’s').toEqual(form)
+    expect(stopsCommit(plan, stopsMove(plan, form, 1, Y + 5))).toEqual({ kind: 'levers', stop: null, later: { kind: 'later-stop', choice: { kind: 'together' } } })
+    // The first stop a year later with the second year kept: both levers, and how the pay is shown rides along.
+    expect(stopsCommit(plan, stopsMove(plan, form, 0, Y + 6))).toEqual({
+      kind: 'levers',
+      stop: { kind: 'stop-year', calendarYear: Y + 6 },
+      later: { kind: 'later-stop', choice: { kind: 'later', laterStop: { ...planLater, years: 1 } } },
+    })
+  })
+
+  it('a first stop outside the window, or a gap past 20 years, is refused in words, never clamped', () => {
+    expect(stopsCommit(offer, { years: [Y + 12, Y + 12] })).toMatchObject({ kind: 'wait', words: slots.trayStopsWindow(Y, Y + 10) })
+    expect(stopsCommit(offer, { years: [Y, Y + 21], who: 1, job: 'same', covers: true })).toMatchObject({ kind: 'wait', words: slots.trayStopsGap(20), on: 1 })
+  })
+
+  it('the row reads the held levers, its sentence reads the copy, and hiding it drops both levers', () => {
+    const later: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 1, years: 3, coversBoth: true } } }
+    const pending: readonly WhatIfLeverV6[] = [{ kind: 'stop-year', calendarYear: Y + 6 }, later]
+    const row = stopRow(draft, pending)
+    expect(row.control).toMatchObject({ kind: 'stops', value: { years: [Y + 6, Y + 9], job: 'same', covers: true } })
+    expect(row.notes[0]).toBe(slots.workbenchRailStopFirst(Y + 6))
+    expect(withoutHidden(pending, new Set(['stop-year']))).toEqual([])
+  })
+
+  it('with one of them working the single stop row stays', () => {
+    const one: ScenarioDraft = { ...draft, people: draft.people.map((p, i) => (i === 1 ? { ...p, workStatus: 'retired' as const } : p)) as unknown as ScenarioDraft['people'] }
+    expect(stopRow(one, []).control.kind).toBe('stop')
+  })
+})
+
+describe('an income and an account a what-if adds (schema version 24)', () => {
+  const draft = DEV_SEEDS.dip
+  const levers: readonly WhatIfLeverV6[] = [
+    { kind: 'new-income', stream: { id: 'income-new', name: 'Harbor pension', ownerIndex: 0, type: 'pension', annualRealToday: 12_000, startAge: 65, colaMode: 'real-flat', survivorPct: 0 } },
+    { kind: 'new-account', account: { id: 'acct-new', name: 'New Roth', ownerIndex: 0, kind: 'roth-ira', valueToday: 0, annualContribution: 1_000, manualBlend: { kind: 'simple', choice: 'stocks' } } },
+  ]
+  const view = (d: ScenarioDraft, pending: readonly WhatIfLeverV6[]) =>
+    trayView({ draft: d, balancesYear: BALANCES_YEAR, offers: railOffers(d, undefined), pending, committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(d.startCalendarYear, d.startCalendarYear) })
+
+  it('each is a row of its own section, marked as added; with none, there is no Income section', () => {
+    const left = view(draft, levers).left
+    expect(left.find((s) => s.id === 'income')?.rows).toMatchObject([{ id: 'new-income:income-new', label: 'Harbor pension', added: copy.workbenchRailLineNew }])
+    expect(left.find((s) => s.id === 'savings')?.rows.at(-1)).toMatchObject({ id: 'new-account:acct-new', label: 'New Roth', added: copy.workbenchRailLineNew })
+    expect(view(draft, []).left.some((s) => s.id === 'income')).toBe(false)
+  })
+
+  it('a new account is offered only while someone works', () => {
+    expect(view(draft, []).canAddAccount).toBe(true)
+    expect(view(DEV_SEEDS.retired, []).canAddAccount).toBe(false)
   })
 })

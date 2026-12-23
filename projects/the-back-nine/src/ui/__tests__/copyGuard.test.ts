@@ -3154,7 +3154,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const MUST_PASS = [
       copy.floorReadoutEyebrow, // "The essentials alone" — the subordinate relief line
       `${slots.xOfTen(9)} ${copy.floorReadoutCoverage}`, // "9 of 10 futures your essentials are covered"
-      copy.floorReadoutTrimNote, // "That’s if you live on just the essentials starting now…" (the count's own assumption)
+      copy.floorReadoutTrimNote, // "That assumes you spend only the essentials from the start…" (the count's own assumption)
+      slots.floorReadoutTrimNoteSince(2025), // …and its form on a plan opened in a later year
       copy.goalPickerIntro, // the goal picker's lead — gated on the FULL displayed state
       copy.budgetSheetIntro, // "Mark each line Essential or Extra…"
       copy.bandPricesEssentialsNote,

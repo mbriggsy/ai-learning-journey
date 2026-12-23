@@ -1638,7 +1638,7 @@ export const copy = {
   medicareExtrasSheetHeldFlat:
     'B9 raises the premiums beyond Part B each year, faster than other prices. That growth is an estimate: Medigap has no official forecast.',
   controlHealthSurvivorNote:
-    'If one of you is on your own later, the same income could end the marketplace discount that year. It could also bring Medicare’s income surcharge about two years later.',
+    'If one of you is on your own later, the income limit for the discount is lower. So the same income could end the discount that year. It could also bring Medicare’s income surcharge about two years later.',
   controlHealthHsaNote:
     'B9 uses your HSA for the medical costs you pay yourself, tax-free, from your first year with no one working. Once its owner is 65, B9 can also use it for Part B and any surcharge. B9 never uses it for other premiums, such as marketplace cover. B9 stops the HSA deposits when the owner’s Medicare starts.',
   // The post-65 PRICED-Medicare disclosure (the Medicare-pricing unit, 2026-07-10 — supersedes the
@@ -4421,7 +4421,7 @@ export const copy = {
   /** The survivor and omissions notes for a household with no marketplace years (everyone 65 or older): the Medicare
    *  items alone (the marketplace ones speak of a discount and cost-sharing it never buys). */
   /** The survivor note under the bigger discount (b9-cloud-29's pre-walk): those rules have no line where the discount
-   *  disappears, so `controlHealthSurvivorNote`'s "could end the marketplace discount" would be false there. One person's
+   *  disappears, so `controlHealthSurvivorNote`'s "could end the discount" would be false there. One person's
    *  poverty line is lower, so the same income earns a smaller discount, never none by a line. */
   healthSurvivorNoteEnhanced:
     'If one of you is on your own later, the same income can bring a smaller marketplace discount. Medicare’s income surcharge also starts at a lower income. That shows about two years later, because Medicare uses your income from two years before.',
@@ -4457,7 +4457,7 @@ export const copy = {
   healthBand80On: '80 and later',
   healthPeopleOwnMiddle: 'Each figure is the middle of its own futures. So the two of you need not add up to the total for both.',
   healthPeopleBandsOwn: 'An age bar counts only the futures where that person reaches those ages with money left. So the bars can add up to more than the lifetime figure.',
-  healthPeopleHalf: 'A bar shows only where at least half of the futures have that person alive and money left.',
+  healthPeopleHalf: 'A bar shows only where at least half of the futures have that person living, with money left.',
   healthPeopleSteadyAdds: 'This is one future, so the two of you add up to the total for both.',
   healthPeopleMarketplaceSplit: 'When you both have marketplace cover, B9 splits the premium after the discount. Each part follows that person’s age, because the price rises with age.',
   healthPeopleMarketplaceStates: 'B9 uses the federal age curve for that. In a few states prices don’t follow it, so there the split is an estimate.',
@@ -11595,7 +11595,7 @@ export const slots = {
   healthPersonNoPremium: (mid: string, span: string): string =>
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>
-    `Fewer than half of the futures have ${mid} alive at ${age} with money left. So that bar isn’t shown.`,
+    `Fewer than half of the futures have ${mid} living at ${age}, with money left. So B9 shows no bar for it.`,
   healthRanOut: (year: number): string => `In the steady market your money ran out in ${year}, and the figures on this page stop there.`,
   /** The retired route's funded cut (`chartableYears`): from the first year fewer than half the futures still have money,
    *  the charts draw nothing, so the shorter axis is never read as premiums stopping or the plan ending there. */

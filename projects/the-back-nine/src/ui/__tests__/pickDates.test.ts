@@ -12,18 +12,18 @@ describe('pickDateWords', () => {
 
   it('names the year when it stands, and both years when it moves either way', () => {
     expect(words(still(6))).toBe('With this strategy, you still stop working in 2032.')
-    expect(words({ plan: 6, pick: 7 })).toBe('With this strategy, work stops in 2033. In your plan, work stops in 2032.')
-    expect(words({ plan: 6, pick: 5 })).toBe('With this strategy, work stops in 2031. In your plan, work stops in 2032.')
+    expect(words({ plan: 6, pick: 7 })).toBe('With this strategy, you stop working in 2033. In your plan, you stop working in 2032.')
+    expect(words({ plan: 6, pick: 5 })).toBe('With this strategy, you stop working in 2031. In your plan, you stop working in 2032.')
   })
 
   it('a strategy that converts says its Roth years stay put, only where the year moves', () => {
-    expect(words({ plan: 6, pick: 7 }, undefined, undefined, together, true)).toBe('With this strategy, work stops in 2033. In your plan, work stops in 2032. The Roth conversions keep their years.')
+    expect(words({ plan: 6, pick: 7 }, undefined, undefined, together, true)).toBe('With this strategy, you stop working in 2033. In your plan, you stop working in 2032. The Roth conversions keep their years.')
     expect(words(still(6), undefined, undefined, together, true)).toBe('With this strategy, you still stop working in 2032.')
   })
 
   it('says when a date is found, lost, or still missing', () => {
-    expect(words({ plan: null, pick: 9 })).toBe('With this strategy, work stops in 2035. B9 found no date for your plan.')
-    expect(words({ plan: 6, pick: null })).toBe('With this strategy, B9 found no date for you. In your plan, work stops in 2032.')
+    expect(words({ plan: null, pick: 9 })).toBe('With this strategy, you stop working in 2035. B9 found no date for your plan.')
+    expect(words({ plan: 6, pick: null })).toBe('With this strategy, B9 found no date for you. In your plan, you stop working in 2032.')
     expect(words(still(null), still(null), still(null))).toBe('With this strategy, B9 still found no date for you.')
   })
 

@@ -28,10 +28,10 @@ function snapshot(outcome: DatesOutcome, over: Partial<ScenarioDraft> = {}, chec
 describe('workingPickLines', () => {
   it('says the year the figures stop work in, and whose year that is', () => {
     const stop = (o: DatesOutcome) => workingPickLines(snapshot(o))!.stop
-    expect(stop(full(6))).toEqual(['In all these figures, work stops in 2032, which is your date.'])
-    expect(stop(dates({}))).toEqual(['B9 found no date for your plan through 2036. So in all these figures, work stops in 2036, the last year B9 tries.'])
+    expect(stop(full(6))).toEqual(['In all these figures, you stop working in 2032, which is your date.'])
+    expect(stop(dates({}))).toEqual(['B9 found no date for your plan through 2036. So in all these figures, you stop working in 2036, the last year B9 tries.'])
     expect(stop(dates({ floor: at(4), band: { offsetYears: 4, track: 'floor' } }))).toEqual([
-      'With your full spending, B9 found no date for your plan through 2036. So each strategy here has work stopping in 2036, the last year B9 tries.',
+      'With your full spending, B9 found no date for your plan through 2036. So all these figures have you stopping work in 2036, the last year B9 tries.',
     ])
   })
 
@@ -43,7 +43,7 @@ describe('workingPickLines', () => {
   it('with a spending style, the pick’s own year names the style it was read with', () => {
     const styled = dates({ floor: at(2), lifestyle: at(9), band: { offsetYears: 9, track: 'lifestyle' }, rule: { kind: 'read', style: 'guardrails', track: at(7), facts: [] } })
     const lines = workingPickLines(snapshot(styled, { spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }, styled))!
-    expect([lines.dates, lines.stop[0]]).toEqual(['With this strategy and your Guardrails, you still stop working in 2033.', 'Each strategy here has work stopping in 2035, the date without your Guardrails.'])
+    expect([lines.dates, lines.stop[0]]).toEqual(['With this strategy and your Guardrails, you still stop working in 2033.', 'In all these figures, you stop working in 2035, the date without your Guardrails.'])
   })
 
   it('a style added after the pick changes whose year it is, and not the year', () => {
@@ -52,13 +52,13 @@ describe('workingPickLines', () => {
     const s = { ...snapshot(plain, { spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }), heldDate: now }
     expect(workingPickLines(s)!.stop).toEqual(['In all these figures, you stop working in 2035, the date without your Guardrails.'])
     const essentials = { ...dates({ floor: at(2), band: { offsetYears: 2, track: 'floor' } }), rule: now.rule! } as DatesOutcome
-    expect(workingPickLines({ ...s, heldDate: essentials })!.stop).toEqual(['With your full spending and without your Guardrails, B9 found no date for your plan through 2036. So each strategy here has work stopping in 2036, the last year B9 tries.'])
+    expect(workingPickLines({ ...s, heldDate: essentials })!.stop).toEqual(['With your full spending and without your Guardrails, B9 found no date for your plan through 2036. So all these figures have you stopping work in 2036, the last year B9 tries.'])
   })
 
   it('the check of the pick’s own dates, and the Roth years that stay put', () => {
     const said = (check?: 'checking' | DatesOutcome) => workingPickLines(snapshot(full(6), {}, check))!.dates
     expect(said('checking')).toBe('B9 is checking whether this strategy moves the year you stop working.')
-    expect(said(full(7))).toBe('With this strategy, work stops in 2033. In your plan, work stops in 2032. The Roth conversions keep their years.')
+    expect(said(full(7))).toBe('With this strategy, you stop working in 2033. In your plan, you stop working in 2032. The Roth conversions keep their years.')
     expect(said()).toContain('B9 hasn’t checked')
   })
 

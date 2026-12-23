@@ -341,10 +341,10 @@ describe('still working, the style read: one date on every host, and the ring in
     expect(w.goals.notes, 'no page line on Goals while its tile reads the style (S13)').toEqual([])
     // Health Care: its stop line names the style's year, then the price where one is owed; no page line (S13).
     if (w.health.kind !== 'charts') throw new Error('[test setup] Health Care drew no charts')
-    const stop = w.health.footnotes.find((n) => n.startsWith('On this page, work stops in') || n.startsWith(`With ${rule}, B9 found no date`))
+    const stop = w.health.footnotes.find((n) => n.startsWith('On this page, you stop working in') || n.startsWith(`With ${rule}, B9 found no date`))
     const line = noDate
-      ? `With ${rule}, B9 found no date through ${year}. So on this page, work stops in ${year}, the last year B9 tries.`
-      : `On this page, work stops in ${year}, which is your date with ${rule}.`
+      ? `With ${rule}, B9 found no date through ${year}. So on this page, you stop working in ${year}, the last year B9 tries.`
+      : `On this page, you stop working in ${year}, which is your date with ${rule}.`
     expect(stop, 'Health Care’s stop line').toBe(joined(line, price))
     expect(w.health.footnotes.join(' '), 'never the plain date’s words, nor a page line').not.toMatch(/which is your date\.|Every figure on this page/)
     // The pair's file: your plan's line names the year its rings read and ends with the price where one is owed; the page
@@ -385,7 +385,7 @@ const column = (v: ReturnType<typeof probability>): readonly string[] => {
   const [first, rest] = noClause === true ? [undefined, lines] : [lines[0], lines.slice(1)]
   return [first, v.ruleDate?.line, v.ruleDate?.caption, difference, health?.line, ...rest, ...v.footnotes].filter((l): l is string => typeof l === 'string')
 }
-const SAME = 'No changes yet: this side reads your plan as it stands.'
+const SAME = 'No changes yet: this side shows your plan.'
 const NO_STATE_TAX = 'B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill.'
 /** The three Medicare notes, in the column in their own order since the finish plan's step 6 (the survivor's lines took the
  *  room under the halves). */

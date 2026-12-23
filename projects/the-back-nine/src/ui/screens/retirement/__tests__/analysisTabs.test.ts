@@ -1438,8 +1438,8 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     expect(notesOf({ alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) })).toContain(RING)
     // Recommended beside your plan, which holds the rule Recommended takes (U11 round 1, D1): both sides' basis and
     // readings, never Recommended's line alone (it read your plan's lines as drawn with the rule). Either side.
-    const BOTH_REC = 'Both sides’ charts are drawn with spending as entered, without Guardrails. Each side’s reading with Guardrails is its ring on the Probability tab. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
-    const REC_ALONE = 'Recommended’s charts are drawn with spending as entered, without Guardrails. Its reading with Guardrails is its ring on the Probability tab. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
+    const BOTH_REC = 'Both sides’ charts use spending as entered, without Guardrails. Each side’s ring on Probability shows the count with Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
+    const REC_ALONE = 'Recommended’s charts use spending as entered, without Guardrails. Its ring on Probability shows the count with Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
     for (const pair of [
       { alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) },
       { alternative: holding('alternative', G, 'Your plan', true), compared: holding('compared', { rule: 'Guardrails', recommended: true }, 'Recommended') },

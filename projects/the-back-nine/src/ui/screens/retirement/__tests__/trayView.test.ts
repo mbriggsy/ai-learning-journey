@@ -967,7 +967,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       const at = { at: { year: 2031 }, stop: { kind: 'without', rule: 'Guardrails' } } as const
       const words = discountEndsWords(d, { ...FULL, readAt: at })!
       expect(words).toContain(`Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then. ${slots.enteredStop('figures', { year: 2031 }, at.stop)} To see your plan without them`)
-      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, work stops in 2031, the date without your Guardrails.')
+      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, you stop working in 2031, the date without your Guardrails.')
       expect(words).not.toContain('already counts')
       // Everything else is the line as before.
       expect(words.replace(` ${slots.enteredStop('figures', { year: 2031 }, at.stop)}`, ' Your answer already counts the lost discount and the income tax.')).toBe(discountEndsWords(d, FULL))
@@ -1641,9 +1641,9 @@ describe('Recommended beside Apply, where it reads lower than your plan with the
 
   it('gives both printed counts, the pick’s first', () => {
     expect(pickReadsLower(nine, landed(four))).toBe('With your Guardrails, this strategy has lower odds than your plan: 4 of 10 futures against 9 of 10. B9 ranked it without Guardrails.')
-    expect(pickReadsLower(top, landed(nine))).toBe('With your Guardrails, this strategy has lower odds than your plan: 9 of 10 futures against better than 9 in 10. B9 ranked it without Guardrails.')
+    expect(pickReadsLower(top, landed(nine))).toBe('With your Guardrails, this strategy has lower odds than your plan: 9 of 10 futures against better than 9 of 10. B9 ranked it without Guardrails.')
     expect(pickReadsLower(STYLED_RETIRED.higherFloorCeiling.answer, landed(nine))).toBe(
-      'With your Floor and Ceiling, this strategy has lower odds than your plan: 9 of 10 futures against better than 9 in 10. B9 ranked it without Floor and Ceiling.',
+      'With your Floor and Ceiling, this strategy has lower odds than your plan: 9 of 10 futures against better than 9 of 10. B9 ranked it without Floor and Ceiling.',
     )
   })
 

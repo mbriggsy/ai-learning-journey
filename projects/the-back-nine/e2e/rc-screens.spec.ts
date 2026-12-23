@@ -2934,7 +2934,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await page.getByRole('radio', { name: new RegExp(copy.goalPayLessTaxLabel) }).check()
     await expect(page.locator('[data-find]')).toBeVisible()
     await expect(page.locator('[data-find-held]'), 'the final date is in, so nothing holds Find').toHaveCount(0)
-    await expect(page.locator('[data-footnotes]')).toContainText(/in all these figures, (work stops|you stop working|the first of you stops work(ing)?) in 20\d\d/i)
+    await expect(page.locator('[data-footnotes]')).toContainText(/in all these figures, (you stop working|the first of you stops working) in 20\d\d/i)
     expect(await bottomOf(page, '[data-footnotes] p'), 'the year inside the first frame').toBeLessThanOrEqual(REAL.height)
   })
 

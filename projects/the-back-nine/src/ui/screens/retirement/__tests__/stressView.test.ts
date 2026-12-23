@@ -626,7 +626,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
     const none = 'No bar here tests stopping at your date with your Guardrails.'
     expect(at('without', true).readsAt).toEqual(['Every bar shows your odds if you stop in 2035, the date without your Guardrails.', none])
     expect(at('without', false).readsAt).toEqual(['Every bar shows your odds if you stop in 2035, the date without your Guardrails.'])
-    expect(at('only-with', true).readsAt).toEqual(['Without your Guardrails, your plan has no date in its window, so every bar shows your odds if you stop in 2035, the window’s last year.', none])
+    expect(at('only-with', true).readsAt).toEqual(['Without your Guardrails, B9 found no date in the years it tries. So every bar shows your odds if you stop in 2035, the last year B9 tries.', none])
     expect(at('essentials', true).readsAt).toEqual(['Every bar shows your odds if you stop in 2035, the date for the essentials alone, without your Guardrails.', none])
     // While the answer is worked out again the line over the old bars stays, with its own words.
     expect(at('without', true, true)).toMatchObject({ tag: copy.answerRefiguringCaption, readsAt: at('without', true).readsAt })

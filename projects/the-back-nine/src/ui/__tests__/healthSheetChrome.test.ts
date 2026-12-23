@@ -317,7 +317,7 @@ describe('composeHealthSheet', () => {
     const headroomLines = factOf(composeHealthSheet(headroomReadout, draft(), FRESH, undefined), 'discount')?.lines ?? []
     const cliffLine = headroomLines[headroomLines.length - 1]!
     expect(cliffLine).toBe(slots.acaCostCliff(10))
-    expect(cliffLine).toMatch(/in more than 9 (in|of) 10 futures/)
+    expect(cliffLine).toContain('in more than 9 of 10 futures')
     expect(cliffLine).not.toContain('better than')
     expect(cliffLine).not.toContain('about more than')
     expect(cliffLine).not.toContain('10 of 10')
@@ -334,7 +334,7 @@ describe('composeHealthSheet', () => {
     }
     const overLine = factOf(composeHealthSheet(atReadout, draft(), FRESH, undefined), 'discount')?.lines[0]
     expect(overLine).toBe(slots.acaCostCliffOverCliff(10, '84,600'))
-    expect(overLine).toMatch(/in more than 9 (in|of) 10 futures/)
+    expect(overLine).toContain('in more than 9 of 10 futures')
     expect(overLine).not.toContain('better than')
     expect(overLine).not.toContain('about more than')
   })

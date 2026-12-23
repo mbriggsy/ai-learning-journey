@@ -557,7 +557,7 @@ describe('the lifetime totals and the Summary', () => {
     expect(v.notes, 'nothing else moves').toEqual(plain.notes)
     // Your plan's own ages pay the most: the one sentence of its own odds.
     const own = claimsSummaryView({ notes: { ...NOTES(c), rule: 'Floor and Ceiling' }, rows: { ...rows, earliest: handRun([1], 10, true), seventy: handRun([1], 10, true) }, readings })
-    expect(own.kind === 'bars' && own.oddsLine).toMatch(/^Without Floor and Ceiling, your plan’s odds with its own ages: (better than 9 in 10|\d of 10) futures\.$/)
+    expect(own.kind === 'bars' && own.oddsLine).toMatch(/^Without Floor and Ceiling, your plan’s odds with its own ages: (better than 9 of 10|\d of 10) futures\.$/)
   })
 
   it('where the plan’s spending style puts its date elsewhere: the year every strategy stops in by what it is, and the essentials’ line credits no date', () => {
@@ -570,7 +570,7 @@ describe('the lifetime totals and the Summary', () => {
     expect(at('without', 'full')).toEqual(['In all these figures, you stop working in 2031, the date without your Guardrails.'])
     expect(at('only-with', 'full')).toEqual(['Without your Guardrails, B9 found no date for your plan through 2031. So all these figures have you stopping work in 2031, the last year B9 tries.'])
     expect(at('essentials', 'floor')).toEqual([
-      'Each strategy here has work stopping in 2031, the date for the essentials alone, without your Guardrails.',
+      'In all these figures, you stop working in 2031, the date for the essentials alone, without your Guardrails.',
       'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
     ])
   })

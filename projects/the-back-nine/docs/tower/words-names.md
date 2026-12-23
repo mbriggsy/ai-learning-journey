@@ -316,6 +316,19 @@ All from the entry drawer's `spendStyle*` keys.
   - The rest of its words pass: "your money runs out", "B9 counts no Medicaid", "B9 leaves out…", "Social Security starts at
     the ages you entered".
 
+- **21. "A purchase" (for `ready/lane-e-1`, a purchase in any calendar year; it lands after lane 1, with its second piece):**
+  - The one name is "a purchase" / "purchases", and its card is "Purchases". Not "one-off purchase", "one-time purchase",
+    "big purchase". ("One-time money" is the other thing: money that comes IN once.)
+  - A purchase IS one of the bills. With it, lane 1's list (`ruleBills`) reads "tax, health costs, loan payments, long-term care
+    and purchases", and `RULE_NEVER_CHANGES` names it too.
+  - The branch reworded about 20 existing sentences on main's OLD words (`probabilityRuleAfterRunOutHead` and its twin,
+    `settingsSpendRuleCovered`, `settingsSpendRuleAfterRunOut`, `settingsSpendRuleCheck`, `settingsSpendRuleStartRetired`,
+    `RULE_NEVER_CHANGES`, `ruleBills`, the Goals intros and others). At its landing it keeps the WORDS LANES' sentence on every
+    key main has by then and adds only the purchase. No sentence goes over 20 words for it: where a list grows, the list gets
+    a sentence of its own ("Tax, health premiums, medical costs, loan payments, long-term care and purchases come out first.").
+  - A pointer is "under Profile → Goals", not "on Goals". Its old-words edits still say "out-of-pocket medical" and "money is
+    gone": those go with the words lanes' sentences.
+
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 
 A running cloud lane cannot be messaged, so each branch lands with its words as they are (none is false).

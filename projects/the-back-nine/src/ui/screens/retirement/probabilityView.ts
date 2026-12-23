@@ -717,9 +717,11 @@ interface RuleSide {
  * future, EXCEPT on a plan with a long-term care cost. Care is charged in the last years of each future's own drawn life
  * (`careCostForYear`), so a future where someone passes within the care years draws more in the first year, and a typed
  * share's first check reads that year's own draw (`spendingRule.ts`, the typed start's scale). There a cut can be due
- * where the steady row has none, and a raise the steady row has due can be missing. Open: the caption's words do not say so.
+ * where the steady row has none, and a raise the steady row has due can be missing. So `due` carries `care` (the copy
+ * counts a care cost), and its sentence then names the steady market and says the first check can differ. `reacts` stays
+ * as it is on purpose: it promises no first-year outcome, and the sentence it would need names a check the caption has not.
  */
-type RuleStartRead = { readonly kind: 'reacts' } | { readonly kind: 'due'; readonly move: 'cut' | 'raise'; readonly year: number } | { readonly kind: 'pending' }
+type RuleStartRead = { readonly kind: 'reacts' } | { readonly kind: 'due'; readonly move: 'cut' | 'raise'; readonly year: number; readonly care: boolean } | { readonly kind: 'pending' }
 
 const REACTS: RuleStartRead = { kind: 'reacts' }
 
@@ -733,7 +735,7 @@ function startReadOf(copyDraft: ScenarioDraft | null, steady: PartView<RuleYield
   if (steady?.kind !== 'ready' || steady.updating || steady.value.kind !== 'rows') return { kind: 'pending' }
   const start = ruleStartOf(steady.value.rows)
   if (start === undefined || start.sits === 'between') return REACTS
-  return { kind: 'due', move: start.sits, year: yearOf(steady.value.meta, start.row) }
+  return { kind: 'due', move: start.sits, year: yearOf(steady.value.meta, start.row), care: planCountsCare(copyDraft?.longTermCareByPerson) }
 }
 
 /** What a side's own copy says of its rule beyond the reading: Guardrails' skip, Floor and Ceiling's lower share, where its
@@ -1036,7 +1038,7 @@ const captionTail = (rule: string, ranOutLed: boolean, pointer: string, start: R
     start.kind === 'pending'
       ? null
       : start.kind === 'due'
-        ? slots.probabilityRuleStartDue(rule, start.move, start.year, !ranOutLed)
+        ? slots.probabilityRuleStartDue(rule, start.move, start.year, !ranOutLed, start.care)
         : ranOutLed
           ? slots.probabilityRuleReactsShort(rule)
           : slots.probabilityRuleReacts(rule)
@@ -1048,7 +1050,7 @@ const captionTail = (rule: string, ranOutLed: boolean, pointer: string, start: R
  *  start). */
 const tailsReserve = (rule: string, ranOutLed: boolean, ctx: RuleWordsContext, w: ReserveWidths): string[] => [
   captionTail(rule, ranOutLed, pointerOf(ctx), REACTS),
-  ...(w.typedStart ? (['cut', 'raise'] as const).map((move) => captionTail(copy.spendStyleGuardrails, ranOutLed, pointerOf(ctx), { kind: 'due', move, year: ctx.startYear })) : []),
+  ...(w.typedStart ? (['cut', 'raise'] as const).map((move) => captionTail(copy.spendStyleGuardrails, ranOutLed, pointerOf(ctx), { kind: 'due', move, year: ctx.startYear, care: w.care })) : []),
 ]
 
 /** Floor and Ceiling's count of futures with ANY funded year cut, by any amount (U10's second read, B-H5): section E's
@@ -1326,10 +1328,12 @@ export interface ReserveWidths {
   /** A draft of the side holds Guardrails with a typed starting share, so a caption's rails clause can say a move is due
    *  ({@link RuleStartRead}). */
   readonly typedStart: boolean
+  /** A draft counts a long-term care cost: a typed start's due clause then takes its longer, steady-market form. */
+  readonly care: boolean
 }
 
 /** The widths nothing in the drafts narrows (a side with no draft to read). */
-const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true, skip: true, ownSettings: true, typedStart: true }
+const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true, skip: true, ownSettings: true, typedStart: true, care: false }
 
 /** A draft's Guardrails holds settings other than the usual ones (KTD12's one cited record, the tray's own test,
  *  `styleSettingsWords`): a typed starting share, the skip off, or any other trigger, size or age. False for no draft,
@@ -1392,6 +1396,7 @@ function widthsOf(drafts: readonly ScenarioDraft[], styles: readonly SpendingSty
     skip: drafts.some(skipOf),
     ownSettings: drafts.some(ownGuardrailsOf),
     typedStart: drafts.some(typedStartOf),
+    care: drafts.some((d) => planCountsCare(d?.longTermCareByPerson)),
   }
 }
 

@@ -1614,9 +1614,24 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const typedView = (planRuleSteady: PartView<RuleYield> | null) => view(TYPED, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))), { planRuleSteady })
     const STEADY = '. It can’t repair a plan that runs out in a steady market.'
     // `offtracktypical` at 4%: its start year drew 11% of savings, so the bar starts at 270%, over the cut line.
-    expect(typedView(lane(2.7)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} At the starting share you chose, Guardrails has a cut due in ${Y} whatever the market does${STEADY} ${POINTER}`)
+    expect(typedView(lane(2.7)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} At the starting share you entered, Guardrails has a cut due in ${Y} whatever the market does${STEADY} ${POINTER}`)
     // `surplus` at 5%: the bar starts at 46%, under the raise line.
-    expect(typedView(lane(0.46)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} At the starting share you chose, Guardrails has a raise due in ${Y} whatever the market does${STEADY} ${POINTER}`)
+    expect(typedView(lane(0.46)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} At the starting share you entered, Guardrails has a raise due in ${Y} whatever the market does${STEADY} ${POINTER}`)
+    // A plan that counts a long-term care cost (b9-165's care-first-check): care is charged in the last years of each
+    // future's own life, so a future where someone passes within the care years draws it in the first year, and a typed
+    // share's first check reads that year's own draw. The move is then the steady market's alone: the sentence names it
+    // and promises no future the move. Everyone answering "none" is no care cost, and today's words stand.
+    const careView = (x: number, none = false) =>
+      view({ ...TYPED, longTermCareByPerson: none ? [{ kind: 'none' }, { kind: 'none' }] : [{ kind: 'home', yearlyCost: 80_080, years: 2 }, { kind: 'none' }] }, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))), {
+        planRuleSteady: lane(x),
+      })
+    const CARE_STEADY = ' Long-term care can start in a different year in each future, so the first year’s check can differ. Guardrails can’t repair a plan that runs out in a steady market.'
+    expect(careView(0.46).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} In the steady market, at the starting share you entered, Guardrails has a raise due in ${Y}.${CARE_STEADY} ${POINTER}`)
+    expect(careView(2.7).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} In the steady market, at the starting share you entered, Guardrails has a cut due in ${Y}.${CARE_STEADY} ${POINTER}`)
+    expect(careView(0.46, true).sharedRule?.caption).toBe(typedView(lane(0.46)).sharedRule?.caption)
+    // The hidden reserve holds the longer form, so the clause landing moves nothing below it.
+    const cared = careView(0.46).sharedRule!
+    expect(Math.max(0, ...cared.reserve.map((s) => s.length))).toBeGreaterThanOrEqual(cared.caption.length)
     // Between the lines, and over a line with that move closed by age: the clause as ruled.
     expect(typedView(lane(0.9)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
     expect(typedView(lane(2.7, false)).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
@@ -1653,7 +1668,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     if (base.kind !== 'shown') throw new Error('[test] a shown view')
     const withLane: WhatIfSlotView = { ...base, rule: { settings: { ...guardrailsAtDefaults(), startingRate: 0.04 } as unknown as SpendingRule, medicalApart: false, medicalBlank: true, lineEnds: [], holdsStocks: true, oneTimeYears: [], roughRefused: false, steady, rough: { kind: 'loading' } } }
     const v = view(TYPED, G_RUN, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: withLane } })
-    expect(ruleRow(v.halves.alternative)!.notes[0]).toContain(`At the starting share you chose, Guardrails has a cut due in ${Y} whatever the market does. It can’t repair a plan that runs out in a steady market.`)
+    expect(ruleRow(v.halves.alternative)!.notes[0]).toContain(`At the starting share you entered, Guardrails has a cut due in ${Y} whatever the market does. It can’t repair a plan that runs out in a steady market.`)
     expect(ruleRow(v.halves.alternative)!.notes[0]).not.toContain('reacts to the markets')
     // Its lane not landed: held.
     const held = view(TYPED, G_RUN, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: { ...withLane, rule: { ...withLane.rule!, steady: { kind: 'loading' } } } } })
@@ -3790,7 +3805,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const start = lane.kind === 'ready' && lane.value.kind === 'rows' ? ruleStartOf(lane.value.rows) : undefined
     expect(start?.sits).toBe('raise')
     const caption = view(saved.draft, realRun(saved.draft)).sharedRule!.caption
-    expect(caption).toContain(`At the starting share you chose, Guardrails has a raise due in ${d.startCalendarYear} whatever the market does`)
+    expect(caption).toContain(`At the starting share you entered, Guardrails has a raise due in ${d.startCalendarYear} whatever the market does`)
     expect(caption).not.toContain('reacts to the markets')
   }, 120_000)
 })

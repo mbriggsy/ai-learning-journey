@@ -92,7 +92,8 @@ export function triggerGap(kind: 'cut' | 'raise', trigger: number): TriggerGap |
  *    raise's level line only.
  *  - `typed`: a typed share on a plan already retired, its own share known. The settle's anchor sets the scale to
  *    typed ÷ own (`settleRuleYear`), the same figure in every future there (each opens this year on the same savings and
- *    draws the same first year; measured on `budgetguardrails`, the builder's report), so the test reads the spending
+ *    draws the same first year; measured on `budgetguardrails`, the builder's report; NOT on a plan with a long-term care
+ *    cost, where a future charged care in its first year draws more: `CARE_STEADY_FIGURES`, copy.ts), so the test reads the spending
  *    share against `(1 ± trigger) × typed ÷ own` times the savings share. `times` that multiple to two decimals, `same`
  *    where it prints as the box's own.
  *  - `moves`: a typed share whose scale no figure here can give: on a plan still working (each future's own first-year

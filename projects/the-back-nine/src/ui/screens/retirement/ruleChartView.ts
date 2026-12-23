@@ -362,7 +362,8 @@ export type RuleStartSits = 'cut' | 'raise' | 'between'
  * market move. Undefined where no row is the rule's. Retirement Details' typed-share note reads it, and so does
  * Probability's caption: all retired the start year is the plan's first, which every future opens on the entered savings
  * with everyone living (no lifespan ends before year 1), so its check is the same in every future and one future's row
- * speaks for all of them. While someone still works it is not: each future reaches the stop year with its own savings.
+ * speaks for all of them, except on a plan with a long-term care cost (`CARE_FIRST_CHECK`, copy.ts: a future charged care
+ * in its first year draws more). While someone still works it is not: each future reaches the stop year with its own savings.
  */
 export function ruleStartOf(rows: readonly LedgerYearRow[]): { readonly row: LedgerYearRow; readonly sits: RuleStartSits } | undefined {
   const row = rows.find((r) => ry(r).test !== undefined || ry(r).events !== 0)

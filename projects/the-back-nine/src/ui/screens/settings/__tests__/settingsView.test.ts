@@ -835,6 +835,20 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(withNow.lines.map(lineText)).toContain(
       'Guardrails starts from the share you entered: 5%, while your plan draws about 4.2% this year. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market. At 5%, the first year’s check makes no cut or raise. That takes a share under about 3.5% for a cut, or over about 5.25% for a raise.',
     )
+    // A plan that counts a long-term care cost (b9-165's care-first-check): each future charges care in its own last
+    // years, so the first year's draw, and the typed share's first check, are the steady market's alone.
+    const cared: ScenarioDraft = { ...typed, longTermCareByPerson: [{ kind: 'home', yearlyCost: 80_080, years: 2 }, { kind: 'none' }] }
+    const caredText = settingsRows(cared, false, anchorOf(cared), cared, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!.lines.map(lineText).join(' ')
+    expect(caredText).toContain('Guardrails starts from the share you entered: 5%, while your plan draws about 4.2% this year in the steady market. If you enter more')
+    expect(caredText).toContain(
+      'At 5%, in the steady market, the first year’s check makes no cut or raise. That takes a share under about 3.5% for a cut, or over about 5.25% for a raise. Long-term care can start in a different year in each future, so the first year’s check can differ.',
+    )
+    expect(caredText, 'the cut line and the raise line read the steady row too').toContain(' Those are the steady market’s figures. Long-term care can start in a different year in each future, so they can differ. A cut can come only before')
+    const calculated: ScenarioDraft = { ...gWith({}), longTermCareByPerson: cared.longTermCareByPerson }
+    expect(settingsRows(calculated, false, anchorOf(calculated), calculated, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!.lines.map(lineText).join(' ')).toContain(
+      'In the steady market, your plan draws about 4.2% this year. In a future where long-term care starts this year, your plan draws more.',
+    )
+    expect(withNow.lines.map(lineText).join(' '), 'no care cost: no steady-market hedge').not.toContain('this year in the steady market')
     // U10's small read, L-H4: a typed start scales both share lines by 5 ÷ 4.19674 (the settle's anchor), so the box's 20%
     // never leads: 1.2 × 1.1914 = 1.43 times, savings at 1 ÷ 1.43 = 69.9% of the steady path's, about 30% behind;
     // 0.8 × 1.1914 = 0.95 times, savings at 104.9%, about 5% ahead (hand arithmetic).

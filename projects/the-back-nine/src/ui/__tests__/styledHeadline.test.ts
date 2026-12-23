@@ -784,8 +784,8 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     const Y = bare.startCalendarYear
     const POINTER = 'Its four facts are below.'
     const STEADY = 'It can’t repair a plan that runs out in a steady market.'
-    const tail = `At the starting share you chose, Guardrails has a raise due in ${Y} whatever the market does. ${STEADY} ${POINTER}`
-    const tails = [`Guardrails reacts to the markets. It can’t repair a plan that runs out in a steady market. ${POINTER}`, ...['cut', 'raise'].map((move) => `At the starting share you chose, Guardrails has a ${move} due in ${Y} whatever the market does. ${STEADY} ${POINTER}`)]
+    const tail = `At the starting share you entered, Guardrails has a raise due in ${Y} whatever the market does. ${STEADY} ${POINTER}`
+    const tails = [`Guardrails reacts to the markets. It can’t repair a plan that runs out in a steady market. ${POINTER}`, ...['cut', 'raise'].map((move) => `At the starting share you entered, Guardrails has a ${move} due in ${Y} whatever the market does. ${STEADY} ${POINTER}`)]
     const PRICE = 'The cost is less spending: about 8 of 100 futures have a year below your plan.'
     expect(half(v.halves.alternative)).toEqual({
       ring: ['better than 9 of 10', 'Well on track'],

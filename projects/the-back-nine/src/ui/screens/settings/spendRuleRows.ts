@@ -24,6 +24,7 @@ import { budgetGoverns } from '@budget/budgetModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import { holdFigureAnswered } from '@intake/spendingStyle'
+import { planCountsCare } from '@intake/longTermCare'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots } from '../../copy'
 import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../floorCeilingDollars'
@@ -53,6 +54,8 @@ export function spendRuleRows(
   const oneFigure = !budgetGoverns(d.budget)
   const couple = d.people.length > 1
   const working = isDateRoute(d)
+  // A plan that counts a long-term care cost: its first-year figures are the steady market's alone (`CARE_FIRST_CHECK`, copy.ts).
+  const care = planCountsCare(d.longTermCareByPerson)
   const first = tablePerson(d, 0, 0, 0)
   const second = tablePerson(d, 1, 0, 0)
   // The settings each row speaks for: the plan's own for its rule, the defaults' one home for the other.
@@ -103,6 +106,7 @@ export function spendRuleRows(
               pctOf(g.cutTriggerShare),
               triggerReadingOf('cut', g.cutTriggerShare, start, now, working),
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
+              care,
             )
           : copy.settingsSpendRuleNoCut,
         ...agePast(g.cutSize > 0, 'cut', g.cutBeforeAge),
@@ -124,6 +128,7 @@ export function spendRuleRows(
                   : null,
               // A raise's dollars from the full lines (U10's small read, L-W2), the cut's own basis.
               level === null ? null : { lines: dollars(level.lines), raise: dollars(g.raiseSize * level.lines), couple },
+              care,
             )
           : copy.settingsSpendRuleNoRaise,
         ...agePast(g.raiseSize > 0, 'raise', g.raiseBeforeAge),
@@ -132,12 +137,13 @@ export function spendRuleRows(
         g.skipInflationAfterLoss ? slots.settingsSpendRuleSkipOn() : copy.settingsSpendRuleSkipOff,
         typeof g.startingRate === 'number'
           ? // Beside the typed share, the plan's own first-year share where one exists (measured ruling 2, b9-100): on the
-            // all-retired route only, where every future starts in this year at the same share; then what the first year's
+            // all-retired route only, where every future starts in this year at the same share (but for a long-term care
+            // cost charged in the first year: `care`); then what the first year's
             // check does at the typed share (A-H6), naming only the moves that can come in that year (U11 round 2, S2).
-            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g))
+            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g), care)
           : working
             ? copy.settingsSpendRuleStartWorking
-            : slots.settingsSpendRuleStartRetired(nowText),
+            : slots.settingsSpendRuleStartRetired(nowText, care),
       ]
     : [slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple, level))]
   // A lower limit of 0 (U10's second read, chair row 2): the rule can only raise spending. Since U10's small read (L-H3 fork

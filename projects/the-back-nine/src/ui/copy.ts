@@ -5636,17 +5636,26 @@ const shareTestLead = (kind: 'cut' | 'raise', trigger: string, r: TriggerReading
   r !== null && r.kind === 'typed' && !r.same
     ? `the spending share is ${kind === 'cut' ? 'more' : 'less'} than ${aboutIf(r.about)}${r.times} times the savings share`
     : `the spending share is over ${trigger}% ${kind === 'cut' ? 'higher' : 'lower'} than the savings share`
+/** Why a first-year figure is the steady market's alone on a plan with a long-term care cost. Care is charged in the last
+ *  years of each future's own life (`careCostForYear`), so a future where someone passes within the care years draws the
+ *  cost in the first year. A typed starting share's first check reads that year's own draw, so there the check, and the
+ *  share the plan draws, differ from the steady row every such sentence reads (b9-165's care-first-check, 2026-12-23).
+ *  Only a plan that counts a care cost prints it (`planCountsCare`). */
+const CARE_FIRST_CHECK = 'Long-term care can start in a different year in each future, so the first year’s check can differ.'
+/** The same for figures read off the steady row (the trigger a typed start moves, the savings a move needs): each
+ *  future's scale is the typed share over its own first-year draw (`spendingRule.ts`, the typed start's scale). */
+const CARE_STEADY_FIGURES = 'Those are the steady market’s figures. Long-term care can start in a different year in each future, so they can differ.'
 /** Settings' share test after its lead (1.3), in whole sentences each opening on a space, by start (`TriggerReading`): the
  *  savings the move needs; on a typed start whose scaled multiple leads in place of the box's (`shareTestLead`, U11's A4),
  *  why first: the box's own setting and the two ends that move it; or the trigger's move in words. Null: nothing. */
-const shareTestWords = (kind: 'cut' | 'raise', trigger: string, r: TriggerReading | null): string => {
+const shareTestWords = (kind: 'cut' | 'raise', trigger: string, r: TriggerReading | null, care = false): string => {
   if (r === null) return ''
   const needs = (g: TriggerGap): string => ` Before Guardrails first changes your spending, a ${kind} needs ${gapWords(g)}.`
   switch (r.kind) {
     case 'calculated':
       return needs(r.gap)
     case 'typed':
-      return `${r.same ? '' : ` You set ${trigger}%, but starting from ${r.start}% moves that trigger, because your plan draws about ${r.now}% this year.`}${needs(r.gap)}`
+      return `${r.same ? '' : ` You set ${trigger}%, but starting from ${r.start}% moves that trigger, because your plan draws about ${r.now}% this year.`}${needs(r.gap)}${care ? ` ${CARE_STEADY_FIGURES}` : ''}`
     case 'moves':
       return ` ${shareMovesWords(kind, r)}`
   }
@@ -10314,8 +10323,12 @@ export const slots = {
    *  typed before any market move, so the move is due whatever the market does, in Retirement Details' words
    *  (`rdRuleTypedStart`); later years still read the markets. Never "only the markets fire a cut". `steady`: the rails'
    *  second clause follows as ruled; false where the caption leads with a run-out count and the steady half is fact 3's. */
-  probabilityRuleStartDue: (rule: string, move: 'cut' | 'raise', year: number, steady: boolean): string =>
-    `At the starting share you chose, ${rule} has a ${move} due in ${year} whatever the market does${steady ? '. It can’t repair a plan that runs out in a steady market.' : '.'}`,
+  probabilityRuleStartDue: (rule: string, move: 'cut' | 'raise', year: number, steady: boolean, care = false): string =>
+    care
+      ? // A plan with a long-term care cost ({@link CARE_FIRST_CHECK}): the move is the steady market's, never a promise
+        // of every future's first check.
+        `In the steady market, at the starting share you entered, ${rule} has a ${move} due in ${year}. ${CARE_FIRST_CHECK}${steady ? ` ${rule} can’t repair a plan that runs out in a steady market.` : ''}`
+      : `At the starting share you entered, ${rule} has a ${move} due in ${year} whatever the market does${steady ? '. It can’t repair a plan that runs out in a steady market.' : '.'}`,
   /** Fact 4, Guardrails: cuts landing in the year one of you is left on your own or the three after (the council,
    *  2026-12-11), counted apart. The survivor lexicon: never a word for the death itself. Its last clause (pass 4, the
    *  Caddie's re-read): readers added fact 2's count to this one and read the caption's every-cut count as a bug, so it
@@ -10742,8 +10755,9 @@ export const slots = {
     trigger: string,
     reading: TriggerReading | null = null,
     dollars: { readonly lines: string; readonly cut: string; readonly couple: boolean; readonly extras: string | null } | null = null,
+    care = false,
   ): string =>
-    `Your cut: Guardrails can lower your spending by ${size}% each year ${shareTestLead('cut', trigger, reading)}.${shareTestWords('cut', trigger, reading)} A cut can come only before ${you ? 'you turn' : `${who} turns`} ${age}.${
+    `Your cut: Guardrails can lower your spending by ${size}% each year ${shareTestLead('cut', trigger, reading)}.${shareTestWords('cut', trigger, reading, care)} A cut can come only before ${you ? 'you turn' : `${who} turns`} ${age}.${
       dollars === null
         ? ''
         : ` On your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, ${
@@ -10768,8 +10782,9 @@ export const slots = {
     reading: TriggerReading | null = null,
     level: { readonly line: string; readonly lineAbout: boolean; readonly start: string; readonly startAbout: boolean } | null = null,
     dollars: { readonly lines: string; readonly raise: string; readonly couple: boolean } | null = null,
+    care = false,
   ): string =>
-    `Your raise: Guardrails can lift your spending by ${size}% each year ${shareTestLead('raise', trigger, reading)}.${shareTestWords('raise', trigger, reading)} A raise also needs you to draw a smaller share of your savings: ${
+    `Your raise: Guardrails can lift your spending by ${size}% each year ${shareTestLead('raise', trigger, reading)}.${shareTestWords('raise', trigger, reading, care)} A raise also needs you to draw a smaller share of your savings: ${
       level === null ? `${trigger}% below where it started` : `under ${aboutIf(level.lineAbout)}${level.line}%, if it starts at ${aboutIf(level.startAbout)}${level.start}%`
     }. A raise can come only before ${you ? 'you turn' : `${who} turns`} ${age}.${dollars === null ? '' : ` On your full $${dollars.lines} a year of lines${dollars.couple ? ' while you are both living' : ''}, a raise is $${dollars.raise} a year.`}`,
   /** 1.3, a couple: whose ages they are (`first` the first person's possessive pronoun, "Alex’s" or "yours"). */
@@ -10800,7 +10815,13 @@ export const slots = {
     planNow: string | null,
     first: { readonly cutBelow: string | null; readonly raiseAbove: string | null; readonly move: 'none' | 'cut' | 'raise' } | null = null,
     open: { readonly cut: boolean; readonly raise: boolean } = { cut: true, raise: true },
+    care = false,
   ): string => {
+    // On a plan with a long-term care cost the figures are the steady market's ({@link CARE_FIRST_CHECK}).
+    const at = care ? `At ${rate}%, in the steady market,` : `At ${rate}%,`
+    // "…can make a cut, as any share under about 3.5% can." With the steady market named it is two sentences (20 words).
+    const canMake = (move: 'cut' | 'raise', side: 'under' | 'over', bound: string | null): string =>
+      care ? `${at} the first year’s check can make a ${move}. Any share ${side} about ${bound}% can.` : `${at} the first year’s check can make a ${move}, as any share ${side} about ${bound}% can.`
     const firstYear =
       !open.cut && !open.raise
         ? null
@@ -10812,23 +10833,25 @@ export const slots = {
               : 'A share far above what your plan draws can bring a raise in the first year.'
           : open.cut && open.raise
             ? first.move === 'none'
-              ? `At ${rate}%, the first year’s check makes no cut or raise. That takes a share under about ${first.cutBelow}% for a cut, or over about ${first.raiseAbove}% for a raise.`
+              ? `${at} the first year’s check makes no cut or raise. That takes a share under about ${first.cutBelow}% for a cut, or over about ${first.raiseAbove}% for a raise.`
               : first.move === 'cut'
-                ? `At ${rate}%, the first year’s check can make a cut, as any share under about ${first.cutBelow}% can.`
-                : `At ${rate}%, the first year’s check can make a raise, as any share over about ${first.raiseAbove}% can.`
+                ? canMake('cut', 'under', first.cutBelow)
+                : canMake('raise', 'over', first.raiseAbove)
             : open.cut
               ? first.move === 'cut'
-                ? `At ${rate}%, the first year’s check can make a cut, as any share under about ${first.cutBelow}% can.`
-                : `At ${rate}%, the first year’s check makes no cut. That takes a share under about ${first.cutBelow}%.`
+                ? canMake('cut', 'under', first.cutBelow)
+                : `${at} the first year’s check makes no cut. That takes a share under about ${first.cutBelow}%.`
               : first.move === 'raise'
-                ? `At ${rate}%, the first year’s check can make a raise, as any share over about ${first.raiseAbove}% can.`
-                : `At ${rate}%, the first year’s check makes no raise. That takes a share over about ${first.raiseAbove}%.`
-    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% this year`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${firstYear === null ? '' : ` ${firstYear}`}`
+                ? canMake('raise', 'over', first.raiseAbove)
+                : `${at} the first year’s check makes no raise. That takes a share over about ${first.raiseAbove}%.`
+    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% this year${care ? ' in the steady market' : ''}`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${firstYear === null ? '' : ` ${firstYear}${care && first !== null ? ` ${CARE_FIRST_CHECK}` : ''}`}`
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
-  settingsSpendRuleStartRetired: (planNow: string | null): string =>
-    `Guardrails starts from the share of your savings you draw in your plan’s first year.${planNow === null ? '' : ` This year your plan draws about ${planNow}%.`}`,
+  settingsSpendRuleStartRetired: (planNow: string | null, care = false): string =>
+    `Guardrails starts from the share of your savings you draw in your plan’s first year.${
+      planNow === null ? '' : care ? ` In the steady market, your plan draws about ${planNow}% this year. In a future where long-term care starts this year, your plan draws more.` : ` This year your plan draws about ${planNow}%.`
+    }`,
   /** 1.5, a one-figure plan, keyed by style (U10's second read, A-H3 (2)). Guardrails' words stand. Floor and Ceiling's: a
    *  cut leaves the higher of the hold and the lower limit's dollars (`ruleDelta`'s `max(−X, (m − 1) × L)` with `m` at
    *  least `1 − lower`, and `X` the spending less the hold, `cashTermsForYear`), so on its seed the limit, never the hold,

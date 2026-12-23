@@ -1844,7 +1844,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleSaved('fewer than 1 of 100 futures', 'Floor and Ceiling', 'your plan', null, null),
     ].join(' '),
     probabilityRuleSteady: [slots.probabilityRuleSteady('Guardrails'), slots.probabilityRuleSteady('Floor and Ceiling')].join(' '),
-    probabilityRuleStartDue: [slots.probabilityRuleStartDue('Guardrails', 'cut', 2026, true), slots.probabilityRuleStartDue('Guardrails', 'raise', 2026, false)].join(' '),
+    probabilityRuleStartDue: [slots.probabilityRuleStartDue('Guardrails', 'cut', 2026, true), slots.probabilityRuleStartDue('Guardrails', 'raise', 2026, false), slots.probabilityRuleStartDue('Guardrails', 'raise', 2026, true, true)].join(' '),
     probabilityRuleFactSurvivorCuts: slots.probabilityRuleFactSurvivorCuts('about 2 of 100 futures', true),
     probabilityRuleFactSurvivorSteady: slots.probabilityRuleFactSurvivorSteady('your plan'),
     probabilityRuleFactSurvivorDrift: [
@@ -1942,6 +1942,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', { kind: 'typed', start: '4.2', now: '4.2', times: '1.2', about: true, same: true, gap: { percent: '17', about: true, more: true, side: 'behind' } }),
       slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', { kind: 'moves', start: '5', working: true }),
       slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', { kind: 'moves', start: null, working: false }),
+      slots.settingsSpendRuleCut('Alex', false, 80, '10', '20', { kind: 'typed', start: '5', now: '4.2', times: '1.43', about: true, same: false, gap: { percent: '30', about: true, more: true, side: 'behind' } }, null, true),
     ].join(' '),
     settingsSpendRuleRaise: [
       slots.settingsSpendRuleRaise('Alex', false, 80, '10', '20'),
@@ -1951,6 +1952,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.settingsSpendRuleRaise('Alex', false, 80, '10', '20', { kind: 'typed', start: '6', now: '4.2', times: '1.14', about: true, same: false, gap: { percent: '13', about: true, more: false, side: 'behind' } }, { line: '4.8', lineAbout: false, start: '6', startAbout: false }, { lines: '59,600', raise: '5,960', couple: false }),
       slots.settingsSpendRuleRaise('Alex', false, 80, '10', '20', { kind: 'moves', start: '5', working: true }, { line: '4', lineAbout: false, start: '5', startAbout: false }),
       slots.settingsSpendRuleRaise('Alex', false, 80, '10', '20', null, { line: '8.05', lineAbout: true, start: '10.06', startAbout: false }),
+      slots.settingsSpendRuleRaise('Alex', false, 80, '10', '20', { kind: 'typed', start: '5', now: '4.2', times: '0.95', about: true, same: true, gap: { percent: '5', about: true, more: true, side: 'ahead' } }, null, null, true),
     ].join(' '),
     settingsSpendRuleAgesPass: slots.settingsSpendRuleAgesPass('Alex’s', 'Jordan', 'Jordan’s'),
     settingsSpendRuleRepeat: slots.settingsSpendRuleRepeat(),
@@ -1968,8 +1970,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.settingsSpendRuleStartTyped('5', null, null, { cut: true, raise: false }),
       slots.settingsSpendRuleStartTyped('5', null, null, { cut: false, raise: true }),
       slots.settingsSpendRuleStartTyped('5', '4.2', null, { cut: false, raise: false }),
+      slots.settingsSpendRuleStartTyped('5', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'none' }, { cut: true, raise: true }, true),
+      slots.settingsSpendRuleStartTyped('3', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'cut' }, { cut: true, raise: true }, true),
     ].join(' '),
-    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null)].join(' '),
+    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true)].join(' '),
     settingsSpendRuleFolded: [slots.settingsSpendRuleFolded('guardrails'), slots.settingsSpendRuleFolded('floor-and-ceiling')].join(' '),
     settingsSpendRuleLimits: [
       slots.settingsSpendRuleLimits('15', '20', null),

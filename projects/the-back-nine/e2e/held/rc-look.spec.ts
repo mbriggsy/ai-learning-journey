@@ -3539,7 +3539,7 @@ for (const size of SIZES) {
         await ruleChartIn(page, size.phone, slots.rdGuardrailsOf(copy.probabilityPlanTitle.toLowerCase()), future)
         await ruleShots(page, findings, `u7-lost-${future}`, seed, size.tag)
         // The key figure's own lines, scrolled to the middle of the frame, for the look.
-        const metric = page.locator('[data-analysis-metric]', { hasText: 'living spending adds up to' })
+        const metric = page.locator('[data-analysis-metric]', { hasText: 'your spending adds up to' })
         await expect(metric, `${future}: the key figure's lines`).toHaveCount(future === 'steady' ? 2 : 1)
         await metric.first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
         await page.waitForTimeout(400)

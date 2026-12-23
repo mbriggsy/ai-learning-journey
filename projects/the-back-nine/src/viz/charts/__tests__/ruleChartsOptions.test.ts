@@ -147,8 +147,8 @@ describe('the rule’s yearly check through yearBarsOptions’ rule extras', () 
 describe('the rule’s spending chart', () => {
   it('the area under the lines and the marks, stepped, still, on the composer’s ticks', () => {
     const o = ruleSpendOptions({
-      taken: { name: 'Living spending with Guardrails', points: [{ year: 2026, value: 59_600, point: 'a' }, { year: 2027, value: 57_752, point: 'b' }] },
-      lines: [{ id: 'entered', name: 'Living spending as entered', points: [{ year: 2026, value: 59_600 }, { year: 2027, value: 59_600 }], more: '' }],
+      taken: { name: 'Your spending with Guardrails', points: [{ year: 2026, value: 59_600, point: 'a' }, { year: 2027, value: 57_752, point: 'b' }] },
+      lines: [{ id: 'entered', name: 'Spending as entered', points: [{ year: 2026, value: 59_600 }, { year: 2027, value: 59_600 }], more: '' }],
       marks: [{ id: 'skip', name: 'Skipped raise', points: [{ year: 2026, value: 65_000, point: 's' }] }],
       ticks: [0, 20_000, 40_000, 60_000, 80_000].map((value) => ({ value, label: String(value) })),
       years: { from: 2026, through: 2027 },

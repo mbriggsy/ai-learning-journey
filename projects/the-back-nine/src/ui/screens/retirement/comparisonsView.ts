@@ -33,7 +33,7 @@
  * - invested assets as retirement begins: two bars, each side's OPENING total in its own first retired year (its stop
  *   year, which a what-if can move; row one on the all-retired route), each named with its year and its ages, drawn on
  *   ONE scale (insight 169: `KindBars` keys its chart on the picture). Equal bars say nothing moved (insight 174). On
- *   the all-retired route row one's opening is the balance the household entered: the chart is "Invested assets today",
+ *   the all-retired route row one's opening is the balance the household entered: the chart is "Your savings today",
  *   its figures exact with no "~" and no market (X4). A side whose money runs out says so in the notes (O2).
  *
  * A STYLE-ONLY PAIR (KTD16, gap 9's U7): the two sides differ only in their spending style (`AnalysisInput.styleOnly`,
@@ -245,9 +245,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       const d = direction(a, b, formatDeltaDollar)
       return d.dir === 'same'
         ? // The bars are each side's opening as retirement begins, which a spending rule cannot have moved: the line's
-          // reason here is that, with the figure, never "these charts draw both with spending as entered" (false here).
+          // reason here is that, with the figure, never "these charts show both with spending as entered" (false here).
           (styleOnlyLine(input, alt, cmp, true, { kind: 'begin', fig: formatDeltaDollar(b), steady }) ?? slots.cmpAtRetirementSame(formatDeltaDollar(b), steady))
-        : slots.cmpAtRetirement(alt!.title, d.fig, d.dir, cmp.mid, steady)
+        : // Recommended keeps its capital: "recommended has" reads as a verb.
+          slots.cmpAtRetirement(alt!.holds?.recommended === true ? alt!.title : alt!.mid, d.fig, d.dir, cmp.mid, steady)
     })()
     // A side whose money runs out says so (O2): its bar is real money, so the bar stays, and the note says the rest. The
     // bars draw one day, not years, so the note stops at the run-out (never "the years shown stop there").
@@ -330,7 +331,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
             : slots.cmpOneAt(opened(cmp), formatDeltaDollar(at(cmp)), ages, when, steady),
         )
       : (() => {
-          // Both run out by that year: neither holds anything, so never "about the same invested".
+          // Both run out by that year: neither holds anything, so never "about the same savings".
           const bothOut = endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year
           const d = direction(at(alt!), at(cmp), block!)
           // A style-only pair (KTD16): the lines are one run drawn twice, so never "about the same" (nor "both run out":

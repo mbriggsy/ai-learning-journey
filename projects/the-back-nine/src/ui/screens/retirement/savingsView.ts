@@ -221,7 +221,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const oneYear = from === through
     // The chart draws no money coming out, so the words always say it.
     const moneyLines =
-      taken === '0' ? (added === '0' ? [] : [slots.savMoneyAdded(added, oneYear)]) : [added === '0' ? slots.savMoneyOut(taken, oneYear) : slots.savMoneyInAndOut(added, taken, oneYear)]
+      taken === '0' ? (added === '0' ? [] : [slots.savMoneyAdded(added, oneYear)]) : [added === '0' ? slots.savMoneyOut(taken, oneYear) : slots.savMoneyInAndOut(added, taken)]
     if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: [], notes: [...moneyLines, ...outNotes, ...wordsTail] }
     // Each year's growth is a signed change to the same money, so their sum is what the market did: said first, since the
     // first line is also the chart's spoken description. (The left over and the short years below are never netted, for a
@@ -243,7 +243,8 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
         ...(both ? [slots.savMarketGoodAndLosing(fig(sum(gain)), fig(sum(loss)))] : []),
         ...moneyLines,
       ],
-      notes: [copy.marketGrowthNote, ...(lost === '0' ? [] : [copy.savMarketLossNote]), ...(added === '0' ? [] : [addedNote]), ...outNotes, ...tail],
+      // The chart's own words are one note: three short ones took two more lines, and the rough market's page ran past his frame.
+      notes: [[copy.marketGrowthNote, ...(lost === '0' ? [] : [copy.savMarketLossNote]), ...(added === '0' ? [] : [addedNote])].join(' '), ...outNotes, ...tail],
     }
   }
 
@@ -292,9 +293,9 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const kept = paid.reduce((s, r) => s + r.leftOverCredit, 0)
   const keptLine =
     kept <= 0
-      ? slots.savLeftOverNoneKept(side.title)
+      ? slots.savLeftOverNoneKept(side.mid)
       : formatDeltaDollar(leftSum - kept) === '0'
-        ? slots.savLeftOverAllKept(side.title)
+        ? slots.savLeftOverAllKept(side.mid)
         : slots.savLeftOverKept(side.mid, formatDeltaDollar(kept))
   const leftLines = leftFig === '0' ? [] : [slots.savLeftOver(leftFig, paidFrom, paidThrough, steady), keptLine]
   const shortLines = shortFig === '0' ? [] : [slots.savShortDrawn(shortFig, paidFrom, paidThrough, steady)]

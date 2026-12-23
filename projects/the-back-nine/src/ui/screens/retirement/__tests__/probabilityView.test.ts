@@ -2162,7 +2162,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.facts?.map((g) => g.heading)).toEqual(['Your plan, with Guardrails: 9 of 10'])
     // The comparing tabs word the same pair (their left side is titled "Your plan" there; the pointer is to Probability).
     expect(slots.analysisStyleOnly(copy.probabilityPlanTitle, 'Keep pace', v.styleOnly!)).toBe(
-      'Your plan and Keep pace differ only in how spending reacts to the markets. These charts draw both with spending as entered, so no difference shows here. The reading with Guardrails is the ring that shows your plan on the Probability tab.',
+      'Your plan and Keep pace differ only in how spending reacts to the markets. These charts show both with spending as entered, so they look the same. The ring that shows your plan on Probability shows the count with Guardrails.',
     )
     // A left half that holds a what-if is still named by its picker (the existing form).
     const fcExtras = { ...headlineExtras(G_RUN), rule: read(FC_FACTS, headline(9)) }

@@ -306,7 +306,6 @@ export function roughCaption(runs: readonly { readonly name: string; readonly me
     endYear: years.end,
     years: years.years,
     landsOn: first.startLandsOn,
-    working: placed.every((x) => x.p.k > 0),
     dropYear: first.dropHistory[0],
     dropLandsOn: first.dropLandsOn[0],
     stops: apart ? placed.map((x) => ({ name: x.name, stop: roughStopOf(x.p) })) : [{ name: null, stop: roughStopOf(first) }],

@@ -90,7 +90,7 @@ export interface EnteredLater {
 export interface SideRule {
   readonly settings: SpendingRule
   /** The lane leaves an out-of-pocket medical figure out of living spending (`tableRun.ts`' `RuleLane.medicalApart`):
-   *  the essentials' words say so beside their dollars. Absent reads false. */
+   *  the line under those dollars names it as coming on top (`slots.rdRuleOnTop`). Absent reads false. */
   readonly medicalApart?: boolean
   /** The side's out-of-pocket medical card is blank (`RuleLane.medicalBlank`). Required, like the one-time years: read as
    *  filled, the key figure would say health costs nobody entered are already paid. */
@@ -456,16 +456,11 @@ function livingOf(r: LedgerYearRow, k: 'livingTaken' | 'livingEntered'): number 
   return v
 }
 
-/** The essentials' words by the plan's frame: a budget's essential lines, or the hold figure, less the out-of-pocket
- *  medical where the run leaves one out of living spending (`probabilityView.ts`' `ruleFloorOf`, the same three words):
- *  a year at the essentials records the hold LESS that medical (`cashTermsForYear`), so beside its dollars the words say
- *  "not counting your medical costs". A budget's essential lines never hold the medical. */
-const essentialsWords = (s: SpendingRule, medicalApart: boolean): string =>
-  'holdFigureReal' in s && s.holdFigureReal !== undefined
-    ? medicalApart
-      ? copy.probabilityRuleEssentialsHoldPastMedical
-      : copy.probabilityRuleEssentialsHold
-    : copy.probabilityRuleEssentialsBudget
+/** The essentials' words by the plan's frame: a budget's essential lines, or the hold figure. Where the run leaves a medical
+ *  figure out of living spending, a year at the essentials records the hold LESS that medical (`cashTermsForYear`), and a
+ *  budget's essential lines never hold it: the line after the dollars says so (`slots.rdRuleOnTop`), so these words don't. */
+const essentialsWords = (s: SpendingRule): string =>
+  'holdFigureReal' in s && s.holdFigureReal !== undefined ? copy.probabilityRuleEssentialsHold : copy.probabilityRuleEssentialsBudget
 
 /** The dollars a set of rows at the essentials record: each year's living spending taken, which in such a year IS its
  *  essentials to the cent (Guardrails: `guardrailsAtEssentials` holds only where the recorded cut is the cuttable
@@ -1102,7 +1097,7 @@ function blankWords(meta: RuleLaneMeta, drawn: readonly LedgerYearRow[], later: 
   // The first death's restart (the reset flag): its year makes no check; what 100% means after it is said only where this
   // future reads a test after it (round 2: a restart followed only by years with no rails promised a reading never drawn).
   // A restart on or after the first year the plan as entered has run out gets no sentence of its own (U11 round 2's C3,
-  // rule-charts [3]): the rule makes no check from that year on, so "starts over" beside "It makes no more cuts or raises"
+  // rule-charts [3]): the rule makes no check from that year on, so "B9 starts Guardrails again" beside "no more cuts or raises"
   // contradicted it. Its year speaks the run-out sentence (mapped below, so the completeness check still finds it worded).
   const enteredOut = blanks.find((x) => has(x, RULE_EVENT.noRails) && ry(x).noRailsCause === 'ran-out-as-entered')
   const restartsAfterOut: LedgerYearRow[] = []
@@ -1328,7 +1323,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const restartScope =
     typedShare !== null && level !== '100' && resetRow !== undefined && drawn.some((x) => x.t > resetRow.t && ry(x).test !== undefined) ? yearOf(meta, resetRow) : null
   const blanks = blankWords(meta, drawn, later)
-  const essentials = essentialsWords(settings, input.medicalApart)
+  const essentials = essentialsWords(settings)
 
   // A held cut or skip, with why (the council of 2026-12-13, wf_d239fe29-a5a): one sentence per recorded cause set, each
   // built once and read by the notes, the chart's description and the held year's own point. A row whose flag carries no
@@ -1395,7 +1390,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const essentialsSentence = (() => {
     if (essentialsRows.length === 0) return []
     const d = essentialsDollars(essentialsRows)
-    return [slots.rdRuleAtEssentials(essentialsRows.map((r) => yearOf(meta, r)), essentials, d.low, d.high)]
+    return [slots.rdRuleAtEssentials(essentialsRows.map((r) => yearOf(meta, r)), essentials, d.low, d.high, input.medicalApart)]
   })()
   const steps = enteredSteps(input, shown, drawn, later, dashed, rule)
 
@@ -1588,7 +1583,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   const kept = (() => {
     if (keptRows.length === 0) return []
     const d = essentialsDollars(keptRows)
-    return [slots.rdRuleEssentialsKept(keptRows.map((r) => yearOf(meta, r)), essentialsWords(settings, input.medicalApart), d.low, d.high)]
+    return [slots.rdRuleEssentialsKept(keptRows.map((r) => yearOf(meta, r)), essentialsWords(settings), d.low, d.high, input.medicalApart)]
   })()
   const steps = enteredSteps(input, shown, drawn, later, dashed, rule)
   // From the plan as entered's run-out on, the rule holds its multiplier and its bound (`openRuleYear`, `spendingRule.ts`;
@@ -1596,7 +1591,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   // engine's one-year offset (U11's B4, adv-charts [5]), and only where a drawn year follows it.
   const frozenRow = keptShareRow(drawn)
   const sentences = [
-    ...(atLower.length > 0 ? [slots.rdRuleAtLimit('lower', atLower, essentialsDollars(atLowerRows))] : []),
+    ...(atLower.length > 0 ? [slots.rdRuleAtLimit('lower', atLower, essentialsDollars(atLowerRows), input.medicalApart)] : []),
     ...(atUpper.length > 0 ? [slots.rdRuleAtLimit('upper', atUpper)] : []),
     ...kept,
     ...(frozenRow !== undefined ? [slots.rdRuleFloorCeilingAfterRanOut(yearOf(meta, frozenRow), shown.at(-1)?.ranOut === true ? yearOf(meta, shown.at(-1)!) : null)] : []),

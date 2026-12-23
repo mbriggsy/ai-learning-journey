@@ -396,7 +396,7 @@ describe('your plan beside a what-if', () => {
     const lever = 'New what-if: you stop working in 2034, the year this what-if sets.'
     const named = (answer: ModelAnswer) => pair(answer, [stop2034]).paired.filter((l) => l.includes('you stop working in'))
     expect(sooner.paired.filter((l) => l.includes('you stop working in'))).toEqual(['Your plan: you stop working in 2035, the date without your Guardrails.', lever])
-    expect(named(STYLED_WORKING.onlyWith.answer)).toEqual(['Your plan: without your Guardrails, B9 found no date through 2036. So you stop working in 2036.', lever])
+    expect(named(STYLED_WORKING.onlyWith.answer)).toEqual(['Your plan: without your Guardrails, B9 found no date through 2036. So you stop working in 2036, the last year B9 tries.', lever])
     expect(named(STYLED_WORKING.onlyWithEssentials.answer)).toEqual(['Your plan: you stop working in 2033, the date for the essentials alone, without your Guardrails.', lever])
     expect(named(UNSTYLED.working), 'no style: as it was').toEqual(['Your plan: you stop working in 2035, your date.', lever])
   })
@@ -419,7 +419,7 @@ describe('your plan beside a what-if', () => {
     const answer = STYLED_WORKING.onlyWith.answer
     const base = tabs(answer, planOf(answer), whatIfOf(answer, [stop2034]), 'Guardrails')
     const kept = { id: 'compared' as const, title: 'Claim at 70', mid: 'Claim at 70', rows: ready(whatIfOf(answer, [claims])), holds: { rule: 'Guardrails', recommended: false } }
-    expect(notesOf(comparisons({ ...base, compared: kept }, 'assets'))).toContain('Claim at 70: without your Guardrails, B9 found no date for your plan through 2036. So you stop working in 2036.')
+    expect(notesOf(comparisons({ ...base, compared: kept }, 'assets'))).toContain('Claim at 70: without your Guardrails, B9 found no date for your plan through 2036. So you stop working in 2036, the last year B9 tries.')
   })
 })
 
@@ -450,7 +450,7 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
   it('starts in the year your plan’s rings read, the lead saying whose it is, and no note under the charts says the year again', () => {
     // No date either way: the window's last year, read with the style.
     const neither = chartOf(STYLED_WORKING.neither.answer)
-    expect(neither).toContain('Both charts start in 2036, the window’s last year: with your Guardrails, your plan has no date in it.')
+    expect(neither).toContain('Both charts start in 2036, the last year B9 tries. B9 found no date with your Guardrails.')
     expect(neither).not.toContain('Your answer found no date')
     // Only with the style: its own date, never the window's last year as entered.
     const only = chartOf(STYLED_WORKING.onlyWith.answer)
@@ -470,10 +470,10 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
     const rough = viewOf(walked, headline, 'rough')
     expect(rough.years).toEqual({ from: 2033, through: 2059 })
     for (const said of [notesOf(rough).join(' '), 'caption' in rough ? rough.caption : '']) {
-      expect(said).toContain('You stop working in 2033, which meets history’s 1973, the drop’s first year.')
+      expect(said).toContain('You stop working in 2033 (history’s 1973), the drop’s first year.')
       expect(said).not.toContain('2035')
     }
-    expect(rough.metrics.join(' ')).toContain('In 2033, the year work stops, savings are')
+    expect(rough.metrics.join(' ')).toContain('In 2033, when you stop working, your savings are')
     // `dip`'s Go-go line runs four years from the stop: 2033 as entered, 2031 with the style. The shell's lane is the style's.
     const dip = STYLED_WORKING.soonerEarlier.answer
     expect(chartOf(dip)).toContain('Your “Go-go years” line ends after 2034')

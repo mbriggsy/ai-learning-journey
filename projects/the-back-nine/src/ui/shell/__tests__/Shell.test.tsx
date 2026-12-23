@@ -659,7 +659,7 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     const cmp = styledRoom(STYLED_WORKING.sooner.answer, { module: 'retirement', page: 'analysis', tab: 'comparisons' })
     await cmp.settleAll('run')
     // The bold figure names its stop year beside its basis (the U11 cold read, D2).
-    expect(cmp.text()).toContain('With spending as entered and you stopping work in 2035, your plan holds ~$')
+    expect(cmp.text()).toContain('These figures are with spending as entered and you stopping work in 2035. Your plan holds about $')
     expect(cmp.text()).toContain('This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2035.')
   })
 

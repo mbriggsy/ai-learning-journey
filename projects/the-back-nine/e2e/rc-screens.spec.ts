@@ -865,7 +865,7 @@ async function assertStyleOnlyTabs(page: Page, seed: string, where: Parameters<t
   const line = slots.analysisStyleOnly(...sides, where)
   // The same pointer after the starting chart's own reason: the line's words past any reason (the figure is the page's).
   const begins = slots.analysisStyleOnly(...sides, where, route === 'retired' ? { kind: 'today', fig: '0' } : { kind: 'begin', fig: '0', steady: true })
-  const [opens, closes] = begins.split(route === 'retired' ? '$0' : '~$0') as [string, string]
+  const [opens, closes] = begins.split('$0') as [string, string]
   if ((await tray(page).count()) > 0) {
     await trayHandle(page).click()
     await expect(tray(page)).toHaveCount(0)
@@ -880,9 +880,9 @@ async function assertStyleOnlyTabs(page: Page, seed: string, where: Parameters<t
     console.log(`[u7-style-only-tabs] ${who}: metric ${JSON.stringify(box)}`)
     if (who.endsWith(' begins')) {
       expect(metric.startsWith(opens) && metric.endsWith(closes), `${who}: KTD16’s line with the starting chart’s own reason and its figure, got “${metric}”`).toBe(true)
-      expect(metric, `${who}: never the charts’ reason here (the bars match with the rule too)`).not.toContain('These charts draw both')
+      expect(metric, `${who}: never the charts’ reason here (the bars match with the rule too)`).not.toContain('These charts show both')
     } else expect(metric.startsWith(line), `${who}: the metric opens with KTD16’s line, got “${metric}”`).toBe(true)
-    expect(metric, `${who}: never that the two hold the same`).not.toMatch(/about the same|nothing that differs/)
+    expect(metric, `${who}: never that the two hold the same`).not.toMatch(/about the same|nothing that differs/i)
     await assertRc17Frame(page, who, { handleMayFollow: true })
   }
   await toAnalysisTab(page, seed, RC17_TABS[0])
@@ -7980,7 +7980,7 @@ async function pickRc17Future(page: Page, label: string): Promise<void> {
 }
 
 /** The middle line (`slots.cmpSteadyMiddle`, computed in `comparisonsView.ts`): `more` sits inside the steady caption,
- *  before the disclaimer that closes both figures (`slots.analysisSteadyBesideMiddle`, asserted whole; "or a floor" on
+ *  before the disclaimer that closes both figures (`slots.analysisSteadyBesideMiddle`, asserted whole; "or a worst case" on
  *  `retired`, whose fan's low end sits under its steady end, `analysisTabs.test.ts`), `less` closes the metric beside the
  *  steady figure (asserted as its last sentence). */
 const steadyMiddle = (dir: 'more' | 'less'): RegExp => {
@@ -7989,7 +7989,7 @@ const steadyMiddle = (dir: 'more' | 'less'): RegExp => {
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     .replace('9999', '\\d{4}')
     .replace('8,888', '[\\d,]+')
-  return new RegExp(dir === 'more' ? `^${pattern}$` : ` in the steady market\\. ${pattern}$`)
+  return new RegExp(dir === 'more' ? `^${pattern}$` : ` in the steady market\\.(?: That is at [^.]*\\.)? ${pattern}$`)
 }
 const STEADY_MIDDLE_MORE = steadyMiddle('more')
 
@@ -8153,7 +8153,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     const below = await page.evaluate(() => [...document.querySelectorAll('[data-chart="sav-years"] .highcharts-yaxis-labels text')].some((t) => (t.textContent ?? '').startsWith('(')))
     expect(below, 'dateshort: the axis runs below $0 for the short years').toBe(true)
     // Every working year short: no left-over line, only what the short years draw from savings.
-    expect((await rc17Metrics(page))[0]).toMatch(/working years that run short draw ~\$[\d,]+ from your savings in all, in the steady market\.$/)
+    expect((await rc17Metrics(page))[0]).toMatch(/years that come up short draw about \$[\d,]+ of savings in all, in the steady market\.$/)
     await pickRc17Chart(page, slots.savPerYearOf(copy.probabilityPlanTitle))
     await auditRc17Text(page, 'dateshort per year', { 'axis-label': 4 })
     // Growth from the market beside the money added.
@@ -8162,7 +8162,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await auditRc17Text(page, 'dateshort growth', { 'axis-label': 4, 'legend-item': 2 })
     const grew = await rc17Metrics(page)
     expect(grew[0]).toMatch(/growth adds about \$[\d,]+ to your savings in all, in the steady market\.$/)
-    expect(grew[1], 'dateshort: the short years’ money out is said beside the deposits').toMatch(/about \$[\d,]+ goes in and about \$[\d,]+ comes out\.$/)
+    expect(grew[1], 'dateshort: the short years’ money out is said beside the deposits').toMatch(/^About \$[\d,]+ goes in and about \$[\d,]+ comes out\.$/)
     await toAnalysisTab(page, 'dateshort', RC17_TABS[2])
     await assertRc17Frame(page, 'dateshort income')
     await auditRc17Text(page, 'dateshort income', { 'axis-label': 4, 'legend-item': 2 })
@@ -8175,7 +8175,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await assertRc17Frame(page, 'healthnc comparisons')
     // The header's "9 of 10" (lifetime, rounded) beside 2058's tenth: 123 of the run's 2,000 futures run out over the whole plan.
     const low = slots.cmpSteadyLow(9999, true, '8,888', { words: slots.confidenceShareAbout(77), plural: true }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}').replace('8,888', '[\\d,]+').replace('77', '\\d{1,2}')
-    expect((await rc17Metrics(page))[0], 'healthnc: the low end and its run-outs, last in the bold metric').toMatch(new RegExp(` in the steady market\\. ${low}$`))
+    expect((await rc17Metrics(page))[0], 'healthnc: the low end and its run-outs, last in the bold metric').toMatch(new RegExp(` in the steady market\\.(?: That is at [^.]*\\.)? ${low}$`))
   })
 
   // The register's *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…* (b9-63): the
@@ -8209,7 +8209,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
             .join('|')})$`,
         )
         expect((await rc17Metrics(page))[0], `${seed}: the metric says the money runs out, and where the chart stops against the plan’s last year`).toMatch(ranOutForms)
-        expect(notes.filter((n) => n.includes('the years shown stop there')), `${seed}: no note repeats the metric`).toEqual([])
+        expect(notes.filter((n) => n.includes('The years shown stop there')), `${seed}: no note repeats the metric`).toEqual([])
       } else {
         const clause = `${copy.verdictResidualStatePA}${copy.careVerdictDoorTailBlank}`
         expect(notes, `${seed}: the state clause, whole`).toContain(clause)
@@ -8436,7 +8436,7 @@ function assertRuleCheckPicture(p: Awaited<ReturnType<typeof ruleCheckPicture>>,
   // A bar's reading prints to a whole percent: half a percent of the plot, plus the pixel Highcharts snaps a column to.
   const allowance = (p.plot.height * 0.005 * 100) / top + 1.5
   for (const bar of p.bars) {
-    const m = /the check reads (\d+)%/.exec(bar.label)
+    const m = /the check is (\d+)%/.exec(bar.label)
     expect(m, `${who}: a bar speaks its reading (“${bar.label.slice(0, 60)}”)`).not.toBeNull()
     const want = (p.plot.height * Number(m![1])) / top
     expect(Math.abs(bar.height - want), `${who}: “${bar.label.slice(0, 40)}” drawn ${bar.height.toFixed(1)} px, its reading ${want.toFixed(1)} px`).toBeLessThanOrEqual(allowance)
@@ -8547,7 +8547,7 @@ async function assertRuleCheckPainted(page: Page, who: string): Promise<void> {
   const allowance = (geo.plotHeight * 0.005 * 100) / top + 2.5
   const worst = { off: 0, label: '' }
   for (const p of painted) {
-    const m = /the check reads (\d+)%/.exec(p.label)
+    const m = /the check is (\d+)%/.exec(p.label)
     expect(m, `${who}: a painted bar speaks its reading (“${p.label.slice(0, 60)}”)`).not.toBeNull()
     expect(p.top, `${who}: “${p.label.slice(0, 40)}” has no pixel of its own fill (${p.why})`).not.toBeNull()
     const want = geo.plotBottom - (geo.plotHeight * Number(m![1])) / top
@@ -8624,7 +8624,7 @@ const RUN_OUT_LABEL_ROOM = 8
 /** Both rule charts where the rule's own money runs out with years still to come: drawn on to the plan's last year, each
  *  of those years at what the page says it paid. The two years are read off the page's own run-out sentence. */
 async function assertRuleRunOutDrawn(page: Page, who: string): Promise<void> {
-  const said = (await page.locator('[data-analysis-metric]').allTextContents()).map((t) => /the money runs out in (\d{4}), .*; the plan runs to .*, in (\d{4})\.$/.exec(t)).find((m) => m !== null)
+  const said = (await page.locator('[data-analysis-metric]').allTextContents()).map((t) => /the money ran out in (\d{4}), .* The plan runs to .*, in (\d{4})\.$/.exec(t)).find((m) => m !== null)
   expect(said, `${who}: the page says when the rule’s money runs out and how far the plan runs`).toBeDefined()
   const out = Number(said![1])
   const last = Number(said![2])
@@ -8669,7 +8669,7 @@ async function assertRuleRunOutDrawn(page: Page, who: string): Promise<void> {
     for (let year = out; year <= last; year++) {
       const words = years.get(year)?.words
       expect(words, `${at}: ${year} is spoken`).toBeDefined()
-      const paid = /~\$([\d,]+) paid for living/.exec(words!)
+      const paid = / (?:paid|spent) ~\$([\d,]+)/.exec(words!)
       expect(paid, `${at}: ${year} says what it paid (“${words!}”)`).not.toBeNull()
       const x = centre(year)
       const levels = p.outline.slice(1).flatMap((q, i) => {
@@ -8728,7 +8728,7 @@ for (const size of [
             // market the rule never acts on that fact), the explainer naming the check, then the warning; the check's group
             // takes it as its description; neither sentence is left among the check's notes.
             const opening = future === 'rough' ? slots.rdRuleRoughLead(copy.spendStyleGuardrails) : slots.rdRuleSteadyNeverActs(copy.probabilityRuleSelfPlan, copy.spendStyleGuardrails, true)
-            expect(f.lead?.text.startsWith(`${opening} In the rule’s yearly check, each bar compares two shares`), `${who}: the lead opens on the future’s first sentences, then the check it explains`).toBe(true)
+            expect(f.lead?.text.startsWith(`${opening} In the yearly check, each bar compares two shares`), `${who}: the lead opens on the future’s first sentences, then the check it explains`).toBe(true)
             // The warning (the council of 2026-12-13, wf_94381d87-c55; every U8 seed starts from its worked-out share, so
             // its bars rest at 100%) ends the lead; a still-working plan's adds the date the pair is drawn at (U10's B-H5).
             const warning = slots.rdRuleBarDoesntShow('100', null)
@@ -8742,7 +8742,7 @@ for (const size of [
             // (`datencguardrails`) and the steady future say nothing of it.
             if (s.date) expect(/In this rough market, /.test(f.lead?.text ?? ''), `${who}: the rough lead's history sentence`).toBe(s.seed === 'dateguardrails' && future === 'rough')
             expect(f.checkDescribedBy?.split(' '), `${who}: the check's group described by the lead`).toContain(f.lead!.id)
-            expect(f.checkNotes.filter((n) => /each bar compares|doesn’t show whether both fell/i.test(n.text)), `${who}: the lead's sentences left the check's notes`).toEqual([])
+            expect(f.checkNotes.filter((n) => /each bar compares|doesn’t show whether both shares fell/i.test(n.text)), `${who}: the lead's sentences left the check's notes`).toEqual([])
             if (!size.phone) {
               expect(f.scrollY).toBe(0)
               expect(f.lead!.bottom, `${who}: the lead paragraph inside the first frame`).toBeLessThanOrEqual(REAL.height)
@@ -8819,7 +8819,7 @@ test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his windo
     expect(rules, `one rule item, the what-if’s (${items.join(' | ')})`).toHaveLength(1)
     expect(rules[0]).not.toContain(copy.probabilityPlanTitle.toLowerCase())
     // Right after the what-if's own Spending item.
-    expect(items[items.indexOf(rules[0]!) - 1]).toMatch(/^Retirement spending of /)
+    expect(items[items.indexOf(rules[0]!) - 1]).toMatch(/^Yearly spending of /)
     await pickRc17Chart(page, rules[0]!)
     await expect(page.locator('[data-chart="rd-rule-check"] .highcharts-series-group')).toBeAttached({ timeout: 90_000 })
     await settleLayout(page)
@@ -8829,7 +8829,7 @@ test.describe(`Gap 9's U8 · a rule's chart beside an unstyled plan at his windo
     // The what-if's own words: its rows, never your plan's (its sentences read "this what-if"). Its Guardrails starts from
     // its worked-out share, so the pick opened the rough market (council G).
     await expect(page.locator('[data-analysis-panel]').getByRole('combobox', { name: copy.taxStratMarketLabel })).toHaveText(copy.workbenchViewRough)
-    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(new RegExp(`^${slots.rdRuleRoughLead(copy.spendStyleGuardrails).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} In the rule’s yearly check, each bar compares two shares`))
+    await expect(page.locator('[data-rd-rule-lead]')).toHaveText(new RegExp(`^${slots.rdRuleRoughLead(copy.spendStyleGuardrails).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} In the yearly check, each bar compares two shares`))
     const f = await ruleFrame(page)
     console.log(`[u8-fit] budget two sides window: ${JSON.stringify({ lead: f.lead?.bottom, check: f.check, spend: f.spend, checkPlot: f.checkPlot, spendPlot: f.spendPlot, checkPlotBottom: f.checkPlotBottom, spendPlotBottom: f.spendPlotBottom})}`)
     console.log(`[u8-words] budget two sides rough window: ${JSON.stringify({ lead: f.lead?.text, check: f.checkNotes.map((n) => n.text), spend: f.spendNotes.map((n) => n.text), metrics: f.metrics.map((n) => n.text) })}`)

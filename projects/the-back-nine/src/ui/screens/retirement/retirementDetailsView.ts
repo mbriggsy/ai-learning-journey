@@ -270,7 +270,7 @@ function notWithdrawalShare(rows: readonly LedgerYearRow[]): number | null {
 function shortYears(side: ReadySide, steady: boolean): { readonly band?: { readonly year: number; readonly label: string }; readonly line: string; readonly runsTo?: true } {
   const e = endOf(side)
   const spends = side.holds !== undefined ? side.meta.track : null
-  if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(steady, spends) }
+  if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(steady, spends, side.plan === true || side.id === 'compared' ? null : side.mid) }
   // The band (and the words saying it is drawn) only where the year falls in the retired rows a chart draws; a run whose
   // money runs out before then says so plainly.
   // Either line names the plan's last year where the money runs out before it (U10's small read, R-H1); `runsTo` says so.
@@ -459,7 +459,14 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
         metric:
           styleOnlyLine(input, alt, cmp, pctWords(sums[0]!.share ?? 0) === pctWords(sums[1]!.share ?? 0)) ??
           slots.rdIncomeComparison(alt.mid, pctWords(sums[0]!.share ?? 0), cmp.mid, pctWords(sums[1]!.share ?? 0), window.from, window.through, steady),
-        notes: [windowNote, ...outNotes, ...(sides.some((s) => inWindow(s).some((r) => r.incomeNotKept > 0)) ? [copy.rdNotKeptShares] : []), ...tail],
+        // What "Taxable" holds, where the key names it: a source neither side drew from has no row there.
+        notes: [
+          windowNote,
+          ...outNotes,
+          ...(sums.some((x) => x.parts[INCOME_PARTS.findIndex((p) => p.id === 'taxable')]! > 0) ? [copy.investBucketTaxableHolds] : []),
+          ...(sides.some((s) => inWindow(s).some((r) => r.incomeNotKept > 0)) ? [copy.rdNotKeptShares] : []),
+          ...tail,
+        ],
         ...scopeLeadOf(input, sides),
         updating: gate.updating,
       }
@@ -592,7 +599,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
             ? slots.rdNoneShortDrawn(short.band!.year, agesIn(side.meta, endOf(side).row!), steady, spends)
             : slots.rdShortDrawn(short.band!.year, agesIn(side.meta, endOf(side).row!), steady, { fig: largest, year: most.year }, spends),
         ],
-        notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(rows.some((r) => r.incomeNotKept > 0) ? [copy.rdNotKeptShortNote] : []), ...tail],
+        notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null && rows.some((r) => r.incomeNotKept > 0) ? [slots.rdNotKeptShortNote(pctWords(share))] : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...tail],
       }
     }
     return {
@@ -601,8 +608,9 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       ticks: dollarTicks(Math.max(0, ...tops)),
       percent: false,
       metrics: [share === null ? slots.rdShareNone(steady) : slots.rdShare(pctWords(share), from, through, steady), short.line],
-      // The columns draw every dollar paid; the share leaves out income past spending, said only where a year has some.
-      notes: [...(rows.some((r) => r.incomeNotKept > 0) ? [copy.rdNotKeptNote] : []), ...tail],
+      // The columns draw every dollar paid; the share leaves out income past spending, said only where a year has some, with the
+      // metric's own figure. The legend always names "From taxable" here (no `whenDrawn`), so what "Taxable" holds is always said.
+      notes: [...(share !== null && rows.some((r) => r.incomeNotKept > 0) ? [slots.rdNotKeptNote(pctWords(share))] : []), copy.investBucketTaxableHolds, ...tail],
     }
   }
   const total = tops.reduce((a, b) => a + b, 0)

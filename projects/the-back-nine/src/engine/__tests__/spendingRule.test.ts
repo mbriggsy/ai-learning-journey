@@ -2774,7 +2774,7 @@ describe('the stop year’s savings and Guardrails’ check (section B of U10’
     return { events: y.events, x: s.testX }
   }
 
-  it('a starting share worked out for you: the start year reads 100% on either pot, so neither cuts there (the chart’s “starts its check from those savings”)', () => {
+  it('a starting share worked out for you: the start year reads 100% on either pot, so neither cuts there (the chart’s “Guardrails starts from those savings”)', () => {
     for (const opening of [2_000_000, 1_000_000]) {
       const r = startYear(GUARDRAILS, opening)
       expect(r.x, `${opening}`).toBe(1)

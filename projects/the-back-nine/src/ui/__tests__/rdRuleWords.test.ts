@@ -72,7 +72,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
     slots.rdRuleStartYear({ year: 2058 }, 'Guardrails', true, { kind: 'entered', track: 'full', why: 'unread' }, { kind: 'past', years: 30, windowEndsIn: 2055 }),
     slots.rdRuleStartYear({ year: 2033 }, 'Floor and Ceiling', false, { kind: 'entered', track: 'floor', why: 'essentials' }, { kind: 'after', dropYear: 1973, dropLandsOn: [2031, 2032] }),
   ].join(' '),
-  rdRuleStopSavings: slots.rdRuleStopSavings({ year: 2035 }, '750,000', '1,370,000'),
+  rdRuleStopSavings: [slots.rdRuleStopSavings({ year: 2035 }, '750,000', '1,370,000'), slots.rdRuleStopSavings({ year: 2033, last: { who: 'Sam', mid: 'Sam', year: 2036 } }, '750,000', '1,370,000')].join(' '),
   rdRuleStopSavingsCheck: slots.rdRuleStopSavingsCheck('Guardrails', 'your plan', 2035),
   rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', { year: 2035 }), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', { year: 2035 })].join(' '),
   rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Travel'], 2034, '27,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
@@ -111,6 +111,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
     ...(['raise', 'cut', 'entered', 'part', 'ran-out'] as const).map((next) => slots.rdRuleFired('skip', false, [2030, 2034], '', [{ next, years: [2034] }])),
     ...(['cut', 'raise'] as const).flatMap((k) => [[2030, 2034], [2034]].map((years) => slots.rdRuleFired(k, false, years, '10', [{ next: 'ran-out', years: [2034] }]))),
   ].join(' '),
+  rdRuleOnTop: [slots.rdRuleOnTop(false), slots.rdRuleOnTop(true)].join(' '),
   rdRuleAtEssentials: [slots.rdRuleAtEssentials([2038, 2039, 2040], 'your essentials', '41,600', '41,600'), slots.rdRuleAtEssentials([2038, 2050], 'your essentials', '38,000', '41,600')].join(' '),
   rdRuleHeld: (['cut', 'raise', 'skip'] as const).map((k) => slots.rdRuleHeld(k, [2036])).join(' '),
   rdRuleBlocked: [
@@ -188,7 +189,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleLowerLimit: slots.rdRuleLowerLimit('85'),
   rdRuleUpperLimit: slots.rdRuleUpperLimit('120'),
   rdRuleAtLimit: [slots.rdRuleAtLimit('lower', [2031]), slots.rdRuleAtLimit('upper', [2031]), slots.rdRuleAtLimit('lower', [2031, 2032], { low: '49,725', high: '66,300' })].join(' '),
-  rdRuleEssentialsKept: slots.rdRuleEssentialsKept([2040], 'your essentials', '41,600', '41,600'),
+  rdRuleEssentialsKept: [slots.rdRuleEssentialsKept([2040], 'your essentials', '41,600', '41,600'), slots.rdRuleEssentialsKept([2040, 2041], 'the part of your spending that can’t be cut', '26,400', '29,100', true)].join(' '),
 }
 /** The Living drawer's trigger words, rewritten in the same build (item 11). */
 const DRAWER_KEYS = ['spendStyleGuardrailsHelp', 'spendStyleCutTriggerLabel', 'spendStyleRaiseTriggerLabel', 'spendStyleGuardrailsLegend'] as const
@@ -221,22 +222,22 @@ describe('a held cut or skip names why, in the held-cause council’s words (wf_
   it('never "only", "saved nothing" or "could not lower" (the Honesty Hawk’s veto), in any form', () => {
     for (const w of SLOT_WORDS.rdRuleHeldWhy!.split('. ')) expect(w).not.toMatch(/\bonly\b|saved nothing|could not lower/i)
   })
-  it('one cause: its clause after the colon; the covered cause names whose spending and, where the year drew, the taxes and premiums', () => {
+  it('one cause: its sentence after the fact; the covered cause names whose spending and, where the year drew, the taxes and premiums', () => {
     expect(slots.rdRuleHeldWhy('cut', [2036, 2037, 2038, 2039], ['watched-covered', 'landing-covered'], undefined, true, 'your essentials')).toBe(
-      'Each year from 2036 to 2039 a cut was due and moved no spending: your income already paid that year’s and the next year’s spending with Guardrails, so B9’s rule held the cut back. Your savings still paid that year’s taxes and health premiums.',
+      'Each year from 2036 to 2039 a cut was due but changed nothing. Your income already paid that year’s and the next year’s spending with Guardrails, so B9 held the cut back. Your savings still paid that year’s taxes and health premiums.',
     )
     expect(slots.rdRuleHeldWhy('skip', [2041], ['landing-covered'], undefined, false, 'your essentials')).toBe(
-      'In 2041 a skipped raise was due and moved no spending: your income already paid the next year’s spending with Guardrails, so B9’s rule kept the raise for inflation.',
+      'In 2041 a skipped raise was due but changed nothing. Your income already paid the next year’s spending with Guardrails, so B9 kept the raise for inflation.',
     )
     expect(slots.rdRuleHeldWhy('cut', [2042], ['essentials'], undefined, true, 'your essentials')).toBe(
-      'In 2042 a cut was due and moved no spending: the next year had nothing left above your essentials for a cut to take.',
+      'In 2042 a cut was due but changed nothing. The next year’s spending was already at your essentials.',
     )
   })
   it('held only because the NEXT year is covered, with savings drawn: no savings line, since that year’s draw paid its spending too (U11’s H3)', () => {
     // The verdict's household: 2029 carries {causes: ['landing-covered'], drew: true}, its savings paying $78,749 against
     // $63,752 of spending, so "still paid that year's taxes and health premiums" would read as savings paying the extras alone.
     expect(slots.rdRuleHeldWhy('skip', [2029], ['landing-covered'], undefined, true, 'your essentials')).toBe(
-      'In 2029 a skipped raise was due and moved no spending: your income already paid the next year’s spending with Guardrails, so B9’s rule kept the raise for inflation.',
+      'In 2029 a skipped raise was due but changed nothing. Your income already paid the next year’s spending with Guardrails, so B9 kept the raise for inflation.',
     )
     expect(slots.rdRuleHeldWhy('cut', [2029], ['landing-covered', 'essentials'], undefined, true, 'your essentials')).not.toContain('Your savings still paid')
     // That year itself covered: the line stays.
@@ -244,22 +245,22 @@ describe('a held cut or skip names why, in the held-cause council’s words (wf_
   })
   it('two or more causes: "each of these alone held it back", the size first, then the record’s order', () => {
     expect(slots.rdRuleHeldWhy('cut', [2036], ['cut-size-zero', 'watched-covered', 'last-year'], undefined, true, 'your essentials')).toBe(
-      'In 2036 a cut was due and moved no spending, and each of these alone held it back: your settings make each cut 0%, which turns cuts off; your income already paid that year’s spending with Guardrails, so B9’s rule held the cut back; and it came in this future’s last year, so there is no next year for a cut to show in. Your savings still paid that year’s taxes and health premiums.',
+      'In 2036 a cut was due but changed nothing. Each of these alone held it back. Your settings make each cut 0%, which turns cuts off. Your income already paid that year’s spending with Guardrails, so B9 held the cut back. That was this future’s last year, with no next year to change. Your savings still paid that year’s taxes and health premiums.',
     )
   })
   it('the residuals, and the skip’s twin of a size of 0', () => {
-    expect(slots.rdRuleHeldWhy('cut', [2044], [], 'skip-instead', true, 'x')).toMatch(/: skipping the raise for inflation was enough on its own for your income to pay the next year’s spending with Guardrails\.$/)
-    expect(slots.rdRuleHeldWhy('skip', [2044], [], 'cut-instead', true, 'x')).toMatch(/: a cut was enough on its own for your income to pay the next year’s spending with Guardrails\.$/)
-    expect(slots.rdRuleHeldWhy('cut', [2044], [], 'under-a-cent', true, 'x')).toMatch(/: it would have lowered the next year’s spending by less than a cent\.$/)
-    expect(slots.rdRuleHeldWhy('skip', [2044], ['no-price-rise'], undefined, true, 'x')).toMatch(/: prices did not rise that year, so there was no raise to skip\.$/)
+    expect(slots.rdRuleHeldWhy('cut', [2044], [], 'skip-instead', true, 'x')).toMatch(/ The skipped raise alone was enough for your income to pay the next year’s spending with Guardrails\.$/)
+    expect(slots.rdRuleHeldWhy('skip', [2044], [], 'cut-instead', true, 'x')).toMatch(/ The cut alone was enough for your income to pay the next year’s spending with Guardrails\.$/)
+    expect(slots.rdRuleHeldWhy('cut', [2044], [], 'under-a-cent', true, 'x')).toMatch(/ It would have lowered the next year’s spending by less than a cent\.$/)
+    expect(slots.rdRuleHeldWhy('skip', [2044], ['no-price-rise'], undefined, true, 'x')).toMatch(/ Prices did not rise that year, so there was no raise to skip\.$/)
   })
 })
 
 describe('a number and its unit stay on one line', () => {
-  it('an age and a count of years hold their number with a no-break space', () => {
+  it('an age and a count of moves hold their number with a no-break space', () => {
     expect(slots.rdRuleLineEnds('cut', { endsAfter: 2037 }, 80)).toContain('age\u00a080')
     expect(slots.rdRuleLineNone('raise', 75)).toContain('age\u00a075')
-    expect(slots.rdRuleCounts(2, 1, 5)).toContain('2\u00a0years')
-    expect(slots.rdRuleCounts(2, 1, 5)).toContain('1\u00a0year')
+    expect(slots.rdRuleCounts(2, 1, 5)).toContain('2\u00a0cuts')
+    expect(slots.rdRuleCounts(2, 1, 5)).toContain('1\u00a0raise,')
   })
 })

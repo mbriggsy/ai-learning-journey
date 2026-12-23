@@ -31,8 +31,8 @@ const GroupedBars = lazy(() => import('@viz/charts/GroupedBars').then((m) => ({ 
 
 export const INCOME_DONUT_SIZE = 156
 export const INCOME_DONUT_PHONE = 140
-/** Floor and Ceiling's chart (U8): its legend names four lines, two of them long ("Lower limit: 85% of the spending as
- *  entered that year", since U10's fix round). At the other charts' heights its plot kept about 70 px at his window, and on the phone its legend
+/** Floor and Ceiling's chart (U8): its legend names four lines, two of them long ("Lower limit: 85% of spending as entered
+ *  that year"). At the other charts' heights its plot kept about 70 px at his window, and on the phone its legend
  *  paged ("1/2", the upper limit cut in half: Highcharts gives a legend at most half the chart). Measured on `floorceiling`:
  *  at his window the handle sat at 672 of 731 at 236 px, so 280 fits; the phone takes 360. */
 export const LIMITS_CHART_HEIGHT = 280

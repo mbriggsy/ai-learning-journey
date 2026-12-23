@@ -2215,26 +2215,28 @@ const NAME_MARK = String.fromCharCode(1)
 
 /** Section R: the rough market's caption where history's first year lands on a working year (`workbenchRoughWhatWorking`),
  *  rendered with marker years (NaN) and `stops` runs, each stopping after the drop. */
-const roughWorking = (working: boolean, stops: number, where: 'tab' | 'page'): string =>
+const roughWorking = (stops: number, where: 'tab' | 'page'): string =>
   slots.workbenchRoughWhatWorking({
     startYear: NaN,
     endYear: NaN,
     years: NaN,
     landsOn: NaN,
-    working,
     dropYear: NaN,
     dropLandsOn: NaN,
     where,
     stops: Array.from({ length: stops }, () => ({ name: stops > 1 ? NAME_MARK : null, stop: { kind: 'meets' as const, stopYear: NaN, lastOfTwo: false, history: NaN, drop: 'after' as const } })),
   })
-/** Its clause where every run shown still works when history's first year lands. */
-const ROUGH_STILL_WORKING = addedPart(roughWorking(false, 1, 'tab'), roughWorking(true, 1, 'tab')).replace(/^[\s,]+|[\s,]+$/g, '')
+/** The clause only the working form holds: where history's drop lands. */
+const ROUGH_DROP_LANDS = roughWorking(1, 'tab')
+  .split('NaN')
+  .find((s) => s.includes('drop lands on'))!
+  .trim()
 /** One run's stop sentence up to its year (the single form: every run shown stops in one year). */
-const ROUGH_STOP_ONE = addedPart(roughWorking(true, 0, 'tab'), roughWorking(true, 1, 'tab')).split('NaN')[0]!.trim()
+const ROUGH_STOP_ONE = addedPart(roughWorking(0, 'tab'), roughWorking(1, 'tab')).split('NaN')[0]!.trim()
 /** Two stop years' gap line, pointing at the Probability tab (`tab`, Analysis) or along the whole path (`page`). */
 const roughGap = (where: 'tab' | 'page'): string => {
-  const one = roughWorking(true, 1, where)
-  const gap = roughWorking(true, 2, where)
+  const one = roughWorking(1, where)
+  const gap = roughWorking(2, where)
     .split(/(?<=\.) /)
     .find((s) => !s.includes('NaN') && !s.includes(NAME_MARK) && !one.includes(s))
   if (gap === undefined) throw new Error('[walk setup] the rough caption’s two-stop form carries no gap line')
@@ -2245,7 +2247,7 @@ const roughGap = (where: 'tab' | 'page'): string => {
 const ROUGH_RETIREE = slots
   .workbenchRoughWhat(NaN, NaN, NaN)
   .split('NaN')
-  .filter((s) => !roughWorking(true, 1, 'tab').includes(s))
+  .filter((s) => !roughWorking(1, 'tab').includes(s))
   .map((s) => s.replace(/^[-\s,]+|\s+$/g, ''))
   .sort((a, b) => b.length - a.length)[0]!
 
@@ -2817,10 +2819,10 @@ async function walkRoughMarket(page: Page, outDir: string, w: RoughWalk): Promis
 
 /** A still-working plan with one stop year (no what-if, or one at the same stop): the single form everywhere. */
 const ROUGH_SINGLE: RoughWalk = {
-  comparisons: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
-  savings: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
-  details: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
-  plan: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+  comparisons: [ROUGH_DROP_LANDS, ROUGH_STOP_ONE],
+  savings: [ROUGH_DROP_LANDS, ROUGH_STOP_ONE],
+  details: [ROUGH_DROP_LANDS, ROUGH_STOP_ONE],
+  plan: [ROUGH_DROP_LANDS, ROUGH_STOP_ONE],
 }
 
 /** `?seed=date` (D-W11, then section R): Maps in the steady market, where the unanswered left over names its question's
@@ -2853,13 +2855,13 @@ async function walkStopYearPair(page: Page, outDir: string): Promise<void> {
   await page.waitForTimeout(400)
   await captureProved(page, path.join(outDir, '68-tray-stop-year-later'), `The tray after Refresh, the stop year moved from ${was} to ${was + 2}`, [copy.workbenchRailApply], trayOf(page), { stopYear: { plan: was, whatIf: Number(await stop.inputValue()) } })
   await shutTray(page)
-  const pair = [ROUGH_STILL_WORKING, roughGap('tab')]
+  const pair = [ROUGH_DROP_LANDS, roughGap('tab')]
   await walkRoughMarket(page, outDir, {
     comparisons: pair,
-    savings: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
+    savings: [ROUGH_DROP_LANDS, ROUGH_STOP_ONE],
     details: pair,
-    plan: [ROUGH_STILL_WORKING, ROUGH_STOP_ONE],
-    paired: [ROUGH_STILL_WORKING, roughGap('page')],
+    plan: [ROUGH_DROP_LANDS, ROUGH_STOP_ONE],
+    paired: [ROUGH_DROP_LANDS, roughGap('page')],
   })
 }
 

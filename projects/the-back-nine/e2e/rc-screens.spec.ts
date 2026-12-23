@@ -3457,7 +3457,8 @@ const RC6_SEEDS = ['tablewidest', 'retired', 'dip'] as const
  *  are read by the composer's own tests, not here: this pin catches the seed drifting narrower. */
 const TABLE_WIDEST_COLUMNS: readonly string[] = [
   'year', 'age', 'pay-0', 'pay-1', 'social-security', 'other-1', 'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend', 'total-in',
-  'spending', 'income-tax', 'tax-on-pay', 'payroll', 'put-in-taxable', 'put-in-pretax', 'put-in-hsa', 'total-out', 'difference',
+  'spending', 'aca-net', 'medicare', 'medicare-extras', 'income-tax', 'tax-on-pay', 'payroll', 'put-in-taxable', 'put-in-pretax', 'put-in-hsa',
+  'employer-part', 'kept-in-taxable', 'total-out', 'difference',
 ]
 const cfFrame = (page: Page) => page.locator('[data-table-frame]')
 const cfSelect = (page: Page, name: string) => page.locator('[data-cash-flows-controls]').getByRole('combobox', { name })

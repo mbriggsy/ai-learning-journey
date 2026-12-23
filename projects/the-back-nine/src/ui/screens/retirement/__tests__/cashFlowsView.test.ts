@@ -1004,7 +1004,6 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
 
 describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-H2 and D-W8)', () => {
   const premiums = (medicare: number, extras = 0, acaNet = 0) => ({ acaNet, medicare, irmaaSurcharge: 0, medicareExtras: extras })
-  const noPremiums = (r: LedgerYearRow): LedgerYearRow => ({ ...r, premiums: premiums(0) })
 
   it('D-H4: Recommended drawn on a record ranked on Leave more behind: the balance tables say they count pre-tax money before the heirs’ tax; the Summary says nothing of it', () => {
     const offers = { working: null, kept: [], recommended: true, paired: 'Recommended' }

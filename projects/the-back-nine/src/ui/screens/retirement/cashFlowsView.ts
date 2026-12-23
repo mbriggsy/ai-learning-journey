@@ -767,7 +767,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     // One Deposits column has no "each account" to speak of.
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
-    ...(shown.has('employer-part') ? [copy.cashFlowsEmployerPartNote] : []),
+    ...(shown.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
     ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),

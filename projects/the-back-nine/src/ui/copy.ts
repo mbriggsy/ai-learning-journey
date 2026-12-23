@@ -3738,12 +3738,12 @@ export const copy = {
   // the same sum (`mapsTotalIn`). Maps' "Total outflows" also holds the income not kept, so this one has its own name.
   cashFlowsColTotalOut: 'Total spent and saved',
   cashFlowsColDifference: 'Difference',
-  cashFlowsColEmployerPart: 'Employer match, part of the deposits',
+  cashFlowsColEmployerPart: 'From an employer, part of the deposits',
   cashFlowsTotalsNote:
     'Total spent and saved counts spending, health premiums, taxes and the money you put into savings. Difference is the income left after that. B9 does not carry it into the next year.',
   cashFlowsTotalsRoundingNote: 'Each figure is rounded on its own, so the parts can miss a total by a few dollars.',
-  cashFlowsEmployerPartNote: 'An employer match goes straight into the accounts, so neither total counts it.',
-  cashFlowsRunOutTotalsBlank: 'Total spent and saved and Difference are blank. B9 shows here what the year needed, not what it paid.',
+  cashFlowsEmployerPartNote: 'Money from an employer goes straight into the accounts, so neither total counts it.',
+  cashFlowsRunOutTotalsBlank: 'Total spent and saved and Difference are blank. Spending and health premiums here are what the year needed, not what it paid.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
   cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads your plan across all of them.`,

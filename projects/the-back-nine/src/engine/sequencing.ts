@@ -178,7 +178,7 @@ export const ledgerRowCashIn = (r: LedgerYearRow): number =>
   (r.oneTimeIn ?? 0)
 
 /** The year's CASH SPENT AND SAVED on a yearly row: spending (medical and loan payments inside it), the health premiums
- *  (the income surcharge inside Medicare's), income tax (signed: it can be below 0 in a marketplace year), the pay
+ *  (the income surcharge inside Medicare's), income tax, the pay
  *  check's two taxes, the household's own deposits, the left over kept, the inherited cash moved to taxable and one-time
  *  money kept. Never the income not kept: that is what is left ({@link ledgerRowCashDifference}). UNDEFINED where the row
  *  does not hold what the year paid: the year the money runs out (its spending and premiums are what the year asked for)

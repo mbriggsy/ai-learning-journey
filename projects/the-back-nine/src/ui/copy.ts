@@ -3472,7 +3472,7 @@ export const copy = {
   trayRefusedAccountOwner: 'This what-if adds an account for one of you who has stopped working. It would take no deposits, so B9 can’t run it.',
   trayRefusedSecondHsa: 'B9 can run an HSA for only one of you, so it can’t run this what-if.',
   // --- The what-if tray's loans: a change to one in the plan, and a new one ---
-  trayLoanEarly: 'Ends early in',
+  trayLoanEarly: 'Paid off early in',
   trayLoanGone: 'A loan no longer in your plan',
   // The heirs' figure and the savings left at the end hold a balance never paid (the register's Tier 0 entry).
   trayLoanOwed: 'If you still owe on a loan when the second of you passes, B9 doesn’t take it off your savings.',
@@ -5116,8 +5116,8 @@ export const copy = {
   careOddsWithoutDetail: 'the same plan',
   careOddsDescription: 'Each bar shows how many of 10 futures your money lasts in, with your care cost or without it.',
   // Rare: the care draws can lift a low income to where the marketplace discount begins.
-  careOddsHigher: 'Paying for care can raise your income in a year. A higher income can bring a marketplace discount, so the first bar can be higher.',
-  careOddsFailed: 'B9 could not work out your odds without the care cost.',
+  careOddsHigher: 'Paying for care can raise your income in a year. A higher income can bring a marketplace discount. So your odds can be higher with the care cost.',
+  careOddsFailed: 'B9 couldn’t work out your odds without the care cost.',
   cashFlowsColCare: 'Long\u2060-\u2060term care, part\u00a0of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
   rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
@@ -9452,7 +9452,9 @@ export const slots = {
   /** The same on Stress Test, its year inside the ring's own caption (`caption`). `whatIf`: the bars test one, and the date B9
    *  did not find is your plan's. */
   stressEnteredStop: (caption: string, stop: EnteredStopWords, whatIf = false): string =>
-    enteredStopIn(`Every bar shows your odds ${caption}`, `every bar shows your odds ${caption}`, stop, null, whatIf ? 'for your plan ' : ''),
+    stop.kind === 'essentials'
+      ? `Every bar shows your odds ${caption}. That is ${enteredDateOf(stop.kind, stop.rule)}.`
+      : enteredStopIn(`Every bar shows your odds ${caption}`, `every bar shows your odds ${caption}`, stop, null, whatIf ? 'for your plan ' : ''),
   /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan; B9
    *  tries no years for a what-if, so its sentence says the date it did not find is your plan's. */
   enteredStopOfRun: (run: string, plan: boolean, at: StopTimes, { kind, rule }: EnteredStopWords): string =>
@@ -9593,7 +9595,7 @@ export const slots = {
   trayAccountPutIn: (amount: string): string => `$${amount} a year in deposits`,
   /** The what-if tray's loans. The two boxes' whole names; the loan's own name leads. */
   trayLoanPaymentOf: (name: string): string => `${name}: monthly payment`,
-  trayLoanYearOf: (name: string): string => `${name}: ends early in`,
+  trayLoanYearOf: (name: string): string => `${name}: paid off early in`,
   trayLoanMonthly: (payment: string): string => `$${payment} a month`,
   /** A higher payment counts from the month the balance was read, so that month is named. */
   trayLoanEnds: (payment: string, from: string, end: string): string => `At $${payment} a month from ${from}, you pay it off in ${end}.`,

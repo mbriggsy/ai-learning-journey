@@ -281,7 +281,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     figures: 'In these figures, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     claims: 'In all these figures, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     stress: [
-      'Every bar shows your odds if you stop in 2033, the date for the essentials alone, without your Guardrails.',
+      'Every bar shows your odds if you stop in 2033. That is the date for the essentials alone, without your Guardrails.',
       'No bar here tests stopping at your date with your Guardrails.',
       'These odds use the essentials alone, not your full spending.',
     ],

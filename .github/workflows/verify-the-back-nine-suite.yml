@@ -194,8 +194,8 @@ jobs:
     defaults:
       run:
         working-directory: projects/the-back-nine
-    # A hang fails in minutes, not GitHub's 6-hour default: the worst green of the last 40 runs took 33 min, and the browser install has taken up to 28 on its own (run 48377155709), so 75 covers both.
-    timeout-minutes: 75
+    # A hang fails in minutes, not GitHub's 6-hour default. On 2026-12-23 the gate took 28 to 53 min on nine green runs of the same work (the machines differ). With `tablewidest` using its whole 40-min budget on the slowest, that is about 68, and the browser install has taken up to 28 on its own (run 48377155709), so 100 covers both.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6

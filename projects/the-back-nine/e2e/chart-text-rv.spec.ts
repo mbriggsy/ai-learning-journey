@@ -23,16 +23,20 @@ import { copy, slots } from '../src/ui/copy'
  *    figure, nothing past the chart's frame (RC8's look found the two figures overprinting each other on the phone).
  */
 
-/** The committed solve's own wait, per seed, each at least 2× its measured lockup on CI's 4-vCPU runner. Re-read the
- *  `[rv-lockup]` lines after any roster growth.
+/** The committed solve's own wait, per seed: a guard against a hang, never a speed target. CI's machines differ by almost
+ *  two to one for the same code, so each budget is read off the slowest one seen. Re-read the `[rv-lockup]` lines after
+ *  any roster growth.
  *  - `surplus`: re-budgeted 2026-10-04 from CI's `[rv-lockup]` lines on the pooled v9 build (worst arm 175.2 s; 218.7 s
  *    at `a5f15bac`, run 47082426432).
  *  - `health` (2026-12-03): its first CI run (`a5f15bac`) ran past the shared 360 s on both tries. Its first CI
  *    `[rv-lockup]` reading, 332.1 s (`bb717433`, run 47111131980), came beside `surplus`'s 115 s, a ratio of 2.9; on
  *    the slowest runner seen (`surplus` 218.7 s) that scales to about 630 s, so 1,500 s stays about 2× the worst.
  *  - `tablewidest` (2026-12-19, someone still working): 155.3 s alone on the 20-thread laptop, 865.8 s on CI
- *    (`db896f83f`, run 50465109598). */
-const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000, tablewidest: 1_800_000 }
+ *    (`db896f83f`, run 50465109598). Re-budgeted 2026-12-23 from 1,800 s: ten CI readings from that day ran 834, 868, 886,
+ *    1,045, 1,393, 1,456, 1,507, 1,515, 1,596 and 1,625 s. The slowest, 8% slower (what retired income paying its own
+ *    bills adds to `simulate()`, at most), is 1,755 s, and 2,400 s leaves a third over that. No setting of the test makes
+ *    the arm cheaper: the real pooled search, start to end, is what it proves. */
+const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000, tablewidest: 2_400_000 }
 const lockupMs = (seed: string): number => {
   const ms = COMMITTED_LOCKUP_MS[seed]
   if (ms === undefined) throw new Error(`?seed=${seed} has no measured lockup budget: measure its [rv-lockup] on CI first`)

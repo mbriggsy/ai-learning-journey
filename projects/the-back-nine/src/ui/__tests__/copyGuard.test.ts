@@ -2520,6 +2520,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cashFlowsPairedRunOutSpending: slots.cashFlowsPairedRunOutSpending(2041, 'Your plan', false),
     afterRunOutHsaNote: slots.afterRunOutHsaNote('12,000'),
     afterRunOutSurcharge: slots.afterRunOutSurcharge(2028),
+    cashFlowsPairedYearNote: slots.cashFlowsPairedYearNote(2041, 'Your plan', copy.cashFlowsBillsUnpaid),
     cashFlowsCareShortage: slots.cashFlowsCareShortage('116,900'),
     rdCareShortage: slots.rdCareShortage([[2041, 2043], [2047, 2047]], { fig: '120,000', year: 2043 }),
     rdCareShortagePart: slots.rdCareShortagePart('~$120,000'),

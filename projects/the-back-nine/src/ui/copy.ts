@@ -9375,6 +9375,8 @@ export const slots = {
   /** A later year's surcharge set by income from the run-out year or before it. */
   afterRunOutSurcharge: (incomeYear: number): string => `Your income in ${incomeYear} sets Medicare’s income surcharge this year.`,
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,
+  /** A year note in the paired form that is one side's alone. */
+  cashFlowsPairedYearNote: (year: number, name: string, note: string): string => `${year}: ${name}: ${note}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the
    *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */

@@ -1157,7 +1157,13 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ]
     const lines = aboutLines(planMeta, future, input, stops, false, runs, false)
     const fileLines = aboutLines(planMeta, future, input, fileStops, false, runs, false)
-    const yearNotes = table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)))
+    // Tax and premiums stay as billed in a run-out year, so a side that could not pay them all says so, as the Summary does.
+    const unpaidNote = (t: number, year: number): string[] =>
+      [{ name: copy.workbenchRailPlanLabel, after: input.plan.kind === 'ready' ? input.plan.after : null }, { name: whatIfName, after: other.after }].flatMap((side) => {
+        const out = ledgerRunOutYearOf(side.after)
+        return out !== undefined && out.t === t && out.unpaidBills >= 1 ? [slots.cashFlowsPairedYearNote(year, side.name, copy.cashFlowsBillsUnpaid)] : []
+      })
+    const yearNotes = table.rows.flatMap((r) => [...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)), ...unpaidNote(r.t, r.year)])
     return {
       ...base,
       breadcrumb: crumbs(false),

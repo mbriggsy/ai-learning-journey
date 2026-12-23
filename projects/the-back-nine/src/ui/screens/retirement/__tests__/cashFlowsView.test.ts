@@ -473,6 +473,18 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       expect(notes(run({}, after, starts))).toEqual([slots.cashFlowsYearNote(2027, slots.cashFlowsCareShortage('12,960'))])
     })
 
+    it('beside the what-if, a run-out year that can’t pay its tax and premiums says so, and whose it is', () => {
+      const first = after.years[0]!
+      if (first.kind !== 'run-out') throw new Error('[test setup]')
+      const unpaid: LedgerAfterRunOut = { years: [{ ...first, spendingPaid: 0, loanPaid: 0, shortBy: 63_000, unpaidBills: 3_000 }] }
+      const pair = (a: LedgerAfterRunOut, b: LedgerAfterRunOut) =>
+        run({ offers: { working: null, kept: [], recommended: false, paired: 'Work to 63' }, pick: 'paired', other: { ...ready(rows), after: b } as RunRows, otherName: 'Work to 63' }, a).yearNotes.filter((n) => n.endsWith(copy.cashFlowsBillsUnpaid))
+      const [plan, whatIf] = [copy.workbenchRailPlanLabel, 'Work to 63'].map((n) => slots.cashFlowsPairedYearNote(2027, n, copy.cashFlowsBillsUnpaid))
+      expect(pair(unpaid, unpaid)).toEqual([plan, whatIf])
+      expect(pair(after, unpaid)).toEqual([whatIf])
+      expect(pair(after, after)).toEqual([])
+    })
+
     it('the Summary pins its two totals, and no other column', () => {
       expect(leavesOf(tableOf(run()).columns).filter((l) => l.pin).map((l) => l.id)).toEqual(['total-out', 'not-kept'])
     })

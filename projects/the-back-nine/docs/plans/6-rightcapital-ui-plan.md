@@ -1489,7 +1489,7 @@ and the extras; `overCliffFraction`), the lifetime totals (`TaxAwareWire`'s `lif
 `lifetimeMedicareCostReal`); every sentence through `composeHealthSheet` and its siblings in `healthSheetChrome.ts`.
 Working: the Steady future's ledger `premiums` per year (the date route emits no health readout).
 
-**What it shows.** One folder tab, Cost Analysis (Medicare Options and Preferences are left out: their ✓/✗ matrix
+**What it shows.** One folder tab, Cost Analysis, and since 2026-12-23 a second, Each of you (Medicare Options and Preferences are left out: their ✓/✗ matrix
 needs fields B9 does not ask). *(the pilot's call, 2026-11-24, b9-3 (Briggsy pre-approved all changes))*
 - **No stacked total.** A sum of medians is not the median of totals, and the IRMAA median is $0 in any year fewer than
   half the futures pay it. Each part is its own small chart, the four aligned on one age axis (small multiples, as

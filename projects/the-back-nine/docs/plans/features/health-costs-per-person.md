@@ -25,7 +25,7 @@ new is saved.
 - An age band's: the middle of each future's own sum, over the futures that reach the band. A lifetime's: over every future.
 - So the two people need not add up to the household, and a person's bars can add up to more than their lifetime. The page says both.
 - Every share is of ALL futures. A year or a band draws only where at least half of them have that person alive and paying.
-- The steady market is one future: there everything adds up, as printed.
+- The steady market is one future: there everything adds up. A lifetime prints as the sum of its bars as printed.
 
 ## The page (`healthPeopleView.ts`)
 - One column a person, in the plan's order, told apart by name and place. The two people's charts share one dollar scale a pair.

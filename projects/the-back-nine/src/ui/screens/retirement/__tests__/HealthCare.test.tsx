@@ -54,11 +54,11 @@ function renderPage(t: HealthTrayView | undefined, v: HealthChartsView | { kind:
 
 describe('HealthCare — Each of you', () => {
   const column = (id: string, name: string) => ({
-    id, name, lifetime: '~$200,000', lifetimeLine: slots.healthPersonLifetime(`${name}’s`, 'middle'), bands: [], yearsTitle: 'Each year', years: [],
+    id, name, lifetime: { figure: '~$200,000', line: slots.healthPersonLifetime(`${name}’s`, 'middle') }, bands: [], yearsTitle: 'Each year', years: [],
     ages: { first: 61, last: 80 }, axisTitle: `${name}’s age`, axisOffset: 0, lines: name === 'Sam' ? [slots.healthPersonNoPremium('Sam', '2026')] : [],
   })
   const people: HealthPeopleView = {
-    title: copy.healthPeopleTitle, description: copy.healthPeopleDescription, legend: copy.healthPeopleLegendMiddle, people: [column('person-0', 'Alex'), column('person-1', 'Sam')],
+    title: copy.healthPeopleTitle, bandsDescription: copy.healthPeopleBandsDescription, yearsDescription: copy.healthPeopleYearsDescription, legend: copy.healthPeopleLegendMiddle, people: [column('person-0', 'Alex'), column('person-1', 'Sam')],
     bandLattice: view.lattice, bandDollar: view.axisDollar, yearLattice: view.lattice, yearDollar: view.axisDollar, lines: [copy.healthPeopleOwnMiddle],
   }
 

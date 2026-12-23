@@ -41,8 +41,9 @@ const HealthBandChart = lazy(() => import('@viz/charts/HealthCharts').then((m) =
 export const HEALTH_PART_HEIGHT = 98
 export const HEALTH_PHONE_HEIGHT = 158
 
-/** The age-band chart's height: its figures print over the bars, so it stands a little taller. */
-export const HEALTH_BAND_HEIGHT = 132
+/** The age-band chart’s height: its figures print over the bars, so it stands a little taller. At 132 the year charts under it
+ *  ran 6 px past his window under the two-stop plan’s banner. */
+export const HEALTH_BAND_HEIGHT = 116
 export const HEALTH_BAND_PHONE_HEIGHT = 180
 
 type HealthTab = 'cost' | 'people'
@@ -117,15 +118,19 @@ function PersonChart({ title, legend, children, wide }: { readonly title: string
 }
 
 function PersonColumn({ person, view, wide }: { readonly person: HealthPersonColumn; readonly view: HealthPeopleView; readonly wide: boolean }) {
-  const words = (title: string) => ({ ...chartWords(`${person.name}: ${title}`), description: view.description })
+  const words = (title: string, description: string) => ({ ...chartWords(`${person.name}: ${title}`), description })
   return (
     <section aria-label={person.name} className="flex min-w-0 flex-col gap-3 compact:gap-2" data-health-person={person.id}>
       <div className="flex flex-col items-center text-center">
         <h3 className="text-body font-semibold text-stone-900">{person.name}</h3>
-        <p className="text-[1.75rem] font-semibold text-stone-900 tabular-nums compact:text-[1.5rem]" data-health-person-lifetime="">
-          {person.lifetime}
-        </p>
-        <p className="text-label text-stone-600">{person.lifetimeLine}</p>
+        {person.lifetime !== undefined ? (
+          <>
+            <p className="text-[1.75rem] font-semibold text-stone-900 tabular-nums compact:text-[1.5rem]" data-health-person-lifetime="">
+              {person.lifetime.figure}
+            </p>
+            <p className="text-label text-stone-600">{person.lifetime.line}</p>
+          </>
+        ) : null}
       </div>
       {person.bands.length > 0 ? (
         <PersonChart title={copy.healthPeopleBands} legend={view.legend} wide={wide}>
@@ -136,7 +141,7 @@ function PersonColumn({ person, view, wide }: { readonly person: HealthPersonCol
             bars={person.bands}
             lattice={view.bandLattice}
             axisDollar={view.bandDollar}
-            words={words(copy.healthPeopleBands)}
+            words={words(copy.healthPeopleBands, view.bandsDescription)}
             height={wide ? HEALTH_BAND_HEIGHT : HEALTH_BAND_PHONE_HEIGHT}
           />
         </PersonChart>
@@ -154,7 +159,7 @@ function PersonColumn({ person, view, wide }: { readonly person: HealthPersonCol
             axisTitle={person.axisTitle}
             lattice={view.yearLattice}
             axisDollar={view.yearDollar}
-            words={words(person.yearsTitle)}
+            words={words(person.yearsTitle, view.yearsDescription)}
             height={wide ? HEALTH_PART_HEIGHT : HEALTH_PHONE_HEIGHT}
           />
         </PersonChart>

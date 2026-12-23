@@ -1624,7 +1624,7 @@ export const copy = {
   medicareExtrasSheetHeldFlat:
     'The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
   controlHealthSurvivorNote:
-    'If one of you is on your own later, the same income can trip these lines sooner. The discount disappears right away, and the Medicare step follows about two years behind.',
+    'If one of you is on your own later, the same income can pass the income limit for the discount sooner. It can bring Medicare’s income surcharge sooner too. The discount disappears right away. The surcharge follows about two years later.',
   controlHealthHsaNote:
     'Your HSA can pay medical bills tax-free at any age, and Medicare premiums once its owner is 65. It usually can’t pay your coverage costs before then. Once Medicare starts, new contributions stop counting.',
   // The post-65 PRICED-Medicare disclosure (the Medicare-pricing unit, 2026-07-10 — supersedes the
@@ -4318,8 +4318,8 @@ export const copy = {
     'Your plan has no savings, no pension or other income, and no health premium entered, so there are no year-by-year figures to show here.',
   // --- Retirement → Health Care (Act 6 · RC10; `healthCareView.ts`): the premiums the tool adds on top of the spending,
   // one small chart per part on one dollar scale. No part is ever stacked on another: a sum of middle costs is not the
-  // middle total, and the surcharge's middle cost reads $0 in any year fewer than half the futures pay it. The readout is
-  // the household's together, never per person, so the words say "the two of you together", never who is on Medicare. ---
+  // middle total, and the surcharge's middle cost reads $0 in any year fewer than half the futures pay it. The parts are
+  // the household's together, so the words say "the two of you together"; each person's are on Each of you, below. ---
   healthIntro:
     'What your health coverage costs each year, on top of your spending. It’s marketplace cover before Medicare, then Medicare and the coverage beyond it.',
   healthTabsLabel: 'Health Care views',
@@ -4382,8 +4382,8 @@ export const copy = {
   // facts print wherever the futures do: the two people need not add up, and a person's bars need not either.
   healthTabPeople: 'Each of you',
   healthPeopleTitle: 'Health premiums for each of you',
-  healthPeopleDescription:
-    'Two bar charts for each of you. The first shows the total by age. The second shows each year. The two of you share one dollar scale in each.',
+  healthPeopleBandsDescription: 'One bar for each age range, with that person’s total in it. The chart for the other of you uses the same dollar scale.',
+  healthPeopleYearsDescription: 'One bar for each year, with that person’s premiums for it. The chart for the other of you uses the same dollar scale.',
   healthPeopleLegendMiddle: 'In the middle future',
   healthPeopleLegendSteady: 'In the steady market',
   healthPeopleBands: 'Total by age',

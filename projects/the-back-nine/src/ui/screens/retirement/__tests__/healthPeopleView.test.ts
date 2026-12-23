@@ -31,7 +31,7 @@ const across = (over: Partial<HealthPeopleContext> = {}, runOut = false) => peop
 
 describe('across the futures', () => {
   it('each person in the plan’s order, with their own lifetime figure', () => {
-    expect(across().people.map((p) => [p.name, p.lifetime, p.lifetimeLine])).toEqual([
+    expect(across().people.map((p) => [p.name, p.lifetime!.figure, p.lifetime!.line])).toEqual([
       ['Alex', '~$150,000', 'in health premiums over Alex’s lifetime, in the middle future'],
       ['Sam', '~$210,000', 'in health premiums over Sam’s lifetime, in the middle future'],
     ])
@@ -111,9 +111,27 @@ describe('in the steady market', () => {
   it('adds up: each person’s years and bands to their lifetime (the surcharge is inside the bill)', () => {
     expect(v.people.map((p) => p.years.map((y) => y.value))).toEqual([[4_200, 4_300], [7_000, 7_300, 5_600]])
     expect(v.people.map((p) => p.bands.map((b) => [b.id, b.value]))).toEqual([[['65-79', 8_500]], [['before-65', 14_300], ['65-79', 5_600]]])
-    expect(v.people.map((p) => p.lifetime)).toEqual(['~$8,500', '~$19,900'])
+    expect(v.people.map((p) => p.lifetime!.figure)).toEqual(['~$8,500', '~$19,900'])
     expect(v.lines).toContain(copy.healthPeopleSteadyAdds)
     expect(v.lines).not.toContain(copy.healthPeopleOwnMiddle)
+  })
+
+  it('prints a lifetime as the sum of its bars as printed, on one grain, never to the dollar', () => {
+    // 98,420 + 53,440 rounds to 151,860: on a $1,000 grain the bars print 98 and 53, so the lifetime prints 151.
+    const odd = peopleFromRows([row(0, [market(98_420), none]), row(1, [market(0), none]), row(2, [billed(53_440, 0, 0), none])], ctx(), false)
+    expect(odd.people[0]!.bands.map((b) => b.mark)).toEqual(['~$98,000', '~$53,000'])
+    expect(odd.people[0]!.lifetime!.figure).toBe('~$151,000')
+  })
+
+  it('a person B9 priced nothing for has no lifetime figure, never a $0, and the page says which years', () => {
+    const [first] = peopleFromRows([row(0, [none, market(7_000)]), row(1, [none, market(7_300)])], ctx(), false).people
+    expect([first!.lifetime, first!.bands, first!.years]).toEqual([undefined, [], []])
+    expect(first!.lines).toEqual([slots.healthPersonNoPremium('Alex', '2026 to 2027')])
+  })
+
+  it('people with no typed name read in the middle of a sentence without a capital', () => {
+    const you: TablePerson = { label: 'You', mid: 'you', possessive: 'your', pronoun: 'yours', you: true, currentAge: 64, lastAge: 90 }
+    expect(peopleFromRows(rows, ctx({ people: [you, who('Sam', 62)] }), false).people[0]!.yearsTitle).toBe('Each year, by your age')
   })
 
   it('stops a person at their own last year, and names no year after a death', () => {
@@ -123,7 +141,7 @@ describe('in the steady market', () => {
 
   it('names the steady market, and the essentials alone where its rows are that run', () => {
     expect(v.legend).toBe(copy.healthPeopleLegendSteady)
-    expect(v.people[0]!.lifetimeLine).toBe('in health premiums over Alex’s lifetime, in the steady market')
-    expect(peopleFromRows(rows, ctx(), true).people[0]!.lifetimeLine).toBe('in health premiums over Alex’s lifetime, in the steady market, on the essentials alone')
+    expect(v.people[0]!.lifetime!.line).toBe('in health premiums over Alex’s lifetime, in the steady market')
+    expect(peopleFromRows(rows, ctx(), true).people[0]!.lifetime!.line).toBe('in health premiums over Alex’s lifetime, in the steady market, on the essentials alone')
   })
 })

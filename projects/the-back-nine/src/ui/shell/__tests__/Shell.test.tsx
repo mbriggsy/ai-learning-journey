@@ -528,7 +528,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(main.querySelector('[data-half="compared"]')).not.toBeNull()
   })
 
-  it('Retirement → Health Care (RC10): its own page with the in-frame caveat and no interim banner; one folder tab, Cost Analysis', () => {
+  it('Retirement → Health Care (RC10): its own page with the in-frame caveat and no interim banner; Cost Analysis alone where the run carries no person’s figures', () => {
     const { lanes } = heldLanes()
     renderRoom(snapshotWith(finalAnswer()), lanes)
     showPage('health')

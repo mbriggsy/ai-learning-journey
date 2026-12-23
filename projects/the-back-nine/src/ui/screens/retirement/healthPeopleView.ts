@@ -19,7 +19,7 @@ import { healthAgeBand, HEALTH_AGE_BANDS, personPremiumTotal, type HealthAgeBand
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots } from '../../copy'
-import { addableDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
+import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import type { TablePerson } from '../../workbench/tableRun'
 
 export interface HealthPeopleBar {
@@ -41,8 +41,8 @@ export interface HealthBandBar {
 export interface HealthPersonColumn {
   readonly id: string
   readonly name: string
-  readonly lifetime: string
-  readonly lifetimeLine: string
+  /** Absent where B9 priced no premium for this person in any year (the lines say which years). */
+  readonly lifetime?: { readonly figure: string; readonly line: string }
   readonly bands: readonly HealthBandBar[]
   readonly yearsTitle: string
   readonly years: readonly HealthPeopleBar[]
@@ -56,7 +56,9 @@ export interface HealthPersonColumn {
 
 export interface HealthPeopleView {
   readonly title: string
-  readonly description: string
+  /** What a screen reader hears of an age-band chart, and of a year chart. */
+  readonly bandsDescription: string
+  readonly yearsDescription: string
   readonly legend: string
   readonly people: readonly HealthPersonColumn[]
   /** One scale for the two age-band charts, and one for the two year charts. */
@@ -158,8 +160,12 @@ const capitalize = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + 
 
 function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, basis: 'middle' | 'steady' | 'essentials', reading: readonly string[]): HealthPeopleView {
   const steady = basis !== 'middle'
-  // In one future a person's bars add up to their lifetime, and the two lifetimes to the household's: printed so they do.
-  const fig = steady ? addableDollarBlock(...figures.map((f) => f.bands.map((b) => b.value)), figures.map((f) => f.lifetime)) : formatDeltaDollar
+  // In one future a person's bars add up to their lifetime: every figure prints on one grain, and the lifetime is the sum of
+  // the bars as printed, so the reader's own addition holds without a finer figure than "about" can carry.
+  const grain = deltaDollarBlock(...figures.flatMap((f) => [f.lifetime, ...f.bands.map((b) => b.value)]))
+  const printed = (v: number): number => Number(grain(v).replaceAll(',', ''))
+  const fig = steady ? grain : formatDeltaDollar
+  const lifetimeOf = (f: PersonFigures): string => (steady ? grain(f.bands.reduce((a, b) => a + printed(b.value), 0)) : formatDeltaDollar(f.lifetime))
   const bars = figures.map((f) => f.years.filter((y) => y.cover !== 'none'))
   const lastT = Math.max(0, ...bars.flatMap((b) => b.map((y) => y.t)))
   const people = figures.map((f, i): HealthPersonColumn => {
@@ -170,8 +176,10 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
     return {
       id: `person-${i}`,
       name: person.label,
-      lifetime: slots.healthFigure(fig(f.lifetime)),
-      lifetimeLine: slots.healthPersonLifetime(person.possessive, basis),
+      // A person B9 priced nothing for has no lifetime figure: a $0 there would read as free cover for life.
+      ...(f.lifetime > 0 || bars[i]!.length > 0 || f.bands.length > 0
+        ? { lifetime: { figure: slots.healthFigure(lifetimeOf(f)), line: slots.healthPersonLifetime(person.possessive, basis) } }
+        : {}),
       bands: f.bands.map((b) => ({
         id: b.id,
         name: BAND_NAME[b.id],
@@ -179,7 +187,7 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
         mark: slots.healthFigure(fig(b.value)),
         point: slots.healthPersonBandPoint(person.label, BAND_NAME[b.id], fig(b.value), steady),
       })),
-      yearsTitle: slots.healthPersonYears(ctx.calendarAxis ? undefined : ageTitle),
+      yearsTitle: slots.healthPersonYears(ctx.calendarAxis ? undefined : slots.claimsAgeAxis(person.possessive)),
       years: bars[i]!.map((y) => ({
         age: person.currentAge + y.t,
         year: start + y.t,
@@ -204,7 +212,8 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
   }
   return {
     title: copy.healthPeopleTitle,
-    description: copy.healthPeopleDescription,
+    bandsDescription: copy.healthPeopleBandsDescription,
+    yearsDescription: copy.healthPeopleYearsDescription,
     legend: steady ? copy.healthPeopleLegendSteady : copy.healthPeopleLegendMiddle,
     people,
     bandLattice,

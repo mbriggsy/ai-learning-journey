@@ -15,7 +15,7 @@
  *    saved shape takes two figures or none, and a plan that can't be saved would lose the balances just entered to a closed
  *    tab while he looks for last year's income. So the pair goes, and the plan asks for both.
  *  - `pick-up`, a plan never saved, by either of its doors: a setup keeps the half it has. A balance entered before balances
- *    had days (schema version 28) gets the last day of the setup's own first year: the year is the one it was entered in, so
+ *    had days (schema version 29) gets the last day of the setup's own first year: the year is the one it was entered in, so
  *    the old-balance line speaks. Undated, the line stays quiet, and the open after the first Save dates it that day
  *    (`draftFromScenario`): last year's balance would read as this year's (finding 4). A setup in its own year stays undated.
  */

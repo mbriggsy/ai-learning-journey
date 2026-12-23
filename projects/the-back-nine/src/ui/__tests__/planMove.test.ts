@@ -117,9 +117,9 @@ describe('what a move tells him to check: only the figures the plan holds', () =
 describe('a setup kept from before balances had days, picked up after New Year', () => {
   const [ira] = DEV_SEEDS.retired.enteredAccounts
   const { valueToday: _owed, ...owing } = ira!
-  /** Kept in December 2026 at version 27, as the browser holds it. */
+  /** Kept in December 2026 at version 28, as the browser holds it. */
   const kept = (accounts: ScenarioDraft['enteredAccounts']): ScenarioDraft => {
-    const read = decodeSetupRecord({ schemaVersion: 27, token: 't', step: 'family', completed: true, draft: { ...DEV_SEEDS.retired, enteredAccounts: accounts } })
+    const read = decodeSetupRecord({ schemaVersion: 28, token: 't', step: 'family', completed: true, draft: { ...DEV_SEEDS.retired, enteredAccounts: accounts } })
     if (read.kind !== 'kept') throw new Error('[test setup] the kept setup must open')
     return read.kept.draft
   }

@@ -672,7 +672,7 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
     expect(alexLast < plan.meta.startCalendarYear + (sam!.lastAge - sam!.currentAge), 'Alex’s lifespan ends first in the steady future').toBe(true)
     const lead = `In the steady market, with its middle lifespans, Alex lives through ${alexLast}, at ${alex!.lastAge}. From ${alexLast + 1} Sam is on their own, and`
     expect(viewOf(d, 'brackets').chartNotes, 'brackets').toContain(`${lead} the bracket tops here are one person’s. They are lower than a couple’s, so it takes less income to reach them.`)
-    expect(viewOf(d, 'medicare').chartNotes, 'medicare').toContain(`${lead} the surcharge’s steps here are one person’s. They are lower than a couple’s, so it takes less income to reach them.`)
+    expect(viewOf(d, 'medicare').chartNotes, 'medicare').toContain(`${lead} the surcharge lines here are one person’s. They are lower than a couple’s, so it takes less income to reach them.`)
     // Its death-year half (the register's Tier 2 *Three "middle" end balances…*, b9-41): Alex's year here is the middle of
     // Alex's own lifespan, and the many futures lose one of the two sooner: their halfway year, right after the lead.
     const notes = viewOf(d, 'brackets').chartNotes

@@ -3713,7 +3713,7 @@ export const copy = {
   cashFlowsInheritedMovedShort: 'Moved to taxable',
   // The household's own required withdrawal: an inherited IRA's moved part is in both totals (`ledgerRowCashIn`).
   cashFlowsRequiredMovedNote:
-    'If a year doesn’t need all of a required withdrawal from your pre-tax accounts, B9 moves the rest to Taxable. Neither total counts that move. “Income tax” holds its tax.',
+    'If a year doesn’t need all of a required withdrawal from your pre-tax accounts, B9 moves the rest to Taxable. Neither total counts that money. “Income tax” includes the tax on it.',
   /** Where a pre-tax draw shows and some year moved part of the required withdrawal (`rmdToTaxable`): the draw's column is
    *  what the year used (`draw.pretax`), never the part that only moved. An inherited IRA's own column holds both. */
   cashFlowsPretaxDrawnNote: 'Money drawn from pre-tax leaves out what B9 moved to Taxable.',
@@ -3806,7 +3806,7 @@ export const copy = {
   cashFlowsSpendingPaidNote: 'From the year your money runs out, Spending is what the year paid.',
   cashFlowsShortageNote: 'Shortage is what a year needed and could not pay.',
   cashFlowsNotKeptBlankNote: '“Not counted as saved” is blank in a year with a shortage.',
-  cashFlowsBillsUnpaid: 'This year can’t pay all of its tax and health premiums. Where this table shows them, it shows what is owed.',
+  cashFlowsBillsUnpaid: 'This year can’t pay all of its tax and health premiums. Any tax or premium shown here is what the year owed, not what it paid.',
   cashFlowsLoanUnpaid: 'This year can’t pay all of its loan payments.',
   cashFlowsWorkingAfterRunOut: 'Someone still works in this year. B9 does not work out what a working year costs after your money runs out.',
   /** Under both the table's later years and the income chart's (`laterYearsNotes`): what those years hold and leave out. */
@@ -4067,7 +4067,7 @@ export const copy = {
   taxEstimateColTax: 'Tax',
   taxEstimateColAmount: 'Amount',
   taxEstimateColShare: 'Share of income',
-  taxEstimateSharesRounded: 'Each share is rounded, so they don’t add up exactly.',
+  taxEstimateSharesRounded: 'The shares are rounded, so they don’t add up exactly.',
   taxEstimateColRate: 'Rate',
   taxEstimateColRange: 'Taxable income',
   taxEstimateColInside: 'Your income taxed at this rate',
@@ -4558,13 +4558,13 @@ export const copy = {
   stressEditTitle: 'Choose the stresses',
   stressEditSection: 'Stresses',
   // …with a what-if picked on the page (`stressPlanLabel`'s picker): the bars test the what-if, so these say so.
-  stressPlanLabel: 'Plan to stress',
+  stressPlanLabel: 'Plan tested',
   stressBaselineWhatIf: 'This what-if',
   stressWhatIfWaiting: 'B9 is working out this what-if.',
   stressWhatIfNoReading: 'B9 can’t work out this what-if’s odds, so it has nothing to compare a stress with.',
   stressRefusedCurrentLawWhatIf: 'Marketplace discount: this what-if is already on current law, the smaller discount. The bigger discount could only help, so it isn’t a stress.',
-  stressTrayNoteWhatIf: 'The stresses and the dollars here are for this what-if. Nothing here changes your plan.',
-  stressBarNotRunWhyWhatIf: 'B9 couldn’t test this on this what-if, so it shows no count',
+  stressTrayNoteWhatIf: 'These stresses test this what-if. Nothing here changes your plan.',
+  stressBarNotRunWhyWhatIf: 'B9 couldn’t test this stress on this what-if, so it shows no count',
   stressEditNote: 'A stress you turn off shows no bar. If two or more are left on, Combined tests them all at once.',
   // --- Investment → Asset Allocation and Tax Allocation (Act 6 · RC12; `investmentView.ts`): the mix each account holds,
   // read as the run reads it, against the what-if open on Analysis; the savings by tax treatment. Percents are shares of
@@ -11499,7 +11499,7 @@ export const slots = {
     chart: 'brackets' | 'gains' | 'medicare' | 'marketplace',
   ): string =>
     `In the steady market, with its middle lifespans, ${gone.mid} ${gone.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. From ${lastYear + 1} ${left.mid} ${left.you ? 'are on your own' : 'is on their own'}, and ${
-      chart === 'brackets' ? 'the bracket tops here are' : chart === 'gains' ? 'the gains rates’ tops here are' : chart === 'medicare' ? 'the surcharge’s steps here are' : 'the limit here is'
+      chart === 'brackets' ? 'the bracket tops here are' : chart === 'gains' ? 'the gains rates’ tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
     } one person’s. ${chart === 'marketplace' ? 'It is' : 'They are'} lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
   /** After {@link slots.calibrationOnTheirOwn}, where the many futures' halfway year for the first death
    *  ({@link TableMeta.firstDeathHalfway}) falls before the steady future's first year alone: the first-dying person's
@@ -11713,11 +11713,11 @@ export const slots = {
    *  returns "after inflation", a bare "earn nothing more" read as the milder shock the engine rejected). */
   stressBaseDropNow: (stocks: string, savings: string, pct: number, falls: string): string =>
     `About $${stocks} of your $${savings} in savings is in stocks. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
-  /** A drop in the stop year, on the plan's own middle-future savings for that year (the answer's fan; the review: sized
-   *  on today's stocks it read low on a plan still adding to its savings, and matched Market drop now's dollars). */
   /** The same on a what-if, whose stocks and savings can part from what your accounts hold. */
   stressBaseDropNowWhatIf: (stocks: string, savings: string, pct: number, falls: string): string =>
-    `This what-if starts with about $${stocks} of its $${savings} in savings in stocks. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
+    `This what-if starts with $${savings} in savings, with about $${stocks} of it in stocks. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
+  /** A drop in the stop year, on the plan's own middle-future savings for that year (the answer's fan; the review: sized
+   *  on today's stocks it read low on a plan still adding to its savings, and matched Market drop now's dollars). */
   stressBaseDropAtRetirementMiddle: (stocks: string, pct: number, falls: string): string =>
     `In the middle future, your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
   /** The same where the answer drew no middle future for the stop year: what the stocks are worth then depends on the
@@ -11800,10 +11800,10 @@ export const slots = {
    *  `TableMeta.enteredStop`: the line then speaks of the page's year). */
   stressRefusedStopsFirstYear: (atRetirement: string, now: string, answers = true): string =>
     `${atRetirement}: ${answers ? 'your answer' : 'this page'} puts that in the year your plan starts. ${now} already tests that year.`,
-  stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   /** The same on a what-if. */
   stressRefusedStopsFirstYearWhatIf: (atRetirement: string, now: string, oneWorksOn: boolean): string =>
     `${atRetirement}: in this what-if, ${oneWorksOn ? 'the first of you stops' : 'you stop'} working in the year your plan starts. ${now} already tests that year.`,
+  stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   /** The stop year's line on a what-if: the year it sets, or your plan's where B9 found no date for your plan (B9 searches
    *  none for a what-if, so the sentence says whose it is). */
   stressReadsAtLever: (caption: string): string => `Every bar shows your odds ${caption}, the year this what-if sets.`,
@@ -12750,14 +12750,10 @@ export const slots = {
    *  its year. */
   rdShortDrawn: (year: number, ages: string, steady: boolean, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>
     `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} your money runs out in ${year}, at ${ages}. From then on, the crossed part at the top is the shortage: what the year needed and could not pay. At its largest it is about $${most.fig}, in ${most.year}.`,
-  /** Under the income chart, where long-term care brings part of a drawn year's shortage: which years, as spans of
-   *  consecutive ones, and the most it adds in one. */
-  rdCareShortage: (spans: readonly (readonly [number, number])[], most: { readonly fig: string; readonly year: number }): string => {
-    const words = spans.map(([a, b]) => (a === b ? String(a) : `${a} to ${b}`))
-    const years = words.length === 1 ? words[0]! : `${words.slice(0, -1).join(', ')} and ${words.at(-1)!}`
-    const one = spans.length === 1 && spans[0]![0] === spans[0]![1]
-    return `Long-term care adds to the shortage in ${years}. ${one ? `It adds about $${most.fig}.` : `At its most, it adds about $${most.fig}, in ${most.year}.`}`
-  },
+  /** Under the income chart, where long-term care brings part of a drawn year's shortage: which years, and the most
+   *  it adds in one. */
+  rdCareShortage: (years: readonly number[], most: { readonly fig: string; readonly year: number }): string =>
+    `Long-term care adds to the shortage in ${eachYearWords(years)}. ${years.length === 1 ? `It adds about $${most.fig}.` : `The most it adds is about $${most.fig}, in ${most.year}.`}`,
   /** The same in one year's hover, under the year's Shortage. */
   rdCareShortagePart: (fig: string): string => `Long-term care, part of ${copy.shortageName}: ${fig}`,
   /** The same where no year drawn has a shortage: income covers what each later one needs. */

@@ -322,14 +322,8 @@ interface CareShortage {
 /** Which drawn years' shortage long-term care adds to, and the most it adds; nothing where it adds to none. */
 function careShortageNote(care: readonly CareShortage[]): string[] {
   if (care.length === 0) return []
-  const spans: [number, number][] = []
-  for (const { year } of care) {
-    const last = spans.at(-1)
-    if (last !== undefined && last[1] === year - 1) last[1] = year
-    else spans.push([year, year])
-  }
   const most = care.reduce((m, p) => (p.value > m.value ? p : m))
-  return [slots.rdCareShortage(spans, { fig: most.fig, year: most.year })]
+  return [slots.rdCareShortage(care.map((c) => c.year), { fig: most.fig, year: most.year })]
 }
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the

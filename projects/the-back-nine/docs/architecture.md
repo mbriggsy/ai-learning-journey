@@ -652,7 +652,9 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
 - **One frame is promised only at his window on the laptop tier**: `REAL`, 1440×731 at DPR 2, in compact mode. The
   default decision (plan section 4.0): a single-chart page holds one frame from the top bar down to the ACTION ITEMS
   handle with the tray closed; a page of cards, a table or a form scrolls, and its first frame
-  holds its title, its intro and its first row. On a landed what-if the frame binds to the caveat and the handle may sit
+  holds its title, its intro and its first row. Cash Flows' tables scroll down inside a frame no taller than the window
+  (100dvh less 2rem, the laptop tier alone), their column names held at its top (`DataTable`'s `holdHead`), so the last
+  year is read under its names. On a landed what-if the frame binds to the caveat and the handle may sit
   just below it, never at the cost of a line (content over layout). **With a spending style, Probability's frame binds
   to the lead, each rule row with its figure, the key-metric column and the caveat closing it; the facts follow by
   scroll and the handle may sit below, never at the cost of a line** (gap 9's U7, councils `wf_5caeedc6-ba0` and

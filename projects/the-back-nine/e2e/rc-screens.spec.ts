@@ -3718,13 +3718,113 @@ test.describe(`Cash Flows: the Summary’s two totals in view (${REAL.width}×${
 
 test.describe(`Cash Flows: the Summary on the phone holds no total (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
-  test('?seed=retired: only Year and Age are held, and no line over the table takes its room', async ({ page }) => {
+  test('?seed=retired: only Year and Age are held; the year, the ages, the run-out word and the first figure are whole with no swipe, and the page says there are more columns', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await toCashFlows(page, 'retired', true)
-    const { outgrows, heads } = await summaryHeads(page)
-    expect(outgrows).toBe(true)
-    expect(heads.filter((h) => h.held).map((h) => h.id)).toEqual(['year', 'age'])
-    await expect(page.locator('[data-table-more]')).toBeHidden()
+    for (const { market, first } of [
+      { market: copy.workbenchViewSteady, first: ['year', 'age', 'social-security'] },
+      { market: copy.workbenchViewRough, first: ['year', 'age', 'short-year', 'social-security'] },
+    ]) {
+      await pickCf(page, copy.workbenchViewLegend, market)
+      await cfLanded(page)
+      const { outgrows, width, heads } = await summaryHeads(page)
+      console.log(`[phone columns ${market}] ${width}: ${JSON.stringify(heads.map((h) => [h.id, Math.round(h.left), Math.round(h.right)]))}`)
+      expect(outgrows).toBe(true)
+      expect(heads.filter((h) => h.held).map((h) => h.id)).toEqual(['year', 'age'])
+      expect(heads.slice(0, first.length).map((h) => h.id), market).toEqual(first)
+      expect(heads[first.length - 1]!.right, `${market}: ${first.at(-1)} is whole`).toBeLessThanOrEqual(width + 1)
+      for (const h of heads) expect(h.right <= width + 1 || h.left >= width - 1, `${market}: ${h.id} is cut at the frame's edge (${h.left} to ${h.right} of ${width})`).toBe(true)
+      // No word of a cell in view runs past its own cell, so none slides under the next one or off the frame.
+      const spilt = await cfFrame(page).evaluate((f) => [...f.querySelectorAll('thead th[data-col], tbody th, tbody td')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent))
+      expect(spilt, `${market}: every figure inside its cell`).toEqual([])
+      await expect(page.locator('[data-table-more]')).toHaveText(copy.cashFlowsMoreColumns)
+    }
+  })
+})
+
+// ── The column names held while the years scroll (2026-12-23): at his window the frame is no taller than the window and
+// scrolls down inside itself, its header rows at its top. Read by a real wheel over the table, down to the last year.
+test.describe(`Cash Flows: the column names stay over the years (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+  test('?seed=retired, rough market: the last year is read under its column names, the header covering no focused control', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCashFlows(page, 'retired', false)
+    await pickCf(page, copy.workbenchViewLegend, copy.workbenchViewRough)
+    await cfLanded(page)
+    const frame = cfFrame(page)
+    const reading = () =>
+      frame.evaluate((f) => {
+        const box = (sel: string) => {
+          const all = f.querySelectorAll(sel)
+          const r = all[all.length - 1]!.getBoundingClientRect()
+          return { top: r.top, bottom: r.bottom }
+        }
+        return { names: box('thead tr:last-child'), last: box('tbody tr'), scrolled: f.scrollTop, end: f.scrollHeight - f.clientHeight, height: f.getBoundingClientRect().height }
+      })
+    const start = await reading()
+    expect(start.end, 'the years outgrow the frame, so the law reads something').toBeGreaterThan(100)
+    expect(start.height, 'the frame is no taller than the window').toBeLessThanOrEqual(REAL.height)
+    const box = (await frame.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, REAL.height - 40)
+    await expect(async () => {
+      await page.mouse.wheel(0, 200)
+      const r = await reading()
+      expect(r.scrolled).toBeGreaterThanOrEqual(r.end - 1)
+      expect(r.last.bottom).toBeLessThanOrEqual(REAL.height)
+    }).toPass({ timeout: 20_000 })
+    const r = await reading()
+    console.log(`[held names] ${JSON.stringify(r)}`)
+    expect(r.names.top, 'the column names in the window').toBeGreaterThanOrEqual(0)
+    expect(r.last.top, 'the last year whole under them').toBeGreaterThanOrEqual(r.names.bottom - 1)
+    // The names are what is painted there, not a row passing over them, the two totals' among them.
+    const covered = await frame.evaluate((f) =>
+      [...f.querySelectorAll<HTMLElement>('thead th[data-col]')].flatMap((th) => {
+        const b = th.getBoundingClientRect()
+        const hit = document.elementFromPoint(b.x + b.width / 2, b.bottom - 14)
+        return hit !== null && th.contains(hit) ? [] : [th.dataset.col]
+      }),
+    )
+    expect(covered, 'no row over a column name').toEqual([])
+    // The keyboard: the frame's own End and Home keys, then Tab into the header's drill, whole and uncovered.
+    await frame.focus()
+    await page.keyboard.press('Home')
+    await expect.poll(async () => (await reading()).scrolled).toBe(0)
+    // Pressed again until it lands: a press during the last one's smooth scroll is dropped.
+    await expect(async () => {
+      await page.keyboard.press('End')
+      await expect.poll(async () => (await reading()).scrolled, { timeout: 1_500 }).toBeGreaterThanOrEqual(start.end - 1)
+    }).toPass({ timeout: 15_000 })
+    const drills = await frame.locator('thead button').count()
+    expect(drills).toBeGreaterThan(0)
+    for (let i = 0; i < drills; i++) {
+      await page.keyboard.press('Tab')
+      const seen = await page.evaluate(() => {
+        const el = document.activeElement!
+        const b = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+        return { inHead: el.closest('[data-table-frame] thead') !== null, clear: hit !== null && el.contains(hit) }
+      })
+      expect(seen, `drill ${i + 1} of ${drills}`).toEqual({ inHead: true, clear: true })
+    }
+  })
+  test('?seed=dip, rough market: the two totals keep their place at the last year, sideways and down', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCashFlows(page, 'dip', false)
+    await pickCf(page, copy.workbenchViewLegend, copy.workbenchViewRough)
+    await cfLanded(page)
+    const pins = async () => (await summaryHeads(page)).heads.filter((h) => PINNED_TOTALS.includes(h.id))
+    const before = await pins()
+    await cfFrame(page).evaluate((f) => { f.scrollTop = f.scrollHeight })
+    expect(await pins(), 'held at the right edge scrolled down').toEqual(before)
+    const over = await cfFrame(page).evaluate((f, ids) => {
+      const cells = [...f.querySelectorAll('tbody tr')].at(-1)!.children
+      const heads = [...f.querySelectorAll<HTMLElement>('thead th[data-col]')]
+      return ids.map((id) => {
+        const i = heads.findIndex((h) => h.dataset.col === id)
+        return Math.abs(cells[i]!.getBoundingClientRect().left - heads[i]!.getBoundingClientRect().left)
+      })
+    }, PINNED_TOTALS)
+    for (const gap of over) expect(gap, 'each total stands over its own figures').toBeLessThanOrEqual(1)
   })
 })
 
@@ -8036,6 +8136,41 @@ async function auditRc17Text(page: Page, who: string, counts: Partial<Record<'ax
   }
 }
 
+/** `retired` with four years of care at home for the second person, planted in the dev seeds module as the page loads it. */
+async function plantCare(page: Page): Promise<void> {
+  await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
+    const res = await route.fetch()
+    const body = await res.text()
+    const line = `\n;DEV_SEEDS.retired = { ...DEV_SEEDS.retired, longTermCareByPerson: [{ kind: 'none' }, { kind: 'home', yearlyCost: 60_000, years: 4 }] }\n`
+    const at = body.lastIndexOf('//# sourceMappingURL')
+    await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
+  })
+}
+
+/** A run-out in the first retired year: the crossed Shortage from the first column on, the band's words on one line inside
+ *  the chart, the chart's words audited. */
+async function assertFirstYearRunOut(page: Page, who: string): Promise<void> {
+  await auditRc17Text(page, who, { 'axis-label': 3, 'plot-band-label': 1, 'legend-item': 3 }, [copy.rdRanOutBand, copy.shortageName])
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('[data-chart="rd-years"]')!
+    const mids = (sel: string) => [...c.querySelectorAll(sel)].map((p) => p.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0).map((b) => b.x + b.width / 2)
+    const band = c.querySelector('.b9-ranout-band-plain')!.getBoundingClientRect()
+    const label = c.querySelector('.highcharts-plot-band-label')!
+    return {
+      first: Math.min(...mids('.highcharts-series-group .highcharts-point')),
+      shortage: Math.min(...mids('.highcharts-series-group .b9-year-part--shortage .highcharts-point')),
+      columns: mids('.highcharts-series-group .b9-year-part--shortage .highcharts-point').length,
+      band: [band.left, band.right],
+      labelHeight: label.getBoundingClientRect().height,
+      fontPx: Number.parseFloat(getComputedStyle(label).fontSize),
+    }
+  })
+  expect(Math.abs(r.shortage - r.first), `${who}: the shortage starts at the first column`).toBeLessThanOrEqual(1)
+  expect(r.columns, `${who}: the later years are drawn`).toBeGreaterThan(5)
+  expect(r.first > r.band[0]! && r.first < r.band[1]!, `${who}: the band stands over the first column`).toBe(true)
+  expect(r.labelHeight, `${who}: the band's words on one line`).toBeLessThan(r.fontPx * 1.8)
+}
+
 const rc17Metrics = (page: Page): Promise<string[]> => page.locator('[data-analysis-metric]').allInnerTexts()
 
 /** The future select at the panel's top right. */
@@ -8139,7 +8274,32 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await expect(page.locator('[data-analysis-metric]', { hasText: 'the crossed part at the top is the shortage' })).toHaveCount(1)
     expect(band.labelHeight, `the band's words on one line (${band.labelHeight.toFixed(1)} px tall at ${band.fontPx} px)`).toBeLessThan(band.fontPx * 1.8)
     expect(band.labelWidth, 'the words wider than the band: never one word per line').toBeGreaterThan(band.width)
+    await assertRc17Frame(page, 'retired rough income')
     await pickRc17Future(page, copy.workbenchViewSteady)
+  })
+
+  // The tallest notes this chart prints on `retired`: a care cost in the years after the run-out adds a note of its own. No
+  // dev seed holds a care cost, so it is planted.
+  test('?seed=retired with long-term care planted, rough market: the care note beside the drawn run-out years, in one frame to the handle', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await plantCare(page)
+    await gotoSeedFinal(page, 'retired')
+    await toAnalysisTab(page, 'retired', RC17_TABS[2])
+    await pickRc17Future(page, copy.workbenchViewRough)
+    await expect(page.locator('[data-analysis-note]', { hasText: 'Long-term care adds to the shortage' })).toHaveCount(1)
+    await auditRc17Text(page, 'retired care rough income', { 'axis-label': 4, 'plot-band-label': 1 }, [copy.rdRanOutBand])
+    await assertRc17Frame(page, 'retired care rough income')
+  })
+
+  test('?seed=failing: money that runs out in the first retired year draws that year and the later ones, in both markets, in one frame', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await gotoSeedFinal(page, 'failing')
+    await toAnalysisTab(page, 'failing', RC17_TABS[2])
+    for (const market of [copy.workbenchViewSteady, copy.workbenchViewRough]) {
+      await pickRc17Future(page, market)
+      await assertFirstYearRunOut(page, `failing ${market}`)
+      await assertRc17Frame(page, `failing ${market}`)
+    }
   })
 
   test('?seed=dip: a stop-year what-if beside your plan; the two bars as retirement begins, each named with its own year, drawn in the ratio of their figures; each tab in one frame', async ({ page }) => {
@@ -8306,6 +8466,17 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone 
       const who = `dip PHONE ${t.hash}`
       await noSidewaysScroll(page, who)
       await auditRc17Text(page, who, { 'axis-label': 3 })
+    }
+  })
+
+  test('?seed=failing: the first-year run-out drawn, in both markets, with no sideways scroll', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await gotoSeedFinal(page, 'failing')
+    await toAnalysisTab(page, 'failing', RC17_TABS[2])
+    for (const market of [copy.workbenchViewSteady, copy.workbenchViewRough]) {
+      await pickRc17Future(page, market)
+      await noSidewaysScroll(page, `failing PHONE ${market}`)
+      await assertFirstYearRunOut(page, `failing PHONE ${market}`)
     }
   })
 

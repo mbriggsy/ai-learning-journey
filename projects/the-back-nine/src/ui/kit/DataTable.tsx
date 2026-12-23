@@ -13,9 +13,15 @@
  * with the table and is cut at the frame's edge (landmines, UI and product).
  *
  * Pinned columns (`pin`): from the laptop tier up, a wide table's totals stay at the frame's right edge while the columns
- * between scroll under them, so the figures a year adds up to never need a scroll. Such a table is set tighter. Where it
- * still outgrows the frame, `moreColumns` says so over it, and the columns between are widened by the space left over
- * (`fitWholeColumns`), so it opens on whole columns and never on half a header.
+ * between scroll under them, so the figures a year adds up to never need a scroll. Such a table is set tighter at every
+ * width, its Year and Age narrower on the phone, where nothing is held at the right. Where it still outgrows the frame,
+ * `moreColumns` says so over it, and the columns in view are widened by the space left over (`fitWholeColumns`), so it
+ * opens on whole columns and never on half a header.
+ *
+ * Held column names (`holdHead`): from the laptop tier up the frame is no taller than the window and scrolls down inside
+ * itself, its header rows held at its top. A frame that scrolls sideways is the scroll box for both ways, so a header can
+ * hold to the frame alone, never to the window. Every control of the table sits in the header, so it covers no focus; a
+ * body cell that ever takes focus owes the frame a scroll padding of the header's height.
  *
  * Row headers: a column marked `rowHeader` is each row's `th scope="row"`, so every cell is tied to its year (or, in a
  * row group, to the run it belongs to). `rowGroup` draws each run of rows sharing a key in its own `<tbody>`, and a
@@ -77,8 +83,10 @@ export interface DataTableProps<Row> {
   readonly download?: { readonly label: string; readonly onDownload: () => void }
   /** Rows from before the latest change, kept on screen while the new ones are worked out. */
   readonly busy?: boolean
-  /** Said over a table with pinned columns where it outgrows its frame at the laptop tier. */
+  /** Said over a table with pinned columns where it outgrows its frame. */
   readonly moreColumns?: string
+  /** From the laptop tier up: the frame no taller than the window, the header rows held at its top. */
+  readonly holdHead?: boolean
   readonly className?: string
 }
 
@@ -86,45 +94,53 @@ const features = tableFeatures({})
 
 const isGroup = <Row,>(c: DataTableColumn<Row>): c is DataColumnGroup<Row> => 'columns' in c
 
-/** The first two lead columns, sticky: 5rem each, and in a narrow frame (a phone) only as wide as a year and two ages, so
- *  the figures get the room. */
-const LEAD_CLASSES = ['left-0 w-15 min-w-15 @[28rem]:w-20 @[28rem]:min-w-20', 'left-15 w-16 min-w-16 @[28rem]:left-20 @[28rem]:w-20 @[28rem]:min-w-20'] as const
+/** The first two lead columns' widths and sticky offsets: 5rem each, and in a narrow frame only as wide as a year and two
+ *  ages, so the figures get the room. On a pinned table's phone 3.5rem for the year, so the first figure beside them is whole. */
+const LEAD_PLACE = {
+  plain: ['left-0 w-15 min-w-15 @[28rem]:w-20 @[28rem]:min-w-20', 'left-15 w-16 min-w-16 @[28rem]:left-20 @[28rem]:w-20 @[28rem]:min-w-20'],
+  snug: ['w-14 min-w-14 left-0 laptop:w-20 laptop:min-w-20', 'w-16 min-w-16 left-14 laptop:left-20 laptop:w-20 laptop:min-w-20'],
+} as const
 
 /** A cell's side padding: tighter in a narrow frame. */
 const CELL_PAD = 'px-2 @[28rem]:px-3'
-/** A table with pinned columns is set tighter from the laptop tier up. Both conditions, so it wins over {@link CELL_PAD}'s. */
-const PINNED_PAD = '@[28rem]:laptop:px-2'
 
 /** A group's name, by how many lead columns are held: it sticks just right of them (and short of the frame's right edge)
  *  while any of its group is in view, and it wraps to the part of the frame the leads leave, so a group scrolled under
  *  the held Year and Age still names its columns (U13's phone look: "Alex's IRA inherited in 2021" read "A inherited
  *  in 2021" under them, its three figures named by nothing). Inside the cell's own padding ({@link CELL_PAD}); `100cqw` is the frame. */
-const GROUP_NAME_HELD = [
-  'left-2 max-w-[calc(100cqw_-_1rem)] @[28rem]:left-3 @[28rem]:max-w-[calc(100cqw_-_1.5rem)]',
-  'left-17 max-w-[calc(100cqw_-_4.75rem)] @[28rem]:left-[5.75rem] @[28rem]:max-w-[calc(100cqw_-_6.5rem)]',
-  'left-33 max-w-[calc(100cqw_-_8.75rem)] @[28rem]:left-[10.75rem] @[28rem]:max-w-[calc(100cqw_-_11.5rem)]',
-] as const
+const GROUP_NAME_HELD = {
+  plain: [
+    'left-2 max-w-[calc(100cqw_-_1rem)] @[28rem]:left-3 @[28rem]:max-w-[calc(100cqw_-_1.5rem)]',
+    'left-17 max-w-[calc(100cqw_-_4.75rem)] @[28rem]:left-[5.75rem] @[28rem]:max-w-[calc(100cqw_-_6.5rem)]',
+    'left-33 max-w-[calc(100cqw_-_8.75rem)] @[28rem]:left-[10.75rem] @[28rem]:max-w-[calc(100cqw_-_11.5rem)]',
+  ],
+  snug: [
+    'left-3 max-w-[calc(100cqw_-_1.5rem)]',
+    'left-[4.25rem] max-w-[calc(100cqw_-_5rem)] laptop:left-[5.75rem] laptop:max-w-[calc(100cqw_-_6.5rem)]',
+    'left-[8.25rem] max-w-[calc(100cqw_-_9rem)] laptop:left-[10.75rem] laptop:max-w-[calc(100cqw_-_11.5rem)]',
+  ],
+} as const
 
 /** The pinned columns' right offsets, last first (each is 6.5rem wide: a seven-digit figure and its "~"). */
 const PIN_OFFSET = ['laptop:right-0', 'laptop:right-26'] as const
-/** Where a group's name stops short of the pinned columns, by how many there are. Both conditions, as {@link PINNED_PAD}. */
+/** Where a group's name stops short of the pinned columns, by how many there are. Both conditions, so it wins over the frame's own `right-3`. */
 const GROUP_NAME_PINNED = ['', '@[28rem]:laptop:right-[7.25rem]', '@[28rem]:laptop:right-[13.75rem]'] as const
 
-/** Widen the columns between the held ones so a whole number of them fills the space the held ones leave: the table opens
- *  on whole columns. True where columns are held and the table outgrows its frame. */
-function fitWholeColumns(frame: HTMLElement): boolean {
+/** Widen the columns in view so a whole number of them fills the space the held ones leave: the table opens on whole
+ *  columns. `outgrows`: the table is wider than its frame. `pinned`: its pinned columns are held (the laptop tier); below
+ *  it they are columns like any other. */
+function fitWholeColumns(frame: HTMLElement): { readonly outgrows: boolean; readonly pinned: boolean } {
   const heads = [...frame.querySelectorAll<HTMLElement>('thead th[data-col]')]
   for (const th of heads) th.style.removeProperty('min-width')
-  if (frame.scrollWidth <= frame.clientWidth) return false
+  if (frame.scrollWidth <= frame.clientWidth) return { outgrows: false, pinned: false }
   const width = (th: HTMLElement) => th.getBoundingClientRect().width
-  const held = heads.filter((th) => th.dataset.held !== undefined)
-  // Below the laptop tier nothing is pinned, and the columns keep their own widths.
-  if (!held.some((th) => th.dataset.held === 'end' && getComputedStyle(th).position === 'sticky')) return false
+  const isHeld = (th: HTMLElement) => th.dataset.held !== undefined && getComputedStyle(th).position === 'sticky'
+  const held = heads.filter(isHeld)
   const room = frame.clientWidth - held.reduce((s, th) => s + width(th), 0)
   const whole: { readonly th: HTMLElement; readonly w: number }[] = []
   let used = 0
   for (const th of heads) {
-    if (th.dataset.held !== undefined) continue
+    if (held.includes(th)) continue
     const w = width(th)
     if (used + w > room) break
     used += w
@@ -132,7 +148,7 @@ function fitWholeColumns(frame: HTMLElement): boolean {
   }
   const extra = whole.length === 0 ? 0 : (room - used) / whole.length
   for (const { th, w } of whole) th.style.setProperty('min-width', `${w + extra}px`)
-  return true
+  return { outgrows: true, pinned: held.some((th) => th.dataset.held === 'end') }
 }
 
 const DRILL_CLASSES = 'cursor-pointer underline underline-offset-4 hover:text-stone-900'
@@ -151,6 +167,7 @@ export function DataTable<Row extends RowData>({
   download,
   busy = false,
   moreColumns,
+  holdHead = false,
   className,
 }: DataTableProps<Row>) {
   const { defs, specs, groups } = useMemo(() => {
@@ -182,25 +199,32 @@ export function DataTable<Row extends RowData>({
     }
     return -1
   }
-  const leadClasses = (id: string): string | false => {
-    const i = leadIndex(id)
-    return i >= 0 && i < LEAD_CLASSES.length && cn('sticky z-[1]', LEAD_CLASSES[i])
-  }
-
   const pins = leaves.filter((s) => s.pin)
+  const fit = pins.length > 0 ? 'snug' : 'plain'
+  const leadCount = Math.min(LEAD_PLACE[fit].length, leaves.filter((s) => s.lead).length)
+  /** `edge`: a line down the last held column's right side on the phone, so a figure half under it never reads as part of the
+   *  age beside it. */
+  const leadClasses = (id: string, edge = false): string | false => {
+    const i = leadIndex(id)
+    return (
+      i >= 0 &&
+      i < LEAD_PLACE[fit].length &&
+      cn('sticky z-[1]', LEAD_PLACE[fit][i], edge && fit === 'snug' && outgrows && i === leadCount - 1 && 'shadow-[inset_-1px_0_0_var(--color-stone-600)] laptop:shadow-none')
+    )
+  }
   const pinClasses = (id: string, edge = false): string | false => {
     const i = [...pins].reverse().findIndex((s) => s.id === id)
     return (
       i >= 0 &&
       i < PIN_OFFSET.length &&
-      cn('laptop:sticky laptop:z-[1] laptop:w-26 laptop:min-w-26', PIN_OFFSET[i], edge && outgrows && i === pins.length - 1 && 'laptop:shadow-[inset_1px_0_0_var(--color-stone-600)]')
+      cn('laptop:sticky laptop:z-[1] laptop:w-26 laptop:min-w-26', PIN_OFFSET[i], edge && pinsHeld && i === pins.length - 1 && 'laptop:shadow-[inset_1px_0_0_var(--color-stone-600)]')
     )
   }
   /** A band's header cells. Where columns are held over a scrolling table, the band breaks at each of them: a held column
    *  keeps its own band's name over it, never the band that scrolls past. What follows a held column shows only beside it,
    *  so its piece carries the name for a screen reader alone. */
   const bandPieces = (ids: readonly string[]): { readonly span: number; readonly pin?: string; readonly named: boolean }[] => {
-    if (!outgrows) return [{ span: ids.length, named: true }]
+    if (!pinsHeld) return [{ span: ids.length, named: true }]
     const out: { span: number; pin?: string; named: boolean }[] = []
     for (const id of ids) {
       const last = out.at(-1)
@@ -210,21 +234,25 @@ export function DataTable<Row extends RowData>({
     }
     return out
   }
-  const pad = pins.length > 0 ? `${CELL_PAD} ${PINNED_PAD}` : CELL_PAD
+  const pad = pins.length > 0 ? 'px-2' : CELL_PAD
 
   // Whether the table outgrows its frame, read off the laid-out table: on each new set of figures and each new width.
   const frameRef = useRef<HTMLDivElement>(null)
   const scrolled = useRef(0)
   const [outgrows, setOutgrows] = useState(false)
+  const [pinsHeld, setPinsHeld] = useState(false)
   const pinned = pins.length > 0
   useLayoutEffect(() => {
     const frame = frameRef.current
     if (frame === null || !pinned) {
       setOutgrows(false)
+      setPinsHeld(false)
       return
     }
     const read = () => {
-      setOutgrows(fitWholeColumns(frame))
+      const now = fitWholeColumns(frame)
+      setOutgrows(now.outgrows)
+      setPinsHeld(now.pinned)
       // New rows, and the widths coming off to be read, shrink the table for a moment, which pulls the scroll back: it goes
       // back to where the reader left it (a scroll event comes after this, so `scrolled` still says where).
       if (frame.scrollLeft !== scrolled.current) frame.scrollLeft = scrolled.current
@@ -238,7 +266,6 @@ export function DataTable<Row extends RowData>({
 
   const headerGroups = table.getHeaderGroups()
   const lastRow = headerGroups.length - 1
-  const leadCount = Math.min(LEAD_CLASSES.length, leaves.filter((s) => s.lead).length)
 
   // The body's row groups: each run of rows sharing a key (or each row alone).
   const bodies = useMemo(() => {
@@ -261,7 +288,7 @@ export function DataTable<Row extends RowData>({
     <tr key={rowKey(row)} data-row-key={rowKey(row)} className={zebra}>
       {leaves.map((spec) => {
         if (spec.spanGroup && rowGroup !== undefined && !first) return null
-        const classes = cn('bg-inherit py-1.5', pad, spec.numeric ? 'text-right' : 'text-left', leadClasses(spec.id), pinClasses(spec.id, true))
+        const classes = cn('bg-inherit py-1.5', pad, spec.numeric ? 'text-right' : 'text-left', leadClasses(spec.id, true), pinClasses(spec.id, true))
         const text = cellText(spec, row)
         if (spec.spanGroup && rowGroup !== undefined) {
           return (
@@ -311,14 +338,20 @@ export function DataTable<Row extends RowData>({
         tabIndex={0}
         data-table-frame=""
         data-busy={busy || undefined}
-        className={cn('@container max-w-full overflow-x-auto border-l-2 border-dashed', busy ? 'border-stone-600' : 'border-transparent')}
+        className={cn(
+          '@container max-w-full overflow-x-auto border-l-2 border-dashed',
+          busy ? 'border-l-stone-600' : 'border-l-transparent',
+          // The plum rule sits on the frame here: on the table it would scroll away from over the held names.
+          holdHead && 'border-t-2 border-t-plum [border-top-style:solid] laptop:max-h-[calc(100dvh_-_2rem)]',
+        )}
       >
         <table
           aria-labelledby={labelledBy}
           aria-busy={busy || undefined}
-          className="w-full border-t-2 border-plum text-body text-stone-900 tabular-nums"
+          className={cn('w-full text-body text-stone-900 tabular-nums', !holdHead && 'border-t-2 border-plum')}
         >
-          <thead>
+          {/* Over the held cells of the rows that pass under it. */}
+          <thead className={cn(holdHead && 'laptop:sticky laptop:top-0 laptop:z-[2]')}>
             {headerGroups.map((group, rowIndex) => (
               <tr key={group.id}>
                 {group.headers.flatMap((header) => {
@@ -348,7 +381,7 @@ export function DataTable<Row extends RowData>({
                         data-group={id}
                         className={cn(BAND_GUTTERS, 'bg-stone-250 py-2 text-center font-regular text-stone-900', pad, piece.pin !== undefined && pinClasses(piece.pin))}
                       >
-                        <span className={cn('sticky right-2 inline-block @[28rem]:right-3', GROUP_NAME_HELD[leadCount], outgrows && piece.pin === undefined && GROUP_NAME_PINNED[Math.min(2, pins.length)], !piece.named && 'sr-only')} data-group-name="">
+                        <span className={cn('sticky right-2 inline-block @[28rem]:right-3', GROUP_NAME_HELD[fit][leadCount], pinsHeld && piece.pin === undefined && GROUP_NAME_PINNED[Math.min(2, pins.length)], !piece.named && 'sr-only')} data-group-name="">
                           {g?.onDrill !== undefined ? (
                             <button type="button" onClick={g.onDrill} className={DRILL_CLASSES}>
                               {g.header}
@@ -372,7 +405,7 @@ export function DataTable<Row extends RowData>({
                         spec.numeric ? 'text-right' : 'text-left',
                         // A held width: the frame's spare room goes to the other columns.
                         spec.wrapHeader === true && '@[28rem]:w-40',
-                        leadClasses(spec.id),
+                        leadClasses(spec.id, true),
                         pinClasses(spec.id, true),
                       )}
                     >

@@ -343,6 +343,7 @@ export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts,
                 {...(body.paired ? { rowGroup: (r: CfRow) => r.group ?? r.key } : {})}
                 busy={body.busy}
                 moreColumns={copy.cashFlowsMoreColumns}
+                holdHead
                 {...(view.accountsSelect?.value === 'loans' ? { className: LOANS_WIDTH[body.columns.filter((c) => c.kind === 'group' || c.lead !== true).length] ?? '' } : {})}
               />
             </>

@@ -33,9 +33,12 @@ const PRICING_FAMILY_PHRASE: Readonly<Record<PricingFamily, CopyKey>> = {
   medicare: 'stalenessPricingMedicare',
 }
 
-/** "a" · "a and b" · "a, b and c". */
+/** "a" · "a and b" · "a, b and c". The spending phrase ends on an "if" clause, so a comma closes it before "and": without
+ *  one, "if one of you is on your own and your Medicare costs" reads as one condition. */
 const joinPhrases = (phrases: readonly string[]): string =>
-  phrases.length <= 1 ? (phrases[0] ?? '') : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
+  phrases.length <= 1
+    ? (phrases[0] ?? '')
+    : `${phrases.slice(0, -1).join(', ')}${phrases.at(-2) === copy.stalenessPricingSpending ? ',' : ''} and ${phrases[phrases.length - 1]}`
 
 /** The words a sentence of the method line has left for its families under the 20-word rule: the first opens on nine
  *  words, each later one on five (`slots.stalenessPricing`). */

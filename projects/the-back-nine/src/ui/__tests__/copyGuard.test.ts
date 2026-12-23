@@ -458,8 +458,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     copy.stalenessPricingSpending,
     copy.stalenessPricingMedicare,
   ] as const
-  /** The named method line as it can render: each family alone, and all six, a sentence each (`reentry.test.tsx` walks
-   *  every set the gate can compose). */
+  /** Every word the named method line can print: each family alone, and all six, here a sentence each (the gate packs them
+   *  tighter; `reentry.test.tsx` walks every set it can compose). */
   const METHOD_LINES = [
     ...PRICING_PHRASES.map((p) => slots.stalenessPricing([p], p === copy.stalenessPricingMedicare)),
     slots.stalenessPricing(PRICING_PHRASES, true),

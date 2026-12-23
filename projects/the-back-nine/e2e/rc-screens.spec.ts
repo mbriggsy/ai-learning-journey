@@ -347,6 +347,7 @@ test.describe(`RC3 · Snapshot on the phone (${PHONE.width}×${PHONE.height} @ $
     test(`?seed=${seed}: one column in order, no sideways scroll; the fan's text passes the audit`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterSnapshot(page, seed)
+      await expect(page.locator('[data-invested-holds]'), `${seed}: “Taxable” says what it holds`).toHaveText(copy.investBucketTaxableHolds)
       const boxes = await page.evaluate(
         (order) =>
           order.map((name) => {
@@ -6726,7 +6727,7 @@ for (const size of RC12_SIZES) {
       await expect(trayLoans).toContainText('Mortgage')
       await expect(trayLoans).toContainText('($300,000)')
       expect(await brokenWords(trayLoans), `${who}: the breakdown's loan words broken`).toEqual([])
-      if (size.phone) await page.keyboard.press('Escape')
+      if (size.phone) await page.getByRole('button', { name: copy.profileDrawerClose, exact: true }).click()
       else await page.getByRole('button', { name: copy.balanceSheetHandle, exact: true }).click()
       await expect(breakdown).toBeHidden()
       await page.getByRole('tab', { name: copy.balanceSheetTabDetails, exact: true }).click()

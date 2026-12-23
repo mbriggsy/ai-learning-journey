@@ -864,7 +864,7 @@ describe('composeReentry — the engine-pricing lines', () => {
     ])
     expect(lineFor(['tax', 'stateTax', 'contributions', 'aca', 'spending', 'medicare'])).toEqual([
       // All six, typed out: a sentence never passes 20 words, so the families take three.
-      'After you saved, B9 changed how it works out your taxes, your state tax and your yearly deposit limits. It did the same for the cost of your marketplace cover. It did the same for your spending if one of you is on your own and your Medicare costs. This includes the income levels where Medicare’s income surcharge starts. B9 now uses the new method.',
+      'After you saved, B9 changed how it works out your taxes, your state tax and your yearly deposit limits. It did the same for the cost of your marketplace cover. It did the same for your spending if one of you is on your own, and your Medicare costs. This can include the income levels where Medicare’s income surcharge starts. B9 now uses the new method.',
     ])
   })
 

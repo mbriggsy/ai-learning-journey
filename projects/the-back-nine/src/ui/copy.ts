@@ -2228,8 +2228,9 @@ export const copy = {
   //
   // The named line composes the EXPOSED families' phrases (`slots.stalenessPricing`), in sentences of 20
   // words at most. With Medicare named, a sentence of its own (`stalenessPricingMedicareLevels`) names the
-  // income levels where the surcharge starts, because the method change moved those lines themselves (the
-  // conversion room a household may have planned against), not only a cost.
+  // income levels where the surcharge starts, because a method change can move those lines themselves (the
+  // conversion room a household may have planned against), not only a cost. "Can": some ledger rows name
+  // Medicare only because later bills move with the balances, and the ledger does not say which.
   stalenessPricingTax: 'your taxes',
   stalenessPricingStateTax: 'your state tax',
   stalenessPricingContributions: 'your yearly deposit limits',
@@ -2241,7 +2242,7 @@ export const copy = {
   // it borrows the survivor-ratio label's own calm frame ("if one of you is on your own").
   stalenessPricingSpending: 'your spending if one of you is on your own',
   stalenessPricingMedicare: 'your Medicare costs',
-  stalenessPricingMedicareLevels: 'This includes the income levels where Medicare’s income surcharge starts.',
+  stalenessPricingMedicareLevels: 'This can include the income levels where Medicare’s income surcharge starts.',
   // The nameless twin — a method change the household may or may not have crossed (saved ON its ship
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
   // data moved (the aggregate's sentence would be false here) and never names a figure.

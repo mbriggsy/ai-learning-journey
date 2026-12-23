@@ -331,6 +331,8 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       methodologyLines(row(), 'workingCost', 'agi-derived')
       // @ts-expect-error — the act is required too
       methodologyLines(row(), 'workingCost', 'agi-derived', 'absent')
+      // @ts-expect-error — and so is whether an early draw can happen
+      methodologyLines(row(), 'workingCost', 'agi-derived', 'absent', 'update')
     }
     void _compileOnly
   })

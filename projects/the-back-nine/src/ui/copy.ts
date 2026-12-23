@@ -1734,9 +1734,9 @@ export const copy = {
   // the lexeme). Since RC10 the list lives on the Health Care page, named so.
   verdictStatePricedDoorTail: '. Health Care lists some costs B9 leaves out.',
   // The same tail on a plan that counts no long-term care cost (Build 1's follow-up): the largest cost left out is named
-  // here, not only on the page it points to. "What else", never "other costs": where everyone is 65 or older that page's
+  // here, not only on the page it points to. "More", never "what else" (that page is no whole list) or "other costs": where everyone is 65 or older that page's
   // list holds no cost. Pennsylvania's clause has three lines on Comparisons, so a longer tail does not fit.
-  careVerdictDoorTailBlank: '. B9 counts no long-term care cost. Health Care lists what else B9 leaves out.',
+  careVerdictDoorTailBlank: '. B9 counts no long-term care cost. Health Care lists more that B9 leaves out.',
   rothMedicareResidualNote:
     // Swapped 2026-07-19, twice (the trend unit, then its Part D sourcing pass): the original
     // blamed "premiums held flat" for a crossing looking "a shade easier" — true pre-flip,

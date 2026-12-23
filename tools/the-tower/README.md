@@ -36,8 +36,10 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   | Needs you | a blinking diamond instead of the ring, and a filled label | `Needs you: permission prompt` |
   | Ready | an empty dotted outline | `Ready` (open, and never given a turn) |
 
-- **Under a lamp: its name, and its state with how long.** Nothing else, until its window passes 60%: then a third
-  line says `Time to wrap`.
+- **Under a lamp: its name.** Its state is the lamp's shape, and the words for it (the `Says` column above) are in the
+  strip that opens when you rest the pointer on it. Two things are still printed under a lamp, because they ask for
+  you: `Needs you: ...`, and `Time to wrap` once its window passes 60%. A cloud lamp keeps its words, since they say
+  how old its state is.
 - **The figure in a lamp**, like `48%`, is how full that session's context window is.
 - **Beads circling a lamp are that session's helpers at work.** A solid bead is one agent of a workflow; a hollow bead
   is one plain helper (a subagent). The line at the top of the page adds them all up.

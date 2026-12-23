@@ -206,6 +206,9 @@
   .name { display: block; font-size: var(--t-1); font-weight: 600; font-stretch: 88%; overflow-wrap: anywhere; }
   .node[data-hub] .name { font-size: var(--t-2); }
   .state, .win { display: block; color: var(--steel); font-size: var(--t-0); font-stretch: 88%; }
+  /* a session's label is its name. Its state is the lamp's shape, and the words for it are in the blow-up; they are
+     printed under the lamp only when it needs you. A cloud lamp keeps its words: they say how old its state is. */
+  .node:not([data-cloud]):not([data-state="waiting"]) .state { display: none; }
   .node[data-state="busy"] .state { color: var(--chrome); }
   .node[data-state="waiting"] .state {
     display: inline-block; margin-top: 0.15em; padding: 0.1em 0.5em; border-radius: 0.25em;
@@ -519,7 +522,7 @@ function place(glide = true) {
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
   const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 72 // room under the lowest lamps for a name, a state and "Time to wrap"
+  const padBottom = lampPx * 0.5 + 58 // room under the lowest lamps for a name and one more line ("Needs you", "Time to wrap")
   const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
   const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
 

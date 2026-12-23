@@ -4319,56 +4319,61 @@ export const copy = {
   // odds under each Summary bar are that strategy's many-futures reading. B9 does not search every claiming age yet (map
   // gap 7), so nothing here is called the one that does the most, and the stopgap line says so. ---
   shellPageSocialSecurity: 'Social Security',
-  claimsIntro: 'When each of you starts Social Security changes what it pays and how your plan holds up. Compare a few claiming ages.',
+  claimsIntro: 'The age you start Social Security changes what it pays. It can also change your plan’s odds.',
   claimsTabsLabel: 'Social Security views',
   claimsTabComparison: 'Comparison',
   claimsTabSummary: 'Summary',
   claimsChartAnnual: 'Social Security each year',
   claimsChartCumulative: 'Social Security added up over the years',
-  claimsPickerA: 'Strategy shown solid',
+  claimsPickerA: 'Choice shown solid',
   claimsPickerB: 'Compared with (hatched or dashed)',
   claimsStrategyPlan: 'Your plan’s ages',
   claimsStrategyEarliest: 'As early as possible',
   claimsStrategyFra: 'Full retirement age',
   claimsStrategySeventy: 'Age 70',
   claimsPhrasePlan: 'your plan’s own ages',
-  claimsPhraseEarliest: 'claiming as early as possible',
-  claimsPhraseFra: 'claiming at full retirement age',
-  claimsPhraseSeventy: 'claiming at 70',
+  claimsPhraseEarliest: 'starting as early as possible',
+  claimsPhraseFra: 'starting at full retirement age',
+  claimsPhraseSeventy: 'starting at 70',
   claimsStopgap:
-    'B9 doesn’t yet search every claiming age for the ones that do the most for your plan. So these are fixed choices to compare.',
-  claimsSummaryTitle: 'Lifetime Social Security by strategy',
-  claimsBarsOther: 'The other strategies',
-  claimsOddsNote: 'Under each bar: your plan’s odds with those ages, read across its many futures as Analysis reads them.',
-  claimsWaiting: 'This page fills in once your plan’s answer is worked out.',
-  claimsRunsWaiting: 'Working out each strategy year by year…',
-  claimsRunsError: 'These year-by-year runs couldn’t be worked out just now.',
-  claimsPickTwo: 'Both pickers show the same strategy. Pick a different one on either side to compare them.',
-  claimsNone: 'No one in this plan has a Social Security benefit, so there is no claiming age to compare.',
-  claimsNoChoiceLeft: 'Social Security has already started for everyone in this plan, so there is no claiming age left to choose.',
+    'B9 compares only a few starting ages. It doesn’t yet search every age for the ones that help your plan most.',
+  claimsSummaryTitle: 'Lifetime Social Security by starting age',
+  claimsBarsOther: 'The other choices',
+  claimsOddsNote: 'Under each bar: how many of 10 futures your money lasts in, with those ages.',
+  claimsWaiting: 'This page fills in once B9 works out your answer.',
+  claimsRunsWaiting: 'Working out each choice year by year…',
+  claimsRunsError: 'B9 couldn’t work out these figures just now.',
+  claimsPickTwo: 'Both sides show the same ages. To compare, choose different ages on one side.',
+  claimsNone: 'No one in your plan has a Social Security benefit, so there is no starting age to compare.',
+  claimsNoChoiceLeft: 'Everyone in your plan has already started Social Security, so there is no starting age left to choose.',
   claimsNoTotal: 'No lifetime total',
   claimsAboutSame: 'About the same',
   /** The steady rows on a floor-keyed band (the lifestyle track undated) are the essentials-only pass once work stops:
    *  the ran-out lines and "No lifetime total" come from it (Health Care's and Cash Flows' words, with no table). */
   claimsFloorTrack:
-    'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Your answer’s date is figured on that level. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+    'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your date leaves them out too. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
   /** {@link copy.analysisFloorTrackAlone}'s case. */
   claimsFloorTrackAlone:
-    'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+    'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
+  /** With someone still working: why a benefit started early can show $0 for years (`earningsTest.ts`). A stopgap: naming the
+   *  choice and its years is docs/backlog.md's *Early claiming pays nothing while pay holds the checks back…*. "Any": B9
+   *  counts no raise for months held back in the year full retirement age falls in. */
+  claimsWhileWorking:
+    'Before full retirement age, Social Security can hold back some or all of your benefit while you work. B9 counts that, and any higher benefit you get for it after full retirement age.',
   claimsNoBreakEven: 'No break-even',
   claimsAnnualDescription:
-    'Paired bars, one pair per year, each the Social Security paid that year in the steady market. The first strategy is solid, and the one it is compared with is hatched.',
+    'Each year has two bars, one for each choice. Each bar shows the Social Security paid that year in the steady market. The first choice is solid. The one it is compared with is hatched.',
   claimsCumulativeDescription:
-    'Two lines of Social Security added up year by year in the steady market. The first strategy is solid, and the one it is compared with is dashed. A ring marks where the lead changes for good.',
+    'Two lines add up Social Security year by year in the steady market. The first choice is solid. The one it is compared with is dashed. If the lead changes for good, a ring marks where.',
   claimsBarsDescription:
-    'One bar per strategy, with its lifetime Social Security in the steady market printed beside it. Your plan’s odds with those ages are under it. Your plan’s own ages are hatched.',
-  claimsStepsNote: 'B9 files nothing for you. These are the ages this strategy uses; filing is done with Social Security itself.',
+    'Each bar shows one choice’s lifetime Social Security in the steady market. Your plan’s odds with those ages are under it. Your plan’s own ages are hatched.',
+  claimsStepsNote: 'To start, apply to Social Security directly. B9 doesn’t apply for you.',
   // --- The words a figured page with no table prints while it has no answer to read (Social Security, Health Care,
   // Stress Test). Cash Flows keeps its own table words (`workbenchWithheld*`). ---
-  pageWordsAnswerError: 'Your answer couldn’t be worked out, so this page has nothing to show. The Analysis page has Try again.',
-  pageWordsWithheldBand: 'Your answer has a date but not the run behind it, so this page can’t be shown for it.',
+  pageWordsAnswerError: 'B9 couldn’t work out your answer, so this page has nothing to show. Choose Try again on Analysis.',
+  pageWordsWithheldBand: 'Your answer has a date, but B9 is missing the figures behind it. So this page has nothing to show.',
   pageWordsWithheldNoLedger:
-    'Your plan has no savings, no pension or other income, and no health premium entered, so there are no year-by-year figures to show here.',
+    'Your plan has no savings, no pension or other income, and no marketplace premiums. So this page has nothing to show.',
   // --- Retirement → Health Care (Act 6 · RC10; `healthCareView.ts`): the premiums the tool adds on top of the spending,
   // one small chart per part on one dollar scale. No part is ever stacked on another: a sum of middle costs is not the
   // middle total, and the surcharge's middle cost reads $0 in any year fewer than half the futures pay it. The parts are
@@ -7968,13 +7973,13 @@ export const slots = {
    *  the mix does not resolve or it rounds to $0. */
   yieldEstimateLine: (whose: string, holding: string | null, amount: string | null, name?: string): string =>
     amount === null
-      ? `This counts an estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends each year. Adding its year-end tax forms would use the account’s own figures instead.`
-      : `This counts an estimate that ${yieldAccount(whose, holding, name)} pays about $${amount} a year in interest and dividends at today’s balance. Adding its year-end tax forms would use the account’s own figures instead.`,
+      ? `This counts B9’s estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends each year. Its 1099 forms would give the real figures.`
+      : `This counts B9’s estimate that ${yieldAccount(whose, holding, name)} pays about $${amount} a year in interest and dividends at today’s balance. Its 1099 forms would give the real figures.`,
   /** The source line once an account's forms are saved (M10), in the estimate line's place, beside its link
    *  (`copy.yieldTypedChange`): the forms' tax year and the drawer's own figure at today's balance (null where it rounds
    *  to $0); `whose` and `holding` as the estimate line's. */
   yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null, name?: string): string =>
-    `This counts the ${year} tax forms of ${yieldAccount(whose, holding, name)}${amount === null ? '.' : `: about $${amount} a year in interest and dividends at today’s balance.`}`,
+    `This counts the ${year} 1099 forms of ${yieldAccount(whose, holding, name)}${amount === null ? '.' : `: about $${amount} a year in interest and dividends at today’s balance.`}`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -11474,64 +11479,64 @@ export const slots = {
   // --- Retirement → Social Security (Act 6 · RC9). `mid` is the person as the table speaks of them, capitalized by the
   // composer where it opens a sentence; `you` makes the verb agree with "You". Figures arrive in the delta dialect. ---
   claimsCoincideOne: (mid: string, phrases: string, age: number, n: number): string =>
-    `For ${mid}, ${phrases} ${n === 2 ? 'are both' : 'all come to'} ${age}, so they show once.`,
-  claimsCoincideMany: (phrases: string, who: string): string => `${phrases} come to the same ages: ${who}. So they show once.`,
+    `For ${mid}, ${phrases} ${n === 2 ? 'both' : 'all'} mean ${age}. So B9 shows them once.`,
+  claimsCoincideMany: (phrases: string, who: string): string => `${phrases} mean the same ages: ${who}. So B9 shows them once.`,
   claimsPersonAt: (mid: string, age: number): string => `${mid} at ${age}`,
   claimsFixed: (mid: string, you: boolean, possessive: string, fig: string): string =>
-    `${mid} already ${you ? 'receive' : 'receives'} Social Security, about ~$${fig} a year, so ${possessive} age stays as it is in every strategy.`,
+    `${mid} ${you ? 'have' : 'has'} already started Social Security, with a benefit of about $${fig} a year. So ${possessive} age is the same in every choice.`,
   // An already-filed person whose own benefit is $0 and whose spouse has not filed: nothing is paid yet, so no figure.
   claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
-    `${mid} ${you ? 'have' : 'has'} already filed for Social Security, and ${possessive} spousal benefit starts once ${otherMid} ${otherYou ? 'file' : 'files'}, so ${possessive} age stays as it is in every strategy.`,
-  claimsNoBenefit: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} no Social Security benefit in this plan.`,
-  claimsReceives: (mid: string, you: boolean, fig: string): string => `${mid} already ${you ? 'receive' : 'receives'} about ~$${fig} a year.`,
-  claimsLifetimeTotal: (fig: string): string => `Over your lifetimes that comes to ~$${fig} in all, in the steady market.`,
+    `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan, so it is the same in every choice. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
+  claimsNoBenefit: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} no Social Security benefit in your plan.`,
+  claimsReceives: (mid: string, you: boolean, fig: string): string => `${mid} ${you ? 'have' : 'has'} a benefit of about $${fig} a year.`,
+  claimsLifetimeTotal: (fig: string): string => `Over the rest of your lifetimes, that comes to about $${fig} in the steady market.`,
   claimsInSteady: (title: string): string => `${title}, in the steady market`,
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,
-  claimsWorkStops: (at: StopTimes): string => `Each strategy here has ${stoppingIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
+  claimsWorkStops: (at: StopTimes): string => `In all these figures, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
   /** No date on the full budget, where the essentials alone have one. `rule`: the style that does give the full budget a date. */
   strategyNoFullDate: (place: 'claims' | 'figures', at: StopTimes, rule: string | null): string =>
     `${rule === null ? 'Your answer found no date on your full budget. So' : `Without your ${rule}, your full budget has no date in its window. So`} ${ENTERED_STOP_PLACES[place].has(at)}, the window’s last year.${thenLastStop(at)}`,
   claimsWorkStopsNoDate: (at: StopTimes): string =>
-    `Your answer found no date in its window. So each strategy here has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
+    `B9 found no date through ${at.year}. So in all these figures, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,
   claimsMoreLine: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetimes in the steady market`,
   claimsSameLine: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetimes in the steady market`,
-  claimsSamePaid: (a: string, b: string): string => `${a} and ${b} pay the same each year in the steady market`,
+  claimsSamePaid: (a: string, b: string): string => `${a} and ${b} pay about the same each year in the steady market`,
   claimsBreakEvenAge: (age: number): string => `Age ${age}`,
   claimsBreakEvenLine: (possessive: string, year: number, leader: string, other: string): string =>
-    `${possessive} age in ${year}. From then on, the total paid from ${leader} stays ahead of ${other}, in the steady market.`,
+    `${possessive} age in ${year}, in the steady market. From then on, the total from ${leader} stays ahead of ${other}.`,
   claimsNoBreakEvenLine: (year: number, possessive: string, age: number, leader: string, other: string): string =>
-    `The total paid from ${leader} stays ahead of ${other}. That’s through ${year}, ${possessive} age ${age} and the steady market’s last year.`,
+    `The total from ${leader} stays ahead of ${other} through ${year}. That is the last year in the steady market, when ${possessive} age would be ${age}.`,
   /** No break-even, and the two running totals print the same in the last year read: no side leads there (a tie at the
    *  printed grain is no lead), as the yearly view's "About the same" says of the same two totals. */
   claimsLevelByLine: (year: number, possessive: string, age: number, a: string, b: string): string =>
-    `By ${year}, ${possessive} age ${age} and the steady market’s last year, the totals paid from ${a} and from ${b} come out about the same`,
+    `The totals from ${a} and from ${b} are about the same by ${year}. That is the last year in the steady market, when ${possessive} age would be ${age}.`,
   claimsRanOut: (label: string, year: number): string =>
-    `With ${label.toLowerCase()}, your money runs out in ${year} in the steady market. So B9 shows no lifetime total for it.`,
+    `With ${label.toLowerCase()}, your money ran out in ${year} in the steady market. So B9 shows no lifetime total for it.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
   /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out. */
   claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null): string =>
-    `${name}: ${figure} of lifetime Social Security; your plan’s odds with those ages, ${rule === null ? '' : `without ${rule}, `}${odds}`,
+    `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with those ages${rule === null ? '' : `, without ${rule}`}: ${odds}`,
   /** {@link copy.claimsOddsNote} on a plan that holds a spending style. */
-  claimsOddsNoteWithout: (rule: string): string => `Under each bar: your plan’s odds with those ages, without ${rule}, read across its many futures.`,
+  claimsOddsNoteWithout: (rule: string): string => `Under each bar: how many of 10 futures your money lasts in with those ages, without ${rule}.`,
   claimsYearPoint: (axis: string, age: number, name: string, fig: string, hedged = true): string => `${axis} ${age}, ${name}: ${hedged ? '~' : ''}$${fig}`,
   /** `partial`: a strategy's money ran out first and it has no lifetime total, so the claim narrows to the strategies
    *  with one (its total, had its rows reached the second death, could be the largest). */
   claimsSummaryLine: (phrases: string, n: number, partial = false): string => {
-    const of = partial ? 'the strategies with a lifetime total here' : 'these strategies'
+    const of = partial ? 'the choices with a lifetime total here' : 'these choices'
     return `of lifetime Social Security from ${phrases}, ${n === 1 ? `the most of ${of}` : `tied for the most of ${of}`}, in the steady market`
   },
   claimsSummaryOdds: (topOdds: string, planOdds: string, rule: string | null = null): string =>
     openedWithout(rule, `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`),
   claimsSummaryOddsPlan: (planOdds: string, rule: string | null = null): string => openedWithout(rule, `Your plan’s odds with its own ages: ${planOdds}.`),
-  claimsStepsHeading: (label: string): string => `Filing steps: ${label}`,
+  claimsStepsHeading: (label: string): string => `Steps: ${label}`,
   claimsStepFiles: (mid: string, you: boolean, age: number, year: number): string =>
-    `${mid} ${you ? 'file' : 'files'} for Social Security at ${age}, in ${year}.`,
-  claimsStepClaimed: (mid: string, you: boolean): string => `${mid} already ${you ? 'receive' : 'receives'} Social Security; nothing changes.`,
+    `${mid} ${you ? 'apply' : 'applies'} for Social Security at ${age}, in ${year}.`,
+  claimsStepClaimed: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} already started Social Security.`,
   // Filed, but paid nothing yet: no benefit of their own, the spousal part waiting on the other's filing (`claimsFixedSpousalPending`).
   claimsStepSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
-    `${mid} ${you ? 'have' : 'has'} already filed for Social Security; ${possessive} spousal benefit starts when ${otherMid} ${otherYou ? 'file' : 'files'}.`,
-  claimsAsOfBuild: (year: number): string => `The ages and filing years on this page are as of ${year}, the year this plan was built.`,
+    `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
+  claimsAsOfBuild: (year: number): string => `This page uses your ages in ${year}, the year your plan starts. So some ages and years here may have passed already.`,
   // --- Retirement → Health Care (Act 6 · RC10). Figures arrive in the delta dialect; the cliff count rides the sheet's
   // own adverse phrase (`acaCostCliff`'s: "about 2 of 10", the "more than 9 of 10" ceiling, never "10 of 10"). ---
   healthInSteady: (title: string): string => `${title}, in the steady market`,

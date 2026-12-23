@@ -88,7 +88,7 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
       { source: 'typed', line: slots.yieldTypedLine('Sam’s', null, 2025, TYPED), add: { link: copy.yieldTypedChange, door: DOOR } },
     ])
     expect(slots.yieldTypedLine('Sam’s', null, 2025, TYPED)).toBe(
-      'This counts the 2025 tax forms of Sam’s brokerage account: about $8,200 a year in interest and dividends at today’s balance.',
+      'This counts the 2025 1099 forms of Sam’s brokerage account: about $8,200 a year in interest and dividends at today’s balance.',
     )
     expect(yieldEstimateFlags(withAccounts([roth]), false)).toEqual([])
     expect(yieldEstimateFlags(withAccounts([roth, brokerage({ valueToday: 0 })]), false)).toEqual([])
@@ -102,8 +102,8 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
       ['estimate', { kind: 'account', index: 1, facet: 'holdings', section: 'yield-form' }],
       ['typed', { kind: 'account', index: 0, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' }],
     ])
-    expect(flags[0]!.line).toMatch(/^This counts an estimate that Alex’s brokerage account pays about \$[\d,]+ a year/)
-    expect(flags[1]!.line).toMatch(/^This counts the 2025 tax forms of Sam’s brokerage account: about \$[\d,]+ a year/)
+    expect(flags[0]!.line).toMatch(/^This counts B9’s estimate that Alex’s brokerage account pays about \$[\d,]+ a year/)
+    expect(flags[1]!.line).toMatch(/^This counts the 2025 1099 forms of Sam’s brokerage account: about \$[\d,]+ a year/)
   })
 
   it('two of one owner’s brokerage accounts: each line names its balance, so the two never read alike', () => {

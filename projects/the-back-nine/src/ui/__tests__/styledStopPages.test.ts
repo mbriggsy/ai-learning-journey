@@ -291,7 +291,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
       'With no one working, this table counts the essentials alone as spending.',
       'With no one working, these figures count the essentials alone as spending.',
       null,
-      'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+      'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
       'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
     ],
   },
@@ -318,6 +318,7 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
     for (const [page, lines] of Object.entries(said)) {
       const all = lines.join(' ')
       expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses|the year your answer uses|, your date\.|(^|\. )B9 found no date/)
+      expect(all, `${page}: nor in the stop line’s own words`).not.toMatch(/which is your date|(?:^|\. )B9 found no date/)
       if (want.elsewhere !== null) expect(all, `${page}: the style’s own year, with no price beside it`).not.toContain(String(want.elsewhere))
     }
     const levels = [p.cashFlows, p.maps, p.assets, p.claims, health].map((lines) => lines.filter((l) => /^(Once work stops|After you stop working|With no one working), /.test(l)))
@@ -337,7 +338,7 @@ describe('where the two years agree, every page prints what it printed before', 
     expect(p.cashFlows).toContain(`In this table, work stops in ${year}, your date.`)
     expect(p.file).toContain(`In this table, work stops in ${year}, your date.`)
     expect(p.maps).toContain(`In these figures, work stops in ${year}, your date.`)
-    expect(p.claims).toContain(`Each strategy here has work stopping in ${year}, the year your answer’s date gives.`)
+    expect(p.claims).toContain(`In all these figures, work stops in ${year}, which is your date.`)
     expect(p.stress[0]).toBe(`Every bar shows your odds if you stop in ${year}, the year your answer uses.`)
     for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes.some((n) => /work stop(s|ping) in/.test(n))).toBe(false)
     expect(p.cashFlows.includes('With no one working, this table counts the essentials alone as spending. Your date does too.')).toBe(essentials)
@@ -351,7 +352,7 @@ describe('where the two years agree, every page prints what it printed before', 
     const p = pages(STYLED_WORKING.neither.answer)
     expect(p.cashFlows).toContain('B9 found no date for your plan through 2036. So in this table, work stops in 2036.')
     expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, work stops in 2036.')
-    expect(p.claims).toContain('Your answer found no date in its window. So each strategy here has work stopping in 2036, the window’s last year.')
+    expect(p.claims).toContain('B9 found no date through 2036. So in all these figures, work stops in 2036, the last year B9 tries.')
     expect(p.stress).toEqual(['B9 found no date in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.'])
     for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has work stopping in 2036, the window’s last year.')
   })

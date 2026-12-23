@@ -2934,7 +2934,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await page.getByRole('radio', { name: new RegExp(copy.goalPayLessTaxLabel) }).check()
     await expect(page.locator('[data-find]')).toBeVisible()
     await expect(page.locator('[data-find-held]'), 'the final date is in, so nothing holds Find').toHaveCount(0)
-    await expect(page.locator('[data-footnotes]')).toContainText(/has you stopping work in 20\d\d|the first of you stopping work in 20\d\d/)
+    await expect(page.locator('[data-footnotes]')).toContainText(/in all these figures, (work stops|you stop working|the first of you stops work(ing)?) in 20\d\d/i)
     expect(await bottomOf(page, '[data-footnotes] p'), 'the year inside the first frame').toBeLessThanOrEqual(REAL.height)
   })
 
@@ -4509,7 +4509,7 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await enterClaims(page, 'healthss')
     await expect(page.locator('[data-claims-page="settled"]')).toBeVisible({ timeout: 60_000 })
     await expect(page.locator('[data-claims-settled]').first()).toHaveText(copy.claimsNoChoiceLeft)
-    await expect(page.locator('[data-claims-settled]').last()).toHaveText(/^Over your lifetimes that comes to ~\$[\d,]+ in all, in the steady market\.$/, { timeout: 60_000 })
+    await expect(page.locator('[data-claims-settled]').last()).toHaveText(/^Over the rest of your lifetimes, that comes to about \$[\d,]+ in the steady market\.$/, { timeout: 60_000 })
     await expect(page.getByRole('tab')).toHaveCount(0)
     await expect(page.getByRole('button', { name: copy.trayHandle })).toHaveCount(0)
     await settleLayout(page)

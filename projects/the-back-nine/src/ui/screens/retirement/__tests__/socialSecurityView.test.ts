@@ -95,7 +95,7 @@ describe('the strategies', () => {
       ['earliest', [66, 65]],
       ['seventy', [70, 70]],
     ])
-    expect(c.coincide).toEqual([slots.claimsCoincideMany('Your plan’s own ages and claiming at full retirement age', 'Alex at 67 and Sam at 67')])
+    expect(c.coincide).toEqual([slots.claimsCoincideMany('Your plan’s own ages and starting at full retirement age', 'Alex at 67 and Sam at 67')])
     expect(c.fixed).toEqual([])
     expect(c.strategies[0]!.bundle, 'your plan’s ages are the plan itself: no run').toEqual([])
   })
@@ -136,9 +136,9 @@ describe('the strategies', () => {
       expect(s.bundle.some((l) => l.kind === 'claim-age' && l.personIndex === 1), `${s.id}: Sam never in a bundle`).toBe(false)
     }
     expect(c.fixed).toHaveLength(1)
-    expect(c.fixed[0]).toMatch(/^Sam already receives Social Security, about ~\$[\d,]+ a year, so Sam’s age stays as it is in every strategy\.$/)
+    expect(c.fixed[0]).toMatch(/^Sam has already started Social Security, with a benefit of about \$[\d,]+ a year\. So Sam’s age is the same in every choice\.$/)
     // One chooser: the coinciding line speaks of her alone.
-    expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'your plan’s own ages and claiming at full retirement age', 67, 2)])
+    expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'your plan’s own ages and starting at full retirement age', 67, 2)])
   })
 
   it('a lower earner already claiming while the higher earner has not filed receives their own benefit only: the spousal part waits for the other’s claim (the engine’s `spousalStart`)', () => {
@@ -161,10 +161,10 @@ describe('the strategies', () => {
     expect(c.people[1]!.benefit).toBe(0)
     expect(c.fixed).toEqual([slots.claimsFixedSpousalPending('Sam', false, 'Sam’s', 'Alex', false)])
     expect(c.fixed[0]).not.toMatch(/\$/)
-    // The filing steps say the same: filed, the spousal part waiting on Alex, never "already receives Social Security".
+    // The filing steps say the same: filed, the spousal part waiting on Alex, never "already started Social Security".
     const steps = claimsSteps(c.strategies[0]!, c.people, d.startCalendarYear, 0)
     expect(steps.steps[1]).toBe(slots.claimsStepSpousalPending('Sam', false, 'Sam’s', 'Alex', false))
-    expect(steps.steps.join(' ')).not.toMatch(/already receives/)
+    expect(steps.steps.join(' ')).not.toMatch(/already started/)
   })
 
   it('a chooser already at full retirement age: as early as possible and full retirement age coincide, shown once', () => {
@@ -172,7 +172,7 @@ describe('the strategies', () => {
     const c = choicesOf({ ...d, people: [{ ...d.people[0]!, socialSecurityClaimAge: 68 }, d.people[1]!] as unknown as ScenarioDraft['people'] })
     // Alex is 67 (born 1959, full retirement age 67): as early as possible and full retirement age are both 67.
     expect(c.strategies.map((s) => s.id)).toEqual(['plan', 'earliest', 'seventy'])
-    expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'claiming as early as possible and claiming at full retirement age', 67, 2)])
+    expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'starting as early as possible and starting at full retirement age', 67, 2)])
   })
 
   it('everyone already claiming (healthss): no choice left; each one’s benefit and the lifetime total, the rows’ sum', () => {
@@ -181,7 +181,7 @@ describe('the strategies', () => {
     const r = steadyRows(headlineAnswer(HEALTHSS), [])
     const v = claimsSettledView(c.people, ready(r), null, 0)
     expect(v.lines[0]).toBe(copy.claimsNoChoiceLeft)
-    expect(v.lines.slice(1, 3).every((l) => /already receives? about ~\$[\d,]+ a year\.$/.test(l))).toBe(true)
+    expect(v.lines.slice(1, 3).every((l) => /ha(s|ve) a benefit of about \$[\d,]+ a year\.$/.test(l))).toBe(true)
     const last = Math.max(...r.meta.people.map((p) => p.lastAge - p.currentAge))
     const sum = r.rows.slice(0, last + 1).reduce((a, x) => a + x.socialSecurity, 0)
     expect(v.lines[3]).toBe(slots.claimsLifetimeTotal(formatDeltaDollar(snapToGrain(sum))))
@@ -442,9 +442,9 @@ describe('the lifetime totals and the Summary', () => {
       ['seventy', 480_000],
     ])
     expect(v.hero).toBe(slots.claimsFigure(formatDeltaDollar(480_000)))
-    // A strategy with no lifetime total: the claim narrows to the strategies with one, never "the most of these strategies".
+    // A strategy with no lifetime total: the claim narrows to the choices with one, never "the most of these choices".
     expect(v.heroLine).toBe(slots.claimsSummaryLine(copy.claimsPhraseSeventy, 1, true))
-    expect(v.heroLine).not.toMatch(/the most of these strategies/)
+    expect(v.heroLine).not.toMatch(/the most of these choices/)
     // Every bar totalled: the plain claim.
     const whole = claimsSummaryView({ notes: NOTES(c), rows: { plan: handRun(full, 19), earliest: handRun(full, 19), seventy: handRun(late, 19) }, readings })
     expect(whole.kind === 'bars' && whole.heroLine).toBe(slots.claimsSummaryLine(copy.claimsPhraseSeventy, 1))
@@ -491,6 +491,25 @@ describe('the lifetime totals and the Summary', () => {
     const noDate = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run('no-date'), plan: run('no-date') } })
     if (noDate.kind !== 'pair') throw new Error(noDate.kind)
     expect(noDate.notes).toContain(slots.claimsWorkStopsNoDate({ year: 2031 }))
+    // Pay can hold back a benefit started early: said on both working plans, never with everyone retired.
+    for (const v of [dated, noDate]) expect(v.notes).toContain(copy.claimsWhileWorking)
+    const retired = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: handRun([20_000, 20_000, 20_000], 2), plan: handRun([20_000, 20_000, 20_000], 2) } })
+    if (retired.kind !== 'pair') throw new Error(retired.kind)
+    expect(retired.notes).not.toContain(copy.claimsWhileWorking)
+  })
+
+  it('the note on pay holding a benefit back shows with a working year ahead, for either of you, never on a plan that stops in its first year', () => {
+    const notes = (patch: Partial<TableMeta>) => {
+      const run = handRun([20_000, 20_000, 20_000], 2, false, { route: 'dated', ...patch })
+      const v = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run, plan: run } })
+      if (v.kind !== 'pair') throw new Error(v.kind)
+      return v.notes
+    }
+    expect(notes({ stopYear: BALANCES_YEAR + 1 })).toContain(copy.claimsWhileWorking)
+    expect(notes({ stopYear: BALANCES_YEAR, lastStop: { person: 0, year: BALANCES_YEAR + 3 } }), 'one stops now, the other works on').toContain(copy.claimsWhileWorking)
+    const now = notes({ stopYear: BALANCES_YEAR })
+    expect(now, '[test setup] the stop line still prints').toContain(slots.claimsWorkStops({ year: BALANCES_YEAR }))
+    expect(now).not.toContain(copy.claimsWhileWorking)
   })
 
   it('gap 9’s U9 (R23): the host’s line closes both views’ notes, after the state clause; nothing with none', () => {
@@ -516,13 +535,13 @@ describe('the lifetime totals and the Summary', () => {
     }
     const v = named('Guardrails')
     const plain = named(null)
-    expect(v.side[0]).toBe('Under each bar: your plan’s odds with those ages, without Guardrails, read across its many futures.')
-    expect(plain.side[0]).toBe('Under each bar: your plan’s odds with those ages, read across its many futures as Analysis reads them.')
+    expect(v.side[0]).toBe('Under each bar: how many of 10 futures your money lasts in with those ages, without Guardrails.')
+    expect(plain.side[0]).toBe('Under each bar: how many of 10 futures your money lasts in, with those ages.')
     expect(plain.oddsLine, '[test setup] another strategy leads').toMatch(/^Your plan’s odds with those ages: /)
     expect(v.oddsLine).toBe(`Without Guardrails, your plan’s odds with those ages: ${plain.oddsLine.slice('Your plan’s odds with those ages: '.length)}`)
     v.bars.forEach((b, i) => {
-      expect(b.point).toBe(`${b.name}: ${b.figure} of lifetime Social Security; your plan’s odds with those ages, without Guardrails, ${b.odds}`)
-      expect(plain.bars[i]!.point).toBe(`${b.name}: ${b.figure} of lifetime Social Security; your plan’s odds with those ages, ${b.odds}`)
+      expect(b.point).toBe(`${b.name}. Lifetime Social Security: ${b.figure}. Your plan’s odds with those ages, without Guardrails: ${b.odds}`)
+      expect(plain.bars[i]!.point).toBe(`${b.name}. Lifetime Social Security: ${b.figure}. Your plan’s odds with those ages: ${b.odds}`)
     })
     expect(v.notes, 'nothing else moves').toEqual(plain.notes)
     // Your plan's own ages pay the most: the one sentence of its own odds.
@@ -535,13 +554,13 @@ describe('the lifetime totals and the Summary', () => {
       const run = handRun([20_000, 20_000, 20_000], 2, false, { route: kind === 'only-with' ? 'no-date' : 'dated', stopYear: 2031, track, enteredStop: { kind, styleDatedElsewhere: true, style: 'guardrails' } })
       const v = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run, plan: run } })
       if (v.kind !== 'pair') throw new Error(v.kind)
-      return v.notes.slice(1)
+      return v.notes.slice(1).filter((n) => n !== copy.claimsWhileWorking)
     }
     expect(at('without', 'full')).toEqual(['In all these figures, you stop working in 2031, the date without your Guardrails.'])
     expect(at('only-with', 'full')).toEqual(['Without your Guardrails, B9 found no date for your plan through 2031. So all these figures have you stopping work in 2031, the last year B9 tries.'])
     expect(at('essentials', 'floor')).toEqual([
-      'In all these figures, you stop working in 2031, the date for the essentials alone, without your Guardrails.',
-      'Once work stops, these year-by-year figures use essentials-only spending, not your full budget. Each year’s Social Security doesn’t depend on spending, but on your full budget the money could run out sooner.',
+      'Each strategy here has work stopping in 2031, the date for the essentials alone, without your Guardrails.',
+      'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
     ])
   })
 

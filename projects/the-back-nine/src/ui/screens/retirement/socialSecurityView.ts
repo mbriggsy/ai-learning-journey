@@ -39,7 +39,7 @@ import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { ringFace } from '../../ringReading'
-import { answerOnEssentials, enteredStopWords, stopTimesOf, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import { compactDollars } from '../tax/summaryView'
@@ -70,7 +70,7 @@ export interface ClaimStrategy {
   readonly id: StrategyId
   /** The picker's, the legend's and the bar's name. */
   readonly label: string
-  /** The name inside a sentence ("claiming at 70"). */
+  /** The name inside a sentence ("starting at 70"). */
   readonly phrase: string
   /** Each person's claim age in this strategy; null for a person who has no choice (already claiming, or no benefit). */
   readonly ages: readonly (number | null)[]
@@ -309,7 +309,7 @@ export interface ClaimsNotesInput {
 }
 
 /** On a plan built in an earlier year, the one line that its ages and years are as of that year (the page speaks the
- *  build year's ages: "files at 63, in 2025" read in 2026 would be a present instruction already past). */
+ *  build year's ages: "applies at 63, in 2025" read in 2026 would be a present instruction already past). */
 const asOfLine = (startCalendarYear: number, planClockYears: number): string[] => (planClockYears > 0 ? [slots.claimsAsOfBuild(startCalendarYear)] : [])
 
 function runNotes(meta: TableMeta, planClockYears: number): string[] {
@@ -320,6 +320,8 @@ function runNotes(meta: TableMeta, planClockYears: number): string[] {
     // own date elsewhere.
     const stop = enteredStopWords(meta.enteredStop)
     out.push(stop !== null ? slots.enteredStop('claims', at, stop) : meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(at) : slots.claimsWorkStops(at))
+    // Pay can hold a benefit back only where some year here still has someone working: a plan can stop in its first.
+    if ((firstRetiredYear(meta) ?? 0) > meta.startCalendarYear) out.push(copy.claimsWhileWorking)
   }
   // A floor-keyed band: the steady rows (and every ran-out line and "No lifetime total" read from them) are the
   // essentials-only pass once work stops, said as Health Care and Cash Flows say it.
@@ -640,7 +642,7 @@ export function claimsSteps(strategy: ClaimStrategy, people: readonly ClaimPerso
     const age = strategy.ages[p.index]
     if (p.chooser && age !== null && age !== undefined) return slots.claimsStepFiles(who, p.words.you, age, startCalendarYear + (age - p.currentAge))
     // Filed but paid nothing yet (`fixedLine`'s test): the spousal part waits on the other's filing, so never "already
-    // receives Social Security".
+    // started Social Security".
     const other = people[1 - p.index]
     if (p.claimed && p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsStepSpousalPending(who, p.words.you, p.words.possessive, other.words.mid, other.words.you)
     return p.claimed ? slots.claimsStepClaimed(who, p.words.you) : slots.claimsNoBenefit(who, p.words.you)

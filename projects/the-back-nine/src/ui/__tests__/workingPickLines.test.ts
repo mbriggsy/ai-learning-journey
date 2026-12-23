@@ -28,8 +28,8 @@ function snapshot(outcome: DatesOutcome, over: Partial<ScenarioDraft> = {}, chec
 describe('workingPickLines', () => {
   it('says the year the figures stop work in, and whose year that is', () => {
     const stop = (o: DatesOutcome) => workingPickLines(snapshot(o))!.stop
-    expect(stop(full(6))).toEqual(['Each strategy here has you stopping work in 2032, the year your answer’s date gives.'])
-    expect(stop(dates({}))).toEqual(['Your answer found no date in its window. So each strategy here has you stopping work in 2036, the window’s last year.'])
+    expect(stop(full(6))).toEqual(['In all these figures, work stops in 2032, which is your date.'])
+    expect(stop(dates({}))).toEqual(['B9 found no date through 2036. So in all these figures, work stops in 2036, the last year B9 tries.'])
     expect(stop(dates({ floor: at(4), band: { offsetYears: 4, track: 'floor' } }))).toEqual([
       'Your answer found no date on your full budget. So all these figures have you stopping work in 2036, the window’s last year.',
     ])

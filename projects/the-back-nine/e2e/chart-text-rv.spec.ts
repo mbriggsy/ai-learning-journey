@@ -195,7 +195,7 @@ test.describe(`Recommendation chart text — someone still working, ?seed=tablew
     const bottom = async (): Promise<number> => card.evaluate((el) => el.getBoundingClientRect().bottom)
     await expect(card.locator('[data-winner-hero]')).toContainText(/^~\$[\d,]+ less in tax and health premiums/)
     expect(await bottom(), 'the whole Winner card inside the first frame').toBeLessThanOrEqual(REAL.height)
-    await expect(page.locator('[data-footnotes]'), 'the year the figures stop work in').toContainText(/Each strategy here has you stopping work in 20\d\d/)
+    await expect(page.locator('[data-footnotes]'), 'the year the figures stop work in').toContainText(/In all these figures, (work stops|you stop working) in 20\d\d/)
     await expect(card.locator('[data-winner-grade]'), 'the pick’s own dates land').toContainText(/With this strategy, /, { timeout: 480_000 })
     await settleLayout(page)
     const after = await bottom()

@@ -163,6 +163,7 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/intake/inheritedIra.ts | compare | a.kind === 'inherited-ira'": { reason: 'safe: the inherited-account guard (the kind itself, with its facts)' },
   "src/intake/intakeMap.ts | compare | a.kind !== 'inherited-ira'": { reason: 'safe: the missing-facts arm reads only inherited accounts' },
   "src/ui/screens/profile/drawers/ExpensesDrawers.tsx | compare | a.kind === 'hsa'": { reason: 'safe: the medical help names an HSA only where the plan holds one' },
+  "src/ui/screens/profile/drawers/CareDrawer.tsx | compare | a.kind === 'hsa'": { reason: 'safe: the list of what a care cost leaves out names an HSA only where the plan holds one' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | k !== 'inherited-ira'": { reason: 'safe: no ordinary account can become an inherited IRA (its kind is locked)' },
   // His sit-down's note 25: a bank account is a brokerage account holding only cash, read from the account.
   "src/intake/accountKinds.ts | compare | a.kind === 'brokerage'": { reason: 'safe: a bank account is a brokerage account (note 25); every other kind is simply not one' },

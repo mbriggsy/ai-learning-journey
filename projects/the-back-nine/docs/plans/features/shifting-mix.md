@@ -13,7 +13,8 @@ and both ages. The card is Goals' "A mix that shifts with age"; the page opens t
 - Year 0 is the plan's own first year, `startCalendarYear`, never the clock. It holds today's mix exactly.
 - The start he enters is the first year that differs from today's mix; blank is the plan's second year. Each part moves by
   the same amount a year to the end year, then stays. The same year in both boxes is one change, all at once.
-- An end at or before the plan's first year runs nothing, and the card says so. No mix to move from runs nothing.
+- An end at or before the plan's first year runs nothing, and the card says so. No mix to move from runs nothing, nor
+  does a target the accounts already hold.
 - Entered years: the end from the plan's second year to its last, the start at or before it. The parts add up to 100.
 - Household-level, never per account (the closed register entry on per-account mixes keeps the household blend).
 

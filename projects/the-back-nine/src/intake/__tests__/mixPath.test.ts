@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { ledgerRowCashIn, ledgerRowCashOut } from '@engine/sequencing'
-import { simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { simulate, steadyFuture, steadyGrowthFactor, validateParams } from '@engine/simulate'
+import { steadyGrowthAt } from '@engine/spendingRule'
 import type { EnteredAccount, MixPath, SimulationParams, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -200,9 +201,11 @@ describe('a mix that shifts beside a long-term care cost', () => {
     const { params, rows } = rowsFor({ ...at(DEV_SEEDS.retired, [80, 20, 0], TO_40), longTermCareByPerson: care })
     expect([params.stockWeightByYear?.length, params.longTermCare?.length]).toEqual([params.maxHorizonYears, 2])
     expect(rows.filter((r) => r.careCost !== undefined && !r.ranOut).length, '[non-vacuity] both care years are paid').toBe(2)
+    const steady = steadyGrowthFactor(params)
     rows.forEach((r, t) => {
       if (r.ranOut) return
       const g = r.growthScale
+      expect(g, `growth, year ${t}`).toBeCloseTo(steadyGrowthAt(steady, t), 12)
       const credit = r.leftOverCredit + (r.oneTimeIn ?? 0)
       expect((r.start.taxable - r.draw.taxable + r.rmdToTaxable) * g + r.contribution.taxable + credit, `taxable, year ${t}`).toBeCloseTo(r.end.taxable, 2)
       expect((r.start.pretax - r.conversion - r.draw.pretax - r.rmdToTaxable) * g + r.contribution.pretax, `pretax, year ${t}`).toBeCloseTo(r.end.pretax, 2)

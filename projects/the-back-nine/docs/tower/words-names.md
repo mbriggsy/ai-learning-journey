@@ -356,6 +356,9 @@ All from the entry drawer's `spendStyle*` keys.
 - **26. Cash (`ready/lane-cash-1`):** "its own return, not as bonds"; the other answer is "with cash grown as bonds, it **would be** 2032",
   never "was": B9 works it out on today's plan. "B9 counts that cash too high" says which way it leans.
 
+- **27. A loan "paid off early in 2036"** is the one name, in the tray, on Profile and in the loan drawer. "Ends early in" is withdrawn: it was
+  only for a label column that `ready/small-words-1` widens.
+
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 
 A running cloud lane cannot be messaged, so each branch lands with its words as they are (none is false).

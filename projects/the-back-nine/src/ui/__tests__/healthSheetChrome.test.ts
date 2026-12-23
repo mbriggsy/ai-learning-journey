@@ -1339,7 +1339,7 @@ describe('the conversion tile past the line (M1)', () => {
       lines: [slots.shadowRateBlockNone('20,000', 'in 2026', false, '3,000', '3,000', null, undefined, true)],
     })
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$20,000 in 2026. In the middle future, that year is past the line even without its conversion. So there’s no discount left to lose. So that conversion could cost about ~$3,000 in 2026. That’s about ~$3,000 more income tax.`,
+      `${INTRO} Your plan converts about $20,000 in 2026. In the middle future, that year is over the discount’s limit even without its conversion. So there’s no discount left to lose. That conversion could mean about $3,000 more income tax.`,
     ])
     expect(tile(past({ conversionP50: 0 }), { kind: 'none' })).toEqual(taxOnly)
   })
@@ -1358,7 +1358,7 @@ describe('the conversion tile past the line (M1)', () => {
   it('under the line the marginal tile is unchanged: the drag is right inside the room, whatever the counter holds', () => {
     const under = past({ acaMagiP50: 66_600, acaNetPremiumP50: 12_000 })
     expect(tile(under, { kind: 'none' })?.lines).toEqual(tile(under, { kind: 'ready', readout: without() })?.lines)
-    expect(tile(under, { kind: 'none' })?.lines[0]).toContain('plus the discount lost')
+    expect(tile(under, { kind: 'none' })?.lines[0]).toContain('plus the discount you lose')
   })
 
   it('the coverage line says "its full price" where the middle path is past the line (M17), and "after the income-based discount" under it', () => {
@@ -1505,7 +1505,7 @@ describe('the conversion tile past the line (M1)', () => {
       return { ...row, irmaaSurchargeP50: bills[i + 1] ?? row.irmaaSurchargeP50 }
     }),
   })
-  const INTRO = 'Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount.'
+  const INTRO = 'A Roth conversion counts as income, and more income means a smaller marketplace discount.'
 
   it('the anchor past the line either way, the later conversions under it: the measured sum in the no-crossing words, never the tax-alone tile', () => {
     // Tax 2,400 × 4 = 9,600; discount 0 + 1,800 × 3 = 5,400; 15,000 on 60,000.
@@ -1513,9 +1513,9 @@ describe('the conversion tile past the line (M1)', () => {
     expect(v).toEqual(block('15,000', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400')))
     // The words as a reader meets them (a slot-built expectation cannot catch a reworded slot).
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$15,000 from 2026 to 2029. That’s about ~$9,600 more income tax and about ~$5,400 of lost discount.`,
+      `${INTRO} Your plan converts about $60,000 in all from 2026 to 2029. In the middle future, none of those conversions takes its year over the discount’s limit. Those conversions could cost about $15,000 in all. That’s about $9,600 more income tax and about $5,400 of lost discount.`,
     ])
-    expect(v?.lines.join(' ')).not.toMatch(/no discount left to lose|is what takes|are what take/)
+    expect(v?.lines.join(' ')).not.toMatch(/no discount left to lose|would stay under/)
   })
 
   it('the anchor past the line with no conversion, the conversions from 2027 under it: the run is owed now, and the block prices them', () => {
@@ -1535,7 +1535,7 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(one, { kind: 'ready', readout: { byYear: spikeWithout().byYear.slice(0, 2) } })
     expect(v).toEqual(block('4,200', '15,000', slots.shadowRateBlockNone('15,000', 'in 2027', false, '4,200', '2,400', '1,800')))
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$15,000 in 2027. In the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$4,200 in 2027. That’s about ~$2,400 more income tax and about ~$1,800 of lost discount.`,
+      `${INTRO} Your plan converts about $15,000 in 2027. In the middle future, that conversion doesn’t take the year over the discount’s limit. That conversion could cost about $4,200 in all. That’s about $2,400 more income tax and about $1,800 of lost discount.`,
     ])
   })
 
@@ -1576,7 +1576,7 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(w, { kind: 'ready', readout: wo })
     expect(v).toEqual(block('9,900', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '9,900', '9,900', null, undefined, true)))
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, those years are past the line even without their conversions. So there’s no discount left to lose. So those conversions could cost about ~$9,900 from 2027 to 2029. That’s about ~$9,900 more income tax.`,
+      `${INTRO} Your plan converts about $45,000 in all from 2027 to 2029. In the middle future, those years are over the discount’s limit even without their conversions. So there’s no discount left to lose. Those conversions could mean about $9,900 more income tax.`,
     ])
     // Past the line in every future both ways (10 of 10 with and without): no odds line.
     expect(v?.lines, 'no odds line').toHaveLength(1)
@@ -1587,7 +1587,7 @@ describe('the conversion tile past the line (M1)', () => {
     for (const share of [0.95, 0.98]) {
       const nearly = pastAnyway(1, share)
       expect(tile(nearly.w, { kind: 'ready', readout: nearly.wo })?.lines, `${share} without is not every future`).toEqual([
-        `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029. That’s about ~$9,900 more income tax.`,
+        `${INTRO} Your plan converts about $45,000 in all from 2027 to 2029. In the middle future, none of those conversions takes its year over the discount’s limit. Those conversions could mean about $9,900 more income tax.`,
       ])
     }
     // Round 2 pinned these words, with no odds line, at 6 of 10 futures past the line WITH the conversions and 10 of 10
@@ -1616,7 +1616,7 @@ describe('the conversion tile past the line (M1)', () => {
     // The words as a reader meets them (a slot-built expectation cannot catch a reworded slot).
     const half = pastAnyway(1, 0.5)
     expect(tile(half.w, { kind: 'ready', readout: half.wo })?.lines).toEqual([
-      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029. That’s about ~$9,900 more income tax.`,
+      `${INTRO} Your plan converts about $45,000 in all from 2027 to 2029. In the middle future, none of those conversions takes its year over the discount’s limit. Those conversions could mean about $9,900 more income tax.`,
       'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.',
     ])
     // One year of the three short of every future (2028 at 6 of 10 without): the past-anyway words need every year.
@@ -1630,7 +1630,7 @@ describe('the conversion tile past the line (M1)', () => {
       block('3,000', '20,000', slots.shadowRateBlockNone('20,000', 'in 2026', false, '3,000', '3,000', null), slots.healthConversionNoneOdds(false)),
     )
     expect(single?.lines).toEqual([
-      `${INTRO} Your plan converts ~$20,000 in 2026. In the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$3,000 in 2026. That’s about ~$3,000 more income tax.`,
+      `${INTRO} Your plan converts about $20,000 in 2026. In the middle future, that conversion doesn’t take the year over the discount’s limit. That conversion could mean about $3,000 more income tax.`,
       'That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.',
     ])
   })
@@ -1648,7 +1648,7 @@ describe('the conversion tile past the line (M1)', () => {
     const one = tile(billedOn(past(), { 3: 2_400 }, 3), { kind: 'ready', readout: billedOn(without(), {}, 3) })
     expect(one).toEqual(block('15,700', '20,000', slots.shadowRateBlock('20,000', 2026, '15,700', '3,000', '10,300', s('2,400', 'in 2028'))))
     expect(one?.lines).toEqual([
-      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line. Without it, the year would stay under. So that conversion could cost about ~$15,700 all told: in 2026, about ~$3,000 more income tax and the year’s whole discount, about ~$10,300; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028.`,
+      `${INTRO} Your plan converts about $20,000 in 2026, and that takes the year over the discount’s limit. Without it, the year would stay under. That conversion could cost about $15,700 in all. In 2026, that’s about $3,000 more income tax and the year’s whole discount, about $10,300. The rest, about $2,400, is a rise in Medicare’s income surcharge, billed in 2028.`,
     ])
     // Four years crossing, billed 2028 to 2031 (the last conversion year + the look-back): 12,000 + 44,200 + 2,400 = 58,600.
     const bills = { 3: 600, 4: 600, 5: 600, 6: 600 }
@@ -1657,7 +1657,7 @@ describe('the conversion tile past the line (M1)', () => {
       block('58,600', '80,000', slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '58,600', '12,000', '44,200', 2026, '13,300', s('2,400', 'from 2028 to 2031'))),
     )
     expect(four?.lines).toEqual([
-      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. So those conversions could cost about ~$58,600 all told: from 2026 to 2029, about ~$12,000 more income tax and about ~$44,200 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed from 2028 to 2031. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
+      `${INTRO} Your plan converts about $80,000 in all from 2026 to 2029. In the middle future, each year’s conversion takes that year over the discount’s limit. Without it, the year would stay under. Those conversions could cost about $58,600 in all. From 2026 to 2029, that’s about $12,000 more income tax and about $44,200 of lost discount. The rest, about $2,400, is a rise in Medicare’s income surcharge, billed from 2028 to 2031. In 2026 alone, the conversion could cost about $13,300, tax and lost discount together.`,
     ])
     // Some years crossing (2029 under): 12,000 + 33,400 + 2,400 = 47,800.
     expect(tile(billedOn(fourWith((t) => (t === 3 ? under : {})), bills, 6), { kind: 'ready', readout: billedOn(fourWithout(), {}, 6) })).toEqual(
@@ -1673,14 +1673,14 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(billedOn(spikeWith(), { 3: 1_200, 4: 1_200 }, 6), { kind: 'ready', readout: billedOn(spikeWithout(), {}, 6) })
     expect(v).toEqual(block('17,400', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '17,400', '9,600', '5,400', s('2,400', 'in 2028 and 2029'))))
     expect(v?.lines).toEqual([
-      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029. In the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$17,400 all told: from 2026 to 2029, about ~$9,600 more income tax and about ~$5,400 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028 and 2029.`,
+      `${INTRO} Your plan converts about $60,000 in all from 2026 to 2029. In the middle future, none of those conversions takes its year over the discount’s limit. Those conversions could cost about $17,400 in all. From 2026 to 2029, that’s about $9,600 more income tax and about $5,400 of lost discount. The rest, about $2,400, is a rise in Medicare’s income surcharge, billed in 2028 and 2029.`,
     ])
     // Every year past without its conversion, a surcharge billed in 2029: the past-anyway words, the discount part left out.
     const { w, wo } = pastAnyway()
     const p = tile(billedOn(w, { 4: 1_500 }, 6), { kind: 'ready', readout: billedOn(wo, {}, 6) })
     expect(p).toEqual(block('11,400', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '11,400', '9,900', null, s('1,500', 'in 2029'), true)))
     expect(p?.lines).toEqual([
-      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029. In the middle future, those years are past the line even without their conversions. So there’s no discount left to lose. So those conversions could cost about ~$11,400 all told: from 2027 to 2029, about ~$9,900 more income tax; and about ~$1,500 more in Medicare’s income surcharge, billed in 2029.`,
+      `${INTRO} Your plan converts about $45,000 in all from 2027 to 2029. In the middle future, those years are over the discount’s limit even without their conversions. So there’s no discount left to lose. Those conversions could cost about $11,400 in all. From 2027 to 2029, that’s about $9,900 more income tax. The rest, about $1,500, is a rise in Medicare’s income surcharge, billed in 2029.`,
     ])
   })
 
@@ -1689,7 +1689,7 @@ describe('the conversion tile past the line (M1)', () => {
     // "~$100 … billed in 2028" (the sum netted).
     const v = tile(billedOn(spikeWith(), { 3: 2_400 }, 6), { kind: 'ready', readout: billedOn(spikeWithout(), { 4: 2_300 }, 6) })
     expect(v).toEqual(block('17,400', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '17,400', '9,600', '5,400', { amountFormatted: '2,400', billedSpan: 'in 2028' })))
-    expect(v?.lines[0]).toContain('So those conversions could cost about ~$17,400 all told: from 2026 to 2029, about ~$9,600 more income tax and about ~$5,400 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028.')
+    expect(v?.lines[0]).toContain('Those conversions could cost about $17,400 in all. From 2026 to 2029, that’s about $9,600 more income tax and about $5,400 of lost discount. The rest, about $2,400, is a rise in Medicare’s income surcharge, billed in 2028.')
   })
 
   it('no year crosses, but a year under the line without its conversion tips past it in 1 to 9 of 10 futures: the odds line that points the other way', () => {
@@ -1719,13 +1719,13 @@ describe('the conversion tile past the line (M1)', () => {
     )
     // The words the slots spoke before the surcharge, as literals (a slot-built expectation cannot see a reworded slot).
     expect(slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300')).toBe(
-      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line. Without it, the year would stay under. So that conversion could cost about ~$13,300 in 2026. That’s about ~$3,000 more income tax, and the year’s whole discount, about ~$10,300.`,
+      `${INTRO} Your plan converts about $20,000 in 2026, and that takes the year over the discount’s limit. Without it, the year would stay under. That conversion could cost about $13,300 in all. That’s about $3,000 more income tax, and the year’s whole discount, about $10,300.`,
     )
     expect(slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '54,900', '11,200', '43,700', 2026, '13,300')).toBe(
-      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. So those conversions could cost about ~$54,900 from 2026 to 2029. That’s about ~$11,200 more income tax and about ~$43,700 of lost discount. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
+      `${INTRO} Your plan converts about $80,000 in all from 2026 to 2029. In the middle future, each year’s conversion takes that year over the discount’s limit. Without it, the year would stay under. Those conversions could cost about $54,900 in all. That’s about $11,200 more income tax and about $43,700 of lost discount. In 2026 alone, the conversion could cost about $13,300, tax and lost discount together.`,
     )
     expect(slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2028', true, '29,100', '12,700', '16,400')).toBe(
-      `${INTRO} Your plan converts ~$60,000 from 2026 to 2028. In the middle future, its conversion in 2028 is what takes that year past the line. Without it, that year would stay under. So those conversions could cost about ~$29,100 from 2026 to 2028. That’s about ~$12,700 more income tax and about ~$16,400 of lost discount.`,
+      `${INTRO} Your plan converts about $60,000 in all from 2026 to 2028. In the middle future, the conversion for 2028 takes that year over the discount’s limit. Without it, that year would stay under. Those conversions could cost about $29,100 in all. That’s about $12,700 more income tax and about $16,400 of lost discount.`,
     )
   })
 

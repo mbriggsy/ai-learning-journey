@@ -781,14 +781,14 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
   it('healthnc: once the runs land, the row says its own conversions end the discount, after the note that says they can', async () => {
     const { settleTable } = openTray(DEV_SEEDS.healthnc!, { inWorker: true })
     const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
-    const lead = /^The discount on your marketplace premium stops entirely past its own income limit/
+    const lead = /^The marketplace discount on your premium ends once your income goes over a limit/
     expect(within(row()).queryByText(lead), 'nothing while the plan’s own rows are in flight').toBeNull()
     // The plan's own rows in the two named futures (the table's runs); the runs without the conversion ride lanes of their own.
     await settleTable()
     const line = await waitFor(() => within(row()).getByText(lead), { timeout: 30_000 })
-    expect(line.textContent).toContain('In the steady market, your plan’s conversions take your income past that limit from 2026 to 2029;')
+    expect(line.textContent).toContain('In the steady market, your plan’s conversions take your income over the discount’s limit from 2026 to 2029.')
     expect(line.textContent).toContain('In the steady market, from 2026 to 2029, your plan’s conversions would lose about $50,000 of discount in all.')
-    expect(line.textContent).toContain('The lost discount and the income tax are already counted in your plan’s answer.')
+    expect(line.textContent).toContain('Your answer already counts the lost discount and the income tax.')
     const note = await waitFor(() => within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', COUNTED_HEALTHNC)!), { timeout: 30_000 })
     expect(note.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the omissions note').toBeTruthy()
   }, 60_000)

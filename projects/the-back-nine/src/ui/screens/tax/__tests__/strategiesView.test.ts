@@ -210,7 +210,7 @@ describe('Strategies: the Winner card', () => {
     const w = winnerOf(strategiesView(solved()))
     expect(w.compared).toBe(slots.taxStratCompared(5))
     expect(w.chips).toEqual([copy.leverPolicyTaxableFirst, slots.taxStratRothRow(formatActionableDollar(21_900), 5)])
-    expect(w.sentence).toContain(copy.leverPolicyTaxableFirstHelp)
+    expect(w.sentence).toContain(copy.leverPolicyTaxableFirstCard)
     expect(w.grade).toEqual({ word: copy.recommendGradeConfident, signal: 'confident' })
     expect(w.runnerUp).toEqual({ summary: copy.recSeeRunnerUp, why: copy.recRunnerUpWhy })
   })

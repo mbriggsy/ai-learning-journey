@@ -235,7 +235,7 @@ export interface WinnerActionView {
   /** The winning withdrawal order's plain-language name — the sequencing sheet's own shipped
    *  `leverPolicy*` label, never a re-typed strategy name. */
   readonly orderLabel: string
-  /** That order's shipped `leverPolicy*Help` gloss — third-person by construction, which is also what
+  /** What that order does, in one sentence (`WINNER_STRATEGY_GLOSS`) — third-person by construction, which is also what
    *  keeps it clear of the universal advice-verb gate. */
   readonly orderGloss: string
   /** The crowned conversion schedule, or the take-it-back-out line when the winner converts nothing and
@@ -359,7 +359,7 @@ export const WINNER_STRATEGY_KEY: Record<DrawdownPolicy, CopyKey> = {
   custom: 'leverPolicyCustom',
 }
 
-/** The same policy → its shipped `leverPolicy*Help` GLOSS key. A second exhaustive `Record` rather than
+/** The same policy → the card's sentence: its `leverPolicy*Card`, or its `leverPolicy*Help` where that is short enough. A second exhaustive `Record` rather than
  *  a `${key}Help` string concatenation on purpose: concatenation produces a `string`, not a `CopyKey`,
  *  so a renamed or missing gloss would fail at RUNTIME with a blank line instead of at `tsc`. */
 /** The ONE resolution of "what is the winning order called" — read by the view field AND by the
@@ -368,9 +368,9 @@ const winnerStrategyKeyFor = (payload: SolveRecommendation): CopyKey =>
   WINNER_STRATEGY_KEY[payload.winner.policy]
 
 const WINNER_STRATEGY_GLOSS: Record<DrawdownPolicy, CopyKey> = {
-  proportional: 'leverPolicyProportionalHelp',
-  'taxable-first': 'leverPolicyTaxableFirstHelp',
-  'pre-tax-first': 'leverPolicyPreTaxFirstHelp',
+  proportional: 'leverPolicyProportionalCard',
+  'taxable-first': 'leverPolicyTaxableFirstCard',
+  'pre-tax-first': 'leverPolicyPreTaxFirstCard',
   'bracket-fill': 'leverPolicyBracketFillHelp',
   custom: 'leverPolicyCustomHelp',
 }

@@ -81,7 +81,7 @@ describe('the line plan’s echo on real seed rows: never a year it converts $0 
       if (ly.fills.includes(year)) expect(r.conversion).toBeGreaterThanOrEqual(1)
     }
     expect(lineEchoWords(draft.rothConversion as RothConversionLinePlan, committed)).toBe(
-      'Converting as much as can fit under the top of the 12% tax bracket each year from 2026 to 2034. From 2035 to 2040 it converts nothing in the steady market.',
+      'Your plan converts as much as can fit under the top of the 12% tax bracket each year from 2026 to 2034. From 2035 to 2040 it converts nothing in the steady market.',
     )
   })
 
@@ -93,7 +93,7 @@ describe('the line plan’s echo on real seed rows: never a year it converts $0 
       slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027]),
     )
     expect(slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027])).toBe(
-      'Set to convert as much as can fit under the top of the 10% tax bracket, but in the steady market it converts nothing in any year of this plan.',
+      'Your plan is set to convert as much as can fit under the top of the 10% tax bracket. In the steady market, it converts nothing in any year.',
     )
   })
 })
@@ -124,7 +124,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     }
     expect(draft.people[1]!.currentAge! + (2032 - draft.startCalendarYear)).toBe(65)
     expect(lineEchoWords(plan, c)).toBe(
-      'Converting as much as can fit under the income limit for the marketplace discount each year from 2026 to 2031. In 2032 one of you turns 65. The tool counts that whole year on Medicare, so there’s no limit to fill up to then. The months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+      'Your plan converts as much as can fit under the income limit for the marketplace discount each year from 2026 to 2031. In 2032 one of you turns 65. B9 counts that whole year on Medicare, so there’s no limit to fill up to then. But the months before the birthday are still marketplace cover. The real limit still applies to 2032’s income. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
     )
     // A couple who turn 65 the same year (`healthss`, both 62): "you both turn 65".
     const ss = committedOf({ ...DEV_SEEDS.healthss, rothConversion: { ...plan, years: 5 } })
@@ -143,7 +143,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     expect([2026, 2027, 2028, 2029].map((y) => rowAt(c, y).premiums.medicare)).toEqual([0, 0, 0, 0])
     expect(rowAt(c, 2030).premiums.medicare).toBeGreaterThan(0)
     expect(lineEchoWords(plan, c)).toBe(
-      'Converting as much as can fit under the first Medicare surcharge line each year from 2028 to 2030. Your first Medicare bill, in 2030, is set from 2028’s income, so 2026 and 2027 have no surcharge line to fill up to.',
+      'Your plan converts as much as can fit under the first Medicare surcharge line each year from 2028 to 2030. Medicare sets your first bill, in 2030, from 2028’s income. So 2026 and 2027 have no surcharge line to fill up to.',
     )
   })
 
@@ -160,7 +160,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     expect(draft.people.map((p) => p.workStatus === 'retired')).toEqual([false, true])
     for (const year of [2026, 2027, 2028]) expect(rowAt(c, year).acaIncome).toBeUndefined()
     expect(lineEchoWords(plan, c)).toBe(
-      'Converting as much as can fit under the income limit for the marketplace discount each year from 2029 to 2030. From 2026 to 2028 one of you is still working, so health cover comes through work, not the marketplace, and there’s no marketplace limit to fill up to. From 2031 to 2032 it converts nothing in the steady market. In 2033 one of you turns 65. The tool counts that whole year on Medicare, so there’s no limit to fill up to then. The months before the birthday are still marketplace cover, judged on 2033’s income against the limit. From 2034 to 2035 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+      'Your plan converts as much as can fit under the income limit for the marketplace discount each year from 2029 to 2030. From 2026 to 2028 one of you is still working. Your health cover comes through work, so there’s no marketplace limit to fill up to. From 2031 to 2032 it converts nothing in the steady market. In 2033 one of you turns 65. B9 counts that whole year on Medicare, so there’s no limit to fill up to then. But the months before the birthday are still marketplace cover. The real limit still applies to 2033’s income. From 2034 to 2035 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
     )
     // Stopping in 2032 instead: Sam turns 65 in 2031 while Alex still works, so 2031 is never "cover through work" for
     // Sam (the review's finding; the row bills Sam's Medicare).
@@ -175,7 +175,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     const short = committedOf({ ...DEV_SEEDS.dateshort, rothConversion: { ...plan, years: 3 } }, 1)
     expect(lineAbsentRuns({ ...plan, years: 3 }, short)[0]).toEqual({ years: [2026], reason: { kind: 'working', who: 'one-other-on-medicare' } })
     expect(slots.linePlanWindowWhy([lineAbsentRuns({ ...plan, years: 3 }, short)[0]!])).toBe(
-      'In 2026 one of you is still working and the other is on Medicare, so neither of you is on the marketplace, and there’s no marketplace limit to fill up to.',
+      'In 2026 one of you is still working and the other is on Medicare. Neither of you is on the marketplace, so there’s no marketplace limit to fill up to.',
     )
     // `dip` stopping in 2029: both still work, and the words say so.
     const dip = committedOf({ ...DEV_SEEDS.dip, rothConversion: plan }, 3)
@@ -191,7 +191,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     ])
     for (const year of [2051, 2052, 2053]) expect(rowAt(c, year).alive.filter(Boolean)).toHaveLength(1)
     expect(slots.linePlanWindowWhy(lineAbsentRuns(plan, c).slice(1))).toBe(
-      'From 2052 to 2053, in the steady market, one of you is on your own and on Medicare, so there’s no marketplace limit to fill up to.',
+      'From 2052 to 2053, in the steady market, one of you is on your own and on Medicare. So there’s no marketplace limit to fill up to.',
     )
   })
 
@@ -219,7 +219,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     const m2: RothConversionLinePlan = { line: 'medicare-2', startYearOffset: 0, years: 40 }
     const h = committedOf({ ...DEV_SEEDS.health, rothConversion: m2 })
     expect(slots.linePlanWindowWhy(lineAbsentRuns(m2, h).slice(-1))).toBe(
-      'In the steady market, with its middle lifespans, the last of you lives through 2058, so no Medicare bill there reads the income of 2057 and 2058, and 2059 to 2065 aren’t in that future; they stay in your plan for a future where either of you lives longer.',
+      'In the steady market, with its middle lifespans, the last of you lives through 2058. No Medicare bill there uses the income of 2057 and 2058. The years 2059 to 2065 aren’t in that future. They stay in your plan for a future where either of you lives longer.',
     )
   })
 
@@ -248,7 +248,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
       { years: [2046, 2047], reason: { kind: 'after-last-bill', billYear: 2047, incomeYear: 2045 } },
     ])
     expect(slots.linePlanWindowWhy(lineAbsentRuns(plan, c))).toBe(
-      'In the steady market 2042 and 2043 don’t have that line, so there’s nothing to fill up to. Your plan’s last Medicare bill, in 2047, is set from 2045’s income, so 2046 and 2047 have no surcharge line to fill up to.',
+      'In the steady market, that line doesn’t apply in 2042 and 2043, so there’s nothing to fill up to. Medicare sets the last bill in your plan, in 2047, from 2045’s income. So 2046 and 2047 have no surcharge line to fill up to.',
     )
     // The money runs out in 2043: the window's later years say so.
     const bracket: RothConversionLinePlan = { line: 'bracket-12', startYearOffset: 0, years: 6 }
@@ -267,7 +267,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     const c: CommittedPlanRows = { plan, rows, startCalendarYear: 2026, lineAbsences: meta('marketplace-limit', [{ kind: 'no-limit-rules' }, { kind: 'no-limit-rules' }]) }
     expect(lineAbsentRuns(plan, c)).toEqual([{ years: [2026, 2027], reason: { kind: 'no-limit-rules' } }])
     expect(lineEchoWords(plan, c)).toBe(
-      'Set to convert as much as can fit under the income limit for the marketplace discount, but no year of this plan has that line, so it converts nothing. From 2026 to 2027 your plan prices the bigger discount, which has no income limit, so there’s no limit to fill up to.',
+      'Your plan is set to convert as much as can fit under the income limit for the marketplace discount. But it applies in no year, so your plan converts nothing. From 2026 to 2027 your plan uses the bigger discount. It has no income limit, so there’s nothing to fill up to.',
     )
     // Tax or health pricing off: the run has no such line in any year, so the plan's own words stand alone.
     const off: CommittedPlanRows = { ...c, rows: [crow(0), crow(1)], lineAbsences: meta('marketplace-limit', [{ kind: 'off' }, { kind: 'off' }]) }

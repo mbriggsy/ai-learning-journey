@@ -89,9 +89,9 @@ describe('the ranked list and the levers', () => {
   })
 
   it('a window that opens later than the plan is never called the plan’s first year', () => {
-    expect(viewOf(workingRec()).winnerAction!.conversionLine).toBe('Converting ~$80,000 a year for 5 years, starting in 2032.')
+    expect(viewOf(workingRec()).winnerAction!.conversionLine).toBe('It converts about $80,000 a year from 2032 to 2036.')
     const passed = recommendationView(committed(workingRec()), { healthcarePriced: true, planClock: planClockAnchor(2026, 2033) })
-    expect(passed.kind === 'recommended' && passed.winnerAction!.conversionLine).toBe('Converting ~$80,000 a year for 5 years. Those years are counted from 2032.')
+    expect(passed.kind === 'recommended' && passed.winnerAction!.conversionLine).toBe('It converts about $80,000 a year for 5 years. Those years count from 2032.')
   })
 
   it('the scope leaves out the tax on pay; a retired couple keeps every word it had', () => {

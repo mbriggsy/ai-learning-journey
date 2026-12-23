@@ -1352,38 +1352,44 @@ export const copy = {
 
   // The sequencing door + sheet chrome.
   leverSequencingCta: 'Change your withdrawal order',
-  leverSequencingEditCta: 'Revisit your withdrawal order',
+  leverSequencingEditCta: 'Change your withdrawal order',
   leverPolicyProportional: 'A little from each',
-  leverPolicyProportionalHelp: 'Draws from every account in proportion to its balance — the neutral default.',
-  leverPolicyTaxableFirst: 'Brokerage first',
-  leverPolicyTaxableFirstHelp: 'Spends the brokerage account down before touching pre-tax or Roth.',
+  leverPolicyProportionalHelp:
+    'B9 draws from your accounts in proportion to their balances. An HSA isn’t in the order, and an inherited IRA keeps its own pace. B9 uses this order unless you choose another.',
+  // The Winner card's own sentence, where the help above says more than the order (the card has one frame to fit).
+  leverPolicyProportionalCard: 'B9 draws from your accounts in proportion to their balances.',
+  leverPolicyTaxableFirst: 'Taxable first',
+  leverPolicyTaxableFirstHelp:
+    'B9 draws from your brokerage and bank accounts first. Then pre-tax, then Roth. Required withdrawals still come out of your pre-tax accounts.',
+  leverPolicyTaxableFirstCard: 'B9 draws from your brokerage and bank accounts before pre-tax or Roth.',
   leverPolicyPreTaxFirst: 'Pre-tax first',
-  leverPolicyPreTaxFirstHelp: 'Spends the pre-tax account down first, saving Roth for last.',
+  leverPolicyPreTaxFirstHelp: 'B9 draws from your pre-tax accounts first. Then your brokerage and bank accounts, then Roth.',
+  leverPolicyPreTaxFirstCard: 'B9 draws from your pre-tax accounts first, and from Roth last.',
   // U11 — bracket-fill joined the picker WITH the engine-derived cliff-aware ceiling (the U10
   // withheld-policy law is retired; the label names what binds, never the jargon — council 2026-07-03).
   leverPolicyBracketFill: 'Low-tax room first',
   leverPolicyBracketFillHelp:
-    'Pulls from pre-tax only while that money is cheap to take — up to the next tax bracket, stopping before a jump in your health-insurance costs or in Medicare’s premiums — then draws tax-free for the rest of the year.',
+    'B9 draws from your pre-tax accounts first, up to the next tax bracket. It stops sooner if your health premiums or Medicare’s would jump. Then it draws from your brokerage and bank accounts, and from Roth last.',
   leverPolicyCustom: 'My own order',
-  leverPolicyCustomHelp: 'Put the three accounts in exactly the order you want them spent.',
+  leverPolicyCustomHelp: 'B9 draws from your accounts in this order, and empties each group before the next. Taxable is your brokerage and bank accounts.',
   leverOrderMoveUp: 'Move up',
   leverOrderMoveDown: 'Move down',
   leverOrderUpGlyph: '↑',
   leverOrderDownGlyph: '↓',
-  leverOrderBucketTaxable: 'Brokerage',
+  leverOrderBucketTaxable: 'Taxable',
   leverOrderBucketPretax: 'Pre-tax',
   leverOrderBucketRoth: 'Roth',
   // The Roth teaser + lever chrome. The DOOR is categorical (gated on filing status + a resolved
   // answer only — never a personalized computation; test-pinned) and quiet (R11 — invited, never
   // a nagging badge); the general-fact teaser line opens the sheet itself.
   leverRothDoorCta: 'Try a Roth conversion',
-  leverRothDoorEditCta: 'Revisit your Roth conversion',
-  leverRothAmountLabel: 'Amount, dollars a year',
+  leverRothDoorEditCta: 'Change your Roth conversion',
+  leverRothAmountLabel: 'Amount each year',
   // U17 §S1: the start field asks for the CALENDAR YEAR — the old "how many years from now"
   // wore wall-time words over a plan-time value, so a returning user's "start in 2 years" could
   // write a plan year already gone. The commit converts year → offset against the plan's build
   // year (rothConversion stays sim-year-0-indexed on disk — no persisted re-base, hawk veto).
-  leverRothStartLabel: 'Starting in which year',
+  leverRothStartLabel: 'First year',
   leverRothYearsLabel: 'For how many years',
   /* U17 §S6 — THE REFUSAL USED TO DENY A DATE THE SAME SCREEN PLOTS, IN A TERM THE PRODUCT NEVER
    * USES. It read: "This comparison anchors to your work-optional date, so it needs one on the
@@ -1411,16 +1417,16 @@ export const copy = {
   // The funding note: back since Act 6 · RC4b under the Action Items tray's Roth row (it left with the Roth sheet and
   // was ported with its surface, plan 5.2).
   rothFundingNote:
-    'We assume the conversion’s tax comes out of your withdrawals in the same order as everything else. Paying it from taxable savings instead could make converting look a little better than shown.',
+    'B9 draws a conversion’s tax from your accounts in the same order as your spending. If you paid it from your brokerage and bank accounts instead, converting could look a little better than shown.',
   // The surtax build's U5 (KTD11): the net-investment-income tax left every arm of this family once U3 charged it; a list
   // left with one item takes its own verb ("they" for a plural noun, "it" for a singular one), never "each".
   rothOmissionsNote:
-    'Not counted here: state income tax and pre-65 health-plan side effects — each could move this picture.',
+    'B9 leaves out two things: state income tax, and what a conversion could do to your health premiums before 65. Each could move these figures.',
   // S5.2 — the state-priced twin (the state-tax unit): the state-tax item DROPS from the list for
   // a household whose run prices its state (the composeRothOmissionsNote seam gates it on the
   // producer's-output predicate). 'roth' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   rothOmissionsNoteStatePriced:
-    'Not counted here: pre-65 health-plan side effects — they could move this picture.',
+    'B9 leaves out what a conversion could do to your health premiums before 65. That could move these figures.',
   // O9 CLOSED (2026-07-17, rode the O14 sweep — the sweep touched these exact strings): the
   // "pre-65 health-plan side effects" clause is age-gated OFF for an all-65+ household — no
   // pre-65 years exist, so the clause was inapplicable noise for exactly the population that
@@ -1435,7 +1441,7 @@ export const copy = {
   // "they"), never "each" — grammar honesty; "could" carries require-hedge on every arm. The state-priced all-65+ arm has no item left since the
   // surtax build's U5 (its only item was the surtax), so it composes no note (`composeRothOmissionsNote` returns null).
   rothOmissionsNoteAll65:
-    'Not counted here: state income tax — it could move this picture.',
+    'B9 leaves out state income tax here. It could move these figures either way.',
   // O16 (2026-07-17) — the ACA-priced pre-65 variants: the discount coupling is IN the numbers,
   // so the residual narrows to what genuinely is not: plan cost-sharing (the health sheet's own
   // words, rule 36 — converting past an income line can also cost cost-sharing help the tool
@@ -1443,26 +1449,26 @@ export const copy = {
   // affirmation names the mechanism (E13: mechanism-naming lands) so the reader who was told
   // "not counted" for a year is actively corrected — affirm-with-residual, the house pattern.
   rothOmissionsNoteAcaPriced:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink or end it.',
+    'B9 leaves out state income tax here. It could move these figures either way. B9 also leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the marketplace discount, and how a conversion’s extra income can shrink or end it.',
   rothOmissionsNoteStatePricedAcaPriced:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink or end it.',
+    'B9 leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the marketplace discount, and how a conversion’s extra income can shrink or end it.',
   // The register's *The rules line's pre-walk found five things…* (e): under the bigger marketplace discount, applied as
   // the plan's what-if, "the income-based discount" named no discount, and the reader took it for current law's (the
   // fresh hunter and spouse). The trailing affirmation names the one in the numbers: the bigger one where the plan assumes
   // it and the what-if keeps its rules; each side's own where the what-if tries the other rules (the rules line's door
   // lands there, current law on the what-if beside the plan's bigger one). Current law on both sides keeps the words above.
   rothOmissionsNoteAcaPricedBigger:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink or end it.',
+    'B9 leaves out state income tax here. It could move these figures either way. B9 also leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the bigger marketplace discount your plan assumes. They also count how a conversion’s extra income can shrink or end it.',
   rothOmissionsNoteStatePricedAcaPricedBigger:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink or end it.',
+    'B9 leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the bigger marketplace discount your plan assumes. They also count how a conversion’s extra income can shrink or end it.',
   rothOmissionsNoteAcaPricedEachPlanBigger:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: current law’s in this what-if, and the bigger one in your plan.',
+    'B9 leaves out state income tax here. It could move these figures either way. B9 also leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the marketplace discount, and how a conversion’s extra income can shrink or end it. This what-if uses current law’s discount. Your plan uses the bigger one.',
   rothOmissionsNoteStatePricedAcaPricedEachPlanBigger:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: current law’s in this what-if, and the bigger one in your plan.',
+    'B9 leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the marketplace discount, and how a conversion’s extra income can shrink or end it. This what-if uses current law’s discount. Your plan uses the bigger one.',
   rothOmissionsNoteAcaPricedEachWhatIfBigger:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: the bigger one in this what-if, and current law’s in your plan.',
+    'B9 leaves out state income tax here. It could move these figures either way. B9 also leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the marketplace discount, and how a conversion’s extra income can shrink or end it. This what-if uses the bigger discount. Your plan uses current law’s.',
   rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: the bigger one in this what-if, and current law’s in your plan.',
+    'B9 leaves out help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown. These figures do count the marketplace discount, and how a conversion’s extra income can shrink or end it. This what-if uses the bigger discount. Your plan uses current law’s.',
   // The copay clause's D7 gate (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*, its D7
   // bullet; flagged for his read): where the runs without a conversion put every marketplace year above where help with
   // copays and deductibles ends (2.5 × the poverty line, `costSharingReductionCeiling`) in the steady market and the
@@ -1473,7 +1479,7 @@ export const copy = {
   // qualify" to every seat of that card. The help is named in full, never "that help" alone, which the fix read's hunter
   // took for the premium discount too.
   rothCopayHelpTooHigh:
-    'In the steady market and the rough market, your income as the marketplace counts it would be too high for help with copays and deductibles in every year you’re on the marketplace, even with no conversion. After a worse start in the markets, your income could dip low enough for that help, and a conversion could then take it away.',
+    'Even with no conversion, your income for the marketplace would be too high for help with copays and deductibles. That holds in both the steady market and the rough market, in every year you’re on the marketplace. After a worse start in the markets, your income could dip low enough for that help. A conversion could then take it away.',
 
   // --- P3·U11 — the health picture (the Healthcare sheet's words; since Act 6 · RC10 Retirement → Health Care's). Chrome
   // rides lever* (hedge-exempt, the prefix law above); plan-moving READOUTS ride the U11 control prefixes (shadowRate* /
@@ -1516,10 +1522,10 @@ export const copy = {
   healthFactMixed: 'When only one of you is on Medicare',
   leverHealthRegimeReverted: 'Current law',
   leverHealthRegimeRevertedHelp:
-    'The enhanced discount expired — help fades as income rises and disappears entirely above a set income level.',
+    'The bigger discount has expired. The discount shrinks as your income rises, and ends above an income limit.',
   leverHealthRegimeEnhanced: 'If the bigger discount returns',
   leverHealthRegimeEnhancedHelp:
-    'The 2021–2025 rules Congress may restore — more help at every income, with no point where it disappears entirely.',
+    'These are the 2021–2025 rules, which Congress may restore. The discount is bigger and has no income limit, but it still shrinks as income rises.',
   // Plan-moving READOUTS (require-hedge-swept by prefix).
   // Vocabulary law (Sonnet-5 audit 2026-07-03): 'line'/'cliff' belong to the ACA discount;
   // 'step' belongs to Medicare — one word per mechanism, everywhere on the sheet.
@@ -1747,7 +1753,7 @@ export const copy = {
     // surcharge's drug-plan piece" now binds the decomposition possessively, killing the
     // cross-surface polysemy with the landing's "a drug plan" (an extra-coverage PREMIUM —
     // the O14 one-lexeme-two-referents class). ONE verb, one owner, same hedges.
-    `The income surcharge a conversion can trip two years later is now part of these numbers. It’s priced to climb the way Medicare’s own projections read, its drug-plan piece included. A modeling choice: past those projections’ 2035 edge, the surcharge’s drug-plan piece holds at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
+    `These figures count Medicare’s income surcharge, which a conversion can trip two years later. B9 raises it over time the way Medicare’s own projections do. Their year-by-year figures stop at 2035. After that, B9 holds the surcharge’s drug-plan part at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
 
   // --- P3·U12 — the AssumptionPanel (the R7 escape hatch; council wf_dff75c2f-9e3). PREFIX
   // LAW: `assumption*` is the panel's CHROME prefix — labels, values, provenance lines,
@@ -2537,29 +2543,29 @@ export const copy = {
   // labelled-radio dialog; three-goals-each-a-gloss per the spec, live vocabulary = {leave-more,
   // pay-less-tax} today (live-bigger-now is deferred). Unset sentinel — no goal is pre-selected.
   goalPickerTitle: 'What should your plan aim for?',
-  goalPickerIntro: 'With the basics covered, pick the one thing your plan should lean toward.',
+  goalPickerIntro: 'B9 looks first at the odds your money lasts, then at the goal you choose.',
   // Card 14(a) — the blocked confirm's REASON, rendered at rest above the actions row AND announced on
   // a blocked press through the same key, so the seen word and the spoken word cannot drift. It states
   // the DIALOG'S precondition ("no radio is selected"), never the household's situation — which is why
   // it is the one sentence that may render on the cohort whose LEAD is omitted. Shape borrowed from its
   // Card 9 sibling `budgetApplyEmpty` (state → the way forward), at half the length so it stays one line
   // on a 390 px phone. `goalPicker*` is neither verdict- nor control-scoped (copyGuard's isVerdictKey /
-  // isControlKey), so it rides the three universal gates only; 'pick' is on FIELD_OP_ALLOWLIST and absent
-  // from DIRECTIVE_VERBS, so the clause-initial imperative after the em dash is legal.
-  goalPickerConfirmBlocked: 'No goal is picked yet — pick one above.',
+  // isControlKey), so it rides the three universal gates only; 'choose' is on FIELD_OP_ALLOWLIST and absent
+  // from DIRECTIVE_VERBS, so the clause-initial imperative is legal.
+  goalPickerConfirmBlocked: 'Choose a goal first.',
   // The goal options — a plain label + a one-line noun-phrase gloss each (no imperative verb, no jargon).
   // `leave-more` = the after-tax-to-heirs bequest (first-order §1014/IRD at the disclosed heir bracket —
   // never the gross figure); the gloss names the after-tax frame honestly.
   goalLeaveMoreLabel: 'Leave more behind',
-  goalLeaveMoreGloss: 'More left for your heirs, after taxes.',
+  goalLeaveMoreGloss: 'More left to your heirs, after taxes.',
   // `pay-less-tax` = minimize lifetime ALL-IN cost: income tax + the ACA premium after the credit +
   // Medicare (base Part B + IRMAA + the extras) — RULED 2026-10-05 by Briggsy, "All-in cost" (register
   // Tier 0, "Pay-less-tax ranks on income tax alone…"). The label and the id stay (his call); the gloss
-  // is HIS words, ONE line on BOTH arms of the built pricing state — "the premiums this tool counts" is
+  // is HIS words, ONE line on BOTH arms of the built pricing state — "the health premiums B9 counts" is
   // true on a healthcare-priced run AND on an unpriced one (where no premium is counted), so it needs no
   // gate where the hero does (`recDeltaPayLessTax` / `recDeltaPayLessTaxUnpriced`).
   goalPayLessTaxLabel: 'Pay less tax',
-  goalPayLessTaxGloss: 'Less paid over your lifetime in tax, and in the health-insurance premiums this tool counts.',
+  goalPayLessTaxGloss: 'Less paid over your lifetime in income tax and in the health premiums B9 counts.',
 
   // --- Act-4 · U16 §S3 — the COMMITTED beat (the honesty arc). PREFIX LAW (copyGuard):
   //   · GRADE WORDS + nameplate + the calm-unavailable + the withheld HEADINGS ride the `recommend*`
@@ -6351,48 +6357,49 @@ const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
   const lead = lineNoneYearsLead(years)
   const many = years.length > 1
   const noLimit = 'there’s no marketplace limit to fill up to'
+  const livesThrough = (lastYear: number, couple: boolean): string =>
+    couple
+      ? `In the steady market, with its middle lifespans, the last of you lives through ${lastYear}.`
+      : `In the steady market, with its middle lifespan, you live through ${lastYear}.`
   switch (reason.kind) {
     case 'working':
       return reason.who === 'both'
-        ? `${lead} you’re both still working, so health cover comes through work, not the marketplace, and ${noLimit}.`
+        ? `${lead} you’re both still working. Your health cover comes through work, so ${noLimit}.`
         : reason.who === 'one-of-two'
-          ? `${lead} one of you is still working, so health cover comes through work, not the marketplace, and ${noLimit}.`
+          ? `${lead} one of you is still working. Your health cover comes through work, so ${noLimit}.`
           : reason.who === 'one-other-on-medicare'
-            ? `${lead} one of you is still working and the other is on Medicare, so neither of you is on the marketplace, and ${noLimit}.`
-            : `${lead} you’re still working, so your health cover comes through work, not the marketplace, and ${noLimit}.`
+            ? `${lead} one of you is still working and the other is on Medicare. Neither of you is on the marketplace, so ${noLimit}.`
+            : `${lead} you’re still working. Your health cover comes through work, so ${noLimit}.`
     case 'turning-65': {
       const turns = reason.who === 'both' ? 'you both turn 65' : reason.who === 'one-of-two' ? 'one of you turns 65' : 'you turn 65'
       const income = years.length === 1 ? `${years[0]!}’s` : 'that year’s'
-      return `${lead} ${turns}. The tool counts that whole year on Medicare, so there’s no limit to fill up to then. The months before the birthday are still marketplace cover, judged on ${income} income against the limit.`
+      return `${lead} ${turns}. B9 counts that whole year on Medicare, so there’s no limit to fill up to then. But the months before the birthday are still marketplace cover. The real limit still applies to ${income} income.`
     }
     case 'on-medicare':
       return reason.living === 'both'
         ? `${lead} you’re both on Medicare, so ${noLimit}.`
         : reason.living === 'one'
           ? `${lead} you’re on Medicare, so ${noLimit}.`
-          : `${lead}, in the steady market, one of you is on your own and on Medicare, so ${noLimit}.`
+          : `${lead}, in the steady market, one of you is on your own and on Medicare. So ${noLimit}.`
     case 'no-limit-rules':
-      return `${lead} your plan prices the bigger discount, which has no income limit, so there’s no limit to fill up to.`
+      return `${lead} your plan uses the bigger discount. It has no income limit, so there’s nothing to fill up to.`
     case 'before-first-bill':
-      return `Your first Medicare bill, in ${reason.billYear}, is set from ${reason.incomeYear}’s income, so ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
+      return `Medicare sets your first bill, in ${reason.billYear}, from ${reason.incomeYear}’s income. So ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
     case 'after-last-bill':
-      return `Your plan’s last Medicare bill, in ${reason.billYear}, is set from ${reason.incomeYear}’s income, so ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
+      return `Medicare sets the last bill in your plan, in ${reason.billYear}, from ${reason.incomeYear}’s income. So ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
     case 'ran-out':
-      return `In the steady market the money runs out in ${reason.year}, so there’s nothing left to convert after that.`
+      return `In the steady market your money runs out in ${reason.year}, so there’s nothing left to convert after that.`
     case 'ended':
       return `Your plan runs through ${reason.lastYear}, so ${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in it.`
     case 'outlived': {
-      const unbilled = reason.unbilled !== undefined && reason.unbilled.length > 0 ? `no Medicare bill there reads the income of ${yearRunWords(reason.unbilled)}, and ` : ''
-      return reason.couple
-        ? `In the steady market, with its middle lifespans, the last of you lives through ${reason.lastYear}, so ${unbilled}${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in that future; ${many ? 'they stay' : 'it stays'} in your plan for a future where either of you lives longer.`
-        : `In the steady market, with its middle lifespan, you live through ${reason.lastYear}, so ${unbilled}${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in that future; ${many ? 'they stay' : 'it stays'} in your plan for a future where you live longer.`
+      const unbilled = reason.unbilled !== undefined && reason.unbilled.length > 0 ? ` No Medicare bill there uses the income of ${yearRunWords(reason.unbilled)}.` : ''
+      const longer = reason.couple ? 'either of you lives longer' : 'you live longer'
+      return `${livesThrough(reason.lastYear, reason.couple)}${unbilled} ${many ? 'The years' : 'The year'} ${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in that future. ${many ? 'They stay' : 'It stays'} in your plan for a future where ${longer}.`
     }
     case 'outlived-bill':
-      return reason.couple
-        ? `In the steady market, with its middle lifespans, the last of you lives through ${reason.lastYear}, so no Medicare bill there reads the income of ${yearRunWords(years)}.`
-        : `In the steady market, with its middle lifespan, you live through ${reason.lastYear}, so no Medicare bill there reads the income of ${yearRunWords(years)}.`
+      return `${livesThrough(reason.lastYear, reason.couple)} No Medicare bill there uses the income of ${yearRunWords(years)}.`
     case 'this-future':
-      return `In the steady market ${yearRunWords(years)} ${many ? 'don’t' : 'doesn’t'} have that line, so there’s nothing to fill up to.`
+      return `In the steady market, that line doesn’t apply in ${yearRunWords(years)}, so there’s nothing to fill up to.`
   }
 }
 
@@ -6514,11 +6521,15 @@ export interface ConversionSurchargeWords {
 }
 
 /** The conversion block's cost sentence where its conversions also raise Medicare's income surcharge (the U8 review): the
- *  whole cost "all told", then each part dated to the years it falls in (the conversion years' tax and discount, then the
+ *  whole cost "in all", then each part dated to the years it falls in (the conversion years' tax and discount, then the
  *  surcharge in its bill years), so no stated year is false; the total spans both. `inYear` is the conversion years' parts
  *  already worded, '' where they round to $0. */
 const blockCostAllTold = (subject: string, costFormatted: string, span: string, inYear: string, s: ConversionSurchargeWords): string =>
-  `So ${subject} could cost about ~$${costFormatted} all told: ${inYear === '' ? '' : `${span}, ${inYear}; and `}about ~$${s.amountFormatted} more in Medicare’s income surcharge, billed ${s.billedSpan}.`
+  `${upperFirst(subject)} could cost about $${costFormatted} in all. ${
+    inYear === ''
+      ? `That’s a rise in Medicare’s income surcharge, billed ${s.billedSpan}.`
+      : `${upperFirst(span)}, that’s ${inYear}. The rest, about $${s.amountFormatted}, is a rise in Medicare’s income surcharge, billed ${s.billedSpan}.`
+  }`
 
 /** The plan's last year and the ages of those living in it (`planRunsTo`, `analysisRuns.ts`, from the run's own last
  *  ages), where a run's money runs out before it (U10's small read, R-H1): a run-out line on the Analysis tabs names it, so
@@ -8200,8 +8211,8 @@ export const slots = {
    *  ROUNDS DOWN so a re-typed figure can never cross the rail its candidate was anchored under.
    *  Never swap them (money.ts states the provenance split in full). */
   rothPlanEcho: (amountFormatted: string, startYear: number, startPassed: boolean, years: number): string => {
-    const start = startPassed ? `started in ${startYear}` : `starting in ${startYear}`
-    return `Converting ~$${amountFormatted} a year for ${years} year${years === 1 ? '' : 's'}, ${start}.`
+    const start = startPassed ? `which started in ${startYear}` : `starting in ${startYear}`
+    return `B9 assumes you convert $${amountFormatted} a year for ${years} year${years === 1 ? '' : 's'}, ${start}.`
   },
 
   /** The winning-plan card's conversion row when the crowned plan converts NOTHING and the household
@@ -8220,7 +8231,7 @@ export const slots = {
    *  their PLAN CONTAINS, which is true whenever the arm can render at all. The sibling
    *  `leverRothAlreadyApplied` below records the same trap on the same field. */
   rothPlanTakenOut: (theirAmountFormatted: string): string =>
-    `Your plan has a ~$${theirAmountFormatted} a year conversion in it, and this one takes that back out.`,
+    `Your plan has a Roth conversion of $${theirAmountFormatted} a year. This strategy would drop it.`,
 
   /** The winning-plan card's second conversion line when BOTH plans convert and the schedules differ.
    *  `applyCandidate` strips the base's conversions before installing the candidate's, so the crowned
@@ -8234,7 +8245,7 @@ export const slots = {
    *  differently — see `winnerActionView`, where the floored crowned figure and this exact one can land
    *  on the same string and would otherwise announce a change the reader cannot see. */
   rothPlanReplaces: (theirAmountFormatted: string): string =>
-    `That replaces the ~$${theirAmountFormatted} a year already in your plan.`,
+    `That would replace your plan’s $${theirAmountFormatted} a year.`,
 
   /**
    * THE CROWNED conversion schedule — the winning-plan card's own sentence, and NOT `rothPlanEcho`.
@@ -8248,7 +8259,7 @@ export const slots = {
    * could enact it rejects the very year the card named. Same words, different speech act, opposite
    * truth value: that is why one honest home splits in two here rather than one vocabulary stretching.
    *
-   * BOTH ARMS ARE TRUE. The un-passed arm is the echo's wording verbatim (nothing was wrong with it).
+   * BOTH ARMS ARE TRUE. The un-passed arm names the first and the last year.
    * The passed arm makes NO commencement claim: it states the window's LENGTH and says what the window
    * is counted from (or, for a ONE-year window, which year it is), which holds whatever the wall clock
    * reads. Two sentences, one fact each — the em-dash apposition that would have fitted it on one line
@@ -8268,11 +8279,15 @@ export const slots = {
     /** The window opens in the plan's own first year; with someone still working it opens at the year work stops. */
     fromPlanStart = true,
   ): string => {
-    const window = `Converting ~$${amountFormatted} a year for ${years} year${years === 1 ? '' : 's'}`
-    if (!firstYearPassed) return `${window}, starting in ${firstYear}.`
+    if (!firstYearPassed) {
+      return years === 1
+        ? `It converts about $${amountFormatted} in ${firstYear}.`
+        : `It converts about $${amountFormatted} a year from ${firstYear} to ${firstYear + years - 1}.`
+    }
+    const window = `It converts about $${amountFormatted} a year for ${years} year${years === 1 ? '' : 's'}`
     return years === 1
-      ? `${window}. That year is ${firstYear}${fromPlanStart ? ', the first year of this plan' : ''}.`
-      : `${window}. Those years are counted from ${firstYear}${fromPlanStart ? ', the first year of this plan' : ''}.`
+      ? `${window}. That year is ${firstYear}${fromPlanStart ? ', the first year of your plan' : ''}.`
+      : `${window}. Those years count from ${firstYear}${fromPlanStart ? ', the first year of your plan' : ''}.`
   },
 
   /** Gap 6's LINE plan (KTD11): the line and the years the plan fills to it, never an amount (no amount exists until the
@@ -8284,10 +8299,10 @@ export const slots = {
    *  but convert nothing (`rothLinePlan.lineYears`), named as such, so the words never say the plan converts in a year it
    *  converts $0. `line` is `conversionLineName`'s. Shipped flagged for Briggsy's read. */
   rothPlanEchoLine: (line: string, years: readonly number[] | null, none: readonly number[] = [], absent: readonly LineAbsentRun[] = []): string => {
-    if (years === null) return `Converting as much as can fit under ${line} in each year that has that line.`
+    if (years === null) return `Your plan converts as much as can fit under ${line} in each year it applies.`
     const why = absent.length > 0 ? ` ${slots.linePlanWindowWhy(absent)}` : ''
-    if (years.length === 0 && none.length > 0) return `Set to convert as much as can fit under ${line}, but in the steady market it converts nothing in any year of this plan.${why}`
-    if (years.length === 0) return `Set to convert as much as can fit under ${line}, but no year of this plan has that line, so it converts nothing.${why}`
+    if (years.length === 0 && none.length > 0) return `Your plan is set to convert as much as can fit under ${line}. In the steady market, it converts nothing in any year.${why}`
+    if (years.length === 0) return `Your plan is set to convert as much as can fit under ${line}. But it applies in no year, so your plan converts nothing.${why}`
     // The years it converts nothing and the years with no line, each by its first year, so the tail reads in calendar order.
     const tail: [number, string][] = [
       ...(none.length > 0 ? [[Math.min(...none), `${lineNoneYearsLead(none)} it converts nothing in the steady market.`] as [number, string]] : []),
@@ -8297,11 +8312,11 @@ export const slots = {
       .sort((a, b) => a[0] - b[0])
       .map(([, sentence]) => ` ${sentence}`)
       .join('')
-    return `Converting as much as can fit under ${line} ${lineYearsPhrase(years)}.${rest}`
+    return `Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}.${rest}`
   },
   /** Why a line plan's window runs past its line's years (`rothLinePlan.lineAbsentRuns`; the register's Tier 2 *A line
    *  plan the tray holds…*, its applied-window half), one sentence per reason in calendar order: the echo's tail
-   *  (`rothPlanEchoLine`), and the tray's Roth row note beside the plan's own "Starting in which year" and "For how many
+   *  (`rothPlanEchoLine`), and the tray's Roth row note beside the plan's own "First year" and "For how many
    *  years". Named off the `roth` prefix on purpose (`leverRothAlreadyApplied`'s note): each sentence states a fact
    *  the run decided (who is on Medicare, the first bill's year), so the control readouts' hedge would manufacture doubt
    *  the tool does not have. Shipped flagged for Briggsy's read. */
@@ -8311,25 +8326,25 @@ export const slots = {
    *  sentences). Never "fills" or "converts" in those years: with no run yet, a year whose income is already over the
    *  line would be named as converting (the applied echo's U11 law). The tray's Roth row note. Flagged for Briggsy. */
   linePlanHeldWindow: (line: string, years: readonly number[], absent: readonly LineAbsentRun[]): string =>
-    `In this what-if there’s ${line} to fill up to ${lineYearsPhrase(years)}. ${absent.map(lineAbsentSentence).join(' ')}`,
+    `In this what-if, ${line} applies ${lineYearsPhrase(years)}. ${absent.map(lineAbsentSentence).join(' ')}`,
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
    *  never the same plan. Years as `rothPlanEchoLine`'s. */
   rothPlanReplacesLine: (line: string, years: readonly number[] | null): string => {
-    if (years === null) return `That replaces the conversions already in your plan, as much as can fit under ${line} in each year that has that line.`
+    if (years === null) return `That would replace your plan’s conversions. Your plan converts as much as can fit under ${line} in each year it applies.`
     if (years.length === 0) {
-      return `That replaces your plan’s setting to convert as much as can fit under ${line}, which converts nothing in any year of this plan.`
+      return `That would replace your plan’s setting to convert as much as can fit under ${line}. That setting converts nothing in any year.`
     }
-    return `That replaces the conversions already in your plan, as much as can fit under ${line} ${lineYearsPhrase(years)}.`
+    return `That would replace your plan’s conversions. Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}.`
   },
   /** `rothPlanTakenOut`'s line twin: the crowned plan converts nothing and the household's plan fills to a line. Years as
    *  `rothPlanEchoLine`'s. */
   rothPlanTakenOutLine: (line: string, years: readonly number[] | null): string => {
-    if (years === null) return `Your plan converts as much as can fit under ${line} in each year that has that line, and this one takes that back out.`
+    if (years === null) return `Your plan converts as much as can fit under ${line} in each year it applies. This strategy would drop that.`
     if (years.length === 0) {
-      return `Your plan is set to convert as much as can fit under ${line}, which converts nothing in any year of this plan, and this one takes that setting back out.`
+      return `Your plan is set to convert as much as can fit under ${line}, but it converts nothing in any year. This strategy would drop that setting.`
     }
-    return `Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}, and this one takes that back out.`
+    return `Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}. This strategy would drop that.`
   },
 
   /** U17 §S6 — THE APPLIED CONVERSION'S OWN PASSED START, STATED RATHER THAN REFUSED.
@@ -8424,25 +8439,25 @@ export const slots = {
    *  premiums"), and the causal chain is spelled out: converted dollar = income → smaller
    *  discount. Vocabulary rides the intro's "income-based discount", never "marketplace". */
   shadowRateLine: (cents: number): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Around those years, a converted dollar could cost about ${cents}¢ all told — the tax on it, plus the discount lost.`,
+    `A Roth conversion counts as income, and more income means a smaller marketplace discount. Around those years, one more dollar converted could cost about ${cents}¢: the tax on it, plus the discount you lose.`,
   /** The conversion tile where the year is PAST the line and the plan converts in no marketplace year (the U6 card's M1;
    *  where it does, the second run's block prices those years, {@link slots.shadowRateBlockNone} among its arms, since the
    *  U8 review's round 2): no discount is left to lose, so the next converted dollar costs the tax on it alone ("plus the
    *  discount lost" there named a loss the dollar cannot make). */
   shadowRateTaxOnly: (cents: number): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Around those years your income is past the line already, so there’s no discount left to lose, and a converted dollar could cost about ${cents}¢: the tax on it alone.`,
+    `In the middle future, your income around those years is already over the limit for the marketplace discount. So there’s no discount left to lose. One more dollar converted could cost about ${cents}¢: only the tax on it.`,
   /** The conversion tile where the household's OWN conversion in the anchor year is what takes that year past the line (the
    *  U6 card's M1): priced as a block, from two runs on the same futures (the year's income tax and net premium, with and
    *  without that conversion). No per-dollar rate (an average over this one amount reads as each dollar's price, while a
    *  smaller conversion that keeps the year under the line costs far less a dollar), and no income figure for the year
    *  without it (subtracting that from the line overstates the room: the conversion's own draws add income too, so the
    *  naive room reads rosy; subtracting the conversion from the over-the-line income reads cautious). With `surcharge` (the
-   *  U8 review: the conversion also raises Medicare's income surcharge two years on) the cost is "all told", each part
+   *  U8 review: the conversion also raises Medicare's income surcharge two years on) the cost is "in all", each part
    *  dated ({@link blockCostAllTold}); without it the words are the ones before it, byte for byte. */
   shadowRateBlock: (convertedFormatted: string, calendarYear: number, costFormatted: string, taxFormatted: string, discountFormatted: string, surcharge?: ConversionSurchargeWords): string =>
     surcharge === undefined
-      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line. Without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}. That’s about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`
-      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line. Without it, the year would stay under. ${blockCostAllTold('that conversion', costFormatted, `in ${calendarYear}`, `about ~$${taxFormatted} more income tax and the year’s whole discount, about ~$${discountFormatted}`, surcharge)}`,
+      ? `A Roth conversion counts as income, and more income means a smaller marketplace discount. Your plan converts about $${convertedFormatted} in ${calendarYear}, and that takes the year over the discount’s limit. Without it, the year would stay under. That conversion could cost about $${costFormatted} in all. That’s about $${taxFormatted} more income tax, and the year’s whole discount, about $${discountFormatted}.`
+      : `A Roth conversion counts as income, and more income means a smaller marketplace discount. Your plan converts about $${convertedFormatted} in ${calendarYear}, and that takes the year over the discount’s limit. Without it, the year would stay under. ${blockCostAllTold('that conversion', costFormatted, `in ${calendarYear}`, `about $${taxFormatted} more income tax and the year’s whole discount, about $${discountFormatted}`, surcharge)}`,
   /** The block where the plan converts in MORE than one marketplace year and, year by year in the middle future, each of
    *  those years' conversion is what takes that year past the line (the U6 re-walk, b9-7: `health` converts $20,000 a year
    *  in 2026 to 2029 and the one-year block priced 2026's alone, ~$13,300 under "in those years", against ~$54,900 for the
@@ -8455,8 +8470,8 @@ export const slots = {
    *  `surcharge`: as on {@link slots.shadowRateBlock}. */
   shadowRateBlockYears: (convertedFormatted: string, span: string, costFormatted: string, taxFormatted: string, discountFormatted: string, firstYear: number, firstCostFormatted: string, surcharge?: ConversionSurchargeWords): string =>
     surcharge === undefined
-      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. So those conversions could cost about ~$${costFormatted} ${span}. That’s about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`
-      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. In the middle future, each year’s conversion is what takes that year past the line. Without them, those years would stay under. ${blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)} In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`,
+      ? `A Roth conversion counts as income, and more income means a smaller marketplace discount. Your plan converts about $${convertedFormatted} in all ${span}. In the middle future, each year’s conversion takes that year over the discount’s limit. Without it, the year would stay under. Those conversions could cost about $${costFormatted} in all. That’s about $${taxFormatted} more income tax and about $${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about $${firstCostFormatted}, tax and lost discount together.`
+      : `A Roth conversion counts as income, and more income means a smaller marketplace discount. Your plan converts about $${convertedFormatted} in all ${span}. In the middle future, each year’s conversion takes that year over the discount’s limit. Without it, the year would stay under. ${blockCostAllTold('those conversions', costFormatted, span, `about $${taxFormatted} more income tax and about $${discountFormatted} of lost discount`, surcharge)} In ${firstYear} alone, the conversion could cost about $${firstCostFormatted}, tax and lost discount together.`,
   /** The block where the plan converts in more than one marketplace year but only SOME of those conversions take their
    *  year past the line in the middle future (`crossingYears` names them: "2027 to 2029", "2026 and 2028"): the same sum,
    *  the discount named as discount lost (in a year that stays under, it is the drag inside the room), never "each year's
@@ -8464,10 +8479,10 @@ export const slots = {
    *  start a year later, read the per-dollar tile while the later conversions crossed). `surcharge`: as on
    *  {@link slots.shadowRateBlock}. */
   shadowRateBlockYearsSome: (convertedFormatted: string, span: string, crossingYears: string, oneCrossing: boolean, costFormatted: string, taxFormatted: string, discountFormatted: string, surcharge?: ConversionSurchargeWords): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. In the middle future, ${oneCrossing ? `its conversion in ${crossingYears} is what takes that year past the line. Without it, that year would stay under` : `its conversions in ${crossingYears} are what take those years past the line. Without them, those years would stay under`}. ${
+    `A Roth conversion counts as income, and more income means a smaller marketplace discount. Your plan converts about $${convertedFormatted} in all ${span}. In the middle future, ${oneCrossing ? `the conversion for ${crossingYears} takes that year over the discount’s limit. Without it, that year would stay under` : `the conversions for ${crossingYears} take those years over the discount’s limit. Without them, those years would stay under`}. ${
       surcharge === undefined
-        ? `So those conversions could cost about ~$${costFormatted} ${span}. That’s about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount.`
-        : blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)
+        ? `Those conversions could cost about $${costFormatted} in all. That’s about $${taxFormatted} more income tax and about $${discountFormatted} of lost discount.`
+        : blockCostAllTold('those conversions', costFormatted, span, `about $${taxFormatted} more income tax and about $${discountFormatted} of lost discount`, surcharge)
     }`,
   /** The block where NONE of the plan's marketplace-year conversions takes its year past the line in the middle future (the
    *  yearly yield build's U8 review: a first year past the line on a one-time income, with later conversions under it, read
@@ -8493,19 +8508,25 @@ export const slots = {
     pastAnyway = false,
   ): string => {
     const subject = many ? 'those conversions' : 'that conversion'
-    const inYear = andList([
-      ...(taxFormatted === null ? [] : [`about ~$${taxFormatted} more income tax`]),
-      ...(discountFormatted === null ? [] : [`about ~$${discountFormatted} of lost discount`]),
-    ])
+    const parts = [
+      ...(taxFormatted === null ? [] : [`about $${taxFormatted} more income tax`]),
+      ...(discountFormatted === null ? [] : [`about $${discountFormatted} of lost discount`]),
+    ]
+    const inYear = andList(parts)
     const where = pastAnyway
       ? many
-        ? 'In the middle future, those years are past the line even without their conversions. So there’s no discount left to lose'
-        : 'In the middle future, that year is past the line even without its conversion. So there’s no discount left to lose'
+        ? 'In the middle future, those years are over the discount’s limit even without their conversions. So there’s no discount left to lose'
+        : 'In the middle future, that year is over the discount’s limit even without its conversion. So there’s no discount left to lose'
       : many
-        ? 'In the middle future, none of those conversions takes its year past the line'
-        : 'In the middle future, that conversion doesn’t take the year past the line'
-    return `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}. ${where}. ${
-      surcharge === undefined ? `So ${subject} could cost about ~$${costFormatted} ${span}. That’s ${inYear}.` : blockCostAllTold(subject, costFormatted, span, inYear, surcharge)
+        ? 'In the middle future, none of those conversions takes its year over the discount’s limit'
+        : 'In the middle future, that conversion doesn’t take the year over the discount’s limit'
+    // One part alone is the whole cost, so its figure is said once.
+    const cost =
+      parts.length === 1
+        ? `${upperFirst(subject)} could mean ${inYear}.`
+        : `${upperFirst(subject)} could cost about $${costFormatted} in all. That’s ${inYear}.`
+    return `A Roth conversion counts as income, and more income means a smaller marketplace discount. Your plan converts about $${convertedFormatted}${many ? ' in all' : ''} ${span}. ${where}. ${
+      surcharge === undefined ? cost : blockCostAllTold(subject, costFormatted, span, inYear, surcharge)
     }`
   },
   /** The second line on the conversion block where a year it prices as crossing does so in fewer than 9.5 of 10 futures
@@ -8539,12 +8560,12 @@ export const slots = {
   //  later years whose limits sit lower in today's dollars). The room is the printed limit less the printed income, so the
   //  reader's own subtraction matches it.
   shadowRateHeadroom: (year: number, magiFormatted: string, cliffFormatted: string, headroomFormatted: string): string =>
-    `In ${year}, before Medicare, the plan expects about ~$${magiFormatted} of income for your household. That is the number that year’s discount is judged on. Above about ~$${cliffFormatted} that year, the discount disappears entirely, so there’s roughly ~$${headroomFormatted} of room.`,
+    `In ${year}, before Medicare, B9 expects your income to be about $${magiFormatted}. That year’s discount depends on it. The limit that year is about $${cliffFormatted}. Above it, you’d get no discount. So there’s about $${headroomFormatted} of room.`,
   /** The discount fact's PAST-the-line twin of {@link shadowRateHeadroom} (the U6 card's M3): the household's own
    *  marketplace-years income and how far past the line it sits. Before it the over-the-line branch named no income of
    *  theirs, so the page's only income figure, the Medicare years' lower one, read as room under the line. */
   shadowRateOverLine: (year: number, magiFormatted: string, cliffFormatted: string, pastFormatted: string): string =>
-    `In ${year}, before Medicare, the plan expects about ~$${magiFormatted} of income for your household. That is the number that year’s discount is judged on. It’s about ~$${pastFormatted} past about ~$${cliffFormatted}, that year’s limit, where the discount disappears entirely.`,
+    `In ${year}, before Medicare, B9 expects your income to be about $${magiFormatted}. That year’s discount depends on it. The limit that year is about $${cliffFormatted}, and you’re about $${pastFormatted} over it. Above the limit, you’d get no discount.`,
   /** The discount fact's last line where a LATER marketplace year's own limit prints lower than the anchor year's (the
    *  Tier 1 *Health Care quotes one year's line…*, b9-cloud-23): each coverage year reads its own poverty guidelines,
    *  deflated into today's dollars, so the limit the sentence above quotes is never offered for a later year. Names the
@@ -8552,7 +8573,7 @@ export const slots = {
    *  year (the later limits are usually one figure held flat, so "the lowest, in 2027" would read as if the others sat
    *  higher). */
   shadowRateLaterLimit: (lowFormatted: string): string =>
-    `Later years before Medicare each have their own limit, as low as about ~$${lowFormatted} in today’s dollars.`,
+    `Each later year before Medicare has its own limit, as low as about $${lowFormatted} in today’s dollars.`,
   /** THE MIXED YEARS' CARD, its room arm (council wf_cab79ec0-d53, 2026-12-07, 8/10; the register's Tier 0 *The step card's
    *  room covers the one-enrollee years…*): in no year of the stretch are most futures past the marketplace limit, so the
    *  card names the stretch, then the year with the least room in that year's OWN frame (its marketplace income against its
@@ -9430,7 +9451,7 @@ export const slots = {
   /** An account or a stream, by whose it is: "Sam’s 401(k)", "Your pension". */
   workbenchFactOwned: (possessive: string, noun: string): string => upperFirst(`${possessive} ${noun}`),
   workbenchFactLeftOverSaved: (amount: string): string => `All of it, up to $${amount} a year`,
-  /** A custom withdrawal order, first to last: "Brokerage, then Pre-tax, then Roth". */
+  /** A custom withdrawal order, first to last: "Taxable, then Pre-tax, then Roth". */
   workbenchFactOrder: (buckets: readonly string[]): string => buckets.join(', then '),
   workbenchFactRoth: (amount: string, startYear: number, startPassed: boolean, years: number): string =>
     `$${amount} a year for ${years} year${years === 1 ? '' : 's'}, ${startPassed ? 'started in' : 'starting in'} ${startYear}`,
@@ -11336,14 +11357,14 @@ export const slots = {
     controls: { fill: boolean; showNone: boolean },
     readAt: { readonly at: StopTimes; readonly stop: EnteredStopWords } | null,
   ): string => {
-    const lead = `The discount on your marketplace premium stops entirely past its own income limit ($${figures.limit.value} in ${figures.limit.year}), which is higher than where help with copays and deductibles ends.`
-    const crosses = (ends: string, one: boolean) => `your plan’s conversions take your income past that limit ${ends}; without them, ${one ? 'that year' : 'those years'} would stay under`
+    const lead = `The marketplace discount on your premium ends once your income goes over a limit. The limit changes each year: it’s $${figures.limit.value} in ${figures.limit.year}. Help with copays and deductibles ends at a lower limit.`
+    const crosses = (ends: string, one: boolean) => `your plan’s conversions take your income over the discount’s limit ${ends}. Without them, ${one ? 'that year' : 'those years'} would stay under`
     const alsoShrinks = (shrinks: string | null) => (shrinks === null ? '' : ` They also shrink the discount ${shrinks}.`)
     const other = (name: string, m: typeof steady) =>
       m.ends !== null
-        ? ` In the ${name} market, they take your income past it ${m.ends} only${m.shrinks === null ? '' : `, and shrink the discount ${m.shrinks}`}.`
+        ? ` In the ${name} market, they take your income over it ${m.ends} only${m.shrinks === null ? '' : `, and shrink the discount ${m.shrinks}`}.`
         : m.shrinks !== null
-          ? ` In the ${name} market, they take no year’s income past it, but they shrink the discount ${m.shrinks}.`
+          ? ` In the ${name} market, they take no year’s income over it, but they shrink the discount ${m.shrinks}.`
           : ''
     const markets =
       steady.ends !== null && rough.ends !== null && steady.ends === rough.ends
@@ -11356,12 +11377,12 @@ export const slots = {
     const near =
       closest === null
         ? ''
-        : ` In the years they only shrink it, ${closest.year} comes closest to losing it, ${closest.market === null ? 'in both markets' : `in the ${closest.market} market`}: your income sits ${
+        : ` In the years they only shrink it, ${closest.year} comes closest to losing it, ${closest.market === null ? 'in both markets' : `in the ${closest.market} market`}. Your income is ${
             closest.gap === null ? 'right at' : `about $${closest.gap} under`
-          } that year’s limit ($${closest.limit}; the limit changes each year). ${
+          } that year’s limit of $${closest.limit}. ${
             closest.gap === null
-              ? 'One dollar more, such as a fund payout or a sale your plan doesn’t count, would end its whole discount.'
-              : 'That gap is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count.'
+              ? 'One dollar more would end that year’s whole discount. A fund payout or a sale your plan doesn’t count would do it.'
+              : 'That gap is income, not an amount to convert. The tax on a conversion comes from savings that can count as income too. So converting even part of the gap can end that year’s whole discount. So can a fund payout or a sale your plan doesn’t count.'
           }`
     const f = figures
     const taxName = f.federalOnly ? 'federal income tax' : 'income tax'
@@ -11373,23 +11394,23 @@ export const slots = {
         : ` Your ${f.outside.one ? 'conversion' : 'conversions'} ${f.outside.years} ${f.outside.one ? 'isn’t' : 'aren’t'} in these figures: you’re not on the marketplace then.`
     // Where the answer reads the style at another year than the plan's table these figures come from (`readAt`, the table's
     // own entered stop), they are not the answer's: the year they are read at, in the words every such page uses, in place of
-    // "already counted in your plan's answer" (on `dateloan` the answer stops in 2026, its table in 2031).
+    // "Your answer already counts …" (on `dateloan` the answer stops in 2026, its table in 2031).
     const counted =
       readAt !== null
         ? ` ${enteredStopSentence('figures', readAt.at, readAt.stop)}`
         : f.tax === null
-          ? ' The lost discount is already counted in your plan’s answer.'
-          : ` The lost discount and the ${taxName} are already counted in your plan’s answer.`
-    const none = 'To see your plan without them, choose None here'
-    const fill = 'to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line'
-    const guard = ' A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.'
+          ? ' Your answer already counts the lost discount.'
+          : ` Your answer already counts the lost discount and the ${taxName}.`
+    const none = `To see your plan without them, choose “${copy.workbenchRailRothNone}” here`
+    const fill = `choose “${copy.workbenchRailRothFill}”, then “${upperFirst(copy.conversionLineMarketplaceLimit)}”. That converts only up to the limit in each year it applies, and nothing in other years`
+    const guard = ' A year at the limit keeps its discount, but one dollar over loses all of it. That leaves no room for a fund payout or a sale your plan doesn’t count.'
     const levers =
       controls.showNone && controls.fill
-        ? ` ${none}. Or, ${fill}. Press Refresh to see either.${guard}`
+        ? ` ${none}. Or ${fill}. Press Refresh to see either one.${guard}`
         : controls.showNone
           ? ` ${none}, then press Refresh.`
           : controls.fill
-            ? ` To convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line, and press Refresh.${guard}`
+            ? ` You can ${fill}. Press Refresh to see it.${guard}`
             : ''
     return `${lead} ${markets}${near}${lost}${tax}${outside}${counted}${levers}`
   },

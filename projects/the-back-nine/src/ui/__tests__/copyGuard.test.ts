@@ -1426,7 +1426,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchFactPercent: slots.workbenchFactPercent('70'),
     workbenchFactOwned: slots.workbenchFactOwned('your spouse’s', 'pension'),
     workbenchFactLeftOverSaved: slots.workbenchFactLeftOverSaved('16,985'),
-    workbenchFactOrder: slots.workbenchFactOrder(['Brokerage', 'Pre-tax', 'Roth']),
+    workbenchFactOrder: slots.workbenchFactOrder(['Taxable', 'Pre-tax', 'Roth']),
     workbenchFactRoth: slots.workbenchFactRoth('40,000', 2027, false, 5),
     workbenchFactRothLine: [slots.workbenchFactRothLine(copy.conversionLineBracket22, [2026, 2027, 2028]), slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, null), slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, []), slots.workbenchFactRothLine(copy.conversionLineBracket10, [], [2026, 2027])].join(' '),
     workbenchFactExtrasToolFigure: slots.workbenchFactExtrasToolFigure('244'),
@@ -1481,7 +1481,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayRothLineDetailMarketplace: slots.trayRothLineDetailMarketplace('84,600', 2026, '8,400'),
     workbenchRailClaimLabel: slots.workbenchRailClaimLabel('your spouse’s'),
     workbenchRailClaimRange: slots.workbenchRailClaimRange(62),
-    workbenchRailRecAction: slots.workbenchRailRecAction('Brokerage first', '$40,000 a year for 5 years, starting in 2027'),
+    workbenchRailRecAction: slots.workbenchRailRecAction('Taxable first', '$40,000 a year for 5 years, starting in 2027'),
     workbenchRailRefusedStopWindow: slots.workbenchRailRefusedStopWindow(2026, 2036),
     // The one-time lever's refusals (the one-time what-if plan's KTD6), each named with "Selling the house".
     workbenchRailRefusedOneTimeClosed: slots.workbenchRailRefusedOneTimeClosed('Selling the house'),
@@ -3151,9 +3151,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const MUST_PASS = [
       copy.floorReadoutEyebrow, // "The essentials alone" — the subordinate relief line
       `${slots.xOfTen(9)} ${copy.floorReadoutCoverage}`, // "9 of 10 futures your essentials are covered"
-      copy.floorReadoutTrimNote, // "That assumes you spend only the essentials from the start…" (the count's own assumption)
-      slots.floorReadoutTrimNoteSince(2025), // …and its form on a plan opened in a later year
-      copy.goalPickerIntro, // "With the basics covered…" — gated on the FULL displayed state
+      copy.floorReadoutTrimNote, // "That’s if you live on just the essentials starting now…" (the count's own assumption)
+      copy.goalPickerIntro, // the goal picker's lead — gated on the FULL displayed state
       copy.budgetSheetIntro, // "Mark each line Essential or Extra…"
       copy.bandPricesEssentialsNote,
       copy.dateFloorInversionNote, // R27's inversion disclosure — the floor can land LATER

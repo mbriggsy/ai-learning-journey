@@ -4717,8 +4717,8 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       if (route === 'retired') {
         const conversion = page.locator('[data-health-fact-card="conversion"]')
         await expect(conversion, `${seed}: the conversion card never priced the block`).toContainText('on ~$80,000 converted', { timeout: 60_000 })
-        await expect(conversion).toContainText('Your plan converts ~$80,000 from 2026 to 2029')
-        await expect(conversion).toContainText('is what takes that year past the line')
+        await expect(conversion).toContainText('Your plan converts about $80,000 in all from 2026 to 2029')
+        await expect(conversion).toContainText('takes that year over the discount’s limit')
       }
       if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
       // The surcharge's stopgap (the many futures), or where the spread shows (the steady market, here on the essentials).

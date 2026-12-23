@@ -422,7 +422,7 @@ export function rothNotes(
  *    `refusal` slot instead), the plan's own line read on the committed run where it has no year (`own`: the plan converts
  *    nothing there, so it says so; `rothPlanEchoLine`'s empty arm), then why the plan's window runs past its line's years
  *    (`ownAbsent`, `rothLinePlan.lineAbsentRuns` on the committed rows: the compared column names only the years it fills,
- *    beside the row's own "Starting in which year" and "For how many years");
+ *    beside the row's own "First year" and "For how many years");
  *  - with a line plan held and not refused, where its window runs past its line's years, the years that have the line and
  *    why the rest have none (`heldWindow`, `rothLinePlan.heldLineWindow` on the what-if's own built params);
  *  - where either column fills to a Medicare surcharge line, what that line is when the money moves (U5's published-line

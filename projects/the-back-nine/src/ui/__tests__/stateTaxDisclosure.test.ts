@@ -91,8 +91,8 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     expect(composeRothOmissionsNote(false, false, false)).toBe(copy.rothOmissionsNote)
     const priced = composeRothOmissionsNote(true, false, false)!
     expect(priced, 'the run prices state tax ⇒ it is no longer "not counted"').not.toContain('state income tax')
-    expect(priced, 'the pre-65 item STAYS for an age-mixed non-ACA household').toContain('pre-65 health-plan side effects')
-    expect(priced, 'its one plural item takes "they", never a dangling "each"').toContain('they could move this picture')
+    expect(priced, 'the pre-65 item STAYS for an age-mixed non-ACA household').toContain('your health premiums before 65')
+    expect(priced, 'its one item takes "that", never a dangling "each"').toContain('That could move these figures')
     // 'roth' prefix ⇒ require-hedge-swept: the priced variant still wears its hedge.
     expect(lintCopy(priced, ['require-hedge'])).toEqual([])
   })
@@ -105,7 +105,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     const all65Unpriced = composeRothOmissionsNote(false, true, false)!
     expect(all65Unpriced).toBe(copy.rothOmissionsNoteAll65)
     expect(all65Unpriced, 'state-tax item STAYS while unpriced').toContain('state income tax')
-    expect(all65Unpriced, 'the pre-65 clause dies for an all-65+ household').not.toContain('pre-65')
+    expect(all65Unpriced, 'the pre-65 clause dies for an all-65+ household').not.toContain('before 65')
     expect(all65Unpriced, 'the single-item variant reads "it", never a dangling "each"').not.toContain('each')
     expect(lintCopy(all65Unpriced, ['require-hedge'])).toEqual([])
 
@@ -122,22 +122,22 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   it('composeRothOmissionsNote ACA-priced axis: the blanket pre-65 claim dies, cost-sharing named, the discount affirmed in', () => {
     const acaUnpricedState = composeRothOmissionsNote(false, false, true)!
     expect(acaUnpricedState).toBe(copy.rothOmissionsNoteAcaPriced)
-    expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('pre-65 health-plan side effects')
+    expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('health premiums before 65')
     expect(acaUnpricedState, 'the TRUE residual is named (never silently dropped — the veto)').toContain('help with copays and deductibles')
     // The register's *The rules line's door lands on the comparison…* (f): each clause says which way it leans.
     // b9-34's Caddie card: the omission is a cost of converting the numbers leave out, so the truth is WORSE than shown
     // ("look better than shown", the funding note's phrase for an upside, said the reverse); past the cliff the discount ends.
-    expect(acaUnpricedState, 'the residual names its direction').toContain('so converting could turn out worse than shown')
+    expect(acaUnpricedState, 'the residual names its direction').toContain('So converting could turn out worse than shown')
     expect(acaUnpricedState, 'the affirmation says what a conversion does to the discount').toContain('how a conversion’s extra income can shrink or end it')
-    expect(acaUnpricedState, 'the affirmation names the priced coupling').toContain('income-based discount')
+    expect(acaUnpricedState, 'the affirmation names the priced coupling').toContain('These figures do count the marketplace discount')
     expect(acaUnpricedState, 'state-tax item STAYS while unpriced').toContain('state income tax')
 
     const acaPricedState = composeRothOmissionsNote(true, false, true)!
     expect(acaPricedState).toBe(copy.rothOmissionsNoteStatePricedAcaPriced)
     expect(acaPricedState).not.toContain('state income tax')
     expect(acaPricedState).toContain('help with copays and deductibles')
-    expect(acaPricedState).toContain('so converting could turn out worse than shown')
-    expect(acaPricedState).toContain('income-based discount')
+    expect(acaPricedState).toContain('So converting could turn out worse than shown')
+    expect(acaPricedState).toContain('These figures do count the marketplace discount')
 
     for (const v of [acaUnpricedState, acaPricedState]) {
       expect(lintCopy(v, ['require-hedge'])).toEqual([])
@@ -150,7 +150,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     const notes = (Object.values(copy) as unknown[]).filter((v): v is string => typeof v === 'string' && v.includes('help with copays and deductibles, which'))
     expect(notes.length, 'the eight ACA-priced Roth notes').toBe(8)
     for (const v of notes) {
-      expect(v).toContain('which a conversion’s extra income can cost you, so converting could turn out worse than shown.')
+      expect(v).toContain('which a conversion’s extra income can cost you. So converting could turn out worse than shown.')
       expect(v).not.toContain('better than shown')
       expect(v).toContain('can shrink or end it')
     }
@@ -161,12 +161,12 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
       const current = composeRothOmissionsNote(statePriced, false, true, 'current')!
       expect(current, 'current law on both sides keeps today’s words').toBe(composeRothOmissionsNote(statePriced, false, true))
       const bigger = composeRothOmissionsNote(statePriced, false, true, 'bigger')!
-      expect(bigger).toContain('The bigger marketplace discount your plan assumes is already in these numbers')
-      expect(composeRothOmissionsNote(statePriced, false, true, 'each-plan-bigger')!).toContain('current law’s in this what-if, and the bigger one in your plan')
-      expect(composeRothOmissionsNote(statePriced, false, true, 'each-what-if-bigger')!).toContain('the bigger one in this what-if, and current law’s in your plan')
+      expect(bigger).toContain('These figures do count the bigger marketplace discount your plan assumes')
+      expect(composeRothOmissionsNote(statePriced, false, true, 'each-plan-bigger')!).toContain('This what-if uses current law’s discount. Your plan uses the bigger one.')
+      expect(composeRothOmissionsNote(statePriced, false, true, 'each-what-if-bigger')!).toContain('This what-if uses the bigger discount. Your plan uses current law’s.')
       for (const d of ['bigger', 'each-plan-bigger', 'each-what-if-bigger'] as const) {
         const v = composeRothOmissionsNote(statePriced, false, true, d)!
-        expect(v.startsWith(current.slice(0, current.indexOf(' The income-based')))).toBe(true)
+        expect(v.startsWith(current.slice(0, current.indexOf(' These figures do count')))).toBe(true)
         expect(v.includes('state income tax'), 'the state-tax item follows the priced state alone').toBe(!statePriced)
         expect(lintCopy(v, ['require-hedge'])).toEqual([])
         expect(lintCopy(v, ['false-certainty', 'advice-verb', 'superlative'])).toEqual([])
@@ -186,7 +186,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   // under the line (b9-36's Caddie card: 27 of 2,000 on healthnc). Anything else keeps the words as shipped.
   it('composeRothOmissionsNote’s copay axis: "above" adds what the tool knows right after the clause, which stays; "maybe" keeps every arm as shipped', () => {
     const DISCOUNTS = ['current', 'bigger', 'each-plan-bigger', 'each-what-if-bigger'] as const
-    const clause = 'help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown.'
+    const clause = 'help with copays and deductibles, which a conversion’s extra income can cost you. So converting could turn out worse than shown.'
     for (const statePriced of [false, true]) {
       for (const d of DISCOUNTS) {
         const shipped = composeRothOmissionsNote(statePriced, false, true, d)!

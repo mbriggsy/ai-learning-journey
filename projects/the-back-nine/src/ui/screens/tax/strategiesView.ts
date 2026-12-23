@@ -97,7 +97,7 @@ export interface GoalChoice {
 export interface StrategiesAsk {
   readonly sentence: string
   readonly legend: string
-  /** "With the basics covered…": only on a raw outcome its premise holds for (on-track, over-funded, borderline). */
+  /** The goal picker's lead: only on an on-track, over-funded or borderline raw outcome. */
   readonly lead?: string
   readonly goals: readonly GoalChoice[]
   readonly goal: RecommendationGoal | undefined
@@ -224,8 +224,8 @@ export const HEIR_BRACKET_ITEMS: readonly { readonly value: string; readonly lab
 export const DEFAULT_HEIR_BRACKET = solverAssumedHeirBracket.value
 
 /** The goal picker's lead premise (the old GoalPicker's verdict gate, on the RAW triple: Act 6 · RC4's ruling): a
- *  positive list, so a new outcome state falls to silence. "With the basics covered" is false on an off-track or
- *  already-failing household, so there the lead is omitted, never reworded. */
+ *  positive list, so a new outcome state falls to silence. The lead claims nothing about the plan since 2026-12-23
+ *  (it said the basics were covered, false on a borderline answer too), so this gate no longer guards a claim. */
 export function goalLeadPremiseHolds(answer: MemoryModelSnapshot['answer']): boolean {
   const raw = rawDisplayed(answer)
   return raw !== null && (raw.outcomeState === 'on-track' || raw.outcomeState === 'over-funded' || raw.outcomeState === 'borderline')

@@ -608,8 +608,8 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
   }, 60_000)
 
   // The register's Tier 2 *A line plan the tray holds doesn't say which years of its window it fills until it is applied*,
-  // its applied-window half (the U9 Caddie card): the compared column names 2026 to 2031 beside the row's own "Starting in
-  // which year 2026" and "For how many years 8", so the row says why 2032 and 2033 have no limit, from the committed rows
+  // its applied-window half (the U9 Caddie card): the compared column names 2026 to 2031 beside the row's own "First
+  // year 2026" and "For how many years 8", so the row says why 2032 and 2033 have no limit, from the committed rows
   // and their run's own reading. While a Roth what-if is held, the row names neither (the held plan's own years are the
   // entry's other half).
   it('the applied plan’s window runs past its line: the row says why 2032 and 2033 have no limit (`healthline`)', () => {
@@ -631,7 +631,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     expect(rothRow(v).compared).toBe(slots.workbenchFactRothLine(limitName, [2026, 2027, 2028, 2029, 2030, 2031]))
     expect(rothRow(v).notes).toContain(why)
     expect(why).toBe(
-      'In 2032 one of you turns 65. The tool counts that whole year on Medicare, so there’s no limit to fill up to then. The months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+      'In 2032 one of you turns 65. B9 counts that whole year on Medicare, so there’s no limit to fill up to then. But the months before the birthday are still marketplace cover. The real limit still applies to 2032’s income. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
     )
     const held = trayView(input(healthline, { committedRows, pending: [{ kind: 'roth', conversion: { kind: 'plan', plan: { ...plan, years: 6 } } }] }))
     expect(rothRow(held).notes, 'a held Roth what-if: not the plan’s window words').not.toContain(why)
@@ -649,7 +649,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
       rothRow(trayView(input(draft, { pending: [{ kind: 'roth', conversion: { kind: 'plan', plan } }] }))).notes
     const medicare = hold({ line: 'medicare-1', startYearOffset: 0, years: 5 })
     expect(medicare).toContain(
-      'In this what-if there’s the first Medicare surcharge line to fill up to each year from 2028 to 2030. Your first Medicare bill, in 2030, is set from 2028’s income, so 2026 and 2027 have no surcharge line to fill up to.',
+      'In this what-if, the first Medicare surcharge line applies each year from 2028 to 2030. Medicare sets your first bill, in 2030, from 2028’s income. So 2026 and 2027 have no surcharge line to fill up to.',
     )
     // The oracle beside the words: the run's own Medicare line years on the copy's params start at 2028.
     expect(lineYearsInRun(buildSpineParams(DEV_SEEDS.health), 'medicare-1')[0]).toBe(2)
@@ -660,7 +660,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
       ]),
     )
     // A window wholly inside the line's years: the fields already say it all.
-    expect(hold({ line: 'marketplace-limit', startYearOffset: 0, years: 3 }).some((n) => n.startsWith('In this what-if there’s'))).toBe(false)
+    expect(hold({ line: 'marketplace-limit', startYearOffset: 0, years: 3 }).some((n) => n.startsWith('In this what-if, the '))).toBe(false)
     // A bundle refused for the line (no year has it under the bigger discount): the row's wait words, never this note.
     const refused = trayView(
       input(DEV_SEEDS.health, {
@@ -671,7 +671,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
       }),
     )
     expect(rothRow(refused).refusal).toBeDefined()
-    expect(rothRow(refused).notes.some((n) => n.startsWith('In this what-if there’s'))).toBe(false)
+    expect(rothRow(refused).notes.some((n) => n.startsWith('In this what-if, the '))).toBe(false)
   }, 60_000)
 
   it('switching amount → line → amount keeps the window and replaces the kind; a line waits for its pick; Back’s fields are the plan’s own kind', () => {
@@ -881,7 +881,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(Math.round(d.steady.tax)).toBe(15_369)
       expect(Math.round(d.steady.discount)).toBe(49_531)
       expect(discountEndsWords(d, FULL)).toBe(
-        'The discount on your marketplace premium stops entirely past its own income limit ($84,600 in 2026), which is higher than where help with copays and deductibles ends. In the steady market, your plan’s conversions take your income past that limit from 2026 to 2029; without them, those years would stay under. In the rough market, they take your income past it in 2026 only, and shrink the discount from 2027 to 2029. In the years they only shrink it, 2028 comes closest to losing it, in the rough market: your income sits about $1,700 under that year’s limit ($84,523; the limit changes each year). That gap is income, not an amount to convert. The tax on a conversion is paid from savings that can count as income too. So converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count. In the steady market, from 2026 to 2029, your plan’s conversions would lose about $50,000 of discount in all. They would also add about $16,000 of income tax, though the converted money won’t be taxed again when it comes out. The lost discount and the income tax are already counted in your plan’s answer. To see your plan without them, choose None here. Or, to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line. Press Refresh to see either. A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.',
+        'The marketplace discount on your premium ends once your income goes over a limit. The limit changes each year: it’s $84,600 in 2026. Help with copays and deductibles ends at a lower limit. In the steady market, your plan’s conversions take your income over the discount’s limit from 2026 to 2029. Without them, those years would stay under. In the rough market, they take your income over it in 2026 only, and shrink the discount from 2027 to 2029. In the years they only shrink it, 2028 comes closest to losing it, in the rough market. Your income is about $1,700 under that year’s limit of $84,523. That gap is income, not an amount to convert. The tax on a conversion comes from savings that can count as income too. So converting even part of the gap can end that year’s whole discount. So can a fund payout or a sale your plan doesn’t count. In the steady market, from 2026 to 2029, your plan’s conversions would lose about $50,000 of discount in all. They would also add about $16,000 of income tax, though the converted money won’t be taxed again when it comes out. Your answer already counts the lost discount and the income tax. To see your plan without them, choose “None” here. Or choose “Fill up to a line”, then “The income limit for the marketplace discount”. That converts only up to the limit in each year it applies, and nothing in other years. Press Refresh to see either one. A year at the limit keeps its discount, but one dollar over loses all of it. That leaves no room for a fund payout or a sale your plan doesn’t count.',
       )
     })
 
@@ -898,9 +898,9 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(Math.round(d.steady.tax)).toBe(13_849)
       expect(Math.round(d.steady.discount)).toBe(28_645)
       const words = discountEndsWords(d, { statePriced: false, fill: true, showNone: true, readAt: null })!
-      expect(words).toContain(`past its own income limit ($${Math.round(d.steady.limit!.value).toLocaleString('en-US')} in 2027)`)
-      expect(words).toContain('In the steady market, your plan’s conversions take your income past that limit in 2027 and 2028; without them, those years would stay under. They also shrink the discount in 2026.')
-      expect(words).toContain('In the rough market, they take no year’s income past it, but they shrink the discount from 2026 to 2028.')
+      expect(words).toContain(`The limit changes each year: it’s $${Math.round(d.steady.limit!.value).toLocaleString('en-US')} in 2027.`)
+      expect(words).toContain('In the steady market, your plan’s conversions take your income over the discount’s limit in 2027 and 2028. Without them, those years would stay under. They also shrink the discount in 2026.')
+      expect(words).toContain('In the rough market, they take no year’s income over it, but they shrink the discount from 2026 to 2028.')
       // The register's Tier 2 *…"shrink" only…*: 2026 sits a few hundred dollars under the limit in both markets. The
       // oracle for the limit, outside the helper: coverage 2026 reads HHS' 2025 guidelines, $21,150 for two, × 4 = $84,600
       // (26 U.S.C. § 36B(c)(1)(A)); the gap is that less the plan's own 2026 income for the marketplace.
@@ -913,7 +913,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(d.steady.closestShrink!.gap).toBeCloseTo(oracleGap, 2)
       expect(d.rough.closestShrink?.year, 'the rough market’s closest of 2026 to 2028 is the same first year').toBe(2026)
       expect(words, 'both markets print the same year and gap, so no market is named; rounded down as Calibration prints it').toContain(
-        'In the years they only shrink it, 2026 comes closest to losing it, in both markets: your income sits about $500 under that year’s limit ($84,600; the limit changes each year). That gap is income, not an amount to convert.',
+        'In the years they only shrink it, 2026 comes closest to losing it, in both markets. Your income is about $500 under that year’s limit of $84,600. That gap is income, not an amount to convert.',
       )
       expect(words.indexOf('comes closest'), 'after the markets, before the figures').toBeLessThan(words.indexOf('conversions would lose about'))
       expect(words.indexOf('comes closest')).toBeGreaterThan(words.indexOf('from 2026 to 2028.'))
@@ -926,17 +926,17 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       const words = discountEndsWords({ steady: futureOf([2026], [], [2026], 0.4, 10_250), rough: NONE }, FULL)!
       expect(words).toContain('In the steady market, in 2026, your plan’s conversions would lose about $11,000 of discount.')
       expect(words).not.toContain('income tax,')
-      expect(words).toContain('The lost discount is already counted in your plan’s answer.')
+      expect(words).toContain('Your answer already counts the lost discount.')
     })
 
     it('the shrink years’ distance: the smaller gap across the markets, its market named where the two differ, right at it under a dollar, nothing with no shrink year', () => {
       const crossing = (closest: { year: number; gap: number; limit: number } | null, shrink: number[]) => futureOf([2026], shrink, [2026, ...shrink], 4_000, 10_000, [], closest)
       const both = discountEndsWords({ steady: crossing({ year: 2027, gap: 1_740, limit: 84_523 }, [2027]), rough: crossing({ year: 2028, gap: 762.4, limit: 83_102.4 }, [2028]) }, FULL)!
-      expect(both).toContain('2028 comes closest to losing it, in the rough market: your income sits about $700 under that year’s limit ($83,102; the limit changes each year).')
-      expect(both, 'the guard rides right after the figure').toContain('changes each year). That gap is income, not an amount to convert.')
+      expect(both).toContain('2028 comes closest to losing it, in the rough market. Your income is about $700 under that year’s limit of $83,102.')
+      expect(both, 'the guard rides right after the figure').toContain('limit of $83,102. That gap is income, not an amount to convert.')
       expect(both.match(/comes closest/g), 'one sentence, never one per market').toHaveLength(1)
       const at = discountEndsWords({ steady: crossing({ year: 2027, gap: 0.4, limit: 84_523 }, [2027]), rough: NONE }, FULL)!
-      expect(at).toContain('2027 comes closest to losing it, in the steady market: your income sits right at that year’s limit ($84,523; the limit changes each year). One dollar more, such as a fund payout or a sale your plan doesn’t count, would end its whole discount.')
+      expect(at).toContain('2027 comes closest to losing it, in the steady market. Your income is right at that year’s limit of $84,523. One dollar more would end that year’s whole discount. A fund payout or a sale your plan doesn’t count would do it.')
       expect(at).not.toContain('$0 under')
       expect(discountEndsWords({ steady: crossing(null, []), rough: NONE }, FULL)).not.toContain('comes closest')
     })
@@ -948,15 +948,15 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
 
     it('the controls: the fill (with the one-dollar guard) only where offered, None only where the what-if doesn’t hold it', () => {
       const d = { steady: futureOf([2026], [], [2026], 4_000, 10_000), rough: NONE }
-      expect(discountEndsWords(d, FULL)).toContain('Press Refresh to see either. A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.')
+      expect(discountEndsWords(d, FULL)).toContain('Press Refresh to see either one. A year at the limit keeps its discount, but one dollar over loses all of it. That leaves no room for a fund payout or a sale your plan doesn’t count.')
       const plain = discountEndsWords(d, { statePriced: true, fill: false, showNone: true, readAt: null })!
-      expect(plain).toContain('To see your plan without them, choose None here, then press Refresh.')
+      expect(plain).toContain('To see your plan without them, choose “None” here, then press Refresh.')
       expect(plain).not.toContain('Fill up to a line')
       expect(plain, 'no fill, no guard').not.toContain('one dollar over')
       const fillOnly = discountEndsWords(d, { statePriced: true, fill: true, showNone: false, readAt: null })!
-      expect(fillOnly).not.toContain('choose None')
-      expect(fillOnly).toContain('one dollar over loses the whole year’s discount')
-      expect(discountEndsWords(d, { statePriced: true, fill: false, showNone: false, readAt: null })).toMatch(/already counted in your plan’s answer\.$/)
+      expect(fillOnly).not.toContain('choose “None”')
+      expect(fillOnly).toContain('one dollar over loses all of it')
+      expect(discountEndsWords(d, { statePriced: true, fill: false, showNone: false, readAt: null })).toMatch(/already counts the lost discount and the income tax\.$/)
     })
 
     // W16 of the U11 cold read: on `dateloan` the answer stops in 2026 with Guardrails while the plan's table, which these
@@ -967,14 +967,14 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       const at = { at: { year: 2031 }, stop: { kind: 'without', rule: 'Guardrails' } } as const
       const words = discountEndsWords(d, { ...FULL, readAt: at })!
       expect(words).toContain(`Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then. ${slots.enteredStop('figures', { year: 2031 }, at.stop)} To see your plan without them`)
-      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, you stop working in 2031, the date without your Guardrails.')
-      expect(words).not.toContain('already counted')
+      expect(slots.enteredStop('figures', { year: 2031 }, at.stop)).toBe('In these figures, work stops in 2031, the date without your Guardrails.')
+      expect(words).not.toContain('already counts')
       // Everything else is the line as before.
-      expect(words.replace(` ${slots.enteredStop('figures', { year: 2031 }, at.stop)}`, ' The lost discount and the income tax are already counted in your plan’s answer.')).toBe(discountEndsWords(d, FULL))
+      expect(words.replace(` ${slots.enteredStop('figures', { year: 2031 }, at.stop)}`, ' Your answer already counts the lost discount and the income tax.')).toBe(discountEndsWords(d, FULL))
       // The row carries the table's own stop to the line.
       const held: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } } }
       const notes = row(trayView(input(healthnc, { pending: [held], copayHelp: 'above', discountEnds: reach(healthnc)!, committedStop: at })), 'roth')!.notes
-      expect(notes.some((n) => n.includes(slots.enteredStop('figures', { year: 2031 }, at.stop)) && !n.includes('already counted'))).toBe(true)
+      expect(notes.some((n) => n.includes(slots.enteredStop('figures', { year: 2031 }, at.stop)) && !n.includes('already counts'))).toBe(true)
     })
 
     it('the bigger discount has no limit, so nothing crosses and the row adds no line; a fill to the limit sits at it, never past', () => {

@@ -384,7 +384,7 @@ describe('recommendationView — the committed beat (Q1 delta-as-hero + source-b
     const clear = (margin: number) => ({ margin, se: 0.001, band: 0.00196, beyondBand: true, paths: 16000 })
     const demoted: GradeResult = { grade: 'coin-flip', memberMargins: [clear(0.006), clear(0.0058)], demotionFired: true, subTenthCollapse: false }
     // The fixture's runner-up id is 'bracket-fill' (its order "Low-tax room first"); the winner's order is taxable-first
-    // ("Brokerage first"), the second slot parameter.
+    // ("Taxable first"), the second slot parameter.
     const hinge = (c: SolveRecommendation['noConversionComparator'], over: Partial<SolveRecommendation> = {}) =>
       asRec(recommendationView(committed(leaveMoreRec({ grade: demoted, namedDriver: 'aca-enhanced-subsidies', ...(c !== undefined ? { noConversionComparator: c } : {}), ...over })), { spineConfidence: spine })).grade.hingeNote
     const W = copy.leverPolicyTaxableFirst
@@ -758,7 +758,7 @@ describe('recommendationView — the pay-less-tax ALL-IN hero follows the run’
       'Costs about $12,000 less in lifetime tax and health premiums than your plan.',
     )
     expect(slots.recDeltaPayLessTaxUnpriced('12,000')).toBe('Costs about $12,000 less in lifetime income tax than your plan.')
-    expect(copy.goalPayLessTaxGloss).toBe('Less paid over your lifetime in tax, and in the health-insurance premiums this tool counts.')
+    expect(copy.goalPayLessTaxGloss).toBe('Less paid over your lifetime in income tax and in the health premiums B9 counts.')
     expect(copy.recDiscAllInScope).toBe(
       'This counts your income tax and your health premiums. It leaves out copays and deductibles, which a strategy could change.',
     )
@@ -1055,7 +1055,7 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
     const base = leaveMoreRec()
     const card = cardOf({ ...base, winner: withConversion(base.winner, conv(43_617, 0, 9)) })
     expect(card.orderLabel).toBe(copy.leverPolicyTaxableFirst)
-    expect(card.orderGloss).toBe(copy.leverPolicyTaxableFirstHelp)
+    expect(card.orderGloss).toBe(copy.leverPolicyTaxableFirstCard)
     // The reused gloss is why no imperative had to be authored: every shipped one is third-person, so
     // it clears the UNIVERSAL advice-verb gate that a "Draw your brokerage down first" would trip.
     expect(lintCopy(card.orderGloss, ['advice-verb'])).toEqual([])
@@ -1071,7 +1071,7 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
   it('the crowned amount ROUNDS DOWN — the hero’s dialect would quote it PAST the rail it was anchored under', () => {
     const base = leaveMoreRec()
     const card = cardOf({ ...base, winner: withConversion(base.winner, conv(43_617, 0, 9)) })
-    expect(card.conversionLine).toContain('~$43,000')
+    expect(card.conversionLine).toContain('about $43,000')
     // NON-VACUITY, and the whole reason the actionable dialect exists: the sibling formatter this very
     // surface uses for the hero renders the SAME input as 44,000 — $383 ABOVE the anchor, quoted to a
     // reader who can type it into the Roth lever and cross the cliff the candidate was built under.
@@ -1090,7 +1090,7 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
       noActionBaseline: withConversion(base.noActionBaseline, conv(43_617, 0, 4)),
     })
     expect(card.conversionLine).toBe(slots.rothPlanTakenOut('43,617'))
-    expect(card.conversionLine).toContain('~$43,617')
+    expect(card.conversionLine).toContain('of $43,617 a year')
     // NON-VACUITY: the actionable dialect — correct for OUR figure — would have shaved $617 off THEIRS.
     expect(card.conversionLine, 'the reader’s own number is never floored').not.toContain('43,000')
   })
@@ -1106,7 +1106,7 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
       noActionBaseline: withConversion(base.noActionBaseline, conv(20_450, 0, 4)),
     })
     expect(card.conversionNote).toBe(slots.rothPlanReplaces('20,450'))
-    expect(card.conversionNote, 'their figure is quoted whole, never floored').toContain('~$20,450')
+    expect(card.conversionNote, 'their figure is quoted whole, never floored').toContain('your plan’s $20,450 a year')
     expect(formatActionableDollar(20_450), 'the dialect the note must NOT use').toBe('20,000')
   })
 
@@ -1123,7 +1123,7 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
     })
     expect(formatActionableDollar(21_900), 'the two really do collide at display precision').toBe('21,000')
     expect(formatEnteredDollar(21_000)).toBe('21,000')
-    expect(card.conversionLine, 'the crowned schedule still states itself').toContain('~$21,000')
+    expect(card.conversionLine, 'the crowned schedule still states itself').toContain('about $21,000')
     expect(card.conversionNote, 'two identical figures can never carry a replacement claim').toBeUndefined()
   })
 
@@ -1166,10 +1166,10 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
     // THE DEFECT, pinned directly: no commencement claim in any tense.
     expect(card.conversionLine, 'nothing has started — they have not adopted this plan').not.toContain('started')
     expect(card.conversionLine, 'and it must not promise a start that is already behind them').not.toContain(
-      'starting',
+      'from 2026 to ',
     )
     // …while still carrying the two facts the row exists for, and the plan's own first year.
-    expect(card.conversionLine).toContain('~$43,000')
+    expect(card.conversionLine).toContain('about $43,000')
     expect(card.conversionLine).toContain('9 years')
     expect(card.conversionLine).toContain('2026')
     expect(card.conversionLine, 'the build year is never re-based onto the wall clock').not.toContain('2029')
@@ -1195,18 +1195,18 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
     // The passed-arm laws hold on the singular arm too: no commencement claim in any tense, and the build
     // year is never re-based onto the wall clock.
     expect(card.conversionLine).not.toContain('started')
-    expect(card.conversionLine).not.toContain('starting')
+    expect(card.conversionLine).not.toContain(' in 2026')
     expect(card.conversionLine).not.toContain('2029')
-    // The un-passed singular arm keeps the echo's plain wording (the window sentence is shared).
+    // The un-passed singular arm names its start year.
     expect(slots.rothPlanRanked('43,000', 1, 2026, false)).toBe(
-      'Converting ~$43,000 a year for 1 year, starting in 2026.',
+      'It converts about $43,000 in 2026.',
     )
   })
 
   it('a FRESH plan still reads as plainly as the echo did — the fix costs the common case nothing', () => {
     const base = leaveMoreRec()
     const card = cardOf({ ...base, winner: withConversion(base.winner, conv(43_617, 0, 9)) })
-    expect(card.conversionLine).toContain('starting in 2026')
+    expect(card.conversionLine).toContain('from 2026 to 2034')
   })
 
   it('NO-CHANGE register: the card does not render, even when the crowned plan converts', () => {

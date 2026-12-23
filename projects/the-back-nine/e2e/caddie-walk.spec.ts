@@ -2969,13 +2969,13 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     // discount returns" under the applied rules, never the plan a household opens.
     await gotoSeedFinal(page, 'healthnc')
     // The discount line (b9-38): the plan's own conversions end the discount, in both markets here.
-    await walkRothNote(page, outDir, [copy.rothCopayHelpTooHigh, 'stops entirely past its own income limit'])
+    await walkRothNote(page, outDir, [copy.rothCopayHelpTooHigh, 'ends once your income goes over a limit'])
   },
   healthss: async (page, outDir) => {
     await walkStepCard(page, outDir, true, false)
     // The discount line's arm where one market has no crossing year (b9-38).
     await gotoSeedFinal(page, 'healthss')
-    await walkRothNote(page, outDir, 'they take no year’s income past it')
+    await walkRothNote(page, outDir, 'they take no year’s income over it')
   },
   retired: async (page, outDir) => captureStepCard(page, outDir, 'health-care-step', false, true),
 }

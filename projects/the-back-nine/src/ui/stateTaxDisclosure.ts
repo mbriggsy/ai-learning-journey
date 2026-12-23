@@ -133,7 +133,7 @@ export interface CopayHelpCounted {
 export type CopayHelp = CopayHelpReach | CopayHelpCounted
 
 /** The end of the copay clause every ACA-priced arm carries, after which `'above'` puts `copy.rothCopayHelpTooHigh`. */
-const COPAY_CLAUSE_END = 'so converting could turn out worse than shown.'
+const COPAY_CLAUSE_END = 'So converting could turn out worse than shown.'
 
 /** The discount each side runs under: the plan's own rules, and the what-if's (its subsidy-rules lever, else the plan's). */
 export function marketplaceDiscountShown(planBigger: boolean, whatIfBigger: boolean): MarketplaceDiscountShown {

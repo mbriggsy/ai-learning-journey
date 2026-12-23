@@ -468,6 +468,7 @@ describe('Shell â€” the phone menu (plan 3.1, "The phone shape")', () => {
       copy.shellPageHealthCare,
       copy.shellPageCashFlows,
       copy.shellPageTaxStrategies,
+      copy.shellPageTaxEstimate,
       copy.shellPageNetWorth,
       copy.shellPageGoals,
       copy.shellPageIncome,
@@ -868,6 +869,7 @@ describe('Shell â€” the pages with no table speak their own words (milestone 2â€
       [STRESS, '[data-stress-page="words"]'],
       [{ module: 'retirement', page: 'health-care' }, '[data-health-page="words"]'],
       [{ module: 'tax', page: 'strategies' }, '[data-calibration-words]', copy.taxStratTabCalibration],
+      [{ module: 'tax', page: 'estimate' }, '[data-tax-estimate-words]'],
     ] as const) {
       for (const readOnly of [false, true]) {
         render(<RoutedShell save={{ kind: 'none' }} snapshot={snap} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={route} readOnly={readOnly} />)
@@ -972,7 +974,7 @@ describe('Shell â€” the pages with no table speak their own words (milestone 2â€
     // Health Care its lifetime costs, with no aged line there.
     const TAX_STRATEGIES = { module: 'tax', page: 'strategies' } as const
     const HEALTH = { module: 'retirement', page: 'health-care' } as const
-    for (const route of [SS, STRESS, TAX_STRATEGIES, HEALTH]) {
+    for (const route of [SS, STRESS, TAX_STRATEGIES, { module: 'tax', page: 'estimate' } as const, HEALTH]) {
       const { lanes } = heldLanes()
       render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={lanes} wallCalendarYear={BUILD_YEAR + 2} stalenessNote agedBalancesYear={BUILD_YEAR} initialRoute={route} />)
       expect(screen.getByText(copy.stalenessHeroNote)).toBeInTheDocument()

@@ -3129,6 +3129,60 @@ test.describe(`gap 6 · U8 · Calibration on the phone (${PHONE.width}×${PHONE.
   }
 })
 
+// Tax → Tax Estimate (tax by year, `taxEstimateView.ts`): the year's taxes beside the chart of every year.
+const EST = ['[data-chart="tax-estimate"]', '[data-analysis-seat]'] as const
+
+async function toTaxEstimate(page: Page, seed: string): Promise<void> {
+  await gotoSeedFinal(page, seed)
+  await page.evaluate(() => {
+    window.location.hash = '#/tax/estimate'
+  })
+  await expect(page.locator(`${EST[0]} .highcharts-series-group`), 'Tax Estimate draws its chart').toBeAttached({ timeout: 60_000 })
+  await settleLayout(page)
+}
+
+async function auditTaxEstimate(page: Page, who: string, legend: readonly string[]): Promise<void> {
+  assertHcText(await hcAudit(page, ...EST), await hcFloorPx(page), { texts: [...legend], counts: { 'legend-item': legend.length, 'axis-label': 4 } }, who)
+  expect(hcMarkFailures(await hcMarks(page, EST[0], EST[1])), `${who}: the chart’s marks`).toEqual([])
+  await noSidewaysScroll(page, who)
+}
+
+test.describe(`tax by year · Tax Estimate at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+  test('?seed=healthnc: the first frame holds the title, the chart, the slider and the year’s taxes; each chart audited; the year moves them', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toTaxEstimate(page, 'healthnc')
+    await page.evaluate(() => window.scrollTo(0, 0))
+    for (const sel of ['main.result h1', EST[1], '[data-maps-scrubber]', '[data-tax-part="total"]']) {
+      expect(await bottomOf(page, sel), `${sel} inside the first frame`).toBeLessThanOrEqual(REAL.height)
+    }
+    await auditTaxEstimate(page, 'healthnc REAL rate', [copy.taxEstimateKindFederal, copy.taxEstimateKindState])
+    const first = await page.locator('[data-tax-part="total"]').textContent()
+    await page.locator('[data-maps-thumb] input').focus()
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
+    await expect(page.locator('[data-tax-year="2031"]')).toBeVisible()
+    expect(await page.locator('[data-tax-part="total"]').textContent()).not.toBe(first)
+    for (const name of [copy.taxEstimateChartBracket, copy.taxEstimateChartGains]) {
+      await page.locator('[data-tax-estimate] h2').first().getByRole('button').click()
+      await page.getByRole('menuitemradio', { name }).click()
+      await settleLayout(page)
+      await auditTaxEstimate(page, `healthnc REAL ${name}`, [])
+    }
+  })
+})
+
+test.describe(`tax by year · Tax Estimate on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+  test('?seed=healthnc: the chart, the slider, the year’s taxes, in order; no sideways scroll', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toTaxEstimate(page, 'healthnc')
+    const order = await page.evaluate(() => ['main.result h1', '[data-chart="tax-estimate"]', '[data-maps-scrubber]', '[data-tax-year]', '[data-tax-bands="ordinary"]'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top))
+    for (let i = 1; i < order.length; i++) expect(order[i]!, `in order at ${i}`).toBeGreaterThan(order[i - 1]!)
+    await page.locator(EST[1]).scrollIntoViewIfNeeded()
+    await auditTaxEstimate(page, 'healthnc PHONE', [copy.taxEstimateKindFederal, copy.taxEstimateKindState])
+  })
+})
+
 // The home says so too: while a run on an edit is in flight, Snapshot's ring card carries the same re-figuring line as
 // Probability (`copy.answerRefiguringVerdict` / `answerRefiguringDate`, through `ringReading.ts`), and past the phone
 // tier its box is held, so the ring and the R13 caveat do not move when it shows or clears. Held through the preview.

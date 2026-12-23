@@ -2863,6 +2863,7 @@ export const copy = {
   chartLegendItem: 'Show or hide {itemName}',
   shellModuleTax: 'Tax',
   shellPageTaxStrategies: 'Tax Strategies',
+  shellPageTaxEstimate: 'Tax Estimate',
   shellPageHealthCare: 'Health Care',
   // The gear (RC18): it opens Settings, the assumptions behind the plan.
   shellGear: 'Settings',
@@ -3899,6 +3900,46 @@ export const copy = {
   // of none is never "no future" (a sample's zero is a bound, the false certainty the 10-of-10 clamp refuses): it reads
   // as `confidenceShareFewer`, true of any sample with none run out.
   confidenceShareEvery: 'every future',
+  // --- Tax → Tax Estimate (tax by year; `taxEstimateView.ts`): one year's taxes by kind, the brackets it reaches, and
+  // every year's rate. `taxYear*` is said on both of its tabs. Kinds of tax, never causes: no line says what a
+  // conversion or a sale cost. ---
+  taxEstimateChartRate: 'Effective tax rate',
+  taxEstimateChartBracket: 'Top tax bracket',
+  taxEstimateChartGains: 'Long-term gains rate',
+  taxEstimateTitleRate: 'Your taxes as a share of your income',
+  taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
+  taxEstimateTitleGains: 'The rate on your last dollar of long-term gains',
+  taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
+  taxEstimateKindFederal: 'Federal income tax',
+  taxEstimateKindState: 'State income tax',
+  taxEstimateKindPayroll: 'Payroll tax',
+  taxEstimatePartFederal: 'Federal income tax',
+  taxEstimatePartGains: 'Federal tax on long-term gains',
+  taxEstimatePartSurtax: '3.8% tax on investment income',
+  taxEstimatePartUnknown: 'Extra tax B9 adds',
+  taxEstimatePartState: 'State income tax',
+  taxEstimateColTax: 'Tax',
+  taxEstimateColAmount: 'Amount',
+  taxEstimateColShare: 'Share of income',
+  taxEstimateColRate: 'Rate',
+  taxEstimateColRange: 'Taxable income',
+  taxEstimateColInside: 'Your income taxed at this rate',
+  taxEstimateColGainInside: 'Your gains taxed at this rate',
+  taxEstimateNothing: '–',
+  taxEstimateTopMark: '(the highest your income reaches)',
+  taxEstimateBandsTitle: 'Tax brackets',
+  taxEstimateGainBandsTitle: 'Rates on long-term gains',
+  taxEstimateIncomeNote:
+    'Income here is your income for tax before deductions. It leaves out Roth withdrawals, tax-free interest and the untaxed part of Social Security.',
+  taxEstimateBandsNote:
+    'Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. In today’s dollars each bracket’s top falls a little every year. The law raises it more slowly than prices.',
+  taxYearStateOnPay: 'Pennsylvania’s tax on pay isn’t in these figures. It is part of what a working year costs you.',
+  taxYearEarlyDraw: 'This year takes money from a retirement account before age 59½. B9 doesn’t charge the 10% tax on that, so the real tax is higher.',
+  taxYearRanOutPart: 'Your money runs out this year. The tax here is on the money you had left.',
+  taxYearUnknownKind:
+    'You entered investment income for your working years, and B9 doesn’t know what kind it is. It taxes that income at ordinary rates here. Your answer uses the costliest kind, so B9 adds the difference as extra tax.',
+  taxYearNoSplit: 'B9 can show your tax by year once you enter your expenses while you work.',
+  taxYearSomeNoSplit: 'The years you work aren’t shown. B9 needs your expenses while you work to figure their tax.',
   // --- Tax → Tax Strategies (Act 6 · RC8; `strategiesView.ts`, `summaryView.ts`, `taxRunsView.ts`): the solve's page.
   // The Strategies tab finds the recommendation; Summary, Comparison and Details read it. A one-future chart or table
   // names its market (steady or rough) in its title, so a single path is never read as the odds. ---
@@ -10639,6 +10680,18 @@ export const slots = {
     `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the runner-up.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: (order: string, winnerOrder: string): string =>
     `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
+  // --- Tax → Tax Estimate (tax by year, `taxEstimateView.ts`). Figures arrive formatted, to the dollar. ---
+  taxEstimateYear: (year: number): string => `Your taxes in ${year}`,
+  taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
+  taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
+  taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
+  taxEstimateGainTop: (pct: string): string => `Your last dollar of long-term gains is taxed at ${pct}.`,
+  taxEstimateGainNone: (pct: string): string => `You have no taxable long-term gains this year. A first dollar would be taxed at ${pct}.`,
+  taxEstimateBand: (low: string, high: string): string => `${low} to ${high}`,
+  taxEstimateBandOver: (low: string): string => `Over ${low}`,
+  taxEstimateFilingJoint: (year: number): string => `The rates for ${year}, for a married couple filing together.`,
+  taxEstimateFilingSingle: (year: number): string => `The rates for ${year}, for one person filing alone.`,
+  taxYearRunsOut: (year: number): string => `In the steady market your money runs out in ${year}. B9 shows no tax after that year.`,
   /** A one-future chart or table, named for its market (plan 4.0: a one-path picture is never read as the odds). */
   taxStratInMarket: (title: string, steady: boolean): string => `${title}, in the ${steady ? 'steady' : 'rough'} market`,
   // --- Calibration (gap 6's U8, `calibrationView.ts`). Figures arrive formatted: an overage in the ceiling dialect, a gap

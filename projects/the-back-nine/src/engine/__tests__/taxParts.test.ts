@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LedgerYearRow, RetirementState, SimulationParams } from '@shared/model'
 import { simulate, steadyFuture } from '@engine/simulate'
-import { capitalGainsLinesFor, federalTaxParts, ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
+import { capitalGainsBandsFor, federalTaxParts, ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -65,6 +65,15 @@ describe('the parts add up to the tax charged', () => {
     const working = all.filter((r) => r.workingYear !== undefined)
     expect(working.length).toBeGreaterThan(0)
     expect(working.every((r) => r.taxParts !== undefined && charged(r) > r.taxPaid)).toBe(true)
+  })
+
+  it('the Additional Medicare Tax (Form 8959): 0.9% of a joint couple’s pay over $250,000, inside the payroll tax', () => {
+    const first = rows(dated('tablewidest', 4))[0]!
+    // $262,000 and $188,000 of pay, $200,000 over the joint line in 2026.
+    expect(first.payByPerson).toEqual([262_000, 188_000])
+    expect(first.taxParts!.additionalMedicare).toBeCloseTo(1_800, 6)
+    expect(first.workingYear!.payrollTax).toBeGreaterThan(first.taxParts!.additionalMedicare)
+    expect(rows(spine('retired'))[0]!.taxParts!.additionalMedicare).toBe(0)
   })
 
   it('higher taxes: every part takes the stress copy’s multiple', () => {
@@ -153,11 +162,11 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
   })
 
   it('the gain lines: the printed 2026 figures, then a little lower each year in today’s dollars', () => {
-    expect(capitalGainsLinesFor('mfj', 2026)).toEqual({ zeroRateUpTo: 98_900, fifteenRateUpTo: 613_700 })
-    expect(capitalGainsLinesFor('single', 2026)).toEqual({ zeroRateUpTo: 49_450, fifteenRateUpTo: 545_500 })
+    const tops = (filing: 'mfj' | 'single', year: number) => capitalGainsBandsFor(filing, year).map((b) => b.upTo)
+    expect(capitalGainsBandsFor('mfj', 2026)).toEqual([{ rate: 0, upTo: 98_900 }, { rate: 0.15, upTo: 613_700 }, { rate: 0.2, upTo: null }])
+    expect(tops('single', 2026)).toEqual([49_450, 545_500, null])
     // The chained index gives up 0.28% a year to prices (CBO, February 2026): ten years on, $98,900 is about $96,150.
-    const later = capitalGainsLinesFor('mfj', 2036)
-    expect(later.zeroRateUpTo).toBeCloseTo(98_900 * (1 - 0.0028) ** 10, -2)
-    expect(later.fifteenRateUpTo).toBeLessThan(613_700)
+    expect(tops('mfj', 2036)[0]).toBeCloseTo(98_900 * (1 - 0.0028) ** 10, -2)
+    expect(tops('mfj', 2036)[1]).toBeLessThan(613_700)
   })
 })

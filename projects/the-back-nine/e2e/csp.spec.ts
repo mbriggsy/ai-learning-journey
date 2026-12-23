@@ -607,6 +607,11 @@ test.describe('CSP — real browser enforcement', () => {
     }
     await page.getByRole('tab', { name: copy.taxStratTabStrategies }).click()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Tax Strategies injected a <style> element').toBe(0)
+    // Tax → Tax Estimate (tax by year): the plan's own rows, no run of its own; its chart, its menu and its year tables.
+    await page.getByRole('link', { name: copy.shellPageTaxEstimate, exact: true }).click()
+    await expect(page.locator('[data-chart="tax-estimate"] .highcharts-series-group'), 'Tax Estimate’s chart never drew').toBeAttached({ timeout: 60_000 })
+    await expect(page.locator('[data-tax-band]').first(), 'the year’s brackets').toBeVisible()
+    expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Tax Estimate injected a <style> element').toBe(0)
 
     // The lock menu: a portaled menu, opened and closed by Escape.
     await page.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }).click()

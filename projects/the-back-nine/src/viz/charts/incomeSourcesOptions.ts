@@ -65,6 +65,8 @@ export interface YearBarsInput {
   readonly ranOut?: { readonly year: number; readonly label: string }
   /** The legend: on for two parts or more. */
   readonly legend: boolean
+  /** The year the page's own readout reads (Tax Estimate), marked by a thin upright line behind the columns. */
+  readonly chosenYear?: number
   /** The rule's yearly check's extras (U8): absent on every other chart. */
   readonly rule?: YearBarsRule
 }
@@ -148,6 +150,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
       tickInterval,
       lineWidth: 1,
       title: { text: hcPlain(input.axisTitle) },
+      ...(input.chosenYear !== undefined ? { plotLines: [{ value: input.chosenYear + axisOffset, className: 'b9-year-chosen', zIndex: 2 }] } : {}),
       ...(ranOutX !== undefined
         ? {
             // The axis runs through the ran-out year, so its band is a whole column slot inside the plot (the composer's

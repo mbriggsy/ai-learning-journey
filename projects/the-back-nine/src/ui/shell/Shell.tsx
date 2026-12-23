@@ -123,6 +123,8 @@ import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
 import { CalibrationPanel } from '../screens/tax/Calibration'
+import { TaxEstimate, TaxEstimatePanel } from '../screens/tax/TaxEstimate'
+import { taxEstimateView, type TaxEstimateChart } from '../screens/tax/taxEstimateView'
 import { MissingFactsWords } from '../screens/MissingFactLines'
 import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
@@ -1669,6 +1671,37 @@ export default function Shell({
     </div>
   ) : null
   const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false) : null
+  // ── Tax → Tax Estimate (tax by year): the plan's own rows in the steady market, no run of its own ─────────────────
+  const onTaxEstimate = screen === 'tax-estimate'
+  const [estimateChart, setEstimateChart] = useState<TaxEstimateChart>('rate')
+  const [estimateYear, setEstimateYear] = useState<number | null>(null)
+  const taxEstimate = !onTaxEstimate ? null : committedAnswer !== null && run.kind === 'run' ? (
+    <TaxEstimatePanel
+      view={taxEstimateView({
+        chart: estimateChart,
+        year: estimateYear,
+        plan: planRows(run, results.steady, snapshot.refiguring),
+        timeAxis: display.timeAxis,
+        stateClause: taxStateClause,
+        ruleClause: planRuleScope(committedAnswer),
+      })}
+      onChart={setEstimateChart}
+      onYear={setEstimateYear}
+      estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
+      onOpenDoor={openLiveDoor}
+    />
+  ) : (
+    (() => {
+      const words = noAnswerWords(copy.calibrationWaiting)
+      return words.missing !== undefined ? (
+        <MissingFactsWords view={words.missing} onOpen={openLiveDoor} data-tax-estimate-words="" />
+      ) : (
+        <p className="py-12 text-center text-body text-stone-900" data-tax-estimate-words="">
+          {words.words}
+        </p>
+      )
+    })()
+  )
   const taxPanels = ((): { readonly summary: ReactNode; readonly comparison: ReactNode; readonly details: ReactNode } => {
     if (!onTaxScreen || strat === null) return { summary: null, comparison: null, details: null }
     const toStrategies = () => setTaxTab('strategies')
@@ -1930,6 +1963,7 @@ export default function Shell({
     screen === 'social-security' ||
     screen === 'stress-test' ||
     screen === 'tax-strategies' ||
+    screen === 'tax-estimate' ||
     screen === 'health-care'
   // Net Worth prints the invested accounts' total (RC13a), so it carries the caveat in its frame, as the Investment pages do;
   // Blueprint too (RC15: its Net Worth headline, and the work-optional date on its Goals timeline).
@@ -2272,6 +2306,14 @@ export default function Shell({
               {...(runsPanel !== undefined ? { runs: runsPanel } : {})}
             />
             {planListDrawer}
+          </>
+        ) : taxEstimate !== null ? (
+          <>
+            {leave}
+            {staleBanner}
+            <TaxEstimate headingRef={headingRef} onDisplay={openDisplay}>
+              {taxEstimate}
+            </TaxEstimate>
           </>
         ) : strat !== null ? (
           <>

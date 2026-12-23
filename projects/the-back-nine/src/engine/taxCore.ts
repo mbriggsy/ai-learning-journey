@@ -105,12 +105,16 @@ export function bracketsFor(filing: FilingStatus, calendarYear: number): readonl
   return federalYear(filing, calendarYear).brackets
 }
 
-/** The two tops of the long-term gain rates in `calendarYear`'s real dollars: 0% up to `zeroRateUpTo`, 15% up to
- *  `fifteenRateUpTo`, 20% above, each read on TOTAL taxable income (the gain stacks on the ordinary part). The same
- *  figures {@link capitalGainsTax} charges by, for a screen that draws them. */
-export function capitalGainsLinesFor(filing: FilingStatus, calendarYear: number): CapitalGainsRateBreakpoints {
+/** The long-term gain's three rates in `calendarYear`'s real dollars, in {@link bracketsFor}'s shape: each band's top is
+ *  read on TOTAL taxable income (the gain stacks on the ordinary part). The figures {@link capitalGainsTax} charges by,
+ *  for a screen that prints them. */
+export function capitalGainsBandsFor(filing: FilingStatus, calendarYear: number): readonly OrdinaryBracket[] {
   const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear)
-  return { zeroRateUpTo, fifteenRateUpTo }
+  return [
+    { rate: 0, upTo: zeroRateUpTo },
+    { rate: CG_FIFTEEN_RATE, upTo: fifteenRateUpTo },
+    { rate: CG_TWENTY_RATE, upTo: null },
+  ]
 }
 
 /** The layered progressive tax on `taxableIncome` over a year's bracket schedule.

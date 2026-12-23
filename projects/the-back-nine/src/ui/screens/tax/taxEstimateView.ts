@@ -1,0 +1,257 @@
+/**
+ * src/ui/screens/tax/taxEstimateView.ts: Tax → Tax Estimate → Estimate, the pure composer (tax by year;
+ * RightCapital's Tax Estimate, ref §2.18). It reads the plan's own rows in the steady market (the ones Cash Flows shows)
+ * and works out no tax: each part is the engine's (`LedgerTaxParts`), each bracket the engine's own table for the year
+ * (`bracketsFor`, `capitalGainsBandsFor`).
+ *
+ * THE RATE is every tax of the year over the income the year's return starts from (Form 1040's total income, before
+ * deductions; the Details tab prints the same figure). A year with none has no rate.
+ *
+ * ONE YEAR'S FIGURES ADD UP BY HAND: every part prints to the dollar and the total is the sum of the printed parts.
+ */
+import type { LedgerTaxParts, LedgerYearRow } from '@shared/model'
+import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
+import { buildYTicks, niceLattice } from '@viz/bandData'
+import type { YearSource } from '@viz/charts/incomeSourcesOptions'
+import { copy, slots } from '../../copy'
+import type { TimeAxis } from '../../displaySettings'
+import { formatEnteredDollar } from '../../money'
+import type { RunRows } from '../retirement/cashFlowsView'
+import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
+import { comparisonAxis } from './taxRunsView'
+
+export type TaxEstimateChart = 'rate' | 'bracket' | 'gains'
+
+export const TAX_ESTIMATE_CHARTS: readonly { readonly id: TaxEstimateChart; readonly label: string; readonly title: string }[] = [
+  { id: 'rate', label: copy.taxEstimateChartRate, title: copy.taxEstimateTitleRate },
+  { id: 'bracket', label: copy.taxEstimateChartBracket, title: copy.taxEstimateTitleBracket },
+  { id: 'gains', label: copy.taxEstimateChartGains, title: copy.taxEstimateTitleGains },
+]
+
+/** A row whose tax the engine split. */
+export type SplitRow = LedgerYearRow & { readonly taxParts: LedgerTaxParts }
+export const isSplit = (r: LedgerYearRow): r is SplitRow => r.taxParts !== undefined
+
+/** One tax of a year, as the engine wrote it. */
+interface TaxPart {
+  readonly id: 'federal' | 'gains' | 'surtax' | 'unknown' | 'state' | 'payroll'
+  readonly name: string
+  readonly read: (r: SplitRow) => number
+}
+
+const PARTS: readonly TaxPart[] = [
+  { id: 'federal', name: copy.taxEstimatePartFederal, read: (r) => r.taxParts.ordinaryTax },
+  { id: 'gains', name: copy.taxEstimatePartGains, read: (r) => r.taxParts.gainsTax },
+  { id: 'surtax', name: copy.taxEstimatePartSurtax, read: (r) => r.taxParts.surtax },
+  { id: 'unknown', name: copy.taxEstimatePartUnknown, read: (r) => r.taxParts.unknownKindTax },
+  { id: 'state', name: copy.taxEstimatePartState, read: (r) => r.taxParts.stateTax },
+  { id: 'payroll', name: copy.workbenchLinePayroll, read: (r) => r.workingYear?.payrollTax ?? 0 },
+]
+
+/** The rate chart's three kinds, bottom-up (RightCapital's: federal, state, payroll). */
+const KINDS: readonly { readonly id: string; readonly name: string; readonly parts: readonly TaxPart['id'][]; readonly colorIndex: number; readonly pattern: YearSource['pattern'] }[] = [
+  { id: 'federal', name: copy.taxEstimateKindFederal, parts: ['federal', 'gains', 'surtax', 'unknown'], colorIndex: 0, pattern: 'solid' },
+  { id: 'state', name: copy.taxEstimateKindState, parts: ['state'], colorIndex: 1, pattern: 'dots' },
+  { id: 'payroll', name: copy.taxEstimateKindPayroll, parts: ['payroll'], colorIndex: 2, pattern: 'hatch' },
+]
+
+/** Whole dollars, as every figure of the page prints. */
+export const dollars = (n: number): number => Math.round(Math.max(0, n))
+export const printed = (n: number): string => `$${formatEnteredDollar(dollars(n))}`
+
+/** A share of income as a percent to one decimal. */
+const pct = (share: number): string => slots.analysisPercent((Math.round(share * 1000) / 10).toFixed(1))
+
+/** The top bracket a year's income reaches: the one its last dollar sits in (0 with no taxable income). */
+export function topRate(r: SplitRow, year: number): number {
+  const income = r.taxParts.ordinaryTaxable
+  if (dollars(income) === 0) return 0
+  return bracketsFor(r.filing, year).find((b) => b.upTo === null || dollars(income) <= dollars(b.upTo))!.rate
+}
+
+/** The gain rate at the top of a year's taxable income, its gains included: what its last dollar of gain pays, and what
+ *  a first dollar would pay in a year with none. */
+export function gainRate(r: SplitRow, year: number): number {
+  const top = r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable
+  return capitalGainsBandsFor(r.filing, year).find((b) => b.upTo === null || dollars(top) <= dollars(b.upTo))!.rate
+}
+
+export interface BandRow {
+  readonly id: string
+  readonly rate: string
+  /** "$24,800 to $100,800". */
+  readonly range: string
+  /** The year's income in the band, or null for none. */
+  readonly inside: string | null
+  /** The band the year's last dollar sits in. */
+  readonly top: boolean
+}
+
+/** A table of bands and the part of `[from, to]` in each. */
+function bandRows(bands: readonly { readonly rate: number; readonly upTo: number | null }[], from: number, to: number, topAt: number): BandRow[] {
+  let floor = 0
+  return bands.map((b) => {
+    const low = floor
+    const high = b.upTo ?? Number.POSITIVE_INFINITY
+    floor = high
+    const inside = Math.max(0, Math.min(to, high) - Math.max(from, low))
+    return {
+      id: String(Math.round(b.rate * 100)),
+      rate: slots.analysisPercent(String(Math.round(b.rate * 100))),
+      range: b.upTo === null ? slots.taxEstimateBandOver(printed(low)) : slots.taxEstimateBand(printed(low), printed(high)),
+      inside: dollars(inside) > 0 ? printed(inside) : null,
+      top: dollars(inside) > 0 && b.rate === topAt,
+    }
+  })
+}
+
+export type TaxEstimateView =
+  | { readonly kind: 'waiting' | 'withheld'; readonly words: string }
+  | {
+      readonly kind: 'chart'
+      readonly chart: TaxEstimateChart
+      readonly title: string
+      /** The chart's columns, or none where the money runs out in the first year. */
+      readonly sources: readonly YearSource[]
+      readonly ticks: readonly { readonly value: number; readonly label: string }[]
+      readonly axisTitle: string
+      readonly axisOffset: number
+      readonly ranOut?: { readonly year: number; readonly label: string }
+      readonly scrubber: MapsScrubber
+      /** The chosen year as the scrubber prints it. */
+      readonly heading: string
+      readonly year: number
+      /** The chosen year's taxes: only the parts some year of the plan has, so the list holds still as the year moves. */
+      readonly parts: readonly { readonly id: string; readonly name: string; readonly amount: string; readonly share: string | null }[]
+      readonly total: { readonly amount: string; readonly share: string | null }
+      /** The income the shares are of. */
+      readonly income: string
+      readonly bracketWords: string
+      readonly gainWords: string
+      readonly brackets: readonly BandRow[]
+      readonly gainBrackets: readonly BandRow[]
+      readonly filingWords: string
+      /** What the chosen year's figures leave out, beside them. */
+      readonly yearNotes: readonly string[]
+      readonly notes: readonly string[]
+      readonly updating: boolean
+    }
+
+export interface TaxEstimateInput {
+  readonly chart: TaxEstimateChart
+  /** The chosen calendar year, or null for the plan's first. */
+  readonly year: number | null
+  readonly plan: RunRows
+  readonly timeAxis: TimeAxis
+  /** Whether the plan prices the state's income tax, in the words every figured page uses. */
+  readonly stateClause: string | null
+  readonly ruleClause?: string | null
+}
+
+/** The chosen year among the plan's split years, clamped to them, and the slider over them. */
+export function chosenYear(plan: Extract<RunRows, { kind: 'ready' }>, asked: number | null): { readonly rows: readonly SplitRow[]; readonly row: SplitRow; readonly year: number; readonly scrubber: MapsScrubber } | null {
+  const rows = plan.rows.filter(isSplit)
+  if (rows.length === 0) return null
+  const years = scrubberYearsOf(plan.meta, rows)
+  const found = asked === null ? 0 : years.findIndex((y) => y.year >= asked)
+  const index = found === -1 ? years.length - 1 : found
+  return {
+    rows,
+    row: rows[index]!,
+    year: years[index]!.year,
+    scrubber: {
+      label: copy.mapsYearLabel,
+      years,
+      index,
+      stopIndex: scrubberStopIndex(years),
+      stopMark: copy.mapsWorkStops,
+      endMark: rows.at(-1)!.ranOut ? copy.cashFlowsShortYear : null,
+    },
+  }
+}
+
+/** What one year's taxes leave out, said in a year it touches: Pennsylvania's tax on pay (it sits in the household's own
+ *  working-year cost), and the 10% tax on an early withdrawal. Both tabs print it. */
+export function yearTaxNotes(row: SplitRow, stateReading: string): string[] {
+  return [
+    ...(row.workingYear !== undefined && stateReading === 'class-based' ? [copy.taxYearStateOnPay] : []),
+    ...(row.ranOut ? [copy.taxYearRanOutPart] : []),
+    ...(row.earlyPretaxDraw ? [copy.taxYearEarlyDraw] : []),
+  ]
+}
+
+export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
+  const { plan, chart } = input
+  if (plan.kind === 'withheld') return { kind: 'withheld', words: plan.words }
+  if (plan.kind === 'error') return { kind: 'withheld', words: copy.calibrationError }
+  if (plan.kind !== 'ready') return { kind: 'waiting', words: copy.calibrationWaiting }
+  const chosen = chosenYear(plan, input.year)
+  if (chosen === null) return { kind: 'withheld', words: copy.taxYearNoSplit }
+  const { rows, row, year, scrubber } = chosen
+  const { meta } = plan
+  const start = meta.startCalendarYear
+  const last = plan.rows.at(-1)!
+  // The year the money runs out is a band, never a column: its tax is on part of a year's money.
+  const drawn = rows.filter((r) => !r.ranOut)
+  const at = (r: SplitRow, value: number) => ({ year: start + r.t, value })
+
+  const partOf = new Map(PARTS.map((p) => [p.id, p] as const))
+  const rateOf = (r: SplitRow, ids: readonly TaxPart['id'][]): number =>
+    dollars(r.taxParts.agi) === 0 ? 0 : (ids.reduce((s, id) => s + Math.max(0, partOf.get(id)!.read(r)), 0) / r.taxParts.agi) * 100
+  const sources: YearSource[] =
+    drawn.length === 0
+      ? []
+      : chart === 'rate'
+      ? KINDS.map((k) => ({ id: k.id, name: k.name, colorIndex: k.colorIndex, pattern: k.pattern, points: drawn.map((r) => at(r, rateOf(r, k.parts))) })).filter(
+          (s) => s.id === 'federal' || s.points.some((p) => p.value > 0),
+        )
+      : chart === 'bracket'
+        ? [{ id: 'bracket', name: copy.taxEstimateChartBracket, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, topRate(r, start + r.t) * 100)) }]
+        : [{ id: 'gains', name: copy.taxEstimateChartGains, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, gainRate(r, start + r.t) * 100)) }]
+  const tops = drawn.map((_, i) => sources.reduce((s, src) => s + src.points[i]!.value, 0))
+  const lattice = niceLattice(Math.max(10, ...tops))
+  const ticks = buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label }))
+
+  const income = dollars(row.taxParts.agi)
+  const share = (n: number): string | null => (income === 0 ? null : pct(n / income))
+  const parts = PARTS.filter((p) => p.id === 'federal' || rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)) }))
+  const total = parts.reduce((s, p) => s + p.value, 0)
+  const top = topRate(row, year)
+  const gTop = gainRate(row, year)
+  const { ordinaryTaxable, gainTaxable } = row.taxParts
+  const axis = comparisonAxis(meta, input.timeAxis)
+  const percentWord = (rate: number): string => slots.analysisPercent(String(Math.round(rate * 100)))
+
+  return {
+    kind: 'chart',
+    chart,
+    title: slots.taxStratInMarket(TAX_ESTIMATE_CHARTS.find((c) => c.id === chart)!.title, true),
+    sources,
+    ticks,
+    axisTitle: axis.axisTitle,
+    axisOffset: axis.axisOffset,
+    ...(last.ranOut ? { ranOut: { year: start + last.t, label: slots.analysisEndWord(start + last.t) } } : {}),
+    scrubber,
+    heading: scrubber.years[scrubber.index]!.text,
+    year,
+    parts: parts.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value), share: share(p.value) })),
+    total: { amount: printed(total), share: share(total) },
+    income: slots.taxEstimateIncome(year, printed(income)),
+    bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
+    gainWords: dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(percentWord(gTop)) : slots.taxEstimateGainNone(percentWord(gTop)),
+    brackets: bandRows(bracketsFor(row.filing, year), 0, ordinaryTaxable, top),
+    gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
+    filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
+    yearNotes: yearTaxNotes(row, meta.stateTaxReading),
+    notes: [
+      copy.taxEstimateIncomeNote,
+      copy.taxEstimateBandsNote,
+      ...(input.stateClause !== null ? [input.stateClause] : []),
+      ...(parts.some((p) => p.id === 'unknown') ? [copy.taxYearUnknownKind] : []),
+      ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),
+      ...(rows.length < plan.rows.length ? [copy.taxYearSomeNoSplit] : []),
+      ...(input.ruleClause != null ? [input.ruleClause] : []),
+    ],
+    updating: plan.updating,
+  }
+}

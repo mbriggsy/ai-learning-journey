@@ -38,6 +38,7 @@ export type ScreenId =
   | 'cash-flows'
   | 'social-security'
   | 'tax-strategies'
+  | 'tax-estimate'
   | 'health-care'
   | 'stress-test'
   | 'asset-allocation'
@@ -124,6 +125,8 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'retirement', page: 'health-care', pageLabel: copy.shellPageHealthCare, screen: 'health-care', title: copy.shellPageHealthCare },
   { module: 'retirement', page: 'cash-flows', pageLabel: copy.shellPageCashFlows, screen: 'cash-flows', title: copy.shellPageCashFlows },
   { module: 'tax', page: 'strategies', pageLabel: copy.shellPageTaxStrategies, screen: 'tax-strategies', title: copy.shellPageTaxStrategies },
+  // RightCapital puts Tax Estimate first; here it is second, so the Tax word still lands on the recommendation.
+  { module: 'tax', page: 'estimate', pageLabel: copy.shellPageTaxEstimate, screen: 'tax-estimate', title: copy.shellPageTaxEstimate },
   // RC13a and RC13b: Profile's pages in RightCapital's order (Net Worth · Goals · Income · Savings · Expenses · Family).
   { module: 'profile', page: 'net-worth', pageLabel: copy.shellPageNetWorth, screen: 'profile-net-worth', title: copy.shellPageNetWorth },
   { module: 'profile', page: 'goals', pageLabel: copy.shellPageGoals, screen: 'profile-goals', title: copy.shellPageGoals },

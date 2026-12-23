@@ -2803,6 +2803,7 @@ function ledgerTaxPartsFor(
     gainsTax: federal.gainsTax,
     surtax: federal.surtax,
     stateTax,
+    additionalMedicare: check?.payroll.additionalMedicare ?? 0,
     unknownKindTax,
     pretaxTaxed,
     inheritedTaxed: inheritedTaxed ?? 0,

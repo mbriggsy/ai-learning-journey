@@ -1139,6 +1139,9 @@ export interface LedgerTaxParts {
   /** State income tax. In a state whose tax on pay sits in the household's own working-year cost (Pennsylvania), that
    *  part is not here. */
   readonly stateTax: number
+  /** The 0.9% Additional Medicare Tax on pay. It is INSIDE `workingYear.payrollTax` already: Form 1040 carries it (line 23,
+   *  with the surtax) and no other payroll tax, so the form needs it by itself. Never add it to both. */
+  readonly additionalMedicare: number
   /** What B9 charges above the return these lines describe, because the entered investment income of a working year has no
    *  kind on record and the run takes its costliest readings. The lines take it as ordinary income, as
    *  {@link LedgerLoopRow.bracketIncome} does. 0 in every other year. */

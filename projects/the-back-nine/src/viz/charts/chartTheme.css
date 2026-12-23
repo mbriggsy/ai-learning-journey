@@ -389,6 +389,7 @@
   }
   /* The year the readout reads (the U9 card's (h)): a thin upright rule, quieter than every line, its year printed by the
      scrubber under the chart. Upright, so no line is mistaken for it in any colour. */
+  .b9-years .highcharts-plot-line.b9-year-chosen,
   .b9-cal .highcharts-plot-line.b9-cal-chosen {
     stroke: var(--color-stone-400);
     stroke-width: 1;

@@ -21,6 +21,8 @@ describe('routes — no dead tabs', () => {
     // RC16: Balance Sheet beside Snapshot, in RightCapital's order.
     expect(navModules().find((m) => m.id === 'dashboard')!.pages.map((p) => p.id)).toEqual(['snapshot', 'balance-sheet'])
     expect(navModules().find((m) => m.id === 'retirement')!.pages.map((p) => p.id)).toEqual(['analysis', 'stress-test', 'social-security', 'health-care', 'cash-flows'])
+    // Tax Strategies first, so the Tax word lands on the recommendation (RightCapital opens on its Tax Estimate).
+    expect(navModules().find((m) => m.id === 'tax')!.pages.map((p) => p.id)).toEqual(['strategies', 'estimate'])
     // Every module with a screen has its word.
     for (const m of navModules()) expect(MODULE_LABELS[m.id]).toBe(m.label)
   })

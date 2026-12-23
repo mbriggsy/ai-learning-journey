@@ -7992,50 +7992,56 @@ re-clear it from this list.
 - TWO ARMED COPY/FRAMING FORKS awaiting his read — the F3 legend dissent (O14) and the 'elsewhere' uncapped grade (O15)
 - THE FIDUCIARY'S CURRENT-LAW-AS-WRITTEN CAVEAT — his yes/no, never a rider; unanswered since 2026-07-09
 
-### The 2026-08-14 recovery walk's open findings — the backup door that cannot exist · no success frame · the escape above the primary · the raw browse button
+### The 2026-08-14 recovery walk's open findings — the backup door (built 2026-12-23) · no success frame · the escape above the primary · the raw browse button
 
 `XS–M` · **briggsy** · filed 2026-08-14 in the queue, moved here 2026-09-06 (RecoveryFlow + RestoreFlow rendered for a human end-to-end at 1536×791 and 390×844; the a11y half shipped in-pass, `c327e011`)
 
-- ⚑ **All four are his — none is a build.** The copy pass on the backup-door finding is OFF (the string is true; only the door is missing, and that door is a destructive council-sized decision). Do not re-derive the copy fix: a fifth finding, withdrawn the same day it was filed, prescribed exactly that and would have shipped a false certainty — `unlockCopy.test.ts:34-41` pins the both-ways hedge on purpose (both GCM-ambiguous failures share ONE hedge, never a key that asserts the credential is definitely wrong or the data definitely bad).
-- **🔴 THE BACKUP DOOR IS PROMISED AND CANNOT EXIST — and the naive fix is a WORSE dead end.**
-  `unlockWrongCredential` (rendered on BOTH Unlock and RecoveryFlow) ends *"the saved data may be
-  damaged, and your backup is the way in."* The entry graph is a closed loop: `unlock →
-  {began, recover}`, `recover → {began, unlock}` (`App.tsx:244-288`); `RestoreFlow` mounts ONLY on
-  `restore-cold` and `damaged`, and `restore-cold` is reachable only from ColdStart, which requires
-  an EMPTY vault (`App.tsx:148`).
-  ⚑ **DO NOT "just add a door" to `restore-cold`.** `backup.ts:134-135` — `restoreVault` returns
-  `{ok:false, reason:'vault-exists'}` when `loadVault().kind === 'vault'`, and its comment records
-  that the AUTHORITATIVE check re-runs inside the serialized write (TOCTOU). A door would march the
-  user through file → word → new passphrase (**two ~1s KDF derives**) and refuse at the end.
-  ⚑ **The sentence is also mostly FALSE, which shrinks the real defect.** The backup file is
-  decrypted with the RECOVERY WORD — the same credential RecoveryFlow uses. Have the word ⇒ recovery
-  opens the plan and the backup is unnecessary; lack it ⇒ the backup is equally unopenable. A
-  genuinely damaged vault never reaches Unlock (it auto-routes to `damaged` → RestoreFlow). **The one
-  case where the sentence is TRUE:** ciphertext corrupt enough to fail decrypt but intact enough to
-  pass `probeVault`. Closing THAT needs a pre-clear of an unopenable vault, which `RestoreFlow.tsx:8-12`
-  records as **council-killed** (*"the one data-loss path this surface must never reintroduce"*).
-  ⚠️ **AND THE COPY FIX IS OFF THE TABLE TOO — corrected 2026-08-14 while attempting it.** The
-  sentence is CONDITIONED (*"If you're sure it's right…"*) and TRUE on the damage branch, where the
-  backup's own `recoveryWrap` opens under the same word. `unlockCopy.test.ts:34-41` pins the both-ways
-  hedge deliberately. So there is **no honest copy edit here**: the remedy named is real, and what is
-  missing is the DOOR to it.
-  **What actually remains is one thing, and it is HIS:** a household whose vault is subtly corrupt is
-  told a TRUE remedy it cannot reach, because reaching it needs `clearVault` on an unopenable vault —
-  the council-killed pre-clear. Size it as a destructive one-way door, not a copy pass. Briggsy picked
-  "add the door" 2026-08-14 before `backup.ts:135` was traced — **that clearance is spent; re-ask
-  against these facts.**
-  ✅ **The narrow, non-destructive increment LANDED at Act 6 · RC19** (2026-11-26): the Unlock error
-  names the backup, and the door on the same screen, once *"I forgot my passphrase"*, now reads
-  *"Use your recovery word"* (`entryCopy.unlockForgot`), so the unlock screen names the recovery word.
-  The ⚑ door above (a restore over a subtly corrupt vault) stays open and his.
-- ✅ **BUILT 2026-12-23 (b9-155): the backup door exists where it can work, as replace after proof.** On the face that says
-  the plan looks damaged (`unlockDataDamaged`, on Unlock and on RecoveryFlow), "Restore from your backup" takes the file,
-  the word and a new passphrase, asks once, then replaces the plan. The store replaces a stored plan only while its model
-  is byte for byte the record this session's right credential proved unreadable (`restoreVault`'s `replacing`), and never
-  while another tab has the plan open. The file and the word are proven first, and the damaged plan goes only in the one
-  write that lands the restored one. A refused passphrase or word still gets no door (it cannot tell a typo from damage),
-  and a plan that decrypts whole but will not decode gets the door to a newer version instead (`unlockDataUnopenable`).
-  **The pre-clear stays killed:** no production code calls `clearVault`. The three other findings are untouched.
+- **Where the four stand:** the backup door is built (2026-12-23, below), the escape's order is closed (2026-11-26), and two are
+  open: no success frame, and the raw browse button.
+- ⚑ **NEGATIVES on the backup door that still hold:**
+  - **No door on `restore-cold` for a browser that holds a plan.** That mount names no unreadable record, so `restoreVault`
+    refuses `vault-exists`, after the household has given the file, the word and a new passphrase.
+  - **No pre-clear.** `clearVault` before the file and the word are proven stays council-killed (`RestoreFlow.tsx`'s header:
+    the one data-loss path this surface must never reintroduce).
+  - **The both-ways hedge stays.** `unlockWrongCredential` (on Unlock and on RecoveryFlow) cannot tell a typo from damage, so it
+    says both and asserts neither; `unlockCopy.test.ts:34-41` pins it on purpose. A copy "fix" that asserts one of them would
+    ship a false certainty (prescribed once and withdrawn the same day, 2026-08-14).
+- ✅ **BUILT 2026-12-23 (b9-155): the backup door exists where it can work, as replace after proof.** Briggsy's yes, 2026-12-23 at
+  about 12:20, relayed by the tower (b9-sitdown-10); the tower's call the same day for replace after proof over a standalone
+  delete. On the face that says the plan looks damaged (`unlockDataDamaged`, on Unlock and on RecoveryFlow), "Restore from your
+  backup" takes the file, the word and a new passphrase, asks once, then replaces the plan. `RestoreFlow` now mounts on
+  `restore-cold`, `damaged` and `restore-damaged`; the entry graph is `unlock → {began, recover, restore-damaged}`,
+  `recover → {began, unlock, restore-damaged}`. The store replaces a stored plan only while its model is byte for byte the
+  record this session's right credential proved unreadable (`restoreVault`'s `replacing`), and never while another tab answers
+  as the plan's writer, when the session proved the stored model unreadable. The file and the word are proven first, and the
+  damaged plan goes only in the one write that lands the restored one. A refused passphrase or word still gets no door (it
+  cannot tell a typo from damage), and a plan that decrypts whole but will not decode gets the door to a newer version instead
+  (`unlockDataUnopenable`). **The pre-clear stays killed:** no production code calls `clearVault`. The other findings are
+  untouched.
+- **Still open after the 2026-12-23 review (`review-damaged.md`, record folder `b9-155-ship/`).** Four prescriptions, none built:
+  - **The export of a rotted plan (its finding 1).** Harm: a backup made in a tab whose stored plan has rotted packs the rotted
+    data and says "Backup downloaded.", so closing that tab loses the last good copy. Change: `exportVault`
+    (`src/store/backup.ts`) checks only the records' shapes and holds no key, so give the session (`src/store/session.ts`) the
+    export. It decrypts the stored model once with its data key before the file is built; if that fails it saves the model it
+    holds in memory first, then exports; a view-only tab, which cannot save, refuses. `exportVaultFile`
+    (`src/ui/vaultSession.ts`) calls it in place of `exportVault`.
+  - **A restore over a plan the backup's own key opens (its finding 5).** Harm: a restore puts the backup's older plan over a
+    stored plan that the backup's own key could open, so newer entries go for nothing. Change, about ten lines in `restoreVault`
+    (`src/store/backup.ts`), inside its `serializeVaultWrite` step: if a well-shaped model record is stored, try it with the
+    file's data key. If it decrypts and decodes, write THAT model with the new wraps in place of the file's; otherwise go on as
+    now. `loadVault` (`src/store/db.ts`) hands back no records when a wrap is missing, so this needs its own read of `model`.
+  - **A whole backup this build cannot decode (its finding 6).** Harm: it is called damaged ("This doesn’t look like a backup
+    made by this app — or the file is damaged."), and a person told that may throw away a good backup. Change: in `restoreVault`
+    the decoder's refusal (the `file-damaged` return under `!decoded.ok`) gets its own reason; `describeRestoreFailure`
+    (`src/ui/unlockCopy.ts`) maps it to a new file-step key, "This version of B9 can’t open this backup. A newer version of B9
+    may open it."; and `RestoreFlow.tsx` draws `NewerVersionDoor` under that key too.
+  - **A Save landing beside another backup's wraps (its finding 7).** Harm: the restores on the startup `damaged` mount and over a
+    wiped store still do not probe for another tab, and where the backup came from a different first Save, that tab's next Save
+    puts its model beside wraps that cannot open it. Change, in the write and not with the probe: the session keeps the
+    `recoveryWrap` it opened or saved with (it never changes for the life of a data key; only `writeVault` writes it), and
+    `rewriteModel` and `replacePassphraseWrap` (`src/store/db.ts`) refuse, in the same transaction, when the stored one differs.
+    ⚑ Do not add the probe to those two mounts: with a wrap missing that tab's Save is refused, so "save the change" there would
+    be false.
 - **🟠 Neither recovery NOR restore ever confirms it worked.** Both land byte-identically on
   *"Are these still your numbers?"* with no acknowledgement that the household is back in, and none
   that **the new passphrase is now the live one**. `App.tsx:276` passes `notice: null` on recovery and

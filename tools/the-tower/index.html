@@ -729,6 +729,8 @@ function sessionCard(box, s) {
     : look === 'busy' ? 'Working for ' + howLong(s.since) + ', in one turn.'
     : look === 'idle' ? 'Idle for ' + howLong(s.since) + '.'
     : s.status
+  // the board read its closing words for a question mark; what it asked is in the session, a double-click away
+  if (s.asked) el('p', 'cap', box).textContent = 'Its last words to you were a question.'
   if (typeof s.pct === 'number') {
     const meter = el('div', 'meter', box), top = el('p', '', meter)
     el('span', '', top).textContent = 'Window'
@@ -1025,7 +1027,7 @@ function demo() {
   const crew = [
     s('t1', 'tower-1', 'idle', 2),
     s('b1', 'build-1', 'busy', 14, { crew: { helpers: [], flows: [{ name: 'review-changes', working: ['review:bugs', 'review:speed', 'verify:bugs'], done: 2 }] } }),
-    s('b2', 'build-2', 'busy', 3, { crew: { helpers: ['Read the plan and map the files'], flows: [] } }), s('b3', 'build-3', 'idle', 9),
+    s('b2', 'build-2', 'busy', 3, { crew: { helpers: ['Read the plan and map the files'], flows: [] } }), s('b3', 'build-3', 'waiting', 9, { waitingFor: 'it asked a question', asked: true, pct: 31 }),
     s('b4', 'build-4', 'waiting', 1, { waitingFor: 'permission prompt' }), s('b5', 'build-5', 'busy', 31, { pct: 61.2 }), s('b6', 'build-6', 'idle', 44),
     s('n1', 'notes', 'idle', 95, { talked: false }), s('b7', 'build-7', 'idle', 0, { talked: false, ready: true, pct: undefined }),
     s('b8', 'build-8', 'idle', 0, { talked: false, ready: true, pct: undefined }),

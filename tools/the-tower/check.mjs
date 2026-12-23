@@ -13,18 +13,22 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tower-sim-'))
 const PORT = 9011
 fs.mkdirSync(path.join(home, 'sessions'))
 fs.mkdirSync(path.join(home, 'projects', 'C--sim'), { recursive: true })
-const A = 'aaaaaaaa-0000-4000-8000-000000000001', B = 'bbbbbbbb-0000-4000-8000-000000000002', C = 'cccccccc-0000-4000-8000-000000000003'
+const A = 'aaaaaaaa-0000-4000-8000-000000000001', B = 'bbbbbbbb-0000-4000-8000-000000000002', C = 'cccccccc-0000-4000-8000-000000000003', D = 'dddddddd-0000-4000-8000-000000000004'
 const pipe = (x) => `\\\\.\\pipe\\LOCAL\\cc-msg-${x.repeat(32)}`
-const session = (file, sid, name, status, x) =>
-  fs.writeFileSync(path.join(home, 'sessions', file), JSON.stringify({ pid: process.pid, sessionId: sid, cwd: 'C:\\sim', name, status, startedAt: Date.now() - 6e5, statusUpdatedAt: Date.now() - 6e4, updatedAt: Date.now(), messagingSocketPath: pipe(x) }))
+const session = (file, sid, name, status, x, at = Date.now() - 6e4) =>
+  fs.writeFileSync(path.join(home, 'sessions', file), JSON.stringify({ pid: process.pid, sessionId: sid, cwd: 'C:\\sim', name, status, startedAt: Date.now() - 6e5, statusUpdatedAt: at, updatedAt: Date.now(), messagingSocketPath: pipe(x) }))
 session('1.json', A, 'sim-a', 'busy', 'a')
 session('2.json', B, 'sim-b', 'idle', 'b')
 session('3.json', C, 'sim-fresh', 'idle', 'c') // no transcript: should read as ready
+session('4.json', D, 'sim-old', 'idle', 'd') // its transcript was last written two days ago
 fs.writeFileSync(path.join(home, 'sessions', '1.' + 'f'.repeat(64) + '.key'), 'never read')
 fs.writeFileSync(path.join(home, 'sessions', '9.json'), '{"pid": 999999, "sessionId": "dead", "name": "dead-pid"') // half-written AND dead
 const tp = (sid) => path.join(home, 'projects', 'C--sim', sid + '.jsonl')
 const now = () => new Date().toISOString()
 const add = (sid, obj) => fs.appendFileSync(tp(sid), JSON.stringify(obj) + '\n')
+// the last line of a turn, and a line he typed
+const ends = (sid, text, at = now()) => add(sid, { type: 'assistant', timestamp: at, sessionId: sid, message: { role: 'assistant', stop_reason: 'end_turn', usage: { input_tokens: 1000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, content: [{ type: 'text', text }] } })
+const typed = (sid) => add(sid, { type: 'user', timestamp: now(), sessionId: sid, message: { role: 'user', content: 'PRIVATE BODY' }, origin: { kind: 'human' }, promptSource: 'typed' })
 const call = (sid, id, to) => add(sid, { type: 'assistant', timestamp: now(), sessionId: sid, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'SendMessage', input: { to, summary: 'summary of ' + id, message: 'PRIVATE BODY' } }] } })
 const result = (sid, id, msg) => ({ type: 'user', timestamp: now(), sessionId: sid, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: [{ type: 'text', text: 'ok' }] }] }, toolUseResult: { success: true, msg_id: msg } })
 const origin = (fromSid, name, msg) => ({ kind: 'peer', from: 'uds:' + pipe(fromSid[0]), msg_id: msg, name, body: 'PRIVATE BODY' })
@@ -36,6 +40,11 @@ call(A, 'toolu_h1', 'sim-b'); add(A, result(A, 'toolu_h1', 'msg-h1'))
 add(A, { type: 'api-request-blob', timestamp: now(), blob: JSON.stringify(result(A, 'toolu_zz', 'msg-FAKE')) })
 add(B, { type: 'user', isMeta: true, timestamp: now(), sessionId: B, message: { role: 'user', content: 'x' }, origin: origin(A, 'sim-a', 'msg-h1') })
 add(B, { type: 'user', timestamp: now(), message: { role: 'user', content: 'helper report' }, origin: { kind: 'peer', name: 'general-purpose', senderTaskId: 't1' } }) // no msg_id: not a message
+
+// a session that asked him something two days ago and has sat since: the board reads that from the transcript's tail
+add(D, { type: 'user', timestamp: now(), sessionId: D, message: { role: 'user', content: 'x'.repeat(2 << 20) }, origin: { kind: 'human' } }) // more than the tail holds
+ends(D, 'PRIVATE BODY. Which one do you want?', new Date(Date.now() - 2 * 864e5).toISOString())
+fs.utimesSync(tp(D), new Date(Date.now() - 2 * 864e5), new Date(Date.now() - 2 * 864e5))
 
 // helpers and a workflow under session a (busy); one unfinished helper under session b (idle), which must not show
 const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text) }
@@ -96,7 +105,9 @@ await sleep(1500)
 
 let s = last()
 check(s?.total === 1, `history: 1 message counted (got ${s?.total})`)
-check(s?.sessions.length === 3 && !s.sessions.some((x) => x.name === 'dead-pid'), 'three open sessions; the half-written, dead-pid file is ignored')
+check(s?.sessions.length === 4 && !s.sessions.some((x) => x.name === 'dead-pid'), 'four open sessions; the half-written, dead-pid file is ignored')
+const stateOf = (sid) => { const x = last().sessions.find((y) => y.id === sid); return x ? x.status + (x.waitingFor ? ': ' + x.waitingFor : '') : 'gone' }
+check(stateOf(D) === 'waiting: it asked a question' && !s.sessions.find((x) => x.id === D).ready, `a question asked two days ago still reads as needing him after the board starts (got ${stateOf(D)})`)
 check(s?.sessions.find((x) => x.name === 'sim-fresh')?.ready === true, 'a session with no transcript reads as ready')
 check(s?.sessions.find((x) => x.name === 'sim-a')?.pct === 25, `window reading 25% (got ${s?.sessions.find((x) => x.name === 'sim-a')?.pct})`)
 check(s?.hub === A || s?.hub === B, 'a coordinator is chosen')
@@ -142,6 +153,33 @@ check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'no message body ever
 check(!events.some((e) => e.raw.includes('cc-msg-')), 'no pipe address ever reached the page')
 check(!events.some((e) => e.raw.includes('msg-FAKE')), 'the housekeeping look-alike was not counted')
 
+// the closing words: b (idle) ends its turn on a question, and he answers
+ends(B, 'PRIVATE BODY. Want me to go on?')
+await sleep(1500)
+check(stateOf(B) === 'waiting: it asked a question', `a turn that ends on a question reads as needing him (got ${stateOf(B)})`)
+session('2.json', B, 'sim-b', 'shell', 'b')
+await sleep(1500)
+check(stateOf(B) === 'waiting: it asked a question', `the same under the status "shell" (got ${stateOf(B)})`)
+typed(B)
+await sleep(1500)
+check(stateOf(B) === 'idle', `a line he typed puts the lamp out, and "shell" is shown as idle (got ${stateOf(B)})`)
+ends(B, 'PRIVATE BODY. The page "Am I done?" is at http://localhost:9010/?demo and `?vault=1` is queued.')
+session('2.json', B, 'sim-b', 'idle', 'b')
+await sleep(1500)
+check(stateOf(B) === 'idle', `a question mark in quoted words, a link or code is not a question (got ${stateOf(B)})`)
+// a (busy the whole time: its helpers are out) ends its turn on a question; then a finished task starts it again
+ends(A, 'PRIVATE BODY. A or B?\n\nThe helpers are still out.')
+await sleep(1500)
+check(stateOf(A) === 'waiting: it asked a question', `a question asked while helpers are out shows, though the status stays busy (got ${stateOf(A)})`)
+add(A, { type: 'user', timestamp: now(), sessionId: A, message: { role: 'user', content: 'PRIVATE BODY' }, origin: { kind: 'task-notification' } })
+await sleep(1500)
+check(stateOf(A) === 'busy', `a finished task starts it again, and the lamp reads working (got ${stateOf(A)})`)
+// d is answered by a slash command, which writes no typed line: the status going busy after the question is the sign
+await sleep(1000)
+session('4.json', D, 'sim-old', 'busy', 'd', Date.now())
+await sleep(1500)
+check(stateOf(D) === 'busy', `a busy stretch that began after the question reads working (got ${stateOf(D)})`)
+
 // the cloud, live: a looks at its task's run (now working), writes to that run by its id, and writes to the idle cloud
 // session by name. Neither message can ever be read on this disk.
 add(A, toolLine(A, { status: 200, json: JSON.stringify({ trigger_id: 'trig_sim1', data: [{ id: 'cse_SIMRUN', title: '⚡ sim-task', status: 'active', worker_status: 'running' }] }) }))
@@ -157,7 +195,7 @@ check(toCloud.some((e) => e.data.to === 'c:trig_sim1'), 'cloud: pulse a -> the t
 check(toCloud.some((e) => e.data.to === 'c:n:sim-cloud-quiet') && sky('sim-cloud-quiet')?.state === 'idle', 'cloud: pulse a -> the idle cloud session, which gets a lamp for being written to')
 check(toCloud.length === 2 && s.total === 6, `cloud: 2 pulses, and 6 messages counted (got ${toCloud.length} and ${s.total})`)
 check(s.feed[0]?.read === true && s.feed[1]?.read === true && ['sim-task', 'sim-cloud-quiet'].includes(s.feed[0]?.to), `cloud: both show in the list under the lamp's name, never as "not read yet" (got ${JSON.stringify(s.feed.slice(0, 2))})`)
-check(s.sessions.length === 3 && s.pairs.length === 2, 'cloud: no cloud lamp is counted as a session or a pair')
+check(s.sessions.length === 4 && s.pairs.length === 2, 'cloud: no cloud lamp is counted as a session or a pair')
 check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'cloud: no prompt or receipt reached the page')
 check(sky('sim-task')?.link === 'https://claude.ai/code/session_SIMRUN' && sky('sim-cloud-quiet')?.link === 'https://claude.ai/code/session_SIMQUIET', `cloud: each lamp carries the link to its own page (got ${sky('sim-task')?.link}, ${sky('sim-cloud-quiet')?.link})`)
 // the one action: only the board's own page may ask, and only for a session that is open
@@ -198,7 +236,7 @@ check(JSON.stringify(crewOf(A)?.flows?.[0]?.working) === '["old:b"]', `a finishe
 // a session closes: its status file goes away
 fs.rmSync(path.join(home, 'sessions', '2.json'))
 await sleep(1500)
-check(last().sessions.length === 2, 'a closed session leaves the board')
+check(last().sessions.length === 3, 'a closed session leaves the board')
 
 req.destroy(); server.kill()
 await sleep(300)

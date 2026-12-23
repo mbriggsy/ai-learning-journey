@@ -6,7 +6,7 @@
 //
 // It READS, and does one thing: a double-click on a lamp brings that session's terminal tab to the front (POST /go,
 // go.ps1). Everything else is GET. Two sources, both written by Claude Code itself:
-//   ~/.claude/sessions/<pid>.json          one small file per open session: name, status (busy / idle / waiting), times
+//   ~/.claude/sessions/<pid>.json          one small file per open session: name, status (busy / idle / shell / waiting), times
 //   ~/.claude/projects/<folder>/<id>.jsonl each session's transcript: a sent message and its arrival share one msg_id
 // A cloud session has neither on this disk: see "Cloud sessions" below for what stands in for them.
 // The `<pid>.<hash>.key` files beside the status files are never opened. Message BODIES are never read into memory past
@@ -42,7 +42,10 @@ const FEED = 12
 const UUID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/
 // A cheap test before the JSON parse. The same words also sit inside huge housekeeping lines, so every hit is still
 // judged by its own `type` and keys after parsing.
-const WORTH_PARSING = /"msg_id"|"name":"SendMessage"|"customTitle"|"aiTitle"|"listing"|trigger_id|CREATE_TRIGGER_OUTCOME/
+const WORTH_PARSING = /"msg_id"|"name":"SendMessage"|"customTitle"|"aiTitle"|"listing"|trigger_id|CREATE_TRIGGER_OUTCOME|"stop_reason":"end_turn"|"kind":"(?:human|task-notification)"/
+// The same, for the one thing read out of a transcript that was last written before today: its closing words.
+const CLOSING = /"stop_reason":"end_turn"|"kind":"(?:human|peer|task-notification)"/
+const SEED = 1 << 20
 
 // "Today" starts at midnight, but never less than three hours back: someone working past midnight keeps the
 // coordinator in the middle and the unread counts on the lamps.
@@ -142,9 +145,71 @@ function follow(sid) {
   } catch {
     return null
   }
-  const f = { path: p, sid, offset: st.mtimeMs >= midnight() ? 0 : st.size, rest: null, pending: new Map(), mtime: st.mtimeMs }
+  const old = st.mtimeMs < midnight()
+  const f = { path: p, sid, offset: old ? st.size : 0, rest: null, pending: new Map(), mtime: st.mtimeMs }
+  if (old) seed(f, st.size)
   files.set(sid, f)
   return f
+}
+
+// Did a session's last words ask him something? Measured on 644 real turn endings (2026-12-23): with code, links and
+// quoted words taken out, a question mark in the last 400 characters fired 56 times and every one was a question to
+// him. It misses an ask that carries no question mark ("say go"), and it cannot tell "stuck until you answer" from
+// "want me to also...?", so the page's words cover both.
+function asks(text) {
+  const words = text
+    .replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(^[ \t]*\1[ \t]*$|$(?![\s\S]))/gm, '')
+    .replace(/`[^`\n]*`/g, 'CODE')
+    .replace(/https?:\/\/[^\s)>\]]+/g, 'URL')
+    .replace(/"[^"\n]{1,300}"/g, 'QUOTE')
+    .replace(/“[^”\n]{1,300}”/g, 'QUOTE')
+  return words.trim().slice(-400).includes('?')
+}
+
+// The end of a turn is an assistant line marked end_turn that holds text (a thinking line with the same mark lands
+// just before it). Only the yes or no is kept, with its time: never the words. A line he typed, a message from another
+// session or a finished task starts the next turn, so the last words stop counting there.
+const WAKES = new Set(['human', 'peer', 'task-notification'])
+function closing(f, j) {
+  if (j.type === 'assistant') {
+    const parts = j.message?.content
+    if (j.message?.stop_reason !== 'end_turn' || !Array.isArray(parts)) return
+    const said = parts.find((b) => b?.type === 'text' && typeof b.text === 'string')
+    if (!said) return
+    f.asked = asks(said.text)
+    f.askedAt = Date.parse(j.timestamp) || Date.now()
+  } else if (WAKES.has((j.type === 'user' ? j.origin : j.type === 'attachment' ? j.attachment?.origin : undefined)?.kind)) f.asked = false
+}
+
+// A transcript last written before today is followed from its end, so its closing words are read once from its tail:
+// a session that asked him something last night still says so after the board starts again.
+function seed(f, size) {
+  const from = Math.max(0, size - SEED)
+  let fd
+  try {
+    fd = fs.openSync(f.path, 'r')
+  } catch {
+    return
+  }
+  try {
+    const buf = Buffer.alloc(size - from)
+    const got = fs.readSync(fd, buf, 0, buf.length, from)
+    const lines = buf.subarray(0, got).toString('utf8').split('\n')
+    if (from > 0) lines.shift() // the first one is cut short
+    for (const line of lines) {
+      if (!CLOSING.test(line)) continue
+      try {
+        const j = JSON.parse(line)
+        if (j && typeof j === 'object') closing(f, j)
+      } catch {
+        // not a whole line
+      }
+    }
+  } catch {
+    // unread: the lamp stays as its status file has it
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 
 function note(id, patch) {
@@ -267,6 +332,7 @@ function ingest(f, line) {
     if (j.type === 'user' && j.toolUseResult && typeof j.toolUseResult === 'object') sawCloud(f, j.toolUseResult, Date.parse(j.timestamp))
     return
   }
+  closing(f, j)
   if (j.type === 'custom-title' && typeof j.customTitle === 'string') f.title = j.customTitle
   else if (typeof j.aiTitle === 'string') f.aiTitle = j.aiTitle
   else if (j.type === 'assistant') {
@@ -684,12 +750,17 @@ function build() {
     .map((j) => {
       const f = files.get(j.sessionId)
       const c = count.get(j.sessionId)
+      // Its last words asked him something, and nothing has started it again since. A status of "busy" that began
+      // after those words means a new turn is under way; one that began before them means only its helpers are out.
+      const asked = Boolean(f?.asked) && j.status !== 'waiting' && !(j.status === 'busy' && (j.statusUpdatedAt ?? 0) > f.askedAt + 2000)
       return {
         id: j.sessionId,
         name: str(j.name) ?? j.sessionId.slice(0, 8),
-        status: str(j.status) ?? 'unknown',
-        waitingFor: str(j.waitingFor),
-        since: j.statusUpdatedAt ?? j.updatedAt ?? j.startedAt,
+        // "shell" is a turn that has ended (measured 2026-12-23: its time is the ending's), so it is shown as idle
+        status: asked ? 'waiting' : j.status === 'shell' ? 'idle' : (str(j.status) ?? 'unknown'),
+        waitingFor: asked ? 'it asked a question' : str(j.waitingFor),
+        asked: asked || undefined,
+        since: asked ? f.askedAt : (j.statusUpdatedAt ?? j.updatedAt ?? j.startedAt),
         started: j.startedAt,
         wrote: wroteAt(j.sessionId),
         said: c?.today || undefined,

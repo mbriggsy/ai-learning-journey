@@ -33,9 +33,13 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   |---|---|---|
   | Working | lit lamp, a dashed ring that turns | `Working, 4 min` |
   | Idle | dark lamp, a plain still ring | `Idle, 12 min` |
-  | Needs you | a blinking diamond instead of the ring, and a filled label | `Needs you: permission prompt` |
+  | Needs you | a blinking diamond instead of the ring, and a filled label | `Needs you: permission prompt`, or `Needs you: it asked a question` |
   | Ready | an empty dotted outline | `Ready` (open, and never given a turn) |
 
+- **`Needs you: it asked a question`** means the session's last words to you held a question, and nothing has started
+  it again since. It goes out when you type in that session, or when a message or a finished task starts its next
+  turn. It also shows while the session's helpers are still out, with their beads still circling. The board cannot
+  tell "stuck until you answer" from "want me to also...?": both light the lamp.
 - **Under a lamp: its name.** Its state is the lamp's shape, and the words for it (the `Says` column above) are in the
   strip that opens when you rest the pointer on it. Two things are still printed under a lamp, because they ask for
   you: `Needs you: ...`, and `Time to wrap` once its window passes 60%. A cloud lamp keeps its words, since they say
@@ -83,11 +87,13 @@ without showing real sessions.
 
 For its picture the board only reads. Both sources are written by Claude Code itself:
 
-- `~/.claude/sessions/<pid>.json`, one small file per open session: its name, its status (`busy`, `idle`, `waiting`),
-  and when the status last changed. A session is on the board while its file exists and its process is alive.
+- `~/.claude/sessions/<pid>.json`, one small file per open session: its name, its status (`busy`, `idle`, `waiting`,
+  and `shell`, a turn that has ended, which the board shows as idle), and when the status last changed. A session is on the board while its file exists and its process is alive.
 - `~/.claude/projects/<folder>/<session id>.jsonl`, each session's transcript. A sent message and its arrival carry the
   same `msg_id`, one in the sender's transcript and one in the receiver's. The board reads only what was added since
-  its last look.
+  its last look. It also reads the last line of each turn, to see whether the closing words asked a question, and
+  keeps only the yes or no and the time. For a transcript last written before today it reads that from the last
+  megabyte, once.
 
 - The folder beside each transcript, `<session id>/`. `subagents/agent-<x>.meta.json` is one helper the session
   started: its short description, and `finished` once it has handed back. `subagents/workflows/wf_<y>/journal.jsonl`
@@ -129,8 +135,12 @@ window. A session whose tab was renamed by hand is not found.
 - **Working and stuck look the same on the lamp.** `Working for 2 hr 40 min` is the length of one turn, not of one
   command. The strip's `Last wrote` row says when the session or one of its helpers last wrote to its transcript, and
   that is the sign to read. A session inside one long command, or waiting in a queue, writes nothing until it returns.
-- **Idle because it is done, and idle because it asked you a question in plain words, look the same.** Only a
-  permission prompt or a dialog reads as "needs you".
+- **An ask that carries no question mark.** "Say go", or "I need a yes or no on the button", leaves the lamp idle. The
+  rule is a question mark in the last 400 characters of the closing words, with code, links and quoted words taken
+  out. Measured on 644 real turn endings (2026-12-23): it fired 56 times, each one a question to you, and missed 13
+  of the 43 endings that needed your answer.
+- **A question that a later turn buried.** If a message or a finished task starts the session again and that turn
+  ends with no question, the lamp goes dark though you never answered.
 - **A helper that died without writing an ending looks like one still at work**, for up to 20 minutes, while its
   session stays busy. The board drops it once it has written nothing for 20 minutes, or as soon as its session goes
   idle. For the same reason a helper inside one single step longer than 20 minutes drops off the lamp until that
@@ -165,5 +175,6 @@ node tools/the-tower/check.mjs
 ```
 
 It starts a second board on port 9011 against a made-up `~/.claude` in the temp folder, writes messages into made-up
-transcripts while it runs, and checks the pulses, the unread count, helpers and a workflow coming and going, a session
-closing, and that no message body or address reaches the page.
+transcripts while it runs, and checks the pulses, the unread count, a turn that ends on a question (and what puts that
+lamp out), helpers and a workflow coming and going, the cloud lamps, a session closing, and that no message body or
+address reaches the page.

@@ -485,9 +485,14 @@ describe('F8: on a steady market the steady-market savings are the loop’s own 
   // scale stay 1 and a row's x = 1 × steady-market savings ÷ opening savings ÷ 1 is the ratio of the two (KTD4): F8 holds
   // where x reads 1 to 1e-9 in every year read before the first death (the row carrying the reset flag). A year with no
   // rails reads no test and is passed over. Each row's living spending is the plan's to the bit (m = 1 adds an exact 0).
-  for (const key of ['retired', 'budget', 'mortgage', 'health', 'inherited'] as const) {
-    it(`\`${key}\``, () => {
-      const p = withRule(seed(key, 1), GUARDRAILS)
+  // The mix that shifts: the same law on a plan moving to 10% stocks over eight years. A steady factor left at today's
+  // share would part from the loop's savings from year 1 on.
+  for (const [key, shifts] of [['retired', false], ['budget', false], ['mortgage', false], ['health', false], ['inherited', false], ['retired', true], ['inherited', true]] as const) {
+    it(`\`${key}\`${shifts ? ' with a mix that shifts' : ''}`, () => {
+      const plan = withRule(seed(key, 1), GUARDRAILS)
+      const p = shifts
+        ? { ...plan, stockWeightByYear: Array.from({ length: plan.maxHorizonYears }, (_, t) => (t >= 8 ? 0.1 : plan.stockWeight + ((0.1 - plan.stockWeight) * t) / 8)) }
+        : plan
       const rows = ruleRows(p, steadyMarket(p))
       const death = rows.findIndex((r) => r.t > 0 && (r.ruleYear!.events & RESET) !== 0)
       const before = death === -1 ? rows : rows.slice(0, death)

@@ -355,6 +355,18 @@ export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFu
   return state.m
 }
 
+/** The steady future's yearly growth, as `steadyGrowthFactor` hands it: one factor for every year, or, on a plan whose
+ *  mix shifts, one per sim year. A union on purpose, so a reader that treats it as one number does not compile. */
+export type SteadyGrowth = number | readonly number[]
+
+/** The steady factor of sim year `t`. A by-year list with no entry for it throws: a missing year is never a factor. */
+export function steadyGrowthAt(growth: SteadyGrowth, t: number): number {
+  if (typeof growth === 'number') return growth
+  const factor = growth[t]
+  if (factor === undefined) throw new Error(`[spendingRule] steadyGrowthAt: no steady growth factor for year ${t} (the list holds ${growth.length})`)
+  return factor
+}
+
 /** What {@link settleRuleYear} reads of the year that just ran. */
 export interface RuleSettleYear {
   readonly t: number
@@ -367,7 +379,7 @@ export interface RuleSettleYear {
   readonly enteredDollars: number
   /** The entered pass's year-end credits (deposits, a left-over credit, one-time money). */
   readonly enteredCredits: number
-  /** The steady future's one growth factor (`steadyGrowthFactor(params)`), handed in, never re-derived here. */
+  /** The steady future's growth factor in this year (`steadyGrowthAt`), handed in, never re-derived here. */
   readonly steadyGrowth: number
   /** The year's terms, the ones its `m` was applied to. */
   readonly terms: SpendingRuleYearTerms
@@ -1097,7 +1109,7 @@ export interface RulePass {
   readonly terms: readonly (SpendingRuleYearTerms | undefined)[]
   readonly entered: { readonly dollars: readonly number[]; readonly credits: readonly number[]; readonly exits: readonly number[] }
   /** `steadyGrowthFactor(params)`, handed in, never re-derived. */
-  readonly steadyGrowth: number
+  readonly steadyGrowth: SteadyGrowth
   readonly skip: RuleSkipFrame | undefined
   readonly state: RuleState
   readonly tally: RuleFutureTally
@@ -1233,7 +1245,7 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
   if (nextTerms === undefined && t + 1 < pass.terms.length) {
     throw new Error(`[spendingRule] rulePassSettle: year ${t + 1} has no terms — a defect (from the start year on every year carries them, R5a)`)
   }
-  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: pass.steadyGrowth, terms, nextTerms, skipFactor }
+  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: steadyGrowthAt(pass.steadyGrowth, t), terms, nextTerms, skipFactor }
   const before: RuleState | undefined = rule.style === 'guardrails' && rule.cutSize > 0 ? { ...state } : undefined
   const events = settleRuleYear(state, rule, facts, y)
   tally.events[t] = events

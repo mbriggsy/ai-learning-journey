@@ -165,9 +165,11 @@ export interface CashFlowsInput {
   /** A read-only tab (plan 4.0): Maps writes nothing either way; carried to its composer. */
   readonly readOnly: boolean
   readonly accounts: AccountsTable
-  /** The plan's loans, for the Loan balances table: it is offered only where there is one. No what-if changes a loan, so
-   *  one list serves every run. */
+  /** The drawn run's loans, for the Loan balances table: the plan's, or a picked what-if's own (`loansUnder`), which can
+   *  change one or add one. The table is offered only where there is one. */
   readonly loans?: readonly LoanRecord[]
+  /** Your plan's own loans, where `loans` are a picked what-if's: a payment above one of these is that what-if's own. */
+  readonly planLoans?: readonly LoanRecord[]
   readonly future: TableView
   readonly pick: CashFlowsPick
   /** What the plan select can offer. */
@@ -904,9 +906,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const pick = plan.value
   const paired = pick === 'paired'
   const drill = tab === 'summary' && !paired ? input.drill : null
-  const planLoans = input.loans ?? []
-  // A pick of Loan balances on a plan with no loan left reads the first table.
-  const accounts: AccountsTable = input.accounts === 'loans' && planLoans.length === 0 ? 'end' : input.accounts
+  const runLoans = input.loans ?? []
+  // A pick of Loan balances on a run with no loan reads the first table.
+  const accounts: AccountsTable = input.accounts === 'loans' && runLoans.length === 0 ? 'end' : input.accounts
   const base = {
     tabs: {
       label: copy.cashFlowsTabsLabel,
@@ -918,7 +920,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ],
       value: tab,
     },
-    accountsSelect: tab === 'accounts' && !paired ? { label: copy.cashFlowsAccountsLabel, items: ACCOUNTS_ITEMS.filter((i) => i.value !== 'loans' || planLoans.length > 0), value: accounts } : null,
+    accountsSelect: tab === 'accounts' && !paired ? { label: copy.cashFlowsAccountsLabel, items: ACCOUNTS_ITEMS.filter((i) => i.value !== 'loans' || runLoans.length > 0), value: accounts } : null,
     mapsSelect: tab === 'maps' ? mapsViewSelect(input.maps.choice) : null,
     futureSelect: {
       label: copy.workbenchViewLegend,
@@ -1098,7 +1100,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
 
   const composed = composeYearTable({ rows, meta, view: future, ...(future === 'rough' ? { roughEndYear: input.roughYears.end } : {}) })
 
-  const loans = loanBalancesReal(planLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1)
+  const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1)
   let columns: CfNode[]
   let fields: FieldSpec[]
   let validDrill = false
@@ -1145,6 +1147,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(tab === 'summary' && !validDrill && r.t === rows.find((row) => row.ranOut)?.t ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutTotalsBlank)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ])
+  const raisesALoan = runLoans.some((l) => input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
@@ -1156,7 +1159,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const pretaxMoved = pretaxDraw !== null && leavesOf(columns).some((l) => l.id.startsWith(pretaxDraw)) && movesRequired(rows)
   const footnotes = [
     ...(showsLoans
-      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
+      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),

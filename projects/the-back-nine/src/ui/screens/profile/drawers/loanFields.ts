@@ -18,6 +18,7 @@
  */
 import { loanProblems, loanSchedule, type LoanMonth } from '@intake/loanSchedule'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
+import { withLoans } from '@intake/whatIf'
 import { workingYearCostFigure } from '@intake/workingYearQuote'
 import { canonicalIdentityToken, type LoanOwner, type LoanRecord } from '@shared/model'
 import { INTEREST_RATE_MAX, INTEREST_RATE_MIN, interestRateInRange } from '@shared/spendingBounds'
@@ -123,13 +124,6 @@ export function loanCandidate(form: LoanForm, stored: LoanRecord | undefined, id
     monthlyPayment: form.monthlyPayment,
     ...(form.payoffYear !== undefined ? { payoffYear: form.payoffYear } : {}),
   }
-}
-
-/** Every drawer write of the list goes through here: the last loan gone takes the key with it (never an empty list). */
-export function withLoans(d: ScenarioDraft, list: readonly LoanRecord[]): ScenarioDraft {
-  if (list.length > 0) return { ...d, loans: list }
-  const { loans: _list, ...rest } = d
-  return rest
 }
 
 export function deleteLoan(d: ScenarioDraft, id: string): ScenarioDraft {

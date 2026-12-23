@@ -90,6 +90,14 @@ describe('freshStableId and idsInUse — the Add mint (random)', () => {
     expect([...idsInUse(plan)].sort()).toEqual(['acct-new', 'income-1', 'income-new', 'wi'])
   })
 
+  it('idsInUse holds the loan a kept what-if changes, gone from the plan or not, and the one it adds', () => {
+    const levers = [
+      { kind: 'loan', loanId: 'loan-gone', monthlyPayment: 700 },
+      { kind: 'new-loan', loan: { id: 'loan-new', name: 'Boat', owner: 'both', balance: 25_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 483.32 } },
+    ] as const
+    expect([...idsInUse({ enteredAccounts: [], keptWhatIfs: [{ id: 'wi', name: 'Try', levers }] })].sort()).toEqual(['loan-gone', 'loan-new', 'wi'])
+  })
+
   // The one-time what-if plan's U7 (KTD8): the one-time items' ids are counted in the primitive, so no drawer adds them by hand.
   it('idsInUse holds each one-time item’s id, a gift’s and a home sale’s', () => {
     const plan: IdBearingPlan = { enteredAccounts: [{ id: 'acct-1', ...ira }], oneTimeInflows: [estate, sale] }

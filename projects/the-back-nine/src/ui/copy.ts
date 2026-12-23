@@ -3473,6 +3473,23 @@ export const copy = {
   trayRefusedAccountThere: 'An account this what-if adds is already in your plan, so B9 can’t run it.',
   trayRefusedAccountOwner: 'This what-if adds an account for one of you who has stopped working. It would take no deposits, so B9 can’t run it.',
   trayRefusedSecondHsa: 'B9 can run an HSA for only one of you, so it can’t run this what-if.',
+  // --- The what-if tray's loans: a change to one in the plan, and a new one ---
+  trayLoanEarly: 'Paid off early in',
+  trayLoanGone: 'A loan no longer in your plan',
+  // The heirs' figure and the savings left at the end hold a balance never paid (the register's Tier 0 entry).
+  trayLoanOwed: 'If you still owe on a loan when the second of you passes, B9 doesn’t take it off your savings.',
+  trayAddLoan: 'A new loan',
+  trayLoanTitle: 'A new loan in this what-if',
+  trayLoanSpent: 'You spend the money you borrow. B9 adds none of it to your savings.',
+  trayLoanBorrow: 'Amount you borrow',
+  trayLoanBorrowNeeded: 'Enter the amount you borrow, above $0.',
+  trayLoanTooLong: 'This payment doesn’t pay off the loan within 100 years. Enter a higher payment.',
+  trayLoanUnpayable: 'With this payment the loan never ends. Enter a higher payment.',
+  trayLoanLeaveOut: 'B9 counts this payment for you. Don’t add it to your expenses too.',
+  trayRefusedLoanGone: 'A loan this what-if changes is no longer in your plan, so B9 can’t run it.',
+  trayRefusedLoanThere: 'A loan this what-if adds is already in your plan, so B9 can’t run it.',
+  trayRefusedLoanUnpayable: 'A loan this what-if adds never ends at its payment, so B9 can’t run it.',
+  trayRefusedLoanOld: 'A loan this what-if adds starts before your plan does, so B9 can’t run it. Delete that loan and add it again.',
   // --- Act 6 · RC5, the plan list and kept what-ifs (`planListView.ts`, `PlanListDrawer.tsx`) and the two pickers ---
   /** The right picker's name (read by a screen reader; the picker sits over the right half). */
   probabilityComparedLabel: 'What to compare it with',
@@ -3697,7 +3714,10 @@ export const copy = {
    *  leave a payment unpaid once the money runs out. */
   cashFlowsLoanBalancesNote:
     'Each figure is what you still owe at the end of the year, in today’s dollars. In later years your lender’s statement will show more, because a loan’s dollars stay the same while prices rise. To plan a payoff, use your lender’s figure. B9 assumes you make every payment.',
-  cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the balance you entered.',
+  /** Under a what-if with a higher payment: its first year's balance counts months already paid at the old one. */
+  cashFlowsLoanBalancesRaisedNote: 'This what-if counts the higher payment from the month of the balance you entered.',
+  // "The amount": a balance on a loan in the plan, the amount borrowed on one a what-if adds.
+  cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the amount you entered.',
   cashFlowsYearNotesHeading: 'Notes by year',
   cashFlowsEndTotalNote: 'Total adds up the year-end balances beside it.',
   // Each inherited IRA's group on Required withdrawals (the Act 5 plan's U13), under its account's name.
@@ -9313,6 +9333,36 @@ export const slots = {
     return `$${amount} a year, from age ${fromAge}${toAge === undefined ? '' : `\u00a0through\u00a0${toAge}`}`
   },
   trayAccountPutIn: (amount: string): string => `$${amount} a year in deposits`,
+  /** The what-if tray's loans. The two boxes' whole names; the loan's own name leads. */
+  trayLoanPaymentOf: (name: string): string => `${name}: monthly payment`,
+  trayLoanYearOf: (name: string): string => `${name}: paid off early in`,
+  trayLoanMonthly: (payment: string): string => `$${payment} a month`,
+  /** A higher payment counts from the month the balance was read, so that month is named. */
+  trayLoanEnds: (payment: string, from: string, end: string): string => `At $${payment} a month from ${from}, you pay it off in ${end}.`,
+  /** The plan's own early year goes: this payment ends the loan before it. */
+  trayLoanYearDropped: (year: number): string => `That’s before ${year}, the early year in your plan, so Apply takes that year out.`,
+  trayLoanPaymentLow: (payment: string): string => `Enter more than $${payment}, the payment in your plan.`,
+  trayLoanYearLate: (end: number): string => `Your plan pays this loan off in ${end}. Enter an earlier year.`,
+  trayLoanYearPaid: (payment: string, end: number): string => `At $${payment} a month, you pay this loan off in ${end}. Enter an earlier year, or clear this box.`,
+  /** A balance read before the plan's first year (the plan's start moved to a new year): the raise would be counted in months never charged. */
+  trayLoanOldBalance: (first: number): string => `This loan’s balance is from before ${first}. Enter today’s balance under Profile → Net Worth, then try this.`,
+  trayLoanYearEnded: (end: number): string => `Your plan already ends this loan in ${end}. Clear this box.`,
+  /** The walk charges the plan's first year whole, whatever month the balance was read in. */
+  trayLoanCharged: (year: number): string => `B9 counts the new payment from January ${year}, so it costs more here than it will.`,
+  trayLoanAdded: (payment: string, end: number, early: boolean): string => `$${payment} a month, ${early ? 'paid off early' : 'last payment'} in ${end}`,
+  /** `chargedFrom`: the plan's first year, whose twelve payments the walk charges whole; null where the loan starts with it. */
+  trayLoanStarts: (from: string, chargedFrom: number | null): string =>
+    `This loan starts in ${from}.${chargedFrom === null ? '' : ` B9 counts its payments from January ${chargedFrom}, so it costs more here than it will.`}`,
+  trayRefusedLoanPayment: (name: string, payment: string): string => `Your plan now pays $${payment} a month on “${name}”. This what-if pays less, so B9 can’t run it.`,
+  trayRefusedLoanYear: (name: string, end: number): string => `Your plan now ends “${name}” in ${end}, before this what-if does, so B9 can’t run it.`,
+  trayRefusedLoanYearPaid: (name: string, end: number): string => `This what-if’s payment ends “${name}” in ${end}, before its early year, so B9 can’t run it.`,
+  trayRefusedLoanNever: (name: string): string => `This what-if’s payment never ends “${name}”, so B9 can’t run it.`,
+  /** `first`: the first year the loan can end in now (its balance's own year, or the plan's first year). */
+  trayRefusedLoanPassed: (name: string, year: number, first: number): string =>
+    `This what-if ends “${name}” in ${year}. Your plan now needs ${first} or later, so B9 can’t run it.`,
+  trayRefusedLoanEnded: (name: string, end: number): string => `Your plan already ends “${name}” in ${end}, so B9 can’t run this what-if.`,
+  trayRefusedLoanOldBalance: (name: string, first: number): string =>
+    `The balance of “${name}” is from before ${first}, so B9 can’t run this what-if. Enter today’s balance under Profile → Net Worth.`,
   /** The tray's compared value for a claim age. */
   trayAge: (age: number): string => `Age ${age}`,
   /** The tray's compared value for the plan's stock share. */

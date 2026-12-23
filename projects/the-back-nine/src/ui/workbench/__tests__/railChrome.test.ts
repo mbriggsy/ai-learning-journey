@@ -501,6 +501,17 @@ describe('the bundle the rail holds', () => {
       { kind: 'account-already-there', accountId: 'x' },
       { kind: 'new-account-owner-not-working', accountId: 'x' },
       { kind: 'new-account-second-hsa', accountId: 'x' },
+      { kind: 'loan-gone', loanId: 'x' },
+      { kind: 'loan-already-there', loanId: 'x' },
+      { kind: 'new-loan-unpayable', loanId: 'x' },
+      { kind: 'new-loan-before-plan', loanId: 'x' },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'payment-lower', planPayment: 2_000 } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'year-later', endYear: 2036 } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'year-after-payment', payment: 2_300, endYear: 2036 } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'unpayable' } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'year-passed', payoffYear: 2026, firstYear: 2027 } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'plan-ended', endYear: 2026 } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'balance-before-plan', firstYear: 2027 } },
       ...ONE_TIME_REFUSALS,
     ] as const
     const words = kinds.map((r) => refusalWords(r, 2026))

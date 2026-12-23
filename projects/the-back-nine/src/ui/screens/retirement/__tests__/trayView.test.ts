@@ -42,6 +42,8 @@ import {
   lineAmountLine,
   lineCommit,
   addedIncomeWords,
+  addedLoanWords,
+  loanCommit,
   addedLineWords,
   drawerLine,
   mixCommit,
@@ -1797,5 +1799,59 @@ describe('an income and an account a what-if adds (schema version 24)', () => {
   it('a new account is offered only while someone works', () => {
     expect(view(draft, []).canAddAccount).toBe(true)
     expect(view(DEV_SEEDS.retired, []).canAddAccount).toBe(false)
+  })
+})
+
+describe('the plan’s loans, and one a what-if adds (schema version 27)', () => {
+  const draft = DEV_SEEDS.mortgage
+  const LOAN = draft.loans![0]!
+  const view = (d: ScenarioDraft, pending: readonly WhatIfLeverV6[]) =>
+    trayView({ draft: d, balancesYear: BALANCES_YEAR, offers: railOffers(d, undefined), pending, committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(d.startCalendarYear, d.startCalendarYear) })
+  const loans = (d: ScenarioDraft, pending: readonly WhatIfLeverV6[]) => view(d, pending).left.find((s) => s.id === 'loans')
+
+  it('the boxes: the plan’s own figures and blanks are no lever; each refusal names its box and its limit', () => {
+    expect(loanCommit(LOAN, {}, 2026, 2026)).toEqual({ kind: 'lever', lever: null })
+    expect(loanCommit(LOAN, { monthlyPayment: 1_798.65 }, 2026, 2026)).toEqual({ kind: 'lever', lever: null })
+    expect(loanCommit(LOAN, { monthlyPayment: 2_300 }, 2026, 2026)).toEqual({ kind: 'lever', lever: { kind: 'loan', loanId: LOAN.id, monthlyPayment: 2_300 } })
+    expect(loanCommit(LOAN, { monthlyPayment: 2_300, payoffYear: 2036 }, 2026, 2026)).toEqual({ kind: 'lever', lever: { kind: 'loan', loanId: LOAN.id, monthlyPayment: 2_300, payoffYear: 2036 } })
+    expect(loanCommit(LOAN, { monthlyPayment: 1_798 }, 2026, 2026)).toEqual({ kind: 'wait', on: 'payment', words: slots.trayLoanPaymentLow('1,798.65') })
+    expect(loanCommit(LOAN, { payoffYear: 2056 }, 2026, 2026)).toEqual({ kind: 'wait', on: 'year', words: slots.trayLoanYearLate(2055) })
+    expect(loanCommit(LOAN, { monthlyPayment: 2_300, payoffYear: 2050 }, 2026, 2026)).toEqual({ kind: 'wait', on: 'year', words: slots.trayLoanYearPaid('2,300', 2043) })
+    expect(loanCommit(LOAN, { payoffYear: 2027 }, 2028, 2026), 'a year already over').toEqual({ kind: 'wait', on: 'year', words: slots.errLoanPayoffPast(2028) })
+    expect(loanCommit({ ...LOAN, payoffYear: 2027 }, { payoffYear: 2028 }, 2028, 2026), 'a loan already over').toEqual({ kind: 'wait', on: 'year', words: slots.trayLoanYearEnded(2027) })
+    expect(loanCommit(LOAN, { monthlyPayment: 2_300 }, 2027, 2027), 'a balance from before the plan’s first year').toEqual({ kind: 'wait', on: 'payment', words: slots.trayLoanOldBalance(2027) })
+    const lastYear = { ...LOAN, balance: 6_000, monthlyPayment: 700 }
+    expect(loanCommit(lastYear, { payoffYear: 2027 }, 2026, 2026), 'a loan that ends this year has no earlier year').toEqual({ kind: 'wait', on: 'year', words: slots.trayLoanYearEnded(2026) })
+    expect(loanCommit(lastYear, { monthlyPayment: 800 }, 2027, 2027)).toEqual({ kind: 'wait', on: 'payment', words: slots.trayLoanYearEnded(2026) })
+  })
+
+  it('a changed loan says what the change does; the plan’s own early year, when it goes, is named', () => {
+    const notes = (d: ScenarioDraft, over: { monthlyPayment?: number; payoffYear?: number }) => loans(d, [{ kind: 'loan', loanId: LOAN.id, ...over }])!.rows[0]!.notes
+    expect(notes(draft, { monthlyPayment: 2_300 })).toEqual(['At $2,300 a month from January 2026, you pay it off in August 2043.'])
+    expect(notes(draft, { payoffYear: 2036 })).toEqual([slots.loanLumpReadBack(2036, '251,057')])
+    expect(notes(draft, { monthlyPayment: 2_300, payoffYear: 2036 }), 'one end, never two').toEqual([slots.loanLumpReadBack(2036, '168,897')])
+    const readInMay: ScenarioDraft = { ...draft, loans: [{ ...LOAN, balanceMonth: 5 }] }
+    expect(notes(readInMay, { monthlyPayment: 2_300 }).at(-1), 'the first year is charged whole').toBe(slots.trayLoanCharged(2026))
+    expect(notes(readInMay, { payoffYear: 2036 })).toHaveLength(1)
+    const lastYears: ScenarioDraft = { ...draft, startCalendarYear: 2027, loans: [{ ...LOAN, balanceMonth: 3 }] }
+    expect(notes(lastYears, { monthlyPayment: 2_300 }), 'a balance from before the plan’s first year is refused').toEqual([])
+    const early: ScenarioDraft = { ...draft, loans: [{ ...LOAN, payoffYear: 2050 }] }
+    expect(notes(early, { monthlyPayment: 2_300 })).toEqual([slots.trayLoanEnds('2,300', 'January 2026', 'August 2043'), slots.trayLoanYearDropped(2050)])
+  })
+
+  it('the section is there for a plan with a loan; the balance-still-owed line joins once a what-if touches one', () => {
+    expect(loans(draft, [])!.notes).toEqual([])
+    expect(loans(draft, [{ kind: 'loan', loanId: LOAN.id, payoffYear: 2036 }])!.notes).toEqual([copy.trayLoanOwed])
+    expect(loans(DEV_SEEDS.retired, [])).toBeUndefined()
+  })
+
+  it('an added loan is a marked row with its payment and its end; a changed loan gone from the plan keeps a row to take it off', () => {
+    const boat = { ...LOAN, id: 'loan-new', name: 'Boat', balance: 25_000, monthlyPayment: 483.32 }
+    expect(addedLoanWords(boat)).toBe('$483.32 a month, last payment in 2030')
+    expect(addedLoanWords({ ...boat, payoffYear: 2028 })).toBe('$483.32 a month, paid off early in 2028')
+    expect(loans(DEV_SEEDS.retired, [{ kind: 'new-loan', loan: boat }])!.rows).toMatchObject([{ id: 'new-loan:loan-new', label: 'Boat', added: copy.workbenchRailLineNew }])
+    const gone = view(DEV_SEEDS.retired, [{ kind: 'loan', loanId: 'loan-old', payoffYear: 2036 }])
+    expect(gone.left.find((s) => s.id === 'loans')!.rows).toMatchObject([{ id: 'loan:loan-old', label: copy.trayLoanGone, changed: true, control: { kind: 'loan-gone' } }])
+    expect(gone.refusal).toBe(copy.trayRefusedLoanGone)
   })
 })

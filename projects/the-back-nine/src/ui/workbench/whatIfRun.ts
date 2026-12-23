@@ -263,6 +263,9 @@ const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balan
   // account's arm also reads who owns each HSA.
   'new-income': 'draft',
   'new-account': 'draft',
+  // The run holds the loans as one summed series, with no id, name or place in it, and both arms read the list itself.
+  loan: 'draft',
+  'new-loan': 'draft',
 }
 
 /** The committed draft's identity token, once per draft object (a slot reads the key every render). */

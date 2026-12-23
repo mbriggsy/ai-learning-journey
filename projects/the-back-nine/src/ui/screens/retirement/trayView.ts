@@ -25,6 +25,8 @@
  * spending style ({@link pickReadsLower}), since its ranking was made without it.
  */
 import { applyBundle, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
+import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
+import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { bothWork, laterStopFor } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
@@ -32,7 +34,7 @@ import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionL
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
-import type { LaterStopV23, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall } from '@shared/model'
+import type { LaterStopV23, LoanRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall } from '@shared/model'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
@@ -68,6 +70,7 @@ import {
 } from '../../workbench/railChrome'
 import { draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
 import { incomeCardName } from '../profile/profileView'
+import { monthYearWords } from '../profile/drawers/loanFields'
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { countWords, readingCount } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
@@ -89,6 +92,11 @@ export type TrayControl =
   | { readonly kind: 'added'; readonly line: WhatIfBudgetLineV6 }
   | { readonly kind: 'added-income'; readonly stream: WhatIfIncomeStreamV24 }
   | { readonly kind: 'added-account'; readonly account: WhatIfAccountV24 }
+  | { readonly kind: 'added-loan'; readonly loan: LoanRecord }
+  /** One of the plan's loans: its payment and its early payoff year, two boxes over the one lever (`change`: what it holds). */
+  | { readonly kind: 'loan'; readonly loan: LoanRecord; readonly change: LoanChange }
+  /** A kept what-if's change to a loan the plan no longer holds: only the way back. */
+  | { readonly kind: 'loan-gone'; readonly change: LoanChange }
   | { readonly kind: 'claim'; readonly offer: ClaimOffer; readonly value: number; readonly min: number; readonly max: number }
   | { readonly kind: 'order'; readonly policy: DrawdownPolicy; readonly order: readonly DrawdownOrderKey[]; readonly offered: readonly DrawdownPolicy[] }
   /** The Roth row (gap 6's U7): the plan's, the held lever's, and the lines its picker offers (`offeredConversionLines`). */
@@ -150,7 +158,7 @@ export type StockFallChoice = 'none' | WhatIfStockFall
 export type StyleChoice = 'none' | SpendingStyleV15['style']
 
 export interface TraySectionView {
-  readonly id: 'goals' | 'income' | 'savings' | 'expenses' | 'strategies' | 'one-time' | 'stocks'
+  readonly id: 'goals' | 'income' | 'savings' | 'expenses' | 'loans' | 'strategies' | 'one-time' | 'stocks'
   readonly title: string
   readonly rows: readonly TrayRowView[]
   /** Lines under the section's rows (what a deposit change means; why an old budget line can't be changed here). */
@@ -915,6 +923,27 @@ export function trayView(input: TrayInput): TrayView {
   }
   if (stockItems.length > 0) edit.push({ title: copy.traySectionStocks, items: stockItems })
 
+  // ── Loans: each of the plan's, then what this what-if adds or changes ──
+  const loans: TrayRowView[] = []
+  const loanItems: TrayEditItem[] = []
+  for (const loan of draft.loans ?? []) {
+    const id = `loan:${loan.id}`
+    loanItems.push({ id, label: loan.name })
+    if (!shows(id)) continue
+    const lever = find(pending, id)
+    const change: LoanChange = lever?.kind === 'loan' ? { monthlyPayment: lever.monthlyPayment, payoffYear: lever.payoffYear } : {}
+    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(loan, change, draft.startCalendarYear), control: { kind: 'loan', loan, change } })
+  }
+  for (const l of pending) {
+    if (l.kind === 'loan' && !(draft.loans ?? []).some((x) => x.id === l.loanId)) {
+      loans.push({ id: leverTarget(l), lever: 'loan', label: copy.trayLoanGone, compared: copy.workbenchRailRothNone, changed: true, notes: [], control: { kind: 'loan-gone', change: l } })
+    }
+    if (l.kind === 'new-loan') {
+      loans.push({ id: leverTarget(l), lever: 'new-loan', label: l.loan.name, compared: copy.workbenchRailRothNone, changed: true, added: copy.workbenchRailLineNew, notes: [], control: { kind: 'added-loan', loan: l.loan } })
+    }
+  }
+  if (loanItems.length > 0) edit.push({ title: copy.profileNetWorthLoans, items: loanItems })
+
   const rothShown = strategies.some((r) => r.id === 'roth')
   const section = (id: TraySectionView['id'], title: string, rows: readonly TrayRowView[], notes: readonly string[] = []): TraySectionView[] =>
     rows.length > 0 ? [{ id, title, rows, notes }] : []
@@ -922,6 +951,7 @@ export function trayView(input: TrayInput): TrayView {
     left: [
       ...section('goals', copy.traySectionGoals, goals), ...section('income', copy.traySectionIncome, income), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
       ...section('expenses', copy.traySectionExpenses, expenses, spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []),
+      ...section('loans', copy.profileNetWorthLoans, loans, pending.some((l) => l.kind === 'loan' || l.kind === 'new-loan') ? [copy.trayLoanOwed] : []),
     ],
     right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime), ...section('stocks', copy.traySectionStocks, stocks, [copy.trayStockNote])],
     editSections: edit,
@@ -1121,6 +1151,72 @@ export function addedIncomeWords(draft: ScenarioDraft, s: WhatIfIncomeStreamV24)
 /** An added account's words on its row: everything that goes in each year, an employer's part included. */
 export const addedAccountWords = (a: WhatIfAccountV24): string =>
   slots.trayAccountPutIn(railMoney((a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0)))
+
+/** An added loan's words on its row: its payment, and the year it ends. */
+export function addedLoanWords(loan: LoanRecord): string {
+  const s = loanSchedule(loan, loan.balanceYear, loan.balanceYear)
+  return s.lastChargeYear === null ? copy.loanRowNeverPaidOff : slots.trayLoanAdded(formatMoneyCents(loan.monthlyPayment), s.lastChargeYear, s.payoffLump !== undefined)
+}
+
+/** A held change to a loan, in words. */
+export const loanChangeWords = (c: LoanChange): string =>
+  [...(c.monthlyPayment !== undefined ? [slots.trayLoanMonthly(formatMoneyCents(c.monthlyPayment))] : []), ...(c.payoffYear !== undefined ? [`${copy.trayLoanEarly} ${c.payoffYear}`] : [])].join('. ')
+
+/** What a change to a loan does, off the one walk: when the higher payment ends it, or what the early year pays at once;
+ *  the plan's own early year where the payment ends the loan before it; and the months of a higher payment the run charges
+ *  before the balance was read (`firstYear`: the plan's first year, charged whole). */
+function loanNotes(loan: LoanRecord, change: LoanChange, firstYear: number): readonly string[] {
+  if (change.monthlyPayment === undefined && change.payoffYear === undefined) return []
+  const out = changeLoan(loan, change, firstYear)
+  if (!out.ok) return []
+  const s = loanSchedule(out.loan, loan.balanceYear, loan.balanceYear)
+  const readLater = loan.balanceYear > firstYear || (loan.balanceYear === firstYear && loan.balanceMonth > 1)
+  const charged = change.monthlyPayment !== undefined && readLater && s.lastChargeYear !== null && s.lastChargeYear > firstYear ? [slots.trayLoanCharged(firstYear)] : []
+  // An early year ends the loan before its payments do, so the payments' own end is never said beside it.
+  if (s.payoffLump !== undefined && out.loan.payoffYear !== undefined) return [slots.loanLumpReadBack(out.loan.payoffYear, formatMoney(Math.round(s.payoffLump))), ...charged]
+  return [
+    ...(s.naturalPayoff !== null
+      ? [slots.trayLoanEnds(formatMoneyCents(out.loan.monthlyPayment), monthYearWords(loan.balanceYear, loan.balanceMonth), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))]
+      : []),
+    ...(loan.payoffYear !== undefined ? [slots.trayLoanYearDropped(loan.payoffYear)] : []),
+    ...charged,
+  ]
+}
+
+const LOAN_WAIT_WORDS: { readonly [K in LoanChangeProblem['kind']]: { readonly on: 'payment' | 'year'; readonly words: (p: Extract<LoanChangeProblem, { kind: K }>) => string } } = {
+  'payment-lower': { on: 'payment', words: (p) => slots.trayLoanPaymentLow(formatMoneyCents(p.planPayment)) },
+  'year-later': { on: 'year', words: (p) => slots.trayLoanYearLate(p.endYear) },
+  'year-after-payment': { on: 'year', words: (p) => slots.trayLoanYearPaid(formatMoneyCents(p.payment), p.endYear) },
+  unpayable: { on: 'payment', words: () => copy.trayLoanUnpayable },
+  'year-passed': { on: 'year', words: (p) => slots.errLoanPayoffPast(p.firstYear) },
+  // The year box's own ended words come first (`loanCommit`), so this one is the payment's.
+  'plan-ended': { on: 'payment', words: (p) => slots.trayLoanYearEnded(p.endYear) },
+  'balance-before-plan': { on: 'payment', words: (p) => slots.trayLoanOldBalance(p.firstYear) },
+}
+
+/** The lever a loan's two boxes mean (none at the plan's own figures, or both blank), or the words for a figure that can't
+ *  run and the box they belong under. `thisYear`: a payoff year typed now is never in the past, as in Profile's drawer.
+ *  `firstYear`: the plan's first year (`changeLoan`). */
+export function loanCommit(
+  loan: LoanRecord,
+  change: LoanChange,
+  thisYear: number,
+  firstYear: number,
+): { readonly kind: 'lever'; readonly lever: WhatIfLeverV6 | null } | { readonly kind: 'wait'; readonly on: 'payment' | 'year'; readonly words: string } {
+  const monthlyPayment = change.monthlyPayment === loan.monthlyPayment ? undefined : change.monthlyPayment
+  const payoffYear = change.payoffYear === loan.payoffYear ? undefined : change.payoffYear
+  if (monthlyPayment === undefined && payoffYear === undefined) return { kind: 'lever', lever: null }
+  const floor = Math.max(loan.balanceYear, thisYear)
+  const planEnd = loanEndYear(loan)
+  if (payoffYear !== undefined && planEnd !== null && (planEnd < floor || (planEnd === floor && payoffYear > planEnd))) return { kind: 'wait', on: 'year', words: slots.trayLoanYearEnded(planEnd) }
+  if (payoffYear !== undefined && payoffYear < floor) return { kind: 'wait', on: 'year', words: slots.errLoanPayoffPast(floor) }
+  const out = changeLoan(loan, { monthlyPayment, payoffYear }, firstYear)
+  if (!out.ok) {
+    const w = LOAN_WAIT_WORDS[out.problem.kind]
+    return { kind: 'wait', on: w.on, words: (w.words as (p: LoanChangeProblem) => string)(out.problem) }
+  }
+  return { kind: 'lever', lever: { kind: 'loan', loanId: loan.id, ...(monthlyPayment !== undefined ? { monthlyPayment } : {}), ...(payoffYear !== undefined ? { payoffYear } : {}) } }
+}
 
 /** The one-figure spending total; a blank goes back to the plan. */
 export function totalCommit(plan: number | undefined, v: number | undefined): WhatIfLeverV6 | null {

@@ -109,8 +109,11 @@
  *   · 25 → 26 (the shifting mix build: the mix the savings move to and by which year, `mixPath`), LABEL ONLY: it refuses
  *     first a plan whose disk label is 3 to 25 and that carries it (a writer bug, named), then relabels to its LITERAL
  *     successor, 26, and reads version 25 forever.
+ *   · 26 → 27 (the what-if tray's loan levers: the `loan` and `new-loan` levers in a kept what-if), LABEL ONLY: it refuses
+ *     first a plan whose disk label is 3 to 26 and that carries either (a writer bug, named), then relabels to its LITERAL
+ *     successor, 27, and reads version 26 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 26 carry, plus the fields versions 5 to 26 added).
+ *     field GENERATION, which versions 4 to 27 carry, plus the fields versions 5 to 27 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -1341,6 +1344,20 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     refuseFields(a, ['ticker', 'holdings', 'yieldForm'], at, 'an account a what-if adds carries its typed mix alone')
     return `account:${needId(a, 'id', at)}`
   },
+  // Schema version 27: a higher payment, an earlier payoff year, or both, on the loan it names. Never whether the loan is
+  // still there or the figure still higher (a kept what-if may outlive both, §7.3: the apply arm refuses it by name).
+  loan: (v, p) => {
+    const loanId = needId(v, 'loanId', p)
+    if (v.monthlyPayment === undefined && v.payoffYear === undefined) throw new Corrupt(`${p}: a loan lever changes the payment, the payoff year, or both (writer bug)`)
+    if (v.monthlyPayment !== undefined) {
+      needDollar(v, 'monthlyPayment', p)
+      if ((v.monthlyPayment as number) <= 0) throw new Corrupt(`${p}.monthlyPayment: a loan's payment is above $0`)
+    }
+    if (v.payoffYear !== undefined) needInteger(v, 'payoffYear', p)
+    return `loan:${loanId}`
+  },
+  // Schema version 27: the plan's own loan check, whole.
+  'new-loan': (v, p, peopleCount) => `loan:${checkLoanV14(v.loan, peopleCount, `${p}.loan`)}`,
 }
 
 /** One kept what-if ({@link KeptWhatIfV6}): a non-empty id (returned, for the caller's uniqueness
@@ -2288,6 +2305,18 @@ function versionTwentyFiveFieldIn(o: Obj): string | undefined {
 /** The path of the field only version 26 writes (a mix that shifts) — `undefined` when the plan doesn't carry it. */
 const versionTwentySixFieldIn = (o: Obj): string | undefined => (o.mixPath !== undefined ? 'scenario.mixPath' : undefined)
 
+/** The path of the first field only version 27 writes (a kept what-if's loan or new-loan lever) — `undefined` when the plan
+ *  carries none. Read by the 26 → 27 step BEFORE any field is checked, so every access is guarded. */
+function versionTwentySevenFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l: unknown) => isObj(l) && (l.kind === 'loan' || l.kind === 'new-loan'))
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2662,6 +2691,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 26
     version = 26
+  }
+  // 26 → 27, LABEL ONLY (the what-if tray's loan levers): version 27 adds two lever kinds to a kept what-if and nothing
+  // else, so a version-26 plan is a version-27 plan holding neither. Before the relabel, a plan whose DISK label is 3 to 26
+  // and that carries one is refused: no build writing those labels writes it, and a version-26 reader calls the unknown kind
+  // damaged (§7.3's rule (b)). The LITERAL successor again. Read forever.
+  if (version === 26) {
+    const newer = versionTwentySevenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 27
+    version = 27
   }
   return { version, stepDrops }
 }

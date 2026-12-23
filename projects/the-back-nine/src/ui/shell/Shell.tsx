@@ -85,6 +85,7 @@ import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, pricedStateForRu
 import { answerOwed } from '@intake/missingFacts'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
+import { loansUnder } from '@intake/whatIf'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
@@ -1137,6 +1138,8 @@ export default function Shell({
     const otherView = cfPick === 'paired' ? whatIf.view : cfShares === undefined ? cfOwn.view : cfShares
     const otherName = cfPick === 'paired' ? leftName : cfPick === 'new' ? (cfOffers.working ?? copy.probabilityPickNew) : cfPick === 'recommended' ? copy.probabilityPickRecommended : (cfKept?.name ?? leftName)
     const years = roughWindowYears()
+    // A picked what-if's own loans: its levers can change one or add one.
+    const cfLoans = cfAnswer === null ? undefined : cfPick === 'plan' || cfPick === 'paired' ? cfAnswer.draft.loans : loansUnder(cfAnswer.draft, cfBundle, balancesAsOf)
     const cfRuleRun: CashFlowsRuleRun =
       cfPick === 'plan'
         ? { kind: 'plan' }
@@ -1157,7 +1160,8 @@ export default function Shell({
       tab: cfTab,
       drill: cfDrill,
       accounts: cfAccounts,
-      ...(cfAnswer?.draft.loans !== undefined ? { loans: cfAnswer.draft.loans } : {}),
+      ...(cfLoans !== undefined ? { loans: cfLoans } : {}),
+      ...(cfAnswer?.draft.loans !== undefined ? { planLoans: cfAnswer.draft.loans } : {}),
       maps: { t: cfMapT, choice: cfMapChoice },
       readOnly,
       future: view,
@@ -1181,7 +1185,7 @@ export default function Shell({
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, snapshot.answer, recommendation])
+  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, balancesAsOf, snapshot.answer, recommendation])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)

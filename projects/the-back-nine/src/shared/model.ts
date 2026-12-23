@@ -4264,7 +4264,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 26
+export const CURRENT_SCHEMA_VERSION = 27
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4279,7 +4279,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 25 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 26 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4290,7 +4290,8 @@ export interface MixPath {
  *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22;
  *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
  *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24; each person's long-term care
- *  cost at 25; a mix that moves to a new one by a year at 26 — and relabel at decode).
+ *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27 — and relabel at
+ *  decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4973,10 +4974,10 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The fifteen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+/** The seventeen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
  *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3; `spending-style` at version 15, the
  *  reacting-spending plan's U5; `stock-fall` at version 19, U21; `later-stop`, `new-income` and `new-account` at version
- *  24, his build menu's what-if pair): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+ *  24, his build menu's what-if pair; `loan` and `new-loan` at version 27): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -4995,6 +4996,8 @@ export const WHAT_IF_LEVER_KINDS = [
   'later-stop',
   'new-income',
   'new-account',
+  'loan',
+  'new-loan',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -5080,6 +5083,11 @@ export type WhatIfWithdrawalOrderV6 =
  *    plan's own): this lever never holds a calendar year. Runs only while both people work.
  *  - `new-income` (schema version 24): one lever per added stream, by the stream's own `id` ({@link WhatIfIncomeStreamV24}).
  *  - `new-account` (schema version 24): one lever per added account, by the account's own `id` ({@link WhatIfAccountV24}).
+ *  - `loan` (schema version 27): one of the plan's loans, by its stable `loanId`, with a higher `monthlyPayment`, an earlier
+ *    `payoffYear` (a CALENDAR year, the frame the loan's own uses), or both. Only what changed is held, so a later edit of
+ *    the plan's balance or rate reaches it (insight 167); absent means the plan's own, and one of the two is always there.
+ *  - `new-loan` (schema version 27): one lever per added loan, by the loan's own `id`, the plan's own record, so Apply writes
+ *    it unchanged. Its payments are charged; the money borrowed is spent and never joins savings.
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -5107,6 +5115,8 @@ export interface WhatIfLeverFieldsV6 {
   readonly 'later-stop': { readonly choice: WhatIfLaterStopV24 }
   readonly 'new-income': { readonly stream: WhatIfIncomeStreamV24 }
   readonly 'new-account': { readonly account: WhatIfAccountV24 }
+  readonly loan: { readonly loanId: string; readonly monthlyPayment?: number; readonly payoffYear?: number }
+  readonly 'new-loan': { readonly loan: LoanRecord }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array

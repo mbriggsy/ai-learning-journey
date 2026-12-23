@@ -291,7 +291,7 @@ Short names: CFV = `src/ui/screens/retirement/cashFlowsView.ts`, RDV = `src/ui/s
 
 **Home.** Cash Flows, Accounts tab: a sixth choice in its table switcher, drawn only when the plan holds a loan. Pattern: the `'end'` case of `accountsFields` (CFV), with `balance: true` so a paid-off year prints 0 and a `null` year (read as `undefined`) prints blank (`tableFigure`, `yearTableChrome.ts`).
 
-**Trap: do not put balances on `TableMeta` inside `tableRequestsOn`.** The Monday identity tool digests that meta whole (`scripts/engine-sweep/record.ts`). Pass them in as a `CashFlowsInput` field from `cfAnswer.draft` (`Shell.tsx`). No what-if changes a loan, so one set serves every run.
+**Trap: do not put balances on `TableMeta` inside `tableRequestsOn`.** The Monday identity tool digests that meta whole (`scripts/engine-sweep/record.ts`). Pass them in as a `CashFlowsInput` field from `cfAnswer.draft` (`Shell.tsx`). A what-if can change or add a loan, so the Shell passes the picked run's own (`loansUnder`).
 
 **Edits, in order (one commit):**
 1. `loanSchedule.ts`: the field above.

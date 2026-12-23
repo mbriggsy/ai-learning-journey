@@ -55,6 +55,8 @@ const LEVER_IDS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLeverV
   // The added record's own id, never `[]` (which compiles too): Apply writes the record into the plan under it.
   'new-income': (l) => [l.stream.id],
   'new-account': (l) => [l.account.id],
+  loan: (l) => [l.loanId],
+  'new-loan': (l) => [l.loan.id],
 }
 
 /** Every id the plan holds or names: each account's, line's and one-time item's, each kept what-if's own,

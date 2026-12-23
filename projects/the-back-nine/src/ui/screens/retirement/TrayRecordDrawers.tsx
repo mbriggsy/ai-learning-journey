@@ -1,18 +1,21 @@
 /**
- * src/ui/screens/retirement/TrayRecordDrawers.tsx: the Action Items tray's two record forms, an income and an account a
+ * src/ui/screens/retirement/TrayRecordDrawers.tsx: the Action Items tray's record forms, an income, an account and a loan a
  * what-if adds. The Profile drawers save into the plan; these save a LEVER into the pending bundle and touch no plan.
  *
  * The income form is Profile's own boxes and rule (`IncomeBoxes`, `buildOtherIncome`), checked as a Save there is
  * (`checkEdit`) on a copy. The account form is small on purpose: an account a what-if adds opens at $0 and takes deposits
- * only, so it never asks a balance, a cost basis or what it holds. Both keep the id the record was first given, so an edit
+ * only, so it never asks a balance, a cost basis or what it holds. The loan form is Profile's boxes too (`LoanBoxes`,
+ * `buildLoan`), with no statement to check a loan not yet taken against. All three keep the id the record was first given, so an edit
  * replaces the same lever and Apply writes the record into the plan under it.
  */
 import { useState } from 'react'
-import { ACCOUNT_KINDS, INCOME_TYPES, type AccountKind, type EnteredAccount, type TickerClassification, type WhatIfAccountV24, type WhatIfIncomeStreamV24, type WhatIfLeverV6 } from '@shared/model'
+import { ACCOUNT_KINDS, canonicalIdentityToken, INCOME_TYPES, type AccountKind, type EnteredAccount, type LoanRecord, type TickerClassification, type WhatIfAccountV24, type WhatIfIncomeStreamV24, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { accountFormFrom, buildAccount, type AccountFormState } from '@intake/accountForm'
 import { kindLabel } from '@intake/accountKinds'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
+import { loanProblems, loanSchedule, type LoanMonth } from '@intake/loanSchedule'
+import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { incomeFormFrom, type IncomeFormState } from '@intake/incomeForm'
@@ -20,12 +23,14 @@ import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { applyBundle } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Drawer, DrawerFields, MoneyInput, Select, TextInput } from '../../kit'
-import { copy } from '../../copy'
+import { copy, slots } from '../../copy'
 import { refusalWords } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
 import { checkEdit, refused, type FieldErrors } from '../profile/drawers/drawerSave'
 import { LegsFields } from '../profile/drawers/HoldingsFields'
 import { IncomeBoxes } from '../profile/drawers/IncomeBoxes'
+import { LoanBoxes } from '../profile/drawers/LoanBoxes'
+import { buildLoan, loanCandidate, loanFormFrom, monthYearWords, storedLoan, wallMonth, type LoanField, type LoanForm } from '../profile/drawers/loanFields'
 import { buildOtherIncome, ownOtherIncomeField, type OtherIncomeField } from '../profile/drawers/otherIncomeFields'
 import { PeriodChoice } from '../profile/drawers/PeriodChoice'
 import { useDrawerEdit } from '../profile/drawers/useDrawerBuffer'
@@ -241,6 +246,110 @@ export function TrayAccountDrawer({
           {form.kind === 'hsa' ? box('hsaEmployerAnnual', 'hsaEmployer', byMonth ? copy.accountHsaEmployerLabelMonth : copy.accountHsaEmployerLabel) : null}
           <LegsFields legs={form.legs} onLegs={(legs) => set('mix', { legs })} onEdit={() => set('mix', {})} readOnly={false} legend={copy.classifierLegend} help={copy.trayAccountMixNote} {...err('mix')} />
         </DrawerFields>
+      </div>
+    </Drawer>
+  )
+}
+
+/** The loan a filled form means, or each box's refusal: Profile's own rule (`buildLoan`), with the words that speak of a
+ *  statement or a balance still owed said of a loan not yet taken. `stored`: the loan as this what-if holds it. */
+export function buildTrayLoan(
+  draft: ScenarioDraft,
+  stored: LoanRecord | undefined,
+  id: string,
+  seed: LoanForm,
+  form: LoanForm,
+  now: LoanMonth,
+): { readonly ok: true; readonly loan: LoanRecord } | { readonly ok: false; readonly fields: FieldErrors<LoanField> } {
+  if (stored !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, loan: stored }
+  const built = buildLoan(draft, stored, id, seed, form, now)
+  if (built.ok) return { ok: true, loan: storedLoan(built.draft, id)! }
+  const candidate = loanCandidate(form, stored, id, now, draft.startCalendarYear)
+  const tooLong = candidate !== null && loanProblems(candidate).some((p) => p.kind === 'outlives-walk')
+  return {
+    ok: false,
+    fields: {
+      ...built.fields,
+      ...(built.fields.balance !== undefined ? { balance: copy.trayLoanBorrowNeeded } : {}),
+      ...(tooLong && built.fields.monthlyPayment !== undefined ? { monthlyPayment: copy.trayLoanTooLong } : {}),
+    },
+  }
+}
+
+export function TrayLoanDrawer({
+  open,
+  editing,
+  draft,
+  pending,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  readonly open: boolean
+  readonly editing: LoanRecord | undefined
+  readonly draft: ScenarioDraft
+  readonly pending: readonly WhatIfLeverV6[]
+  readonly onClose: () => void
+  readonly onSave: (loan: LoanRecord) => void
+  readonly onDelete: (loan: LoanRecord) => void
+}) {
+  const [seed] = useState<LoanForm>(() => loanFormFrom(editing))
+  const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
+  // The month the loan starts in, read once at open; a loan already held keeps its own until its amount changes.
+  const [now] = useState(() => wallMonth())
+  const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
+  const { form } = edit
+  const candidate = loanCandidate(form, editing, id, now, draft.startCalendarYear)
+  const starts = candidate === null ? (editing === undefined ? now : { year: editing.balanceYear, month: editing.balanceMonth }) : { year: candidate.balanceYear, month: candidate.balanceMonth }
+  const s = candidate === null || loanProblems(candidate).length > 0 ? null : loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
+  // The walk charges the plan's first year whole, except for a loan that ends in it. A loan from an earlier year is refused.
+  const first = draft.startCalendarYear
+  const early = (starts.year > first || (starts.year === first && starts.month > 1)) && !(s !== null && s.lastChargeYear !== null && s.lastChargeYear <= draft.startCalendarYear)
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+      title={copy.trayLoanTitle}
+      closeLabel={copy.trayClose}
+      cancelLabel={copy.trayCancel}
+      saveLabel={copy.traySave}
+      onSave={() => {
+        const built = buildTrayLoan(draft, editing, id, seed, edit.read(), now)
+        if (!built.ok) {
+          edit.setCheck({ fields: built.fields, elsewhere: [] })
+          return false
+        }
+        onSave(built.loan)
+        onClose()
+        return true
+      }}
+      {...(editing !== undefined ? { deleteLabel: copy.trayLineDelete, onDelete: () => onDelete(editing) } : {})}
+    >
+      <div className="flex flex-col gap-6" data-tray-loan="">
+        <div className="flex flex-col gap-2 text-body text-stone-900">
+          <p>{slots.trayLoanStarts(monthYearWords(starts.year, starts.month), early ? draft.startCalendarYear : null)}</p>
+          <p>{copy.trayLoanSpent}</p>
+        </div>
+        <LoanBoxes edit={edit} opened={draft} readOnly={false} balanceLabel={copy.trayLoanBorrow} />
+        {s !== null && candidate !== null ? (
+          <div className="flex flex-col gap-2 text-body text-stone-900 tabular-nums" data-loan-readback="">
+            {/* An early year ends it before its payments do, so only one end is said. */}
+            {s.payoffLump !== undefined && candidate.payoffYear !== undefined ? (
+              candidate.payoffYear >= Math.max(starts.year, now.year) ? <p>{slots.loanLumpReadBack(candidate.payoffYear, formatMoney(Math.round(s.payoffLump)))}</p> : null
+            ) : s.naturalPayoff !== null ? (
+              <p>{slots.trayLoanEnds(formatMoneyCents(candidate.monthlyPayment), monthYearWords(starts.year, starts.month), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))}</p>
+            ) : null}
+          </div>
+        ) : null}
+        <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-loan-leave-out="">
+          {copy.trayLoanLeaveOut}
+        </p>
+        <div className="flex flex-col gap-2 text-label text-stone-600">
+          <p>{copy.loanVariableRate}</p>
+          <p>{copy.loanFixedDollars}</p>
+        </div>
       </div>
     </Drawer>
   )

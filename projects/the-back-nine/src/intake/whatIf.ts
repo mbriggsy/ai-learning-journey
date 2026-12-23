@@ -63,7 +63,14 @@
  *    holds, an owner who isn't working (their deposits would compile to nothing), and a second owner's HSA (the run holds
  *    one HSA owner). Its deposits join the family ceilings' check. Every new account is applied BEFORE the other levers,
  *    whatever the bundle's order, so a mix lever writes its split on it too.
- * A lever whose line or account is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
+ *  - loan (schema version 27): one of the plan's loans, by its id, with a higher payment, an earlier payoff year, or both,
+ *    in its own place in the list ({@link changeLoan}, the tray's own rule). Refused by name: a loan gone, a payment the
+ *    plan now meets or passes, a year after the loan already ends, an end before the balance's own year or the plan's
+ *    first year, and a higher payment on a balance read before that first year: part of the loan would go at no cost.
+ *  - new loan (schema version 27): the lever's whole loan joins the END of the copy's list (the money picture names a loan
+ *    by its place). Its payments are charged; the money borrowed is spent, so no account moves. Refused by name: an id the
+ *    copy already holds, a payment that never pays it off, and a loan that starts before the plan's first year.
+ * A lever whose line, account or loan is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
 import { commitBudgetPatch } from '@budget/budgetToSpending'
@@ -76,6 +83,7 @@ import type {
   EnteredAccount,
   HoldingV17,
   KeptWhatIfV6,
+  LoanRecord,
   OneTimeInflow,
   OneTimeInflowKind,
   ConversionLine,
@@ -90,6 +98,7 @@ import { isRothLinePlan } from '@shared/model'
 import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
 import { bothWork, withoutLaterStop } from './laterStop'
 import { linePlanHasLineYear } from './conversionLines'
+import { changeLoan, loanProblems, type LoanChangeProblem } from './loanSchedule'
 import { singleStockPositions } from './householdMix'
 import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
@@ -162,6 +171,13 @@ export function withKeptWhatIfs(d: ScenarioDraft, list: readonly KeptWhatIfV6[])
 export function withOneTimeInflows(d: ScenarioDraft, list: readonly OneTimeInflow[]): ScenarioDraft {
   if (list.length > 0) return { ...d, oneTimeInflows: list }
   const { oneTimeInflows: _list, ...rest } = d
+  return rest
+}
+
+/** The loans list (gap 4's U7): set it, or strip the KEY when empty (never `[]`). Profile's loan drawer writes through it. */
+export function withLoans(d: ScenarioDraft, list: readonly LoanRecord[]): ScenarioDraft {
+  if (list.length > 0) return { ...d, loans: list }
+  const { loans: _list, ...rest } = d
   return rest
 }
 
@@ -246,6 +262,15 @@ export type WhatIfRefusal =
   | { readonly kind: 'new-account-owner-not-working'; readonly accountId: string }
   /** A new HSA where the other person already has one: the run holds one HSA owner. */
   | { readonly kind: 'new-account-second-hsa'; readonly accountId: string }
+  | { readonly kind: 'loan-gone'; readonly loanId: string }
+  /** A loan lever the plan's loan no longer allows ({@link changeLoan}), naming the loan. */
+  | { readonly kind: 'loan-change'; readonly loanId: string; readonly name: string; readonly problem: LoanChangeProblem }
+  /** A new-loan lever whose loan the plan already holds (Apply wrote it): a second copy would pay it twice. */
+  | { readonly kind: 'loan-already-there'; readonly loanId: string }
+  /** A new loan its own payment never pays off (the form refuses it first). */
+  | { readonly kind: 'new-loan-unpayable'; readonly loanId: string }
+  /** An added loan that starts before the plan's first year, so its first payments would be charged to no year. */
+  | { readonly kind: 'new-loan-before-plan'; readonly loanId: string }
 
 /** Why a single stock's fall can't run (U21), each naming the stock. */
 export type StockFallRefusal =
@@ -300,6 +325,8 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   'later-stop': () => 'household',
   'new-income': (l) => `income:${l.stream.id}`,
   'new-account': (l) => `account:${l.account.id}`,
+  loan: (l) => `loan:${l.loanId}`,
+  'new-loan': (l) => `loan:${l.loan.id}`,
 }
 
 /** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
@@ -646,6 +673,32 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     w.depositIndices.push(w.draft.enteredAccounts.length - 1)
     return null
   },
+  // Schema version 27: one loan changed in its own place.
+  loan: (w, l) => {
+    const list = w.draft.loans ?? []
+    const loan = list.find((x) => x.id === l.loanId)
+    if (loan === undefined) return { kind: 'loan-gone', loanId: l.loanId }
+    const out = changeLoan(loan, l, w.draft.startCalendarYear)
+    if (!out.ok) return { kind: 'loan-change', loanId: loan.id, name: loan.name, problem: out.problem }
+    w.draft = withLoans(w.draft, list.map((x) => (x.id === loan.id ? out.loan : x)))
+    return null
+  },
+  // Schema version 27: the loan as kept, at the end of the copy's list; no account moves.
+  'new-loan': (w, l) => {
+    const list = w.draft.loans ?? []
+    if (list.some((x) => x.id === l.loan.id)) return { kind: 'loan-already-there', loanId: l.loan.id }
+    if (loanProblems(l.loan).length > 0) return { kind: 'new-loan-unpayable', loanId: l.loan.id }
+    if (l.loan.balanceYear < w.draft.startCalendarYear) return { kind: 'new-loan-before-plan', loanId: l.loan.id }
+    w.draft = withLoans(w.draft, [...list, l.loan])
+    return null
+  },
+}
+
+/** The loans a bundle's run pays: the plan's, with the bundle's own loan levers on them. The plan's own where a lever is
+ *  refused (that what-if has no run to stand beside). Read by a screen that shows a run's loans as a schedule. */
+export function loansUnder(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): readonly LoanRecord[] | undefined {
+  const out = applyBundle(draft, bundle.filter((l) => l.kind === 'loan' || l.kind === 'new-loan'), balancesYear)
+  return out.ok ? out.draft.loans : draft.loans
 }
 
 /** The deposits-ceiling rules of the family-wide draft rule (`validateDraft`). */

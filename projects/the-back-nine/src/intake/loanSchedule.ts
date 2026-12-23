@@ -183,3 +183,57 @@ export function loanProblems(loan: LoanRecord): readonly LoanProblem[] {
   }
   return []
 }
+
+/** What a what-if changes on one loan: a higher payment, an earlier payoff year, or both. */
+export interface LoanChange {
+  readonly monthlyPayment?: number | undefined
+  readonly payoffYear?: number | undefined
+}
+
+/** Why a change can't run. Only a higher payment and an earlier end are offered: a lender takes no less than its payment,
+ *  and a later end would read better than the loan allows. */
+export type LoanChangeProblem =
+  | { readonly kind: 'payment-lower'; readonly planPayment: number }
+  /** The year comes after the plan's own loan ends (`endYear`). */
+  | { readonly kind: 'year-later'; readonly endYear: number }
+  /** The year comes after the higher payment beside it has already ended the loan (`endYear`). */
+  | { readonly kind: 'year-after-payment'; readonly payment: number; readonly endYear: number }
+  | { readonly kind: 'unpayable' }
+  /** The payoff year has passed: it comes before the first year the loan can be paid off in (`firstYear`), so no balance
+   *  is there to charge and the loan would end at no cost. A kept what-if meets it once the balance is typed again in a
+   *  later year, or the plan starts a year later. */
+  | { readonly kind: 'year-passed'; readonly payoffYear: number; readonly firstYear: number }
+  /** The plan's own loan ends before the plan's first year, so nothing is left to change. */
+  | { readonly kind: 'plan-ended'; readonly endYear: number }
+  /** A higher payment on a balance read before the plan's first year: the walk would count the raise in months the plan
+   *  never charges. */
+  | { readonly kind: 'balance-before-plan'; readonly firstYear: number }
+
+/** The calendar year a loan ends in, by its own walk; `null` when it never does. */
+export const loanEndYear = (loan: LoanRecord): number | null => loanSchedule(loan, loan.balanceYear, loan.balanceYear).lastChargeYear
+
+/**
+ * One of the plan's loans with a what-if's change on it. Read by the arm that runs it and by the tray's boxes, so the two
+ * can't disagree. A figure equal to the plan's own passes: it is what a kept what-if holds once Apply has written it.
+ * Where a higher payment ends the loan before the plan's OWN payoff year, that year is dropped: the walk already ignores
+ * it, and the drawer would refuse the record (`payoff-after-natural`). `firstYear` is the plan's first year: a change that
+ * would count money in a year the plan never charges is refused, so no part of a loan goes at no cost.
+ */
+export function changeLoan(loan: LoanRecord, change: LoanChange, firstYear: number): { readonly ok: true; readonly loan: LoanRecord } | { readonly ok: false; readonly problem: LoanChangeProblem } {
+  const refuse = (problem: LoanChangeProblem) => ({ ok: false as const, problem })
+  const { monthlyPayment, payoffYear } = change
+  const floor = Math.max(loan.balanceYear, firstYear)
+  const planEnd = loanEndYear(loan)
+  if (planEnd !== null && planEnd < firstYear) return refuse({ kind: 'plan-ended', endYear: planEnd })
+  if (payoffYear !== undefined && payoffYear < floor) return refuse({ kind: 'year-passed', payoffYear, firstYear: floor })
+  if (monthlyPayment !== undefined && monthlyPayment < loan.monthlyPayment) return refuse({ kind: 'payment-lower', planPayment: loan.monthlyPayment })
+  if (monthlyPayment !== undefined && monthlyPayment > loan.monthlyPayment && loan.balanceYear < firstYear) return refuse({ kind: 'balance-before-plan', firstYear })
+  if (payoffYear !== undefined && planEnd !== null && payoffYear > planEnd) return refuse({ kind: 'year-later', endYear: planEnd })
+  const { payoffYear: planYear, ...rest } = loan
+  const paid: LoanRecord = { ...rest, ...(monthlyPayment !== undefined ? { monthlyPayment } : {}) }
+  const paidOff = loanEndYear(paid)
+  if (payoffYear !== undefined && paidOff !== null && payoffYear > paidOff) return refuse({ kind: 'year-after-payment', payment: paid.monthlyPayment, endYear: paidOff })
+  const year = payoffYear ?? (planYear !== undefined && paidOff !== null && planYear > paidOff ? undefined : planYear)
+  const next: LoanRecord = { ...paid, ...(year !== undefined ? { payoffYear: year } : {}) }
+  return loanProblems(next).length > 0 ? refuse({ kind: 'unpayable' }) : { ok: true, loan: next }
+}

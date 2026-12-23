@@ -1138,7 +1138,7 @@ describe('one-time money (the one-time what-if plan’s U4)', () => {
   })
 })
 
-describe('who works longer, an income and an account in the tray (schema version 24)', () => {
+describe('who works longer, an income, an account and the loans in the tray (schema versions 24 and 27)', () => {
   const pick = async (label: string, option: string) => {
     fireEvent.click(within(tray()).getByRole('combobox', { name: label }))
     fireEvent.click(await screen.findByRole('option', { name: option }))
@@ -1290,6 +1290,73 @@ describe('who works longer, an income and an account in the tray (schema version
     fireEvent.click(within(tray()).getByRole('button', { name: 'Harbor brokerage' }))
     await screen.findByRole('dialog', { name: copy.trayAccountTitle })
     expect(form().getByLabelText(copy.accountContributionLabel)).toHaveValue('6,000')
+  })
+
+  it('a loan: a lower payment holds Refresh in words, a higher one runs, its way back is your plan’s, and Apply writes the plan’s own loan', async () => {
+    const draft = DEV_SEEDS.mortgage
+    const l = openTray(draft)
+    const payment = slots.trayLoanPaymentOf('Mortgage')
+    const year = slots.trayLoanYearOf('Mortgage')
+    typeIn(payment, '1,700')
+    expect(within(tray()).getByText(slots.trayLoanPaymentLow('1,798.65'))).toHaveAttribute('role', 'alert')
+    fireEvent.click(refresh())
+    expect(l.many.request, 'no run of a payment the lender would not take').not.toHaveBeenCalled()
+    typeIn(payment, '2,300')
+    typeIn(year, '2036')
+    expect(within(tray()).getByText(slots.loanLumpReadBack(2036, '168,897'))).toBeInTheDocument()
+    fireEvent.click(tray().querySelector(`[aria-label="${slots.workbenchRailBackName(year)}"]`)!)
+    expect(within(tray()).getByText(slots.trayLoanEnds('2,300', 'January 2026', 'August 2043'))).toBeInTheDocument()
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    await l.settleWhatIf()
+    fireEvent.click(applyButton())
+    expect(draftNow().loans).toEqual([{ ...draft.loans![0]!, monthlyPayment: 2_300 }])
+  })
+
+  it('a kept change the plan already holds in part: one way back leaves no box marked changed with nothing behind it', () => {
+    const base = DEV_SEEDS.mortgage
+    const l = openTray(base)
+    const payment = slots.trayLoanPaymentOf('Mortgage')
+    const year = slots.trayLoanYearOf('Mortgage')
+    const back = (name: string) => tray().querySelector(`[aria-label="${slots.workbenchRailBackName(name)}"]`) as HTMLElement
+    typeIn(payment, '2,300')
+    typeIn(year, '2036')
+    // The plan comes to hold the year itself.
+    const held = { ...base, seed: SEED, loans: [{ ...base.loans![0]!, payoffYear: 2036 }] }
+    l.view.rerender(<Room answer={spine(held, 's2')} tableLanes={l.tableLanes} whatIfLanes={l.whatIfLanes} />)
+    expect(back(year)).not.toHaveAttribute('inert')
+    fireEvent.click(back(payment))
+    expect(back(payment)).toHaveAttribute('inert')
+    expect(back(year)).toHaveAttribute('inert')
+  })
+
+  it('Edit adds a loan: the form names each blank in its own words, says it starts now and that the money is spent, then saves, runs and reopens', async () => {
+    const draft = DEV_SEEDS.dip
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    await addNew(copy.profileNetWorthLoans, copy.trayAddLoan, copy.trayLoanTitle)
+    const now = new Date()
+    const month = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(now)
+    const first = draft.startCalendarYear
+    expect(form().getByText(slots.trayLoanStarts(`${month} ${now.getFullYear()}`, now.getFullYear() > first || now.getMonth() > 0 ? first : null))).toBeInTheDocument()
+    expect(form().getByText(copy.trayLoanSpent)).toBeInTheDocument()
+    save()
+    for (const words of [copy.errLoanName, copy.errLoanOwner, copy.trayLoanBorrowNeeded, copy.errLoanPayment]) expect(await form().findByText(words)).toBeInTheDocument()
+    fill(copy.loanNameLabel, 'Boat')
+    fireEvent.click(form().getByRole('radio', { name: copy.blueprintBothOfYou }))
+    fill(copy.trayLoanBorrow, '25,000')
+    fill(copy.loanRateLabel, '6')
+    fill(copy.loanPaymentLabel, '125.10')
+    save()
+    expect(await form().findByText(copy.trayLoanTooLong), 'never “check your statement”').toBeInTheDocument()
+    fill(copy.loanPaymentLabel, '483.32')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(rowOf('Boat')).toHaveTextContent('$483.32 a month, last payment in ')
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(tray()).getByRole('button', { name: 'Boat' }))
+    await screen.findByRole('dialog', { name: copy.trayLoanTitle })
+    expect(form().getByLabelText(copy.trayLoanBorrow)).toHaveValue('25,000')
   })
 })
 

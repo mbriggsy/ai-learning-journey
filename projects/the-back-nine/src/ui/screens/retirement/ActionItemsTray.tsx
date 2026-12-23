@@ -24,11 +24,12 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Undo2 } from 'lucide-react'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
+import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type LoanRecord, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { WINDOW_YEARS_MAX } from '@budget/budgetModel'
 import { lineErrorWords } from '@intake/budgetForm'
-import { formatMoney } from '@intake/moneyFormat'
+import type { LoanChange } from '@intake/loanSchedule'
+import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { AddMenu, type AddMenuEntry, Button, Checkbox, Drawer, DrawerFields, MoneyInput, Select, Slider, Tray, TrayColumn, TrayRefresh, TrayRow, TraySection, WholeInput, cn } from '../../kit'
 import { copy, slots } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
@@ -36,11 +37,14 @@ import { leverTarget, type RailOffers } from '../../workbench/railChrome'
 import type { WhatIf } from '../../workbench/useWhatIf'
 import { tablePerson } from '../../workbench/tableRun'
 import { firstToStop } from '../profile/profileView'
-import { TrayAccountDrawer, TrayIncomeDrawer } from './TrayRecordDrawers'
+import { TrayAccountDrawer, TrayIncomeDrawer, TrayLoanDrawer } from './TrayRecordDrawers'
 import {
   acaCommit,
   addedAccountWords,
   addedIncomeWords,
+  addedLoanWords,
+  loanChangeWords,
+  loanCommit,
   bucketWords,
   claimCommit,
   depositCommit,
@@ -246,6 +250,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
   const [line, setLine] = useState<{ readonly open: boolean; readonly editing?: WhatIfBudgetLineV6 }>({ open: false })
   const [income, setIncome] = useState<{ readonly open: boolean; readonly editing?: WhatIfIncomeStreamV24 }>({ open: false })
   const [account, setAccount] = useState<{ readonly open: boolean; readonly editing?: WhatIfAccountV24 }>({ open: false })
+  const [loan, setLoan] = useState<{ readonly open: boolean; readonly editing?: LoanRecord }>({ open: false })
   const applyId = useId()
 
   // A focus ask: open at the lever's first row and bring focus to its first control (the panel mounts on open, so the
@@ -295,7 +300,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
   }
 
   const set = whatIf.setLever
-  const rows = (list: readonly TrayRowView[]) => list.map((row) => <Row key={`${row.id}|${whatIf.epoch}`} row={row} {...{ set, draft, anchor, wallCalendarYear, awaiting, onAwaiting, pending: whatIf.pending, onOpenLine: (l: WhatIfBudgetLineV6) => setLine({ open: true, editing: l }), onOpenIncome: (s: WhatIfIncomeStreamV24) => setIncome({ open: true, editing: s }), onOpenAccount: (a: WhatIfAccountV24) => setAccount({ open: true, editing: a }) }} />)
+  const rows = (list: readonly TrayRowView[]) => list.map((row) => <Row key={`${row.id}|${whatIf.epoch}`} row={row} {...{ set, draft, anchor, wallCalendarYear, awaiting, onAwaiting, pending: whatIf.pending, onOpenLine: (l: WhatIfBudgetLineV6) => setLine({ open: true, editing: l }), onOpenIncome: (s: WhatIfIncomeStreamV24) => setIncome({ open: true, editing: s }), onOpenAccount: (a: WhatIfAccountV24) => setAccount({ open: true, editing: a }), onOpenLoan: (l: LoanRecord) => setLoan({ open: true, editing: l }) }} />)
 
   // One line of words beside the footer's buttons: what Apply last said, else that the tray's edits wait for Refresh,
   // else why Apply is shut (or the note an open Apply carries).
@@ -408,6 +413,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
           { id: 'income', label: copy.traySectionIncome, items: [{ id: 'new-income', label: copy.trayAddIncome, onSelect: () => (setEditOpen(false), setIncome({ open: true })) }] },
           ...(view.canAddAccount ? [{ id: 'savings', label: copy.traySectionSavings, items: [{ id: 'new-account', label: copy.trayAddAccount, onSelect: () => (setEditOpen(false), setAccount({ open: true })) }] }] : []),
           ...(view.canAddLine ? [{ id: 'expenses', label: copy.traySectionExpenses, items: [{ id: 'line', label: copy.trayEditAddLine, onSelect: () => (setEditOpen(false), setLine({ open: true })) }] }] : []),
+          { id: 'loans', label: copy.profileNetWorthLoans, items: [{ id: 'new-loan', label: copy.trayAddLoan, onSelect: () => (setEditOpen(false), setLoan({ open: true })) }] },
         ]}
         onSave={(next) => {
           onHidden(next)
@@ -447,6 +453,16 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
         onSave={(a) => set(`new-account:${a.id}`, { kind: 'new-account', account: a })}
         onDelete={(a) => set(`new-account:${a.id}`, null)}
       />
+      <TrayLoanDrawer
+        key={`loan|${loan.editing?.id ?? 'new'}|${String(loan.open)}`}
+        open={loan.open}
+        editing={loan.editing}
+        draft={draft}
+        pending={whatIf.pending}
+        onClose={() => setLoan({ open: false })}
+        onSave={(l) => set(`new-loan:${l.id}`, { kind: 'new-loan', loan: l })}
+        onDelete={(l) => set(`new-loan:${l.id}`, null)}
+      />
     </HeldWords.Provider>
   )
 }
@@ -465,6 +481,7 @@ interface RowProps {
   readonly onOpenLine: (line: WhatIfBudgetLineV6) => void
   readonly onOpenIncome: (stream: WhatIfIncomeStreamV24) => void
   readonly onOpenAccount: (account: WhatIfAccountV24) => void
+  readonly onOpenLoan: (loan: LoanRecord) => void
 }
 
 const TIERS: readonly { readonly value: BudgetTier; readonly label: string }[] = [
@@ -498,7 +515,7 @@ function Notes({ notes, error, refusal }: { readonly notes: readonly string[]; r
   )
 }
 
-function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onAwaiting, onOpenLine, onOpenIncome, onOpenAccount }: RowProps) {
+function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onAwaiting, onOpenLine, onOpenIncome, onOpenAccount, onOpenLoan }: RowProps) {
   const [error, setError] = useHeldWords(row.id)
   const c = row.control
   const back = (onBack: () => void) => <Back label={row.label} pulled={row.changed} onBack={onBack} />
@@ -539,8 +556,13 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
     }
     case 'stops':
       return <StopRows row={row} control={c} set={set} draft={draft} />
+    case 'loan':
+      return <LoanRows row={row} control={c} set={set} wallCalendarYear={wallCalendarYear} firstYear={draft.startCalendarYear} />
+    case 'loan-gone':
+      return <TrayRow back={back(() => set(row.id, null))} {...common} control={<span className="text-body text-stone-900 tabular-nums">{loanChangeWords(c.change)}</span>} />
     case 'added-income':
     case 'added-account':
+    case 'added-loan':
       return (
         <TrayRow
           back={back(() => set(row.id, null))}
@@ -549,7 +571,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
             <button
               type="button"
               className="cursor-pointer text-left text-body text-blue-ink underline underline-offset-2"
-              onClick={() => (c.kind === 'added-income' ? onOpenIncome(c.stream) : onOpenAccount(c.account))}
+              onClick={() => (c.kind === 'added-income' ? onOpenIncome(c.stream) : c.kind === 'added-account' ? onOpenAccount(c.account) : onOpenLoan(c.loan))}
               data-tray-line-link=""
             >
               {row.label}
@@ -557,7 +579,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
           }
           {...(row.added !== undefined ? { added: row.added } : {})}
           {...withNotes(notes())}
-          control={<span className="text-body text-stone-900 tabular-nums">{c.kind === 'added-income' ? addedIncomeWords(draft, c.stream) : addedAccountWords(c.account)}</span>}
+          control={<span className="text-body text-stone-900 tabular-nums">{c.kind === 'added-income' ? addedIncomeWords(draft, c.stream) : c.kind === 'added-account' ? addedAccountWords(c.account) : addedLoanWords(c.loan)}</span>}
         />
       )
     case 'deposit': {
@@ -995,6 +1017,58 @@ function RothRows({
           {fieldRow('years', copy.leverRothYearsLabel, <WholeInput label={copy.leverRothYearsLabel} hideLabel value={fields.years} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('years')} className={NARROW_BOX} />)}
         </>
       ) : null}
+    </>
+  )
+}
+
+/** One of the plan's loans: a higher payment and an earlier payoff year, two boxes over one lever. A figure that can't run
+ *  is held here with its words, so Refresh and Apply stop on it; a blank box is the plan's own figure (`loanCommit`). */
+function LoanRows({ row, control, set, wallCalendarYear, firstYear }: { readonly row: TrayRowView; readonly control: Extract<TrayRowView['control'], { kind: 'loan' }>; readonly set: WhatIf['setLever']; readonly wallCalendarYear: number; readonly firstYear: number }) {
+  const { loan } = control
+  const [change, setChange] = useState<LoanChange>(control.change)
+  const [wait, setWait] = useHeldWords(row.id)
+  const [waitOn, setWaitOn] = useState<'payment' | 'year'>('payment')
+  const send = (next: LoanChange) => {
+    setChange(next)
+    const out = loanCommit(loan, next, wallCalendarYear, firstYear)
+    if (out.kind === 'wait') {
+      setWaitOn(out.on)
+      setWait(out.words)
+      return
+    }
+    setWait(undefined)
+    // The boxes hold what the lever holds: a figure the plan already has is no change, so its way back goes with it.
+    setChange(out.lever?.kind === 'loan' ? { monthlyPayment: out.lever.monthlyPayment, payoffYear: out.lever.payoffYear } : {})
+    set(row.id, out.lever)
+  }
+  const paymentName = slots.trayLoanPaymentOf(loan.name)
+  const yearName = slots.trayLoanYearOf(loan.name)
+  // The plan's own figure typed back is no change.
+  const setPayment = (v: number | undefined) => send({ ...change, monthlyPayment: v === loan.monthlyPayment ? undefined : v })
+  const setYear = (v: number | undefined) => send({ ...change, payoffYear: v === loan.payoffYear ? undefined : v })
+  const errorOn = (on: typeof waitOn) => (waitOn === on ? wait : undefined)
+  return (
+    <>
+      <TrayRow
+        rowId={row.id}
+        group={row.lever}
+        label={row.label}
+        compared={slots.trayLoanMonthly(formatMoneyCents(loan.monthlyPayment))}
+        back={<Back label={paymentName} pulled={change.monthlyPayment !== undefined} onBack={() => setPayment(undefined)} />}
+        {...(errorOn('payment') !== undefined ? { notes: <Notes notes={[]} error={errorOn('payment')} /> } : {})}
+        control={<MoneyInput cents label={paymentName} hideLabel value={change.monthlyPayment ?? loan.monthlyPayment} changed={change.monthlyPayment !== undefined} invalidMessage={copy.errBudgetAmountNonFinite} className={WIDE_BOX} onCommit={setPayment} />}
+      />
+      <TrayRow
+        rowId={`${row.id}:year`}
+        group={row.lever}
+        indent
+        label={copy.trayLoanEarly}
+        compared={loan.payoffYear === undefined ? copy.workbenchRailRothNone : String(loan.payoffYear)}
+        back={<Back label={yearName} pulled={change.payoffYear !== undefined} onBack={() => setYear(undefined)} />}
+        // What the change does, while the boxes hold a lever and not a figure still refused.
+        {...(wait === undefined && row.notes.length === 0 ? {} : { notes: <Notes notes={wait === undefined ? row.notes : []} error={errorOn('year')} /> })}
+        control={<WholeInput label={yearName} hideLabel value={change.payoffYear ?? loan.payoffYear} changed={change.payoffYear !== undefined} invalidMessage={copy.trayInvalidWhole} className={NARROW_BOX} onCommit={setYear} />}
+      />
     </>
   )
 }

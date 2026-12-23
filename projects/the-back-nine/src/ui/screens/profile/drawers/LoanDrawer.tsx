@@ -13,11 +13,8 @@
  * one (`loanSaveHolds`), the prompt and the check in the notice slot, which never scrolls. A second Save saves.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { LoanOwner } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
-import { ChoiceGroup, DrawerFields, MoneyInput, PercentInput, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
-import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import {
   buildLoan,
@@ -36,7 +33,7 @@ import {
 } from './loanFields'
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
-import { Fact } from './Fact'
+import { LoanBoxes } from './LoanBoxes'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -52,10 +49,8 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
   const [now] = useState(() => wallMonth())
   const [seed] = useState<LoanForm>(() => loanFormFrom(stored))
   const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
-  const { form, check, set } = edit
-  const err = (k: LoanField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
+  const { form, check } = edit
   const couple = opened.people.length > 1
-  const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
   const readIn = loanBalanceReadIn(stored, form, now)
   const candidate = loanCandidate(form, stored, id, now, opened.startCalendarYear)
   const readBacks = loanReadBacks(candidate, stored, now)
@@ -122,84 +117,7 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <DrawerFields>
-        <Fact stamp="loan.name">
-          <TextInput
-            label={copy.loanNameLabel}
-            description={copy.loanNameHelp}
-            value={form.name}
-            maxLength={80}
-            readOnly={readOnly}
-            {...err('name')}
-            onCommit={(name) => set('name', { name })}
-          />
-        </Fact>
-        {couple ? (
-          <Fact stamp="loan.owner">
-            <ChoiceGroup<LoanOwner>
-              legend={copy.loanOwnerLegend}
-              name="loan-owner"
-              items={[
-                { value: 'first', label: people[0]!.label },
-                { value: 'second', label: people[1]!.label },
-                { value: 'both', label: copy.blueprintBothOfYou },
-              ]}
-              value={form.owner ?? null}
-              disabled={readOnly}
-              required
-              {...err('owner')}
-              onValueChange={(owner) => set('owner', { owner })}
-            />
-          </Fact>
-        ) : null}
-        <Fact stamp="loan.balance">
-          <MoneyInput
-            cents
-            label={copy.loanBalanceLabel}
-            description={readIn === null ? copy.loanBalanceHelp : slots.loanBalanceReadIn(readIn)}
-            value={form.balance}
-            invalidMessage={copy.profileInvalidMoney}
-            readOnly={readOnly}
-            {...err('balance')}
-            onCommit={(balance) => set('balance', { balance })}
-          />
-        </Fact>
-        <Fact stamp="loan.interestRate">
-          <PercentInput
-            label={copy.loanRateLabel}
-            // A statement's rate can carry three decimals (6.875%): shown whole, never "6.88" (b9-56).
-            digits={3}
-            value={form.interestRate}
-            invalidMessage={copy.profileInvalidPercent}
-            readOnly={readOnly}
-            {...err('interestRate')}
-            onCommit={(interestRate) => set('interestRate', { interestRate })}
-          />
-        </Fact>
-        <Fact stamp="loan.monthlyPayment">
-          <MoneyInput
-            cents
-            label={copy.loanPaymentLabel}
-            description={copy.loanPaymentHelp}
-            value={form.monthlyPayment}
-            invalidMessage={copy.profileInvalidMoney}
-            readOnly={readOnly}
-            {...err('monthlyPayment')}
-            onCommit={(monthlyPayment) => set('monthlyPayment', { monthlyPayment })}
-          />
-        </Fact>
-        <Fact stamp="loan.payoffYear">
-          <WholeInput
-            label={copy.loanPayoffLabel}
-            description={copy.loanPayoffHelp}
-            value={form.payoffYear}
-            invalidMessage={copy.profileInvalidYear}
-            readOnly={readOnly}
-            {...err('payoffYear')}
-            onCommit={(payoffYear) => set('payoffYear', { payoffYear })}
-          />
-        </Fact>
-      </DrawerFields>
+      <LoanBoxes edit={edit} opened={opened} readOnly={readOnly} balanceHelp={readIn === null ? copy.loanBalanceHelp : slots.loanBalanceReadIn(readIn)} />
       {readBacks.map((line) => (
         <p key={line} className="text-body text-stone-900 tabular-nums" data-loan-readback="">
           {line}

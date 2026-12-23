@@ -46,7 +46,8 @@ import { budgetGoverns } from '@budget/budgetModel'
 import { laterStopFor } from '@intake/laterStop'
 import { liveMixPath } from '@intake/mixPath'
 import { holdFigureAnswered } from '@intake/spendingStyle'
-import { formatMoney } from '@intake/moneyFormat'
+import type { LoanChangeProblem } from '@intake/loanSchedule'
+import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type {
   AccountKind,
@@ -348,6 +349,8 @@ const LEVER_TARGET: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'later-stop': () => 'later-stop',
   'new-income': (l) => `new-income:${l.stream.id}`,
   'new-account': (l) => `new-account:${l.account.id}`,
+  loan: (l) => `loan:${l.loanId}`,
+  'new-loan': (l) => `new-loan:${l.loan.id}`,
 }
 
 /** A lever's target inside a bundle (the rail holds at most one lever per target, as `applyBundle` requires). */
@@ -654,6 +657,9 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
     const bucket = KIND_TO_BUCKET[l.account.kind]
     return bucket === 'inherited' ? [] : [PUT_IN[bucket]]
   },
+  // A year's spending holds its loan payments.
+  loan: () => ['spending'],
+  'new-loan': () => ['spending'],
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,
@@ -853,6 +859,7 @@ type WordedRefusal =
   | 'one-time-year-outside'
   | 'one-time-year-in-balances'
   | 'roth-line-absent'
+  | 'loan-change'
   | StockFallRefusal['kind']
 
 const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefusal>, CopyKey>> = {
@@ -882,6 +889,10 @@ const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefu
   'account-already-there': 'trayRefusedAccountThere',
   'new-account-owner-not-working': 'trayRefusedAccountOwner',
   'new-account-second-hsa': 'trayRefusedSecondHsa',
+  'loan-gone': 'trayRefusedLoanGone',
+  'loan-already-there': 'trayRefusedLoanThere',
+  'new-loan-unpayable': 'trayRefusedLoanUnpayable',
+  'new-loan-before-plan': 'trayRefusedLoanOld',
 }
 
 /** The unsettled item's words by its kind (exhaustive, insight 147): a gift's ask whether its money came, a sale's
@@ -895,6 +906,17 @@ const ONE_TIME_UNSETTLED_WORDS: Readonly<Record<OneTimeInflowKind, (name: string
 const ONE_TIME_YEAR_OUTSIDE_WORDS: Readonly<Record<OneTimeInflowKind, (r: Extract<WhatIfRefusal, { kind: 'one-time-year-outside' }>) => string>> = {
   gift: (r) => slots.workbenchRailRefusedOneTimeYearOutsideGift(r.name, r.year, r.firstYear, r.lastYear),
   homeSale: (r) => slots.workbenchRailRefusedOneTimeYearOutsideSale(r.name, r.year, r.firstYear, r.lastYear, r.itemYear),
+}
+
+/** A loan lever the plan's loan no longer allows, in words that name the loan. */
+const LOAN_CHANGE_WORDS: { readonly [K in LoanChangeProblem['kind']]: (name: string, p: Extract<LoanChangeProblem, { kind: K }>) => string } = {
+  'payment-lower': (name, p) => slots.trayRefusedLoanPayment(name, formatMoneyCents(p.planPayment)),
+  'year-later': (name, p) => slots.trayRefusedLoanYear(name, p.endYear),
+  'year-after-payment': (name, p) => slots.trayRefusedLoanYearPaid(name, p.endYear),
+  unpayable: (name) => slots.trayRefusedLoanNever(name),
+  'year-passed': (name, p) => slots.trayRefusedLoanPassed(name, p.payoffYear, p.firstYear),
+  'plan-ended': (name, p) => slots.trayRefusedLoanEnded(name, p.endYear),
+  'balance-before-plan': (name, p) => slots.trayRefusedLoanOldBalance(name, p.firstYear),
 }
 
 /** A refusal in words, by name (exhaustive over U14's refusals and the runner's). */
@@ -911,6 +933,7 @@ export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarY
   if (r.kind === 'stock-gone') return slots.workbenchRailRefusedStockGone(r.ticker)
   if (r.kind === 'stock-basis-blank') return slots.workbenchRailRefusedStockBasis(r.ticker)
   if (r.kind === 'stock-fall-empties') return slots.workbenchRailRefusedStockEmpties(r.ticker)
+  if (r.kind === 'loan-change') return (LOAN_CHANGE_WORDS[r.problem.kind] as (name: string, p: LoanChangeProblem) => string)(r.name, r.problem)
   return copy[REFUSAL_KEYS[r.kind]]
 }
 

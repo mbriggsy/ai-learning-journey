@@ -497,6 +497,12 @@ describe('cashFlowsView — Loan balances', () => {
     expect(leavesOf(t.columns).slice(2).map((l) => l.header)).toEqual(['Car loan', 'Boat loan'])
     expect(t.rows.map((r) => [r.cells['loan-loan-car']!.text, r.cells['loan-loan-boat']!.text])).toEqual([['~6,000', ''], ['~0', `~${Math.floor(6_000 / 1.0241).toLocaleString('en-US')}`]])
     expect(v.footnotes).toEqual([copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, copy.cashFlowsLoanBalancesBlankNote])
+    // A what-if that raises a payment says which month it counts from; the plan's own payment, and a loan it adds, don't.
+    const planLoans = [{ ...loan, monthlyPayment: 400 }]
+    const notesBeside = (over: Partial<CashFlowsInput>) => cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan], ...over })).footnotes
+    expect(notesBeside({ planLoans })).toContain(copy.cashFlowsLoanBalancesRaisedNote)
+    expect(notesBeside({ planLoans: [loan] })).not.toContain(copy.cashFlowsLoanBalancesRaisedNote)
+    expect(notesBeside({ planLoans: [] })).not.toContain(copy.cashFlowsLoanBalancesRaisedNote)
     expect(v.sourceKey).toEqual([])
     expect(v.csvName).toBe('cash-flows-loans-your-plan-steady.csv')
     expect(cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan] })).footnotes).not.toContain(copy.cashFlowsLoanBalancesBlankNote)

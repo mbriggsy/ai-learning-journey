@@ -276,6 +276,10 @@ All from the entry drawer's `spendStyle*` keys.
   and the next line says the state's tax on pay isn't in it. Lane 2's second line now calls itself the exception; the clean fix is
   a third key.
 
+- Health Care says "step" for an income in three slots (`irmaaStepNext`, `irmaaStepNextLimitFirst`, `irmaaStepNextDiscountShrinks`):
+  "The next step for 2030's income is at about $N" / "The next Medicare step for 2030's income is…". By item 23 each becomes
+  "The next Medicare surcharge line for 2030's income is…". Not false today, and their tests type the words: a small task.
+
 - **16. From my read of lane 1's "ready":**
   - "around" is allowed before a year ("Your date is about 10 years out, around 2036"). "About" stays the word before an amount
     or a count.
@@ -339,6 +343,18 @@ All from the entry drawer's `spendStyle*` keys.
   - A part of a Shortage "comes from" its cause: "About $133,400 of this year's Shortage comes from long-term care." In a label:
     "Long-term care, part of Shortage". Never a second amount beside the Shortage.
   - Years in a sentence go through `eachYearWords`: "in each year from 2041 to 2043". Never "in 2041 to 2043".
+
+- **23. The surcharge's "line" and "step" (replaces item 11's last bullet), from my read of `ready/tax-tidy-1`:**
+  - The **surcharge line** is the income where the surcharge starts or goes up: "the first Medicare surcharge line". It is the
+    name on Calibration, in the tray's Roth choices and on Tax Strategies. A **step** is the jump in the bill, on Health Care
+    only: "The surcharge goes up in steps". Never "a step here is lower" for an income.
+- **24. Stress Test, from my read of `ready/whatif-stress-1`:** the page "tests" a plan or a what-if; "stress" is the noun for what
+  goes worse. Its picker is "Plan tested" (Cash Flows' is "Plan shown"). The bar beside the stresses is "Your plan" or "This what-if".
+
+- **25. Lane E's list, from my read of `ready/words2-land2-1`:** `slots.rdRuleOnTop` names what comes on top of spending on the rule charts.
+  A purchase joins it with `ruleBills` and `RULE_NEVER_CHANGES` (item 21), if the engine charges it as a bill.
+- **26. Cash (`ready/lane-cash-1`):** "its own return, not as bonds"; the other answer is "with cash grown as bonds, it **would be** 2032",
+  never "was": B9 works it out on today's plan. "B9 counts that cash too high" says which way it leans.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

@@ -302,6 +302,20 @@ All from the entry drawer's `spendStyle*` keys.
     holds one line again.
   - "in 100" is right for a share of YEARS ("about 90 in 100 of those years"): the "of" rule is for counts of futures.
 
+- **20. "Shortage" stands, apart from "shortfall" (for `ready/cashflows-d-1` and its landing task):**
+  - **Shortage** = what a year needed and could not pay, from the year your money runs out on. Nothing pays it.
+  - **Shortfall / comes up short** = a WORKING year whose pay does not cover its costs. Your savings pay it. Still the only use
+    of those two words.
+  - Keep them apart in every sentence: a shortage is never "short", "a short year", "falls short" or "a shortfall", and a
+    working year never has "a shortage". A sentence that could be read either way names the year's kind ("a working year",
+    "a year after your money runs out").
+  - The column that holds it is lane 2's, and its head on main is "Money ran out" (item 12), not "Short year". Under that head
+    the cells are "Ran out" (the year it ran out; not "Runs out"), "Shortage" and "Not worked out". Keep lane 2's head.
+  - Two of the branch's notes use a label lane 2 has renamed: "Income not kept" is now "Not counted as saved" (item 12, and
+    `cashFlowsColNotKept`). `cashFlowsNotKeptBlankNote` and `afterRunOutNote` say "Not counted as saved".
+  - The rest of its words pass: "your money runs out", "B9 counts no Medicaid", "B9 leaves out…", "Social Security starts at
+    the ages you entered".
+
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 
 A running cloud lane cannot be messaged, so each branch lands with its words as they are (none is false).

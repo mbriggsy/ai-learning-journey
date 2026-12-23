@@ -4863,7 +4863,7 @@ export const copy = {
   cashFlowsColCare: 'Long-term care, part of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
   rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
-  cashFlowsCareNote: 'This is the care cost you entered on Goals. It falls in the last years of life in this future. B9 raises it faster than other prices.',
+  cashFlowsCareNote: 'This is the care cost you entered on Goals. It falls in the last years of life in this future. B9 grows it faster than other prices.',
   profileKindMoneyPicture: 'Working years',
   profileMoneyPictureName: 'Your money while you work',
   // The left-over question sits inside this card, and unanswered it adds nothing to savings (his sit-down's note 21).
@@ -5300,7 +5300,7 @@ const ESSENTIALS_STEP_DOWN = 'If one of you is later alone, that limit drops. Yo
 const MEDICAL_CARD_BLANK =
   'You haven’t entered your medical costs, so they drop too. Enter them in Retirement expenses, and B9 keeps them at the full amount.'
 /** What a spending rule leaves alone (R6), and what still moves because the draws do (`settingsSpendRuleLivingOnly`). */
-const RULE_NEVER_CHANGES = 'It never changes loans on Net Worth, the medical costs you enter, a long-term care cost, premiums B9 adds, or income tax.'
+const RULE_NEVER_CHANGES = 'It never changes loans on Net Worth, the medical costs you enter or a long-term care cost. It never changes premiums B9 adds, or income tax.'
 const RULE_TAX_MOVES = 'Tax, and premiums that depend on income, still move with what you draw.'
 /** The track a run is on once work stops (`TableMeta.track`, `WhatIfReading`'s): the spending as entered, or, on a plan whose
  *  only date is the essentials' one, the essentials alone (`floor`). */
@@ -11721,7 +11721,7 @@ export const slots = {
     `${kind === null ? '' : `${kind}, `}$${costFormatted} each year for the last ${years === 1 ? 'year' : `${years}\u00a0years`} of life`,
   careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),
   careSurveyHelp: (surveyYear: number): string =>
-    `These costs are national figures from CareScout’s ${surveyYear} survey, in ${surveyYear} prices. Home care is 44 hours each week. The nursing home is a private room. Change the amount to fit where you live.`,
+    `The costs B9 fills in are national figures from CareScout’s ${surveyYear} survey, in ${surveyYear} prices. Home care is 44 hours each week. The nursing home is a private room. Change the amount to fit where you live.`,
   careGrowthHelp: (percentFormatted: string): string =>
     `B9 grows the cost ${percentFormatted}% each year faster than prices. That is the rate Medicare’s trustees expect for wages in the long run. If care costs grow faster, your answer looks too good.`,
   /** Health Care's line where one of them has a care cost and the other has none (names as the tables print them). */

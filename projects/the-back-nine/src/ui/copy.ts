@@ -4073,9 +4073,9 @@ export const copy = {
   taxEstimateIncomeNote:
     'Income here is your income for tax before deductions. It leaves out Roth withdrawals, tax-free interest and the untaxed part of Social Security.',
   taxEstimateDepositsNote: 'While you work, income here also leaves out your pre-tax deposits to a 401(k) or an IRA.',
-  taxEstimateHsaNote: 'B9 doesn’t take HSA deposits off your pay. So your income and tax here can read a little high while you work.',
+  taxEstimateHsaNote: 'B9 doesn’t take HSA deposits off your pay. So your income and tax here can show a little high while you work.',
   // The plan's only date is the essentials' one: its rows spend the essentials alone once work stops (`meta.track`).
-  taxEstimateFloorTrack: 'Once work stops, this page uses essentials-only spending, not your full budget.',
+  taxEstimateFloorTrack: 'After you stop working, this page uses the essentials alone, not your full spending.',
   taxEstimateBandsNote:
     'Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. In today’s dollars each bracket’s top falls a little every year. The law raises it more slowly than prices.',
   taxYearStateOnPay: 'These figures leave out Pennsylvania’s tax on your pay. Count it in “Expenses while you work”.',
@@ -11657,14 +11657,15 @@ export const slots = {
   stressBaseTaxes: (pct: number, after: string): string => `At ${pct}% higher, each $1,000 of tax becomes $${after}.`,
   /** Higher taxes in the household's own dollars (the 2026-12-09 Caddie leftovers, (b2): three seats read the example as
    *  the one sized line with none of their money in it). The plan's first-year tax, the one year whose tax no market has
-   *  moved yet (`firstYearTaxOf`), so it names no future; `payroll` where the figure holds the pay check's payroll tax
+   *  moved yet (`firstYearTaxOf`), so it names no future, except on a plan that counts a long-term care cost
+   *  (`steadyOnly`): a future with a short life pays that cost in the first year, so there the line names the steady market; `payroll` where the figure holds the pay check's payroll tax
    *  (no screen prints that sum, so the line says what is in it); `leavesOut` names the state income tax the run never
    *  charges, so the figure never reads as the household's whole tax ("federal tax" in a state the tool doesn't price).
    *  The after-figure is the same income at the higher rates. A retired year's real bill usually runs a little past it,
    *  since the extra is paid from savings (0% to 4.3% over at 20% on the retired seeds; a plan filling to an income line
    *  comes in 0.1% under, hence "usually"); a working year's is paid from pay and carries no tail. Never a second figure. */
-  stressBaseTaxesOwn: (year: number, tax: string, pct: number, after: string, payroll: boolean, leavesOut: 'state-unpriced' | 'pennsylvania-pay' | null): string =>
-    `Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${year} is about $${tax}${payroll ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}. At ${pct}% higher, that’s about $${after}.${payroll ? '' : ' Drawing the extra from your savings usually adds a little more.'}`,
+  stressBaseTaxesOwn: (year: number, tax: string, pct: number, after: string, payroll: boolean, leavesOut: 'state-unpriced' | 'pennsylvania-pay' | null, steadyOnly = false): string =>
+    `${steadyOnly ? 'In the steady market, your' : 'Your'} plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${year} is about $${tax}${payroll ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}. At ${pct}% higher, that’s about $${after}.${payroll ? '' : ' Drawing the extra from your savings usually adds a little more.'}`,
   /** Social Security: each statement figure before and after, in the monthly frame the intake asked in (`approx` where a
    *  cut figure carries cents). One figure, two alike, or two that differ. It names WHICH figure (the one at full
    *  retirement age, the re-entry gate's own gloss: someone who claimed early or late draws a different check), then says

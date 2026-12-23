@@ -2731,7 +2731,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ' / ' +
       slots.stressBaseTaxesOwn(2026, '5,400', 20, '6,500', false, 'state-unpriced') +
       ' / ' +
-      slots.stressBaseTaxesOwn(2026, '18,000', 20, '22,000', true, 'pennsylvania-pay'),
+      slots.stressBaseTaxesOwn(2026, '18,000', 20, '22,000', true, 'pennsylvania-pay') +
+      ' / ' +
+      slots.stressBaseTaxesOwn(2026, '5,400', 20, '6,500', false, null, true),
     stressBaseSs:
       slots.stressBaseSs(['2,800'], ['2,240'], false, 20) +
       ' / ' +

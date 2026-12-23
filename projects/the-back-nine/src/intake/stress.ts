@@ -139,6 +139,8 @@ export interface StressPlanFacts {
   /** Present only where one of them keeps working past that stop: the first year nobody works, in years from the plan's first. */
   readonly lastStopOffsetYears?: number
   readonly pricedState: PricedState | undefined
+  /** Present only where the run counts a long-term care cost for anyone. */
+  readonly careCost?: true
 }
 
 /** Does the run hold stocks in any year (a mix that shifts can add some to a plan that holds none today)? */
@@ -156,7 +158,7 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
   const state = params.overlay?.retirementState
   const last = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
   const stocksLater = !(params.stockWeight > 0) && holdsStocksEver(params)
-  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined }
+  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}) }
 }
 
 /** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
@@ -216,6 +218,9 @@ export interface FirstYearTax {
    *  or Pennsylvania's tax on pay where the year is a working one. The line names it: "your plan's tax" with a state's
    *  tax missing would read low. */
   readonly leavesOut: 'state-unpriced' | 'pennsylvania-pay' | null
+  /** Present only where the plan counts a long-term care cost: another future's first year can be taxed on more, so the
+   *  line says whose figure it is ({@link firstYearTaxOf}). */
+  readonly steadyOnly?: true
 }
 
 /** A plan's first-year tax is named only from this many dollars up: under it the year is all but untaxed (a year funded
@@ -226,10 +231,13 @@ export const FIRST_YEAR_TAX_FLOOR = 100
  * The tax a plan's run charges in its first year, off its own year-by-year rows (the register's *Stress Test's
  * 2026-12-09 Caddie leftovers…* (b2)): the income tax the portfolio pays (`taxPaid`) and, in a working year, the pay
  * check's own income tax and payroll tax (`LedgerWorkingYear`), which is every tax `taxRateFactor` multiplies (the module
- * header's HIGHER TAXES). THE FIRST YEAR, because its tax is the same in every future: the year's withdrawals come before
- * its returns, so no market and no lifespan has moved anything yet (measured 2026-12-10 through the table's own two
- * requests: the steady and the rough market's first rows agree to the cent on fourteen seeds, and differ from the second
- * year on). So the line names a figure of the plan's, never one future's. Null where the rows hold no first year, the
+ * header's HIGHER TAXES). THE FIRST YEAR, because on a plan with no long-term care cost its tax is the same in every future:
+ * the year's withdrawals come before its returns, so no market and no lifespan has moved anything yet (measured 2026-12-10
+ * through the table's own two requests: the steady and the rough market's first rows agree to the cent on fourteen seeds,
+ * and differ from the second year on). So the line names a figure of the plan's, never one future's. A CARE COST ENDS THAT:
+ * it is charged in the last years of each life (`careCostForYear`, `@engine/longTermCare`), so a future with a short life
+ * pays it in the first year, takes more out of savings and can owe more tax. There the figure is the steady market's alone,
+ * and `steadyOnly` has the line say so. Null where the rows hold no first year, the
  * money ran out in it, it charges under {@link FIRST_YEAR_TAX_FLOOR}, or the rows are the essentials-only pass and the
  * year is a retired one (`essentialsOnly`: that pass withdraws for essentials alone, so its tax is not the plan's; a
  * working first year is the same on both passes). `facts` are the plan's as compiled: what the figure leaves out.
@@ -243,7 +251,7 @@ export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear
   const tax = Math.max(0, first.taxPaid) + Math.max(0, first.workingYear?.taxOnOutsideIncome ?? 0) + payroll
   if (tax < FIRST_YEAR_TAX_FLOOR) return null
   const unreached = taxStressUnreached(facts)
-  return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached }
+  return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached, ...(facts.careCost === true ? { steadyOnly: true as const } : {}) }
 }
 
 export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stopYearSavings?: number, stopOffsetYears?: number): StressBases => ({

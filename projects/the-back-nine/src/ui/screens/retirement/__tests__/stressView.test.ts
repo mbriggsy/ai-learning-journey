@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
+import { careCostForYear } from '@engine/longTermCare'
 import { simulate } from '@engine/simulate'
 import type { DateSearchOutcome, Headline, LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../../copy'
@@ -1009,6 +1010,18 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     // The tray's row carries it at the size it holds.
     const row = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health), undefined, bases).rows.find((r) => r.id === 'higher-taxes')
     expect(row).toMatchObject({ base: sizeBase('higher-taxes', 20, bases) })
+  })
+
+  it('a plan that counts a long-term care cost: a short life pays it in the first year, so the line names the steady market; every other plan’s line names none', () => {
+    const care: ScenarioDraft = { ...DEV_SEEDS.health, longTermCareByPerson: [{ kind: 'home', yearlyCost: 80_000, years: 3 }, { kind: 'none' }] }
+    // Why no single first-year figure is every future's: the cost falls in the last three years of the life each future draws.
+    const priced = paramsOf(care).longTermCare!
+    expect(careCostForYear(priced, 0, [2, 30]), 'a life of two years: care in the first').toBeGreaterThan(0)
+    expect(careCostForYear(priced, 0, [30, 30]), 'a long life: none in the first').toBe(0)
+    const own = firstYearTaxOf(steadyRows(care), START, factsOf(care), false)!
+    expect(own.steadyOnly).toBe(true)
+    expect(sizeBase('higher-taxes', 20, { ...basesOf(care), firstYearTax: own })).toMatch(/^In the steady market, your plan’s federal tax for 2026 is about \$[\d,]+\. At 20% higher, that’s about \$[\d,]+\./)
+    expect(ownTax(DEV_SEEDS.health)).not.toHaveProperty('steadyOnly')
   })
 
   it('the two figures never print alike: a rise is never read as none, on every taxed retired seed and every size (the review’s finding)', () => {

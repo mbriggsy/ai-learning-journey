@@ -557,13 +557,13 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
     }
     case 'higher-taxes': {
       // The plan's own first-year tax once its yearly rows have landed (`firstYearTaxOf`: the one year whose tax is the
-      // same in every future), the pair on one humane grain; until then, and where that year charges none, RightCapital's
+      // same in every future, or the steady market's where the plan counts a care cost), the pair on one humane grain; until then, and where that year charges none, RightCapital's
       // worked example at the slider's size.
       const own = bases.firstYearTax
       if (own === undefined) return slots.stressBaseTaxes(size, usd(raisedTax(1000, size)))
       const after = raisedTax(own.tax, size)
       const about = risePair(own.tax, after, taxFactor(size))
-      return slots.stressBaseTaxesOwn(own.year, about(own.tax), size, about(after), own.payroll, own.leavesOut)
+      return slots.stressBaseTaxesOwn(own.year, about(own.tax), size, about(after), own.payroll, own.leavesOut, own.steadyOnly)
     }
     case 'social-security': {
       // The stored figure is a year's benefit; the line speaks it a month, the frame the intake asked in and Profile shows.

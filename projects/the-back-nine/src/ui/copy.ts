@@ -4472,9 +4472,9 @@ export const copy = {
   assetShiftTitle: 'The what-if mix against the accounts shown',
   assetShiftDescription:
     'One bar for each part. A bar to the right means a bigger share in the what-if mix than in the accounts shown. A bar to the left means a smaller share. Each bar shows the difference in percentage points.',
-  assetNoAccounts: 'Your plan has no accounts yet, so it has no mix.',
+  assetNoAccounts: 'You haven’t entered an account yet, so there is no mix to show.',
   assetZero: 'Your accounts hold $0, so there is no mix to show.',
-  taxAllocNoAccounts: 'Your plan has no accounts yet, so there are no savings to show.',
+  taxAllocNoAccounts: 'You haven’t entered an account yet, so there are no savings to show.',
   taxAllocZero: 'Your accounts hold $0, so there are no savings to show.',
   taxAllocIntro: 'How much of your savings is in each kind of account.',
   taxAllocTitle: 'Your savings by how they’re taxed',
@@ -4504,7 +4504,7 @@ export const copy = {
   singleStocksColStanding: 'Against your limit',
   singleStocksOver: 'At or above your limit',
   singleStocksUnder: 'Under your limit',
-  singleStocksNoAccounts: 'No accounts are entered yet, so there are no stocks to list.',
+  singleStocksNoAccounts: 'You haven’t entered an account yet, so there are no stocks to list.',
   singleStocksZero: 'Your accounts hold $0, so there are no stocks to list.',
   singleStocksNone: 'B9 finds no single stocks in your accounts.',
   singleStocksPlanNote: 'Your plan treats a single stock like the whole stock market. One company can swing far more.',
@@ -4524,7 +4524,7 @@ export const copy = {
   holdingsTableUnknown: 'Not answered yet: a fund or a stock',
   holdingsTableByPercents: 'Entered as percents',
   holdingsTableNoGain: 'No gain or loss',
-  holdingsTableNoAccounts: 'No accounts are entered yet, so there are no holdings to list.',
+  holdingsTableNoAccounts: 'You haven’t entered an account yet, so there are no holdings to list.',
   holdingsTableNoCostNote: 'B9 asks no cost basis for a retirement account or an HSA, so its rows show none.',
   holdingsTableCostIs: 'Cost basis is what you paid for a holding, with reinvested dividends included.',
   holdingsTableCashCost: 'Cash counts its own dollars as its cost basis.',
@@ -4923,7 +4923,7 @@ export const copy = {
   cashFlowsColCare: 'Long-term care, part of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
   rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
-  cashFlowsCareNote: 'This is the care cost you entered on Goals. It falls in the last years of life in this future. B9 grows it faster than other prices.',
+  cashFlowsCareNote: 'This is the care cost you entered under Profile → Goals. It falls in the last years of life in this future. B9 grows it faster than other prices.',
   profileKindMoneyPicture: 'Working years',
   profileMoneyPictureName: 'Your money while you work',
   // The left-over question sits inside this card, and unanswered it adds nothing to savings (his sit-down's note 21).
@@ -11642,7 +11642,7 @@ export const slots = {
   holdingsTableMix: (stock: number, bond: number, cash: number): string => `${stock}% stocks, ${bond}% bonds, ${cash}% cash`,
   /** The taxable accounts together, by the cost basis the plan taxes by. `gain`: the gain or loss in words. */
   holdingsTableTaxable: (count: number, balance: string, cost: string, gain: string): string =>
-    `${count === 1 ? `Your taxable account holds ${balance}. Its` : `Your taxable accounts hold ${balance}. Their`} cost basis is ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}.`,
+    `${count === 1 ? `Your brokerage or bank account holds ${balance}. Its` : `Your brokerage and bank accounts hold ${balance}. Their`} cost basis is ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}.`,
   holdingsTableWholeAccount: (account: string, cost: string, gain: string): string =>
     `You entered one cost basis for all of ${account}, ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}. B9 does not split it between the rows.`,
   holdingsTableCostOwed: (accounts: readonly string[]): string =>

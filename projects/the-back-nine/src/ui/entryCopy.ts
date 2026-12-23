@@ -57,7 +57,7 @@ export const entryCopy = {
   coldStartUnreadable:
     'Your entries are still in this browser, but this version of B9 can’t open them. A newer version of B9 may open them.',
   // The read itself failed (2026-12-23): the entries may be whole, and a reload reads them again. Its button is `restoreRetry`.
-  coldStartUnread: 'Your entries are still in this browser, but B9 could not read them. Reload the page.',
+  coldStartUnread: 'Your entries may still be in this browser, but B9 could not read them. Reload the page.',
   coldStartStartOverFailed: 'That didn’t work, and nothing was deleted. Try again.',
   // The quiet returning-user door on the brand-new user's first screen: a WIPED/evicted device
   // probes no-vault → ColdStart, so a saved backup is the only way back. Subordinate to Begin
@@ -97,7 +97,7 @@ export const entryCopy = {
   newerVersionLooking: 'Looking for the newer version…',
   newerVersionHeld: 'Save what you’re working on first. Then press “Get the newer version” again.',
   newerVersionNone: 'B9 found no newer version here. B9 changed nothing.',
-  newerVersionFailed: 'B9 could not look for a newer version. Try again.',
+  newerVersionFailed: 'B9 could not get a newer version. Try again.',
   unlockNoVault: 'B9 can’t find a saved plan in this browser. Reload the page.',
   unlockOpenElsewhere: 'Your plan is open in another tab. Close it there, then try again.',
   // Read-only OPEN (the plan DID open; a second tab holds the writer). A calm standing

@@ -1,7 +1,7 @@
 /**
  * The way back into a saved plan, driven on the SCREENS of the built app (finish plan, step 9): the first Save with a
- * downloaded backup, the recovery word when the passphrase is lost, and the restore from the backup file on a device
- * that has lost everything.
+ * downloaded backup, the recovery word when the passphrase is lost, the restore from the backup file over a plan that
+ * went bad on the disk, and the same restore on a device that has lost everything.
  *
  * Why it exists: the store's own loop is proven on real IndexedDB (`vault.spec.ts`) and Save, reload and unlock are
  * driven on screen in the shell arm (`csp.spec.ts`), but nothing pressed the recovery or the restore screens. Those
@@ -13,13 +13,15 @@ import { test, expect, type Page } from '@playwright/test'
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { driveIntakeToResult } from './intakeDrive'
+import { VAULT_DB_NAME, VAULT_STORE_NAME } from '../src/shared/model'
 import { copy } from '../src/ui/copy'
 
-/** Four made-up credentials that clear the floor and differ from each other. */
+/** Five made-up credentials that clear the floor and differ from each other. */
 const FIRST_PASSPHRASE = 'plinth otter vivid casket 92 lampoon'
 const RECOVERY_WORD = 'lattice harbor cinder vellum 48 thicket'
 const SECOND_PASSPHRASE = 'quarry mitten lunar bishop 37 sprocket'
 const THIRD_PASSPHRASE = 'ember walnut fjord canopy 64 trellis'
+const FOURTH_PASSPHRASE = 'cobalt hedge marlin tundra 58 quiver'
 
 const home = (page: Page) => page.getByRole('heading', { level: 1, name: copy.shellPageSnapshot })
 
@@ -52,7 +54,45 @@ async function setNewPassphrase(page: Page, passphrase: string): Promise<void> {
   await page.getByRole('button', { name: copy.recoverNewPassButton, exact: true }).click()
 }
 
-test('a saved plan comes back three ways on screen: the passphrase, the recovery word, and the backup file on a wiped device', async ({ page, context }) => {
+/** The restore's own steps, from its first screen: the backup file, the recovery word, and a new passphrase. */
+async function giveTheBackup(page: Page, backupFile: string, passphrase: string): Promise<void> {
+  await expect(page.getByRole('heading', { name: copy.restoreHeading })).toBeVisible()
+  await page.getByLabel(copy.restoreFileLabel, { exact: true }).setInputFiles(backupFile)
+  await page.getByRole('button', { name: copy.flowNext, exact: true }).click()
+  await page.getByLabel(copy.recoverPassphraseLabel, { exact: true }).fill(RECOVERY_WORD)
+  await page.getByRole('button', { name: copy.flowNext, exact: true }).click()
+  await setNewPassphrase(page, passphrase)
+}
+
+/** Flip one byte of the saved plan on the disk. The three records keep their shape, so the unlock card still comes up. */
+async function damageTheSavedPlan(page: Page): Promise<void> {
+  await page.evaluate(
+    ([dbName, storeName]) =>
+      new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open(dbName)
+        opening.onerror = () => reject(opening.error)
+        opening.onsuccess = () => {
+          const db = opening.result
+          const tx = db.transaction(storeName, 'readwrite')
+          const store = tx.objectStore(storeName)
+          const reading = store.get('model')
+          reading.onsuccess = () => {
+            const model = reading.result as { iv: Uint8Array; ciphertext: Uint8Array }
+            model.ciphertext[0] = model.ciphertext[0]! ^ 0xff
+            store.put(model, 'model')
+          }
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onabort = () => reject(tx.error ?? new Error('the saved plan could not be damaged'))
+        }
+      }),
+    [VAULT_DB_NAME, VAULT_STORE_NAME] as const,
+  )
+}
+
+test('a saved plan comes back four ways on screen: the passphrase, the recovery word, and the backup file over a damaged plan and on a wiped device', async ({ page, context }) => {
   test.setTimeout(480_000)
 
   // A built copy has no dev door: a `?vault=` or `?seed=` link plants nothing, so the page is the plain cold start (U24).
@@ -120,7 +160,26 @@ test('a saved plan comes back three ways on screen: the passphrase, the recovery
   await unlockWith(page, SECOND_PASSPHRASE)
   await reachHome(page)
 
-  // 3. The backup file, on a device that has lost everything: the saved plan is wiped from this browser (as a cleared
+  // 3. The backup file, over a saved plan that went bad on the disk: the right passphrase proves it, the unlock card
+  //    offers the restore, and the restore asks once before it replaces the plan.
+  await damageTheSavedPlan(page)
+  await page.goto('/')
+  await unlockWith(page, SECOND_PASSPHRASE)
+  await expect(page.getByRole('alert').filter({ hasText: copy.unlockDataDamaged }), 'the damaged plan was not named as damaged').toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: copy.coldStartRestoreAction, exact: true }).click()
+  await giveTheBackup(page, backupFile, THIRD_PASSPHRASE)
+  const ask = page.getByRole('alertdialog', { name: copy.restoreReplaceAsk })
+  await expect(ask, 'the plan was replaced without the ask').toBeVisible({ timeout: 30_000 })
+  await ask.getByRole('button', { name: copy.restoreReplaceYes, exact: true }).click()
+  await reachHome(page)
+  await expectThePlan(page)
+
+  // The replaced plan is on the disk: a reload opens it with the passphrase set at the restore.
+  await page.goto('/')
+  await unlockWith(page, THIRD_PASSPHRASE)
+  await reachHome(page)
+
+  // 4. The backup file, on a device that has lost everything: the saved plan is wiped from this browser (as a cleared
   //    or new device has none), and the cold start's restore brings it back from the file and the recovery word.
   await page.goto('about:blank')
   const cdp = await context.newCDPSession(page)
@@ -128,18 +187,13 @@ test('a saved plan comes back three ways on screen: the passphrase, the recovery
   await page.goto('/')
   await expect(page.getByRole('button', { name: copy.coldStartBegin }), '[non-vacuity] the wipe left a saved plan behind').toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: copy.coldStartRestoreAction, exact: true }).click()
-  await expect(page.getByRole('heading', { name: copy.restoreHeading })).toBeVisible()
-  await page.getByLabel(copy.restoreFileLabel, { exact: true }).setInputFiles(backupFile)
-  await page.getByRole('button', { name: copy.flowNext, exact: true }).click()
-  await page.getByLabel(copy.recoverPassphraseLabel, { exact: true }).fill(RECOVERY_WORD)
-  await page.getByRole('button', { name: copy.flowNext, exact: true }).click()
-  await setNewPassphrase(page, THIRD_PASSPHRASE)
+  await giveTheBackup(page, backupFile, FOURTH_PASSPHRASE)
   await reachHome(page)
   await expectThePlan(page)
 
   // The restored plan is saved on this device again: a reload asks for the passphrase set at the restore.
   await page.goto('/')
-  await unlockWith(page, THIRD_PASSPHRASE)
+  await unlockWith(page, FOURTH_PASSPHRASE)
   await reachHome(page)
   await expectThePlan(page)
 })

@@ -8028,6 +8028,14 @@ re-clear it from this list.
   names the backup, and the door on the same screen, once *"I forgot my passphrase"*, now reads
   *"Use your recovery word"* (`entryCopy.unlockForgot`), so the unlock screen names the recovery word.
   The ⚑ door above (a restore over a subtly corrupt vault) stays open and his.
+- ✅ **BUILT 2026-12-23 (b9-155): the backup door exists where it can work, as replace after proof.** On the face that says
+  the plan looks damaged (`unlockDataDamaged`, on Unlock and on RecoveryFlow), "Restore from your backup" takes the file,
+  the word and a new passphrase, asks once, then replaces the plan. The store replaces a stored plan only while its model
+  is byte for byte the record this session's right credential proved unreadable (`restoreVault`'s `replacing`), and never
+  while another tab has the plan open. The file and the word are proven first, and the damaged plan goes only in the one
+  write that lands the restored one. A refused passphrase or word still gets no door (it cannot tell a typo from damage),
+  and a plan that decrypts whole but will not decode gets the door to a newer version instead (`unlockDataUnopenable`).
+  **The pre-clear stays killed:** no production code calls `clearVault`. The three other findings are untouched.
 - **🟠 Neither recovery NOR restore ever confirms it worked.** Both land byte-identically on
   *"Are these still your numbers?"* with no acknowledgement that the household is back in, and none
   that **the new passphrase is now the live one**. `App.tsx:276` passes `notice: null` on recovery and

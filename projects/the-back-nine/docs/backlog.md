@@ -99,7 +99,7 @@
 - **The gap (read).** `stepYear` (`src/engine/decumulation.ts`) re-splits the savings at the year's share and books nothing, so no gain reaches the tax, the marketplace discount or the Medicare surcharge. The yearly rebalance of a held mix has always worked this way; a path makes the sales larger, and names them.
 - **Direction.** Rosy where a brokerage account holds a gain. A household can shift inside its retirement accounts first and owe nothing, which the engine does not know either.
 - **Until then.** The card and Investment → Allocation Path say B9 does not count those costs, and that the answer can look too good.
-- **Prescription.** Measure first: price the year's turnover in the brokerage account at its own gain share, on a plan with a path. Build only if it moves the count. Never a per-account mix or a second return draw.
+- **MEASURED 2026-12-23: not worth a build yet.** Today's mix to 40/50/10 over ten years, every year's sale taxed as a long-term gain with the whole gain put on the stocks sold (the dear end), on the 11 dev seeds that hold brokerage money: no date moves, and no count falls by more than 0.16 points in 100. With 80% of the brokerage balance a gain, and then with every account made a brokerage account too, four seeds fall by 0.3 at most. `healthgap` rises by 0.19 at 8,000 futures (likely more marketplace discount from the added income; not traced). Reopen only for a household outside those shapes. Never a per-account mix or a second return draw.
 
 ### A household that chose a spending rule reads Stress Test, the Social Security comparison and the Winner card with spending as entered — the rule's own reading is on none of them, and one line stands in for the build
 

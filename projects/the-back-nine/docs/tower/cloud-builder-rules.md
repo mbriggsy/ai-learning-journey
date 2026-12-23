@@ -23,6 +23,10 @@ to tell it goes through git, as below.**
   keys and blocks; never rename, move, sort or reformat. Other sessions are rewording every EXISTING sentence on the results pages today:
   leave existing keys alone unless your build changes what a sentence means, and then that sentence is yours; list each one in your report.
 - New sentences follow `docs/app-words.md`. Words never wait on Briggsy, and no sentence is his ruling.
+- **One name for each thing, across every lane today:** before you write or change a sentence, read the shared names:
+  `git show origin/tower/rules:projects/the-back-nine/docs/tower/words-names.md` (fetch first: it grows during the day). "Use" is
+  the one name; a "Not" word never ships in a sentence you write. In a sentence write "about $N", never "~$N" ("~" is only for a
+  figure standing as a mark in a cell or a chart label). A figure "shows", it does not "read". The name is "in today's dollars".
 - Nothing about Briggsy's household goes in the repo: no figures, family facts or holdings. Made-up figures in tests and pictures.
 - Sizable work that changes the engine or the saved plan: before building, run the three blind plan readers on your plan or spec
   (`playbook/plan-readers.workflow.js`; `playbook/README.md` line 28 explains them), check each fault against the code, fix the real ones.

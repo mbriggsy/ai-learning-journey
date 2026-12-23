@@ -1,0 +1,277 @@
+# One name for each thing on the results pages (b9-sitdown-7, words lead, 2026-12-23)
+
+For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
+Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
+move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
+
+**How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
+sentence false or clumsy: message me (`b9-sitdown-7`) in one line with your pick, and keep going. I answer and add the row here.
+Read this file again before you send "ready": it grows during the day.
+
+## 1. Who does what
+
+| Use | For | Not | Note |
+|---|---|---|---|
+| B9 | the app doing anything: counts, adds, assumes, compares, ranks, shows | the tool, this tool (54 lines), we, our, us (38), the plan as the doer ("the plan expects": 10), the engine | "Our projections can overstate…" becomes "B9 can overstate…" |
+| your plan | what he built | today's plan, your plan today, the baseline, as it stands | Stress Test's bar label "Baseline" becomes "Your plan" (lane 3) |
+| a what-if | a changed copy set beside your plan; "a kept what-if" once kept | scenario, alternative, proposal, option | |
+| you / the two of you / a first name | the people | your household (11), spouse, surviving spouse, both of you | "a surviving spouse's Medicare surcharge" becomes "the Medicare surcharge of the one of you on your own" |
+| passes / on your own | one of the two dying, and the one left | dies (8), death, widow, survivor (in a sentence), alone, left alone | Lane 1: `probabilityBar*` and `rc-screens.spec.ts:591` change together: "when the second of you passes". Social Security's own term is "survivor benefit": it keeps its real name |
+| Choose | picking from options | pick (29), select | "Select all" in a text box stays |
+
+## 2. Working, and the years after
+
+| Use | For | Not |
+|---|---|---|
+| stop working ("when you stop working", "after you both stop working") | the date work ends | retire, retired, retiring, "work stops", "work has stopped", work-optional |
+| the year you stop working; "stop year" only in a chart title or axis with no room | that year as a noun | retirement year, retirement date |
+| a working year | a year with pay in it | pre-retirement year |
+| the years after you stop working; "your first year with no one working" (entry: `spendStyleStartWorkedOut`) | the years with no pay | the retired years, your first retired year, retirement (as a span of time) |
+| your date | the first year you can stop working and stay on track | fuck-off date, work-optional date, retirement date |
+| on track = 9 of 10 futures or better (`ON_TRACK_LINE`) | the line the odds are held against | safe, success, confident |
+
+"Retirement" stays only inside proper names and real terms: Retirement expenses, Retirement Details, the Retirement menu,
+retirement account, full retirement age.
+
+## 3. The futures and the odds
+
+| Use | For | Not |
+|---|---|---|
+| futures (166) | the many market-and-lifespan runs of your plan | paths, simulations, scenarios, projections, trials, runs, outcomes |
+| N of 10 futures | every count. Also the two ceilings: "better than 9 of 10", "more than 9 of 10" (lane 1 owns `XOFTEN_CEILING*`) | in 10, out of 10 (inside a sentence), percent of futures, a probability |
+| odds | how many of 10 futures your money lasts in | probability, chance, likelihood, success rate, confidence (in a sentence) |
+| the middle future / the middle of your futures | the median | median, typical, average, expected, most likely. Lane 1: `probabilityRuleFactDriftLabel` says "Typical": if it is the median, it says "middle" |
+| the steady market / the rough market (`STEADY_ONE`, lane 2's; `workbenchView*`) | the two single futures the year pages show | steady path, the middle-of-the-road path (11, lane 3: if that run IS the steady market, say so; if not, tell me what it is) |
+| your answer | the headline result | result, verdict, headline, reading, read |
+| count | one "N of 10" figure | score, number, reading |
+
+"Probability" and "Confidence" stay as page names only.
+
+## 4. Money
+
+| Use | For | Not |
+|---|---|---|
+| your savings (232) | everything in your accounts together | portfolio, nest egg, assets, invested money, investments (except with "earn", "gain", "lose": "your investments lost money") |
+| balance | what one account holds | value, amount |
+| your money runs out / your money lasts (entry: `spendStyleNoneRunOut`, `spendStyleSkipOffHelp`, `spendStyleLowerZero`) | savings reaching $0, and the opposite. Past tense in one future's year: "the money ran out in 2051". Short labels: "Money ran out", "Futures that run out" | the savings run out, are used up, is gone, depleted, runs dry, runs short, fails, "your plan covers" |
+| comes up short / shortfall | ONLY a working year whose pay does not cover its costs (lane 4's pay-check notices) | never for savings reaching $0 |
+| draw (verb): "B9 draws from your Roth", "the share of your savings you draw" (entry: `spendStyleStartOwnLabel`) | taking money out of savings | take out, pull, tap, spend down, draw down |
+| withdrawal (noun), in the fixed names: withdrawal order, required withdrawal, withdrawal rate | the noun for the same thing | a draw, drawdown, distribution, RMD |
+| show (a chart shows, a bar shows) | what a chart does | draw, drawn (27: "no bars to draw", "the bars are drawn with…"), plot, render. "Draw" is money only |
+| Taxable / Pre-tax / Roth / HSA as the short group labels; in a sentence "your brokerage and bank accounts", "your pre-tax accounts", "your Roth accounts" | the account groups. **Changed with lane 2, who read the code:** the taxable group holds brokerage accounts AND bank accounts (`KIND_TO_BUCKET`, `src/intake/intakeMap.ts:103`; `isBankAccount`, `src/intake/accountKinds.ts:24-26`), so "Brokerage" as its label is false for a bank account. A page that shows the label "Taxable" says once what it holds | Brokerage (as the group's label: lane 3's `leverOrderBucketTaxable` and `leverPolicyTaxableFirst*`, lane 4's `reentryBucketTaxable`), taxable savings, taxable account, tax-deferred, tax-free |
+| in today's dollars (48) | figures with inflation taken out | real, inflation-adjusted, constant dollars |
+| about $N in a sentence; ~$N only where the figure stands as a mark (a chart label, a table cell, an axis, the Tax hero's "~$N more left to your heirs") | a rounded or uncertain figure. **One hedge a figure: never "about ~$N" (48 lines)** | roughly, around, approximately, or so |
+| left to your heirs, after taxes | what remains at the end, for the goal and its figures | estate, legacy, bequest, beneficiaries, leave behind (in a sentence; the goal's own name stays) |
+
+## 5. Spending
+
+| Use | For | Not |
+|---|---|---|
+| your spending | the figure from Retirement expenses, after any cut or raise | living spending (34, lanes 1 and 2), living expenses, living costs, budget (117 with entry's), lifestyle |
+| spending as entered, only through `SPENDS` (lane 1 owns; trap 8) | your spending with no cut or raise | the spending you entered, unstyled, without the rule (as a name) |
+| your full spending (`oddsSeriesHero`) | all of it, against the essentials alone | your full budget |
+| line / your lines | a row of Line by line | budget line, item |
+| your Essential lines (Line by line) / the part of your spending that can't be cut (One figure) | what a cut never goes below, in every key that knows which way the plan enters spending. **Changed with lane 1** | the floor, the hold, needs, must-haves, core, minimum, has to hold |
+| the essentials (`SPENDS.floor`, `oddsSeriesFloor`) | the same thing, ONLY in a chart label that must fit and in a builder that can't know the plan's way of entering spending. Lane 1 owns both | bare "essentials" in any new sentence whose key knows the plan |
+| extras (entry: `spendStyleCutDollars`) | lines not marked Essential | discretionary, wants, flexible spending |
+| premiums beyond Part B (entry: `medicareExtrasForkLegend`, "Premiums beyond Part B"; Profile says "Medicare beyond Part B") | Part D, Medigap and Medicare Advantage premiums. **Corrected with lane 3:** my first row said "Medicare extras", which the entry never says and which put two kinds of "extras" on Health Care | Medicare extras (`workbenchLineMedicareExtras`, lane 2), extra coverage, coverage beyond Part B (`healthPartExtras`, lane 3), Medicare extra coverage (`assumptionMedicareExtrasName`, lane 4). "Extras" now means one thing only: lines not marked Essential |
+
+A total that holds more than your spending says what it adds, every time: "your spending, health premiums and income tax".
+
+## 6. The spending style (trap 2: lanes 1 and 2 share every row here)
+
+All from the entry drawer's `spendStyle*` keys.
+
+| Use | For | Not |
+|---|---|---|
+| spending style | the choice. First mention on a page, and every label | spending rule (9), strategy, policy, method, approach |
+| Keeps pace with inflation / Guardrails / Floor and Ceiling | the three styles, capitals as shown. Where the plan's style is known, say its name | no style, no rule, inflation-adjusted, guardrails (small g), floor-and-ceiling |
+| the style's own name, or "it" | every later mention. "Guardrails makes no cut." "Your Guardrails" where it matters whose | the rule (57 lines), the spending rule. **Changed with lane 1:** the results pages never say "the rule". Two entry keys still do (`spendStyleStartLegend`, `spendStyleStartOwnHelp`): not today's, and listed for the tower at the end |
+| a cut / a raise | the rule's two moves. "A cut lowers your spending by 10%." "A raise lifts your spending by 10%." | trim, reduction, decrease, drop, haircut; boost, increase, bump, step-up |
+| the raise for inflation | the yearly step that keeps pace with prices. Never a bare "raise" | cost-of-living raise, COLA, inflation adjustment |
+| a skipped raise | a raise for inflation that the rule skipped. "A skipped raise is never made up later." | a freeze, a skip (noun), held back |
+| the spending share / the savings share | the two shares the check compares (`spendStyleGuardrailsHelp`) | spending ratio, withdrawal rate (for this check), funded ratio |
+| the yearly check; "B9 checks for a cut or a raise" | when the rule looks | test, review, trigger (as the event) |
+| trigger | the gap between the two shares that brings a cut or a raise | threshold, guardrail (small g), band, line |
+| the lower limit / the upper limit; "the two limits" | Floor and Ceiling's bounds on your spending | floor, ceiling (outside the style's name), cap, bound, minimum, maximum |
+| B9 starts the rule again | Guardrails after one of you passes (`spendStyleStartOwnHelp`) | restart (noun), reset, re-anchor |
+| a steady market: "a yardstick, not a forecast" (`spendStyleSteady`) | what the savings share is measured against | benchmark, baseline, target path, steady path |
+
+## 7. Tax and health (lane 3 owns; lanes 1, 2 and 4 print some)
+
+| Use | For | Not |
+|---|---|---|
+| strategy | a withdrawal order plus a Roth conversion choice, on Tax Strategies. Nothing else is a strategy | plan, approach, option |
+| the recommended strategy (`recVizWithLabel`) | the one B9 picks | strategy read (lane 3: every `recommend*` line that says it), winner (in a sentence), the pick |
+| withdrawal order | which accounts B9 draws from first | sequencing, draw-down plan, withdrawal sequence |
+| Roth conversion; convert (verb) | moving pre-tax money to a Roth | conversion approach |
+| health premiums; cover; marketplace cover | the word list's three | coverage (14), coverage costs, health-insurance costs |
+| medical costs you pay yourself; "your medical costs" after it on the same page | doctor, dentist, prescriptions | out-of-pocket (15), OOP |
+| the marketplace discount (26) | what lowers a marketplace premium. Its real name, "premium tax credit", once a page at most (entry: `healthQuoteTaxCredit`) | subsidy (10), credit, help, income-based discount, enhanced subsidies |
+| current law / the bigger discount (`probabilityPick*`) | the two sets of discount rules | enhanced, expanded, the old rules |
+| the income limit for the discount | where the discount stops | the cliff (2), the line |
+| help with copays and deductibles | cost-sharing reductions. A different thing from the discount: keep it apart | cost-sharing, CSR |
+| Medicare's income surcharge, then "the surcharge" | the added premium at higher income | IRMAA (0 today: keep it 0), penalty |
+| start Social Security; "the age you start" | when benefits begin | claim (80 with keys), claiming age, file, collect, take |
+| benefit | what Social Security pays | check, payment, payout |
+
+## 8. Places and buttons (lane 4 owns the names)
+
+- A place is named by its own label, from its key, with the capitals the menu shows. Never a second spelling.
+- Say where without a noun for the kind of place: "on Probability", "under Profile → Expenses". Not "the Probability tab", "page", "screen".
+- A button is named by its label in the same capitals: Apply, Refresh, Save. Lane 4 tells me any label it changes, and I pass it on.
+- "Action items" is the tray where a what-if starts.
+
+## Prefer (not a blocker in my read)
+
+- A chart, ring or bar "shows" or "uses"; it does not "read" (120 lines, 62 of "reading"). "The rings use your plan with Guardrails."
+- After a figure: "a year", "a month". Not per year, annually, /yr.
+- No em dash joining two sentences (the entry pass cut them): write two sentences.
+
+## Settled during the day (in order; the newest is last, as of 10:14 AM)
+
+- **1. The ceilings (lane 1):** `XOFTEN_CEILING` = "better than 9 of 10", `XOFTEN_CEILING_ADVERSE` = "more than 9 of 10". No count says "in 10".
+- **2. "reading with":** `copyGuard.test.ts:3555-3568` needs more than 20 catalog sentences that hold "reading with", and more
+  than 5 that hold "is its ring" (and its three other forms). The fact it guards stays: no sentence sends him under a ring for the
+  count WITH a style, since the row under a ring gives the count WITHOUT it. The new words are **"the count with Guardrails"**.
+  Lane 1 owns most of those lines (`styled*`) and reworks the test to the new words with its styled group. A lane that lands
+  first and trips either count lowers that count's floor in the same commit and tells b9-156.
+
+- **3. Lane 3's `NEVER_RANKS_UNDER_A_RULE`** (lane 3 owns its words; its three users sit in lane 1's slots): "B9 leaves the
+  spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts." Checked by lane 3
+  against `src/intake/solveDispatch.ts:128`: the ranking run takes the style off the plan.
+- **4. With lane 1:**
+  - "**in** a steady market", "in the steady market". Never "on a steady market" (16 places today, some in lane 2's `rd*`).
+  - "either side's spending style" (was "…spending rule"). Lane 2's Cash Flows pair prints it too.
+  - A median keeps the noun it measures: `probabilityRuleFactDriftLabel` is "Spending late in life, in the middle future", in the
+    shape of "Savings left when the second of you passes, in the middle future". The figure is each year's median across the
+    futures (`src/engine/spendingRule.ts:1824-1829`).
+  - `probabilityRuleEssentialsBudget` ("your essentials") becomes "your Essential lines". It prints on Retirement Details too
+    (`ruleChartView.ts:467`): lane 1 changes it after measuring Probability's frame and tells lane 2.
+
+- **5. With lane 2:**
+  - Two different years, two different marks. The year from which no one works is "Work ends" on a tick (`mapsWorkStops`, printed
+    on Maps and on Tax Strategies → Calibration) and "no one working" in a line (`mapsYear`). Where one of you works longer, the
+    FIRST stop is a different year (lane 1's `bandClockWorkStopsLabel`): its words say whose stop it is, never a bare "Work stops".
+  - "Money in" / "Money out" for a year's two totals (were "Total inflows" / "Total outflows"). Not inflows, outflows, cash in.
+  - "the years B9 tries" for the span of stop years B9 searches; "the last year B9 tries"; "B9 found no date". Where the key knows
+    the last year, name it: "B9 found no date through 2036". **Corrected by lane 1: never "the next 10 years" or "within 10
+    years".** The years count from the year the plan was built (`dateSearch.ts:80`), so a count of years from today is false on
+    any plan opened in a later year. A key that cannot know the year says "in the years B9 tries". Lane 1 builds the helper that
+    gives the year and sends its name. Not window, horizon, search range. Lane 1 owns the date's words (`noDateInWindow`,
+    `dateWindowEdgeNote`, `essentialsEdge`, the `enteredStop` builder); lanes 2 and 3 print the no-date forms.
+
+- **6. With lane 1:**
+  - **"shows" is now a rule, not a preference,** for a side's count: "Your plan shows 7 of 10. New what-if shows 9 of 10."
+    "Both show 9 of 10." Not "reads". Lane 4's `workbenchRailEven` prints in the same cell.
+  - The short form of the essentials is one form: "the essentials alone", as `SPENDS.floor` has it. Not "the essentials only",
+    "just the essentials", "essentials-only".
+  - A point on the odds chart is "at or above the line" or "below the line", by the code's own comparison. Not "clears the line".
+
+- **7. Lane 1's shared builders, final** (lanes 2 and 3 print them):
+  - `stopsIn`: "you stop working in 2031"; two stops, "the first of you stops working in 2031". `stoppingIn`, only after "has" or
+    "with": "you stopping work in 2031" (the one place "stopping work" is allowed, since "stopping working" is clumsy).
+    `ENTERED_STOP_PLACES.conversions`: "These conversion years assume you stop working in 2031".
+  - So no sentence beside them says "work stops", "work still stops" or "once work stops": "you stop working", "after you stop
+    working". (The tick "Work ends" in item 5 is a chart mark, not a sentence.)
+- **8. With lane 1:**
+  - The five outcome words, as labels and as a lead's first words: "Well on track" (my change from "More than covered"),
+    "On track", "Borderline" (was "On the line", false under the 9-of-10 line), "Off track", "Runs out soon" (was "Already
+    short"). A Borderline plan's sentence gives its count and the line's; it does not say "close to the line" (the label covers
+    65% to 85% of futures, and the line is 9 of 10).
+  - "range" is the fan's name: "This range uses your full spending", "B9 has no range to show", "Your plan's range of savings".
+    Not band, fan, cone, spread.
+  - The early answer's tag: "An early answer: B9 is still checking it". Not provisional, preliminary, draft, and never "with what
+    you've entered so far" for it: the cause is B9's first, smaller run of futures, not his entries.
+
+- **9. With lane 3:**
+  - The withdrawal order's group is the same taxable group, bank accounts included (lane 3 checked `intakeMap.ts:103-112`,
+    `:146-163`, `:946`; `taxOverlay.ts:4408`). `leverOrderBucketTaxable`: "Taxable". `leverPolicyTaxableFirst`: "Taxable first".
+    Its help, final: "B9 draws from your brokerage and bank accounts first. Then pre-tax, then Roth. Required withdrawals still
+    come out of your pre-tax accounts." (The old "before touching pre-tax" was false once required withdrawals begin:
+    `taxOverlay.ts:2397`, `:4715`.) The tray prints the label, so by
+    the rule in section 4 the tray says once what "Taxable" holds (lane 4).
+  - Income above a line is "over" it, never "past": "One dollar over the income limit for the discount."
+  - The options Social Security compares are "choices" ("the choice that pays the most"). "Strategy" stays Tax Strategies' word
+    alone. Lane 1's `ENTERED_STOP_PLACES.claims` follows: "In all these figures, you stop working in 2031" / "all these figures
+    have you stopping work in 2031".
+  - "the year your plan starts" ("Your plan starts in 2026"). Never "the year you built this plan", "built in", "your plan's
+    first year": after b9-161's move to a new year, "built" is false. Still says "built": `bandClockBuiltLabel` (lane 1),
+    `workbenchAged`, `mapsAged` (lane 2).
+  - A saved recommendation with worse odds "has lower odds than your plan" (`savedPickReadsLower`, lane 3; `styledCellPickLower`,
+    lane 1). Each owner changes its own key and the tests that type it.
+
+- **10. With lane 1:**
+  - Every count of futures says "of", whatever its base: "about 26 of 100 futures", "1 of 400 futures". Never "in 100",
+    "in 400". All four lanes.
+  - A Borderline plan's sentence is "Your plan is under the on-track line." and nothing more.
+  - A count B9 can't give yet: "B9 can't work out the count with Guardrails yet." Lane 2's twin on Comparisons (near
+    `copy.ts:11795`) says the same words.
+  - A skipped raise comes "after a year with no investment gain" (entry: `spendStyleSkipLabel`; the skip also fires at a gain of
+    exactly zero, `spendingRule.ts:667-678`). Not "after a losing year", "after a down year". Medical that sits on top of both
+    figures is "plus medical costs", not "not counting medical".
+
+- **11. With lane 3:**
+  - "The middle future" is the name for a median even where it is taken year by year across the futures and is not one future
+    followed from start to end (`src/engine/simulate.ts:2281`; lane 1's spending label is the same kind). Lane 3's 11
+    "middle-of-the-road path" lines say "the middle future": none of them is the steady market.
+  - A level of Medicare's income surcharge is a "step": "the next step of the surcharge". Not tier, bracket, level, threshold.
+
+- **12. With lane 2:**
+  - Year-table short labels: "Money ran out" as a column head, "Ran out" in a cell. A column's two directions are "deposits" and
+    "drawn" ("Roth, deposits", "Roth, drawn").
+  - `workbenchLineMedicareExtras` is "Premiums beyond Part B", the long form.
+  - One footnote, one key (lane 2 adds and owns it), wherever a table or chart shows "Taxable" with no line saying what it holds:
+    "“Taxable” is your brokerage and bank accounts." The key is `investBucketTaxableHolds`; any lane may read it after lane 2's Cash Flows landing.
+  - `stressEnteredStop` is lane 3's (it prints on Stress Test); lane 2 took its edit out.
+
+- **13. With lane 1, from its fresh reader:**
+  - `verdictHoldClause` prints for two states, so the state goes into the slot. Borderline: "Your plan is under the on-track
+    line." An On track plan whose worst 1-of-10 future ends at $0 (`confidence.ts:241-248`): "Your plan is on track, but close to
+    the line."
+  - A count always carries its noun, and a comparison its order: "about 18 of 100 futures"; "in fewer futures, by up to about 59
+    of 100". Never "59 of 100 fewer futures".
+  - After a future's money runs out, the figure is what a year **spends**. Not what it "has to live on", "lives on", "has left".
+
+- **14. Lane 1's no-date pass (in its copy; on main with its landing):**
+  - The helper that gives the last year: `lastYearTried(startCalendarYear, topYears = DATE_OFFSET_WINDOW_TOP)`, exported from
+    `@engine/dateSearch`. A stop sentence whose run found no date does not need it: its own stop year is that year.
+  - The words: "B9 found no date through 2036, with what you've entered so far." "2036 is the last year B9 tries, so no later
+    year can confirm it." "…So this table has you stopping work in 2036, the last year B9 tries." With no year to hand: "B9 found
+    no date in the years it tries."
+  - `enteredStopOfRun` (lane 1's, printed on lane 2's pages): "Your plan: without your Guardrails, B9 found no date through
+    2036. So you stop working in 2036, the last year B9 tries."
+  - The aged date: "Your plan put your date around 2033. That is about now." / "…That year has passed."
+  - The fan's marks match Maps' tick: the year from which no one works is "Work ends" on every chart; the first of two stop years
+    is "First stop". Not "You stop", "Work stops".
+
+- **15. With lane 2, from its fresh reader:**
+  - Over a what-if, a no-date line says whose search it was: "B9 found no date **for your plan** through 2036". A what-if's table
+    takes the plan's date outcome, so a bare "B9 found no date" there claims a search B9 never made. Any lane's no-date line on a
+    page that can show a what-if follows.
+  - `enteredStopOfRun` is lane 2's slot (it sits in lane 2's range and prints on its pages). Its words are lane 2's "for your
+    plan" form with lane 1's ending, "the last year B9 tries". Lane 1 takes its own edit of that slot out.
+
+## For the tower at the end (not today's: entry keys and one out-of-pass fault)
+
+- Entry keys that now break a shared name: `spendStyleStartLegend` and `spendStyleStartOwnHelp` say "the rule";
+  `oneTimeReadBack` (near `copy.ts:7374`) says "your taxable account".
+- Pennsylvania only: `workbenchPayCheckNoteFederalState` / `mapsPayCheckNoteFederalState` say "federal and state tax on your pay"
+  and the next line says the state's tax on pay isn't in it. Lane 2's second line now calls itself the exception; the clean fix is
+  a third key.
+
+## Shared builders: ask the owner before you depend on a new wording
+
+Lane 1: `SPENDS`, `spendingOn`, the stop-year phrases, `XOFTEN_CEILING*`, `ESSENTIALS_*`, `styled*`. Lane 2: `STEADY_ONE`,
+`STEADY_MARKET_ONE`, the rule-chart helpers. Lane 3: `STRESS_*`, `HEALTH_STEADY_ALONE`, `baselineName`. Lane 4: `oneTime*`, the
+typed-below helpers. An owner that rewords one of these tells me the new words in one line, and I tell the other three.
+
+## What I read before a lane lands
+
+Send me "ready" for one screen group at a time, small enough that `copy.ts` merges stay easy. With it:
+1. Pictures of every page in the group at 1440x731 (scale 2) and 390x844, made-up figures, and their paths.
+2. The list: `key | now | new, or CUT | the fact it held and where it lives now`, with totals (sentences and words before and after).
+3. One line: which old words you grepped in `src` and `e2e`, and what your one fresh reader confirmed.
+
+I check a sample against the five rules, every name against this file, and each picture for a clipped or wrapped line and a claim
+the screen's own numbers contradict. I send what is wrong once. Then I tell the tower you are ready.

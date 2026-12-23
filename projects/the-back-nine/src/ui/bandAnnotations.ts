@@ -109,7 +109,8 @@ export function planClockAnchor(startCalendarYear: number, wallCalendarYear: num
  * exactly the plan clock, and BOTH re-bases were vetoed (a presentation re-base states a start
  * the engine does not price; a persisted re-base makes the same vault price a different schedule
  * on a different day). The calendar year is the fixed point: `startCalendarYear + offset` never
- * moves, no matter what day the sentence is read.
+ * moves, no matter what day the sentence is read, nor when he moves the plan to a later year
+ * (`asOfYear` takes off the offset what it adds to the first year).
  *
  * `passed` rides the SAME arrived predicate as the ladder/band/tradeoff (§S0.1) — strict, so a
  * start in the current wall year reads as upcoming, not history. Consumers use it to pick the

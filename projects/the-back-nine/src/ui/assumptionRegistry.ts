@@ -158,7 +158,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   },
   startCalendarYear: {
     kind: 'internal',
-    why: 'The wall clock at first run — a fact of when the plan started, never a choice to revisit.',
+    why: 'The plan’s first year: the wall clock at first run, then the year he moves the plan to by entering its balances.',
   },
   taxVintage: {
     kind: 'internal',

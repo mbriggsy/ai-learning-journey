@@ -22,6 +22,7 @@
 import { budgetGoverns } from '@budget/budgetModel'
 import { commitBudgetPatch } from '@budget/budgetToSpending'
 import { isWorkingOwner } from '@intake/intakeMap'
+import { planCountsCare } from '@intake/longTermCare'
 import type { EnteredAccount } from '@shared/model'
 import { withUndatedFrom } from '@store/balanceDates'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -55,6 +56,8 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     pay: d.people.some((p) => p.workStatus === 'working' && p.earnedIncomeReal !== undefined),
     spending: d.annualSpendingReal !== undefined || budgetGoverns(d.budget) || d.workingYearCost !== undefined,
     deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && deposits(a) > 0),
+    // A year's care at the old first year's prices; how many of the last years it lasts needs no change.
+    'long-term care cost': planCountsCare(d.longTermCareByPerson),
   }
-  return (['balances', 'pay', 'spending', 'deposits'] as const).filter((f) => held[f])
+  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost'] as const).filter((f) => held[f])
 }

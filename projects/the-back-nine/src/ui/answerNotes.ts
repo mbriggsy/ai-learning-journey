@@ -10,7 +10,8 @@
  * answer, so every note reads it (the Medicare and state notes, the moved left over, W's stale line and its door's
  * words, the typed-below line); every control and every sheet reads the live draft. With no resolved answer on screen
  * there is no answered draft and every note is absent (neither hero renders a note outside a resolved view). The plan
- * clock alone reads the live draft: it is the build year, which no edit moves, and the sheets need it with no answer.
+ * clock alone reads the live draft: it is the plan's first year, which only a move to a later year raises
+ * (`planMove.ts`), and the sheets need it with no answer.
  *
  * A READ-ONLY TAB (a second tab holds the plan): nothing edited here can be kept, so the standing line keeps its words
  * and loses its door (`withoutDoor`: no buttons named, no seat to open) — the fact is still said.
@@ -106,9 +107,9 @@ export interface AnswerNotes {
 export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: AnswerNotesSession): AnswerNotes {
   const { readOnly, stalenessNote, leftOverClauseHost, agedBalancesYear, wallCalendarYear } = session
   // THE PLAN CLOCK (P3·U13; U17 §S0.2). Presentation arithmetic ONLY, never written back into the draft. It is 0 for
-  // every same-year session and goes positive only when a plan BUILT in an earlier calendar year is re-opened.
-  // `startCalendarYear` is written once when the plan is built and survives every re-save, so this is "years since
-  // you built this plan", never "years since your save" (the save's vintage rides `agedBalancesYear`).
+  // every same-year session and goes positive only when a plan whose first year is an earlier calendar year is re-opened.
+  // A re-save never changes `startCalendarYear`; entering this year's balances moves it to this year (`planMove.ts`). So this
+  // is "years since the plan's first year", never "years since your save" (how old the balances are rides `agedBalancesYear`).
   const planClock = planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear)
   const answeredDraft: ScenarioDraft | null =
     snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer.draft : null

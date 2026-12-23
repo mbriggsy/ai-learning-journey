@@ -6208,7 +6208,7 @@ const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
 /** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
  *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
-export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits'
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost'
 const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
@@ -7089,9 +7089,9 @@ export const slots = {
   /** The ladder caveat's aged-balances clause (council 2026-07-10 — the red team's second-order
    *  catch: dropping the hero/ladder contradiction makes a stale reading MORE believed, so the
    *  balances vintage rides the ladder itself on an aged vault, even when no rules-clock
-   *  fired). Names the SAVE YEAR — the persist machine's own `savedAt` year, re-stamped on
-   *  every save (review 2026-07-10: NEVER `startCalendarYear`, the BUILD year, which survives
-   *  a re-save and would tell a household that just updated its numbers they are stale). A
+   *  fired). Names the year the OLDEST BALANCE was entered (`agedBalancesYearFor`), which only
+   *  entering that balance moves: never the save's year (any card's Save stamps it) and never
+   *  the plan's first year (which is not when a balance was entered). A
    *  named year over a re-derived "about N years ago" span: it never drifts across a New Year. */
   ladderCaveatAgedBalances: (savedCalendarYear: number): string =>
     `They also use your balances as you entered them. The oldest is from ${savedCalendarYear}.`,
@@ -11204,7 +11204,7 @@ export const slots = {
   },
   /** The key-metric column's line for the date's own odds (the count, `dateOddsText`, given its subject). */
   probabilityDateOdds: (odds: string): string => `Stopping then: your money lasts in ${odds}.`,
-  /** The StaleBanner's aged-balances line (`agedBalancesYearFor`): the save's own year, never the build year. */
+  /** The StaleBanner's aged-balances line (`agedBalancesYearFor`): the oldest balance's own year, never the plan's first. */
   /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
     `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,

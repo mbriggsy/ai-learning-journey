@@ -149,7 +149,8 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
  *    have passed stays, in the first year: a cost he typed is never dropped without a word, and counting it leans cautious
  *    (`linesPassedBy` names them). A working couple's lines count from the stop, so they don't move.
  *  The saved recommendation goes: it was worked out for the old first year, and its Roth years count from that year.
- *  The other dated facts hold a calendar year or an age already, and every dollar stays as he entered it. */
+ *  The other dated facts hold a calendar year or an age already (a loan's own month too, one that starts later included:
+ *  its payments fall in the same calendar years, `loanSchedule`), and every dollar stays as he entered it. */
 export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const gap = year - draft.startCalendarYear
   if (gap <= 0) return draft

@@ -1,9 +1,11 @@
 // First: the clock is a day in the seeds' own year before any module that reads it loads.
 import { pinDay, pinSeedDay } from './pinSeedClock'
 import { describe, expect, it } from 'vitest'
+import { cpiGrowth } from '@engine/priceIndex'
 import { validateParams } from '@engine/simulate'
 import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
-import { CURRENT_SCHEMA_VERSION, type BudgetLineItem } from '@shared/model'
+import { applyBundle } from '@intake/whatIf'
+import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
@@ -107,10 +109,53 @@ describe('what a move tells him to check: only the figures the plan holds', () =
     expect(figuresToCheck({ ...family, enteredAccounts: enteredAccounts.map(({ valueToday: _owed, ...a }) => a) }, true)).toEqual(['deposits'])
   })
 
+  it('a long-term care cost is a year of care at the old year’s prices, so it is named; “no care cost” is not', () => {
+    expect(figuresToCheck({ ...family, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] }, false)).toEqual(['long-term care cost'])
+    expect(figuresToCheck({ ...family, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] }, false)).toEqual([])
+  })
+
   it('a retired couple: spending and balances, by one figure or by lines', () => {
     expect(figuresToCheck(DEV_SEEDS.retired, true)).toEqual(['balances', 'spending'])
     const { annualSpendingReal: _total, ...lines } = DEV_SEEDS.budget
     expect(figuresToCheck(lines, false)).toEqual(['spending'])
+  })
+})
+
+describe('a loan keeps its own months through a move', () => {
+  const loan = (over: Partial<LoanRecord> & Pick<LoanRecord, 'id'>): LoanRecord => ({ name: over.id, owner: 'both', balance: 30_000, balanceYear: 2026, balanceMonth: 3, interestRate: 0.06, monthlyPayment: 600, ...over })
+  const LATER = loan({ id: 'next-car', startsThen: true, balanceYear: 2027, balanceMonth: 9 })
+  /** What the run is charged for its loans, by calendar year, in the dollars of `inYear`. */
+  const charged = (d: ScenarioDraft, inYear: number): ReadonlyMap<number, number> => {
+    const real = buildSpineParams(d)?.loanPaymentsReal
+    if (real === undefined) throw new Error('[test setup] the run must charge the loans')
+    return new Map(real.map((x, t) => [d.startCalendarYear + t, x * cpiGrowth(d.startCalendarYear, inYear, 0)]))
+  }
+
+  it.each([
+    ['one owed already', [loan({ id: 'car' })]],
+    ['one that starts later, in the year the plan moves to', [LATER]],
+    ['one that starts later, paid off early', [{ ...LATER, payoffYear: 2030 }]],
+  ] as const)('%s: each year is charged what the plan charged it before, one year on and three', (_why, loans) => {
+    const plan: ScenarioDraft = { ...couple([LIVING], 66_000), loans }
+    for (const year of [2027, 2029]) {
+      const before = charged(plan, year)
+      const moved = withLookBack(movedToYear(plan, year, 'drawer'))
+      expect(moved.loans, 'the record is his, untouched').toBe(plan.loans)
+      const after = charged(moved, year)
+      expect(after.get(year), `[non-vacuity] ${year} is charged`).toBeGreaterThan(0)
+      for (const [y, x] of after) expect(x, String(y)).toBeCloseTo(before.get(y)!, 6)
+    }
+  })
+
+  it('a kept what-if that adds one runs while it starts in the plan’s years, and says why once it starts before them', () => {
+    const plan: ScenarioDraft = { ...couple([LIVING], 66_000), keptWhatIfs: [{ id: 'k', name: 'Car', levers: [{ kind: 'new-loan', loan: LATER }] }] }
+    const run = (year: number) => {
+      const d = movedToYear(plan, year, 'drawer')
+      expect(d.keptWhatIfs, 'the lever is kept as he made it').toEqual(plan.keptWhatIfs)
+      return applyBundle(d, d.keptWhatIfs![0]!.levers, year)
+    }
+    expect(run(2027).ok).toBe(true)
+    expect(run(2028)).toMatchObject({ ok: false, refusal: { kind: 'new-loan-before-plan', loanId: LATER.id } })
   })
 })
 

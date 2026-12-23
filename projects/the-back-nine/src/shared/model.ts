@@ -255,7 +255,8 @@ export type DrawdownOrderKey = (typeof DRAWDOWN_ORDER_KEYS)[number]
  *  ⇒ reduce-to-spine byte-identity (presence-keyed — an all-zero vector is NEVER written).
  *  Offsets are sim-years from `startCalendarYear` — t = 0 is the plan's BUILD year, which is
  *  "today" only in the year the plan was built (U17 §S1: every render surface speaks the
- *  CALENDAR year, `startCalendarYear + offset`, for exactly this reason). Y-INVARIANT on the
+ *  CALENDAR year, `startCalendarYear + offset`, for exactly this reason; a plan moved to a later
+ *  year keeps that calendar year, `asOfYear`). Y-INVARIANT on the
  *  date route (the same absolute schedule rides every swept candidate — dateSearch's existing
  *  `...overlayBase` semantics): "starting in calendar year startCalendarYear + N, convert
  *  $X a year for M years."
@@ -4255,9 +4256,9 @@ export interface LoanRecord {
   /** What was still owed when the balance was read, in the dollars of that month (a loan's dollars are fixed, never
    *  today's: the engine deflates each year's payment by the one price index, KTD3). Above $0. */
   readonly balance: number
-  /** The calendar year the balance was read (KTD7: the inherited IRA's `askedYear` precedent, because
-   *  `startCalendarYear` is the build year and never moves on a re-save). Stamped by the drawer from the wall date when
-   *  the loan is added or its balance changes, never before the build year; any other edit keeps it. */
+  /** The calendar year the balance was read (KTD7: the inherited IRA's `askedYear` precedent, because the plan's first
+   *  year says nothing of when a balance was read). Stamped by the drawer from the wall date when the loan is added or its
+   *  balance changes, never before the plan's first year; any other edit keeps it, and so does a move to a later year. */
   readonly balanceYear: number
   /** The month the balance was read, 1 (January) to 12; the schedule walks month by month from it. */
   readonly balanceMonth: number
@@ -4410,6 +4411,7 @@ export interface CurrentScenario {
   readonly survivorSpendingRatio: number
   readonly drawdownPolicy: DrawdownPolicy
   readonly filing: FilingStatus
+  /** The plan's first year, sim year 0. A Save never moves it; entering this year's balances does (`src/ui/planMove.ts`). */
   readonly startCalendarYear: number
   readonly taxVintage: string
   readonly appDefaultVersion: string
@@ -4506,8 +4508,8 @@ export interface CurrentScenario {
    *  draft↔v3 round-trip guard via {@link scenarioIdentity} (the ONE shared normalizer — a
    *  fresh stamp per encode would read as a permanently-dirty session). ADDITIVE-OPTIONAL:
    *  a pre-U13 vault lacks it, and an absent anchor SUPPRESSES every "~N years since your
-   *  save" claim — never fabricated from `startCalendarYear` (that means "since you BUILT
-   *  the plan", which mislabels a re-saver), never defaulted to "today". */
+   *  save" claim — never fabricated from `startCalendarYear` (the plan's first year, which is
+   *  not when it was saved), never defaulted to "today". */
   readonly savedAt?: number
   /** P3·U13 — the structured tax vintage (the enrichment the opaque `taxVintage` string
    *  could never carry: that literal is hardcoded, never re-stamped, and moves on NO real

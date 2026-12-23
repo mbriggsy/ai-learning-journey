@@ -99,7 +99,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   workingYearCostStarted: shown('working-cost'),
   workingYearLeftOver: shown('working-cost'),
   filing: notAFact('Married filing jointly is the product’s precondition, never an answer the household gives.'),
-  startCalendarYear: notAFact('The year the plan was built: a stamp of when, not something the household told the tool.'),
+  startCalendarYear: notAFact('The plan’s first year: stamped by the tool at the start, and again when entering balances moves the plan to a later year.'),
   taxVintage: notAFact('The legacy tax-vintage stamp, carried for the saved plan’s add-only law.'),
   appDefaultVersion: notAFact('The app’s methodology stamp, written at save.'),
   seed: notAFact('The random-draw anchor minted once at the first run, so a saved answer reproduces.'),

@@ -4,7 +4,7 @@
  * Allocation Path, the Goals card, the tray's words and Stress Test all read these, never the saved fields.
  *
  * THE RULE. Year 0 is the plan's own first year (`startCalendarYear`, the engine's sim year 0), never the clock: a plan
- * built in 2026 and reopened in 2031 still runs from 2026. That year holds today's mix exactly, the blend of the accounts.
+ * built in 2026 and reopened in 2031 still runs from 2026, until he moves it (`src/ui/planMove.ts`). That year holds today's mix exactly, the blend of the accounts.
  * From the first year it changes (the one entered, else the plan's second year) each part moves by the same amount a year,
  * and from the end year on it is the target itself. The same year in both is one change, all at once. An end year at or before the first year is a change already made: nothing of it runs, and the
  * card says so.

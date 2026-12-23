@@ -26,7 +26,7 @@
  * ABSENT-STAMP = NOT-APPLICABLE (plan §298): a pre-U13 vault lacks savedAt/taxVintageDetail/
  * dateVintage — those clocks stay quiet (no false stale on legacy vaults), and every
  * "~N years since your save" claim is SUPPRESSED rather than fabricated (never derived from
- * `startCalendarYear`, which means "since you BUILT the plan" and mislabels a re-saver).
+ * `startCalendarYear`, the plan's first year, which is not when it was saved).
  *
  * DELIBERATELY QUIET CLOCKS (documented, not forgotten):
  * - `acaVerifiedOn` is EXCLUDED from the healthcare moved-compare: a re-verify that
@@ -949,8 +949,9 @@ export function deriveStaleness(
   // ── budget: expired time-boxed windows (spine route only — Q6) ───────────────────────
   const expiredLines: ExpiredBudgetLine[] = []
   if (allRetired && scenario.budget !== undefined) {
-    // Years since the plan was BUILT — `startCalendarYear` is the budget windows' own year-0
-    // anchor on this route. Named for what it measures (U17 §S0.2, the repo-wide rename): it is
+    // Years since the plan's first year — `startCalendarYear` is the budget windows' own year-0
+    // anchor on this route, and a move to a later year (`src/ui/planMove.ts`) raises it, back to 0
+    // here. Named for what it measures (U17 §S0.2, the repo-wide rename): it is
     // NOT "years since your save", which is `savedAt`'s job three blocks up and diverges from
     // this the moment a household re-saves an older plan.
     const yearsSincePlanBuilt = wallYear - scenario.startCalendarYear

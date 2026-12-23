@@ -2141,7 +2141,7 @@ function headlineRows(
   extras: HeadlineExtras,
   planClock: AnswerNotes['planClock'],
   lead: readonly ReadingRow[],
-  survivorLine: { readonly without: { readonly rule: string } | 'either' | null },
+  survivorLine: { readonly without: { readonly rule: string } | 'either' | null; readonly care: boolean },
 ): ReadingRow[] {
   // The rule's row is the first of the block (R11), so it fades with the headline's rows.
   const rows: ReadingRow[] = [...lead]
@@ -2155,7 +2155,7 @@ function headlineRows(
     // What the survivor's spending is read without, said on the line too (R8 and B16 of the U11 cold read): where both halves
     // carry it, it is said once under both, after the rule's caption, so its "This" alone could bind to the caption. Read
     // once for the page (`survivorLine`), so the two halves' lines stay one shared line from the first frame on.
-    const basis = spendingBasisLine(s.spendingBasis, survivorLine.without)
+    const basis = spendingBasisLine(s.spendingBasis, survivorLine.without, false, survivorLine.care)
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
     // then what the survivor's income does, where it steps down by a figure that prints.
     const stepDown = stepDownLine(s)
@@ -2186,12 +2186,12 @@ function survivorRow(count: string, meta: NonNullable<ReadingRow['rule']>['survi
 /** Still working (the finish plan's step 6): a half's first rows, then how the one left on their own fares at the stop year
  *  the half's ring reads, in the ring's own statistic and on the spending the ring reads. No row where the run holds no
  *  such future. The spending line gives the full budget's figures, so an essentials' date says what it is on instead. */
-function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined, lead: readonly ReadingRow[], survivorLine: { readonly without: { readonly rule: string } | 'either' | null }): ReadingRow[] {
+function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined, lead: readonly ReadingRow[], survivorLine: { readonly without: { readonly rule: string } | 'either' | null; readonly care: boolean }): ReadingRow[] {
   if (ring?.kind !== 'offset' || survivor === undefined || survivor.offsetYears !== ring.reading.offsetYears) return [...lead]
   const reading = ring.track === 'floor' ? survivor.floor : survivor.lifestyle
   const count = reading === undefined ? null : countWords({ kind: 'offset', reading, track: ring.track })
   if (count === null) return [...lead]
-  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true), stepDownLine(survivor, true)]
+  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care), stepDownLine(survivor, true)]
   return [...lead, survivorRow(count, lead.find((r) => r.rule !== undefined)?.rule?.survivor, notes)]
 }
 
@@ -2549,7 +2549,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  law is (never from a landing): two different styles on the halves, "either side's spending style"; one style on either
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
-  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) } }
+  // No what-if changes a care cost, so your plan's answer speaks for both halves.
+  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: planCountsCare(answer.draft.longTermCareByPerson) }
   /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
   const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
     if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, notes.planClock, lead, survivorLine)

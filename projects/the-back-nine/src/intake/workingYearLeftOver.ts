@@ -495,7 +495,7 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   // A loan on the plan: the spending never holds it (KTD8), so the sentence adds the payments still running (b9-56).
   const loans = (d.loans?.length ?? 0) > 0
   // A long-term care cost is on top of it too.
-  const care = planCountsCare(d.longTermCareByPerson) ? ` ${copy.careStaleAfterWork}` : ''
+  const care = planCountsCare(d.longTermCareByPerson) ? ` ${copy.careOnTopNote}` : ''
   if (!fromSpending && hasRatedLineAtYearZero(d.budget)) return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + care
   return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans) + care
 }

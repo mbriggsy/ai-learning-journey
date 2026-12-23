@@ -5,7 +5,7 @@
  * steady, a non-finite figure, or either figure rounding to "$0" renders no basis line; a step-down that prints no step
  * renders none either.
  */
-import { slots } from './copy'
+import { copy, slots } from './copy'
 import { formatPerMonth } from './money'
 import type { SurvivorReading, SurvivorSpendingBasis } from '@shared/model'
 
@@ -13,15 +13,16 @@ import type { SurvivorReading, SurvivorSpendingBasis } from '@shared/model'
  *  income lost can be pay as well as a Social Security benefit. */
 /** The basis line's text, or null when it must not render (absent / not steady / non-finite / either figure "$0"). `without`:
  *  the spending style the survivor count is read without (R8 and B16 of the U11 cold read), `either` for two sides' two
- *  styles, else null. */
-export function spendingBasisLine(basis: SurvivorSpendingBasis | undefined, without: { readonly rule: string } | 'either' | null, working = false): string | null {
+ *  styles, else null. `care`: the plan counts a long-term care cost, which the count holds and this figure never does. */
+export function spendingBasisLine(basis: SurvivorSpendingBasis | undefined, without: { readonly rule: string } | 'either' | null, working = false, care = false): string | null {
   if (basis === undefined || basis.steady !== true) return null
   const { survivorMonthlyReal, coupleMonthlyReal } = basis
   if (!Number.isFinite(survivorMonthlyReal) || !Number.isFinite(coupleMonthlyReal)) return null
   const survivor = formatPerMonth(survivorMonthlyReal)
   const couple = formatPerMonth(coupleMonthlyReal)
   if (survivor === '0' || couple === '0') return null
-  return slots.verdictSurvivorSpendBasis(survivor, couple, without, working)
+  const line = slots.verdictSurvivorSpendBasis(survivor, couple, without, working)
+  return care ? `${line} ${copy.careOnTopNote}` : line
 }
 
 /** The income step-down line (B26 of the U11 cold read: both ends, one hedge each), or null where the drop prints as "$0"

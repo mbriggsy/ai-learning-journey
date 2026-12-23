@@ -19,6 +19,10 @@
  * turned five of seven off showed all seven's "3 of 10" beside two bars, and the pair's "8 of 10" beside all seven on
  * the way back), and only while every bar beside it still shows the size Combined ran (`heldCombinedFits`: the singles
  * land first, each at its new size, and Combined last).
+ *
+ * A WHAT-IF ON THE PAGE (`on`): every bar's ask carries it, one more slot runs it with no stress (`unstressed`), and the
+ * offers, facts and bases are its own. A count held under "Loading…" is held for the same what-if alone: another plan's bars
+ * are never shown under this one's name. The tray's sizes are the page's, whichever plan it stresses.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressBases, type StressChoice, type StressId, type StressPlanFacts, type StressRefusal } from '@intake/stress'
@@ -26,12 +30,15 @@ import { canonicalIdentityToken } from '@shared/model'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { CopySlotLanes, CopySlotView, RunnerRefusal, WhatIfReading } from './whatIfRun'
 import { whatIfSlotView } from './whatIfRun'
-import { createStressSlot, stressKey, stressPlan, type StressAsk, type StressRun, type StressSlot } from './stressRun'
+import { createStressSlot, stressKey, stressSubject, type StressAsk, type StressedWhatIf, type StressRun, type StressRunRefusal, type StressSlot, type StressSubject } from './stressRun'
 import { answerKey } from './tableRun'
 
 /** A bar of the chart that runs: each stress, and Combined. */
 export type StressBarId = StressId | 'combined'
 export const STRESS_BAR_IDS: readonly StressBarId[] = [...STRESS_IDS, 'combined']
+/** A slot of the page: each bar's, and the stressed what-if's own run. */
+export type StressSlotId = StressBarId | 'unstressed'
+const STRESS_SLOT_IDS: readonly StressSlotId[] = ['unstressed', ...STRESS_BAR_IDS]
 
 /** What the tray holds: which stresses are on (the Edit drawer) and each sized stress's size. */
 export interface StressSettings {
@@ -65,12 +72,17 @@ export function chosenStresses(settings: StressSettings, offers: StressOffers): 
   return out
 }
 
-/** Each bar's ask: one per chosen stress, and Combined where two or more are chosen (with one, Combined IS that bar). */
-export function stressAsks(chosen: readonly StressChoice[]): ReadonlyMap<StressBarId, StressAsk> {
-  const asks = new Map<StressBarId, StressAsk>(chosen.map((c) => [c.id, { kind: 'one', choice: c }]))
-  if (chosen.length >= 2) asks.set('combined', { kind: 'combined', choices: chosen })
+/** Each bar's ask: one per chosen stress, and Combined where two or more are chosen (with one, Combined IS that bar), on
+ *  your plan or on the what-if handed in. */
+export function stressAsks(chosen: readonly StressChoice[], on?: StressedWhatIf): ReadonlyMap<StressBarId, StressAsk> {
+  const where = on === undefined ? {} : { on }
+  const asks = new Map<StressBarId, StressAsk>(chosen.map((c) => [c.id, { kind: 'one', choice: c, ...where }]))
+  if (chosen.length >= 2) asks.set('combined', { kind: 'combined', choices: chosen, ...where })
   return asks
 }
+
+/** Which plan an ask stresses: a what-if by its bundle alone (an edit of the plan under it keeps the held counts). */
+const planOfAsk = (ask: StressAsk): string => (ask.on === undefined ? '' : canonicalIdentityToken(ask.on.bundle))
 
 /** A bar's last landed count as a run in flight may show it: the count, and the size it ran at (a sized stress). */
 export interface HeldCount {
@@ -85,7 +97,7 @@ export interface HeldCount {
  * count once one of them shows another size. None where the bar never landed.
  */
 export function heldFor(ask: StressAsk, landed: { readonly reading: WhatIfReading; readonly ask: StressAsk } | undefined): HeldCount | undefined {
-  if (landed === undefined) return undefined
+  if (landed === undefined || planOfAsk(landed.ask) !== planOfAsk(ask)) return undefined
   if (ask.kind === 'combined') {
     const ids = (a: StressAsk): string => (a.kind === 'combined' ? a.choices.map((c) => c.id).join('|') : '')
     return ids(landed.ask) === ids(ask) ? { held: landed.reading } : undefined
@@ -100,7 +112,7 @@ export function heldFor(ask: StressAsk, landed: { readonly reading: WhatIfReadin
  * one engine worker and the singles are asked first, so on a slider's Refresh Social Security lands "40% less: 8 of 10"
  * while Combined's run, the last, is still to come: its held count was the 20% run's (the adversary, 2026-12-10).
  */
-export function heldCombinedFits(ran: readonly StressChoice[], bars: ReadonlyMap<StressBarId, StressBarRun>, asks: ReadonlyMap<StressBarId, StressAsk>): boolean {
+export function heldCombinedFits(ran: readonly StressChoice[], bars: ReadonlyMap<StressBarId, StressBarRun>, asks: { readonly get: (id: StressBarId) => StressAsk | undefined }): boolean {
   return ran.every((c) => {
     const size = 'size' in c ? c.size : undefined
     const run = bars.get(c.id)
@@ -117,7 +129,7 @@ export type StressBarRun =
   /** In flight: the bar's last landed count, where it has one, and the size that count ran at (a sized stress). */
   | { readonly kind: 'loading'; readonly held?: WhatIfReading; readonly heldSize?: number }
   | { readonly kind: 'error' }
-  | { readonly kind: 'refused'; readonly refusal: StressRefusal | RunnerRefusal }
+  | { readonly kind: 'refused'; readonly refusal: StressRunRefusal | RunnerRefusal }
   | { readonly kind: 'withheld' }
   | { readonly kind: 'answer-error' }
 
@@ -142,7 +154,7 @@ export function slotOnAnswer(run: StressRun, aKey: string): boolean {
  *  what carries no reading: an older answer's refusal, withheld base or failed run is not this answer's to show, so the
  *  bar waits under its held count for its own ask ((d) of the whole-file review leftovers: it flashed the older
  *  answer's failure words for a frame). */
-export function barRun(view: CopySlotView<StressRefusal> | null, held: HeldCount | undefined, answerKey: string, onAnswer: boolean): StressBarRun {
+export function barRun(view: CopySlotView<StressRunRefusal> | null, held: HeldCount | undefined, answerKey: string, onAnswer: boolean): StressBarRun {
   const loading: StressBarRun = { kind: 'loading', ...held }
   if (view === null) return loading
   if (!onAnswer && (view.kind !== 'shown' || view.many.kind === 'error')) return loading
@@ -174,20 +186,25 @@ export interface Stress {
   readonly bases: StressBases | null
   /** Each asked bar's run, by bar (a bar the committed settings do not ask is absent). */
   readonly bars: ReadonlyMap<StressBarId, StressBarRun>
+  /** What the bars stress, as compiled: your plan, or the what-if, with its refusal by name. */
+  readonly subject: StressSubject
+  /** The stressed what-if's own run with no stress, what its bars are held against; null on your plan (its reading is the
+   *  answer's own, `planReadingFor`) and where the what-if builds no run. */
+  readonly unstressed: StressBarRun | null
 }
 
 type StressSlotSnapshot = ReturnType<StressSlot['getSnapshot']>
 
 /** Every bar's slot as one store: one subscription however many bars the table holds (the hooks' order never moves), and
  *  one snapshot that stays the same object until a slot's own snapshot moves. */
-function barsStore(slots: ReadonlyMap<StressBarId, StressSlot>) {
-  let last: ReadonlyMap<StressBarId, StressSlotSnapshot> | null = null
+function barsStore(slots: ReadonlyMap<StressSlotId, StressSlot>) {
+  let last: ReadonlyMap<StressSlotId, StressSlotSnapshot> | null = null
   return {
     subscribe: (onChange: () => void) => {
       const offs = [...slots.values()].map((s) => s.subscribe(onChange))
       return () => offs.forEach((off) => off())
     },
-    getSnapshot: (): ReadonlyMap<StressBarId, StressSlotSnapshot> => {
+    getSnapshot: (): ReadonlyMap<StressSlotId, StressSlotSnapshot> => {
       const next = [...slots].map(([id, s]) => [id, s.getSnapshot()] as const)
       if (last === null || next.some(([id, snap]) => last!.get(id) !== snap)) last = new Map(next)
       return last
@@ -195,8 +212,19 @@ function barsStore(slots: ReadonlyMap<StressBarId, StressSlot>) {
   }
 }
 
-export function useStress({ snapshot, active, lanes }: { readonly snapshot: MemoryModelSnapshot; readonly active: boolean; readonly lanes?: Partial<Record<StressBarId, CopySlotLanes>> }): Stress {
-  const [slots] = useState(() => new Map<StressBarId, StressSlot>(STRESS_BAR_IDS.map((id) => [id, createStressSlot(lanes?.[id])])))
+export function useStress({
+  snapshot,
+  active,
+  lanes,
+  on,
+}: {
+  readonly snapshot: MemoryModelSnapshot
+  readonly active: boolean
+  readonly lanes?: Partial<Record<StressSlotId, CopySlotLanes>>
+  /** The what-if to stress (one object until it moves); absent, your plan. */
+  readonly on?: StressedWhatIf
+}): Stress {
+  const [slots] = useState(() => new Map<StressSlotId, StressSlot>(STRESS_SLOT_IDS.map((id) => [id, createStressSlot(lanes?.[id])])))
   const [store] = useState(() => barsStore(slots))
   const snaps = useSyncExternalStore(store.subscribe, store.getSnapshot)
 
@@ -217,10 +245,15 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const answer = snapshot.answer
   // The offers read the plan as compiled (the market drops: its stocks and its stop offset), off the same table base the
   // runner's core builds for every bar, once per answer.
-  const plan = useMemo(() => stressPlan(answer), [answer])
+  const subject = useMemo(() => stressSubject(answer, on), [answer, on])
+  const plan = subject.kind === 'run' ? subject : null
   const facts = plan?.facts ?? null
-  const offers = useMemo(() => (facts === null || (answer.kind !== 'headline' && answer.kind !== 'date') ? null : stressOffers(answer.draft, facts)), [answer, facts])
-  const asks = useMemo(() => (offers === null ? new Map<StressBarId, StressAsk>() : stressAsks(chosenStresses(committed, offers))), [committed, offers])
+  const offers = useMemo(() => (plan === null ? null : stressOffers(plan.draft, plan.facts)), [plan])
+  const asks = useMemo(() => {
+    if (offers === null) return new Map<StressSlotId, StressAsk>()
+    const bars = stressAsks(chosenStresses(committed, offers), on)
+    return on === undefined ? new Map<StressSlotId, StressAsk>(bars) : new Map<StressSlotId, StressAsk>([['unstressed', { kind: 'unstressed', on }], ...bars])
+  }, [committed, offers, on])
   const aKey = answer.kind === 'headline' || answer.kind === 'date' ? answerKey(answer) : answer.kind
   const seed = snapshot.draft.seed
   const asksKey = canonicalIdentityToken([...asks].map(([id, ask]) => [id, stressKey(ask, answer)]))
@@ -236,14 +269,16 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   }, [active, aKey, seed, asksKey, refreshes, slots])
 
   // Each bar's last landed count (derived during render: the newest current reading on its own ask).
-  const [landed, setLanded] = useState<ReadonlyMap<StressBarId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }>>(() => new Map())
+  const [landed, setLanded] = useState<ReadonlyMap<StressSlotId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }>>(() => new Map())
   const bars = new Map<StressBarId, StressBarRun>()
-  let nextLanded: Map<StressBarId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }> | null = null
+  let unstressed: StressBarRun | null = null
+  let nextLanded: Map<StressSlotId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }> | null = null
   for (const [id, ask] of asks) {
     const snap = snaps.get(id)!
     const view = snap.run.bundleKey === stressKey(ask, answer) ? whatIfSlotView(snap) : null
     const run = barRun(view, heldFor(ask, landed.get(id)), aKey, slotOnAnswer(snap.run, aKey))
-    bars.set(id, run)
+    if (id === 'unstressed') unstressed = run
+    else bars.set(id, run)
     const many = snap.many
     if (run.kind === 'ready' && !run.updating && many?.kind === 'ok' && landed.get(id)?.key !== many.key) {
       nextLanded ??= new Map(landed)
@@ -256,5 +291,5 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const combinedRan = landed.get('combined')?.ask
   if (combinedRun?.kind === 'loading' && combinedRun.held !== undefined && combinedRan?.kind === 'combined' && !heldCombinedFits(combinedRan.choices, bars, asks)) bars.set('combined', { kind: 'loading' })
 
-  return { committed, pending, setPending, refresh, reset, offers, facts, bases: plan?.bases ?? null, bars }
+  return { committed, pending, setPending, refresh, reset, offers, facts, bases: plan?.bases ?? null, bars, subject, unstressed }
 }

@@ -15,6 +15,9 @@
  * (`TableMeta.enteredStop`), what that year is, and that no bar tests the other. While the answer is worked out again the
  * bars stay, under the re-figuring line.
  *
+ * A WHAT-IF ON THE PAGE (`StressViewInput.whatIf`): its own run with no stress stands in Baseline's place, named "This
+ * what-if", and every line that speaks of Baseline names the what-if. The words an ordinary page prints stay as they were.
+ *
  * WHAT A BAR SHOWS: its count where its run landed (held under "Loading…" while a newer run is in flight); no column while
  * it has none yet; and a stress that failed, was refused by the engine (indeterminate, R11: never a count and never "not
  * yet") or could not run on the plan's futures prints no count and says why in the notes by name, never a count from
@@ -61,6 +64,8 @@ import { copy, slots, type BaselinePlan } from '../../copy'
 import { deltaDollarBlock } from '../../money'
 import type { PageWords } from '../../missingFactDoors'
 import { ringFace, type LastStopper } from '../../ringReading'
+import { refusalWords } from '../../workbench/railChrome'
+import type { StressSubject } from '../../workbench/stressRun'
 import { enteredStopWords, type PlanEnteredStop } from '../../workbench/tableRun'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
@@ -121,6 +126,25 @@ export const barName = (id: StressBarId): string => (id === 'combined' ? copy.st
 export function barDetail(id: StressBarId, settings: StressSettings): string {
   if (id === 'combined') return copy.stressCombinedSub
   return isSizedStress(id) ? STRESS_WORDS[id].size(settings.size[id]) : STRESS_WORDS[id].detail
+}
+
+/** {@link offerWords} where the page stresses a what-if, for each refusal a what-if can bring about that your plan doesn't;
+ *  null where your plan's own words are true of its what-ifs too. */
+function whatIfOfferWords(refusal: StressRefusal, oneWorksOn: boolean): string | null {
+  switch (refusal.kind) {
+    case 'already-current-law':
+      return copy.stressRefusedCurrentLawWhatIf
+    case 'no-stocks':
+      return slots.stressRefusedNoStocks(barName(refusal.id), true)
+    case 'no-stocks-yet':
+      return slots.stressRefusedNoStocksYet(barName(refusal.id), true)
+    case 'no-stocks-at-stop':
+      return slots.stressRefusedNoStocksAtStop(barName('drop-at-retirement'), true)
+    case 'stops-this-year':
+      return slots.stressRefusedStopsFirstYearWhatIf(barName('drop-at-retirement'), barName('drop-now'), oneWorksOn)
+    default:
+      return null
+  }
 }
 
 /** Why a stress the plan does not offer draws no bar (a size outside its range never reaches here: the slider holds it).
@@ -220,10 +244,14 @@ export interface StressViewInput {
   /** The same line's scope alone, nothing after it (`planRuleScopeAlone`): the page prints it in R23's line's place where
    *  its own line says no bar tests your date with your style, the real reason. Null or absent with no style. */
   readonly ruleScopeAlone?: string | null
+  /** The page stresses a what-if: `plan` is then the what-if's own run with no stress, and `rule`, `last` and `ruleClause`
+   *  are the what-if's. `setsStop`: it sets its own stop year. `loading`: `plan` is a count held while it runs again. */
+  readonly whatIf?: { readonly setsStop: boolean; readonly loading: boolean }
 }
 
 export type StressPageView =
-  | ({ readonly kind: 'words' } & PageWords)
+  /** `intro`: the page's own where it isn't your plan's (a what-if is picked). */
+  | ({ readonly kind: 'words'; readonly intro?: string } & PageWords)
   | {
       readonly kind: 'bars'
       /** The page's intro: it names what the bars are compared with. */
@@ -256,27 +284,32 @@ export type StressPageView =
 
 export function stressView(input: StressViewInput): StressPageView {
   const { plan, startCalendarYear, committed } = input
-  if (plan === null) return { kind: 'words', words: copy.stressNoReading }
+  const onWhatIf = input.whatIf !== undefined
+  const noReading = onWhatIf ? copy.stressWhatIfNoReading : copy.stressNoReading
+  const wordsIntro = onWhatIf ? { intro: slots.stressIntroWithout(ANY_WHAT_IF) } : {}
+  if (plan === null) return { kind: 'words', words: noReading, ...wordsIntro }
   const baselineBar = barOf(plan, startCalendarYear)
   // An indeterminate plan reading has no number to stress against.
-  if (baselineBar.height === null) return { kind: 'words', words: copy.stressNoReading }
-  const named: BaselinePlan = input.rule === null ? null : { rule: input.rule, track: plan.kind === 'offset' && plan.track === 'floor' ? 'floor' : 'full' }
+  if (baselineBar.height === null) return { kind: 'words', words: noReading, ...wordsIntro }
+  const track = plan.kind === 'offset' && plan.track === 'floor' ? 'floor' : 'full'
+  const named: BaselinePlan = onWhatIf ? { whatIf: true, rule: input.rule, track } : input.rule === null ? null : { rule: input.rule, track }
+  const baselineBarName = onWhatIf ? copy.stressBaselineWhatIf : copy.stressBaseline
   const baseline = { count: baselineBar.count, height: baselineBar.height, odds: oddsOf(plan), plan: named }
   const baselineDetail = slots.stressBaselinePlan(named)
   const bars: StressChartBar[] = [
     {
       id: 'baseline',
-      name: copy.stressBaseline,
+      name: baselineBarName,
       detail: baselineDetail,
       count: baseline.count,
       height: baseline.height,
       role: 'baseline',
       colorIndex: STRESS_COLOR.baseline,
-      point: slots.stressBarPoint(copy.stressBaseline, baselineDetail, baseline.count),
+      point: slots.stressBarPoint(baselineBarName, baselineDetail, baseline.count),
     },
   ]
   const why: string[] = []
-  let loading = false
+  let loading = input.whatIf?.loading === true
   // Each stress left on that this plan can't run, by name in one line (its reason is the tray's, U9).
   // A missing out-of-pocket figure is a number the plan lacks, never a stress that doesn't apply, so it leaves the not-run
   // list for its own sentence in the same note (U7's Caddie walk: four seats read it as "medical costs don't apply to us").
@@ -317,8 +350,8 @@ export function stressView(input: StressViewInput): StressPageView {
       // Only the runner's `futures-differ` means the futures differed; every other refusal and a withheld base say
       // only that the stress was not run (insight 101: a refusal's words hold for every case that routes to them).
       const futuresDiffer = run.kind === 'refused' && run.refusal.kind === 'futures-differ'
-      why.push(futuresDiffer ? slots.stressBarWithheld(name) : slots.stressBarNotRun(name))
-      failed = futuresDiffer ? copy.stressBarWithheldWhy : copy.stressBarNotRunWhy
+      why.push(futuresDiffer ? slots.stressBarWithheld(name) : slots.stressBarNotRun(name, onWhatIf))
+      failed = futuresDiffer ? copy.stressBarWithheldWhy : onWhatIf ? copy.stressBarNotRunWhyWhatIf : copy.stressBarNotRunWhy
     }
     // A reading with no number (the engine refused the run: indeterminate) is a failed run (R11): no column, and its
     // words in the notes, since Highcharts draws no label on a null column.
@@ -340,10 +373,16 @@ export function stressView(input: StressViewInput): StressPageView {
   const readsAt: string[] = []
   /** The page says no bar tests your date with your style (the style's date is another year than the bars'). */
   let noBarAtDate = false
-  if (plan.kind === 'offset') {
+  // A what-if's count held while it runs again can be from your plan's older answer, whose stop year it kept: only a year the
+  // what-if sets itself is still true of it.
+  const heldYear = input.whatIf?.loading === true && !input.whatIf.setsStop
+  if (plan.kind === 'offset' && !heldYear) {
     const { caption, note } = ringFace(plan, 'as-entered', startCalendarYear, input.planClockYears, input.last)
-    const stop = enteredStopWords(input.enteredStop)
-    readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    // A what-if that sets its own stop year stands apart from your plan's date, so nothing here speaks of that date.
+    const stop = input.whatIf?.setsStop === true ? null : enteredStopWords(input.enteredStop)
+    if (input.whatIf?.setsStop === true) readsAt.push(slots.stressReadsAtLever(caption))
+    else if (onWhatIf && input.noDate && stop === null) readsAt.push(slots.stressReadsAtNoDateWhatIf(caption))
+    else readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop, onWhatIf) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
     if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) {
       readsAt.push(slots.stressNoBarAtDate(stop.rule))
       noBarAtDate = true
@@ -372,7 +411,7 @@ export function stressView(input: StressViewInput): StressPageView {
     ...(input.refiguring ? { tag: copy.answerRefiguringCaption } : {}),
     readsAt,
     bars,
-    styledBaseline: named !== null && named.track === 'full',
+    styledBaseline: named !== null && named.whatIf !== true && named.track === 'full',
     axisTitle: copy.stressAxisTitle,
     description: slots.stressDescription(named, baselineDrawn, combinedDrawn),
     loading,
@@ -526,7 +565,7 @@ export function risePair(before: number, after: number, factor?: number): (v: nu
  * drawn lifespan; the ages are the Tier 3 *Stress Test runs on the plan as it stands only…* entry's), or a stress the
  * plan does not offer (no row draws then). One case per id (a new sized stress fails typecheck here until it has one).
  */
-export function sizeBase(id: SizedStressId, size: number, bases: StressBases): string | null {
+export function sizeBase(id: SizedStressId, size: number, bases: StressBases, whatIf = false): string | null {
   switch (id) {
     case 'drop-now': {
       const stocks = bases.stockWeight * bases.savings
@@ -535,7 +574,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
       // on one humane grain (never a blend's product printed to the dollar).
       const falls = stockDropDollars(bases.savings, bases.stockWeight, size)
       const about = deltaDollarBlock(stocks, falls)
-      return slots.stressBaseDropNow(about(stocks), usd(bases.savings), size, about(falls))
+      return (whatIf ? slots.stressBaseDropNowWhatIf : slots.stressBaseDropNow)(about(stocks), usd(bases.savings), size, about(falls))
     }
     case 'drop-at-retirement': {
       // The plan's own middle-future savings for the stop year where the answer drew one (the stock share is the plan's
@@ -553,7 +592,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
       if (!(stocks > 0)) return null
       const falls = stockDropDollars(bases.savings, bases.stockWeight, size)
       const about = deltaDollarBlock(stocks, falls)
-      return slots.stressBaseDropAtRetirement(about(stocks), size, about(falls))
+      return slots.stressBaseDropAtRetirement(about(stocks), size, about(falls), whatIf)
     }
     case 'higher-taxes': {
       // The plan's own first-year tax once its yearly rows have landed (`firstYearTaxOf`: the one year whose tax is the
@@ -594,6 +633,23 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
   }
 }
 
+/** A what-if named with nothing left out of it (the page has no count to name yet). */
+const ANY_WHAT_IF: NonNullable<BaselinePlan> = { whatIf: true, rule: null, track: 'full' }
+
+/** The page with a what-if picked where it has no bars yet: its refusal by name, still working it out, or no odds to stress.
+ *  Null where its own run has a reading (`unstressedReading`). */
+export function whatIfWords(subject: StressSubject, unstressed: StressBarRun | null, startCalendarYear: number): Extract<StressPageView, { kind: 'words' }> | null {
+  const say = (words: string) => ({ kind: 'words' as const, words, intro: slots.stressIntroWithout(ANY_WHAT_IF) })
+  if (subject.kind === 'refused') return say(refusalWords(subject.refusal, startCalendarYear))
+  if (subject.kind === 'withheld') return say(copy.stressWhatIfNoReading)
+  if (unstressed === null || (unstressed.kind === 'loading' && unstressed.held === undefined)) return say(copy.stressWhatIfWaiting)
+  return unstressedReading(unstressed) === null ? say(copy.stressWhatIfNoReading) : null
+}
+
+/** A what-if's own count with no stress, its last landed one while a newer run is in flight; null with none. */
+export const unstressedReading = (run: StressBarRun | null): WhatIfReading | null =>
+  run?.kind === 'ready' ? run.reading : run?.kind === 'loading' ? (run.held ?? null) : null
+
 /** The tray: `facts` are the plan's as compiled (`stressPlanFacts`), read for higher taxes' state line; absent, no line.
  *  `bases` are what each size is a share of (`StressBases`); absent, no row carries its line. */
 export function stressTrayView(
@@ -604,6 +660,8 @@ export function stressTrayView(
   bases?: StressBases,
   /** {@link offerWords}'. */
   answersYear = true,
+  /** The page stresses a what-if, whose offers, facts and bases these are. */
+  whatIf = false,
 ): StressTrayView {
   const rows: StressTrayRow[] = []
   const refusals: string[] = []
@@ -611,7 +669,7 @@ export function stressTrayView(
   for (const id of STRESS_IDS) {
     const refusal = offers[id]
     if (refusal !== null) {
-      refusals.push(offerWords(refusal, answersYear))
+      refusals.push((whatIf ? whatIfOfferWords(refusal, facts?.lastStopOffsetYears !== undefined) : null) ?? offerWords(refusal, answersYear))
       continue
     }
     edit.push({ id, label: barName(id), checked: pending.on[id] })
@@ -619,7 +677,7 @@ export function stressTrayView(
     if (isSizedStress(id)) {
       const r = STRESS_RANGES[id]
       const value = pending.size[id]
-      const base = bases === undefined ? null : sizeBase(id, value, bases)
+      const base = bases === undefined ? null : sizeBase(id, value, bases, whatIf)
       rows.push({
         id,
         label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : STRESS_WORDS[id].tray,
@@ -634,5 +692,5 @@ export function stressTrayView(
   // household's spending, which it never raises (U10's second read, D-H6).
   const taxesShown = offers['higher-taxes'] === null && pending.on['higher-taxes']
   const limits = taxesShown ? [...(facts !== undefined ? taxLimitWords(facts) : []), copy.stressTaxesInsideSpending] : []
-  return { rows, refusals, limits, note: copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
+  return { rows, refusals, limits, note: whatIf ? copy.stressTrayNoteWhatIf : copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
 }

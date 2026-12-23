@@ -8378,6 +8378,7 @@ re-clear it from this list.
 
 - **The gap (read).** RightCapital's Stress Test picks which plan it stresses, the current one or a proposed one (its plan picker over the bars); B9 stresses the committed plan alone. And a longer life reads as "5 years longer" with no age to anchor it (RightCapital's own row says "5 yrs. longer" too); a named future carrying the stress could say what age each person lives to.
 - **Direction.** Neither is wrong today: the bars are true for the plan they name, and the size is printed.
+- **✅ BUILT 2026-12-23, the picker half:** Stress Test stresses a what-if ([the levers record](plans/features/what-if-levers-build-spec.md)). What stays open is the age under a longer life.
 - **Prescription, if he wants them.** The picker: the stress copy is built from a kept what-if's draft instead of the committed one, through the same core (`copyRunFor`, `src/ui/workbench/whatIfRun.ts`), its futures checked as every stress's are. The words: a named future (`steadyFuture`) run with the stress's `lifespanShiftYears`, its middle lifespan read off the shifted offsets.
 - ⚑ NEGATIVE: stress choices stay session-only (RC11's ruling, kept by this plan): never save the tray's sizes with the plan, so a reopened plan never shows bars sized by a past session.
 

@@ -4557,6 +4557,14 @@ export const copy = {
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
   stressEditSection: 'Stresses',
+  // …with a what-if picked on the page (`stressPlanLabel`'s picker): the bars test the what-if, so these say so.
+  stressPlanLabel: 'Plan to stress',
+  stressBaselineWhatIf: 'This what-if',
+  stressWhatIfWaiting: 'B9 is working out this what-if.',
+  stressWhatIfNoReading: 'B9 can’t work out this what-if’s odds, so it has nothing to compare a stress with.',
+  stressRefusedCurrentLawWhatIf: 'Marketplace discount: this what-if is already on current law, the smaller discount. The bigger discount could only help, so it isn’t a stress.',
+  stressTrayNoteWhatIf: 'The stresses and the dollars here are for this what-if. Nothing here changes your plan.',
+  stressBarNotRunWhyWhatIf: 'B9 couldn’t test this on this what-if, so it shows no count',
   stressEditNote: 'A stress you turn off shows no bar. If two or more are left on, Combined tests them all at once.',
   // --- Investment → Asset Allocation and Tax Allocation (Act 6 · RC12; `investmentView.ts`): the mix each account holds,
   // read as the run reads it, against the what-if open on Analysis; the savings by tax treatment. Percents are shares of
@@ -5603,10 +5611,15 @@ const enteredStopSentence = (place: EnteredStopPlace, at: StopTimes, stop: Enter
 const openedWithout = (rule: string | null, sentence: string): string => (rule === null ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
 /** How Stress Test names the plan its Baseline bar counts: null where the plan holds no spending style, else the style left
  *  out, and the track the count is read on. */
-export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack } | null
+export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack; readonly whatIf?: false } | StressedWhatIfName | null
+/** The same where the page stresses a what-if: the style ITS copy holds, or null. */
+export type StressedWhatIfName = { readonly whatIf: true; readonly rule: string | null; readonly track: SpendTrack }
 /** The same inside a sentence. One home: every line on that page which speaks of Baseline's count takes it here. "As
  *  entered" is never its name: the household entered the style too, so a reader takes it to hold one. */
-const baselineName = (plan: BaselinePlan): string => (plan === null ? 'your plan' : plan.track === 'floor' ? `your plan ${spendingOn('floor')}` : `your plan without ${plan.rule}`)
+const baselineName = (plan: BaselinePlan): string => {
+  const who = plan?.whatIf === true ? 'this what-if' : 'your plan'
+  return plan === null || plan.rule === null ? who : plan.track === 'floor' ? `${who} ${spendingOn('floor')}` : `${who} without ${plan.rule}`
+}
 const trackOfPair = (spends: SpendTrack | SpendPair): SpendTrack => (typeof spends === 'string' ? spends : spends[0].track)
 const apartOf = (spends: SpendTrack | SpendPair): string | null => (typeof spends === 'string' ? null : spendingApart(spends))
 /** How the runs a run-out sentence names spend ({@link slots.analysisRanOut}): with the side's rule, or without it, each on
@@ -9401,8 +9414,10 @@ export const slots = {
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
   enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
-  /** The same on Stress Test, its year inside the ring's own caption (`caption`). */
-  stressEnteredStop: (caption: string, stop: EnteredStopWords): string => enteredStopIn(`Every bar shows your odds ${caption}`, `every bar shows your odds ${caption}`, stop),
+  /** The same on Stress Test, its year inside the ring's own caption (`caption`). `whatIf`: the bars test one, and the date B9
+   *  did not find is your plan's. */
+  stressEnteredStop: (caption: string, stop: EnteredStopWords, whatIf = false): string =>
+    enteredStopIn(`Every bar shows your odds ${caption}`, `every bar shows your odds ${caption}`, stop, null, whatIf ? 'for your plan ' : ''),
   /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan; B9
    *  tries no years for a what-if, so its sentence says the date it did not find is your plan's. */
   enteredStopOfRun: (run: string, plan: boolean, at: StopTimes, { kind, rule }: EnteredStopWords): string =>
@@ -11700,13 +11715,16 @@ export const slots = {
     `About $${stocks} of your $${savings} in savings is in stocks. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
   /** A drop in the stop year, on the plan's own middle-future savings for that year (the answer's fan; the review: sized
    *  on today's stocks it read low on a plan still adding to its savings, and matched Market drop now's dollars). */
+  /** The same on a what-if, whose stocks and savings can part from what your accounts hold. */
+  stressBaseDropNowWhatIf: (stocks: string, savings: string, pct: number, falls: string): string =>
+    `This what-if starts with about $${stocks} of its $${savings} in savings in stocks. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
   stressBaseDropAtRetirementMiddle: (stocks: string, pct: number, falls: string): string =>
     `In the middle future, your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
   /** The same where the answer drew no middle future for the stop year: what the stocks are worth then depends on the
    *  markets until then (D7's "nobody can know"), so the dollars are the plan's opening ones, said as that (never "you
    *  hold now": a plan reopened in a later year opens on the balances as entered). */
-  stressBaseDropAtRetirement: (stocks: string, pct: number, falls: string): string =>
-    `Nobody can know what your stocks will be worth that year. Your plan starts with about $${stocks} in stocks, and a ${pct}% drop would take about $${falls} of that. Stocks would then earn nothing more that year, while prices still rise.`,
+  stressBaseDropAtRetirement: (stocks: string, pct: number, falls: string, whatIf = false): string =>
+    `Nobody can know what your stocks will be worth that year. ${whatIf ? 'This what-if' : 'Your plan'} starts with about $${stocks} in stocks, and a ${pct}% drop would take about $${falls} of that. Stocks would then earn nothing more that year, while prices still rise.`,
   /** Higher taxes: RightCapital's own worked example, at the slider's size. The stopgap while the plan's yearly rows are
    *  still on their way, and for a plan whose first year charges no tax. */
   stressBaseTaxes: (pct: number, after: string): string => `At ${pct}% higher, each $1,000 of tax becomes $${after}.`,
@@ -11770,10 +11788,10 @@ export const slots = {
     `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also keep the marketplace discount or lower Medicare’s income surcharge.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
    *  run's stock share is 0 in each), so the drop has nothing to act on. */
-  stressRefusedNoStocks: (name: string): string => `${name}: your plan holds no stocks, so there is nothing to drop.`,
+  stressRefusedNoStocks: (name: string, whatIf = false): string => `${name}: ${whatIf ? 'this what-if' : 'your plan'} holds no stocks, so there is nothing to drop.`,
   /** The same on a plan whose mix shifts (the shifting mix build): no stocks today with some later, and none by the stop year. */
-  stressRefusedNoStocksYet: (name: string): string => `${name}: your plan holds no stocks today, so there is nothing to drop.`,
-  stressRefusedNoStocksAtStop: (name: string): string => `${name}: your mix holds no stocks when that drop comes, so there is nothing to drop.`,
+  stressRefusedNoStocksYet: (name: string, whatIf = false): string => `${name}: ${whatIf ? 'this what-if' : 'your plan'} holds no stocks today, so there is nothing to drop.`,
+  stressRefusedNoStocksAtStop: (name: string, whatIf = false): string => `${name}: ${whatIf ? 'this what-if’s' : 'your'} mix holds no stocks when that drop comes, so there is nothing to drop.`,
   /** "At retirement" where nobody's work status is working (the plan has no stop year). */
   stressRefusedNoWorkYears: (atRetirement: string, now: string): string =>
     `${atRetirement}: nobody in your plan still works, so there is no such year. ${now} tests a drop at the start of your plan.`,
@@ -11783,12 +11801,22 @@ export const slots = {
   stressRefusedStopsFirstYear: (atRetirement: string, now: string, answers = true): string =>
     `${atRetirement}: ${answers ? 'your answer' : 'this page'} puts that in the year your plan starts. ${now} already tests that year.`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
+  /** The same on a what-if. */
+  stressRefusedStopsFirstYearWhatIf: (atRetirement: string, now: string, oneWorksOn: boolean): string =>
+    `${atRetirement}: in this what-if, ${oneWorksOn ? 'the first of you stops' : 'you stop'} working in the year your plan starts. ${now} already tests that year.`,
+  /** The stop year's line on a what-if: the year it sets, or your plan's where B9 found no date for your plan (B9 searches
+   *  none for a what-if, so the sentence says whose it is). */
+  stressReadsAtLever: (caption: string): string => `Every bar shows your odds ${caption}, the year this what-if sets.`,
+  stressReadsAtNoDateWhatIf: (caption: string): string => `B9 found no date for your plan in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
+  /** The last note with a what-if that holds a spending style. `ring`: Probability's rings read a side's style. */
+  stressRuleScopeWhatIf: (rule: string, ring: boolean): string =>
+    `Every figure on this page is this what-if without ${rule}.${ring ? ` To see its count with ${rule}, open it on Probability.` : ''}`,
   stressReadsAt: (caption: string): string => `Every bar shows your odds ${caption}, the year your answer uses.`,
   stressReadsAtNoDate: (caption: string): string => `B9 found no date in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
   /** After the stop line, where the style's date is another year than the one every bar reads. */
   stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
   /** Baseline's line under its name and in its spoken point. */
-  stressBaselinePlan: (plan: BaselinePlan): string => (plan === null ? 'no stress' : plan.track === 'floor' ? SPENDS.floor : `without ${plan.rule}`),
+  stressBaselinePlan: (plan: BaselinePlan): string => (plan === null || plan.rule === null ? 'no stress' : plan.track === 'floor' ? SPENDS.floor : `without ${plan.rule}`),
   /** The page's intro and the chart's spoken description where the plan holds a spending style: the bars beside Baseline are
    *  compared with that plan, never with a bare "your plan", which holds the style. */
   stressIntroWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_INTRO_HEAD}${baselineName(plan)}.`,
@@ -11815,7 +11843,7 @@ export const slots = {
    *  (the whole-file review leftovers' (e): "on your plan's futures" blamed the plan for it). */
   stressBarError: (name: string): string => `${name}: ${copy.stressBarErrorWhy}.`,
   stressBarWithheld: (name: string): string => `${name}: ${copy.stressBarWithheldWhy}.`,
-  stressBarNotRun: (name: string): string => `${name}: ${copy.stressBarNotRunWhy}.`,
+  stressBarNotRun: (name: string, whatIf = false): string => `${name}: ${whatIf ? copy.stressBarNotRunWhyWhatIf : copy.stressBarNotRunWhy}.`,
   /** R9's grouped line: the bars that print Baseline's count, by name (never a bar with no number), and that each can still
    *  lower the odds inside it, with no size (round 2 of the whole-file review: "don't move your plan's count by a whole
    *  step" read as "by less than a step", and the spine's "9 of 10" runs 85% to 97%, so `homesale`'s Social Security at 30%

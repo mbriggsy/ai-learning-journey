@@ -35,7 +35,7 @@ import {
 import { notePartsText } from '../noteParts'
 
 /** The three ways Stress Test names the plan its Baseline counts. */
-const BASELINES: readonly BaselinePlan[] = [null, { rule: 'Guardrails', track: 'full' }, { rule: 'Guardrails', track: 'floor' }]
+const BASELINES: readonly BaselinePlan[] = [null, { rule: 'Guardrails', track: 'full' }, { rule: 'Guardrails', track: 'floor' }, { whatIf: true, rule: null, track: 'full' }, { whatIf: true, rule: 'Guardrails', track: 'full' }, { whatIf: true, rule: 'Guardrails', track: 'floor' }]
 
 /** The survival-claim corpus (council wf_6e72eca9-c20) — every phrasing a card could use to sell the
  *  crown as a survival win or a survival tie. Each SURVIVAL_CLAIMS pattern owns at least one sample
@@ -911,7 +911,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     enteredStop: (['table', 'figures', 'chart', 'charts', 'claims', 'conversions'] as const)
       .flatMap((place) => (['without', 'only-with', 'essentials'] as const).map((kind) => slots.enteredStop(place, kind === 'essentials' ? TWO_STOPS : { year: 2035 }, { kind, rule: 'Guardrails' })))
       .join(' '),
-    stressEnteredStop: (['without', 'only-with', 'essentials'] as const).map((kind) => slots.stressEnteredStop('if you stop in 2035', { kind, rule: 'Guardrails' })).join(' '),
+    stressEnteredStop: (['without', 'only-with', 'essentials'] as const).flatMap((kind) => [false, true].map((w) => slots.stressEnteredStop('if you stop in 2035', { kind, rule: 'Guardrails' }, w))).join(' '),
     enteredStopOfRun: (['without', 'only-with', 'essentials'] as const)
       .flatMap((kind) => [slots.enteredStopOfRun('Your plan', true, { year: 2035 }, { kind, rule: 'Guardrails' }), slots.enteredStopOfRun('Work to 63', false, { year: 2035 }, { kind, rule: 'Floor and Ceiling' })])
       .join(' '),
@@ -2739,7 +2739,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressPctDrop: slots.stressPctDrop(20),
     stressYearsLonger: slots.stressYearsLonger(1) + ' / ' + slots.stressYearsLonger(5),
     stressBaseDropNow: slots.stressBaseDropNow('624,000', '1,040,000', 20, '124,800'),
-    stressBaseDropAtRetirement: slots.stressBaseDropAtRetirement('624,000', 20, '124,800'),
+    stressBaseDropNowWhatIf: slots.stressBaseDropNowWhatIf('624,000', '1,040,000', 20, '124,800'),
+    stressBaseDropAtRetirement: [false, true].map((w) => slots.stressBaseDropAtRetirement('624,000', 20, '124,800', w)).join(' '),
     stressBaseDropAtRetirementMiddle: slots.stressBaseDropAtRetirementMiddle('1,170,000', 20, '234,000'),
     stressCombinedHowLikely: [2, 3, 7].map((n) => slots.stressCombinedHowLikely(n)).join(' / '),
     stressSomeOff: [slots.stressSomeOff(1, true), slots.stressSomeOff(5, true), slots.stressSomeOff(6, false)].join(' / '),
@@ -2775,9 +2776,13 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.stressDescription({ rule: 'Guardrails', track: 'floor' }, { drawn: false, count: '0 of 10' }, null),
     ].join(' '),
     stressNoBarAtDate: slots.stressNoBarAtDate('Guardrails'),
-    stressRefusedNoStocks: slots.stressRefusedNoStocks('Market drop now'),
-    stressRefusedNoStocksYet: slots.stressRefusedNoStocksYet('Market drop now'),
-    stressRefusedNoStocksAtStop: slots.stressRefusedNoStocksAtStop('Market drop when you stop'),
+    stressRuleScopeWhatIf: [slots.stressRuleScopeWhatIf('Guardrails', true), slots.stressRuleScopeWhatIf('Guardrails', false)].join(' '),
+    stressReadsAtLever: slots.stressReadsAtLever('if you stop in 2031'),
+    stressReadsAtNoDateWhatIf: slots.stressReadsAtNoDateWhatIf('if you stop in 2036'),
+    stressRefusedStopsFirstYearWhatIf: [false, true].map((on) => slots.stressRefusedStopsFirstYearWhatIf('Market drop when you stop', 'Market drop now', on)).join(' '),
+    stressRefusedNoStocks: [slots.stressRefusedNoStocks('Market drop now'), slots.stressRefusedNoStocks('Market drop now', true)].join(' '),
+    stressRefusedNoStocksYet: [slots.stressRefusedNoStocksYet('Market drop now'), slots.stressRefusedNoStocksYet('Market drop now', true)].join(' '),
+    stressRefusedNoStocksAtStop: [slots.stressRefusedNoStocksAtStop('Market drop when you stop'), slots.stressRefusedNoStocksAtStop('Market drop when you stop', true)].join(' '),
     stressRefusedNoWorkYears: slots.stressRefusedNoWorkYears('Market drop when you stop', 'Market drop now'),
     stressRefusedStopsFirstYear: [slots.stressRefusedStopsFirstYear('Market drop when you stop', 'Market drop now'), slots.stressRefusedStopsFirstYear('Market drop when you stop', 'Market drop now', false)].join(' '),
     stressBarPoint: slots.stressBarPoint('Social Security', '20% less', '7 of 10'),
@@ -2785,7 +2790,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressReadsAtNoDate: slots.stressReadsAtNoDate('if you stop in 2036'),
     stressBarError: slots.stressBarError('Social Security'),
     stressBarWithheld: slots.stressBarWithheld('Combined'),
-    stressBarNotRun: slots.stressBarNotRun('Combined'),
+    stressBarNotRun: [slots.stressBarNotRun('Combined'), slots.stressBarNotRun('Combined', true)].join(' '),
     stressSameCount: BASELINES.map((plan) => slots.stressSameCount(['Social Security', 'Combined'], '9 of 10', true, plan)).join(' '),
     stressSameCountAtFloor: BASELINES.map((plan) => slots.stressSameCountAtFloor(['Social Security'], plan)).join(' '),
     stressCombinedHolds: BASELINES.map((plan) => slots.stressCombinedHolds(['Social Security'], plan)).join(' '),

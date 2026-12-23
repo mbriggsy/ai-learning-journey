@@ -13,7 +13,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
-import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView, type StressViewInput } from '../stressView'
+import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, whatIfWords, type StressPageView, type StressViewInput } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
@@ -1158,5 +1158,67 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'drop-now': 35 } }
     const row = stressTrayView(moved, START_SETTINGS, offers, undefined, health).rows.find((r) => r.id === 'drop-now')
     expect(row).toMatchObject({ value: '35% stock drop', base: 'About $1,185,000 of your $1,950,000 in savings is in stocks. A 35% drop takes about $415,000 of that. Stocks then earn nothing more that year, while prices still rise.' })
+  })
+})
+
+describe('stressView — a what-if on the page', () => {
+  const offers = stressOffers(DEV_SEEDS.health)
+  const on = (plan: WhatIfReading, more: Partial<StressViewInput> = {}, whatIf: StressViewInput['whatIf'] = { setsStop: false, loading: false }) =>
+    stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map([['social-security', ready(headline(8))]]), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: null, whatIf, ...more })
+
+  it('its own run stands first, named as the what-if, and no line of the page calls it your plan', () => {
+    const v = barsOf(on(headline(8)))
+    expect(v.bars[0]).toMatchObject({ id: 'baseline', name: copy.stressBaselineWhatIf, count: '8 of 10' })
+    const said = [v.intro, v.description, ...v.notes.filter((n) => n.includes('keeps')), ...v.bars.map((b) => b.point), v.notes.find((n) => n.startsWith('Not tested'))!]
+    for (const line of said) expect(line).not.toMatch(/your plan/i)
+    expect(v.notes[0]).toContain('this what-if at 8 of 10')
+  })
+
+  it('the stop year is said by whose it is: the what-if’s own, or your plan’s where B9 found no date', () => {
+    expect(barsOf(on(offset(0.9), {}, { setsStop: true, loading: false })).readsAt[0]).toContain('the year this what-if sets')
+    expect(barsOf(on(offset(0.9), { noDate: true }, { setsStop: true, loading: false })).readsAt[0]).toContain('the year this what-if sets')
+    expect(barsOf(on(offset(0.9), { noDate: true })).readsAt[0]).toMatch(/^B9 found no date for your plan/)
+    expect(barsOf(on(offset(0.9))).readsAt[0]).toContain('the year your answer uses')
+    // A count held while it runs again may be from your plan's older answer: no year of your plan's is said over it.
+    expect(barsOf(on(offset(0.9), {}, { setsStop: false, loading: true })).readsAt).toEqual([])
+    expect(barsOf(on(offset(0.9), {}, { setsStop: true, loading: true })).readsAt[0]).toContain('the year this what-if sets')
+  })
+
+  it('a held count of the what-if’s keeps the chart under its veil, with no line that reads the counts together', () => {
+    const v = barsOf(on(headline(8), {}, { setsStop: false, loading: true }))
+    expect([v.loading, v.lead]).toEqual([true, 0])
+  })
+
+  it('a style the what-if holds is named as left out of ITS count', () => {
+    const v = barsOf(on(headline(8), { rule: 'Guardrails' }))
+    expect(v.bars[0]!.detail).toBe('without Guardrails')
+    expect(v.intro).toContain('this what-if without Guardrails')
+  })
+
+  it('with no bars to draw the page says why: the refusal by name, still working, or no odds', () => {
+    const subject = { kind: 'run' } as unknown as Parameters<typeof whatIfWords>[0]
+    expect(whatIfWords({ kind: 'refused', refusal: { kind: 'account-gone', accountId: 'x' } }, null, START)).toMatchObject({ words: copy.workbenchRailRefusedAccountGone })
+    expect(whatIfWords(subject, { kind: 'loading' }, START)).toMatchObject({ words: copy.stressWhatIfWaiting })
+    expect(whatIfWords(subject, { kind: 'error' }, START)).toMatchObject({ words: copy.stressWhatIfNoReading })
+    expect(whatIfWords(subject, { kind: 'loading', held: headline(8) }, START)).toBeNull()
+    expect(whatIfWords(subject, ready(headline(8)), START)).toBeNull()
+  })
+
+  it('the tray’s refusals and note name the what-if where a what-if can bring them about', () => {
+    const none = { ...offers, 'drop-now': { kind: 'no-stocks', id: 'drop-now' } } as StressOffers
+    const tray = stressTrayView(START_SETTINGS, START_SETTINGS, none, undefined, undefined, true, true)
+    expect(tray.refusals[0]).toContain('this what-if holds no stocks')
+    expect(tray.note).toBe(copy.stressTrayNoteWhatIf)
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, none).refusals[0]).toContain('your plan holds no stocks')
+    // Its stocks are the what-if's, never "in your invested accounts" or "your plan starts with".
+    const bases: StressBases = { savings: 1_000_000, stockWeight: 0.9, stockMean: 0.05, bondMean: 0.01, inflation: 0.025, statementFigures: [], outOfPocket: undefined, raisesWorkingYear: false }
+    const lines = (['drop-now', 'drop-at-retirement'] as const).map((id) => sizeBase(id, 20, bases, true)!)
+    for (const l of lines) expect(l).toMatch(/this what-if starts with/i)
+    for (const l of lines) expect(l).not.toMatch(/your plan|your invested accounts/)
+    // With one of you working on, the stop in the first year is the first of you's.
+    const first = { ...offers, 'drop-at-retirement': { kind: 'stops-this-year' } } as StressOffers
+    const facts = { stockWeight: 0.6, stopOffsetYears: 0, pricedState: undefined }
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, first, { ...facts, lastStopOffsetYears: 3 }, undefined, true, true).refusals[0]).toContain('the first of you stops working')
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, first, facts, undefined, true, true).refusals[0]).toContain('you stop working')
   })
 })

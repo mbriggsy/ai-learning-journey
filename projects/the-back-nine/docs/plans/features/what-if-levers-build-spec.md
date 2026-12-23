@@ -3,10 +3,6 @@
 Built 2026-12-23 on the `whatif` lane, in two saved-shape steps (24, and 27 for the loans). This is the record; the code's own headers hold the detail. It
 cites no line numbers.
 
-## Next (Briggsy's order, 2026-12-23)
-
-1. **Stress-testing a what-if** (below).
-
 ## What he gets
 
 - **A stop year for each of you.** Where both people work, the Action Items tray shows one row for each person. When one stops later
@@ -16,6 +12,8 @@ cites no line numbers.
 - **A new account.** The same menu, under *Savings*, while someone works. It opens at $0 and takes deposits only.
 - **Loans.** Each loan in the plan has two boxes: a higher monthly payment, and an earlier year to pay it all off. *Add a row*,
   then *Loans*, adds a loan, its first payment next month or later ([its own record](loan-starts-later-build-spec.md)). The money borrowed is spent: B9 adds none of it to savings.
+- **Stress Test on a what-if.** Where the plan has a what-if, Stress Test shows a picker: your plan, the what-if open in the tray, each
+  kept one, or Recommended. The what-if's own bars run, first the what-if with no stress, then each stress on top of it.
 - **Apply** writes them all. It keeps how many more years one person works, never the calendar year, because B9 then finds the date
   again. A moved first stop is still never applied.
 
@@ -42,11 +40,15 @@ cites no line numbers.
 13. The tray's loan form asks no statement check, because a loan not yet taken has no statement.
 14. A balance still owed at the last death stays in the savings figure (the register's Tier 0 entry). The Loans section says so.
 15. No engine and no `intakeMap` change. A plan with none of these levers runs as it did.
+16. **A stressed what-if is one copy:** the bundle first, then the stress. The offers, the facts and what each size is a share of come off
+    the what-if's own built inputs, so a what-if with no stocks offers no market drop, and a drop at retirement falls in the year it sets.
+17. Its first bar is the what-if's own run with no stress, named "This what-if", never "Your plan".
+18. The page leaves the spending style out for a what-if, as for your plan, and says so.
+19. Two of the tray's lines fall back on a what-if, because the figures they use are your plan's: higher taxes gives its $1,000 example, and
+    a drop at retirement is sized on the stocks the what-if starts with.
+20. The picker never keeps a count of another plan on screen. The stress sizes stay for the session and are never saved.
 
 ## Not built
 
 - **A new goal** (a big purchase) as a what-if: it waits for the big-purchase record.
-- **Stress-testing a what-if.** Pick: a plan picker on Stress Test. The bundle is applied first, then the stress, on one copy. The
-  run's key gains the bundle's key, the stress facts are read off the what-if's own built inputs, and Baseline becomes the what-if's own
-  unstressed run. Never save the stress sizes.
 - **A what-if still has no date of its own** (the register's open entry): working longer shows as better odds at the same first stop.

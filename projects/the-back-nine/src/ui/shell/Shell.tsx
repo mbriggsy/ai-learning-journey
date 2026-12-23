@@ -148,7 +148,7 @@ import {
 import { HealthCare } from '../screens/retirement/HealthCare'
 import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRows } from '../screens/retirement/healthCareView'
 import { StressTest } from '../screens/retirement/StressTest'
-import { stressTrayView, stressView, type StressPageView } from '../screens/retirement/stressView'
+import { stressTrayView, stressView, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
 import { useStress } from '../workbench/useStress'
 import { liveMixPath } from '@intake/mixPath'
 import { AllocationPath } from '../screens/investment/AllocationPath'
@@ -1121,14 +1121,14 @@ export default function Shell({
     paired: whatIf.shown.length > 0 ? leftName : null,
   }
   const cfPick = planSelect(cfOffers, cfPickState).value
-  const cfKept = (() => {
-    const id = keptIdOf(cfPick)
+  const keptOfPick = (pick: CashFlowsPick): KeptWhatIfV6 | undefined => {
+    const id = keptIdOf(pick)
     return id === undefined ? undefined : kept.find((k) => k.id === id)
-  })()
-  const cfBundle = useMemo(
-    (): readonly WhatIfLeverV6[] => (cfPick === 'new' ? whatIf.own : cfPick === 'recommended' ? (rightRec ?? []) : (cfKept?.levers ?? [])),
-    [cfPick, whatIf.own, rightRec, cfKept],
-  )
+  }
+  /** The bundle one of the plan select's picks runs (your plan's is empty). */
+  const bundleOfPick = (pick: CashFlowsPick): readonly WhatIfLeverV6[] => (pick === 'new' ? whatIf.own : pick === 'recommended' ? (rightRec ?? NO_LEVERS) : (keptOfPick(pick)?.levers ?? NO_LEVERS))
+  const cfKept = keptOfPick(cfPick)
+  const cfBundle = bundleOfPick(cfPick)
   const cfKey = canonicalIdentityToken(cfBundle)
   // A run already made on Analysis is read from its slot (the left half's, or the right's); only a pick neither side
   // shows runs on the page's own slot, and only while the page shows.
@@ -1906,21 +1906,33 @@ export default function Shell({
   // ── Retirement → Stress Test (RC11): the bars off the COMMITTED final answer, each stress on its own slot; the tray's
   // open state held here so a page move keeps it.
   const onStress = screen === 'stress-test'
-  const stress = useStress({ snapshot, active: onStress })
+  // The plan it stresses: your plan, or one of the what-ifs Cash Flows offers. Held here, so a page move keeps it.
+  const [stressPickState, setStressPick] = useState<CashFlowsPick>('plan')
+  const stressPlans = { ...planSelect({ ...cfOffers, paired: null }, stressPickState), label: copy.stressPlanLabel }
+  const stressBundle = bundleOfPick(stressPlans.value)
+  const stressKeptOn = stressBundle.length > 0 ? canonicalIdentityToken(stressBundle) : null
+  const stressOn = useMemo(() => (stressKeptOn === null ? undefined : { bundle: stressBundle, balancesYear: balancesAsOf }), [stressKeptOn, balancesAsOf])
+  const stress = useStress({ snapshot, active: onStress, ...(stressOn !== undefined ? { on: stressOn } : {}) })
   const [stressTrayOpen, setStressTrayOpen] = useState(false)
   const stressAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
   const stressPage = ((): StressPageView | null => {
     if (!onStress) return null
-    if (stressAnswer === null || stress.offers === null) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
+    if (stressAnswer === null || (stressOn === undefined && stress.offers === null)) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
     // A committed answer whose plan run is withheld (no yearly ledger, no run behind the date): every stress slot would
     // be withheld too and word it as "couldn't run on the same futures": this page's words say the real reason (as Social
     // Security does).
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
-    const lastStopper = lastStopperOf(stressAnswer.draft)
+    if (stressOn !== undefined) {
+      const words = whatIfWords(stress.subject, stress.unstressed, stressAnswer.draft.startCalendarYear)
+      if (words !== null) return words
+    }
+    if (stress.offers === null || stress.subject.kind !== 'run') return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
+    const lastStopper = lastStopperOf(stress.subject.draft)
+    const stressRule = planRuleName(stress.subject.draft)
     return stressView({
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       ...(lastStopper !== undefined ? { last: lastStopper } : {}),
-      plan: planReadingFor(stressAnswer),
+      plan: stressOn === undefined ? planReadingFor(stressAnswer) : unstressedReading(stress.unstressed),
       planClockYears: anchor.yearsSincePlanBuilt,
       offers: stress.offers,
       committed: stress.committed,
@@ -1931,9 +1943,13 @@ export default function Shell({
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
       // Why that year, where the plan's spending style puts the answer's own date elsewhere: off the same run.
       enteredStop: run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
-      rule: planRuleName(stressAnswer.draft),
-      ruleClause: planRuleScope(stressAnswer),
-      ruleScopeAlone: planRuleScopeAlone(stressAnswer),
+      rule: stressRule,
+      ...(stressOn === undefined
+        ? { ruleClause: planRuleScope(stressAnswer), ruleScopeAlone: planRuleScopeAlone(stressAnswer) }
+        : {
+            ruleClause: stressRule === null ? null : slots.stressRuleScopeWhatIf(stressRule, ringsReadStyles(stressAnswer)),
+            whatIf: { setsStop: stressOn.bundle.some((l) => l.kind === 'stop-year'), loading: stress.unstressed?.kind !== 'ready' || stress.unstressed.updating },
+          }),
     })
   })()
   // Higher taxes' line reads the plan's own first-year tax off the answer's year-by-year rows (`firstYearTaxOf`), the
@@ -1941,11 +1957,13 @@ export default function Shell({
   // older answer while the new one is figured), and until they land the line keeps its worked example.
   const stressBases = ((): StressBases | undefined => {
     if (!onStress || stress.bases === null || stress.facts === null) return undefined
+    // The rows are your plan's, so a what-if's line keeps the worked example.
+    if (stressOn !== undefined) return stress.bases
     const steady = planRows(run, results.steady, snapshot.refiguring)
     const own = steady.kind === 'ready' && !steady.updating ? firstYearTaxOf(steady.rows, steady.meta.startCalendarYear, stress.facts, steady.meta.track === 'floor') : null
     return own === null ? stress.bases : { ...stress.bases, firstYearTax: own }
   })()
-  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases, run.kind !== 'run' || run.meta.enteredStop === undefined) : undefined
+  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases, run.kind !== 'run' || run.meta.enteredStop === undefined, stressOn !== undefined) : undefined
 
   // ── Investment (RC12): the live draft's facts; the what-if open on Analysis is the left side's shown bundle, named as its
   // picker names it. The tab, the picker and the picked bucket are held here so a page move keeps them.
@@ -2408,6 +2426,8 @@ export default function Shell({
               headingRef={headingRef}
               view={stressPage}
               {...(stressTray !== undefined ? { tray: stressTray } : {})}
+              {...(stressAnswer !== null && run.kind !== 'withheld' && stressPlans.items.length > 1 ? { plans: stressPlans } : {})}
+              onPlan={setStressPick}
               pending={stress.pending}
               onPending={stress.setPending}
               onRefresh={stress.refresh}

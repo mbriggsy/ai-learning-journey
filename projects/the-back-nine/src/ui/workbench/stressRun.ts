@@ -17,26 +17,46 @@
  * One slot per bar (each stress and Combined), made once by its caller; a slot asks for the many-futures run alone (a bar
  * reads its count, never rows). The one-key rule is the core's: the key is the answer's plus the stress's own token, so a
  * late result from an earlier size never renders on a later one.
+ *
+ * STRESSING A WHAT-IF ({@link StressedWhatIf}): the page's plan picker. The what-if's bundle is applied to the copy first
+ * (`applyBundle`), then the stress is written on that one copy, judged on the what-if's OWN built params and stop offset
+ * (`copyBasesFor`), never the plan's. A bundle the plan now refuses is refused by name before any request. The what-if's own
+ * run with no stress (`unstressed`) stands where Baseline does. An ask with no `on` is your plan's, its key as it was.
  */
 import { buildTableBase } from '@intake/intakeMap'
 import { applyStress, applyStresses, planFacts, stressBases, type StressBases, type StressChoice, type StressPlanFacts, type StressRefusal } from '@intake/stress'
-import { canonicalIdentityToken, type DateBand } from '@shared/model'
-import { draftIdentityKey, type ModelAnswer } from '@store/memoryModel'
+import { canonicalIdentityToken, type DateBand, type SimulationParams, type WhatIfLeverV6 } from '@shared/model'
+import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
 import { engineRunLane } from '@store/runLanes'
-import { copyRunFor, createCopySlot, type CopyRun, type CopySlot, type CopySlotLanes } from './whatIfRun'
+import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
+import { copyBasesFor, copyRunFor, createCopySlot, planBaseBeside, whatIfBundleKey, type CopyRun, type CopySlot, type CopySlotLanes, type DraftCopy } from './whatIfRun'
 
-/** One bar's ask: one stress, or every chosen stress at once (Combined). */
-export type StressAsk = { readonly kind: 'one'; readonly choice: StressChoice } | { readonly kind: 'combined'; readonly choices: readonly StressChoice[] }
+/** The what-if a page's bars stress: its bundle, and the year the balances on screen are as of (`applyBundle`'s clock). */
+export interface StressedWhatIf {
+  readonly bundle: readonly WhatIfLeverV6[]
+  readonly balancesYear: number
+}
 
-export type StressRun = CopyRun<StressRefusal>
-export type StressSlot = CopySlot<StressAsk, StressRefusal>
+/** One bar's ask: one stress, or every chosen stress at once (Combined), on your plan or on a what-if (`on`); or that
+ *  what-if with no stress, the bar the others stand beside (your plan's is its own reading, with no run). */
+export type StressAsk =
+  | { readonly kind: 'one'; readonly choice: StressChoice; readonly on?: StressedWhatIf }
+  | { readonly kind: 'combined'; readonly choices: readonly StressChoice[]; readonly on?: StressedWhatIf }
+  | { readonly kind: 'unstressed'; readonly on: StressedWhatIf }
+
+const choicesOf = (ask: StressAsk): readonly StressChoice[] => (ask.kind === 'one' ? [ask.choice] : ask.kind === 'combined' ? ask.choices : [])
+
+/** Why a bar can't run: the stress's own refusal, or its what-if's. */
+export type StressRunRefusal = StressRefusal | WhatIfRefusal
+export type StressRun = CopyRun<StressRunRefusal>
+export type StressSlot = CopySlot<StressAsk, StressRunRefusal>
 
 /** Whether an ask's copy build reads the committed draft beyond what the answer's key carries: higher inflation rebuilds
  *  the whole draft at a shifted price frame (`buildTableBase`'s `inflationShift`), and two drafts can build the same plan
  *  inputs at no shift yet different copies under it (a pension that rises with prices against one with a fixed raise equal
  *  to the market's inflation: (1 + r)/(1 + i) = 1), so the store settles the second under the first's answer key (its
  *  same-input settle, `src/store/memoryModel.ts`; insight 096's class, `whatIfRun.ts`' `READS_BEYOND_ANSWER_KEY`). */
-const readsBeyondAnswerKey = (ask: StressAsk): boolean => (ask.kind === 'one' ? [ask.choice] : ask.choices).some((c) => c.id === 'higher-inflation')
+const readsBeyondAnswerKey = (ask: StressAsk): boolean => choicesOf(ask).some((c) => c.id === 'higher-inflation')
 
 /** The draft's identity token, once per committed draft object (the page reads it every render). */
 const draftTokens = new WeakMap<object, string>()
@@ -55,7 +75,8 @@ const draftToken = (draft: Extract<ModelAnswer, { kind: 'headline' | 'date' }>['
  *  raise switched to a fixed 3% kept Combined at the old draft's 8 of 10 with no veil; the truth was 7). The one key of a
  *  bar's run: `stressRunFor`'s and `useStress`'s ask and current-view compare. */
 export function stressKey(ask: StressAsk, answer: ModelAnswer): string {
-  const token = `stress:${canonicalIdentityToken(ask.kind === 'one' ? [ask.choice] : ask.choices)}`
+  const own = `stress:${canonicalIdentityToken(choicesOf(ask))}`
+  const token = ask.on === undefined ? own : `${own}|on:${whatIfBundleKey(ask.on.bundle, ask.on.balancesYear, answer)}`
   if (!readsBeyondAnswerKey(ask) || (answer.kind !== 'headline' && answer.kind !== 'date')) return token
   return `${token}|draft:${draftToken(answer.draft)}`
 }
@@ -91,6 +112,46 @@ function stopYearSavings(answer: ModelAnswer, stopOffsetYears: number | undefine
   return byYear?.find((y) => y.yearsFromNow === stopOffsetYears)?.p50
 }
 
+type CopiedAnswer = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
+type AppliedCopy = Extract<DraftCopy<never>, { ok: true }>
+
+/** A what-if's copy with no stress on it, and its run as compiled; its refusal; or `withheld`, a copy that builds no run. */
+function whatIfCopy(answer: CopiedAnswer, draft: ScenarioDraft, on: StressedWhatIf, planOffsetYears: number | undefined) {
+  const applied = applyBundle(draft, on.bundle, on.balancesYear, planOffsetYears)
+  if (!applied.ok) return { kind: 'refused', refusal: applied.refusal } as const
+  const bases = copyBasesFor(answer, applied, false)
+  return bases.kind === 'withheld' ? ({ kind: 'withheld', applied } as const) : ({ kind: 'copy', applied, base: bases.ring } as const)
+}
+
+/** What the page's bars stress, as the page reads it: its draft, the offer gates' facts and what each size is a share of. */
+export type StressSubject =
+  | { readonly kind: 'run'; readonly draft: ScenarioDraft; readonly facts: StressPlanFacts; readonly bases: StressBases }
+  | { readonly kind: 'refused'; readonly refusal: WhatIfRefusal }
+  | { readonly kind: 'withheld' }
+
+/** Your plan ({@link stressPlan}), or a what-if off its own copy. A what-if's stop-year savings are left out: the answer's
+ *  fan is your plan's, so that line falls back to the stocks the what-if starts with. */
+export function stressSubject(answer: ModelAnswer, on?: StressedWhatIf): StressSubject {
+  if (answer.kind !== 'headline' && answer.kind !== 'date') return { kind: 'withheld' }
+  if (on === undefined) {
+    const plan = stressPlan(answer)
+    return plan === null ? { kind: 'withheld' } : { kind: 'run', draft: answer.draft, ...plan }
+  }
+  const beside = planBaseBeside(answer, false)
+  if (beside.kind === 'withheld') return { kind: 'withheld' }
+  const copy = whatIfCopy(answer, answer.draft, on, beside.stopOffsetYears)
+  if (copy.kind !== 'copy') return copy.kind === 'refused' ? copy : { kind: 'withheld' }
+  const { params, stopOffsetYears } = copy.base
+  return { kind: 'run', draft: copy.applied.draft, facts: planFacts(params, stopOffsetYears), bases: stressBases(copy.applied.draft, params, undefined, stopOffsetYears) }
+}
+
+/** The ask's stresses written on a draft, judged on that draft's own run. */
+function stressed(ask: StressAsk, draft: ScenarioDraft, params: SimulationParams, stopOffsetYears: number | undefined): DraftCopy<StressRefusal> {
+  if (ask.kind === 'unstressed') return { ok: true, draft }
+  const facts = planFacts(params, stopOffsetYears)
+  return ask.kind === 'one' ? applyStress(draft, ask.choice, facts) : applyStresses(draft, ask.choices, facts)
+}
+
 /** The request builder for one stress bar: its copy written by the stress writers, judged on the plan's own compiled facts,
  *  through the one core. */
 export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, ask: StressAsk): StressRun {
@@ -98,9 +159,16 @@ export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
     answer,
     liveSeed,
     stressKey(ask, answer),
-    (draft, planOffsetYears, planParams) => {
-      const facts = planFacts(planParams, planOffsetYears)
-      return ask.kind === 'one' ? applyStress(draft, ask.choice, facts) : applyStresses(draft, ask.choices, facts)
+    (draft, planOffsetYears, planParams): DraftCopy<StressRunRefusal> => {
+      if (ask.on === undefined) return stressed(ask, draft, planParams, planOffsetYears)
+      // The core calls this only on a resolved answer.
+      const copy = whatIfCopy(answer as CopiedAnswer, draft, ask.on, planOffsetYears)
+      if (copy.kind === 'refused') return { ok: false, refusal: copy.refusal }
+      // The core compiles the same copy again and withholds it by its own reason.
+      if (copy.kind === 'withheld') return copy.applied
+      const out = stressed(ask, copy.applied.draft, copy.base.params, copy.base.stopOffsetYears)
+      const stop: Pick<AppliedCopy, 'stopOffsetYears'> = copy.applied.stopOffsetYears !== undefined ? { stopOffsetYears: copy.applied.stopOffsetYears } : {}
+      return out.ok ? { ...out, ...stop } : out
     },
     false,
     // The plan as entered: a count under a rule may not show without its four facts, which no bar has room for (R23).

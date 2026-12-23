@@ -5148,6 +5148,41 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
   }
 })
 
+// Stressing a what-if (the what-if levers record): `retiredkept` holds three kept what-ifs, so the page offers the plan
+// picker; a pick runs the what-if's own bars, named as the what-if, and your plan's return with it picked again.
+for (const size of [
+  { title: 'at his window', phone: false, use: { viewport: REAL, deviceScaleFactor: REAL_DPR } },
+  { title: 'on the phone', phone: true, use: { viewport: PHONE, deviceScaleFactor: PHONE_DPR } },
+]) {
+  test.describe(`RC11 · Stress Test on a what-if ${size.title}`, () => {
+    test.use({ ...size.use, reducedMotion: 'reduce' })
+    test('?seed=retiredkept: the picker runs a kept what-if’s bars, then your plan’s again', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 3 * STRESS_RUN_MS + 60_000)
+      await enterStress(page, 'retiredkept', size.phone)
+      const first = page.locator(`${STRESS_CHART} .highcharts-xaxis-labels text`).first()
+      const pick = async (name: string, bar: string) => {
+        await page.getByRole('combobox', { name: copy.stressPlanLabel }).click()
+        await page.getByRole('option', { name, exact: true }).click()
+        await expect(first).toContainText(bar, { timeout: STRESS_RUN_MS })
+        await expect(page.locator('[data-stress] [aria-busy="true"]')).toHaveCount(0, { timeout: STRESS_RUN_MS })
+        await settleLayout(page)
+      }
+      await expect(first).toContainText(copy.stressBaseline)
+      await pick('A calmer mix', copy.stressBaselineWhatIf)
+      await expect(page.getByRole('combobox', { name: copy.stressPlanLabel }), 'the pick kept the keyboard’s focus').toBeFocused()
+      await assertStressHeights(page, 'a calmer mix', size.phone)
+      await expect(page.locator('main.result')).toContainText(slots.stressIntroWithout({ whatIf: true, rule: null, track: 'full' }))
+      await assertChartTextApart(page, STRESS_CHART, 'a calmer mix')
+      if (!size.phone) {
+        const handle = await page.locator('main.result [aria-controls="b9-stress-items"]').evaluate((el) => el.getBoundingClientRect().bottom)
+        expect(handle, 'the ACTION ITEMS handle inside the first frame').toBeLessThanOrEqual(REAL.height)
+      }
+      await noSidewaysScroll(page, 'a what-if on Stress Test')
+      await pick(copy.workbenchRailPlanLabel, copy.stressBaseline)
+    })
+  })
+}
+
 test.describe(`RC11 · Stress Test's counts paint with motion on (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'no-preference' })
   test('?seed=health: every count is painted at once, its opacity up the tree at least 0.9', async ({ page }) => {

@@ -4,16 +4,17 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { productionMarket } from '@engine/reference/methodology'
 import { buildTableBase } from '@intake/intakeMap'
+import { applyBundle } from '@intake/whatIf'
 import { applyStresses, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressId } from '@intake/stress'
 import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome, type Headline, type SimulationParams, type SimulationResult } from '@shared/model'
 import { createLaneGroup, type EngineRunRequest, type LaneOutcome } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
-import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
-import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId } from '../useStress'
+import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor, stressSubject, type StressAsk, type StressedWhatIf, type StressRun } from '../stressRun'
+import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId, type StressSlotId } from '../useStress'
 import { readingCount } from '../../readingCount'
 import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
-import { planReadingFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
+import { planReadingFor, whatIfRunFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
 
 /**
  * Act 6 · RC11's runs (plan RC11, "Test scenarios"): every stress runs through the what-if runner's one core on the plan's
@@ -441,5 +442,84 @@ describe('useStress — asks only while the page shows, only when something move
     expect(seen.length).toBeGreaterThan(0)
     expect(seen).not.toContain('refused')
     expect(seen.at(-1)).toBe('loading')
+  })
+})
+
+describe('stressing a what-if — the bundle first, then the stress, on one copy', () => {
+  afterEach(cleanup)
+  const on = (bundle: StressedWhatIf['bundle']): StressedWhatIf => ({ bundle, balancesYear: DEV_SEEDS.health.startCalendarYear })
+  const spendLess = on([{ kind: 'spending', op: 'total', annualSpendingReal: 41_000 }])
+
+  it('the what-if with no stress is its own what-if run, and each stress moves only what it names on top of it', () => {
+    const answer = spine(DEV_SEEDS.health)
+    const own = whatIfRunFor(answer, SEED, spendLess.bundle, spendLess.balancesYear, false)
+    if (own.kind !== 'run') throw new Error('[test setup] the what-if builds a run')
+    const plain = runOf(stressRunFor(answer, SEED, { kind: 'unstressed', on: spendLess }))
+    expect(plain.many).toEqual(own.many)
+    expect(plain.many.params, '[non-vacuity] the what-if moves the plan').not.toEqual(planParams(answer))
+    const cut = runOf(stressRunFor(answer, SEED, { kind: 'one', choice: SS, on: spendLess }))
+    // The same run as your plan's would be if the what-if were your plan: its draft with the statement figures 20% lower.
+    const applied = applyBundle(DEV_SEEDS.health, spendLess.bundle, spendLess.balancesYear)
+    if (!applied.ok) throw new Error('[test setup]')
+    const lower = { ...applied.draft, people: applied.draft.people.map((p) => ({ ...p, ...(p.pia !== undefined ? { pia: p.pia * 0.8 } : {}) })) as unknown as ScenarioDraft['people'] }
+    expect(cut.many.params).toEqual(planParams(spine(lower)))
+    expect(cut.many.params, '[non-vacuity] the stress moves the what-if').not.toEqual(own.many.params)
+    const drop = runOf(stressRunFor(answer, SEED, { kind: 'one', choice: DN, on: spendLess }))
+    expect({ ...drop.many.params, stockShocks: undefined }).toEqual({ ...own.many.params, stockShocks: undefined })
+  })
+
+  it('a what-if that sets its stop year: every bar stops there, and "at retirement" falls in that year, not your plan’s', () => {
+    const answer = dated(DEV_SEEDS.datesplit, 5)
+    const later: StressedWhatIf = { bundle: [{ kind: 'stop-year', calendarYear: DEV_SEEDS.datesplit.startCalendarYear + 7 }], balancesYear: DEV_SEEDS.datesplit.startCalendarYear }
+    const drop = runOf(stressRunFor(answer, SEED, { kind: 'one', choice: DR, on: later }))
+    expect(drop.offsetYears).toBe(7)
+    expect(drop.many.params.stockShocks).toEqual([expect.objectContaining({ year: 7 })])
+    expect(runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [SS, DN, DR], on: later })).many.params.stockShocks?.map((s) => s.year)).toEqual([0, 7])
+    const subject = stressSubject(answer, later)
+    expect(subject.kind === 'run' && subject.facts.stopOffsetYears).toBe(7)
+    // The answer's middle future stops in your plan's year, so the what-if's line never borrows it.
+    expect(subject.kind === 'run' && subject.bases.stopYearSavings).toBeUndefined()
+  })
+
+  it('the offers are the what-if’s own: a mix with no stocks has no drop to run, though your plan holds stocks', () => {
+    const answer = spine(DEV_SEEDS.health)
+    const noStocks = stressSubject(answer, on([{ kind: 'mix', stockPct: 0, bondPct: 80, cashPct: 20 }]))
+    if (noStocks.kind !== 'run') throw new Error('[test setup]')
+    expect(stressOffers(noStocks.draft, noStocks.facts)['drop-now']).toEqual({ kind: 'no-stocks', id: 'drop-now' })
+    expect(stressOffers(DEV_SEEDS.health, factsOf(answer))['drop-now']).toBeNull()
+  })
+
+  it('a what-if your plan refuses is refused by its own name before any request; the key is never your plan’s bar’s', () => {
+    const answer = spine(DEV_SEEDS.health)
+    const gone = on([{ kind: 'deposits', accountId: 'account-no-longer-held', annualContribution: 6_000 }])
+    expect(stressSubject(answer, gone)).toMatchObject({ kind: 'refused', refusal: { kind: 'account-gone' } })
+    expect(stressRunFor(answer, SEED, { kind: 'one', choice: SS, on: gone })).toMatchObject({ kind: 'refused', refusal: { kind: 'account-gone' } })
+    expect(stressKey({ kind: 'one', choice: SS, on: spendLess }, answer)).not.toBe(stressKey({ kind: 'one', choice: SS }, answer))
+  })
+
+  it('the hook: picking a what-if asks its own run and every bar, holds none of your plan’s counts, and your plan’s bars return', async () => {
+    const snapshot = { answer: spine(DEV_SEEDS.health), draft: { ...DEV_SEEDS.health, seed: SEED } } as unknown as MemoryModelSnapshot
+    const lanes = new Map<StressSlotId, ReturnType<typeof controlledLane>>((['unstressed', ...STRESS_BAR_IDS] as const).map((id) => [id, controlledLane()]))
+    const slotLanes = Object.fromEntries([...lanes].map(([id, l]) => [id, { many: l.lane } satisfies CopySlotLanes]))
+    const settle = async () => {
+      for (const l of lanes.values()) await l.settleAll()
+    }
+    const { result, rerender } = renderHook((p: { on?: StressedWhatIf }) => useStress({ snapshot, active: true, lanes: slotLanes, ...p }), { initialProps: {} as { on?: StressedWhatIf } })
+    await act(settle)
+    expect(result.current.unstressed).toBeNull()
+    expect(result.current.bars.get('social-security')?.kind).toBe('ready')
+    rerender({ on: spendLess })
+    expect(result.current.unstressed).toEqual({ kind: 'loading' })
+    expect(result.current.bars.get('social-security')).toEqual({ kind: 'loading' })
+    expect([...result.current.bars.keys()]).not.toContain('unstressed')
+    expect(lanes.get('unstressed')!.calls.length).toBe(1)
+    await act(settle)
+    expect(result.current.unstressed?.kind).toBe('ready')
+    expect(result.current.bars.get('combined')?.kind).toBe('ready')
+    rerender({})
+    expect(result.current.unstressed).toBeNull()
+    expect(result.current.bars.get('social-security')).toEqual({ kind: 'loading' })
+    await act(settle)
+    expect(result.current.bars.get('social-security')?.kind).toBe('ready')
   })
 })

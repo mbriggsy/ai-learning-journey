@@ -18,13 +18,15 @@
 import { lazy, Suspense, useState, type Ref } from 'react'
 import { Undo2 } from 'lucide-react'
 import type { SizedStressId, StressId } from '@intake/stress'
-import { Button, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Slider, Tray, TrayRefresh, useWide } from '../../kit'
+import { Button, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Select, Slider, Tray, TrayRefresh, useWide } from '../../kit'
+import { cn } from '../../kit/cn'
 import { copy } from '../../copy'
 import { ChartBoundary } from '../ChartBoundary'
 import { MissingFactsWords } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
 import { chartWords } from '../dashboard/snapshotView'
 import type { StressSettings } from '../../workbench/useStress'
+import type { CashFlowsPick, CfSelect } from './cashFlowsView'
 import type { StressPageView, StressTrayView } from './stressView'
 
 const StressBars = lazy(() => import('@viz/charts/StressBars').then((m) => ({ default: m.StressBars })))
@@ -44,6 +46,9 @@ export interface StressTestProps {
   readonly view: StressPageView
   /** The tray's view; absent where the page has no bars (no handle then). */
   readonly tray?: StressTrayView
+  /** The plan the bars stress: your plan or a what-if. Absent where there is no what-if to pick. */
+  readonly plans?: CfSelect<CashFlowsPick>
+  readonly onPlan: (pick: CashFlowsPick) => void
   readonly pending: StressSettings
   readonly onPending: (next: StressSettings) => void
   readonly onRefresh: () => void
@@ -54,7 +59,8 @@ export interface StressTestProps {
   readonly onOpenFact: (door: DrawerTarget) => void
 }
 
-function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' }> }) {
+/** `besidePicker`: the plan picker stands at the title's right on a laptop, so no line under the title runs beneath it. */
+function Bars({ view, besidePicker }: { readonly view: Extract<StressPageView, { kind: 'bars' }>; readonly besidePicker: boolean }) {
   const wide = useWide()
   // On the phone the lines that read the counts together lead the chart (`StressPageView.lead`): the bars lie a row each
   // there, so the first screen held only the single bars, and the line that qualifies them sat two screens down. At his
@@ -62,21 +68,24 @@ function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' 
   // rides with them above the chart on the phone (`StressPageView.phone`, U10's walk D-W2).
   const lead = wide ? [] : view.phone.lead
   const under = wide ? view.notes : view.phone.under
+  const head = (
+    <div className={cn('flex flex-col items-center gap-0.5', besidePicker && 'laptop:px-60')}>
+      <h2 className="text-center text-chart-title font-regular text-plum">{view.title}</h2>
+      {view.tag !== undefined ? (
+        <p className="text-center text-label font-semibold text-stone-900" data-stress-tag="">
+          {view.tag}
+        </p>
+      ) : null}
+      {view.readsAt.map((l) => (
+        <p key={l} className="text-center text-label text-stone-600" data-stress-reads-at="">
+          {l}
+        </p>
+      ))}
+    </div>
+  )
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-stress="">
-      <div className="flex flex-col items-center gap-0.5">
-        <h2 className="text-center text-chart-title font-regular text-plum">{view.title}</h2>
-        {view.tag !== undefined ? (
-          <p className="text-center text-label font-semibold text-stone-900" data-stress-tag="">
-            {view.tag}
-          </p>
-        ) : null}
-        {view.readsAt.map((l) => (
-          <p key={l} className="text-center text-label text-stone-600" data-stress-reads-at="">
-            {l}
-          </p>
-        ))}
-      </div>
+      {head}
       {lead.length > 0 ? (
         <div data-stress-lead="">
           {lead.map((l) => (
@@ -217,7 +226,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
   )
 }
 
-export function StressTest({ headingRef, view, tray, pending, onPending, onRefresh, onReset, trayOpen, onTrayOpen, onOpenFact }: StressTestProps) {
+export function StressTest({ headingRef, view, tray, plans, onPlan, pending, onPending, onRefresh, onReset, trayOpen, onTrayOpen, onOpenFact }: StressTestProps) {
   const [editOpen, setEditOpen] = useState(false)
   const bars = view.kind === 'bars'
   const footer =
@@ -235,12 +244,22 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
         <TrayRefresh onRefresh={onRefresh}>{copy.trayRefresh}</TrayRefresh>
       </div>
     ) : undefined
+  const body =
+    view.kind === 'bars' ? (
+      <Bars view={view} besidePicker={plans !== undefined} />
+    ) : view.missing !== undefined ? (
+      <MissingFactsWords view={view.missing} onOpen={onOpenFact} data-stress-page="words" />
+    ) : (
+      <p {...(plans !== undefined ? { role: 'status' } : {})} className="py-12 text-center text-body text-stone-900" data-stress-page="words">
+        {view.words}
+      </p>
+    )
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="stress-test">
       <PageFrame
         title={copy.shellPageStressTest}
         headingRef={headingRef}
-        intro={view.kind === 'bars' ? view.intro : copy.stressIntro}
+        intro={view.intro ?? copy.stressIntro}
         {...(bars && tray !== undefined
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },
@@ -252,16 +271,17 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
             }
           : {})}
       >
-        {view.kind === 'words' ? (
-          view.missing !== undefined ? (
-            <MissingFactsWords view={view.missing} onOpen={onOpenFact} data-stress-page="words" />
-          ) : (
-            <p className="py-12 text-center text-body text-stone-900" data-stress-page="words">
-              {view.words}
-            </p>
-          )
+        {plans === undefined ? (
+          body
         ) : (
-          <Bars view={view} />
+          // The picker keeps one place in the tree whatever the page draws, so a pick keeps the keyboard's focus while the
+          // page goes from bars to its waiting words and back.
+          <div className="laptop:relative">
+            <div className="mb-3 laptop:absolute laptop:top-0 laptop:right-0 laptop:z-10 laptop:mb-0 laptop:w-60" data-stress-plan="">
+              <Select label={plans.label} hideLabel items={plans.items} value={plans.value} onValueChange={onPlan} className="w-full" />
+            </div>
+            {body}
+          </div>
         )}
       </PageFrame>
       {tray !== undefined ? (

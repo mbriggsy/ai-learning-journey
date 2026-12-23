@@ -80,7 +80,7 @@ describe('U17 §S0.3 — the RE-SAVER: a fresh save over an old plan', () => {
     expect(yearZero.description).toContain(String(BUILT_YEAR))
     // …and NOTHING on that column claims to be the save. This household saved minutes ago; the
     // old 'Your save' / "When you saved this" wording was flatly false for them AND contradicted
-    // the fresh "Saved to this device" badge sitting on the same screen.
+    // the fresh "Saved in this browser" badge sitting on the same screen.
     expect(yearZero.label).not.toMatch(/save/i)
     expect(yearZero.description).not.toMatch(/save/i)
 

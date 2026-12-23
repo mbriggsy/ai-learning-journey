@@ -150,7 +150,7 @@ describe('each line follows its value', () => {
     expect(row({ ...d, rothConversion: plan }, 'roth-conversion').lines).toEqual([copy.settingsRothPlanInheritedOnly])
   })
 
-  it('read-only: the Roth none-line names the action items but never "apply it there"', () => {
+  it('read-only: the Roth none-line names Action items but never the Apply a read-only tab can’t press', () => {
     const ro = rowsOf({ ...RETIRED, rothConversion: undefined }, true).methodology.find((x) => x.seat === 'roth-conversion')!
     expect(ro.lines).toEqual([copy.settingsRothNoneLineReadOnly])
     expect(copy.settingsRothNoneLineReadOnly).not.toMatch(/apply/i)
@@ -185,9 +185,9 @@ describe('each line follows its value', () => {
     const { workingYearCost: _w, ...noW } = SAVED
     const owed = row(noW as ScenarioDraft, 'working-year-tax').lines
     expect(withW[0]).toBe(copy.assumptionWorkingYearCheckValue)
-    expect(owed[0], 'never “this answer looks better than it really is” beside an answer that waits').toBe(copy.assumptionWorkingYearCheckValue)
-    expect(owed.join(' ')).not.toContain('If it falls short, this answer looks better than it really is')
-    expect(copy.assumptionWorkingYearTaxValue, '[test setup] the words the arm keeps away').toContain('If it falls short, this answer looks better than it really is')
+    expect(owed[0], 'never “your plan has no working year” beside someone working').toBe(copy.assumptionWorkingYearCheckValue)
+    expect(owed.join(' ')).not.toContain('your plan has no working year')
+    expect(copy.assumptionWorkingYearTaxValue, '[test setup] the words the arm keeps away').toContain('your plan has no working year')
     expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
   })
 
@@ -240,8 +240,8 @@ describe('the doors: each editable row opens its one home', () => {
       return rest as ScenarioDraft
     })()
     for (const d of [spent, notSure, saved, absent]) expect(workingYearLeftOverShownState(d), '[test setup] W stays out of date').toBe('waiting-on-w')
-    const SPENT = 'You said it’s spent or kept as cash, so no working year’s left over is added to your savings.'
-    const NOT_SURE = 'You weren’t sure, or save only some of it. The tool doesn’t ask how much yet, so no working year’s left over is added to your savings.'
+    const SPENT = 'You said the money left over is spent or kept as cash, so B9 adds none to your savings.'
+    const NOT_SURE = 'You said you save some of the money left over, or aren’t sure. B9 doesn’t ask how much yet, so it adds none to your savings.'
     const waits = /^(Until you (update|confirm or change) your figure for a working year|Your figure for a working year needs an update)/
     expect(row(spent, 'working-year-left-over').lines).toEqual([SPENT])
     expect(row(notSure, 'working-year-left-over').lines).toEqual([NOT_SURE])
@@ -381,7 +381,7 @@ describe('the surtax on investment income (the surtax build’s U5, KTD11)', () 
     expect(r.name).toBe(copy.assumptionInvestmentTaxName)
     expect(r.values).toEqual([])
     expect(r.lines).toEqual([slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000')])
-    expect(r.lines[0]).toContain('Federal tax includes the 3.8% tax on investment income once your income for the year passes a line. The line is $250,000 for the two of you together, not one each. It’s $200,000 once one of you is on your own.')
+    expect(r.lines[0]).toContain('If your yearly income is over $250,000 together, or $200,000 on your own, B9 adds a 3.8% federal tax. It’s on your investment income, up to the amount over that line.')
   })
 })
 
@@ -400,28 +400,30 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
     const r = row(RETIRED, 'taxable-yield')
     expect(r.name).toBe(copy.assumptionYieldName)
     expect(r.values).toEqual([])
-    expect(r.lines).toEqual([slots.assumptionYieldLine('December 1, 2026', { stock: '60', bond: '30', cash: '10' }, { stock: '1.08', bond: '4.2', cash: '3.66' })])
-    expect(r.lines[0]).toBe(
-      'Each year the tool counts the interest and dividends your brokerage accounts pay. It taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together, today about 60% stocks, 30% bonds and 10% cash, not each account’s own mix. It uses what three funds paid in the year to December 1, 2026: about 1.08% a year for a U.S. stock fund, 4.2% for a bond fund and 3.66% for a money-market fund. That estimate can be off either way. It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan. Which way yields will go can’t be known. An account’s forms are held too, as a share of its balance. So a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it still counts as income in three places. They’re the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.',
+    expect(r.lines).toEqual(slots.assumptionYieldLine('December 1, 2026', { stock: '60', bond: '30', cash: '10' }, { stock: '1.08', bond: '4.2', cash: '3.66' }).split('\n'))
+    // Three short paragraphs; joined, the whole text typed by hand.
+    expect(r.lines.length).toBe(3)
+    expect(r.lines.join(' ')).toBe(
+      'Each year, B9 taxes the interest and dividends your brokerage and bank accounts pay, then reinvests them. If you entered an account’s 1099 forms, B9 uses their rates. If you didn’t, it estimates from the mix of all your accounts: about 60% stocks, 30% bonds and 10% cash. It uses three funds’ rates for the year to December 1, 2026: U.S. stocks 1.08%, bonds 4.2%, cash 3.66%. The estimate is low for accounts with more bonds and cash than the rest. It is also low for foreign-stock funds and funds that pay out gains. It’s high for accounts with fewer bonds and less cash. Nobody can know how rates will move, so B9 keeps them, and your mix, the same every year. So a one-time payout on your forms counts every year, and your tax can look too high. B9 doesn’t tax tax-exempt interest, but counts it for the marketplace discount, Medicare’s income surcharge and tax on Social Security. It sees that interest only on your forms, so the estimate taxes all bond interest.',
     )
     // No account yet: no mix to name, and the words say what the estimate reads instead.
     expect(row({ ...RETIRED, enteredAccounts: [] }, 'taxable-yield').lines[0]).toContain(
-      'Otherwise it estimates them from the mix across all your accounts together (until every account’s mix is entered, it reads all of it as bonds), not each account’s own mix',
+      'If you didn’t, it treats the money as all bonds until every account has a mix.',
     )
   })
 
-  it('the surtax row’s list names the yield after a taxable account’s sold gains', () => {
+  it('the surtax row’s list names interest and dividends beside the gains', () => {
     expect(row(RETIRED, 'investment-income-tax').lines[0]).toContain(
-      'Investment income here means gains on what’s sold from a taxable account, and the interest and dividends your brokerage accounts pay. It also means rent, the taxed part of a home sale’s gain,',
+      'Investment income is the interest, dividends, rent and gains in it, and the taxed part of a non-qualified annuity.',
     )
   })
 
-  it('the working-year row names the yield in what savings can still create, in both arms (the pay check’s, and today’s all retired)', () => {
-    const item = 'That can be a Roth conversion, a required withdrawal, a brokerage account’s interest and dividends, or money taken out for Medicare costs.'
+  it('the working-year row names the yield in what savings can also add, in the pay check’s arm; the all-retired arm says it moves nothing', () => {
+    const item = 'Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs.'
     expect(row(SAVED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearCheckValue)
     expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
     expect(copy.assumptionWorkingYearCheckValue).toContain(item)
-    expect(copy.assumptionWorkingYearTaxValue).toContain(item)
+    expect(copy.assumptionWorkingYearTaxValue).toContain('This row changes nothing in your answer.')
   })
 })
 
@@ -429,15 +431,16 @@ describe('how a home sale counts (gap 5’s U11, R14)', () => {
   const HOMESALE = DEV_SEEDS.homesale
   const sale = HOMESALE.oneTimeInflows![0]!
 
-  it('the row names the sale as its card does, carries the sale’s tax line with the statute’s amounts and the unknowable, and never says “adds nothing to any tax”', () => {
+  it('the row names the sale as its card does, carries the sale’s tax line with the statute’s amounts and the unknowable, and never says “adds no tax”', () => {
     const r = rowsOf(HOMESALE).methodology.find((x) => x.seat === 'one-time-money')!
     expect(r.name).toBe(copy.assumptionOneTimeNameSale)
     expect(r.values).toEqual([slots.settingsHomeSaleValue('Selling the house', sale.year, '450,000')])
     expect(r.lines).toEqual([copy.settingsOneTimeLine, slots.settingsOneTimeSaleLine('500,000', '250,000'), copy.settingsOneTimeSaleUnknowable])
-    expect(r.lines.join(' ')).not.toContain('adds nothing to any tax')
+    expect(r.lines.join(' ')).not.toContain('adds no tax')
+    expect(copy.settingsOneTimeGiftLine, '[test setup] the gift’s words').toContain('adds no tax')
     expect(r.door).toBeUndefined()
     // The surtax build's U5: the sale line ends at its survivor sentence; the surtax is charged, so no line says otherwise.
-    expect(slots.settingsOneTimeSaleLine('500,000', '250,000').endsWith('so a survivor’s taxed gain can read high.')).toBe(true)
+    expect(slots.settingsOneTimeSaleLine('500,000', '250,000').endsWith('so their tax can look too high.')).toBe(true)
     expect(r.lines.join(' ')).not.toMatch(/surtax/i)
   })
 
@@ -445,6 +448,8 @@ describe('how a home sale counts (gap 5’s U11, R14)', () => {
     if (sale.kind !== 'homeSale') throw new Error('[test setup] the homesale seed holds a sale')
     const closed: ScenarioDraft = { ...HOMESALE, oneTimeInflows: [{ ...sale, amountReal: 0, closed: true }] }
     expect(rowsOf(closed).methodology.find((x) => x.seat === 'one-time-money')!.values).toEqual([slots.settingsHomeSaleValue('Selling the house', sale.year, null)])
+    // A closed sale adds no money (its amount is 0 in the run), so the row says so right under "B9 adds the money".
+    expect(rowsOf(closed).methodology.find((x) => x.seat === 'one-time-money')!.lines.slice(0, 2)).toEqual([copy.settingsOneTimeLine, copy.settingsOneTimeClosedLine])
     const both: ScenarioDraft = { ...HOMESALE, oneTimeInflows: [{ id: 'g1', kind: 'gift', name: 'Mom’s estate', year: sale.year + 1, amountReal: 100_000 }, sale] }
     const r = rowsOf(both).methodology.find((x) => x.seat === 'one-time-money')!
     expect(r.name).toBe(copy.assumptionOneTimeNameBoth)

@@ -141,6 +141,8 @@ describe('SaveFlow — the Fork B update-apply hold across commit→export', () 
     await reachSecuring()
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(copy.saveErrorQuota)
+    // The sentence says "try again", so the button that goes back to the passphrase says it too.
+    expect(screen.getByRole('button', { name: copy.exportRetry })).toBeTruthy()
     expect(onCommitted).not.toHaveBeenCalled() // a refused save never reports a commit
     expect(await readyToApplyUpdate(idleGate)).toBe(true)
   })

@@ -283,7 +283,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     stress: [
       'Every bar reads your odds if you stop in 2033, the date for the essentials alone, without your Guardrails.',
       'No bar here tests stopping at your date with your Guardrails.',
-      'These odds use essentials-only spending, not your full budget.',
+      'These odds use the essentials alone, not your full spending.',
     ],
     chart: 'In this chart, work stops in 2033, the date for the essentials alone, without your Guardrails.',
     alone: ['This chart draws your plan without Guardrails, on the essentials alone once work stops in 2033.'],
@@ -541,7 +541,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     const tray = trayView({ draft, balancesYear: 2026, offers: railOffers(draft, { year: 2033 }), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(2026, 2026) })
     const row = [...tray.left, ...tray.right].flatMap((g) => g.rows).find((r) => r.id === 'stop-year')!
     expect(row.control).toMatchObject({ kind: 'stops', offer: { planYear: 2033 }, value: { years: [2033, 2033] } })
-    expect(row.notes[1]).toBe('B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.')
+    expect(row.notes[1]).toBe('B9 works out the year the first of you stops working. You can try another year here, but Apply never changes that year in your plan.')
   })
 
   it('no side of its own where the answer is not read with the style, or the plan holds none', () => {

@@ -9,8 +9,7 @@ import { confirmedWorkingYearCost } from '../workingYearQuote'
 // The pay check's U9: which arm the working-year methodology row renders. The BUILT run decides
 // (`workingYearCostForRun`, insight 132); where no run can be built, the arm of the run that WILL show stands in: on the
 // date route every run that can show carries W (W is a missing fact there until it carries, council wf_4e81f0de-84e), so
-// the pay check's arm, never today's row, whose "this answer looks better than it really is" describes a date answer no
-// plan shows any more.
+// the pay check's arm, never today's row, whose "your plan has no working year" is false of a plan with someone working.
 describe('methodologyArmFor — the working-year row’s arm (U9, KTD22)', () => {
   const withW = (d: ScenarioDraft): ScenarioDraft => {
     const w = confirmedWorkingYearCost(d)

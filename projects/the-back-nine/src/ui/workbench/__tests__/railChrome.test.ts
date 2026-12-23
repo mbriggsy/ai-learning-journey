@@ -231,9 +231,9 @@ describe('applyState — Apply is withheld for a stop year and the mix, with wor
     expect(applyState(draft, [mix], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
     expect(applyState(draft, [aca, mix], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
     expect(applyState(draft, [stop, mix], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldBoth })
-    // Each reason says that taking those out lets the rest apply as compared.
+    // Each reason says that putting those back lets the rest apply.
     for (const k of ['workbenchRailApplyWithheldStop', 'workbenchRailApplyWithheldMix', 'workbenchRailApplyWithheldBoth'] as const) {
-      expect(copy[k]).toContain('the rest applies exactly as compared')
+      expect(copy[k]).toContain('To apply any other changes, put ')
     }
   })
 
@@ -243,12 +243,12 @@ describe('applyState — Apply is withheld for a stop year and the mix, with wor
       const out = applyState(holdsStock, bundle, BALANCES_YEAR, true)
       expect(out).toEqual({ kind: 'withheld', words: slots.workbenchRailApplyWithheldFall(stopToo, mixToo, 1) })
     }
-    expect(slots.workbenchRailApplyWithheldFall(true, true, 1)).toContain('a stop year, a mix and a stock’s fall')
+    expect(slots.workbenchRailApplyWithheldFall(true, true, 1)).toContain('its own year to stop working, its own mix and a stock’s fall')
     // Two stocks falling: putting one back would leave Apply still held, so the words say both.
     const two = applyState(holdsStock, [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }, { kind: 'stock-fall', ticker: 'ZZZQY', to: 'zero' }], BALANCES_YEAR, true)
     expect(two.kind === 'withheld' && two.words).toContain('2 stocks falling')
-    expect(two.kind === 'withheld' && two.words).toContain('Put them back to the plan')
-    expect(slots.workbenchRailApplyWithheldFall(false, false, 1)).toContain('the rest applies exactly as compared')
+    expect(two.kind === 'withheld' && two.words).toContain('put them back and press Refresh')
+    expect(slots.workbenchRailApplyWithheldFall(false, false, 1)).toContain('To apply any other changes, put the stock back and press Refresh.')
   })
 
   it('the rest of the bundle, once those are out: open on a current reading, waiting otherwise; empty says so', () => {
@@ -284,9 +284,9 @@ describe('applyState — Apply is withheld for a spending style it would write t
     // The words name the missing answer as the tray's notes line does, where it is asked, and the way back.
     expect(copy.workbenchRailApplyWithheldStyle).toContain('how much of your spending can’t be cut')
     expect(copy.workbenchRailApplyWithheldStyle).toContain('Retirement expenses, under Profile → Expenses')
-    expect(copy.workbenchRailApplyWithheldStyle).toContain('the rest applies exactly as compared')
-    // The what-if runs with no rule, so the stop year's and the mix's "can be tried here" would be false.
-    expect(copy.workbenchRailApplyWithheldStyle).not.toContain('can be tried here')
+    expect(copy.workbenchRailApplyWithheldStyle).toContain('to apply any other changes, put your plan’s spending style back')
+    // The what-if runs with no rule, so the stop year's and the mix's "You can try" it here would be false.
+    expect(copy.workbenchRailApplyWithheldStyle).not.toMatch(/can try/i)
   })
 
   it('open where the rule builds: the hold figure answered (a typed $0 is an answer), or a budget', () => {
@@ -508,7 +508,7 @@ describe('the bundle the rail holds', () => {
     for (const w of words) expect(w.length).toBeGreaterThan(10)
   })
 
-  it('the one-time refusals (KTD6): each worded one names its item in quotes after its noun and says the what-if isn’t run; gone names none; none says when the balances were entered or saved', () => {
+  it('the one-time refusals (KTD6): each worded one names its item in quotes after its noun and says B9 can’t run the what-if; gone names none; none says when the balances were entered or saved', () => {
     const wordsOf = (r: WhatIfRefusal) => refusalWords(r, 2026)
     const noun = (r: WhatIfRefusal): string =>
       r.kind === 'one-time-unsettled' || r.kind === 'one-time-year-outside'
@@ -520,7 +520,7 @@ describe('the bundle the rail holds', () => {
           : 'The home sale'
     for (const r of ONE_TIME_REFUSALS) {
       const w = wordsOf(r)
-      expect(w, r.kind).toMatch(/isn’t run/)
+      expect(w, r.kind).toMatch(/B9 can’t run/)
       expect(w, r.kind).not.toMatch(/\b(entered|saved)\b/)
       if (r.kind === 'one-time-gone') {
         expect(w).not.toMatch(/“/)
@@ -532,15 +532,15 @@ describe('the bundle the rail holds', () => {
     expect(wordsOf(homes)).toContain('“Selling the cabin”')
     // A gift is asked whether its money came; a sale whether it closed.
     const unsettled = ONE_TIME_REFUSALS.filter((r) => r.kind === 'one-time-unsettled')
-    expect(wordsOf(unsettled.find((r) => r.itemKind === 'gift')!)).toMatch(/If it has come in, delete it on the Income page/)
-    expect(wordsOf(unsettled.find((r) => r.itemKind === 'homeSale')!)).toMatch(/Say on the Income page whether it has closed/)
+    expect(wordsOf(unsettled.find((r) => r.itemKind === 'gift')!)).toMatch(/If it has come in, delete it under Profile → Income/)
+    expect(wordsOf(unsettled.find((r) => r.itemKind === 'homeSale')!)).toMatch(/Under Profile → Income, say whether it has closed/)
     // The Income page asks whether a gift came only for the balances' own year.
-    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2026, balancesYear: 2026 })).toContain('which asks whether it has come in')
-    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2025, balancesYear: 2026 })).not.toContain('which asks whether it has come in')
+    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2026, balancesYear: 2026 })).toContain('B9 then asks whether it has come in')
+    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2025, balancesYear: 2026 })).not.toContain('B9 then asks whether it has come in')
     // The range words: from a first year on while an age is unknown, and none open past the last year.
     const outside = { kind: 'one-time-year-outside', itemId: 'g', name: 'G', itemKind: 'gift', itemYear: 2030, year: 2025, firstYear: 2027 } as const
-    expect(wordsOf({ ...outside, lastYear: 2088 })).toContain('Pick a year from 2027 to 2088.')
-    expect(wordsOf({ ...outside, lastYear: undefined })).toContain('Pick a year from 2027 on.')
+    expect(wordsOf({ ...outside, lastYear: 2088 })).toContain('Enter a year from 2027 to 2088.')
+    expect(wordsOf({ ...outside, lastYear: undefined })).toContain('Enter a year from 2027 on.')
     expect(wordsOf({ ...outside, firstYear: 2081, lastYear: 2080 })).toContain('Your plan has no year it can move to.')
   })
 })

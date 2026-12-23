@@ -673,7 +673,7 @@ describe('composeReentry — the read-back', () => {
       startCalendarYear: s.startCalendarYear - 3,
     } as CurrentScenario
     const view = composeReentry(doctored, reportFor(doctored), NO_SENTENCES)
-    const budgetLines = view.noteLines.filter((l) => l.includes('budget'))
+    const budgetLines = view.noteLines.filter((l) => l.includes('spending lines'))
     expect(budgetLines).toEqual([
       slots.stalenessBudgetLine(doctored.startCalendarYear), // travel + gifts, ONE line
       slots.stalenessBudgetLine(doctored.startCalendarYear + 1), // the boat's own year
@@ -980,7 +980,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     const lines = linesFor('dip', exposure, DAY_BEFORE)
     expect(lines).toEqual([slots.stalenessPricing(copy.stalenessPricingTax)])
     // The rendered words, typed out (the slot is the producer; this pins what the household reads).
-    expect(lines[0]).toBe('Since your save, we’ve changed how this tool works out your taxes. This reading uses the current method.')
+    expect(lines[0]).toBe('After you saved, B9 changed how it works out your taxes. It now uses the new method.')
   })
 
   it('a `datenc` vault adds "your state tax" — NC’s AGI-derived base takes the pay too', () => {

@@ -44,7 +44,7 @@ import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotation
 import { copy, slots, type CopyKey } from '../../copy'
 import { formatBracketPercent } from '../../money'
 import { mixWords, yieldTableDateWords, yieldTableRateWords } from '../../yieldDollars'
-import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbench/railChrome'
+import { paceOffers, paceWords, POLICY_HELP, policyWords, rothDoorOpen } from '../../workbench/railChrome'
 import { lineEchoWords, type CommittedPlanRows } from '../../rothLinePlan'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
@@ -132,14 +132,6 @@ export interface SettingsInput {
    *  `steadyStats`; all-retired route only): the spending style's typed-start line sets it beside the typed share
    *  (measured ruling 2, b9-100). Absent before that run lands and on a plan still working. */
   readonly startRateNow?: number
-}
-
-const POLICY_HELP: Readonly<Record<ScenarioDraft['drawdownPolicy'], CopyKey>> = {
-  proportional: 'leverPolicyProportionalHelp',
-  'taxable-first': 'leverPolicyTaxableFirstHelp',
-  'pre-tax-first': 'leverPolicyPreTaxFirstHelp',
-  'bracket-fill': 'leverPolicyBracketFillHelp',
-  custom: 'leverPolicyCustomHelp',
 }
 
 /** Percent with its glyph ("5%", "4.1%"), read straight off `productionMarket.value`, never re-typed. */
@@ -268,7 +260,7 @@ export function settingsRows(
     })
   }
   // How one-time money counts (gap 5's U5, R14; the home sale's since U11): a line per item in its card's words, then the
-  // rule, then each kind's tax line by the kinds the plan holds ("adds nothing to any tax" is a gift's alone). No door:
+  // rule, then each kind's tax line by the kinds the plan holds ("adds no tax" is a gift's alone). No door:
   // each item's one home is its Profile → Income drawer (insight 058). The heir line only where an item is one person's.
   const oneTime = d.oneTimeInflows ?? []
   const mix = oneTimeMixOf(oneTime.map((item) => item.kind))
@@ -281,6 +273,7 @@ export function settingsRows(
       values: oneTime.map((item) => settingsOneTimeValue(item)),
       lines: [
         copy.settingsOneTimeLine,
+        ...(oneTime.some((item) => item.kind === 'homeSale' && item.closed === true) ? [copy.settingsOneTimeClosedLine] : []),
         ...(gifts ? [copy.settingsOneTimeGiftLine] : []),
         ...(sales
           ? [slots.settingsOneTimeSaleLine(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single)), copy.settingsOneTimeSaleUnknowable]
@@ -368,7 +361,7 @@ export function settingsRows(
     seat: 'taxable-yield',
     name: copy.assumptionYieldName,
     values: [],
-    lines: [slots.assumptionYieldLine(yieldTableDateWords(), blend === null ? null : mixWords(blend.mix), yieldTableRateWords(), liveMixPath(d)?.byYear)],
+    lines: slots.assumptionYieldLine(yieldTableDateWords(), blend === null ? null : mixWords(blend.mix), yieldTableRateWords(), liveMixPath(d)?.byYear).split('\n'),
   }
   const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow, yieldRow]
   // The heirs' bracket ranks only the leave-more goal's strategies: anywhere else a row would be a hollow door. Unchosen,

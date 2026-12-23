@@ -12,9 +12,8 @@ import { workingYearCostStaleness, workingYearQuote } from './workingYearQuote'
  *  (insight 132): `'priced'` — the run carries W — reads the pay check's arm, `'unpriced'` today's
  *  row (KTD22). Where no run can be built (`'unknown'`) there is no run to read, so it reads the arm of
  *  the run that WILL show: on the date route every run that can show carries W (W is a missing fact there
- *  until it carries, council wf_4e81f0de-84e), so the pay check's arm, never today's row, whose "this answer
- *  looks better than it really is" describes a date answer no plan can show any more; off the date route,
- *  today's row. */
+ *  until it carries, council wf_4e81f0de-84e), so the pay check's arm, never today's row, whose "your plan
+ *  has no working year" is false of a plan with someone working; off the date route, today's row. */
 export function methodologyArmFor(d: ScenarioDraft): MethodologyArm {
   const read = workingYearCostForRun(d)
   if (read === 'priced') return 'workingCost'
@@ -37,7 +36,7 @@ export function workingCostValueLine(d: ScenarioDraft): string {
       ? slots.assumptionWorkingCostConfirmedBudget(figure)
       : slots.assumptionWorkingCostConfirmed(figure)
   }
-  // A yes kept through the stale note's door carries the keep stamp (KTD10): "kept", never "your own figure" —
+  // A yes kept through the stale note's door carries the keep stamp (KTD10): "kept", never "You entered it" —
   // the household never typed it.
   return w.keptOverQuoteReal !== undefined
     ? slots.assumptionWorkingCostKept(figure)

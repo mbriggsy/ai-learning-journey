@@ -6,8 +6,8 @@
  * two can never drift apart. A non-test module inside `__tests__/` (the `solveIdentityFixtures.ts`
  * precedent): lint-exempt, never collected as a suite.
  *
- * Deliberately NOT catalog-wide: `assumptionMarketProvenance` ("A deliberately conservative default …")
- * predates the ruling and is out of its scope, so each sweep names the strings it owns.
+ * Deliberately NOT catalog-wide: the ruling is about the pay check's strings, so each sweep names the
+ * strings it owns.
  */
 export interface HawkBanPattern {
   readonly word: string

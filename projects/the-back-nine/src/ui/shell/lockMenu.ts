@@ -6,8 +6,8 @@
  *
  * The lock's own word is the plan's save state, on the bar at all times (a state is never hidden inside a menu); the
  * menu adds the state's sentence and the actions that state allows:
- * - no vault yet: Keep, which opens the save ceremony ("Keep this answer", or "Save this plan" while a fact is owed and
- *   no answer shows);
+ * - no vault yet: Keep, which opens the save ceremony ("Save your plan", whether or not a fact is owed and an answer
+ *   shows);
  * - saved: nothing to save (Back up where the tab can write);
  * - unsaved changes: Save your changes;
  * - saving: nothing (the write is in flight);

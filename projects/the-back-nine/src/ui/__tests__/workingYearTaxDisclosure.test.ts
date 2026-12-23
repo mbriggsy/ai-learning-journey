@@ -16,8 +16,9 @@ import { ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
  * row the PRICE of option (A): the engine change and these words ship in one commit, or neither.
  *
  * The words are PLAIN by his ruling (2026-10-20, on the first Caddie walk's draft — "I feel like I need
- * a PHD or lawyer with me to read our own verbiage"): three short paragraphs — the premise and its
- * one-way cost, the costliest-of-a-few-ways rule, what is left out.
+ * a PHD or lawyer with me to read our own verbiage"): three short paragraphs — the lead, the
+ * costliest-of-a-few-ways rule, what is left out. Since 2026-12-23 the default arm's lead says only that the
+ * row moves nothing: its one reader is an all-retired household, whose plan has no working year.
  *
  * The pins:
  *  - CENSUS: the registry carries exactly six rows, in order, each on its own seat (`seat === id`,
@@ -32,22 +33,21 @@ import { ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
  *    pattern, one that drops the point reds here). HIS NIIT clause (`recDiscNiit`, 2026-10-05), once pinned
  *    here verbatim, left with the surtax build's U5: U3 charges the surtax, so the row no longer names it;
  *  - REFERENT: the row's floor claims are TRUE of the shipped floor, on figures derived by hand from
- *    Rev. Proc. 2025-32 (DND 012 — never computed by the function under test): "uses whichever comes
- *    out highest" (the charge IS the costliest reading); "your real tax could still be higher or
+ *    Rev. Proc. 2025-32 (DND 012 — never computed by the function under test): "a few ways, and uses
+ *    the highest" (the charge IS the costliest reading); "Your real tax could still be higher or
  *    lower" (a 20/80 split costs MORE than the charge, and an all-gains household is charged MORE than
- *    its real tax — both directions, so the sentence is a fact, never decoration); and pay covering
- *    "the tax on your pay and investment income" (with no portfolio income the charge is T(0, ss), here
- *    0, whatever B and I are). Its clamp claim — "It doesn’t check that your pay really covers all of
- *    that" — is the §7 clamp, pinned where it lives: `simulate.test.ts`'s "a working year with a living
- *    worker draws ZERO — even when spending exceeds salary + SS".
+ *    its real tax — both directions, so the sentence is a fact, never decoration); and savings paying
+ *    only the tax "on top of your pay and investment income" (with no portfolio income the charge is
+ *    T(0, ss), here 0, whatever B and I are).
  */
 
 const entry = METHODOLOGY_DISCLOSURES.find((m) => m.id === 'working-year-tax')
 
-/** Every string the row renders — its name and each line, read THROUGH the registry entry. */
+/** Every string the row renders — its name and each line, read THROUGH the registry entry — and the two paragraphs the pay
+ *  check's arm prints under its own lead (the default arm, nobody working, is its lead alone since 2026-12-23). */
 function rowStrings(): readonly string[] {
   if (entry === undefined) throw new Error('[test setup] no working-year-tax row in METHODOLOGY_DISCLOSURES')
-  return [copy[entry.nameKey], ...entry.lineKeys.map((k) => copy[k])]
+  return [copy[entry.nameKey], ...entry.lineKeys.map((k) => copy[k]), copy.assumptionWorkingYearTaxReadings, copy.assumptionWorkingYearTaxOmissions]
 }
 
 /** The Hawk's narrowed ban — the ONE lexicon and its planted corpus (`hawkBan.ts`), shared with the copy
@@ -69,11 +69,8 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     }
     expect(requiredSeats(), 'the completeness walk renders-or-reds this seat').toContain('working-year-tax')
     expect(entry?.nameKey).toBe('assumptionWorkingYearTaxName')
-    expect(entry?.lineKeys).toEqual([
-      'assumptionWorkingYearTaxValue',
-      'assumptionWorkingYearTaxReadings',
-      'assumptionWorkingYearTaxOmissions',
-    ])
+    // With nobody working the row is its lead alone: the two paragraphs under it describe a working year (2026-12-23).
+    expect(entry?.lineKeys).toEqual(['assumptionWorkingYearTaxValue'])
   })
 
   it('BANNED — no string the row renders says "conservative", "worst case" or "only later" (the Hawk’s narrowed ban)', () => {
@@ -100,37 +97,33 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
 
   it('R13 COVERAGE — every point the row owes is still said', () => {
     const value = copy.assumptionWorkingYearTaxValue
+    const check = copy.assumptionWorkingYearCheckValue
     const readings = copy.assumptionWorkingYearTaxReadings
     const out = copy.assumptionWorkingYearTaxOmissions
-    // Scope: the working years. Pay covers living costs, the tax on pay + investment income (the
-    // investment income's own tax is never drawn from savings — R3), and the yearly contributions.
-    expect(value).toMatch(/still working/i)
-    expect(value).toMatch(
-      /pay as covering three things each year\. They are your living costs, the tax on your pay and investment income, and what you put into savings/i,
-    )
-    // The clamp's one-way cost, named (§7's owed disclosure): pay is never checked against that whole
-    // load, and a shortfall makes the answer read better than it is.
-    expect(value).toMatch(/doesn’t check that your pay really covers all of that/i)
-    expect(value).toMatch(/falls short[^.]*looks better than it really is/i)
+    // The default arm's one reader is an all-retired household: no working year, so nothing to say but that. (The
+    // clamp's old one-way cost, pay never checked, is no plan's since W is owed before any answer shows; the pay
+    // check's own line says what a short year does.)
+    expect(value).toBe('Neither of you works now, so your plan has no working year. This row changes nothing in your answer.')
     // What savings still produces in those years — taxable income, never "money out" (a conversion
     // moves money inside savings) — its tax figured ON TOP of pay + investment income (KTD1) and paid
-    // from savings.
-    expect(value).toMatch(/create taxable income[^.]*\. [^.]*Roth conversion[^.]*required withdrawal[^.]*Medicare/i)
-    expect(value).toMatch(/on top of your pay and investment income[^.]*paid from savings/i)
+    // from savings. In the pay check's lead, the arm every working household reads.
+    expect(check).toMatch(/add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs/i)
+    expect(check).toMatch(/on top of your pay and investment income[^.]*draws the tax from your savings/i)
     // No known tax character, so the costliest of a few ways — which can still sit above or below the
     // household's real tax (the REFERENT arms below prove both directions).
     // The U6 fix round (M34): the unknown split is named as the typed working-year figure's, and a brokerage account's split
     // is its forms' or the estimate's, never part of the guess.
-    expect(readings).toMatch(/other investment income in a working year.*doesn’t ask how it splits/i)
-    expect(readings).toMatch(/brokerage account’s interest and dividends aren’t part of that guess. Their split comes from the account’s forms or the estimate/)
-    expect(readings).toMatch(/a few ways and uses whichever comes out highest/i)
-    expect(readings).toMatch(/mix, your real tax could still be higher or lower/i)
+    // Scoped by its own words: the unknown split is a working year's alone (the floor is a working-year term).
+    expect(readings).toMatch(/^In a working year, B9 doesn’t ask how your “Other interest and dividends” are taxed/)
+    expect(readings).toMatch(/For a brokerage or bank account, B9 uses its 1099 forms or its own estimate instead/)
+    expect(readings).toMatch(/a few ways, and uses the highest/i)
+    expect(readings).toMatch(/your real tax could still be higher or lower/i)
     // Investment income counts only for a working member; a retired member's is never asked for.
-    expect(out).toMatch(/counts only for whoever is still working/i)
-    expect(out).toMatch(/doesn’t ask for it once someone has stopped/i)
+    expect(out).toMatch(/only for whoever still works/i)
+    expect(out).toMatch(/doesn’t ask for them once someone has stopped/i)
     // HIS NIIT clause (recDiscNiit, 2026-10-05) left with the surtax build's U5 (the surtax is charged): the Omissions
-    // paragraph is its first sentence alone, never a reword of his.
-    expect(out).toBe('The investment income you enter for a working year counts only for whoever is still working. The tool doesn’t ask for it once someone has stopped.')
+    // paragraph names no surtax.
+    expect(out).toBe('B9 counts your “Other interest and dividends” in a working year only for whoever still works. It doesn’t ask for them once someone has stopped.')
   })
 
   // Rev. Proc. 2025-32 (irs.gov/pub/irs-drop/rp-25-32.pdf, read 2026-10-20), MFJ: §4.01 Table 1 — 10 %
@@ -159,7 +152,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0, minLivingAge: 50 },
     )
 
-  it('REFERENT — "uses whichever comes out highest": the floor charges the costliest pure reading, whichever wins (hand-derived, DND 012)', () => {
+  it('REFERENT — "a few ways, and uses the highest": the floor charges the costliest pure reading, whichever wins (hand-derived, DND 012)', () => {
     const charged = workingYearFederalCharge(floor(), X, 0, 0, 0).tax
     expect(charged, 'the gains reading — the costliest of 1,000 / 2,200 / 2,500').toBeCloseTo(2_500, 6)
     // A second household where the ORDINARY reading wins, so no single fixed reading passes both
@@ -213,7 +206,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     )
   })
 
-  it('REFERENT — pay covers "the tax on your pay and investment income": with no portfolio income the charge is T(0, ss) — here 0 — whatever B and I are', () => {
+  it('REFERENT — savings pays only what comes "on top of your pay and investment income": with no portfolio income the charge is T(0, ss) — here 0 — whatever B and I are', () => {
     // The pay and the investment income carry real tax by themselves (the ordinary reading alone is
     // $13,624 by Table 1), and none of it is portfolio-funded: R3's NEGATIVE, as the row words it.
     expect(workingYearFederalCharge(floor(), 0, 0, 0, 0).tax).toBe(0)
@@ -289,11 +282,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
 
   it('the W-absent arm is today’s row, verbatim (KTD22) — under every reading and every left-over state', () => {
     for (const s of LEFT_OVER_SHOWN_STATES) {
-      expect(methodologyLines(row(), 'default', 'agi-derived', s, 'update'), s).toEqual([
-        'assumptionWorkingYearTaxValue',
-        'assumptionWorkingYearTaxReadings',
-        'assumptionWorkingYearTaxOmissions',
-      ])
+      expect(methodologyLines(row(), 'default', 'agi-derived', s, 'update'), s).toEqual(['assumptionWorkingYearTaxValue'])
     }
   })
 
@@ -349,7 +338,8 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
   it('BUILD 2: no left-over line carries a dollar figure or a digit, and none names a lean (R14, R16)', () => {
     for (const k of new Set([...Object.values(LEFT_OVER_LINE), ...Object.values(LEFT_OVER_LINE_CONFIRM)])) {
       const s = copy[k as keyof typeof copy]
-      expect(s, k).not.toMatch(/\$|\d/)
+      // The app's own name carries a digit, and it is the word list's name for the app (as the copy guard reads it).
+      expect(s.replaceAll('B9', 'the app'), k).not.toMatch(/\$|\d/)
       expect(lintCopy(s, ['free-numeral']), k).toEqual([])
       expect(s, k).not.toMatch(/better|worse|either way|earlier|conservativ/i)
     }
@@ -362,15 +352,15 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     }
     // …and its positive twin on the moved line (the round review's L3 F9: only the saved line had one).
     expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toMatch(/the smaller of the two amounts, then and now\./)
-    expect(copy.assumptionWorkingYearCheckLeftOverNotAsked).toMatch(/only when two things are true\. Your first working year shows some left over/)
+    expect(copy.assumptionWorkingYearCheckLeftOverNotAsked).toMatch(/only when two things are true\. Your first working year has some/)
   })
 
   it('U11 walk 8’s W8-R5 (b): the two "saved" lines name what was saved — "all the money left over in a working year", never the bare "all of it", which had no referent in the sheet — typed by hand', () => {
     expect(copy.assumptionWorkingYearCheckLeftOverSaved).toBe(
-      'You said all the money left over in a working year is saved. So in each working year you’re both alive, what’s left over is added to your savings. No year adds more than your first working year has left over. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
+      'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year while you’re both living. No year adds more than your first working year has left over. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
     )
     expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toBe(
-      'You said all the money left over in a working year is saved. Your first working year’s left over has changed since then. So each working year adds at most the smaller of the two amounts, then and now. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
+      'You said you save all the money left over in a working year. Since then, what your first working year has left over has changed. So each working year adds at most the smaller of the two amounts, then and now. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
     )
   })
 
@@ -387,7 +377,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     expect(methodologyLines(row(), 'workingCost', 'unpriced', 'absent', 'update')).toEqual(at(inW))
     for (const reading of ['none', 'class-based', 'unpriced'] as const) {
       const text = copy[methodologyLines(row(), 'workingCost', reading, 'absent', 'update')[8] as keyof typeof copy]
-      expect(text, reading).toMatch(/the answer looks better than it really is/)
+      expect(text, reading).toMatch(/your answer looks better than it really is/)
       expect(text, reading).not.toMatch(/either way/)
     }
     // Today's row never carried any of them, under any reading.
@@ -424,16 +414,11 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     }
   })
 
-  it('the rewrite drops the unchecked-pay claim, says the check and the draw, and keeps the old paragraph’s last two sentences word for word', () => {
-    const old = copy.assumptionWorkingYearTaxValue
-    const rewrite = copy.assumptionWorkingYearCheckValue
-    const carried = old.slice(old.indexOf('Savings can still'))
-    expect(carried.length, 'the carried tail is real text').toBeGreaterThan(100)
-    expect(rewrite.endsWith(carried), 'sentences 3–4 carry over verbatim').toBe(true)
-    expect(rewrite).not.toMatch(/doesn’t check that your pay/i)
-    expect(rewrite).toMatch(/checks each year’s pay against what you said a working year costs/i)
-    expect(rewrite).toMatch(/payroll tax, and income tax on that income and your investment income\. [^.]*what you put into savings, and your working-year figure/i)
-    expect(rewrite).toMatch(/comes up short[^.]*comes out of savings/i)
+  it('the lead says what comes in, everything that goes out (loan payments among it, gap 4’s U12), and where a short year’s rest comes from', () => {
+    const lead = copy.assumptionWorkingYearCheckValue
+    expect(lead).toMatch(/adds up your pay, the Social Security you’re paid and any other income\./)
+    expect(lead).toMatch(/takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”\. The income tax is on all that income and your investment income\./)
+    expect(lead).toMatch(/comes up short, B9 draws the rest from your savings/)
   })
 
   it('each gap key names its lean, read BY KEY: better than real (K1–K5), either way (K6–K8), a little worse (K10–K13, K15)', () => {
@@ -452,11 +437,11 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       'assumptionWorkingYearCheckSpouseMedicare',
     ] as const
     for (const k of better) expect(copy[k], k).toMatch(/better than (it|they) really (is|are)/)
-    expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is\. If it rises, the answer looks a little worse/)
+    expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is\. If it rises, your answer looks a little worse/)
     expect(copy.assumptionWorkingYearCheckWorkState).toMatch(/either way/)
     expect(copy.assumptionWorkingYearCheckWageFigures).toMatch(/taxed a little low\. [^.]*holds back a little more of an early benefit/)
     for (const k of worse) {
-      expect(copy[k], k).toMatch(/a little worse than (it|they) really (is|are)|read a little low/)
+      expect(copy[k], k).toMatch(/a little worse than (it|they) really (is|are)|look a little low/)
       expect(copy[k], k).not.toMatch(/better than/)
     }
     // Every gap key of the arm is in exactly one group, or the left-over family (which names no lean).

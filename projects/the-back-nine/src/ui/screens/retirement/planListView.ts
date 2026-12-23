@@ -228,7 +228,7 @@ export function planListView(input: PlanListInput): PlanListView {
     title: copy.planListTitle,
     pinned,
     rows: kept.map((k) => ({ id: k.id, name: k.name, shownLeft: k.id === input.leftKept, shownRight: k.id === input.rightKept })),
-    ...(kept.length === 0 ? { empty: copy.planListEmpty } : {}),
+    ...(kept.length === 0 ? { empty: writes.kind === 'hidden' ? copy.planListEmptyViewOnly : copy.planListEmpty } : {}),
     canWrite: writes.kind === 'open',
     ...(writes.kind === 'withheld' ? { withheld: writes.words } : {}),
     ...(writes.kind === 'open' && writes.ceremony ? { ceremonyNote: kept.length > 0 ? copy.planListFirstListNote : copy.planListFirstNote } : {}),

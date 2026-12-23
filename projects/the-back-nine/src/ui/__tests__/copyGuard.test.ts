@@ -272,11 +272,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const cut = base.indexOf(prefixEnd)
     expect(cut, 'the real-bill clause anchors the shared prefix').toBeGreaterThan(0)
     expect(budget.startsWith(base.slice(0, cut + prefixEnd.length)), 'the twins share the whole prefix verbatim').toBe(true)
-    expect(base).toContain('only if you kept it inside your spending figure')
-    expect(budget).toContain('only if you gave it a budget line yourself')
+    expect(base).toContain('only if you put it in your spending')
+    expect(budget).toContain('only if you put it in one of your lines')
     // The old tail, "— most budgets don’t", went 2026-12-10: the budget's face now tells this household to give the
     // bill a line (`copy.spendCountState`), so a claim about what most budgets hold had no basis left.
-    expect(budget.endsWith('only if you gave it a budget line yourself.'), 'the condition closes the note').toBe(true)
+    expect(budget.endsWith('only if you put it in one of your lines.'), 'the condition closes the note').toBe(true)
     expect(budget).not.toContain('most budgets')
   })
 
@@ -445,7 +445,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // --- THE ENGINE'S OWN METHOD (the engine-domain council, 2026-09-27 — `report.pricing`, off
   //     `src/engine/pricingVersion.ts`). A change to how the ENGINE CODE works a figure out, with no law
   //     moved and no reference table re-dated. So its three lines never speak the rules register (the
-  //     hero's "Figured under today’s rules" echo is for law — insight 074 inverted), never "reference
+  //     hero's "B9 used today’s rules" echo is for law — insight 074 inverted), never "reference
   //     data" (that is the aggregate's sentence, and nothing was re-dated), never "improved / refined /
   //     corrected" (each reads as "your number got better"), and never a DIRECTION: a rosier and a
   //     harsher move read the same; the recompute itself carries the verdict. Checked against the shipped
@@ -480,8 +480,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // CONTROLS (burned/070): every net bites a real sentence, or the sweep above is theatre.
     expect(copy.stalenessHeroNote, 'the rules register is real and this regex finds it').toMatch(RULES_REGISTER)
     expect(copy.stalenessReferenceTables, 'the aggregate’s sentence trips the reference-data net').toMatch(REFERENCE_DATA)
-    expect('We refined how this tool works out your taxes.').toMatch(IMPROVEMENT)
-    expect('We corrected how this tool works out your taxes.').toMatch(IMPROVEMENT)
+    expect('B9 refined how it works out your taxes.').toMatch(IMPROVEMENT)
+    expect('B9 corrected how it works out your taxes.').toMatch(IMPROVEMENT)
     expect(Object.values(copy).some((v) => DIRECTION.test(v)), 'the direction net bites somewhere in the catalog').toBe(true)
   })
 
@@ -626,7 +626,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   })
 
   it('U17 §S5: no line is a verbatim lift of a staleness* string', () => {
-    // The staleness lines end "— this reading uses today's", which is TRUE about a live recompute
+    // The staleness lines end "It now uses the new ones.", which is TRUE about a live recompute
     // and FALSE about a remembered one. Reuse would import that falsehood wholesale.
     const stalenessValues = new Set(entries.filter(([k]) => k.startsWith('staleness')).map(([, v]) => v))
     expect(stalenessValues.size, 'there ARE staleness strings to collide with').toBeGreaterThan(4)
@@ -3059,7 +3059,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       expect(lintCopy(s, ['survival-claim']).length, `MUST catch: "${s}"`).toBeGreaterThan(0)
     }
     const MUST_PASS = [
-      copy.assumptionOutliveValue, // "…from the same survival tables…" — a model fact, not a plan claim
+      copy.assumptionOutliveValue, // "…as often as the life tables say" — a model fact, not a plan claim
       slots.workbenchRailEven('about 7 of 10'), // the live displayed-count readout (the U10 delta lines left with RC10)
       slots.subsidyRegimeCostEven('270,000'), // 'about the same either way', of premiums, not survival
       'The tool treats this as a safe guess, so it asks.',

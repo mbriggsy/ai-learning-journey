@@ -16,7 +16,7 @@
  * NOTHING MOVES UNDER A FINGER (insights 035, 149): each row's "Back to the plan" keeps its room when the row is not
  * pulled (invisible and inert), so a commit that pulls a row moves nothing below it.
  *
- * The Edit drawer ("Add or remove action items") chooses the rows that show, and its "Add new items" opens the drawer of
+ * The Edit drawer ("Add or hide rows") chooses the rows that show, and its "Add a row" opens the drawer of
  * a new income, a new account (only where someone works: it takes deposits alone) or a spending line (a budget household
  * only: a line needs a budget to sit in). A record added only in this what-if wears the green "+" dot with words, and its
  * name is a link back to its drawer.
@@ -55,6 +55,7 @@ import {
   stockFallCommit,
   orderCommit,
   paceCommit,
+  policyHelp,
   policyLabel,
   rothCommit,
   rothFieldsFor,
@@ -658,7 +659,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
           {...withNotes(notes())}
           control={
             <>
-              {/* Taken out, the box stays (locked) so nothing in the row moves under the press. */}
+              {/* Left out, the box stays (locked) so nothing in the row moves under the press. */}
               <MoneyInput
                 label={c.line.everyYears !== undefined ? slots.workbenchRailLineAmountEvery(name, c.line.everyYears) : slots.workbenchRailLineAmount(name)}
                 hideLabel
@@ -747,7 +748,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
                 <Select<DrawdownPolicy>
                   label={row.label}
                   hideLabel
-                  items={c.offered.map((p) => ({ value: p, label: policyLabel(p) }))}
+                  items={c.offered.map((p) => ({ value: p, label: policyLabel(p), detail: policyHelp(p) }))}
                   value={c.policy}
                   changed={row.changed}
                   onValueChange={(p) => send(p, c.order)}

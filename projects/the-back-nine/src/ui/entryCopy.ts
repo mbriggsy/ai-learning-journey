@@ -75,7 +75,7 @@ export const entryCopy = {
 
   // --- decrypt-on-return: the unlock screen ---
   unlockHeading: 'Welcome back',
-  unlockIntro: 'Your saved plan is encrypted on this device. Enter your passphrase to open it.',
+  unlockIntro: 'Your plan is saved in this browser, encrypted. Enter your passphrase to open it.',
   unlockLabel: 'Passphrase',
   unlockButton: 'Open my plan',
   // Act 6 · RC19: the unlock card's link to the recovery flow, named as the page it opens is (`recoverHeading`).
@@ -83,7 +83,7 @@ export const entryCopy = {
   restoringStatus: 'Opening your plan…',
   // The honesty-critical error copy (keys match unlockCopy.ts UnlockCopyKey).
   unlockWrongCredential:
-    'That didn’t open it. Check for typos and look-alike letters — a one and an l, a zero and an O. If you’re sure it’s right, the saved data may be damaged, and your backup is the way in.',
+    'That didn’t open it. Check for typos and look-alikes: a one and an l, a zero and an O. If your passphrase and your recovery word both fail here, the saved plan may be damaged. Then use your backup file in another browser.',
   unlockDataDamaged:
     'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word are the way to restore it.',
   unlockNewerVersion: 'A newer version of B9 saved this plan. Get the newer version to open it.',
@@ -95,16 +95,16 @@ export const entryCopy = {
   newerVersionHeld: 'Save what you’re working on first. Then press “Get the newer version” again.',
   newerVersionNone: 'B9 found no newer version here. B9 changed nothing.',
   newerVersionFailed: 'B9 could not look for a newer version. Try again.',
-  unlockNoVault: 'There’s no saved plan on this device yet.',
-  unlockOpenElsewhere: 'Your plan is already open in another tab. Close it there, then try again.',
+  unlockNoVault: 'B9 can’t find a saved plan in this browser. Reload the page.',
+  unlockOpenElsewhere: 'Your plan is open in another tab. Close it there, then try again.',
   // Read-only OPEN (the plan DID open; a second tab holds the writer). A calm standing
   // status, never an alarm — and it steers to RELOAD, not "close the other tab" (this tab
   // won't re-check until reloaded, so "close it there" would promise an edit it can't grant).
   // Renders as the ViewOnlyBanner's icon+WORD+text (color-blind law): the lead carries the
-  // state word, so the body no longer repeats "view-only" mid-sentence.
-  unlockReadOnlyLead: 'View-only',
+  // state word, so the body no longer repeats "view only" mid-sentence.
+  unlockReadOnlyLead: 'View only',
   unlockReadOnly:
-    'Your plan is open in another tab, so changes here won’t be saved. Reload this page to make changes here.',
+    'Your plan is open in another tab, so this tab can’t save changes. Once that tab is gone, reload this page to make changes here.',
   unlockGeneric: 'That didn’t work. Try again.',
   // The reload affordance. It is in the entry slice because `AppErrorBoundary` renders it when a lazy
   // chunk fails to load (insight 053), so it must load with the entry. Lazy surfaces read it through
@@ -117,13 +117,13 @@ export const entryCopy = {
 /**
  * Static disclosures — OUTSIDE the copyGuard's input by design (phase-2
  * cross-cutting #4 "surface-scoped"): the R13 honest-limits note is a mandatory
- * directive-shaped line ("validate … with a professional") that must stay legal
+ * directive-shaped line ("You should ask a professional …") that must stay legal
  * while imperative mood stays banned in verdict/recommendation copy. The U7
  * copyGuard enumerates `copy`, never this object.
  */
 export const staticDisclosures = {
   honestLimitsScope:
-    'Informational and educational — not legal, tax, or investment advice.',
+    'B9 gives you information. It isn’t legal, tax or investment advice.',
   honestLimitsValidate:
-    'Validate big, irreversible moves with a professional.',
+    'You should ask a professional before any big move you can’t undo.',
 } as const satisfies Record<string, string>

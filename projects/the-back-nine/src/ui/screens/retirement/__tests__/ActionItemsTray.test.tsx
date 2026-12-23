@@ -569,7 +569,7 @@ describe('the Recommended side (R22)', () => {
     expect(l.many.request, 'the same bundle again: one more ask').toHaveBeenCalledTimes(3)
   })
 
-  it('Apply on the Recommended pick keeps the household’s own what-if: it comes back on its side, and the words name the recommendation’s changes (round 3 of the milestone-1 review)', async () => {
+  it('Apply on the Recommended pick keeps the household’s own what-if: it comes back on its side, and the words name the recommended strategy (round 3 of the milestone-1 review)', async () => {
     const user = userEvent.setup()
     const l = openTray(DEV_SEEDS.retired, { recommendation: { record: record({ kind: 'plan', plan }), current: true } })
     await waitFor(() => expect(l.many.request, '[test setup] the record ran on landing').toHaveBeenCalledTimes(1))
@@ -607,12 +607,12 @@ describe('the Recommended side (R22)', () => {
     it('Apply waits only while the run is in flight; once it lands a press puts the pick in the plan, whose style stays', async () => {
       const l = await onRecommended()
       expect(applyButton()).toHaveAttribute('aria-disabled', 'true')
-      expect(words()).toBe('Apply waits until this what-if is worked out on your latest answer.')
+      expect(words()).toBe('Apply waits until B9 works out this what-if on your latest answer.')
       await l.settle([l.many], () => ({ kind: 'ok', value: reads(8) }))
       expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
       expect(words(), 'equal counts: nothing beside Apply').toBe('')
       fireEvent.click(applyButton())
-      expect(words()).toBe('Applied. Your plan now holds the recommendation’s changes. Save your plan to keep them.')
+      expect(words()).toBe('Applied. Your plan now uses the recommended strategy. Save your plan to keep it.')
       expect(draftNow().drawdownPolicy).toBe('custom')
       expect(draftNow().drawdownOrder).toEqual(['roth', 'taxable', 'pretax'])
       expect(draftNow().spendingStyle).toEqual(DEV_SEEDS.budgetguardrails.spendingStyle)
@@ -651,7 +651,7 @@ describe('the Recommended side (R22)', () => {
 describe('the Edit drawer and an added spending line', () => {
   const budgeted = Object.values(DEV_SEEDS).find((d) => !d.people.some((p) => p.workStatus === 'working') && (d.budget ?? []).some((l) => l.id !== undefined))!
 
-  it('hiding a row takes it out of the tray and drops its pending edit; Select all brings it back', async () => {
+  it('hiding a row takes it out of the tray and drops its pending edit; Show all brings it back', async () => {
     openTray(DEV_SEEDS.retired)
     const order = within(tray()).getByRole('combobox', { name: copy.workbenchRailOrderTitle })
     expect(order).toBeInTheDocument()
@@ -667,7 +667,7 @@ describe('the Edit drawer and an added spending line', () => {
     await waitFor(() => expect(within(tray()).getByRole('combobox', { name: copy.workbenchRailOrderTitle })).toBeInTheDocument())
   })
 
-  it('"Add new items" opens the spending line drawer; the saved line sits in Expenses with the green "+" dot, its words and its name as a link back to its drawer', async () => {
+  it('"Add a row" opens the spending line drawer; the saved line sits in Expenses with the green "+" dot, its words and its name as a link back to its drawer', async () => {
     expect(budgeted, '[test setup] a retired seed with a budget').toBeDefined()
     openTray(budgeted)
     fireEvent.click(within(tray()).getByRole('button', { name: copy.trayEdit }))
@@ -976,7 +976,7 @@ describe('the inherited-IRA pace (U17)', () => {
     await waitFor(() => expect(paceRow().contains(document.activeElement)).toBe(true), { timeout: 5_000 })
   })
 
-  it('"ending in a year you pick" opens a year box that waits for a year, refuses one past the law’s last in words, and takes one inside', async () => {
+  it('"through a year you choose" opens a year box that waits for a year, refuses one past the law’s last in words, and takes one inside', async () => {
     const user = userEvent.setup()
     openTray(DEV_SEEDS.inherited)
     await user.click(within(paceRow()).getByRole('combobox'))
@@ -999,7 +999,7 @@ describe('the inherited-IRA pace (U17)', () => {
     const label = slots.trayPaceYearOf('Alex’s IRA inherited in 2023')
     const paceOf = () => draftNow().enteredAccounts.find((a) => a.id === A)?.inherited?.pace
     const before = paceOf()
-    // "Even amounts" is a lever; then "ending in a year you pick" with the year blank waits.
+    // "Even amounts" is a lever; then "through a year you choose" with the year blank waits.
     await user.click(within(paceRow()).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: slots.trayPaceEven(2033) }))
     await user.click(within(paceRow()).getByRole('combobox'))

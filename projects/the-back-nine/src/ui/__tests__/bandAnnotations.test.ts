@@ -68,7 +68,7 @@ describe('deriveSpineBandAnnotations — the spine band household-clock markers'
   // U17 §S0.2 (council wf_f4ced3c8-2f6) RE-AIMED the year-0 marker: it names the plan's BUILD,
   // not the save. The clock was always `startCalendarYear`-derived — build-time — so calling
   // that column 'Your save' was false for any re-saver (built last year, saved five minutes
-  // ago) and contradicted the fresh "Saved to this device" badge on the same screen.
+  // ago) and contradicted the fresh "Saved in this browser" badge on the same screen.
 
   it('AGED: year 0 renames to the BUILD marker (build-era ages + the build YEAR named) and the REAL Today lands at x = the plan clock with CURRENT ages', () => {
     const a = deriveSpineBandAnnotations(66, 64, 30, { startCalendarYear: 2024, yearsSincePlanBuilt: 2 })

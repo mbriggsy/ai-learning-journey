@@ -14,7 +14,7 @@
  * promise an edit this tab can't grant without re-running the writer probe).
  *
  * Act 6 · RC19: a shell banner, drawn as the kit's StaleBanner is (a full-width strip, a plum bar at its left edge, the
- * eye mark and the bold "View-only" word, then the reason), above the shell's top bar so it stands on every page. Empty,
+ * eye mark and the bold "View only" word, then the reason), above the shell's top bar so it stands on every page. Empty,
  * the region has no padding and no height.
  */
 import { Eye } from 'lucide-react'

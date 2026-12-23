@@ -18,7 +18,7 @@
  * Holds the ONE polite live region (back-nine-design: a single announcer, clear-after-announce),
  * mounted once at the top so it never goes stale across step swaps.
  *
- * Act 6 · RC19: a right drawer (the kit's Drawer, its band titled "Save your plan on this device"): the passphrase with
+ * Act 6 · RC19: a right drawer (the kit's Drawer, its band titled "Save your plan"): the passphrase with
  * its floor line, then the recovery passphrase, then the backup, then the done state, each step its own heading and its
  * own Back and Continue inside the drawer's body. The drawer opens over a quiet stone page (`VaultGround`), never over
  * the live shell: the shell unmounts across the ceremony by design (the leave asks before it, `IntakeApp`'s
@@ -239,7 +239,7 @@ export function SaveFlow({
                 </Button>
               ) : (
                 <Button variant="primary" onClick={() => setStep('passphrase')}>
-                  {copy.flowNext}
+                  {copy.exportRetry}
                 </Button>
               )}
               <Button variant="neutral" onClick={onCancel}>

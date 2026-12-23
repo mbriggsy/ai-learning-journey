@@ -110,7 +110,7 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * crowned run prices zero ACA years (`windowGate`, healthcareStreams.ts).
  *
  * THAT RESIDUAL IS ACCEPTED, DELIBERATELY, AND IT IS BOUNDED. The echo's sentence is a PROVENANCE
- * claim — "Figured under today's rules, from the numbers you saved" — which is true of every
+ * claim — "B9 used today's rules. Your numbers are the ones you last entered." — which is true of every
  * recompute; the defect is that it APPEARS where nothing moved, not that it says something false.
  * The alternative was worse and was tried: keying the date route's ACA to `'unknown'` pushed the
  * enhanced-subsidy flip — the one legislative event `verify:aca` gates every build on — to the

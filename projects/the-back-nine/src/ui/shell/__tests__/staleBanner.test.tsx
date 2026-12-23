@@ -776,10 +776,10 @@ describe('the plan’s two rules a page cannot be read without (the separate-sto
   it('says the stop year is the first stop, who works on, for how long and at what pay', () => {
     const { payReal: _pay, ...sameJob } = later
     expect(linesOf({ ...DEV_SEEDS.dip, laterStop: later })).toEqual([
-      { kind: 'later-stop', text: 'Each stop year here is when the first of you stops. Sam will work 4 more years after that, for $20,000 a year.' },
+      { kind: 'later-stop', text: 'Each stop year here is when the first of you stops working. Sam works 4 more years after that, for $20,000 a year.' },
     ])
     expect(linesOf({ ...DEV_SEEDS.dip, laterStop: { ...sameJob, years: 1 } })).toEqual([
-      { kind: 'later-stop', text: 'Each stop year here is when the first of you stops. Sam will work 1 more year after that, at the same pay.' },
+      { kind: 'later-stop', text: 'Each stop year here is when the first of you stops working. Sam works 1 more year after that, at the same pay.' },
     ])
   })
 

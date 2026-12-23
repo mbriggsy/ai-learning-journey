@@ -34,8 +34,8 @@
  * "No projection is ever guaranteed" by regex without re-flagging real disclaimers.
  *
  * `staticDisclosures` is OUTSIDE this gate's input by design (entryCopy.ts): its R13 line is a mandatory
- * directive ("Validate … with a professional") that must stay legal while imperative mood stays
- * banned in verdict copy. The test proves the exclusion meaningful ('validate' is in DIRECTIVE_VERBS).
+ * directive ("You should ask a professional …") that must stay legal while imperative mood stays
+ * banned in verdict copy. The test proves the exclusion meaningful ("you should" is in ADVICE_PATTERNS).
  *
  * `require-hedge` is the INVERSE gate (U10, the control/recommendation surface). Every other gate
  * fires when a BANNED phrasing is PRESENT; this one fires when a HEDGE is ABSENT — a plan-moving

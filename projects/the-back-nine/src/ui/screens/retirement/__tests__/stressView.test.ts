@@ -501,7 +501,7 @@ describe('stressView — the bars', () => {
     expect(onlyIndeterminate.notes.some((n) => /keeps? your plan at/.test(n))).toBe(false)
   })
 
-  it('R11 (the whole-file review): a failed bar is voiced with its why, never as "working out" or "not enough to read yet"', () => {
+  it('R11 (the whole-file review): a failed bar is voiced with its why, never as "working out" or "not enough to count yet"', () => {
     const v = barsOf(
       view(headline(8), [
         ['social-security', ready(headline(0, 'indeterminate'))],
@@ -598,7 +598,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
       'Longer life reads above the essentials alone. When both of you live longer, more years are lived as a couple. Those years have two Social Security checks and joint tax brackets, and can cost your savings less than years alone.',
     )
     expect(v.notes).toContain('Combined includes Longer life, whose own bar reads above the essentials alone.')
-    expect(v.readsAt.at(-1), 'the ring’s own line still says which spending').toBe('These odds use essentials-only spending, not your full budget.')
+    expect(v.readsAt.at(-1), 'the ring’s own line still says which spending').toBe('These odds use the essentials alone, not your full spending.')
   })
 
   it('at 0 of 10', () => {

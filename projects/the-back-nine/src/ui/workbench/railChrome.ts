@@ -926,6 +926,16 @@ export const POLICY_LABEL: Readonly<Record<DrawdownPolicy, CopyKey>> = {
   custom: 'leverPolicyCustom',
 }
 
+/** What each withdrawal order does, in one home: Settings' line under the row, and the tray picker's line under each choice
+ *  (a page that shows the label "Taxable first" says once what "Taxable" holds). */
+export const POLICY_HELP: Readonly<Record<DrawdownPolicy, CopyKey>> = {
+  proportional: 'leverPolicyProportionalHelp',
+  'taxable-first': 'leverPolicyTaxableFirstHelp',
+  'pre-tax-first': 'leverPolicyPreTaxFirstHelp',
+  'bracket-fill': 'leverPolicyBracketFillHelp',
+  custom: 'leverPolicyCustomHelp',
+}
+
 export const BUCKET_LABEL: Readonly<Record<DrawdownOrderKey, CopyKey>> = {
   taxable: 'leverOrderBucketTaxable',
   pretax: 'leverOrderBucketPretax',

@@ -39,7 +39,7 @@ function renderStep(externalError: string | null = null) {
   return render(
     <PassphraseStep
       heading="Set a new passphrase"
-      intro="Set a new passphrase to use on this device from now on."
+      intro="From now on, your new passphrase opens your plan in this browser."
       submitLabel={SUBMIT}
       onSubmit={vi.fn()}
       announcer={announcer}
@@ -106,6 +106,15 @@ describe('PassphraseStep — error identification (WCAG 2.2 SC 3.3.1)', () => {
       expect(passField()).toHaveAttribute('aria-invalid', 'true')
     })
     expect(describedTexts(passField())).toEqual([copy.passphraseTooShort])
+    // The words state the floor's length as a typed number: it must be kdf.ts's own.
+    expect(copy.passphraseTooShort).toContain(`at least ${PASSPHRASE_MIN_LENGTH} characters`)
+  })
+
+  it('the button on two empty boxes announces that the passphrase is too short, never that the two don’t match', async () => {
+    renderStep()
+    fireEvent.click(screen.getByRole('button', { name: SUBMIT }))
+    await waitFor(() => expect(announcer.announce).toHaveBeenCalledWith(copy.passphraseTooShort))
+    expect(announcer.announce).not.toHaveBeenCalledWith(copy.passphraseMismatch)
   })
 
   it('the recovery step’s own too-short line replaces the passphrase’s, and names the floor’s real length (RC19)', async () => {

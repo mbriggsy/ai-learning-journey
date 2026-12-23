@@ -1254,7 +1254,7 @@ interface SpendingRuleWalk {
   readonly route: 'retired' | 'date'
   /** The plan itself holds a style: Probability is captured first, as the plan opens (`10-probability`). */
   readonly styled: boolean
-  /** The tray's Retirement spending choice that makes a style-only pair (a state behind a choice: it exists only on a
+  /** The tray's Spending style choice that makes a style-only pair (a state behind a choice: it exists only on a
    *  plan with a budget or a hold figure, `docs/landmines.md`, the fit gate's b9-93 entry). Absent: no what-if is run. */
   readonly pick?: string
   /** The comparing tabs the pair is walked through: every chart KTD16's line stands on, or the assets chart and the
@@ -1311,7 +1311,7 @@ const BAR_DOESNT_SHOW = slots.rdRuleBarDoesntShow('\u0000', null).split('\u0000'
 /**
  * Gap 9's U7: a styled plan's Probability on either route, and KTD16's style-only line on Probability, Comparisons and
  * Retirement Details. States are numbered in user order, so a panel bundle copies them as they stand. The style-only
- * pair is driven through the tray (the Retirement spending select, then Refresh) and proved present before any capture:
+ * pair is driven through the tray (the Spending style select, then Refresh) and proved present before any capture:
  * the rule's own row landed on the left (retired), or the difference cell's date-route line (working), and on each
  * comparing tab the metric opening with the line's own first sentence.
  */
@@ -1424,7 +1424,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
   await handle.click()
   await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
   const row = tray.locator('[data-tray-row="spending-style"]')
-  await expect(row, `${key}: the tray draws no Retirement spending row`).toBeVisible({ timeout: 30_000 })
+  await expect(row, `${key}: the tray draws no Spending style row`).toBeVisible({ timeout: 30_000 })
   await row.scrollIntoViewIfNeeded()
   await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
   // A plan with neither a budget nor a hold figure is offered no rule: fail here, never at the walk's whole timeout.
@@ -1457,7 +1457,7 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
   }
   await row.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
-  await captureProved(page, path.join(outDir, '20-tray-style-only'), `The tray after Refresh, the Retirement spending row on ${pick}`, [pick], tray)
+  await captureProved(page, path.join(outDir, '20-tray-style-only'), `The tray after Refresh, the Spending style row on ${pick}`, [pick], tray)
   if (phone) await page.keyboard.press('Escape')
   else await handle.click()
   await expect(tray, 'the tray never shut').toHaveCount(0, { timeout: 10_000 })
@@ -1556,7 +1556,7 @@ async function lowerTrayLine(page: Page, name: string, by: number): Promise<void
   await box.press('Enter')
 }
 
-/** The tray's Retirement spending row set to a style, by its name. */
+/** The tray's Spending style row set to a style, by its name. */
 async function pickTrayStyle(page: Page, name: string): Promise<void> {
   const row = trayOf(page).locator('[data-tray-row="spending-style"]')
   await row.scrollIntoViewIfNeeded()
@@ -1882,7 +1882,7 @@ async function walkBudgetGuardrails(page: Page, outDir: string): Promise<void> {
     alone: [slots.ruleScopeWhatIf(G, true)],
   })
 
-  // A9: the same what-if, its Retirement spending row moved to Floor and Ceiling (a style AND another lever).
+  // A9: the same what-if, its Spending style row moved to Floor and Ceiling (a style AND another lever).
   await showPage(page, hashOf('probability'), 'probability')
   await openTray(page)
   await pickTrayStyle(page, FC)
@@ -2537,7 +2537,7 @@ async function walkStyledReading(page: Page, target: string, outDir: string, sty
       await shutTray(page)
       leads['style-off'] = await leadOf(page)
       await captureProved(page, path.join(outDir, 'lower-8a-probability-style-off'), `${target}: Probability, your plan with ${G} beside the same plan without it`, [G], main)
-    } else console.log(`[caddie] ${target}: the tray offers no Retirement spending row`)
+    } else console.log(`[caddie] ${target}: the tray offers no Spending style row`)
   } else {
     await showPage(page, hashOf('profile-blueprint'), 'profile-blueprint')
     await pickTab(page, copy.shellPageGoals)
@@ -2574,7 +2574,7 @@ async function walkWorkingLevers(page: Page, target: string, outDir: string, sty
     await captureProved(page, path.join(outDir, 'lower-8a-probability-rival'), `${target}: Probability, your plan on ${G} beside a what-if on ${other}`, [other], main)
     await openTray(page)
     await pickTrayStyle(page, G)
-  } else console.log(`[caddie] ${target}: the tray offers no Retirement spending row`)
+  } else console.log(`[caddie] ${target}: the tray offers no Spending style row`)
   // The row's window is its slider's own range (the tray refuses a year outside it, `workbenchRailRefusedStopWindow`, and
   // holds Refresh on the refusal). A plan whose date is this year sits on the window's first year (`dateloan-4`,
   // `datencguardrails`: 2026); one with no date inside the window sits on its last (`dateshort`, `dateborder-6`: 2036,

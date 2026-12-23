@@ -442,7 +442,7 @@ describe('Confidence on a plan that holds a spending style (U11 round 1, D2)', (
     const neither = STYLED_WORKING.neither.answer
     if (neither.kind !== 'date') throw new Error('[test setup] a date answer')
     const n = view(snap(neither.draft, neither))
-    expect(n.kind === 'words' && n.words).toBe('Your answer has no date yet, so there’s no range to draw.')
+    expect(n.kind === 'words' && n.words).toBe('B9 found no date in the years it tries, so there’s no range to show.')
   })
 
   it('still working: the fan’s own note says its basis and its year, the column nothing of it; the column at the wider share', () => {

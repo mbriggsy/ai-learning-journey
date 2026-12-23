@@ -52,6 +52,7 @@ import {
   lineName,
   oneTimeOffers,
   paceWords,
+  POLICY_HELP,
   POLICY_LABEL,
   policyWords,
   railMoney,
@@ -166,7 +167,7 @@ export interface TrayView {
   readonly right: readonly TraySectionView[]
   /** The Edit drawer's checklist: every row a household can show, by section. */
   readonly editSections: readonly { readonly title: string; readonly items: readonly TrayEditItem[] }[]
-  /** A budget household can add a spending line (the Edit drawer's "Add new items"). */
+  /** A budget household can add a spending line (the Edit drawer's "Add a row"). */
   readonly canAddLine: boolean
   /** Someone works, so a new account has deposits to take. */
   readonly canAddAccount: boolean
@@ -1474,3 +1475,5 @@ export function trayApply(input: {
 export const bucketWords = (key: DrawdownOrderKey): string => copy[BUCKET_LABEL[key]]
 /** A policy's words, for the order picker. */
 export const policyLabel = (p: DrawdownPolicy): string => copy[POLICY_LABEL[p]]
+/** What a policy does, under its name in the order picker's list. */
+export const policyHelp = (p: DrawdownPolicy): string => copy[POLICY_HELP[p]]

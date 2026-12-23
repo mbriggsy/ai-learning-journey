@@ -45,7 +45,6 @@ export function ExportConfirm({
   const [exported, setExported] = useState(false)
   const [showText, setShowText] = useState(false)
   const [confirmKey, setConfirmKey] = useState<'exportDownloaded' | 'exportCopied' | null>(null)
-  const [copyFailed, setCopyFailed] = useState(false)
   const [exportError, setExportError] = useState(false)
 
   // Read the just-committed vault back into a backup file (firstSave already committed it). A failure
@@ -102,11 +101,9 @@ export function ExportConfirm({
     if (fileText === null) return
     try {
       await navigator.clipboard.writeText(fileText)
-      setCopyFailed(false)
       markExported('exportCopied')
     } catch {
       // Clipboard can be unavailable (permissions / insecure context) — steer to the fallback.
-      setCopyFailed(true)
       setShowText(true)
     }
   }
@@ -163,7 +160,6 @@ export function ExportConfirm({
               {copy[confirmKey]}
             </p>
           )}
-          {copyFailed && <p className="text-label text-stone-600">{copy.exportTextHint}</p>}
 
           {showText && fileText !== null && (
             <div className="flex flex-col gap-2">

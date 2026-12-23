@@ -14,7 +14,7 @@
  *
  * READ-ONLY (the second-tab arm): the read-back still shows (the disclosure is free), but
  * the update affordance is withheld — `session.save` would refuse the resulting edit, and a
- * dead-end CTA is the lying-remedy shape (U8). The standing View-only banner (App) is the
+ * dead-end CTA is the lying-remedy shape (U8). The standing View only banner (App) is the
  * disclosure; the one button here continues to the verdict.
  *
  * The staleness note lines render HERE — at the gate, before the verdict — naming every

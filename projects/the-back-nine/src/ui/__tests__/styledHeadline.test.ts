@@ -508,7 +508,7 @@ describe('still working, the answer as entered: the style not worked out, or the
     const h = hosts(f.answer)
     const LEAD = 'No fuck-off date within the next 10 years, with your Guardrails or without it.'
     const LINE = 'If you cut your spending to the essentials alone for good, stopping around 2033 would have about 9 of 10 odds.'
-    expect(h.ring).toEqual({ arc: 9, centre: f.expect.count, caption: 'if you stop in 2033', note: 'These odds use essentials-only spending, not your full budget.' })
+    expect(h.ring).toEqual({ arc: 9, centre: f.expect.count, caption: 'if you stop in 2033', note: 'These odds use the essentials alone, not your full spending.' })
     if (h.card.view.kind !== 'reading') throw new Error('[test setup]')
     expect([h.card.view.lead, h.card.view.lines, h.intro.lead, h.intro.lines.here, h.intro.lines.elsewhere]).toEqual([LEAD, [LINE], LEAD, [LINE], [LINE]])
     expect([h.pinned.lead, h.pinned.second, h.pinned.spoken, h.reserve.leads]).toEqual([LEAD, LINE, `${LEAD} ${LINE}`, [LEAD]])

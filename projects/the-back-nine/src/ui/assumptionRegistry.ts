@@ -363,7 +363,8 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
     id: 'working-year-tax',
     seat: 'working-year-tax',
     nameKey: 'assumptionWorkingYearTaxName',
-    lineKeys: ['assumptionWorkingYearTaxValue', 'assumptionWorkingYearTaxReadings', 'assumptionWorkingYearTaxOmissions'],
+    // With nobody working the row says only that it changes nothing: the two paragraphs below it describe a working year.
+    lineKeys: ['assumptionWorkingYearTaxValue'],
     // The pay check's arm (U9): the rewritten paragraph, the two unchanged ones, then one key per open
     // gap that can move the check, in the pinned order — looks better than it really is (K1–K5, and K7
     // where the reading makes it rosy), either way (K6–K8), then build 2's left-over family (no lean; it

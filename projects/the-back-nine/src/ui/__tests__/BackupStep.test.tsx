@@ -10,7 +10,7 @@ import { copy } from '../copy'
  * scrim, "Not now") declines the invited offer: `onCancel`, nothing recorded, the lock menu's door stays. Once a channel
  * is confirmed ExportConfirm has already recorded the note, so the same closes FINISH the step: `onFinish`, which
  * IntakeApp turns into `needsBackup` false (IntakeApp.test's "finishing the backup step DISSOLVES the door" pins that
- * leg), so the lock menu loses "No backup file has been saved from this device.".
+ * leg), so the lock menu loses "You haven’t saved a backup file from here yet.".
  */
 const { recordSpy } = vi.hoisted(() => ({ recordSpy: vi.fn(() => Promise.resolve()) }))
 vi.mock('../vaultSession', () => ({

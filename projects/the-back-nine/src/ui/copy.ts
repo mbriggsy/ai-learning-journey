@@ -67,7 +67,7 @@ const CASH_FLOWS_ROUNDED = 'Each figure is rounded, so a row may not add up to t
 
 /** The tray's spending-style row, a plan that offers no rule: where the hold figure is asked, and what picking there does. */
 const TRAY_NEEDS_HOLD_HEAD =
-  'Guardrails and Floor and Ceiling need to know how much of your spending can’t be cut. Retirement expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
+  'To try Guardrails or Floor and Ceiling here, B9 needs to know how much of your spending can’t be cut. Under Profile → Expenses, open Retirement expenses, choose either style, enter the figure and press Save. Your plan then uses that style.'
 /** Snapshot's tax dial on a still-working plan: the years its total adds up (U10's second read, D-W7). */
 const TAX_AFTER_STOP = 'Total income tax in the years after you stop working'
 /** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
@@ -1178,22 +1178,22 @@ export const copy = {
   // ==========================================================================
 
   // --- the Save beat (Result.tsx .result-actions — the dominant calm completion) ---
-  saveCta: 'Keep this answer',
+  saveCta: 'Save your plan',
   // WITH A FACT STILL OWED THE PLAN SHOWS NO ANSWER (2026-12-10, the register's *While a fact is still owed, the save
   // and unlock buttons still promise "your answer"…*): a plan can be saved while `missingRequiredFacts` is not empty
   // (since the W withhold, any household that switches a retired person to working and saves before giving the cost),
   // and the pages behind these buttons then read "Still needed". Each "answer" label has a "plan" twin, chosen by the
-  // one predicate `answerOwed` (`src/intake/missingFacts.ts`): this one, `savedDonePlan`, and the gate's two
+  // one predicate `answerOwed` (`src/intake/missingFacts.ts`): this one (both say “Save your plan”), `savedDonePlan`, and the gate's two
   // (`reentryAffirmCtaPlan`, `reentryContinueCtaPlan`). PILOT-DRAFTED.
-  saveCtaPlan: 'Save this plan',
-  saveCtaHint: 'Save it to this device, encrypted — openable only by you.',
-  savedBadge: 'Saved to this device',
+  saveCtaPlan: 'Save your plan',
+  saveCtaHint: 'When you save your plan, you choose a passphrase. B9 then locks your plan in this browser.',
+  savedBadge: 'Saved in this browser.',
 
   // --- the re-offer backup DOOR (U8-tail): a returning, writable session with no backup-note on
   //     record gets a QUIET, subordinate line + CTA on the result (never a badge, never alarm; the
   //     plan itself is already saved — this is only the off-device second copy). "backup"-prefixed →
   //     outside every verdict/control scope, so only the universal ban-gates apply. ---
-  backupDoorLead: 'No backup file has been saved from this device.',
+  backupDoorLead: 'You haven’t saved a backup file from here yet.',
   backupDoorCta: 'Save a backup file',
   backupNotNow: 'Not now',
 
@@ -1206,23 +1206,23 @@ export const copy = {
   // this tab's writer probe ran once at unlock, so closing the other tab cannot grant an edit
   // here (the same law as unlockReadOnly; saveErrorBusy's close-tab steer would be a retry
   // that can never succeed).
-  saveErrorReadOnly: 'This tab can’t save changes — your plan is open in another tab. Reload this page to save here.',
+  saveErrorReadOnly: 'Your plan is open in another tab, so this tab can’t save. Once that tab is gone, reload this page to save here.',
 
   // Act 6 · RC19: the save drawer's band (the steps below name themselves under it).
-  saveDrawerTitle: 'Save your plan on this device',
+  saveDrawerTitle: 'Save your plan',
 
   // --- step 1: set the daily passphrase (the LOCK — typed every time you open this here) ---
   saveHeading: 'Set a passphrase',
   saveIntro:
-    'This passphrase encrypts your plan on this device — you’ll type it each time you open it here. Next you’ll set a recovery word as your way back in.',
+    'B9 encrypts your plan with this passphrase and saves it in this browser. You enter it each time you open your plan. Next, you set a recovery word.',
   passphraseLabel: 'Passphrase',
-  passphraseConfirmLabel: 'Type it again',
+  passphraseConfirmLabel: 'Enter it again',
   // `passphraseShow` / `passphraseHide` live in `entryCopy.ts`: the unlock screen, in the entry chunk, reads them too.
   // The meter-less floor feedback — names WHICH floor is unmet, as plain text (no red gauge).
-  passphraseTooShort: 'A short word is quick to crack — a full phrase of a few words holds up far better.',
-  passphraseTooWeak: 'This follows a common pattern — a few less-expected words make it much harder to guess.',
+  passphraseTooShort: 'Your passphrase needs at least 12 characters. Use a few unexpected words.',
+  passphraseTooWeak: 'This is easy to guess. Use a few unexpected words.',
   passphraseMismatch: 'The two don’t match yet.',
-  passphraseBlocked: 'This can’t be saved until the passphrase is a little stronger.',
+  passphraseBlocked: 'Enter a stronger passphrase first.',
 
   // --- step 2: set the recovery credential (the KEY — the way back in, and the survivor's door) ---
   // The 2026-06-30 council replaced the BIP-39 phrase with a second user-chosen passphrase.
@@ -1230,18 +1230,18 @@ export const copy = {
   // NOT verified memory — so the framing is durability + estate handoff, never "you're covered".
   recoveryHeading: 'Set a recovery word',
   recoveryIntro:
-    'Your recovery word is the way back in if your passphrase is ever lost. It also lets someone open this after you’re gone, and it unlocks your backup file. Pick something you and your spouse will both remember.',
+    'If you forget your passphrase, your recovery word opens your plan. It also opens your backup file. Someone you trust can use it to open your plan after you pass. Choose something you will both remember.',
   recoveryIntroSolo:
-    'Your recovery word is the way back in if your passphrase is ever lost. It also lets someone open this after you’re gone, and it unlocks your backup file. Pick something memorable, and keep a record of it where the person who settles your affairs could find it.',
+    'If you forget your passphrase, your recovery word opens your plan. It also opens your backup file. Someone you trust can use it to open your plan after you pass. Choose something you will remember. Write it down, and keep it where that person can find it.',
   recoverySteer:
-    'Make it different from your passphrase. Steer clear of anything someone could look up: a birthday, an anniversary, a hometown. A few unexpected words you share hold up best. Anyone with your backup file and a good guess at your word could open your plan.',
+    'Your recovery word can’t be the same as your passphrase. Use a few unexpected words. Don’t use anything people can look up: a birthday, an anniversary, a hometown. Anyone who has your backup file and guesses the word can open your plan.',
   recoveryLabel: 'Recovery word',
-  recoveryConfirmLabel: 'Type it again',
+  recoveryConfirmLabel: 'Enter it again',
   // The recovery step's own too-short line: the shared floor (12 characters, `PASSPHRASE_MIN_LENGTH` in kdf.ts) refuses a
   // single word, so the step labelled "Recovery word" says what the word must be instead of calling it short.
-  recoveryTooShort: 'Your recovery word needs at least 12 characters: a few unexpected words together hold up best.',
+  recoveryTooShort: 'Your recovery word needs at least 12 characters. Use a few unexpected words.',
   recoveryEqualsError:
-    'Your recovery word needs to be different from your passphrase — if they match, one guess opens both.',
+    'Your recovery word can’t be your passphrase too. Anyone who guessed your passphrase could then open your backup file too.',
 
   // --- step 3: securing (firstSave: KDF + atomic commit, ~0.5–1.5 s) ---
   securingStatus: 'Encrypting and saving…',
@@ -1252,31 +1252,31 @@ export const copy = {
   // estate handoff (the survivor recovers from the FOUND file + word, not from memory).
   exportHeading: 'Save a backup',
   exportIntro:
-    'A backup is your second copy for a second place — another device, a USB drive, cloud storage. It opens with your recovery word.',
+    'B9 saves your plan only in this browser. A backup file is a copy of your plan as you last saved it. Keep the file somewhere else: another device, a USB drive or cloud storage.',
   exportEntropyNote:
-    'This file is only as protected as your recovery word — it isn’t unbreakable. Keep it somewhere private, and don’t store it alongside a note that says what the word is.',
+    'Your recovery word opens this file. Anyone who has the file and guesses the word can open your plan. So keep the file private, and don’t keep your recovery word beside it.',
   exportEstateNote:
-    'For someone to open this after you’re gone, they’ll need this file and your recovery word. Keep each where they can find it: with your important papers, or somewhere you’ve told them. Without both, no one can open it, not even us.',
+    'After you pass, someone you trust needs both this file and your recovery word. Tell them where to find each one. Without the recovery word, nobody can open the file, not even B9.',
   exportDownload: 'Download backup',
   exportCopy: 'Copy to clipboard',
   exportShowText: 'Show the text',
-  exportDownloaded: 'Backup downloaded.',
-  exportCopied: 'Copied to the clipboard.',
-  exportTextHint: 'Select all of it and save it wherever you keep important files.',
-  exportTextSaved: 'I’ve saved the text',
-  exportBlocked: 'Save a backup to finish — by download, copy, or the text above.',
+  exportDownloaded: 'B9 started the download. Check that you have the file.',
+  exportCopied: 'Copied. Now paste it into a plain text file, and save that file.',
+  exportTextHint: 'Copy all of this text into a plain text file, and save that file.',
+  exportTextSaved: 'I’ve saved the file',
+  exportBlocked: 'Save a backup file first. Download it, copy it, or show the text and press “I’ve saved the file”.',
   exportFinish: 'Finish',
   // The rare case where reading the just-committed vault back into a file fails (a storage
   // read hiccup). The plan itself is already on disk — only the backup copy didn't build — so
   // the message reassures and offers a retry, never a silent dead-end on this mandatory gate.
   exportUnavailable:
-    'Couldn’t prepare your backup just now. Your plan is already saved on this device — try again to make your backup copy.',
+    'B9 couldn’t make your backup file. Try again. If it fails again, reload the page to check your saved plan.',
   exportRetry: 'Try again',
 
   // --- step 5: complete ---
   savedHeading: 'Your plan is saved',
   savedBody:
-    'It’s encrypted on this device. Open it any time with your passphrase, or restore it on another device with your backup file and recovery word.',
+    'B9 encrypted it and saved it in this browser. Your passphrase opens it here. On another device, use your backup file and your recovery word.',
   savedDone: 'Back to my answer',
   savedDonePlan: 'Back to my plan',
 
@@ -1284,7 +1284,7 @@ export const copy = {
   saveErrorQuota: 'This device is out of storage. Free up some space, then try again.',
   saveErrorBusy: 'Your plan is open in another tab. Close it there, then try again.',
   saveErrorFailed: 'Saving didn’t finish. Try again.',
-  saveErrorSetupMoved: 'Nothing was saved. This plan changed in another tab. Reload to pick up that tab’s version, then save.',
+  saveErrorSetupMoved: 'B9 saved nothing, because another tab changed this plan. Reload the page to get that tab’s version, then save it.',
 
   // --- decrypt-on-return: the unlock screen — the entry chunk renders it, so its words live in `entryCopy.ts` ---
 
@@ -1295,18 +1295,18 @@ export const copy = {
   recoverButton: 'Open with my recovery word',
   recoverNewPassHeading: 'Set a new passphrase',
   recoverNewPassIntro:
-    'Your recovery word opened your plan. Set a new passphrase to use on this device from now on.',
+    'Your recovery word opened your plan. From now on, your new passphrase opens it in this browser.',
   recoverNewPassButton: 'Save my new passphrase',
   // The UI-layer negative-pairing bounce (the inverse of recoveryEqualsError): on the recovery
   // path the SESSION cannot check this (it holds only the recovery KEY, not the plaintext —
   // insight 049's documented residual), so this flow's own check is the sole gate.
   recoverEqualsError:
-    'Your new passphrase needs to be different from your recovery word — if they match, one guess opens both.',
+    'Your new passphrase can’t be your recovery word too. Anyone who guessed your passphrase could then open your backup file too.',
   // Fork C(i) — the standing both-credentials-lost line on the recovery surface (council
   // 2026-06-30: no-backdoor truth + steer to the export file, never "it's gone"; there is no
   // attempt counter, so the no-lockout reassurance is honest). Wording ⚑ Briggsy's cold-read.
   recoverBothLostNote:
-    'Take your time — there’s no limit on tries. This same word also opens your backup file on any device. If the word itself is lost, no one can open your plan — not even us.',
+    'There is no limit on tries. Your recovery word also opens your backup file on any device. If you lose both your passphrase and your recovery word, nobody can open your plan, not even B9.',
 
   // --- restore from backup (Fork A — the damaged-vault door; the survivor's re-entry) ---
   // R17 grade holds: consume-side of "the file + the word you kept", never "you're covered".
@@ -1315,25 +1315,25 @@ export const copy = {
   // ANOTHER copy of the export — never "it's gone", never a bare "corrupt".
   restoreHeading: 'Restore from your backup',
   restoreIntro:
-    'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word can bring it back. Pick the file, enter your word, and set a new passphrase.',
+    'B9 can’t read the plan saved in this browser. It looks damaged. To get it back, you need your backup file and your recovery word. Your plan comes back as it was when you made that file.',
   // The cold-entry intro variant: opened from ColdStart, the restore door serves a wiped/evicted
   // NO-vault device — there is no damaged plan on disk, so the damaged-framed restoreIntro above
-  // would misread ("the saved plan on this device… looks damaged" when there is none). Same steps,
+  // would misread ("the plan saved in this browser… looks damaged" when there is none). Same steps,
   // an honest opener for a device that starts empty. (RestoreFlow picks by whether onBack is set.)
   restoreColdIntro:
-    'If you saved a plan before and kept the backup file and your recovery word, you can bring it back. Pick the file, enter your word, and set a new passphrase for this device.',
+    'To get your plan back, you need your backup file and your recovery word. Your plan comes back as it was when you made that file.',
   restoreFileLabel: 'Backup file',
-  restoreFileReadError: 'That file couldn’t be opened. Pick the backup file you saved.',
+  restoreFileReadError: 'B9 couldn’t open that file. Choose the backup file you saved.',
   restoreFileDamaged:
-    'This doesn’t look like a backup made by this app — or the file is damaged. If you kept another copy of your backup, that one may open.',
+    'This isn’t a B9 backup file, or it’s damaged. If you have another copy of your backup file, that one may open.',
   restoreWrongCredential:
-    'That word didn’t open this backup. Check for typos and look-alike letters — a one and an l, a zero and an O. If you’re sure it’s right, this copy of the file may be damaged — another copy of your backup may open.',
-  restoreVaultExists: 'This device already has a saved plan. Reload the page to open it with your passphrase.',
-  restoreWordIntro: 'Enter your recovery word — the one that opens your backup file. You’ll set a new passphrase next.',
-  restoreNewPassIntro: 'Your recovery word opened your backup. Set a new passphrase to use on this device from now on.',
+    'That recovery word didn’t open this backup file. Check for typos and look-alikes: a one and an l, a zero and an O. If you’re sure it’s right, this copy of the file may be damaged. Another copy may open.',
+  restoreVaultExists: 'This browser already has a saved plan. Reload the page, then open it with your passphrase.',
+  restoreWordIntro: 'Enter the recovery word that opens your backup file. You’ll set a new passphrase next.',
+  restoreNewPassIntro: 'Your new passphrase will open your plan in this browser. When you save it, B9 tries your recovery word on your backup file.',
   // The restore surface's standing C(i) line (⚑ wording = Briggsy's cold-read, like recoverBothLostNote).
   restoreBothLostNote:
-    'Take your time — there’s no limit on tries. If the word is lost, no one can open this backup — not even us.',
+    'There is no limit on tries. If you lose your recovery word, nobody can open this backup file, not even B9.',
 
   // --- P3·U10 — the manual controls (sequencing + the Roth lever). PREFIX LAW: keys prefixed
   // roth*/sequencing*/twoFutures*/control* are SWEPT by the require-hedge gate (isControlKey) —
@@ -1754,7 +1754,7 @@ export const copy = {
   // The Medicare-extras refine seat (the ask-for-Medicare-extras unit) — the standing
   // DETAILS HOME for the funded figure (corpus rule 38: general terms need a place to see
   // the dollars) and the refine path for the conservative typical.
-  assumptionMedicareExtrasName: 'Medicare extra coverage — Part D, Medigap, or Advantage',
+  assumptionMedicareExtrasName: 'Premiums beyond Part B: Part D, Medigap or Medicare Advantage',
   assumptionNoneApplied: 'None applied.',
   assumptionDrawdownName: 'Withdrawal order',
   assumptionRothName: 'Roth conversions',
@@ -1763,7 +1763,7 @@ export const copy = {
   // …named by the kinds the plan holds (gap 5's U11): a sale is never called a gift.
   assumptionOneTimeNameSale: 'Home sales',
   assumptionOneTimeNameBoth: 'Inheritances, gifts and home sales',
-  assumptionRegimeName: 'Health-subsidy rules',
+  assumptionRegimeName: 'Marketplace discount rules',
   // The retirement-state row (the state-tax unit, S3): the editable "where you’ll retire" pick —
   // a changeable best guess, edit → re-run (the SC-vs-GA what-if lever). The picker's own legend
   // (stateResidenceLegend) labels the row; this note names the disclosed-out posture HONESTLY when
@@ -1782,7 +1782,7 @@ export const copy = {
    *  "prices" joins the family's frame (the O14 counts/counted polysemy stays dead). The rule-37
    *  real-bill rider survives. */
   assumptionStateUnsetNote:
-    'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you kept it inside your spending figure.',
+    'Until you choose a state, B9 prices no state income tax. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you put it in your spending.',
   /** The BUDGET-GOVERNED twin (the O16 pre-walk's one surviving finding, chair fix 2026-07-17):
    *  on the governed face the spend row reads "all in — set by your budget" (a completeness
    *  claim) and the OOP row's same construction is legitimately auto-satisfied — together they
@@ -1794,7 +1794,7 @@ export const copy = {
    *  "— most budgets don’t", went 2026-12-10: the budget's face now tells a household with no priced
    *  state to give that bill a line (`copy.spendCountState`), so the tail had no basis. */
   assumptionStateUnsetNoteBudget:
-    'Not set yet — the plan prices no state income tax until you pick one. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you gave it a budget line yourself.',
+    'Until you choose a state, B9 prices no state income tax. If your state taxes retirement income, that’s a real yearly bill. It’s in these numbers only if you put it in one of your lines.',
   // The ONE real R7-editable methodology knob (the F1/F3 ruling). Its UNSAFE direction is
   // disclosed in the help — too LOW understates the survivor's need (methodology.ts).
   assumptionSurvivorRatioLabel: 'Spending for one of you, as a share of spending for two',
@@ -1815,24 +1815,24 @@ export const copy = {
   // rank. No jargon on the face: not "IRD", not "§1014", not "marginal rate".
   assumptionHeirBracketLabel: 'The tax bracket your heirs are likely in when they inherit',
   assumptionHeirBracketHelp:
-    'Money left in a pre-tax account is taxed at your heirs’ rate when they inherit it; a Roth is not. Set this lower and converting reads as less worthwhile than it may prove.',
+    'Your heirs pay tax at this rate on the pre-tax accounts and HSAs they inherit, and none on a Roth. If this rate is too low, converting looks less worthwhile than it is.',
   assumptionMarketName: 'Market returns',
   assumptionMarketProvenance:
-    'A deliberately conservative default — the high-valuation planning assumptions (Pfau/Kitces), figured in today’s dollars.',
+    'B9 sets these returns below past ones, on purpose. They follow researchers Pfau and Kitces, who assume less when stocks are expensive.',
   // The STANDING market-floor line (F8's ratified fallback): a pure statement that the range
   // includes market randomness that cannot be removed — NEVER a "sharper inputs won't help /
   // stop refining" directive (council-killed; the insight-025 defect class).
   assumptionMarketFloorNote:
-    'Part of the range around your answer is the market itself — randomness an honest projection carries rather than removes.',
-  assumptionLongevityName: 'How long the plan runs',
+    'Nobody can know what the markets will do. So B9 gives each future its own returns.',
+  assumptionLongevityName: 'How long your plan runs',
   assumptionLongevityValue:
-    'Survival odds from the Social Security Administration’s cohort life tables (2024 Trustees Report), taken per person by sex. The plan runs on odds, never one fixed end age.',
+    'In each future, B9 gives each of you a lifespan from Social Security’s life tables (2024 Trustees Report), by sex. Your plan has no single end age.',
   assumptionSurvivorSsName: 'Social Security if one of you is on your own',
   assumptionSurvivorSsValue:
-    'Figured by federal law’s own survivor-benefit rule (Section 202 of the Social Security Act). It’s law the plan applies, not a setting you can change.',
-  assumptionOutliveName: 'Who outlives whom',
+    'B9 works out the survivor benefit by federal law (Section 202 of the Social Security Act). It’s the law, so there’s nothing to change here.',
+  assumptionOutliveName: 'Who lives longer',
   assumptionOutliveValue:
-    'Never one fixed guess. Every simulated future draws each person’s span from the same survival tables. So both orderings are weighed at their real odds.',
+    'B9 doesn’t assume an order. One of you lives longer in some futures, the other in the rest, as often as the life tables say.',
   assumptionConversionTaxName: 'How a conversion’s tax is paid',
   // The v1 per-policy funding rule + its CONSERVATIVE direction, disclosed (roth.ts:33-41;
   // the taxable-first slice is the filed R7-editable upgrade). SWAPPED 2026-09-23 (the register's
@@ -1851,9 +1851,10 @@ export const copy = {
   // under-prices post-edge surcharges in BOTH arms, so only the conversion's own far-out bill is
   // the proven direction); "year-by-year figures" (the Trustees PROJECT 75 years — the printed
   // table ends at 2035); "Medicare's income surcharge" named in-row (no antecedent otherwise);
-  // "the tool makes" (whose choice). The direction words are pinned in order by that test.
+  // "B9 holds" (whose choice). The direction words are pinned in order by that test. The words are
+  // open; the two directions, their order and the 2035 hold are the facts (reworded 2026-12-23).
   assumptionConversionTaxValue:
-    `Tax on a Roth conversion comes out of the year’s withdrawals in the same order as everything else. Paying it that way makes converting look a little less worthwhile than it might really be. So this part of the answer leans against converting, not for it. One other choice the tool makes can lean the other way. Medicare’s own year-by-year figures stop at 2035. Past that, the drug-plan piece of Medicare’s income surcharge is held at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
+    `B9 draws a conversion’s tax from your accounts in the same order as your spending. That makes converting look a little less worthwhile than it may be, so this choice leans against converting. Another choice can lean the other way. Medicare’s own year-by-year figures stop at 2035. After that, B9 holds the drug-plan part of Medicare’s income surcharge at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
   // The working-year tax row (R13 — the working-year tax floor, 2026-10-20,
   // `docs/plans/features/working-year-tax-floor-build-spec.md` U7; council wf_ef6cf7c5-a2b, 7/10: the
   // disclosure ships in the SAME commit as the engine change). What it describes: in a §7-CLAMPED year
@@ -1883,8 +1884,11 @@ export const copy = {
   // NO all-years yield sentence (2026-10-21): the one he chose after the first walk read to the second
   // walk as a tax rule ("dividends aren't taxed until withdrawn" — false in real life), and a row
   // explaining the shortcut instead was, in his words, "another example of we are way off course". The
-  // yearly yield build closed that gap (U4 charges the yield every year); its U5 names the yield in both arms' lists of
-  // what savings can still create, and Tax Assumptions' "Interest and dividends" row says how it is figured.
+  // yearly yield build closed that gap (U4 charges the yield every year); its U5 names the yield in the pay check's list
+  // of what savings can still add, and Tax Assumptions' "Interest and dividends" row says how it is figured.
+  // THE LEAD BELOW SAYS ONLY THAT THE ROW MOVES NOTHING (2026-12-23). The unchecked-pay paragraph described a run with no
+  // W, and no plan can show one: a working household owes W before any answer shows (council wf_4e81f0de-84e), and an
+  // all-retired one, the only reader of this arm (`methodologyArmFor`), has no working year.
   // BANNED in every string this row renders (the Hawk's narrowed ban, pinned by
   // `workingYearTaxDisclosure.test.ts`): "conservative", "worst case", "only later" — the floor's own
   // simplifications are regime-conditional (KTD4). `assumption*` ⇒ hedge- and verdict-exempt chrome;
@@ -1892,13 +1896,13 @@ export const copy = {
   // stays as written (his, flagged in `docs/council-log.md` 2026-10-20).
   assumptionWorkingYearTaxName: 'Tax while either of you is still working',
   assumptionWorkingYearTaxValue:
-    'While either of you is still working, the tool treats your pay as covering three things each year. They are your living costs, the tax on your pay and investment income, and what you put into savings. It doesn’t check that your pay really covers all of that. If it falls short, this answer looks better than it really is. Savings can still create taxable income in those years. That can be a Roth conversion, a required withdrawal, a brokerage account’s interest and dividends, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+    'Neither of you works now, so your plan has no working year. This row changes nothing in your answer.',
   // The U6 fix round (M34): the unknown split is only the typed working-year figure's; a brokerage account's split is
   // its forms' box 1b or the estimate's qualified share, never part of the guess.
   assumptionWorkingYearTaxReadings:
-    'Other investment income in a working year can be taxed like pay, or at the lower rate for dividends and gains. The tool doesn’t ask how it splits. So it figures the tax on income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower. A brokerage account’s interest and dividends aren’t part of that guess. Their split comes from the account’s forms or the estimate.',
+    'In a working year, B9 doesn’t ask how your “Other interest and dividends” are taxed. Some may be taxed like pay, and some at the lower rate for dividends and gains. So B9 works out the tax on income from savings a few ways, and uses the highest. Your real tax could still be higher or lower. For a brokerage or bank account, B9 uses its 1099 forms or its own estimate instead.',
   assumptionWorkingYearTaxOmissions:
-    'The investment income you enter for a working year counts only for whoever is still working. The tool doesn’t ask for it once someone has stopped.',
+    'B9 counts your “Other interest and dividends” in a working year only for whoever still works. It doesn’t ask for them once someone has stopped.',
   // The surtax build's U5 (KTD11): Settings → Tax Assumptions' row on the 3.8% tax on investment income, after the
   // working-year row. Its name carries no figure; its body is `slots.assumptionInvestmentTaxLine`, fed from `niit.value`.
   // PILOT-DRAFTED, shipped flagged (the plan's U5 step 3).
@@ -1909,10 +1913,10 @@ export const copy = {
   // THE PAY CHECK'S ARM of the same row (U9, R17; `docs/plans/features/working-year-pay-check-build-spec.md`).
   // It renders INSTEAD of `assumptionWorkingYearTaxValue` for a household whose run carries W (the arm is
   // the BUILT run's, `intakeMap.workingYearCostForRun` — insight 132), and on the date route while W is still owed (no
-  // answer shows then, council wf_4e81f0de-84e); an all-retired household keeps the paragraph above verbatim (KTD22). One whole paragraph, never a split of the old key (insight 086): its
-  // first two sentences are rewritten (the check now runs on the household's own figure, and a short year is
-  // drawn from savings), its last two carry over word for word. The Readings and Omissions paragraphs render
-  // unchanged after it (the surtax got no key of its own here; since the surtax build's U3 it is charged, and the Tax
+  // answer shows then, council wf_4e81f0de-84e); an all-retired household reads the line above. One whole paragraph: what
+  // comes in, what goes out (a loan's payments among it since gap 4's U12), where a short year's rest comes from, and what
+  // savings can still add to the year's tax. The Readings and Omissions paragraphs render
+  // the same after it (the surtax got no key of its own here; since the surtax build's U3 it is charged, and the Tax
   // Assumptions tab's own row says how). Then ONE key per open register gap that can move the check, each naming its lean in plain words —
   // looks better than it really is, could go either way, looks a little worse — in that pinned order; and,
   // between the either-way and the a-little-worse groups, build 2's left-over family, which names no lean
@@ -1925,37 +1929,37 @@ export const copy = {
   // only through the short year. The words are unchanged at the go-live.
   // The Hawk's narrowed ban binds every one; PILOT-DRAFTED, shipped flagged (KTD19).
   assumptionWorkingYearCheckValue:
-    'While either of you still works, the tool checks each year’s pay against what you said a working year costs. It adds your pay, any Social Security actually paid, and any other income. Then it takes out payroll tax, and income tax on that income and your investment income. It also takes out what you put into savings, and your working-year figure. If a year comes up short, the difference comes out of savings like any other withdrawal. Savings can still create taxable income in those years. That can be a Roth conversion, a required withdrawal, a brokerage account’s interest and dividends, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
   // Leans better than real (K1–K5).
   assumptionWorkingYearCheckEarlyCharge:
-    'A short year covered from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here. So that year looks a little better than it really is.',
+    'When a short year draws from a retirement account before age 59½, B9 leaves out the 10% early-withdrawal penalty. So that year looks better than it really is.',
   assumptionWorkingYearCheckSelfEmployed:
-    'Someone who works for themselves pays both halves of Social Security and Medicare tax. The tool counts only an employee’s half, so the answer can look better than it really is.',
+    'If you’re self-employed, you pay both halves of Social Security and Medicare tax. B9 counts only an employee’s half, so your answer can look better than it really is.',
   assumptionWorkingYearCheckIraDeduction:
-    'Every traditional IRA deposit is treated as tax-deductible, even where a plan at work and higher pay would limit the deduction. So the answer can look a little better than it really is.',
+    'B9 treats every traditional IRA deposit as tax-deductible. A plan at work and higher pay can limit that deduction. So your answer can look a little better than it really is.',
   assumptionWorkingYearCheckRothCatchUp:
-    'The law now makes higher earners put catch-up deposits in as Roth, after tax. The tool treats them as going in before tax, so the answer can look a little better than it really is.',
+    'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
-    'A Social Security benefit that starts at full retirement age is counted for that whole year. Checks really begin in the birth month. The same goes for a widow’s or widower’s benefit that starts that year. Until the tool asks your birth month, that year can look a little better than it really is.',
+    'If your Social Security starts at full retirement age, B9 counts it for that whole year. It really starts in your birth month. A survivor benefit that starts that year counts for the whole year too. B9 doesn’t ask your birth month, so that year can look a little better than it really is.',
   // K7 by the W answer's state reading (the whole-file review, 2026-10-30; `methodologyLines` picks ONE of
   // the three per household). A state with no income tax charges a working year none, the least any
   // state can — so working somewhere that taxes pay can only flatter the answer through a short year: the
   // rosy group (for a "saved" answer, the untaxed pay can also move the credited left over, an unmeasured
   // reach: the arm's block comment above).
   assumptionWorkingYearCheckWorkStateNoTax:
-    'Your working years are taxed by your retirement state, which has no income tax, not the state you work in now. If the state you work in taxes pay, the answer looks better than it really is.',
+    'B9 taxes your working years by your retirement state, which has no income tax. If the state you work in taxes pay, your answer looks better than it really is.',
   // PA (its tax on pay isn't priced for working years) and an unpriced state: the run charges no state
   // tax on pay, so it counts only where the household added it to W (the W step's help asks it to). A
   // "yes" to the spending quote leaves it out, since spending figures leave state income tax out.
   assumptionWorkingYearCheckStateTaxInW:
-    'If your state taxes pay, the tool doesn’t work that tax out for your working years. It counts only if you added it to your figure for a working year. If you didn’t, the answer looks better than it really is.',
+    'B9 doesn’t work out your state’s tax on pay. It counts only if you put it in “Expenses while you work”. If your state taxes pay and you left it out, your answer looks better than it really is.',
   // Could go either way (K6–K8).
   assumptionWorkingYearCheckSteadyPay:
-    'Pay is one steady figure, in today’s dollars, until each main job ends. If your pay falls before then, the answer looks better than it really is. If it rises, the answer looks a little worse.',
+    'B9 keeps your pay the same, in today’s dollars, until each main job ends. If your pay falls before then, your answer looks better than it really is. If it rises, your answer looks a little worse.',
   assumptionWorkingYearCheckWorkState:
-    'Your working years are taxed by your retirement state, not the state you work in now. That could go either way.',
+    'B9 taxes your working years by your retirement state, not the state you work in now. That could go either way.',
   assumptionWorkingYearCheckWageFigures:
-    'Two Social Security figures that rise with wages each year are held at today’s level. One is the most pay that Social Security tax applies to, so pay above it is taxed a little low. The other is the earnings limit, which holds back a little more of an early benefit than the law would.',
+    'Two Social Security figures rise with wages each year, but B9 holds them at today’s level. One is the most pay that Social Security tax applies to, so pay above it is taxed a little low. The other, the earnings limit, holds back a little more of an early benefit than the law would.',
   // BUILD 2's left-over family (`docs/plans/features/working-year-surplus-build-spec.md` KTD11, R14, R16): it
   // replaced K9 ("pay left over isn't added… a little worse"), which the left-over question closed. ONE static
   // line per shown state (R3) — the household reads its own state's line, chosen by the one selector
@@ -1966,7 +1970,7 @@ export const copy = {
   // in words (U8), and so does the moved line, which credits too (b9-6's walk found it silent). PILOT-DRAFTED,
   // shipped flagged for the Caddie walk.
   assumptionWorkingYearCheckLeftOverNotAsked:
-    'A working year’s money left over is added to your savings only when two things are true. Your first working year shows some left over, and you say all of it is saved.',
+    'B9 adds money left over in a working year to your savings only when two things are true. Your first working year has some, and you say you save all of it.',
   // Waiting on W, in the act's verb with the reader acting (U11 walk 5's (bn); `WORKING_COST_ACT_COPY` picks one).
   assumptionWorkingYearCheckLeftOverWaitingUpdate:
     'Until you update your figure for a working year, no money left over is added to your savings.',
@@ -2002,30 +2006,30 @@ export const copy = {
   assumptionWorkingYearCheckLeftOverWaitingUpdateNone:
     'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   assumptionWorkingYearCheckLeftOverAbsent:
-    'Money left over in a working year isn’t added to your savings until you say what happens to it.',
+    'B9 adds none of a working year’s money left over to your savings until you say where it goes.',
   // U11 walk 7's R8 (a): "figure" here meant the left over, beside "your figure for a working year" (the $84,000) in the
   // next sentence, so the cap could read as the $84,000 (the rosy misread). Named as an amount, still no dollars.
   // U11 walk 8's W8-R5 (b) (the form spec's U2): "all of it" had no referent in the sheet, so the row names its noun,
   // here and in its moved twin below.
   assumptionWorkingYearCheckLeftOverSaved:
-    'You said all the money left over in a working year is saved. So in each working year you’re both alive, what’s left over is added to your savings. No year adds more than your first working year has left over. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
+    'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year while you’re both living. No year adds more than your first working year has left over. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
   assumptionWorkingYearCheckLeftOverSavedMoved:
-    'You said all the money left over in a working year is saved. Your first working year’s left over has changed since then. So each working year adds at most the smaller of the two amounts, then and now. The left over is only as real as your figure for a working year. If that figure is too low, the plan adds money that isn’t really left over.',
+    'You said you save all the money left over in a working year. Since then, what your first working year has left over has changed. So each working year adds at most the smaller of the two amounts, then and now. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
   assumptionWorkingYearCheckLeftOverSpent:
-    'You said it’s spent or kept as cash, so no working year’s left over is added to your savings.',
+    'You said the money left over is spent or kept as cash, so B9 adds none to your savings.',
   assumptionWorkingYearCheckLeftOverNotSure:
-    'You weren’t sure, or save only some of it. The tool doesn’t ask how much yet, so no working year’s left over is added to your savings.',
+    'You said you save some of the money left over, or aren’t sure. B9 doesn’t ask how much yet, so it adds none to your savings.',
   // Leans a little worse than real (K10–K13, K15).
   assumptionWorkingYearCheckBirthMonth:
-    'The tool doesn’t know your birth month. So in the year you reach full retirement age, it holds back the most Social Security that year could. It counts no later raise for it either. That year and the benefit after it can look a little worse than they really are.',
+    'B9 doesn’t ask your birth month. In the year you reach full retirement age, it holds back the most Social Security the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are.',
   assumptionWorkingYearCheckPreTaxBenefits:
-    'Health premiums and health savings account money taken from pay before tax are treated as taxed. So the tax on pay reads a little high, and the answer a little worse than it really is.',
+    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. So your tax looks a little high, and your answer a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
-    'A job that doesn’t pay into Social Security, like some government jobs, is still charged Social Security tax here. So the answer can look a little worse than it really is.',
+    'Some jobs, like some government jobs, don’t pay into Social Security. B9 still takes that tax out, so your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckEarlierHeldBack:
-    'Social Security may have held back some of your checks because of your pay before this plan starts. Those months aren’t credited back later, so your later benefit can read a little low.',
+    'Social Security may have held back some of your benefit, because of your pay, before this plan started. B9 doesn’t add those months back, so your later benefit can look a little low.',
   assumptionWorkingYearCheckSpouseMedicare:
-    'One of you may be on the other’s plan at work and start Medicare while the other still works. Your working-year figure keeps paying for that plan after Medicare starts. So those years can look a little worse than they really are.',
+    'One of you may be on the other’s health plan at work when their Medicare starts. “Expenses while you work” still counts that plan’s premium after that. So those years can look a little worse than they really are.',
   // --- P3·U13 — the re-entry gate + the staleness notes ---------------------------------
   // LAW: `reentry*` / `staleness*` are chrome/note prefixes (the `assumption*` precedent) —
   // factual read-back labels + calm drift disclosures, hedge-EXEMPT and verdict-EXEMPT
@@ -2054,10 +2058,10 @@ export const copy = {
   // invites comparing against the real deposit — the clause names WHICH figure this is, so
   // they neither "correct" a right number nor okay one they can't verify.
   reentryBenefitsLegend:
-    'Social Security, monthly at full retirement age — the statement figure your plan models from',
-  reentryBucketPretax: 'Pre-tax accounts — 401(k), 403(b), traditional IRA',
+    'Social Security at full retirement age, as you entered it',
+  reentryBucketPretax: 'Pre-tax accounts: 401(k), 403(b), traditional IRA',
   reentryBucketRoth: 'Roth accounts',
-  reentryBucketTaxable: 'Brokerage',
+  reentryBucketTaxable: 'Brokerage and bank accounts',
   reentryBucketHsa: 'HSA',
   reentryBucketInherited: 'Inherited IRAs',
   // "Balances" names what the button affirms (council `wf_22858e04-f7a`, hunter F7 at U11 walk 6: A and S would press
@@ -2072,13 +2076,13 @@ export const copy = {
   // The calm per-clock drift lines (Q1 — the disclosure that rides WITH the recompute; each
   // names its own rulebook, none names a direction — the answer itself carries the verdict).
   stalenessAppDefault:
-    'We’ve updated our default planning assumptions since your save — this reading uses the new ones.',
-  stalenessTax: 'Tax rules have been updated since your save — this reading uses today’s.',
+    'B9 changed a starting figure after you saved: how much one of you spends on your own. Your plan keeps the old figure until you change it in Retirement expenses.',
+  stalenessTax: 'B9 updated its federal tax rules after you saved. It now uses the new ones.',
   // S4/S5.4 — the state-tax staleness clock's own line (the `controls.stateTaxMoved` predicate):
   // a priced household's state rules moved since its save. Its OWN line, never aliased onto
   // stalenessTax — the two clocks fire independently (an NC rate step must not read as a federal
   // change, and vice versa).
-  stalenessStateTax: 'State tax rules have been updated since your save — this reading uses today’s.',
+  stalenessStateTax: 'B9 updated its state tax rules after you saved. It now uses the new ones.',
   // (stalenessSeniorBonus was REMOVED by the U13 ultramode review 2026-07-09: the crossing
   // changes nothing about a saved answer — see the supersession note in staleness.ts.)
   //
@@ -2093,19 +2097,19 @@ export const copy = {
   // The ACA family (`aca-status`, `fpl-guideline`, and the ACA half of `coverage-year`): the
   // marketplace rulebook. Named ONLY where the run priced a marketplace year.
   stalenessAca:
-    'Marketplace health-plan rules have been updated since your save — this reading uses today’s.',
+    'B9 updated its rules for marketplace cover after you saved. It now uses the new ones.',
   // The Medicare family (`part-b`, `part-b-trend`, `extras-typical`, `irmaa-freeze`, and the
   // Medicare half of `coverage-year`). These are COST FIGURES, not rules — the premium dollar,
   // the cost-growth table, the typical Part D/Medigap figure, the IRMAA surcharge ladder — so
   // the line says "cost figures", never "rules". No direction is claimed: the answer itself
   // carries the verdict.
   stalenessMedicare:
-    'Medicare cost figures have been updated since your save — this reading uses today’s.',
+    'B9 updated its figures for Medicare costs after you saved. It now uses the new ones.',
   // The price path's edition (`part-b-trend`), where the run prices a spending line at its own rate (gap 4's leftover
   // (c)) or a loan (gap 4's U6): each is measured against the expected rise in prices, so a new edition moves it. Shipped
   // flagged.
   stalenessRatedSpending:
-    'The expected rise in prices has been updated since your save. Spending lines that stay the same dollar amount or go up by their own percent, and loan payments, are measured against it, so this reading uses today’s.',
+    'After you saved, B9 updated how fast it expects prices to go up. It now uses the new figure for loan payments, and for spending lines that don’t go up with prices.',
   // U17 §S4 — narrowed to the CONTRIBUTION clock alone. The fund-data (blend) clause moved out
   // to the nameless aggregate below: `BLEND_SNAPSHOT_AS_OF` is one MAX date over the whole
   // ticker table, so it fires for a household holding none of the re-dated funds, and naming
@@ -2115,7 +2119,7 @@ export const copy = {
   // sibling of that clause, is REMOVED with it: the blend clock no longer names itself on
   // either route, so a household with no date is now covered by the aggregate line.
   stalenessDate:
-    'The retirement-account contribution limits behind your date have been updated since your save — this reading uses today’s.',
+    'B9 updated its yearly deposit limits for retirement accounts after you saved. It now uses the new ones.',
   // The pay check's U13 — the working-years clock (`WORKING_YEARS_VINTAGE`: payroll tax and the
   // Social Security earnings test). Named only where the run reads the table: a date-route plan
   // that answered W (the exposure read `workingYearCost`). It joins `rulesMoved`, like its
@@ -2200,7 +2204,7 @@ export const copy = {
   // IT MUST BE TRUE OF EVERY MEMBER OF THAT SET, so it may say ONLY that a reference table the
   // app reads has a newer version than the save was figured under. It names no rulebook; it
   // never claims the household's answer moved; and it deliberately does NOT carry the
-  // "this reading uses today's" clause the named lines carry — that clause invites the
+  // "It now uses the new ones" sentence the named lines carry — that sentence invites the
   // inference this line exists to refuse. It stays OUT of the "rules changed" register
   // (`unattributed` feeds `anyStale` only), which is why the second sentence says plainly what
   // we cannot tell. Silencing this set instead would open a silent-stale hole — the opposite sin.
@@ -2212,7 +2216,7 @@ export const copy = {
   // arm can see. The wording below is true whether the bucket holds one member or several, so it
   // stays honest as the set changes rather than needing a re-count each time.
   stalenessReferenceTables:
-    'Reference data this tool reads has been updated since your save. We can’t tell from here whether it touches your own numbers.',
+    'Reference data that B9 reads has been updated since your save. B9 can’t tell whether that affects your own numbers.',
   // THE ENGINE'S OWN METHOD (the engine-domain council, 2026-09-27, wf_bc99b1b1-f34 — `report.pricing`,
   // off `src/engine/pricingVersion.ts`'s ledger). A change to how the ENGINE CODE works a figure out,
   // with no reference table re-dated — so these lines never say "rules" (no law moved — insight 074
@@ -2220,15 +2224,15 @@ export const copy = {
   // "corrected" (each reads as "your number got better"), and never a direction: a rosier and a
   // harsher move read the same, the recompute itself carries the verdict. They feed `anyStale` only —
   // never the hero's "today's rules" echo, never the record card's "rules have moved". PILOT-DRAFTED
-  // WORDS (the council's yours-to-close tier), RULED by Briggsy's cold read 2026-09-28 — they stand.
+  // WORDS: what these lines may not say, above, is the law; the words themselves are open.
   //
   // The named line composes the EXPOSED families' phrases (`slots.stalenessPricing`); Medicare's
   // phrase names the income levels where the surcharge starts, because the method change moved those
   // lines themselves (the conversion room a household may have planned against), not only a cost.
   stalenessPricingTax: 'your taxes',
   stalenessPricingStateTax: 'your state tax',
-  stalenessPricingContributions: 'your retirement-account contribution limits',
-  stalenessPricingAca: 'your Marketplace health-plan costs',
+  stalenessPricingContributions: 'your yearly deposit limits',
+  stalenessPricingAca: 'the cost of your marketplace cover',
   // The `spending` family (ledger v11 — the 2026-10-08 survivor-medical lean): a budgetless couple's
   // entered out-of-pocket medical is now held whole in the years one of them is on their own.
   // PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council's yours-to-close — wf_7eb3303c-7f3,
@@ -2240,13 +2244,13 @@ export const copy = {
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
   // data moved (the aggregate's sentence would be false here) and never names a figure.
   stalenessPricingHedged:
-    'We changed how this tool works out some figures around the time of your save. We can’t tell from here whether that touches your own numbers.',
+    'B9 changed how it works out some figures around the time you saved. It can’t tell whether that affects your own numbers.',
   // The INPUT re-confirm (the ledger's `reconfirm-input` rows — the 2026-07-10 / -11 Medicare flips):
   // a vault saved before the plan priced these premiums itself may still carry them inside its typed
   // spending, a double count (conservative). Conditional, never a directive; it mirrors the intake's
   // own boundary line (`spendLeaveOutMedicare`).
   stalenessReconfirmMedicareSpending:
-    'If the spending you entered still includes the Medicare premiums the plan now prices itself — Part B, its income surcharge, or any Part D, Medigap or Medicare Advantage premium — they’re counted twice. Worth a look.',
+    'If the spending you entered still includes a Medicare premium, B9 counts it twice. B9 adds these itself: Part B, Medicare’s income surcharge, Part D, Medigap and Medicare Advantage.',
   // Act-4 · U16 §S1 — the SOLVE channel's invalidation card (the `SolveAnswer` stale/re-solve arm,
   // machine label 'inputs-changed'). A draft edit changed a ranking-affecting input since the last
   // strategy read (source-bound to solverRunFingerprint), so that read no longer describes the current
@@ -2406,8 +2410,8 @@ export const copy = {
   // read as whole-answer currency while the balances-are-your-save-vintage truth sat below
   // the fold (date route) or nowhere (spine route). One line cannot carry all three claims,
   // so the echo keeps the two STANDING epistemic facts — rules currency + input vintage —
-  // and the "what changed" alarm stays at the gate (just affirmed through, per-clock).
-  stalenessHeroNote: 'Figured under today’s rules, from the numbers you saved.',
+  // and the "what changed" alarm stays at the gate (just affirmed through, per-clock). It stands all session, edits included: "last entered", never "saved".
+  stalenessHeroNote: 'B9 used today’s rules. Your numbers are the ones you last entered.',
   // The what-if rules line (filed 2026-12-07 by the step card's Caddie pre-walk, Tier 0): once "If the bigger discount
   // returns" is applied through Action items, every figure on a figured page is the plan's run under rules that are not
   // law (Health Care's lifetime premiums read ~$345,000 against ~$380,000 under current law on `healthnc`), and before
@@ -2419,8 +2423,8 @@ export const copy = {
   // again: "health cover can cost more than shown" named no figure on Probability or Snapshot (they show odds, not
   // premiums), so the direction now covers every figure the page shows; and "discount returns" read as investment
   // returns. "Can": a household too high-income for either discount reads the same under both rules.
-  staleRetirementHold: 'This plan spends nothing from retirement accounts before 59½. A future that runs out of other money first counts as run out.',
-  staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back, which isn’t current law. Under current law, these figures can read worse.',
+  staleRetirementHold: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60. If your other money can’t cover your expenses until then, B9 counts that future as run out.',
+  staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back. That isn’t current law. Under current law, these figures can be worse.',
   /** Its door names what its landing shows. Until b9-cloud-30 it named its place ("Open the discount rules in the action
    *  items"), because "Try current law" promised current law's answer and the landing (the tray at the subsidy row,
    *  nothing run) showed the plan's own 9 of 10 beside it (the spouse seat, high). The door now runs current law and lands
@@ -2429,7 +2433,7 @@ export const copy = {
   /** Its door over a what-if not yet kept, asked on the page the door was pressed on: current law opens as a new what-if on
    *  Analysis's left side, replacing the working one (the left picker's ask, `probabilityOpenDropsAsk`, in the door's
    *  terms; "kept" meant nothing to the spouse seat, so the words say where the what-if is). */
-  staleRulesWhatIfDoorAsk: 'Comparing with current law replaces the what-if you were trying on Analysis, which isn’t kept. Your plan stays as it is.',
+  staleRulesWhatIfDoorAsk: 'Current law replaces the what-if you were trying on Analysis. It has changes you haven’t kept, so you lose them. Your plan stays as it is.',
   staleRulesWhatIfDoorGo: 'Compare with current law',
   // The pay check's KTD21 standing line on the result: the household's W no longer matches what it
   // was given against, and the engine keeps using the last figure it gave (R4) — so the date says so,
@@ -2744,14 +2748,14 @@ export const copy = {
   // failure and its leave-with-an-open-entry ask. The pilot's drafts, shipped flagged for Briggsy's cold read. ---
   workbenchDoorCta: 'See your plan’s pages',
   workbenchBack: 'Back to your answer',
-  workbenchLoadFailed: 'These pages didn’t load. Your plan and your answers are untouched.',
+  workbenchLoadFailed: 'These pages didn’t load. Your plan hasn’t changed.',
   // After a retry has failed too: some browsers keep a failed load for the whole visit, so only a reload fetches it again.
   workbenchLoadFailedAgain:
-    'It still didn’t load. Reloading the page fetches it fresh; if you have changes you haven’t saved, the browser asks first.',
+    'These pages still didn’t load. Reload the page to try once more. If you have changes you haven’t saved, your browser asks first.',
   // Since U8 the open entry can be a group of facts mid-edit, whose finished changes are already in the plan: the
-  // words say what a Back keeps and what it drops, true for both.
+  // words name what a Back drops, only what isn’t in the plan yet, true for both.
   workbenchLeaveAsk:
-    'You have something open here. Going back closes it: changes you finished stay in your plan, and an entry not yet added is dropped.',
+    'You have changes open here that aren’t in your plan yet. If you go back, you lose them.',
   workbenchLeaveGo: 'Go back',
   workbenchLeaveStay: 'Stay here',
   // --- Act 6 · RC2, the shell (plan docs/plans/6-rightcapital-ui-plan.md, section 3.1): the top bar, the pages, the
@@ -2769,29 +2773,29 @@ export const copy = {
   shellMenuClose: 'Close',
   // A Back press (or the wordmark) that would leave these pages while a what-if holds a change: a what-if is never
   // part of the plan, so leaving drops it and changes nothing saved.
-  shellLeaveWhatIf: 'Your what-if isn’t kept anywhere. Leaving these pages drops it; your plan stays as it is.',
-  lockMenuLabel: 'Your saved plan',
-  // Read before the lock's word by a screen reader ("Your saved plan: Saved"); never seen.
-  lockMenuLead: 'Your saved plan:',
+  shellLeaveWhatIf: 'Your what-if has changes you haven’t kept. If you leave these pages, you lose them. Your plan stays as it is.',
+  lockMenuLabel: 'Your plan in this browser',
+  // Read before the lock's word by a screen reader ("Your plan on this device: Saved"); never seen.
+  lockMenuLead: 'Your plan in this browser:',
   lockWordNotSaved: 'Not saved',
   lockWordSaved: 'Saved',
   lockWordUnsaved: 'Unsaved changes',
   lockWordSaving: 'Saving…',
   lockWordViewOnly: 'View only',
-  lockNoneNote: 'Some answers are missing, so this plan can’t be saved yet.',
+  lockNoneNote: 'Some questions aren’t answered yet, so B9 can’t save your plan.',
   // --- Act 6 · RC3, Dashboard → Snapshot (plan docs/plans/6-rightcapital-ui-plan.md, RC3): the home's cards. Every
   // count rides the X-of-10 slots (`ringReading.ts`); every projected figure wears `~` through the slots below. ---
   shellModuleDashboard: 'Dashboard',
   shellPageSnapshot: 'Snapshot',
   snapshotRingTitle: 'Your plan across many futures',
   // The ring's caption where the reading carries no outcome word (a what-if or answer the engine could not grade).
-  snapshotRingNoReading: 'Not enough to read yet',
-  snapshotRingOpen: 'Open the Analysis page',
+  snapshotRingNoReading: 'Not enough to count yet',
+  snapshotRingOpen: 'Open Analysis',
   snapshotStatRateShort: 'Withdrawal rate',
   // "In the steady market", the Analysis tabs' name for the same future (D18 and B28 of the U11 cold read: Snapshot said
   // "the steady future" where every other page says "the steady market"). All retired, the rate's year is
   // `slots.snapshotStatRateRetiredLabel`'s.
-  snapshotStatRateLabel: 'Withdrawal rate in your first retired year, in the steady market',
+  snapshotStatRateLabel: 'Withdrawal rate in your first year with no one working, in the steady market',
   snapshotStatTaxShort: 'Income tax',
   snapshotStatTaxRetiredLabel: 'Lifetime income tax, in the steady market',
   // The figure is the sum over every year after work stops (`snapshotView.ts`' `taxPaid`), and "~$146k Income tax" read
@@ -2799,20 +2803,20 @@ export const copy = {
   // so it says the years and that they are added up (U10's second read, D-W7). Its twin that names the stop year (no date,
   // or the style's own rows) is `slots.snapshotStatTaxYearLabel`, its run-out twin `slots.snapshotStatTaxThroughLabel`.
   snapshotStatTaxWorkingLabel: `${TAX_AFTER_STOP}, in the steady market`,
-  snapshotStatWaiting: 'Being worked out in the steady market…',
-  snapshotStatError: 'The steady market’s figures couldn’t be worked out, so these wait.',
-  snapshotStatNoRate: 'No invested money at the start of that year, so there’s no rate to show.',
+  snapshotStatWaiting: 'B9 is working this out…',
+  snapshotStatError: 'B9 couldn’t work this out.',
+  snapshotStatNoRate: 'Your savings start that year at $0, so there’s no rate to show.',
   // The tax dial where no year it counts is paid: the money runs out first (its ran-out year's tax was only asked for, never
   // paid; milestone 4's review, A3), so the dial prints no figure rather than ~$0.
-  snapshotStatNoTaxRetired: 'The money runs out in the first year, so there’s no income tax paid to show.',
-  snapshotStatNoTaxWorking: 'The money runs out by the first year after work stops, so there’s no income tax paid to show.',
+  snapshotStatNoTaxRetired: 'Your money runs out in the first year, so there’s no income tax paid to show.',
+  snapshotStatNoTaxWorking: 'Your money runs out by your first year with no one working. So there’s no income tax paid to show.',
   // Under both dials when the steady future's rows are the essentials-only pass (a floor-keyed band: the lifestyle track
   // has no date in the window, so the date and its table ride essentials, `tableRun.ts`'s `ledgerTrack`).
-  snapshotStatFloorTrack: 'Both figures use essentials-only spending once work stops, not your full budget.',
+  snapshotStatFloorTrack: 'Both figures use the essentials alone, not your full spending.',
   // Under every ring that reads the essentials-only pass (plan and what-if alike; a floor-keyed band), so its count is
-  // never read as the full budget's. Under the ring, not in it: the ring's caption box holds two lines.
-  snapshotRingEssentialsNote: 'These odds use essentials-only spending, not your full budget.',
-  snapshotStatOpen: 'Open the Cash Flows page',
+  // never read as the full spending's. Under the ring, not in it: the ring's caption box holds two lines.
+  snapshotRingEssentialsNote: 'These odds use the essentials alone, not your full spending.',
+  snapshotStatOpen: 'Open Cash Flows',
   snapshotInvestedTitle: 'Invested accounts',
   snapshotInvestedTaxable: 'Taxable',
   snapshotInvestedPretax: 'Pre-tax',
@@ -2838,8 +2842,8 @@ export const copy = {
   balanceSheetHandle: 'Details',
   balanceSheetChartTitle: 'Your invested accounts by kind',
   balanceSheetDescription:
-    'One bar for each kind of account (taxable, pre-tax, Roth and HSA), each standing to the balance you entered. Each bar prints its figure.',
-  balanceSheetZero: 'Every account you entered holds $0, so there are no bars to draw.',
+    'One bar for each kind of account. Each bar shows the balances you entered for that kind, added up.',
+  balanceSheetZero: 'Every account you entered holds $0, so there are no bars to show.',
   balanceSheetDetailsTitle: 'Your accounts by kind',
   balanceSheetChangeAccounts: 'Add or change accounts',
   snapshotFanTitle: 'Your savings across many futures',
@@ -2852,14 +2856,14 @@ export const copy = {
   snapshotFanOuterWords: 'Eight in ten',
   snapshotFanInnerWords: 'Middle half',
   snapshotFanDescription:
-    'Your savings in today’s dollars, year by year. The middle line has half your futures above it and half below. The bands around it hold the middle half of futures, and eight in ten.',
-  snapshotFanNone: 'There’s no range to draw: your plan holds no invested money to chart.',
+    'Your savings in today’s dollars, year by year. The middle line has half your futures above it and half below. The shaded areas around it hold the middle half of your futures, and eight in ten of them.',
+  snapshotFanNone: 'Your plan holds no savings, so there’s no range to show.',
   snapshotFanAgeAxisYou: 'Age',
-  snapshotFanNoDate: 'Your answer has no date yet, so there’s no range to draw.',
+  snapshotFanNoDate: 'B9 found no date in the years it tries, so there’s no range to show.',
   snapshotFanWaiting: 'The range waits for your answer.',
   snapshotRecTitle: 'Recommendations',
   snapshotRecNone: 'No recommendation yet.',
-  snapshotRecFindOne: 'Find one on the Tax Strategies page',
+  snapshotRecFindOne: 'Find one on Tax Strategies',
   snapshotRecKeep: 'Keep this recommendation',
   snapshotRecTry: 'Try it in the plan',
   snapshotRecSuperseded: 'No longer current',
@@ -2868,7 +2872,7 @@ export const copy = {
   // from this unit, so the old answer page's words that named it now name the page that holds each thing. ---
   // Highcharts' own spoken words, in our words (`src/viz/charts/chartA11y.ts`). `{creditsStr}` and `{itemName}` are
   // Highcharts' placeholders, filled in by the chart.
-  chartCredits: 'Chart drawn with {creditsStr}',
+  chartCredits: 'Chart made with {creditsStr}',
   chartEnd: 'End of the chart.',
   chartLegend: 'Chart key',
   chartLegendItem: 'Show or hide {itemName}',
@@ -2882,9 +2886,9 @@ export const copy = {
   // --- Act 6 · RC18, Settings (`settingsView.ts`, `Settings.tsx`; ref 2.20) ---
   settingsTitle: 'Settings',
   settingsIntro:
-    'How your plan is figured, and the choices it runs on. Under each setting, a line says what it means for your answer. To change one, its button opens the place where it’s changed.',
+    'These are the choices and assumptions behind your answer. If a setting has a button, the button opens the place to change it.',
   settingsIntroReadOnly:
-    'How your plan is figured, and the choices it runs on. This tab is read-only: it shows each setting and changes nothing.',
+    'These are the choices and assumptions behind your answer. This browser tab is view only, so you can’t change them here.',
   settingsTabsLabel: 'Groups of settings',
   settingsTabMethodology: 'Methodology',
   settingsTabReturns: 'Return Assumptions',
@@ -2892,28 +2896,28 @@ export const copy = {
   settingsTabHealth: 'Health Care Assumptions',
   settingsTabOther: 'Other Assumptions',
   settingsHeadMethodology: 'Calculation options',
-  settingsHeadReturns: 'What the markets are assumed to do',
-  settingsHeadTax: 'How taxes are figured',
-  settingsHeadHealth: 'How health costs are figured',
+  settingsHeadReturns: 'What B9 assumes about the markets',
+  settingsHeadTax: 'How B9 counts taxes',
+  settingsHeadHealth: 'How B9 counts health costs',
   settingsHeadOther: 'Lifespans and Social Security',
   settingsRothNoneLine:
-    'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later. Try one in the action items, and apply it there if it helps.',
+    'A Roth conversion moves pre-tax money to a Roth account. You pay some tax now, so less is taxed later. Try one in Action items, then apply it to your plan.',
   settingsRothNoneLineReadOnly:
-    'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later. Try one in the action items.',
+    'A Roth conversion moves pre-tax money to a Roth account. You pay some tax now, so less is taxed later. Try one in Action items.',
   // No reading yet, so no action items to try one in (milestone 3's review, round 2).
-  settingsRothNoneLineNoTray: 'No money moves from pre-tax savings to Roth. A conversion pays some tax now so less is taxed later.',
-  settingsRothNoneNoPretax: 'No money moves to Roth: a conversion moves pre-tax savings, and the plan holds no pre-tax savings today.',
+  settingsRothNoneLineNoTray: 'A Roth conversion moves pre-tax money to a Roth account. You pay some tax now, so less is taxed later.',
+  settingsRothNoneNoPretax: 'A Roth conversion moves pre-tax money to a Roth account. You have no pre-tax money today.',
   // A household whose only pre-tax money is inherited (R24: an heir can't convert inherited money): "holds no pre-tax
   // savings" would be false beside the inherited IRA, and entering more of it could not help.
   settingsRothNoneInheritedOnly:
-    'No money moves to Roth: a conversion moves your own pre-tax savings, the plan holds none today, and an inherited IRA can’t be converted.',
+    'A Roth conversion moves your own pre-tax money to a Roth account. You have none today, and an inherited IRA can’t be converted.',
   // Its planned-conversion twin (a conversion applied, then the household's own pre-tax account removed).
   settingsRothPlanInheritedOnly:
-    'Each year of the conversion, that much would go from your own pre-tax savings to Roth, but the plan holds none of your own today and an inherited IRA can’t be converted, so nothing converts until the plan holds some of your own.',
+    'This conversion moves your own pre-tax money to a Roth account, and you have none today. An inherited IRA can’t be converted. So nothing converts until you have some of your own.',
   settingsRothPlanNoPretax:
-    'Each year of the conversion, that much would go from pre-tax savings to Roth, but the plan holds no pre-tax savings today, so nothing converts until it holds some.',
+    'This conversion moves pre-tax money to a Roth account, and you have none today. So nothing converts until you have some.',
   settingsRothPlanLine:
-    'Each year of the conversion, that much moves from pre-tax savings to Roth. Tax Assumptions says how its tax is paid.',
+    'Each year of the conversion, B9 moves up to that much from your pre-tax accounts to a Roth. Tax Assumptions says how B9 pays the tax.',
   settingsSurvivorRatioDoor: 'Change it in Retirement expenses',
   // --- Gap 9's U9, part B: the methodology seat (R24), Settings → Methodology's three spending-style rows. The lead's words
   // (b9-98, `seat-words-v3.md`), each a paragraph of its row. Every MEASURED figure below is a fixed fact of the record,
@@ -3040,43 +3044,46 @@ export const copy = {
   settingsWorkingCostDoor: 'Open “Expenses while you work”',
   settingsLeftOverDoor: 'Answer it in “Expenses while you work”',
   settingsLeftOverChangeDoor: 'Change it in “Expenses while you work”',
-  settingsStateDoor: 'Change your retirement state',
+  settingsStateDoor: 'Choose your retirement state',
   settingsStateLine:
-    'The plan prices this state’s income tax on your retirement income where B9 knows the state’s rules. Each figured page’s state line says whether it does.',
+    'If the box names your state, B9 counts its tax on your retirement income. If it says “Somewhere else”, that tax counts only if you put it in your spending.',
   settingsHeirDoor: 'Change it on Tax Strategies',
-  settingsAcaDoor: 'Try the other rules in the action items',
+  settingsAcaDoor: 'Try the other rules in Action items',
   // The inherited-IRA pace row (U17): one row, one line per account, its door the tray's pace rows.
   settingsPaceLine:
-    'How fast money comes out of each inherited IRA. Each year takes at least what the law requires, and the law’s last year takes whatever is left.',
-  settingsPaceDoor: 'Try another pace in the action items',
+    'B9 draws from each inherited IRA at this pace. It draws at least what the law requires each year. In the law’s last year, it draws the rest.',
+  settingsPaceDoor: 'Try another pace in Action items',
   // How an inheritance or gift counts (gap 5's U5, R14): one row, a line per item, no door (each item's home is its
   // Profile → Income drawer). The heir line only where an item is one person's (KTD12). Shipped flagged.
   // Since gap 5's U11 the row's first line holds for both kinds, and the tax lines follow by the kinds the plan holds:
-  // "adds nothing to any tax" is a gift's alone (a home sale's gain is taxed).
+  // "adds no tax" is a gift's alone (a home sale's gain is taxed).
   settingsOneTimeLine:
-    'Each is your own estimate, counted as you entered it. Its money joins your taxable savings at the end of its year, so none of it pays that year’s bills. In a future where your savings run out by its year, none of it is counted.',
-  settingsOneTimeGiftLine: 'An inheritance or gift adds nothing to any tax. None of the amount itself is taxed when it’s taken out later.',
-  settingsOneTimeSaleUnknowable: 'What a home will sell for, nobody can know ahead of time.',
+    'B9 uses the figures you entered. It adds the money to a brokerage account at the end of its year. So none of it pays that year’s bills. In a future where your money runs out by then, B9 counts none of it.',
+  /** Under the line above where a home sale has closed (`closed === true`: its amount is 0 in the run, the balances hold it).
+   *  The one fresh reader's finding 7, 2026-12-23: the line above said B9 adds its money. */
+  settingsOneTimeClosedLine: 'A sale that has closed adds no money. Your balances already hold it. B9 still counts its tax.',
+  settingsOneTimeGiftLine: 'An inheritance or gift adds no tax in its year. Later, you pay tax only on what that money earns.',
+  settingsOneTimeSaleUnknowable: 'Nobody can know the sale price ahead of time.',
   settingsOneTimeHeirLine:
-    'One that comes to one of you counts only in futures where that person is living in its year, unless you said it would still come to the other.',
+    'If an inheritance or gift comes to one of you, B9 counts it only if they’re living that year. If you said the other would still get it, B9 counts it anyway.',
   settingsMedicareDoor: 'Change it in Medicare',
   settingsNotShownHere:
-    'The facts you gave (your ages, savings, income and spending) live on the Profile pages, each in its own card.',
+    'Your ages, savings, income and spending are under Profile.',
   // --- Act 6 · RC18, the Display drawer (`DisplayDrawer.tsx`; ref 2.20, `FRAME_display-settings-drawer.png`) ---
   displayTitle: 'Display settings',
-  displayLead: 'How the figures and charts read',
+  displayLead: 'How the figures and charts look',
   displayDoorLabel: 'Display settings: today’s dollars',
   displayTodaysDollars: 'Today’s dollars',
   displayTodaysDollarsLine:
-    'Every figure is in today’s dollars: what the money would buy now, with inflation taken out. A view in future dollars isn’t offered yet.',
+    'B9 shows its figures in today’s dollars: what the money would buy now, with inflation taken out. B9 can’t show future dollars yet.',
   displaySameScale: 'Same scale for both halves',
-  displaySameScaleOn: 'Probability’s two balance bars share one scale, so their heights compare.',
+  displaySameScaleOn: 'Probability’s two balance bars share one scale, so you can compare heights.',
   displaySameScaleOff:
-    'Each balance bar on Probability takes its own scale: each reads more easily alone, but their heights no longer compare.',
+    'Each balance bar on Probability has its own scale. Each is easier to see alone, but you can’t compare heights.',
   displayYears: 'Show years instead of ages',
-  displayYearsOn: 'Every chart over the plan’s years counts along the calendar year.',
-  displayYearsOff: 'Every chart over the plan’s years counts along the first person’s age.',
-  displaySessionNote: 'These choices last until you close B9; they aren’t saved with your plan.',
+  displayYearsOn: 'Every chart over your plan’s years shows the calendar year.',
+  displayYearsOff: 'Every chart over your plan’s years shows the first person’s age.',
+  displaySessionNote: 'These choices last until you close or reload B9. B9 doesn’t save them with your plan.',
   analysisTitle: 'Retirement Analysis',
   analysisTabsLabel: 'Ways to read your plan',
   probabilityTab: 'Probability',
@@ -3370,52 +3377,52 @@ export const copy = {
    *  your plan’s" (166 px with its arrow) ran past it on every row (measured b9-cloud-31). Its full name is
    *  `workbenchRailBackName`, which starts with these words (label in name). */
   trayBack: 'Use this',
-  /** A budget line's picker: its kind, or taken out of this what-if. */
-  trayLineOut: 'Taken out',
+  /** A budget line's picker: its kind, or left out of this what-if. */
+  trayLineOut: 'Left out',
   trayPending: 'Your changes show once you press Refresh.',
   /** Would the recommended strategy move the year work stops (`pickDates.ts`)? On the pick's card and beside Apply. */
   pickDatesChecking: 'B9 is checking whether this strategy moves the year work stops.',
   pickDatesUnchecked: 'B9 hasn’t checked whether this strategy moves the year work stops. Applying it works that year out again.',
   pickDatesRothStays: 'The Roth years don’t move with it.',
   pickDatesNone: 'With this strategy, your plan still has no date in its window.',
-  trayApplyRefreshFirst: 'Apply waits for Refresh: the changes in the action items aren’t worked out yet.',
+  trayApplyRefreshFirst: 'Press Refresh first. B9 hasn’t worked out your changes yet.',
   /** Beside an open Apply while the what-if changes the marketplace subsidy rules (the rules line group's (d), b9-32;
    *  flagged for Briggsy's read): what Apply writes, named; the door's walk found no worded route from the comparison to
    *  making current law the plan. The bigger discount's form says it isn't current law (the rosier side). */
   trayApplyRulesCurrent: 'Applying puts your plan on current law’s marketplace discount.',
-  trayApplyRulesBigger: 'Applying puts your plan on the bigger marketplace discount, which isn’t current law.',
-  trayInvalidWhole: 'That didn’t read as a whole number, like 2031.',
-  trayRothNeedsAmount: 'Roth conversions wait for a yearly amount.',
+  trayApplyRulesBigger: 'Applying puts your plan on the bigger marketplace discount. That isn’t current law.',
+  trayInvalidWhole: 'B9 can’t read that. Enter a whole number.',
+  trayRothNeedsAmount: 'Enter the amount to convert each year.',
   // Gap 6's U7: the tray's fill to a line. The picker row's name, its wait words, and, where either column fills to a
-  // Medicare surcharge line, what that line is when the money moves (U5's published-line aim, the words Details' Medicare
-  // note carries: `taxStratIrmaaLineNote`). Shipped flagged for Briggsy's read.
+  // Medicare surcharge line, what that line is when the money moves (U5's published-line aim, the facts Details' Medicare
+  // note carries: `taxStratIrmaaLineNote`). Calibration's Medicare chart prints it too.
   trayRothLineLabel: 'Up to which line',
-  trayRothNeedsLine: 'Roth conversions wait for a line to fill up to.',
+  trayRothNeedsLine: 'Choose a line to fill up to.',
   trayRothMedicareLineNote:
-    'A Medicare surcharge line for a year’s income is set only after that year, once prices are known. So a fill to one stops at the line already published when that year’s money moves. That’s about a year’s rise below the line the year is judged against. The year stays under it unless prices fall. For years further out, even that published line is still a forecast here. So if prices barely rise, a filled year could land a little over its line.',
-  trayRothNeedsStart: 'Roth conversions wait for a first year.',
-  trayRothNeedsYears: 'Roth conversions wait for how many years.',
+    'Medicare sets the surcharge line for a year’s income only after that year ends. So B9 fills to the line already published that year, about one year of inflation lower. The year stays under its own line unless prices fall or the law changes. For later years, the published line is B9’s own forecast too. If prices barely rise, one of those years could land a little over its line.',
+  trayRothNeedsStart: 'Enter the year Roth conversions start.',
+  trayRothNeedsYears: 'Enter how many years to convert.',
   // The inherited-IRA pace (the Act 5 plan's U17, KTD21). The pilot's drafts, shipped flagged for Briggsy's read. No
   // word says a faster or slower pace helps or costs (R20): the left half's counts say what it does.
   trayPaceTitle: 'Inherited IRA pace',
   trayPaceLawMinimum: 'Only what the law requires',
-  trayPaceChosen: 'Even amounts, ending in a year you pick',
+  trayPaceChosen: 'Even amounts through a year you choose',
   trayPaceYear: 'Last year',
-  trayPaceNote: 'Each year takes at least what the law requires, and the law’s last year takes whatever is left.',
+  trayPaceNote: 'Each year, B9 draws at least what the law requires. In the law’s last year, it draws the rest.',
   // The spending style (map gap 9, the reacting-spending plan's U6, R18, KTD14; RightCapital's "Retirement Spending" row).
   // The choices are the drawer's own three names (`spendStyleNone`, `spendStyleGuardrails`, `spendStyleFloorCeiling`);
   // each rule's second line, in the list alone (insight 209), says which settings picking it runs. The notes line of a
   // plan that offers no rule names where the hold figure is asked: the Retirement expenses drawer asks it only once a rule is
   // picked there (R8), so it says so. No word says a style helps or costs, or that spending can't fall below the
   // essentials (R9).
-  trayStyleTitle: 'Retirement spending',
+  trayStyleTitle: 'Spending style',
   trayStylePlanSettings: 'With your plan’s settings',
   trayStyleUsualSettings: 'With the usual settings',
   trayStyleOwnSettings: 'With this what-if’s own settings',
   // U10's walk (D-W7): it also says what picking there does to the plan, and that the figure outlives a switch back
   // (`expensesFields.ts`' `withStyle`: Keeps pace with inflation removes the style and keeps the hold figure; the tray then
   // offers both rules, `railOffers`' `rulesOffered`).
-  trayStyleNeedsHold: `${TRAY_NEEDS_HOLD_HEAD} Switch back to Keeps pace with inflation and the figure stays, so both can then be tried here.`,
+  trayStyleNeedsHold: `${TRAY_NEEDS_HOLD_HEAD} You can switch back to Keeps pace with inflation, and B9 keeps your figure.`,
   // One-time money (the one-time what-if plan's U4, KTD7; RightCapital's "Existing asset sales"). The pilot's drafts,
   // shipped flagged for Briggsy's read. No word says leaving an item out or moving it helps or costs (R4).
   traySectionOneTime: 'One-time money',
@@ -3428,28 +3435,28 @@ export const copy = {
   trayStockNone: 'No fall',
   trayStockHalf: 'Falls by half',
   trayStockZero: 'Falls to zero',
-  trayStockNote: 'Only that stock falls, and it falls today. The plan can’t say how likely that is.',
-  trayStockLoss: 'The plan counts no tax savings from selling it at a loss.',
-  trayEditTitle: 'Add or remove action items',
+  trayStockNote: 'Only that stock falls, and it falls today. B9 can’t say how likely that is.',
+  trayStockLoss: 'B9 counts no tax savings from selling it at a loss.',
+  trayEditTitle: 'Add or hide rows',
   trayEditSections: 'The rows to show',
-  trayEditSelectAll: 'Select all',
+  trayEditSelectAll: 'Show all',
   trayEditHideNote: 'A row you hide goes back to your plan’s own figure at the next Refresh.',
-  trayEditAddNew: 'Add new items',
+  trayEditAddNew: 'Add a row',
   trayEditAddLine: 'A spending line',
   traySave: 'Save',
   trayCancel: 'Cancel',
   trayLineTitle: 'A spending line in this what-if',
-  trayLineDelete: 'Take it out',
+  trayLineDelete: 'Delete',
   // --- The what-if tray's own later stop, new income and new account ---
   trayStopsRow: 'The year each of you stops working',
-  trayStopsNote: 'B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.',
+  trayStopsNote: 'B9 works out the year the first of you stops working. You can try another year here, but Apply never changes that year in your plan.',
   // Short, as its row's column is narrow; the box itself is named by Profile's whole label (`laterStopPayLabel`).
   trayStopsPay: 'Yearly pay',
   trayStopsPayHelp: 'Enter it before anything is taken out, in today’s dollars. Deposits and the employer match stop when the main job ends.',
   trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
   // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
-  trayStopsApplyNote: 'Apply writes how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
-  trayStopsApplyTogether: 'Apply writes that you both stop in the same year. B9 then finds your date again, so that year can move.',
+  trayStopsApplyNote: 'Apply puts in your plan how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
+  trayStopsApplyTogether: 'Apply puts in your plan that you both stop working in the same year. B9 then finds your date again, so that year can move.',
   trayStopsApplyWithheld: 'Apply waits. This what-if moves the year the first of you stops, and B9 works that year out itself. Put it back to your plan’s year to apply the rest.',
   traySectionIncome: 'Income',
   trayAddIncome: 'A pension or other income',
@@ -3461,11 +3468,11 @@ export const copy = {
   trayAccountOpens: 'This account opens at $0. B9 takes no money from your other accounts to open it.',
   trayAccountMixNote: 'B9 grows all your savings at one mix, whichever account holds the money. This account starts at $0, so its own mix doesn’t change that.',
   trayAccountDepositNeeded: 'Enter a deposit above $0.',
-  trayRefusedLaterStop: 'This what-if changes who works longer. That needs both of you working, so it isn’t run.',
-  trayRefusedIncomeThere: 'An income this what-if adds is already in your plan, so it isn’t run.',
-  trayRefusedAccountThere: 'An account this what-if adds is already in your plan, so it isn’t run.',
-  trayRefusedAccountOwner: 'This what-if adds an account for someone who no longer works. It would take no deposits, so it isn’t run.',
-  trayRefusedSecondHsa: 'B9 can run an HSA for only one of you, so this what-if isn’t run.',
+  trayRefusedLaterStop: 'This what-if changes who works longer. That needs both of you working, so B9 can’t run it.',
+  trayRefusedIncomeThere: 'An income this what-if adds is already in your plan, so B9 can’t run it.',
+  trayRefusedAccountThere: 'An account this what-if adds is already in your plan, so B9 can’t run it.',
+  trayRefusedAccountOwner: 'This what-if adds an account for one of you who has stopped working. It would take no deposits, so B9 can’t run it.',
+  trayRefusedSecondHsa: 'B9 can run an HSA for only one of you, so it can’t run this what-if.',
   // --- Act 6 · RC5, the plan list and kept what-ifs (`planListView.ts`, `PlanListDrawer.tsx`) and the two pickers ---
   /** The right picker's name (read by a screen reader; the picker sits over the right half). */
   probabilityComparedLabel: 'What to compare it with',
@@ -3476,7 +3483,9 @@ export const copy = {
   planListClose: 'Close the list',
   planListDone: 'Done',
   planListEmpty:
-    'No what-ifs kept yet. Change something in Action items, press Refresh, then keep it here under a name of its own.',
+    'You have no kept what-ifs yet. To make one, change something in Action items and press Refresh. Then keep it here.',
+  /** The empty list on a view-only tab, which has no Keep (the one fresh reader's finding 15, 2026-12-23). */
+  planListEmptyViewOnly: 'You have no kept what-ifs yet.',
   planListKeep: 'Keep this what-if',
   planListNameLabel: 'Name for this what-if',
   planListNameConfirm: 'Keep',
@@ -3485,7 +3494,7 @@ export const copy = {
   planListShownLeft: 'on the left now',
   planListShownRight: 'on the right now',
   planListNameCancel: 'Cancel',
-  planListNameEmpty: 'A name is needed to keep it.',
+  planListNameEmpty: 'Enter a name.',
   planListNameTaken: 'Another kept what-if already has that name.',
   planListCopy: 'Copy',
   planListRename: 'Rename',
@@ -3493,34 +3502,34 @@ export const copy = {
   planListDeleteGo: 'Delete it',
   planListDeleteStay: 'Keep it',
   planListWritesDirty:
-    'Keeping, renaming or moving a what-if saves your plan, and your plan has changes you haven’t saved. Save them first from the lock menu at the top.',
-  planListWritesSaving: 'Your plan is saving. This list can be changed once that’s done.',
-  planListWritesFailed: 'Your last save didn’t finish. Try it again from the lock menu at the top before changing this list.',
-  planListWritesNone: 'Your plan can’t be saved yet (an answer is still missing), so a what-if can’t be kept yet.',
-  planListFirstNote: 'Your plan isn’t saved on this device yet. Keeping a what-if opens the steps that save it.',
+    'Your plan has changes you haven’t saved. Before you change this list, save them from the lock menu at the top.',
+  planListWritesSaving: 'B9 is saving your plan. Try again in a moment.',
+  planListWritesFailed: 'Your last save didn’t finish. Before you change this list, finish it from the lock menu at the top.',
+  planListWritesNone: 'Your plan still needs an answer, so B9 can’t save it or keep a what-if yet.',
+  planListFirstNote: 'Your plan isn’t saved in this browser yet. Keeping a what-if opens the steps that save it.',
   planListFirstListNote:
-    'Your plan isn’t saved on this device yet. These what-ifs are saved with it; keeping another opens the steps that save it.',
+    'Your plan isn’t saved in this browser yet. When you save it, B9 saves these what-ifs too. Keeping another one opens the steps to save.',
   planListKeepEmpty: 'Nothing to keep yet: this what-if changes nothing in your plan.',
-  planListKeepRefreshFirst: 'Press Refresh in Action items first: the changes there aren’t worked out yet.',
+  planListKeepRefreshFirst: 'Press Refresh in Action items first. B9 hasn’t worked out the changes there yet.',
   planListKeepRecommended:
-    'A saved recommendation lives on the Tax Strategies page. Pick New what-if on the left to keep one of your own.',
-  planListSaveFailed: 'The list changed in your plan, but saving didn’t finish. The lock menu at the top has Try again.',
-  planListRefused: 'That change couldn’t be made: the list moved on before it landed. Your saved plan is as it was.',
+    'The recommended strategy is already saved, on Tax Strategies. To keep a what-if of your own, choose New what-if on the left.',
+  planListSaveFailed: 'The list changed in your plan, but the save didn’t finish. Finish it from the lock menu at the top.',
+  planListRefused: 'B9 couldn’t make that change to the list. Nothing changed.',
   /** A reopened kept what-if, edited and not kept again (the left half's note). */
-  probabilityKeptChangedNote: 'Changed since it was kept. Keeping it again from the list replaces the kept one.',
+  probabilityKeptChangedNote: 'You changed this what-if after you kept it. Keep it again to replace the old one.',
   /** Opening another what-if on the left over an unkept one (the ask's words and its go). */
-  probabilityOpenDropsAsk: 'Your what-if isn’t kept. Opening another one drops it; your plan stays as it is.',
+  probabilityOpenDropsAsk: 'Your what-if has changes you haven’t kept. Opening another one loses them. Your plan stays as it is.',
   probabilityOpenGo: 'Open the other one',
   /** The lock menu's save or backup steps over an unkept what-if or an open entry (the shell unmounts for them). */
   shellCeremonyWhatIf:
-    'Your what-if isn’t kept. Saving or backing up opens its own steps, which drops the what-if; your plan stays as it is. To hold on to it, keep it first from the list beside Your plan.',
+    'Your what-if has changes you haven’t kept. If you go on, you lose them. Your plan stays as it is. To keep them, choose Stay here. Then choose Edit above the right side of Probability.',
   shellCeremonyOpenEntry:
-    'You have something open here. Going on closes it: changes you finished stay in your plan, and an entry not yet added is dropped.',
+    'You have changes open here that aren’t in your plan yet. If you go on, you lose them.',
   shellCeremonyGo: 'Go on',
   /** A Keep with no saved plan yet opens the save steps (the shell unmounts for them) while a deposit change in Action
    *  items still waits for the employer's figure: that change was never in the what-if being kept. */
   shellKeepDropsWaiting:
-    'A deposit change in Action items still waits for the employer’s figure, so it isn’t in the what-if you’re keeping. Keeping now opens the save steps, which drops that change.',
+    'A deposit change in Action items still needs the employer’s figure, so it isn’t in the what-if you’re keeping. If you go on, the save steps open and you lose that change.',
   oddsChartDescription:
     'The odds of staying work-optional for each year you could stop working, each read against the on-track line.',
   oddsAxisYear: 'Year you stop working',
@@ -3843,24 +3852,24 @@ export const copy = {
   workbenchRailWhatIfLabel: 'This what-if',
   workbenchRailEmptyReading: 'No change yet. Change something under “Changes to try” and it shows here.',
   workbenchRailWorking: 'Working this out…',
-  workbenchRailError: 'This what-if couldn’t be worked out. Your plan is untouched.',
+  workbenchRailError: 'B9 couldn’t work out this what-if. Your plan hasn’t changed.',
   workbenchRailUpdating: 'Updating: this is from before your latest change.',
   workbenchRailNoCount: 'No reading: a fact it needs is missing.',
   workbenchRailFloorUnread:
-    'Your answer’s date is figured on essentials-only spending. This what-if changes only extra lines, so its odds can’t move from your plan’s.',
+    'B9 worked out your date on your Essential lines alone. This what-if changes only lines marked Extra, so it can’t change the odds.',
   workbenchRailPlanValueNone: 'Your plan: none',
   // The stop year.
-  workbenchRailStopLabel: 'The year work stops',
-  workbenchRailStopNote: 'A stop year can be tried here but not applied. Your plan’s stop year is your answer’s date, which the tool works out.',
+  workbenchRailStopLabel: 'The year you stop working',
+  workbenchRailStopNote: 'You can try another year here, but not apply it. Your plan uses your date, which B9 works out.',
   // Spending.
   workbenchRailSpendTitle: 'Spending',
   workbenchRailSpendTotalLabel: 'Spending, dollars a year',
-  workbenchRailSpendUnnamed: 'A budget line saved before lines had their own mark can’t be changed here.',
-  workbenchRailAddLineNeeds: 'A new line needs its dollars a year and a first year.',
+  workbenchRailSpendUnnamed: 'You can’t change a line here if an early version of B9 saved it.',
+  workbenchRailAddLineNeeds: 'Enter both the line’s dollars a year and the year it starts.',
   workbenchRailLineNew: 'Added in this what-if.',
-  workbenchRailDepositsSpent: 'Money no longer deposited counts as spent in this what-if, not saved.',
+  workbenchRailDepositsSpent: 'If you lower a deposit here, B9 counts that money as spent.',
   workbenchRailEmployerLabel: 'The employer’s yearly deposit at this amount',
-  workbenchRailEmployerWaiting: 'This change waits for the employer’s figure at the lower deposit.',
+  workbenchRailEmployerWaiting: 'This change waits until you enter the employer’s deposit.',
   // The mix.
   workbenchRailMixTitle: 'How your savings are invested',
   workbenchRailMixStocks: 'Stocks, %',
@@ -3868,12 +3877,12 @@ export const copy = {
   workbenchRailMixCash: 'Cash, %',
   // A mix the tray holds and has not made a lever (`mixCommit`): Refresh and Apply stop on these words.
   workbenchRailMixNeedsAll: 'Stocks, bonds and cash each need a figure.',
-  workbenchRailMixPartRange: 'Each part has to be from 0 to 100.',
+  workbenchRailMixPartRange: 'Enter 0 to 100 for each part.',
   /** The note below on a plan whose mix shifts: the accounts' blend is only its first year. */
   trayMixNotePath:
     'You can try a mix here, but you can’t apply it. Set each account’s own mix under Profile → Net Worth. Set the change over time under Profile → Goals.',
   workbenchRailMixNote:
-    'A mix can be tried here but not applied. Each account’s own mix is set on Profile’s Net Worth page, and your plan runs on their blend.',
+    'You can try a mix here, but not apply it. Your plan blends the mix of each account, which you set under Profile → Net Worth.',
   // Roth conversions.
   workbenchRailRothTitle: 'Roth conversions',
   workbenchRailRothNone: 'None',
@@ -3904,24 +3913,24 @@ export const copy = {
   // Apply.
   workbenchRailApply: 'Apply to my plan',
   workbenchRailApplyEmpty: 'Nothing to apply yet.',
-  workbenchRailApplyWaiting: 'Apply waits until this what-if is worked out on your latest answer.',
+  workbenchRailApplyWaiting: 'Apply waits until B9 works out this what-if on your latest answer.',
   workbenchRailApplyDone: 'Applied. Your plan now holds these changes. Save your plan to keep them.',
   // Apply from the Recommended pick: the household's own what-if comes back on its side (never dropped by a mode), so
   // "these changes" would point at it; the words name the recommendation's, and say where the own what-if now stands.
-  workbenchRailApplyDoneRec: 'Applied. Your plan now holds the recommendation’s changes. Save your plan to keep them.',
-  workbenchRailApplyOwnStays: 'Your own what-if is still open, now tried on your plan with those changes in it.',
+  workbenchRailApplyDoneRec: 'Applied. Your plan now uses the recommended strategy. Save your plan to keep it.',
+  workbenchRailApplyOwnStays: 'Your own what-if is still open. B9 now tries it on your changed plan.',
   workbenchRailApplyWithheldStop:
-    'Apply waits: this what-if holds a stop year, which can be tried here but not applied. Put the stop year back to the plan and the rest applies exactly as compared.',
+    'This what-if has its own year to stop working, and you can’t apply that. To apply any other changes, put your plan’s year back and press Refresh.',
   workbenchRailApplyWithheldMix:
-    'Apply waits: this what-if holds a mix, which can be tried here but not applied. Put the mix back to the plan and the rest applies exactly as compared.',
+    'This what-if has its own mix, and you can’t apply that. To apply any other changes, put your plan’s mix back and press Refresh.',
   workbenchRailApplyWithheldBoth:
-    'Apply waits: this what-if holds a stop year and a mix, which can be tried here but not applied. Put both back to the plan and the rest applies exactly as compared.',
+    'This what-if has its own year to stop working and its own mix, and you can’t apply those. To apply any other changes, put both back and press Refresh.',
   // A kept what-if's rule on a plan with no budget and no hold figure (`applyState`; map gap 9's KTD14): the what-if
-  // runs with no rule, so "can be tried here" would be false. It names the missing answer in the tray's own words
+  // runs with no rule, so "You can try" it here would be false. It names the missing answer in the tray's own words
   // (`trayStyleNeedsHold`), where it is asked, and the way back. Its own line, never that notes line again: the style's
   // row already prints it in the same tray.
   workbenchRailApplyWithheldStyle:
-    'Apply waits. This what-if holds a spending style that can’t run on your plan yet. Your plan doesn’t say how much of your spending can’t be cut. Pick the style in Retirement expenses, under Profile → Expenses, which asks that. Or put the spending style back to the plan and the rest applies exactly as compared.',
+    'This what-if has a spending style that B9 can’t run on your plan yet. Your plan doesn’t say how much of your spending can’t be cut. To answer that, choose the style in Retirement expenses, under Profile → Expenses. Or, to apply any other changes, put your plan’s spending style back and press Refresh.',
   // "Differ", never which way (build 2's whole-file review, round 1, F3): R16 bans naming the credit's direction, and the
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
@@ -3948,44 +3957,44 @@ export const copy = {
   workbenchRailApplyReadOnly: 'This tab can try changes but not apply them.',
   // The saved recommendation's row (R22).
   workbenchRailRecLeave: 'Back to my own changes',
-  workbenchRailRecShowing: 'Showing the saved recommendation beside your plan. It can’t be changed here.',
+  workbenchRailRecShowing: 'This is the recommended strategy you saved. You can’t change it here.',
   workbenchRailRecStale:
-    'Your plan or the rules have changed since this recommendation was saved, so it isn’t tried here. A fresh one can be found on the Tax Strategies page.',
+    'The recommended strategy you saved may be out of date, so B9 doesn’t offer it here. Find a new one on Tax Strategies.',
   workbenchRailRecOld:
-    'This recommendation was saved before the tool kept its Roth conversion plan. So it can’t be tried here as it was recommended. A fresh one can be found on the Tax Strategies page.',
+    'An early version of B9 saved your recommended strategy without its Roth conversions. So B9 can’t try it here. Find a new one on Tax Strategies.',
   workbenchRailRecRothNone: 'none',
   // Refusals, by name.
-  workbenchRailRefusedDuplicate: 'This what-if changes one thing twice, so it isn’t run.',
-  workbenchRailRefusedAllRetired: 'Everyone has stopped work, so there is no stop year to change.',
-  workbenchRailRefusedLineGone: 'A spending line this what-if changes is no longer in your plan, so it isn’t run.',
+  workbenchRailRefusedDuplicate: 'B9 can’t run this what-if. It changes one thing twice.',
+  workbenchRailRefusedAllRetired: 'You have already stopped working, so there is no year to change.',
+  workbenchRailRefusedLineGone: 'B9 can’t run this what-if. It changes a spending line that is no longer in your plan.',
   // Gap 4's U9 (KTD13): the plan line's repeat moved after the what-if was kept, so its amount means something else now.
   workbenchRailRefusedLineRepeat:
-    'A spending line this what-if changes now repeats on a different schedule in your plan, so it isn’t run.',
+    'B9 can’t run this what-if. You have since changed how often one of its spending lines repeats.',
   // Gap 4's review, leftover (a): a repeating line's plan start moved after the what-if was kept, so its charge years would shift.
   workbenchRailRefusedLineStart:
-    'A spending line this what-if changes repeats, and it now starts in a different year in your plan. The years it’s charged would shift, so this what-if isn’t run.',
-  workbenchRailRefusedLineThere: 'A line this what-if adds is already in your plan, so it isn’t run.',
-  workbenchRailRefusedNoBudget: 'Your plan has no budget lines, so a line can’t be added or changed here; the one spending figure can.',
-  workbenchRailRefusedTotalOnBudget: 'Your plan’s spending is set by its budget lines, so the one figure can’t be changed here; the lines can.',
+    'B9 can’t run this what-if. You have since changed the year one of its repeating lines starts. The costs would fall in different years than in your plan.',
+  workbenchRailRefusedLineThere: 'B9 can’t run this what-if. It adds a line that is already in your plan.',
+  workbenchRailRefusedNoBudget: 'You entered your spending as One figure, so this what-if can’t add a line. Change that figure instead.',
+  workbenchRailRefusedTotalOnBudget: 'You entered your spending Line by line, so this what-if can’t set one figure. Change the lines instead.',
   workbenchRailRefusedBudgetDropped:
-    'This what-if takes out every budget line, which the tool can’t run. Keep at least one line in it.',
-  workbenchRailRefusedAccountGone: 'An account this what-if changes is no longer in your plan, so it isn’t run.',
-  workbenchRailRefusedOwnerRetired: 'Deposits are changed only for someone still working, so this what-if isn’t run.',
-  workbenchRailRefusedEmployerField: 'An employer figure doesn’t apply to that account, so this what-if isn’t run.',
-  workbenchRailRefusedTakesNoDeposits: 'That account can’t take new deposits, so this what-if isn’t run.',
-  workbenchRailRefusedPaceNotInherited: 'That account isn’t an inherited IRA, so this what-if isn’t run.',
-  workbenchRailRefusedPaceYear: 'The chosen last year is before this year, or after the law says the inherited IRA must be empty. So this what-if isn’t run.',
+    'B9 can’t run a what-if that leaves out every spending line. Keep at least one line in it.',
+  workbenchRailRefusedAccountGone: 'B9 can’t run this what-if. It changes an account that is no longer in your plan.',
+  workbenchRailRefusedOwnerRetired: 'B9 can’t run this what-if. It changes deposits for someone who has stopped working.',
+  workbenchRailRefusedEmployerField: 'B9 can’t run this what-if. It has an employer deposit for an account that can’t take it.',
+  workbenchRailRefusedTakesNoDeposits: 'B9 can’t run this what-if. It sets deposits for an account that takes none.',
+  workbenchRailRefusedPaceNotInherited: 'B9 can’t run this what-if. The account it changes is no longer an inherited IRA.',
+  workbenchRailRefusedPaceYear: 'B9 can’t run this what-if. Its last year for the inherited IRA has passed, or is later than the law allows.',
   workbenchRailRefusedOverLimit:
-    'These deposits go over the yearly limit for one person’s accounts together, so the tool would trim them. Lower one of them to try it.',
-  workbenchRailRefusedPersonGone: 'A person this what-if changes is no longer in your plan, so it isn’t run.',
-  workbenchRailRefusedClaimed: 'Social Security has already started for them, so its age can’t be changed.',
-  workbenchRailRefusedClaimPast: 'That age has already passed, so Social Security can’t start then.',
-  workbenchRailRefusedNoSeed: 'This what-if waits for your answer’s first run.',
-  workbenchRailRefusedFutures: 'This what-if couldn’t be read on the same futures as your plan, so no comparison is shown.',
+    'These deposits, added up, go over the law’s yearly limit, so B9 would count only part of them. Lower one to try this what-if.',
+  workbenchRailRefusedPersonGone: 'B9 can’t run this what-if. It changes Social Security for someone no longer in your plan.',
+  workbenchRailRefusedClaimed: 'This what-if changes Social Security that has already started, so B9 can’t run it.',
+  workbenchRailRefusedClaimPast: 'This what-if starts Social Security at an age already passed, so B9 can’t run it.',
+  workbenchRailRefusedNoSeed: 'This what-if waits until B9 works out your answer.',
+  workbenchRailRefusedFutures: 'B9 couldn’t run this what-if on the same futures as your plan, so it shows no comparison.',
   /** The one-time what-if plan's KTD6: a one-time lever on an item no longer in the plan (R6). Names no item (it is gone;
    *  the lever keeps only its id). U4's draft with "a" before "gift" and "home sale": copyGuard reads a clause that opens
    *  on "gift" as the directive verb. Shipped flagged for Briggsy's read. */
-  workbenchRailRefusedOneTimeGone: 'This what-if changes an inheritance, a gift or a home sale that’s no longer in your plan. So it isn’t run.',
+  workbenchRailRefusedOneTimeGone: 'B9 can’t run this what-if. It changes an inheritance, a gift or a home sale no longer in your plan.',
   // The paired form.
   workbenchPairToRoth: 'Moved to Roth',
   workbenchPairRequired: 'Required withdrawal',
@@ -4541,10 +4550,10 @@ export const copy = {
   cushionTotal: 'Total',
   cushionLoansLabel: 'Loan payments',
   cushionCashTitle: 'Cash on hand',
-  cushionNoCash: 'B9 finds no cash in your bank accounts or your taxable accounts.',
+  cushionNoCash: 'B9 finds no cash in your bank accounts or your brokerage accounts.',
   // While a taxable account has no balance yet or holds a line B9 can't read: never "you have none".
   cushionNoCashSeen: 'B9 can see no cash yet.',
-  cushionCountsNote: 'B9 counts your bank accounts and the cash in your taxable accounts. It leaves out cash inside retirement accounts and HSAs.',
+  cushionCountsNote: 'B9 counts your bank accounts and the cash in your brokerage accounts. It leaves out cash inside retirement accounts and HSAs.',
   // What each expenses figure leaves out, as its own card asks for it (`workingCostHelp*`, `spendCount*`).
   cushionWorkingPremiumsIn: 'Expenses while you work include the health premiums you entered.',
   cushionWorkingPremiumsUnknown: 'B9 does not know if your Expenses while you work include health premiums.',
@@ -4552,7 +4561,7 @@ export const copy = {
   cushionWorkingTaxOut: 'They leave out federal income tax and payroll tax.',
   cushionRetiredNote: 'Retirement expenses leave out federal income tax, and the Medicare and marketplace premiums B9 adds. Your costs in a real month are higher.',
   cushionPlanNoAside: 'This page is a check only. Your plan sets no cash aside.',
-  cushionPlanGrows: 'Your plan grows cash the way it grows bonds.',
+  cushionPlanGrows: 'B9 grows cash the way it grows bonds.',
   // --- Profile → Family, Income, Savings and Net Worth (Act 6 · RC13a; `profileView.ts`, the drawers in
   // `src/ui/screens/profile/drawers/`): RightCapital's card grids and right drawers over B9's own facts. A drawer's fields
   // reuse the walk's labels and help (written once, above); these are the pages', the cards' and the drawer frame's own
@@ -5739,21 +5748,21 @@ const yearSpan = (firstYear: number, lastYear: number): string => (firstYear ===
  *  review, round 2: "From 2035 through 2035"). Every from/through slot on Analysis's tabs opens with it. */
 const fromThrough = (from: number, through: number): string => (from === through ? `In ${from}` : `From ${from} through ${through}`)
 
-/** The years a one-time item may move to, as the tray's range words say them (the one-time what-if plan's U4): "Pick a
+/** The years a one-time item may move to, as the tray's range words say them (the one-time what-if plan's U4): "Enter a
  *  year from 2027 to 2088."; from the first year on while an age is unknown (the plan has no last year yet); and, where
  *  the first year is past the last (a sale in the plan's last year), that no year is open. */
 const oneTimePickYear = (first: number, last: number | undefined): string =>
-  last === undefined ? `Pick a year from ${first} on.` : first > last ? 'Your plan has no year it can move to.' : `Pick a year from ${first} to ${last}.`
+  last === undefined ? `Enter a year from ${first} on.` : first > last ? 'Your plan has no year it can move to.' : `Enter a year from ${first} to ${last}.`
 
 /** Why a home sale moves only later (R14): the tray's year words and the year refusal's, one sentence. */
 const oneTimeSaleLater = (saleYear: number): string =>
-  `A home sale moves only to a later year here, because what you told us about living there, and what you’d keep, is for ${saleYear}.`
+  `A home sale can only move to a later year here. Your answers about living there, and what you’d keep, are for ${saleYear}.`
 
 /** A gift's year R15's rule flags against the balances on screen (R8): the tray's year words and the refusal's. The Income
  *  page asks whether the money came only for the balances' own year (`asksArrivedBySave`), so only that year's words send
  *  the household there: a year before it saves with no question and counts twice (the whole-file review, round 1). */
 const oneTimeInBalances = (year: number, balancesYear: number): string =>
-  `Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice.${year === balancesYear ? ` To plan on it in ${year}, change its year on the Income page, which asks whether it has come in.` : ''}`
+  `Your balances are as of ${balancesYear}. Money that came in ${year} may already be in them, and then it counts twice.${year === balancesYear ? ` To plan on it in ${year}, change its year under Profile → Income. B9 then asks whether it has come in.` : ''}`
 
 /** The subject of a run of two or more short working years on W's stale line and its waiting seat. Under the survivor
  *  scope (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4) the years lead and the scope rides the head noun, the
@@ -7494,17 +7503,17 @@ export const slots = {
   workingLedgerLoanOn: (names: readonly string[]): string => `These are your payments on ${andList(names.map((n) => `“${n}”`))}. Leave them out of “Expenses while you work”, or B9 counts them twice.`,
   /** The panel's W row value line (ruling 12: a one-line summary above each face). */
   assumptionWorkingCostConfirmed: (amountFormatted: string): string =>
-    `$${amountFormatted} a year — your spending figure, confirmed`,
+    `$${amountFormatted} a year. You confirmed it from your spending.`,
   // A budget's quote is its first-year lines plus out-of-pocket medical, never the spending figure (the
   // b9-3 review's overflow: the line above named a figure the household's budget had replaced).
   assumptionWorkingCostConfirmedBudget: (amountFormatted: string): string =>
-    `$${amountFormatted} a year — from your budget, confirmed`,
-  assumptionWorkingCostEntered: (amountFormatted: string): string => `$${amountFormatted} a year — your own figure`,
-  // A yes kept through the stale note's door (build 2's KTD10, R13): not "your own figure" — the household
+    `$${amountFormatted} a year. You confirmed it from your lines.`,
+  assumptionWorkingCostEntered: (amountFormatted: string): string => `$${amountFormatted} a year. You entered it.`,
+  // A yes kept through the stale note's door (build 2's KTD10, R13): not "You entered it" — the household
   // never typed it — and not "confirmed", since it no longer follows the spending. PILOT-DRAFTED, flagged.
-  assumptionWorkingCostKept: (amountFormatted: string): string => `$${amountFormatted} a year — the figure you kept`,
+  assumptionWorkingCostKept: (amountFormatted: string): string => `$${amountFormatted} a year. You chose to keep it.`,
   assumptionWorkingCostStale: (amountFormatted: string): string =>
-    `$${amountFormatted} a year — your earlier answer, from before a later change`,
+    `$${amountFormatted} a year. This was your answer before a later change.`,
   // --- U9b budget-builder reconciliation slots (all figures pre-formatted by the caller) --------
   /** The figure the plan holds while the lines on screen would save another (his sit-down's note 22): last in the box, so
    *  the lines' own total leads. `firstYear`: the saved lines charge a repeat in year 0, so it is that year's (gap 4's
@@ -7746,7 +7755,7 @@ export const slots = {
     `Your account balances are from ${saveYear}. If you had already paid the tax on this sale, B9 counts it twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
   settingsOneTimeSaleLine: (joint: string, single: string): string =>
-    `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax. That’s $${joint} while you’re both living and in the first year one of you is on your own. After that it’s $${single}. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death. It also resets the late spouse’s half of the home to its value at that time. This tool does neither, so a survivor’s taxed gain can read high.`,
+    `B9 taxes a home sale’s gain, the price less what you paid, as a long-term capital gain that year. For a main home, B9 leaves up to $${joint} of it out of tax. That drops to $${single} after the first year one of you is on your own. What you paid and these two amounts don’t rise with prices, so a later sale can owe more tax. The law can give someone on their own $${joint} for 2 years, and a lower gain on the other’s half. B9 doesn’t count that extra help, so their tax can look too high.`,
   /** Settings → Tax Assumptions' surtax row (the surtax build's U5, KTD11): the rate and the two statute lines read from
    *  `niit.value` by the caller, never typed here (the shape gate's inlined-values list leaves these figures out as too
    *  common, so nothing else would catch a drift). A sentence saying when dividends or interest are taxed was withdrawn on
@@ -7754,15 +7763,17 @@ export const slots = {
    *  entry); since the yearly yield build's U4 the yield is charged each year, and its U5 names it in the list here, with
    *  the "Interest and dividends" row below saying how it is figured. */
   assumptionInvestmentTaxLine: (rate: string, joint: string, single: string): string =>
-    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes a line. The line is $${joint} for the two of you together, not one each. It’s $${single} once one of you is on your own. That income is everything taxed in the year, before deductions. It counts pay, pensions, investment income, the taxed part of Social Security, and any other taxed income. It also counts the taxed part of money taken from retirement accounts, conversions to a Roth included. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices. So in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, and the interest and dividends your brokerage accounts pay. It also means rent, the taxed part of a home sale’s gain, and the taxed part of an annuity bought with after-tax money. The investment income you enter for a working year counts too, and so does any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
+    `If your yearly income is over $${joint} together, or $${single} on your own, B9 adds a ${rate}% federal tax. It’s on your investment income, up to the amount over that line. Neither line rises with prices, so each year a lower income, in today’s dollars, reaches it. Your income here is all that’s taxed, before deductions, with Roth conversions and pre-tax withdrawals included. Investment income is the interest, dividends, rent and gains in it, and the taxed part of a non-qualified annuity. B9 counts your “Other” income as investment income too, so if it isn’t, this tax can look too high.`,
   /** Settings → Tax Assumptions' "Interest and dividends" row (the yearly yield build's U5, R17), after the surtax row: how
    *  the yield is figured and that its rates and the mix are held. `date` is the yield table's as-of date, read from the
    *  table by the caller, never typed here. PILOT-DRAFTED, shipped flagged. The U6 fix round: `mix`, the blend the estimate
    *  reads in whole percents (null where it does not resolve: the producer then reads all bonds); `rates`, the table's
    *  three yields (M4, M5, M30); which way the estimate and the hold cut (M4, M31); what tax-exempt interest counts toward
    *  (M33). */
+  // Three short paragraphs, split on its two line breaks by Settings (`settingsView.ts`): what B9 estimates, what it holds
+  // the same, and tax-exempt interest. Nine sentences in one block broke the six-sentence rule (docs/app-words.md, rule 9).
   assumptionYieldLine: (date: string, mix: YieldMixWords | null, rates: YieldMixWords, mixMovesBy?: number): string =>
-    `Each year the tool counts the interest and dividends your brokerage accounts pay. It taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together${mix === null ? ' (until every account’s mix is entered, it reads all of it as bonds)' : `, today about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}, not each account’s own mix. It uses what three funds paid in the year to ${date}: about ${rates.stock}% a year for a U.S. stock fund, ${rates.bond}% for a bond fund and ${rates.cash}% for a money-market fund. That estimate can be off either way. It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them. ${mixMovesBy === undefined ? 'It holds those funds’ yields and your mix where they are today for the whole plan.' : `It holds those funds’ yields where they are today for the whole plan. Your mix moves to a new one by ${mixMovesBy}, so the estimate changes with it. The rates from an account’s forms change by the same amount, but never below zero.`} Which way yields will go can’t be known. ${mixMovesBy === undefined ? 'An account’s forms are held too, as a share of its balance.' : 'An account’s forms are read as a share of its balance.'} So a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it still counts as income in three places. They’re the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.`,
+    `Each year, B9 taxes the interest and dividends your brokerage and bank accounts pay, then reinvests them. If you entered an account’s 1099 forms, B9 uses their rates. If you didn’t, it ${mix === null ? 'treats the money as all bonds until every account has a mix' : `estimates from the mix of all your accounts: ${mixMovesBy === undefined ? '' : 'today '}about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}. It uses three funds’ rates for the year to ${date}: U.S. stocks ${rates.stock}%, bonds ${rates.bond}%, cash ${rates.cash}%. The estimate is low for accounts with more bonds and cash than the rest. It is also low for foreign-stock funds and funds that pay out gains. It’s high for accounts with fewer bonds and less cash.\n${mixMovesBy === undefined ? 'Nobody can know how rates will move, so B9 keeps them, and your mix, the same every year.' : `Nobody can know how rates will move, so B9 keeps the three funds’ rates the same every year. Your mix moves to a new one by ${mixMovesBy}, so the estimate changes with it. The rates from an account’s forms change by the same amount, but never below zero.`} So a one-time payout on your forms counts every year, and your tax can look too high.\nB9 doesn’t tax tax-exempt interest, but counts it for the marketplace discount, Medicare’s income surcharge and tax on Social Security. It sees that interest only on your forms, so the estimate taxes all bond interest.`,
   /** The account drawer's 1099 section (the yearly yield build's U5, R14): its heading and the December balance's label,
    *  each naming the forms' tax year (a choice of the two before the year the balances are entered). */
   yieldFormHeading: (year: number): string => `From your ${year} 1099 forms (optional)`,
@@ -8691,10 +8702,10 @@ export const slots = {
   //     `productionMarket.value` at render (never re-typed — the constants-discipline rule)
   //     and arrive pre-formatted WITH their % glyph; the templates carry no numeral. ---
   assumptionMarketStocks: (meanPct: string, swingPct: string): string =>
-    `Stocks — about ${meanPct} a year after inflation, with swings around ${swingPct} in a typical year.`,
+    `Stocks: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
   assumptionMarketBonds: (meanPct: string, swingPct: string): string =>
-    `Bonds — about ${meanPct} a year after inflation, with swings around ${swingPct}.`,
-  assumptionMarketInflation: (meanPct: string): string => `Inflation — about ${meanPct} a year, the figure behind these returns.`,
+    `Bonds: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
+  assumptionMarketInflation: (meanPct: string): string => `Inflation: ${meanPct} a year, for income that doesn’t rise with prices.`,
   // --- P3·U13 — the re-entry gate + the date answer's wall-time framing ------------------
   /** The SS fold-in row's figure ("are these still your benefit amounts?" — read back in the
    *  monthly frame the statement and the intake asked in; amount pre-formatted). */
@@ -8706,34 +8717,34 @@ export const slots = {
   /** One expired budget window's calm re-confirm (quotes the line's own calendar boundary —
    *  the user's frame, never a bare offset). */
   stalenessBudgetLine: (endCalendarYear: number): string =>
-    `Part of your budget was set to end in ${endCalendarYear} — worth a look if that’s changed.`,
+    `At least one of your spending lines was set to end in ${endCalendarYear}. If that changed, update it under Profile → Expenses.`,
   /** Gap 5's U4, R15 at the re-entry gate: one inheritance or gift dated in or before the year the balances were saved
    *  (`report.oneTimeMoney.atOrBeforeSave`), named with its amount and year so two items never read alike. */
   stalenessOneTimeLine: (name: string, amount: string, year: number, saveYear: number, inSaveYear: boolean): string =>
     inSaveYear
-      ? `“${name}”, $${amount} in ${year}, is dated the year your balances were saved. If that money came in before the save, those balances already hold it. It then counts twice until the item is deleted on the Income page.`
-      : `“${name}”, $${amount} in ${year}, is dated before your balances were saved in ${saveYear}. If that money came, those balances already hold it. It then counts twice until the item is deleted on the Income page.`,
+      ? `“${name}” is $${amount} in ${year}. Your account balances are from ${year} too. If they already hold this money, B9 counts it twice until you delete it under Profile → Income.`
+      : `“${name}” is $${amount} in ${year}. Your account balances are from ${saveYear}. If they already hold this money, B9 counts it twice until you delete it under Profile → Income.`,
   /** Gap 5's U10 (and its review, wf_efe2d165-3c0), R15 of a home sale counting $0 kept (saved closed, or open with $0
    *  kept) and dated before the year the balances were saved: only its tax can count twice, and only if those balances
    *  were entered after it was paid (the tax on a year's gain is paid after that year ends). No delete advice: deleting
    *  the sale would drop a tax that may still be owed. */
   stalenessOneTimeClosedLine: (name: string, year: number, saveYear: number): string =>
-    `“${name}”, a home sale that closed in ${year}, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment. The plan then counts that tax twice.`,
+    `“${name}” is a home sale that closed in ${year}. Your account balances are from ${saveYear}. If you had already paid the tax on this sale by then, B9 counts that tax twice.`,
   /** …the same for a sale saved open with $0 kept: nobody said it closed, so the line never says it did (the home-sale
    *  half's whole-file review). */
   stalenessSaleKeptNoneLine: (name: string, year: number, saveYear: number): string =>
-    `“${name}”, a home sale in ${year} keeping nothing to invest, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment. The plan then counts that tax twice.`,
+    `“${name}” is a home sale in ${year} that leaves nothing to invest. Your account balances are from ${saveYear}. If you had already paid the tax on this sale by then, B9 counts that tax twice.`,
   /** …a home sale with money kept, dated the year the balances were saved: it may have closed before the save. Saying so
    *  on the item (R17) counts its money once and keeps its tax. Never "delete". */
   stalenessSaleOpenInYearLine: (name: string, kept: string, year: number): string =>
-    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated the year your balances were saved. If it had closed by then, open it on the Income page and say so. Its money then counts once, and its tax still counts.`,
+    `“${name}” is a home sale in ${year} that leaves $${kept} to invest. Your account balances are from ${year} too. If the sale closed before you entered them, open it under Profile → Income and say so. B9 then counts its money once, and still counts its tax.`,
   /** …and the same dated before that year. */
   stalenessSaleOpenBeforeLine: (name: string, kept: string, year: number, saveYear: number): string =>
-    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated before your balances were saved in ${saveYear}. If it had closed by then, open it on the Income page and say so. Its money then counts once, and its tax still counts.`,
+    `“${name}” is a home sale in ${year} that leaves $${kept} to invest. Your account balances are from ${saveYear}. If the sale had closed by then, open it under Profile → Income and say so. B9 then counts its money once, and still counts its tax.`,
   /** The engine-method line (see `copy.stalenessPricing*`): ONE sentence naming only the families
    *  the household's run priced, Medicare last (its phrase carries its own trailing clause). */
   stalenessPricing: (families: string): string =>
-    `Since your save, we’ve changed how this tool works out ${families}. This reading uses the current method.`,
+    `After you saved, B9 changed how it works out ${families}. It now uses the new method.`,
   /** The date hero's ANCHORED framing (U13): the relative years re-derived against wall
    *  time + the wall-time-stable calendar label — the calendar year never decays, the "~N
    *  years" is always from TODAY (a re-opened old plan must not replay the count it carried on
@@ -9254,8 +9265,8 @@ export const slots = {
    *  it fills to it, never an amount. Years as `rothPlanEchoLine`'s. */
   workbenchFactRothLine: (line: string, years: readonly number[] | null, none: readonly number[] = []): string => {
     if (years === null) return `Up to ${line}, in each year that has it`
-    if (years.length === 0 && none.length > 0) return `Up to ${line}, which converts nothing in any year of this plan in the steady market`
-    if (years.length === 0) return `Up to ${line}, which no year of this plan has`
+    if (years.length === 0 && none.length > 0) return `Up to ${line}, which converts nothing in the steady market`
+    if (years.length === 0) return `Up to ${line}, which no year of your plan has`
     return `Up to ${line}, ${lineYearsPhrase(years)}`
   },
   /** A line as the tray's picker offers it and its box shows it (gap 6's U7): its name, opening a choice ("The top of the
@@ -9263,19 +9274,19 @@ export const slots = {
    *  slots, the fill-to-a-line plan's U9 card, (f)). */
   trayRothLineChoice: (line: string): string => upperFirst(line),
   /** Under a bracket top in the picker: its place, in the first year a plan can fill to it. */
-  trayRothLineDetailBracket: (value: string, year: number): string => `In today’s dollars: $${value} of taxable income in ${year}.`,
+  trayRothLineDetailBracket: (value: string, year: number): string => `$${value} of taxable income in ${year}, in today’s dollars.`,
   /** Under a Medicare surcharge line (gap 6's U7, step 2: named by its effect): its place in the first income year a fill
    *  can reach, and the surcharge each person on Medicare pays a month above it on the bill that year sets. `who`: the one
    *  person on Medicare for that bill, by name (the U9 card's (f): "each" read as both of them when one was enrolled);
    *  null with `both`: two are. */
   trayRothLineDetailMedicare: (value: string, year: number, monthly: string, billYear: number, who: string | null, both: boolean): string =>
-    `In today’s dollars: $${value} of income for Medicare in ${year}; above it, a surcharge of about $${monthly} a month ${
+    `$${value} of income for Medicare in ${year}. Over that, the surcharge is about $${monthly} a month ${
       who !== null ? `for ${who}` : both ? 'for each of you' : 'for each of you on Medicare'
-    } on the ${billYear} bill.`,
+    } on the ${billYear} bill. Both in today’s dollars.`,
   /** Under the marketplace limit (the U9 card's (f): the one choice with no price): its place, and the year's discount that
    *  one dollar over it ends, rounded up (a cost). */
   trayRothLineDetailMarketplace: (value: string, year: number, discount: string): string =>
-    `In today’s dollars: $${value} of income for the marketplace in ${year}; one dollar over it ends that year’s whole discount, about $${discount}.`,
+    `$${value} of income for the marketplace in ${year}. One dollar over it ends that year’s whole discount, about $${discount}. Both in today’s dollars.`,
   /** The Medicare extras the run prices with the tool's own figure (no figure of the household's own). */
   workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, B9’s own figure`,
   /** The budget line's window help on the all-retired route, where year 0 is the plan's first year. */
@@ -9301,7 +9312,7 @@ export const slots = {
     if (fromAge === toAge) return `$${amount} a year, at age ${fromAge} only`
     return `$${amount} a year, from age ${fromAge}${toAge === undefined ? '' : `\u00a0through\u00a0${toAge}`}`
   },
-  trayAccountPutIn: (amount: string): string => `$${amount} a year put in`,
+  trayAccountPutIn: (amount: string): string => `$${amount} a year in deposits`,
   /** The tray's compared value for a claim age. */
   trayAge: (age: number): string => `Age ${age}`,
   /** The tray's compared value for the plan's stock share. */
@@ -9316,22 +9327,21 @@ export const slots = {
   /** A single stock's row (U21), by the ticker the household typed. */
   trayStockLabel: (ticker: string): string => `${ticker} stock`,
   trayStockLost: (lost: string): string => `This takes ${lost} off your savings today.`,
-  trayStockNeedsBasis: (ticker: string): string => `To try a fall, first enter what you paid for ${ticker}. Its cost basis is on its account, under Profile → Net Worth.`,
-  trayStockEmpties: (ticker: string): string => `${ticker} is all your savings. The plan can’t look for a date to stop working with nothing saved, so a fall to zero can’t be tried.`,
+  trayStockNeedsBasis: (ticker: string): string => `To try a fall, first enter what you paid for ${ticker}. That is its cost basis, under Profile → Net Worth.`,
+  trayStockEmpties: (ticker: string): string => `${ticker} is all your savings. B9 can’t look for a date to stop working with nothing saved. So you can’t try a fall to zero.`,
   /** All retired with a rule that starts today (U21): it takes the savings after the fall as its normal. */
   trayStockRuleStarts: (rule: string): string => `${rule} starts from your savings after the fall. So it makes no cut for the fall itself.`,
-  trayPaceEvenTo: (lastYear: number): string => `Even amounts, ending in ${lastYear}`,
+  trayPaceEvenTo: (lastYear: number): string => `Even amounts through ${lastYear}`,
   /** The year box's accessible name: the account's name rides with it (two accounts' boxes read apart). */
   trayPaceYearOf: (account: string): string => `${account}: last year`,
-  trayPaceNeedsYear: (first: number, last: number): string => `Even amounts wait for a last year, ${first} to ${last}.`,
+  trayPaceNeedsYear: (first: number, last: number): string => `Enter a last year from ${first} to ${last}.`,
   // An aged plan: a last year already gone would empty the account in a year the household did not (the Roth row's
   // `workbenchRailRothStartPast`, for the pace's year).
   trayPaceYearPast: (year: number): string => `The last year can’t be before ${year}.`,
   trayPaceYearRange: (first: number, last: number): string =>
-    `The last year can be ${first} to ${last}: the law says this account is empty by ${last}.`,
-  // One-time money's row (the one-time what-if plan's U4, KTD7). The pilot's drafts, shipped flagged for Briggsy's read: a
-  // name in quotes after its noun; the balances "are as of" a year (true whether that year is the last save's or this
-  // year's, `balancesYearFor`); the page is "the Income page".
+    `Enter a last year from ${first} to ${last}. By law, this account must be empty by ${last}.`,
+  // One-time money's row (the one-time what-if plan's U4, KTD7). A name in quotes; the balances "are as of" a year (true
+  // whether that year is the last save's or this year's, `balancesYearFor`); the place is "under Profile → Income".
   /** The row's own choice: the plan's year. */
   trayOneTimePlanned: (year: number): string => `In ${year}, as planned`,
   /** The year box's accessible name: the item's name rides with it (two items' boxes read apart). */
@@ -9347,38 +9357,38 @@ export const slots = {
     `${oneTimePickYear(first, last)} ${oneTimeInBalances(year, balancesYear)}`,
   /** A gift R15's rule flags at its own year (R9): leave-out only. */
   trayOneTimeFlaggedGiftNote: (name: string, year: number, balancesYear: number): string =>
-    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}. Its money may be in them already. So it can be left out here, but not moved.`,
+    `“${name}” is dated ${year}, and your balances are as of ${balancesYear}. Its money may already be in them. So you can leave it out here, but not move it.`,
   /** A home sale R17 would ask about (R9): no change. */
   trayOneTimeUnsettledSaleNote: (name: string, year: number, balancesYear: number): string =>
-    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}. It may have closed already, so it can’t be changed here. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
+    `“${name}” is dated ${year}, and your balances are as of ${balancesYear}. The sale may have closed already, so you can’t change it here. Under Profile → Income, say whether it has closed. If it hasn’t, enter the year you now expect.`,
   /** A main-home sale beside another (R13): no change. */
   trayOneTimeMainHomesNote: (name: string, other: string): string =>
-    `Another main-home sale, “${other}”, is on your plan, and each one’s tax depends on the other’s year. So “${name}” can’t be changed here. Change either on the Income page.`,
+    `Your plan has another main-home sale, “${other}”. Each sale’s tax depends on the other’s year. So you can’t change “${name}” here. Change either one under Profile → Income.`,
   /** A home sale's row, left out (R3), with what it keeps in dollars (`kept`: formatted, the household's own figure). */
-  trayOneTimeSaleLeftOut: (kept: string): string => `Leaving the sale out leaves out its tax as well as the ${kept} you keep.`,
+  trayOneTimeSaleLeftOut: (kept: string): string => `This what-if leaves out the ${kept} you keep and the sale’s tax.`,
   /** A home sale's row, moved (R3). Only a sale answered as the main home assumes the household lives there until then. */
   trayOneTimeSaleMoved: (newYear: number, year: number, mainHome: boolean, kept: string): string =>
     mainHome
-      ? `This assumes you live there as your main home until ${newYear}. If you move out years before the sale, more of its gain can be taxed than shown. Its tax is worked out for ${newYear}. The ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`
-      : `Its tax is worked out for ${newYear}. The ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`,
+      ? `B9 assumes you live there as your main home until ${newYear}. If you move out years earlier, B9 can count too little tax. B9 taxes the sale in ${newYear}. The ${kept} you keep is still your figure for ${year}, in today’s dollars. That is likely low for a later sale.`
+      : `B9 taxes the sale in ${newYear}. The ${kept} you keep is still your figure for ${year}, in today’s dollars. That is likely low for a later sale.`,
   /** A home sale's row, left out or moved, on a plan with spending lines (R3): a line timed to the sale's year stays
    *  there, and the way it leans (U5's card: the old words asked the couple to recall their own setup and named no
    *  direction; a one-figure plan has no line to time, so it gets none). */
   trayOneTimeSaleHousing: (year: number): string =>
-    `Your spending lines on Expenses don’t follow it. A line you set to end or start in ${year} still does. So if a cost of the house ends then, this what-if can read better than it should.`,
+    `Your spending lines keep their own start and end years. If a cost of the house still ends in ${year}, this what-if can look better than it should.`,
   /** An inheritance or gift's row, left out (U5's card: the row quoted no dollars). */
-  trayOneTimeGiftLeftOut: (amount: string): string => `This what-if runs without its ${amount}.`,
+  trayOneTimeGiftLeftOut: (amount: string): string => `This what-if leaves out its ${amount}.`,
   /** …moved: its amount is asked in today's dollars, so a set sum moved later is worth less than it says, by the tool's own
    *  price path (U5's card and its re-read). `worth`: formatted, to the nearest $1,000 from $100,000 and the nearest $100
    *  below; undefined, which drops the set-sum sentence, when that figure is not below the face amount (the whole-file
    *  review, round 1: "a set $10,000 … about $10,000" contradicted its own lean). */
   trayOneTimeGiftMoved: (amount: string, newYear: number, worth: string | undefined): string =>
-    `Its ${amount} stays the same in today’s dollars in ${newYear}.${worth === undefined ? '' : ` If it’s a set ${amount}, by then it would equal about ${worth} in today’s dollars, so this can read better than it should.`}`,
+    `In ${newYear}, B9 still counts ${amount} in today’s dollars.${worth === undefined ? '' : ` If it’s a fixed ${amount}, by then it would equal about ${worth} in today’s dollars. So this what-if can look better than it should.`}`,
   /** Beside Apply while the what-if leaves an item out (R7): Apply deletes it, as the Income page's Delete does. */
   trayOneTimeApplyDeletes: (names: readonly string[]): string => {
     const quoted = names.map((n) => `“${n}”`)
     const list = quoted.length === 1 ? quoted[0]! : `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}`
-    return `Applying deletes ${list} from your plan, with what you told us about ${quoted.length === 1 ? 'it' : 'them'}.`
+    return `Applying deletes ${list} from your plan, with everything you entered for ${quoted.length === 1 ? 'it' : 'them'}.`
   },
   /** Beside Apply while the what-if moves an item (U5's card: a move's Apply said nothing of what it writes). */
   trayOneTimeApplyMoves: (moves: readonly { readonly name: string; readonly year: number }[]): string => {
@@ -9393,10 +9403,10 @@ export const slots = {
    *  {@link probabilityDifferencePer100} can follow it. */
   workbenchRailEven: (reading: string, spends: SpendTrack | null = null): string => `Both read ${reading}${spends === null ? '' : ` ${spendingOn(spends)}`}.`,
   /** The stop-year lever's sentence (KTD15): two earners stop together, or the first of them where one works on. */
-  workbenchRailStopBoth: (year: number): string => `In this what-if, both of you stop work in ${year}.`,
-  workbenchRailStopFirst: (year: number): string => `In this what-if, the first of you stops work in ${year}.`,
+  workbenchRailStopBoth: (year: number): string => `In this what-if, you both stop working in ${year}.`,
+  workbenchRailStopFirst: (year: number): string => `In this what-if, the first of you stops working in ${year}.`,
   workbenchRailStopOne: (mid: string, you: boolean, year: number): string =>
-    `In this what-if, ${mid} ${you ? 'stop' : 'stops'} work in ${year}.`,
+    `In this what-if, ${mid} ${you ? 'stop' : 'stops'} working in ${year}.`,
   workbenchRailStopOption: (year: number, plan: boolean): string => (plan ? `${year}, your plan` : String(year)),
   /** A lever's plan value, exact (R11). */
   workbenchRailPlanValue: (value: string): string => `Your plan: ${value}`,
@@ -9411,61 +9421,61 @@ export const slots = {
   workbenchRailDepositLabel: (account: string): string => `Into ${account}, dollars a year`,
   workbenchRailEmployerPlan: (amount: string): string => `In your plan the employer puts in $${amount} a year.`,
   workbenchRailMixPlan: (pct: string): string => `Your plan’s accounts together hold about ${pct}% stocks.`,
-  workbenchRailMixSum: (total: string): string => `The three add to ${total}%; they need to add to 100%.`,
+  workbenchRailMixSum: (total: string): string => `The three add to ${total}%. They must add to 100%.`,
   workbenchRailRothStartPast: (year: number): string => `The first year can’t be before ${year}.`,
-  workbenchRailClaimLabel: (possessive: string): string => `${possessive.charAt(0).toUpperCase()}${possessive.slice(1)} age when it starts`,
-  workbenchRailClaimRange: (from: number): string => `An age from ${from} to 70.`,
+  workbenchRailClaimLabel: (possessive: string): string => `${possessive.charAt(0).toUpperCase()}${possessive.slice(1)} age to start Social Security`,
+  workbenchRailClaimRange: (from: number): string => `Enter an age from ${from} to 70.`,
   /** The recommendation's own action, in words (R22). */
   workbenchRailRecAction: (order: string, roth: string): string => `Withdrawal order: ${order}. Roth conversions: ${roth}.`,
   workbenchRailRefusedStopWindow: (first: number, last: number): string =>
-    `That stop year is outside the years your answer looks across, ${first} to ${last}.`,
+    `That year is outside the years B9 tries, ${first} to ${last}.`,
   // The one-time lever's worded refusals (the one-time what-if plan's KTD6; U4 drafted them; shipped flagged for Briggsy's
   // read). A name in quotes after its noun; the balances "are as of" a year (true whether that year is the last save's or
-  // this year's, `balancesYearFor`); never when the balances were entered or saved; each says the what-if isn't run.
+  // this year's, `balancesYearFor`); never when the balances were entered or saved; each says B9 can't run the what-if.
   /** A home sale saved as closed (R9). */
   workbenchRailRefusedOneTimeClosed: (name: string): string =>
-    `The home sale “${name}” has closed, so a what-if can’t leave it out or move it. This what-if isn’t run.`,
+    `The home sale “${name}” has closed, so B9 can’t run a what-if that changes it.`,
   /** A move of a gift whose own year R15's rule flags (R9): its money may already be in the balances. */
   workbenchRailRefusedOneTimeUnsettledGift: (name: string, year: number, balancesYear: number): string =>
-    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}. Its money may be in them already, so this what-if isn’t run. If it has come in, delete it on the Income page. If not, give it the year you now expect there.`,
+    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}. Its money may already be in them, so B9 can’t run this what-if. If it has come in, delete it under Profile → Income. If not, enter the year you now expect.`,
   /** Any change to a home sale R17 would ask about, dated in or before the balances' year (R9). */
   workbenchRailRefusedOneTimeUnsettledSale: (name: string, year: number, balancesYear: number): string =>
-    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}. So this what-if can’t change it and isn’t run. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
+    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}. The sale may have closed already, so B9 can’t run this what-if. Under Profile → Income, say whether it has closed. If it hasn’t, enter the year you now expect.`,
   /** A home sale moved to a year before its own (R14). */
   workbenchRailRefusedOneTimeSaleEarlier: (name: string, saleYear: number): string =>
-    `The home sale “${name}” moves only to a year after ${saleYear} here, so this what-if isn’t run.`,
+    `The home sale “${name}” can move only to a year after ${saleYear}, so B9 can’t run this what-if.`,
   /** Any change to a main-home sale while another main-home sale is on the plan (R13), naming both. */
   workbenchRailRefusedOneTimeMainHomes: (name: string, other: string): string =>
-    `The home sale “${name}” can’t be changed here while another main-home sale, “${other}”, is on your plan. Each one’s tax depends on the other’s year, so this what-if isn’t run. Change either on the Income page.`,
+    `The home sale “${name}” can’t change here, because “${other}” is a main-home sale too. Each sale’s tax depends on the other’s year, so B9 can’t run this what-if. Change either one under Profile → Income.`,
   /** A gift moved outside the plan's years (R10): the item in quotes ahead of the tray's range words. `last` is undefined
    *  while an age is unknown; a first year past the last means no year is open to it. */
   workbenchRailRefusedOneTimeYearOutsideGift: (name: string, year: number, first: number, last: number | undefined): string =>
-    `The inheritance or gift “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} This what-if isn’t run.`,
+    `The inheritance or gift “${name}” can’t move to ${year}, so B9 can’t run this what-if. ${oneTimePickYear(first, last)}`,
   /** …a home sale's, with the tray's words for why a sale moves only later. */
   workbenchRailRefusedOneTimeYearOutsideSale: (name: string, year: number, first: number, last: number | undefined, saleYear: number): string =>
-    `The home sale “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} ${oneTimeSaleLater(saleYear)} This what-if isn’t run.`,
+    `The home sale “${name}” can’t move to ${year}, so B9 can’t run this what-if. ${oneTimePickYear(first, last)} ${oneTimeSaleLater(saleYear)}`,
   /** A gift moved into a year R15's rule flags, in or before the balances' year (R8): the item in quotes ahead of the
    *  tray's flagged-year words. The Income page asks whether the money came only for the balances' own year, so only
    *  that year's words say it does. */
   workbenchRailRefusedOneTimeInBalances: (name: string, year: number, balancesYear: number): string =>
-    `The inheritance or gift “${name}” can’t move to ${year} here. ${oneTimeInBalances(year, balancesYear)} This what-if isn’t run.`,
+    `The inheritance or gift “${name}” can’t move to ${year} here, so B9 can’t run this what-if. ${oneTimeInBalances(year, balancesYear)}`,
   /** A single stock's fall the plan can't run (U21), each naming the stock. */
-  workbenchRailRefusedStockGone: (ticker: string): string => `Your plan no longer holds ${ticker} as a single stock, so this what-if isn’t run.`,
+  workbenchRailRefusedStockGone: (ticker: string): string => `Your plan no longer holds ${ticker} as a single stock, so B9 can’t run this what-if.`,
   workbenchRailRefusedStockBasis: (ticker: string): string =>
-    `This what-if needs what you paid for ${ticker}, so it isn’t run. Enter its cost basis on its account, under Profile → Net Worth.`,
+    `To run this what-if, B9 needs what you paid for ${ticker}. Enter its cost basis on its account, under Profile → Net Worth.`,
   workbenchRailRefusedStockEmpties: (ticker: string): string =>
-    `With ${ticker} at zero, nothing is left saved. The plan can’t look for a date to stop working, so this what-if isn’t run.`,
+    `With ${ticker} at zero, you have no savings left. So B9 can’t look for your date or run this what-if.`,
   /** Apply, held while the what-if has a stock falling (U21), alone or beside a stop year or a mix. */
   workbenchRailApplyWithheldFall: (stop: boolean, mix: boolean, falls: number): string => {
-    const held = [...(stop ? ['a stop year'] : []), ...(mix ? ['a mix'] : []), falls === 1 ? 'a stock’s fall' : `${falls} stocks falling`]
-    const back = held.length === 1 && falls === 1 ? 'Put the stock back to the plan' : 'Put them back to the plan'
-    return `Apply waits. This what-if holds ${andList(held)}, which can be tried here but not applied. ${back} and the rest applies exactly as compared.`
+    const held = [...(stop ? ['its own year to stop working'] : []), ...(mix ? ['its own mix'] : []), falls === 1 ? 'a stock’s fall' : `${falls} stocks falling`]
+    const back = held.length === 1 && falls === 1 ? 'put the stock back' : 'put them back'
+    return `This what-if has ${andList(held)}, and you can’t apply ${held.length === 1 && falls === 1 ? 'that' : 'those'}. To apply any other changes, ${back} and press Refresh.`
   },
   /** Gap 6's KTD12: a Roth plan that fills to a line no year of its window has in the what-if's own run (the subsidy rules
    *  with no marketplace limit, years with nobody on marketplace cover, years whose income no Medicare bill reads): it
    *  would convert nothing, so it is not run. The Roth row's wait words. `line` is `conversionLineName`'s. */
   workbenchRailRefusedRothLine: (line: string, firstYear: number, lastYear: number): string =>
-    `${firstYear === lastYear ? `${firstYear} doesn’t have` : `No year from ${firstYear} to ${lastYear} has`} ${line} in this what-if, so filling up to it would convert nothing. This what-if isn’t run; choose another line or other years.`,
+    `${firstYear === lastYear ? `${firstYear} doesn’t have` : `No year from ${firstYear} to ${lastYear} has`} ${line} in this what-if. Filling up to it would convert nothing, so B9 can’t run the what-if. Choose another line or other years.`,
   // The paired form.
   workbenchPairPay: (label: string): string => `Pay, ${label}`,
   workbenchPairPutIn: (source: string): string => `${source}, deposits`,
@@ -9489,9 +9499,9 @@ export const slots = {
    *  the year your plan's rings read with it (the headline plan's KTD6), with the style named (`rule`; W14 and D18 of the
    *  U11 cold read: a reader took the dials for the plan without the style, and the tax dial reads more than Cash Flows'
    *  column does), null where the rows are the plan's as entered. */
-  snapshotStatRateYearLabel: (at: StopTimes, rule: string | null): string => `Withdrawal rate in your first retired year ${ifStops(at)}${withYour(rule)}, in the steady market`,
+  snapshotStatRateYearLabel: (at: StopTimes, rule: string | null): string => `Withdrawal rate in your first year with no one working, ${ifStops(at)}${withYour(rule)}, in the steady market`,
   snapshotStatTaxYearLabel: (at: StopTimes, rule: string | null): string => `${TAX_AFTER_STOP}, ${ifStops(at)}${withYour(rule)}, in the steady market`,
-  /** The rate dial all retired (B28 of the U11 cold read: a couple retired for years has no "first retired year"): its row is
+  /** The rate dial all retired (B28 of the U11 cold read: a couple retired for years has no such year ahead): its row is
    *  the plan's first year, this year on a plan built this year, else that year by name (`year`, null for this year). */
   snapshotStatRateRetiredLabel: (year: number | null): string => `Withdrawal rate ${year === null ? 'this year' : `in ${year}`}, in the steady market`,
   /** Snapshot's tax dial where the steady run's money runs out: the total stops the year before, and the label says so
@@ -9499,7 +9509,7 @@ export const slots = {
    *  household's, or the stop year the label names (the no-date window's top year, or the year of the style's own rows, with
    *  the style named: `rule`, null elsewhere). */
   snapshotStatTaxThroughLabel: (stop: 'retired' | 'working' | StopTimes, ranOutYear: number, rule: string | null): string =>
-    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP},` : `${TAX_AFTER_STOP}, ${ifStops(stop)}${withYour(rule)},`} through ${ranOutYear - 1}, when the money runs out in ${ranOutYear}, in the steady market`,
+    `${stop === 'retired' ? 'Total income tax' : stop === 'working' ? `${TAX_AFTER_STOP},` : `${TAX_AFTER_STOP}, ${ifStops(stop)}${withYour(rule)},`} through ${ranOutYear - 1}, in the steady market, where the money runs out in ${ranOutYear}`,
   /** An aged plan whose stop year has passed (`offsetHasPassed`, the odds chart's own test): the count is the plan's own
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number, first = false): string => `if ${first ? 'one of you had' : 'you’d'} stopped in ${year}`,
@@ -10756,10 +10766,10 @@ export const slots = {
 
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
   planListCopyName: (name: string, n: number): string => (n <= 1 ? `Copy of ${name}` : `Copy of ${name} (${n})`),
-  planListNameLong: (max: number): string => `That name is too long: up to ${max} letters.`,
+  planListNameLong: (max: number): string => `Enter a shorter name, ${max} letters at most.`,
   planListKeepAlready: (name: string): string => `This what-if is kept as ${name}.`,
   planListKept: (name: string): string => `Kept as ${name}.`,
-  planListDeleteAsk: (name: string): string => `Delete ${name}? It leaves your saved list; your plan itself stays as it is.`,
+  planListDeleteAsk: (name: string): string => `Delete ${name} from this list? Your plan stays as it is.`,
   /** A row's drag handle: its name, and the keys that move it. */
   planListMove: (name: string): string => `Move ${name}: up or down arrow`,
   planListMoved: (name: string, place: number): string => `${name} moved to place ${place}.`,
@@ -10783,7 +10793,7 @@ export const slots = {
   /** The StaleBanner's aged-balances line (`agedBalancesYearFor`): the save's own year, never the build year. */
   /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
-    `Each stop year here is when the first of you stops. ${who} will work ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
+    `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
   staleAgedBalances: (savedCalendarYear: number): string =>
     `These answers read your account balances as you entered them in ${savedCalendarYear}; what you hold now may differ.`,
   /** A column's screen-reader sentence and tooltip: the year, the series, the count and its state. */
@@ -11634,7 +11644,7 @@ export const slots = {
     `${noBalanceYet(accounts)}, so B9 has no savings to measure a stock against. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   /** An account with a line B9 has no answer for: a stock B9 can read there is still listed, and one may be missing. */
   singleStocksUnread: (accounts: readonly string[], many: boolean): string =>
-    `B9 cannot read everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. A stock may be missing here.`,
+    `B9 can’t see everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. A stock may be missing here.`,
   /** `choice`: the account drawer's own words for a single stock; `page`: where that drawer opens. */
   singleStocksHow: (choice: string, page: string): string => `B9 lists a stock here when you choose “${choice}” for it on ${page}.`,
   singleStocksLimitNote: (start: number): string => `The limit starts at ${start}% each time you open B9.`,
@@ -11674,7 +11684,7 @@ export const slots = {
   cushionNeedsExpenses: (card: string, module: string, page: string): string => `B9 needs a figure on your “${card}” card to work out a target. Enter it on ${module} → ${page}.`,
   cushionNoExpenses: (card: string): string => `Your ${card} are $0, so there is no target to compare.`,
   cushionUnread: (accounts: readonly string[], many: boolean): string =>
-    `B9 cannot read everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. Cash may be missing here.`,
+    `B9 can’t see everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. Cash may be missing here.`,
   cushionTargetNote: (start: number): string => `The target starts at ${start} months each time you open B9.`,
   confidenceShareFewer: (): string => 'fewer than 1 in 100 futures',
   confidenceShareMore: (): string => 'more than 99 in 100 futures',

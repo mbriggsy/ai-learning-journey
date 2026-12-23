@@ -134,7 +134,7 @@ describe('on a plan that holds a spending style', () => {
 })
 
 describe('the pinned box’s words where there is no reading (plan 4.0: the fallback names what it waits for)', () => {
-  it('a plan missing a fact names it, never "isn’t ready"; a failed answer says so; an indeterminate one says there is not enough to read', () => {
+  it('a plan missing a fact names it, never "isn’t ready"; a failed answer says so; an indeterminate one says there is not enough to count', () => {
     const { annualSpendingReal: _gone, ...noSpending } = DEV_SEEDS.retired
     const missing = pinnedLines({ ...snapshotOf({ kind: 'inputs-incomplete' } as ModelAnswer), draft: noSpending }, draft.startCalendarYear)
     expect(missing.lead).toBe(copy.answerIncomplete)

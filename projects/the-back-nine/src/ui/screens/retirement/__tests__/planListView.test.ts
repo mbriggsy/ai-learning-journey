@@ -131,6 +131,8 @@ describe('planListView', () => {
     const v = planListView({ ...base, kept: [], writes: listWrites('first', false), recommendedOffered: false })
     expect(v.ceremonyNote).toBe(copy.planListFirstNote)
     expect(v.empty).toBe(copy.planListEmpty)
+    // A view-only tab has no Keep, so its empty list never says "keep it here".
+    expect(planListView({ ...base, kept: [], writes: listWrites('first', true), recommendedOffered: false }).empty).toBe(copy.planListEmptyViewOnly)
     expect(planListView({ ...base, writes: listWrites('first', false), recommendedOffered: false }).ceremonyNote).toBe(copy.planListFirstListNote)
   })
 })

@@ -748,7 +748,7 @@ describe('the fan of a plan that holds a spending style', () => {
       return { ...a, outcome: { ...a.outcome, rule: { kind: 'read', style: 'guardrails', track: rule, facts: [] } } }
     }
     expect(fanNoDateWords(view(dip, noDate(confirmedAt(5))))).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
-    expect(fanNoDateWords(view(dip, noDate(none)))).toBe('Your answer has no date yet, so there’s no range to draw.')
-    expect(fanNoDateWords(view(DEV_SEEDS.dip, datesAnswer(none)))).toBe('Your answer has no date yet, so there’s no range to draw.')
+    expect(fanNoDateWords(view(dip, noDate(none)))).toBe('B9 found no date in the years it tries, so there’s no range to show.')
+    expect(fanNoDateWords(view(DEV_SEEDS.dip, datesAnswer(none)))).toBe('B9 found no date in the years it tries, so there’s no range to show.')
   })
 })

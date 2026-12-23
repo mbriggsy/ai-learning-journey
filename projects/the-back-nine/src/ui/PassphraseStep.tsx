@@ -126,7 +126,10 @@ export function PassphraseStep({
       return
     }
     // Announce the specific blocking reason (no invisible wall on the security control).
-    if (!v.ok && (v.lengthUnmet || v.scoreUnmet)) {
+    if (passphrase === '') {
+      // Two empty boxes: the reason is the first box, never "The two don’t match yet".
+      announcer.announce(tooShortLine)
+    } else if (!v.ok && (v.lengthUnmet || v.scoreUnmet)) {
       announcer.announce(v.lengthUnmet ? tooShortLine : copy.passphraseTooWeak)
     } else if (!passphrasesMatch(passphrase, confirm)) {
       announcer.announce(copy.passphraseMismatch)

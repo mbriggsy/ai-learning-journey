@@ -181,7 +181,7 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     const view = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)), { steady: { kind: 'rows', ...steadyFor(headlineAnswer(RETIRED)) } }))
     expect(view.stats.rate.label).toMatch(/in the steady market$/)
     expect(view.stats.tax.label).toMatch(/in the steady market$/)
-    expect(`${view.stats.rate.label} ${view.stats.tax.label}`).not.toMatch(/steady future|first retired year/)
+    expect(`${view.stats.rate.label} ${view.stats.tax.label}`).not.toMatch(/steady future|first retired year|first year with no one working/)
     expect(view.stats.rate.label).toBe('Withdrawal rate this year, in the steady market')
     // A year on: the row is the plan's first year, no longer this one.
     const aged = snapshotView(input(snap(RETIRED, headlineAnswer(RETIRED)), { wallCalendarYear: RETIRED.startCalendarYear + 1, steady: { kind: 'rows', ...steadyFor(headlineAnswer(RETIRED)) } }))
@@ -222,14 +222,14 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
     expect(slots.snapshotStatTaxYearLabel({ year: 2036 }, null)).toBe('Total income tax in the years after you stop working, if you stop in 2036, in the steady market')
     // Read off the style's own rows (W14 and D18 of the U11 cold read), the label names the style.
     expect(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails')).toBe('Total income tax in the years after you stop working, if you stop in 2033 with your Guardrails, in the steady market')
-    expect(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails')).toBe('Withdrawal rate in your first retired year if you stop in 2033 with your Guardrails, in the steady market')
+    expect(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails')).toBe('Withdrawal rate in your first year with no one working, if you stop in 2033 with your Guardrails, in the steady market')
     expect(slots.snapshotStatTaxThroughLabel('working', 2049, null)).toBe(
-      'Total income tax in the years after you stop working, through 2048, when the money runs out in 2049, in the steady market',
+      'Total income tax in the years after you stop working, through 2048, in the steady market, where the money runs out in 2049',
     )
     expect(slots.snapshotStatTaxThroughLabel({ year: 2036 }, 2049, 'Floor and Ceiling')).toBe(
-      'Total income tax in the years after you stop working, if you stop in 2036 with your Floor and Ceiling, through 2048, when the money runs out in 2049, in the steady market',
+      'Total income tax in the years after you stop working, if you stop in 2036 with your Floor and Ceiling, through 2048, in the steady market, where the money runs out in 2049',
     )
-    expect(slots.snapshotStatTaxThroughLabel('retired', 2049, null)).toBe('Total income tax through 2048, when the money runs out in 2049, in the steady market')
+    expect(slots.snapshotStatTaxThroughLabel('retired', 2049, null)).toBe('Total income tax through 2048, in the steady market, where the money runs out in 2049')
     // The rate is read in the first year after work stops, never a working year.
     const first = after[0]!
     const rate = ((first.draw.taxable + first.draw.pretax + first.draw.roth + first.hsaSpend) / (first.start.taxable + first.start.pretax + first.start.roth + first.start.hsa)) * 100
@@ -460,7 +460,7 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
       return fan.kind === 'words' ? fan.words : fan.kind
     }
     expect(words(STYLED_WORKING.onlyWith.answer)).toBe('Without your Guardrails, your plan has no date in its window, so there’s no range to draw. The range with your Guardrails isn’t built yet.')
-    expect(words(STYLED_WORKING.neither.answer)).toBe('Your answer has no date yet, so there’s no range to draw.')
+    expect(words(STYLED_WORKING.neither.answer)).toBe('B9 found no date in the years it tries, so there’s no range to show.')
   })
 
   it('an aged plan’s fan ships beside its premise; a read-only tab gets the words with no door, and where re-confirming happens', () => {

@@ -232,7 +232,7 @@ describe('the shell’s history', () => {
 
   // The register's *While a fact is still owed, the save and unlock buttons still promise "your answer"…*: a retired
   // person switched to working leaves the working-year cost owed, the plan still saves, and its pages show no answer.
-  it('with a fact still owed the lock menu’s Keep reads "Save this plan" and still opens the ceremony', async () => {
+  it('with a fact still owed the lock menu’s Keep reads "Save your plan" and still opens the ceremony', async () => {
     render(<IntakeApp seed="retired" />)
     await snapshotHeading()
     act(() =>
@@ -240,7 +240,7 @@ describe('the shell’s history', () => {
     )
     expect(missingRequiredFacts(appModel.getSnapshot().draft).length, '[test setup] the plan owes a fact').toBeGreaterThan(0)
     expect(saveState()).toBe('first')
-    await lockChoose('Save this plan')
+    await lockChoose('Save your plan')
     await screen.findByText('save stub')
   })
 

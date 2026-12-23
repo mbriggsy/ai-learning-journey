@@ -960,7 +960,7 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
     expect(document.querySelector('[data-health-route="date"] [role="status"]')).toHaveTextContent(copy.answerProvisionalTag)
   })
 
-  it('Health Care on an indeterminate answer: the ring’s "not enough to read yet", never "your plan prices no health premiums"', () => {
+  it('Health Care on an indeterminate answer: the ring’s "not enough to count yet", never "your plan prices no health premiums"', () => {
     const answer = { ...(finalAnswer() as object), result: { headline: { outcomeState: 'indeterminate', xOfTen: { value: 0, marginToEdge: 0 }, stateMarginToEdge: 0 }, distribution: {} } } as unknown as ModelAnswer
     render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(answer)} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'retirement', page: 'health-care' }} />)
     expect(document.querySelector('[data-health-page="words"]')).toHaveTextContent(copy.snapshotRingNoReading)

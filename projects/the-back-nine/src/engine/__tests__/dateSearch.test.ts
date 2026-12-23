@@ -704,7 +704,7 @@ describe('runDateSearch — the D2 crowned band fan', () => {
 
 // ---------------------------------------------------------------------------
 // The working-year tax floor's exposure read (2026-10-20 — the plan's U5, KTD8): which households the
-// ledger's v12 row may tell "we've changed how this tool works out your taxes"
+// ledger's v12 row may tell "B9 changed how it works out your taxes"
 // ---------------------------------------------------------------------------
 
 describe('workingYearTaxReach — can the working-year tax floor move this household? (U5, KTD8)', () => {

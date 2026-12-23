@@ -156,7 +156,7 @@ export function offerWords(refusal: StressRefusal, answersYear = true): string {
 /** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
 function barOf(reading: WhatIfReading, startCalendarYear: number): { readonly count: string; readonly height: number | null } {
   const face = ringFace(reading, 'as-entered', startCalendarYear)
-  // No number, no count words: the ring's caption ("Not enough to read yet") promises a wait no failed run keeps (R11).
+  // No number, no count words: the ring's caption ("Not enough to count yet") promises a wait no failed run keeps (R11).
   return face.arc === undefined ? { count: '', height: null } : { count: face.centre ?? face.caption, height: face.arc }
 }
 
@@ -298,7 +298,7 @@ export function stressView(input: StressViewInput): StressPageView {
     let shown: { readonly count: string; readonly height: number | null } = { count: '', height: null }
     /** The reading the shown count came from (the order under a shared count reads it). */
     let shownReading: WhatIfReading | null = null
-    /** A failed bar's why, spoken as its count (a failed bar is never "working out" or "not enough to read yet", R11). */
+    /** A failed bar's why, spoken as its count (a failed bar is never "working out" or "not enough to count yet", R11). */
     let failed: string | null = null
     if (run.kind === 'ready') {
       shown = barOf(run.reading, startCalendarYear)

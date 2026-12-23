@@ -18,8 +18,8 @@
  * file") over the quiet stone page (`VaultGround`; the shell unmounts across it, as before). Its X, Escape and scrim are
  * the step's own "Not now": the invited offer declines in one press and records nothing, so every close is that, UNTIL a
  * channel is confirmed. From then the backup IS made (ExportConfirm's channel already recorded the note), so the X,
- * Escape, the scrim and "Not now" all finish the step: a decline there would keep "No backup file has been saved from
- * this device." in the lock menu for the session (milestone 4's review, V2).
+ * Escape, the scrim and "Not now" all finish the step: a decline there would keep "You haven’t saved a backup file from
+ * here yet." in the lock menu for the session (milestone 4's review, V2).
  */
 import { useRef } from 'react'
 import { Download } from 'lucide-react'

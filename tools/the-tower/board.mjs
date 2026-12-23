@@ -4,7 +4,8 @@
 //
 //   node tools/the-tower/board.mjs [--port 9010]      then open http://localhost:9010/
 //
-// It only READS. Two sources, both written by Claude Code itself:
+// It READS, and does one thing: a double-click on a lamp brings that session's terminal tab to the front (POST /go,
+// go.ps1). Everything else is GET. Two sources, both written by Claude Code itself:
 //   ~/.claude/sessions/<pid>.json          one small file per open session: name, status (busy / idle / waiting), times
 //   ~/.claude/projects/<folder>/<id>.jsonl each session's transcript: a sent message and its arrival share one msg_id
 // A cloud session has neither on this disk: see "Cloud sessions" below for what stands in for them.
@@ -12,6 +13,7 @@
 // the line they sit on, and never sent to the page: the page gets names, states, times and each message's short summary.
 // The server answers on this laptop only (loopback, Host checked), GET only.
 
+import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
@@ -48,6 +50,8 @@ const midnight = () => Math.min(new Date().setHours(0, 0, 0, 0), Date.now() - RE
 const str = (v) => (typeof v === 'string' && v ? v : undefined)
 const pipeKey = (v) => (typeof v === 'string' ? (v.match(/cc-msg-[0-9a-f]+/i)?.[0] ?? null) : null)
 const natural = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+// a session's own page at claude.ai, from its id there (a laptop session's `bridgeSessionId`, a cloud run's id)
+const linkOf = (id) => (typeof id === 'string' && /^session_[\w-]+$/.test(id) ? 'https://claude.ai/code/' + id : undefined)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Open sessions: the status files
@@ -596,7 +600,9 @@ function build() {
       if (newest < since - 86400000) tasks.delete(id)
       continue
     }
-    sky.set(id, { id: 'c:' + id, name: e.name ?? 'cloud task', state: e.state ?? 'due', at: e.at, due: e.state ? undefined : e.due })
+    // its page at claude.ai: the run's own once one is known, the task's until then
+    const link = e.run ? linkOf('session_' + e.run) : /^trig_[\w-]+$/.test(id) ? 'https://claude.ai/code/routines/' + id : undefined
+    sky.set(id, { id: 'c:' + id, name: e.name ?? 'cloud task', state: e.state ?? 'due', at: e.at, due: e.state ? undefined : e.due, link })
     if (e.name) named.set(e.name, id)
     tie(e.by, id, e.made ?? e.at, 0, e.maker)
   }
@@ -629,6 +635,7 @@ function build() {
         sky.set(key, { id: 'c:' + key, name: m.cloudName, state: state ?? 'unknown', at: state ? roster.at : undefined })
         named.set(m.cloudName, key)
       }
+      sky.get(key).link ??= linkOf(m.cloud) // a message's receipt names the cloud session it went to
       m.sky = key
       today.push({ id, at, from: m.fromSid, toName: sky.get(key).name, m })
       tally(m.fromSid).today++
@@ -801,14 +808,40 @@ const SAFE = {
 }
 const plain = (res, code, text) => res.writeHead(code, { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8' }).end(text)
 
+// Bring a session's terminal tab to the front (go.ps1 has the how). The session's name and process id go to the script
+// as arguments, never into its text. One at a time. Where the tab cannot be found, the answer carries the session's
+// own page at claude.ai, when it has one, for the page to open in its place.
+const GO = path.join(path.dirname(fileURLToPath(import.meta.url)), 'go.ps1')
+let going = false
+function go(id, res) {
+  const answer = (code, body) => res.writeHead(code, { ...SAFE, 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(body))
+  const j = registry.get(id)
+  if (!j) return answer(404, { ok: false, why: 'That session is not open on this laptop.' })
+  if (going) return answer(429, { ok: false, why: 'Still on the way to the last one.' })
+  if (process.platform !== 'win32') return answer(200, { ok: false, why: 'Going to a terminal tab works on Windows only.', open: linkOf(j.bridgeSessionId) })
+  going = true
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', GO, '-Name', String(j.name ?? ''), '-SessionPid', String(j.pid)], { timeout: 15000, windowsHide: true }, (err, out) => {
+    going = false
+    const said = String(out ?? '').trim().split(/\r?\n/).pop() || (err ? err.message : '')
+    if (said === 'ok') return answer(200, { ok: true })
+    answer(200, { ok: false, why: 'Could not go to its tab: ' + said + '.', open: linkOf(j.bridgeSessionId) })
+  })
+}
+
 function handle(req, res) {
   try {
     // The Host check stops another site from reaching this page through a name it points at 127.0.0.1.
     if (!HOSTS.has(req.headers.host ?? '')) return plain(res, 421, 'This page answers only at http://localhost:' + PORT + '/')
-    if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Read only.')
     const origin = req.headers.origin
     if (origin && !HOSTS.has(origin.replace(/^https?:\/\//, ''))) return plain(res, 403, 'This page is not for other sites.')
     const url = (req.url ?? '/').split('?')[0]
+    // The one thing the board DOES: POST /go?id=<session id> brings that session's terminal tab to the front. Only the
+    // board's own page may ask (a browser always names the asking page on a POST), and only for a session that is open.
+    if (url === '/go' && req.method === 'POST') {
+      if (!origin) return plain(res, 403, 'Only the board’s own page can ask for this.')
+      return go(new URL(req.url, 'http://localhost').searchParams.get('id'), res)
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Read only.')
     if (url === '/' || url === '/index.html') {
       const page = fs.readFileSync(PAGE)
       res.writeHead(200, { ...SAFE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': page.length })

@@ -71,6 +71,9 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   share used, and the date it resets. The mark on the bar is the share of the week that has gone, so a fill past the
   mark is spending faster than the week passes, and it is striped then. Under it, once the board has watched for five
   minutes: `Up 3 points in 42 min`. Rest the pointer on it for the pace and, at that pace, when it would be full.
+- **A lamp is a door.** Double-click a session's lamp, or press Enter on it, and its Windows Terminal tab comes to the
+  front, in about two seconds. Double-click a cloud lamp and its page at claude.ai opens in a new browser tab. If a
+  session's tab cannot be found, its page at claude.ai opens in its place and a line under the title says why.
 - **The browser tab** shows a count, like `(1) The Tower`, while any session needs you.
 
 `http://localhost:9010/?demo` shows the same page with a made-up crew, for looking at it or taking a picture of it
@@ -78,7 +81,7 @@ without showing real sessions.
 
 ## Where the facts come from
 
-The board only reads. Both sources are written by Claude Code itself:
+For its picture the board only reads. Both sources are written by Claude Code itself:
 
 - `~/.claude/sessions/<pid>.json`, one small file per open session: its name, its status (`busy`, `idle`, `waiting`),
   and when the status last changed. A session is on the board while its file exists and its process is alive.
@@ -109,7 +112,17 @@ The board only reads. Both sources are written by Claude Code itself:
 
 It never opens the `.key` files in `~/.claude/sessions`. A scheduled task's record repeats the task's whole prompt: the
 board keeps only its id, name and start time. It never sends a message's body to the page, only the short
-summary. It answers on this laptop only, and only to `GET`.
+summary. It answers on this laptop only.
+
+## The one thing it does
+
+Everything above is reading, over `GET`. The one action is `POST /go?id=<session id>`, which the page sends on a
+double-click. The server refuses it unless the request names the board's own page as its origin and the id is a
+session open right now. It then runs `go.ps1` with the session's name and process id as arguments. The script walks
+up from the session's process to its Windows Terminal, finds the tab whose title ends with the session's name
+(Claude Code puts a status mark in front of it), selects that tab and raises its window. If Windows keeps the window
+behind, the script taps Alt once and tries again, which is the usual way a background program is allowed to raise a
+window. A session whose tab was renamed by hand is not found.
 
 ## What it cannot tell
 

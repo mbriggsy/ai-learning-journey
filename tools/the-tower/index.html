@@ -75,6 +75,11 @@
   #sum b { color: var(--chrome); font-weight: 600; }
   #lost { margin: var(--s-1) 0 0; color: var(--chrome); font-size: var(--t-1); }
   #lost[hidden] { display: none; }
+  #note { margin: var(--s-1) 0 0; color: var(--chrome); font-size: var(--t-1); }
+  #note[hidden] { display: none; }
+  /* a lamp is a door: double-click it to go to the session */
+  .node { user-select: none; -webkit-user-select: none; }
+  .node .inner { cursor: pointer; }
 
   /* ---- the board ---- */
   #board { grid-area: board; position: relative; min-height: 0; margin: 0 var(--s-3); }
@@ -345,6 +350,7 @@
     <h1>The Tower</h1>
     <p id="sum">Reading the sessions on this laptop.</p>
     <p id="lost" hidden>The board lost its feed, so this picture may be old. It is trying again.</p>
+    <p id="note" role="status" hidden></p>
   </div>
   <div id="week" class="meter" data-id="week" tabindex="0" hidden>
     <p><span>Weekly limit</span><b id="weekUsed"></b></p>
@@ -766,6 +772,7 @@ function sessionCard(box, s) {
     }
     if (mine.length > 8) item(ul, 'more', 'and ' + (mine.length - 8) + ' more')
   }
+  el('p', 'cap', box).textContent = 'Double-click the lamp to go to its terminal tab.'
 }
 
 function cloudCard(box, c) {
@@ -781,6 +788,7 @@ function cloudCard(box, c) {
   pairRow(dl, 'Started by', mine.filter((t) => t.made).map((t) => nameOf(t.a)))
   pairRow(dl, 'Written to by', mine.filter((t) => t.n).map((t) => nameOf(t.a) + ', ' + plural(t.n, 'message', 'messages')))
   el('p', 'cap', box).textContent = 'The board cannot ask the cloud. It shows what a session on this laptop saw the last time one checked, so this lamp can be behind.'
+  if (c.link) el('p', 'cap', box).textContent = 'Double-click the lamp to open its page in Claude.'
 }
 
 // ---- the weekly limit ----
@@ -914,6 +922,38 @@ document.addEventListener('click', (e) => {
   else shut(true)
 })
 window.addEventListener('scroll', () => held && seat(), { passive: true })
+
+// ---- a lamp is a door ----
+// Double-click a lamp, or press Enter on it. A laptop session's terminal tab comes to the front (the board's server
+// does that: it is the one thing it does besides read). A cloud session's page opens in a new tab.
+function say(text) {
+  const note = $('note')
+  note.textContent = text
+  note.hidden = false
+  clearTimeout(say.timer)
+  say.timer = setTimeout(() => { note.hidden = true }, 7000)
+}
+async function go(id) {
+  if (!id || id === 'week') return
+  // the lamp rings at once, so the click is seen to have landed while the terminal comes forward
+  nodes.get(id)?.lamp.querySelector('.catch')?.animate([{ opacity: 0.9, transform: 'scale(0.9)' }, { opacity: 0, transform: 'scale(1.7)' }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  const c = (snap.cloud ?? []).find((x) => x.id === id)
+  if (c) {
+    if (c.link) window.open(c.link, '_blank', 'noopener')
+    else say('The board knows no page for ' + c.name + ' yet.')
+    return
+  }
+  try {
+    const r = await (await fetch('/go?id=' + encodeURIComponent(id), { method: 'POST' })).json()
+    if (r.ok) return
+    if (r.open) window.open(r.open, '_blank', 'noopener')
+    say(r.why + (r.open ? ' Its page in Claude opened in its place.' : ''))
+  } catch {
+    say('The board did not answer.')
+  }
+}
+document.addEventListener('dblclick', (e) => go(idAt(e.target)))
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) go(idAt(document.activeElement)) })
 
 // A message leaves the sender's rim and lands on the receiver's, which rings once as it catches it.
 const waiting = []

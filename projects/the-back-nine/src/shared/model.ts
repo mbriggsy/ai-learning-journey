@@ -1183,8 +1183,8 @@ export interface LedgerLoopRow {
   readonly rmd: number
   /** What each general ledger paid toward the year's grossed-up need. */
   readonly draw: { readonly taxable: number; readonly pretax: number; readonly roth: number }
-  /** Each person's share of the pre-tax draw (the loop's own split, by draw-time balance); present with
-   *  `pretaxStartByPerson`. */
+  /** Each person's share of the pre-tax draw (the loop's own split: from their required withdrawal first, the rest by
+   *  the balance left after it); present with `pretaxStartByPerson`. */
   readonly pretaxDrawByPerson?: readonly number[]
   /** The HSA's qualified medical spend. */
   readonly hsaSpend: number

@@ -382,6 +382,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(the brackets and the standard deduction rise a little slower than prices, the finish plan’s step 8, item 3)'],
     what: 'The federal figures the law raises by the chained price index now lose 0.28% of their after-inflation value each year past 2026 (`chainedIndexGap`; they were held flat, as if the law used the same index as the engine’s prices): the seven brackets, the standard deduction, its age-65 addition and the 0% and 15% capital-gains lines. The joint 12% top, $100,800, reads $98,288 in 2035 and $95,303 in 2046. Harsher for every household that pays federal tax past 2026. A bracket-fill order and a conversion sized to a bracket stop at the lower line, and the years draw more, so NC and PA tax, the marketplace discount and the Medicare surcharges move with the income, and all four families are declared. SCORED: SOLVER_CODE_VERSION 31 → 32.',
   }),
+  row({
+    version: 28,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-23',
+    solverCodeVersion: 33,
+    commits: ['(a couple’s pre-tax draw comes from each person’s required withdrawal first)'],
+    what: 'A year’s pre-tax draw now comes out of each person’s own required withdrawal first, and only the rest is split by the balance left (`taxOverlay.splitPerPersonPretax`; the register’s *More could leave a couple’s pre-tax accounts than the year taxed…*). It was split by balance alone, while each person’s required withdrawal still left in full: where one person’s share of the draw fell short of their own required withdrawal and the other’s ran past theirs, more left pre-tax than the year taxed, and the extra reached the taxable account at full basis, never taxed. By hand, at 75 with $600,000 beside 65 with $1,200,000 and a need below the $24,390 required: $35,637 left and $24,390 was taxed. Now both read $24,390. Reach: a couple who both hold pre-tax money, in a year with a required withdrawal; one dev seed (`tablewidest`, its two years with one spouse past the age; same dates, its odds lower by at most 0.02 points at 16,000 futures). Every other year keeps the old split bit for bit. Harsher in the main (rosy before): the money stays pre-tax and is taxed when it leaves, so federal tax, NC and PA tax, the marketplace discount and the Medicare surcharges move in later years, and all four families are declared. SCORED: SOLVER_CODE_VERSION 32 → 33. No reach qualifier. Plus the header’s stale-PWA residual (1).',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

@@ -341,5 +341,10 @@
  * of their real value a year (`chainedIndexGap`). A SCORED pricing change: every candidate pays a little more tax in later
  * years, and the bracket tops a fill or a conversion aims at move. It appends `ENGINE_PRICING_LEDGER` row v27 recording
  * this version.
+ *
+ * VERSION 33 (2026-12-23): a couple's pre-tax draw comes from each person's required withdrawal first, so what leaves
+ * pre-tax is what the year taxes (`taxOverlay.splitPerPersonPretax`). A SCORED pricing change for a couple who both hold
+ * pre-tax money: a candidate moved untaxed dollars to the brokerage account in a year where one person's share of the draw fell short of
+ * their required withdrawal and the other's ran past theirs. It appends `ENGINE_PRICING_LEDGER` row v28 recording this version.
  */
-export const SOLVER_CODE_VERSION = 32
+export const SOLVER_CODE_VERSION = 33

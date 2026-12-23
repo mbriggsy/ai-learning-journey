@@ -1308,10 +1308,14 @@ function perPersonRmd(
  * Advance the per-person pre-tax ledger one year and return the AGGREGATE forced excess (Σ
  * per-person), which the aggregate bucket update consumes too — so `Σ ledger_post` reconciles to
  * `buckets.pretax_post`. The aggregate spending pre-tax draw and the (already aggregate-clamped)
- * conversion are split pro-rata across living holders: the conversion by per-person CONVERTIBLE
- * room (`pretax − rmd`, RMD-first legality), the spending draw by draw-time balance. Each person's
+ * conversion are split across living holders by {@link splitPerPersonPretax}. Each person's
  * RMD excess beyond their own spending draw relocates to (aggregate) taxable; survivors grow by
  * the one shared factor (contract #2 — no asset-location). `ledger` is MUTATED to post-growth.
+ *
+ * What leaves the ledgers (`allocPretax` + the returned excess) is `max(allocPretax, Σ perRmd)`, the very
+ * distribution {@link solveGrossWithdrawal} taxes: the split pays the draw from the RMDs first, so an excess is left
+ * over only in a year whose RMDs together pass the draw (`requiredWithdrawalPerPerson.test.ts`). The one exception
+ * is a stock drop that leaves an account below its own RMD: less leaves than is taxed.
  */
 function advancePerPersonLedger(
   ledger: number[],
@@ -1336,7 +1340,10 @@ function advancePerPersonLedger(
 /**
  * The per-person split of a year's pre-tax movements, the one home {@link advancePerPersonLedger} and the
  * year-by-year sink both read: each person's draw-time balance after their share of the conversion (by
- * CONVERTIBLE room, `pretax − rmd`) and their share of the spending pre-tax draw (by that balance).
+ * CONVERTIBLE room, `pretax − rmd`) and their share of the spending pre-tax draw: from each person's own RMD first
+ * (pro-rata to the RMDs while they cover the draw), then the rest by the room left after it. A split by balance alone
+ * drew on a spouse with no RMD while the other's RMD still left in full, so more left pre-tax than the year taxed.
+ * With no RMD this year, or one open holder, the split is by balance, which is the same rule there.
  */
 function splitPerPersonPretax(
   ledger: readonly number[],
@@ -1352,9 +1359,29 @@ function splitPerPersonPretax(
   )
   // The 59½ hold: an owner under the line pays none of the spending draw. No hold ⇒ the balances themselves.
   const open = held === undefined ? drawPretax : drawPretax.map((dp, i) => (held[i] === true ? 0 : dp))
-  const totalDraw = open.reduce((a, b) => a + b, 0)
-  const spendDraw = open.map((dp) => (totalDraw > 0 ? allocPretax * (dp / totalDraw) : 0))
-  return { drawPretax, spendDraw }
+  // One pass, as this runs in every year of every path. An RMD is on the prior year-end balance, so a stock drop since
+  // can leave less than it: `requiredOf` caps it at what is there.
+  const requiredOf = (i: number): number => Math.min(perRmd[i] ?? 0, open[i]!)
+  let totalDraw = 0
+  let totalRequired = 0
+  let holders = 0
+  for (let i = 0; i < open.length; i++) {
+    totalDraw += open[i]!
+    totalRequired += requiredOf(i)
+    if (open[i]! > 0) holders++
+  }
+  if (totalRequired <= 0 || holders < 2) {
+    return { drawPretax, spendDraw: open.map((dp) => (totalDraw > 0 ? allocPretax * (dp / totalDraw) : 0)) }
+  }
+  if (allocPretax <= totalRequired) {
+    return { drawPretax, spendDraw: open.map((_, i) => allocPretax * (requiredOf(i) / totalRequired)) }
+  }
+  const rest = allocPretax - totalRequired
+  const totalRoom = totalDraw - totalRequired
+  return {
+    drawPretax,
+    spendDraw: open.map((dp, i) => requiredOf(i) + (totalRoom > 0 ? rest * ((dp - requiredOf(i)) / totalRoom) : 0)),
+  }
 }
 
 /** IRC §72(t)(2)(A)(i): a distribution on or after the day a person reaches 59½ owes no early-withdrawal
@@ -4692,7 +4719,7 @@ export function runTaxAwareDecumulation(
       let pretaxPostScaled: number
       if (pretaxLedger && perRmd) {
         // Per-person (M6b·B): split the conversion (by convertible room) + the spending pre-tax draw
-        // (by balance) pro-rata across living holders, relocate each spouse's own RMD excess, and grow
+        // (each RMD first, then by room) across living holders, relocate each spouse's own RMD excess, and grow
         // survivors by the shared factor. The aggregate forced excess is the per-person SUM, and the
         // aggregate pre-tax IS the ledger sum — kept exactly reconciled (no parallel-ledger drift).
         if (rothOwnersNow !== undefined && conversion > 0) {

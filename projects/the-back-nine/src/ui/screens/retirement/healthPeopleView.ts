@@ -162,7 +162,8 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
   const steady = basis !== 'middle'
   // In one future a person's bars add up to their lifetime: every figure prints on one grain, and the lifetime is the sum of
   // the bars as printed, so the reader's own addition holds without a finer figure than "about" can carry.
-  const grain = deltaDollarBlock(...figures.flatMap((f) => [f.lifetime, ...f.bands.map((b) => b.value)]))
+  // A $0 has no size of its own, so it sets no grain.
+  const grain = deltaDollarBlock(...figures.flatMap((f) => [f.lifetime, ...f.bands.map((b) => b.value)]).filter((v) => v > 0))
   const printed = (v: number): number => Number(grain(v).replaceAll(',', ''))
   const fig = steady ? grain : formatDeltaDollar
   const lifetimeOf = (f: PersonFigures): string => (steady ? grain(f.bands.reduce((a, b) => a + printed(b.value), 0)) : formatDeltaDollar(f.lifetime))

@@ -131,7 +131,7 @@ describe('taxEstimateView', () => {
 
   it('a year with no income for tax has no share and no column, never a 0% rate', () => {
     const r = retired.rows[0]!
-    const none: LedgerYearRow = { ...r, taxParts: { ...r.taxParts!, agi: 0, ordinaryTaxable: 0, gainTaxable: 0, ordinaryTax: 0, gainsTax: 0, stateTax: 0, surtax: 0 } }
+    const none: LedgerYearRow = { ...r, conversion: 0, payTaxableByPerson: [], otherIncomeByPerson: [], taxParts: { ...r.taxParts!, agi: 0, pretaxTaxed: 0, inheritedTaxed: 0, interest: 0, gain: 0, enteredInvestment: 0, socialSecurityTaxed: 0, ordinaryTaxable: 0, gainTaxable: 0, ordinaryTax: 0, gainsTax: 0, stateTax: 0, surtax: 0 } }
     const v = viewOf({ ...retired, rows: [none, ...retired.rows.slice(1)] })
     expect(v.total).toEqual({ amount: '$0', share: null })
     expect(v.bracketWords).toBe(slots.taxEstimateNoBracket(2026))

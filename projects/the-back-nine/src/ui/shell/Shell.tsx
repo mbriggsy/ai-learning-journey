@@ -124,7 +124,9 @@ import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
 import { CalibrationPanel } from '../screens/tax/Calibration'
-import { TaxEstimate, TaxEstimatePanel } from '../screens/tax/TaxEstimate'
+import { TaxEstimate, TaxEstimatePanel, type TaxEstimateTab } from '../screens/tax/TaxEstimate'
+import { Form1040Panel } from '../screens/tax/Form1040'
+import { form1040View } from '../screens/tax/form1040View'
 import { makesHsaDeposits, taxEstimateView, type TaxEstimateChart } from '../screens/tax/taxEstimateView'
 import { MissingFactsWords } from '../screens/MissingFactLines'
 import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
@@ -1687,8 +1689,16 @@ export default function Shell({
   // ── Tax → Tax Estimate (tax by year): the plan's own rows in the steady market, no run of its own ─────────────────
   const onTaxEstimate = screen === 'tax-estimate'
   const [estimateChart, setEstimateChart] = useState<TaxEstimateChart>('rate')
+  const [estimateTab, setEstimateTab] = useState<TaxEstimateTab>('estimate')
+  // One chosen year across the page's two tabs.
   const [estimateYear, setEstimateYear] = useState<number | null>(null)
   const taxEstimate = !onTaxEstimate ? null : committedAnswer !== null && run.kind === 'run' ? (
+    estimateTab === 'details' ? (
+      <Form1040Panel
+        view={form1040View({ year: estimateYear, plan: planRows(run, results.steady, snapshot.refiguring), stateClause: taxStateClause, ruleClause: planRuleScope(committedAnswer) })}
+        onYear={setEstimateYear}
+      />
+    ) : (
     <TaxEstimatePanel
       view={taxEstimateView({
         chart: estimateChart,
@@ -1704,6 +1714,7 @@ export default function Shell({
       estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
       onOpenDoor={openLiveDoor}
     />
+    )
   ) : (
     (() => {
       const words = noAnswerWords(copy.calibrationWaiting)
@@ -2338,7 +2349,7 @@ export default function Shell({
           <>
             {leave}
             {staleBanner}
-            <TaxEstimate headingRef={headingRef} onDisplay={openDisplay}>
+            <TaxEstimate headingRef={headingRef} tab={estimateTab} onTab={setEstimateTab} onDisplay={openDisplay}>
               {taxEstimate}
             </TaxEstimate>
           </>

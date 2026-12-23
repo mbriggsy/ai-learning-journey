@@ -4015,6 +4015,9 @@ export const copy = {
   // --- Tax → Tax Estimate (tax by year; `taxEstimateView.ts`): one year's taxes by kind, the brackets it reaches, and
   // every year's rate. `taxYear*` is said on both of its tabs. Kinds of tax, never causes: no line says what a
   // conversion or a sale cost. ---
+  taxEstimateTabsLabel: 'Tax estimate views',
+  taxEstimateTabEstimate: 'Estimate',
+  taxEstimateTabDetails: 'Details',
   taxEstimateChartRate: 'Effective tax rate',
   taxEstimateChartBracket: 'Top tax bracket',
   taxEstimateChartGains: 'Long-term gains rate',
@@ -4060,6 +4063,58 @@ export const copy = {
   taxYearRanOutPart: 'Your money runs out this year. The tax counts your income and only the savings you could draw.',
   taxYearUnknownKind:
     'You entered investment income for your working years, and B9 doesn’t know what kind it is. It taxes that income at ordinary rates here. Your answer uses the costliest kind, so B9 adds the difference as extra tax.',
+  // The Details tab (`form1040View.ts`): any plan year on the 2026 Form 1040's lines. A blank line says why.
+  form1040Number: '1040',
+  form1040NotAReturn: 'B9’s estimate on the lines of the 2026 form, in today’s dollars. It isn’t a return to file.',
+  form1040Joint: 'Married filing jointly.',
+  form1040Single: 'Single.',
+  form1040ColLine: 'Line',
+  form1040ColWhat: 'What it holds',
+  form1040Blank: 'Left blank',
+  form1040Income: 'Income',
+  form1040Deductions: 'Deductions',
+  form1040Tax: 'Tax',
+  form1040OffForm: 'Taxes that aren’t on this form',
+  form1040Wages: 'Pay, after your pre-tax deposits',
+  form1040TaxFree: 'Tax-free interest (not added)',
+  form1040Qualified: 'Qualified dividends (also in line 3b)',
+  form1040Dividends: 'Interest and dividends',
+  form1040DividendsWhy: 'B9 keeps one figure for both lines.',
+  form1040Retirement: 'IRA and 401(k) money, the taxed amount',
+  form1040RetirementWhy: 'B9 keeps your pre-tax accounts together, so these two lines share one figure.',
+  form1040RetirementDraw: 'Withdrawals',
+  form1040RetirementConversion: 'Roth conversions',
+  form1040RetirementInherited: 'Inherited IRAs',
+  form1040Security: 'Social Security, all of it (not added)',
+  form1040SecurityTaxed: 'Social Security, the taxed part',
+  form1040Gain: 'Long-term gains',
+  form1040Additional: 'Other income',
+  form1040AdditionalWhy: 'This holds all your other income. On a real return, a pension goes on line 5b.',
+  form1040TotalIncome: 'Total income',
+  form1040Adjustments: 'Adjustments to income',
+  form1040AdjustmentsWhy: 'B9 doesn’t work these out.',
+  form1040Agi: 'Adjusted gross income',
+  form1040Standard: 'Standard deduction',
+  form1040StandardWhy: 'B9 always uses this one. It doesn’t work out itemized deductions.',
+  form1040Charity: 'Gifts to charity, without itemizing',
+  form1040NotCounted: 'B9 doesn’t count this.',
+  form1040Senior: 'Extra deduction at 65 and over (Schedule 1-A)',
+  form1040Business: 'Business income deduction',
+  form1040DeductionTotal: 'Total deductions',
+  form1040Taxable: 'Taxable income',
+  form1040IncomeTax: 'Tax on your taxable income',
+  form1040GainsTax: 'The part on long-term gains',
+  form1040Amt: 'Alternative minimum tax',
+  form1040AmtWhy: 'B9 doesn’t work this out.',
+  form1040Credits: 'Credits',
+  form1040CreditsWhy: 'B9 takes the marketplace discount off your premiums, not here. It counts no other credit.',
+  form1040Other: 'Other taxes',
+  form1040EarlyWhy: 'This year takes money from a retirement account before age 59½. B9 doesn’t charge the 10% tax on that, so the real tax is higher.',
+  form1040AdditionalMedicare: '0.9% Medicare tax on high pay',
+  form1040TotalTax: 'Total tax',
+  form1040Payroll: 'Social Security and Medicare tax on your pay',
+  form1040AllTaxes: 'All your taxes this year',
+  form1040PaymentsNote: 'The form’s later lines are left out. They cover the tax already withheld and what you still owe.',
   taxYearNoSplit: 'B9 can show your tax by year once you enter your expenses while you work.',
   taxYearSomeNoSplit: 'The years you work aren’t shown. B9 needs your expenses while you work to figure their tax.',
   // --- Tax → Tax Strategies (Act 6 · RC8; `strategiesView.ts`, `summaryView.ts`, `taxRunsView.ts`): the solve's page.
@@ -4079,6 +4134,25 @@ export const copy = {
   calibrationChartBrackets: 'Tax brackets',
   calibrationChartMedicare: 'Medicare surcharge lines',
   calibrationChartMarketplace: 'Marketplace income limit',
+  // Tax by year's two charts: the whole taxable income against the gains rates, and what the year's income is made of.
+  calibrationGainsChart: 'Long-term gains rates',
+  calibrationGainsTitle: 'Taxable income, gains included, against the gains rates',
+  calibrationGainsNote:
+    'Taxable income here is everything left after deductions, long-term gains included. Your gains sit on top. The part of them under the 0% top isn’t taxed. The part above it is taxed at 15%, then at 20% above the 15% top.',
+  calibrationPiecesChart: 'What makes up your income',
+  calibrationPiecesTitle: 'What makes up your income for tax, before deductions',
+  calibrationPiecesPay: 'Pay',
+  calibrationPiecesSocialSecurity: 'Social Security, the taxed part',
+  calibrationPiecesPretax: 'Pre-tax withdrawals',
+  calibrationPiecesConversion: 'Roth conversions',
+  calibrationPiecesInvestment: 'Interest and other dividends',
+  calibrationPiecesGains: 'Long-term gains and qualified dividends',
+  calibrationPiecesTotal: 'Income before deductions',
+  calibrationPiecesDeduction: 'Deductions',
+  calibrationPiecesTaxable: 'Taxable income, gains included',
+  calibrationPiecesNote:
+    'These are the taxed parts of your income. Roth withdrawals, tax-free interest and the untaxed part of Social Security aren’t in them. A sale from a brokerage account counts only its gain. Pay is what is left after your pre-tax deposits.',
+  calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
   calibrationTitleBrackets: 'Taxable income against the tax bracket tops',
   calibrationTitleMedicare: 'Income for Medicare against the surcharge lines',
   calibrationTitleMarketplace: 'Income for the marketplace against its discount limit',
@@ -11025,6 +11099,7 @@ export const slots = {
   recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: (order: string, winnerOrder: string): string =>
     `Our projections can overstate what converting gains. That could explain the gap to the runner-up below, a “${order}” plan that converts nothing. Converting could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
   // --- Tax → Tax Estimate (tax by year, `taxEstimateView.ts`). Figures arrive formatted, to the dollar. ---
+  form1040Title: (year: number): string => `U.S. Individual Income Tax Return, ${year}`,
   taxEstimateYear: (year: number): string => `Your taxes in ${year}`,
   taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
@@ -11060,6 +11135,10 @@ export const slots = {
    *  (the fill-to-a-line plan's U9 card, (d)): every over and gap is the printed income less the printed line, so a reader
    *  who adds them lands on this figure. "About $25,000 over… ($24,800)" and "About $51,000 under… ($100,800)" both
    *  implied $49,800 beside "~$48,943". Rounded to a step they cannot add up; the chart's own title names the market. */
+  /** Tax by year's gains chart: a rate's top, and the year's whole taxable income. */
+  calibrationGainsTop: (percent: number): string => `the top of the ${percent}% gains rate`,
+  calibrationGainsIncome: (year: number, fig: string): string => `Taxable income in ${year}, long-term gains included: $${fig}.`,
+  calibrationPiecesYear: (year: number): string => `Your income for tax in ${year}`,
   calibrationIncomeBrackets: (year: number, fig: string): string => `Taxable income in ${year}: $${fig}.`,
   /** A Medicare income year names the bill it sets (R12: a Medicare room names the year its bill lands). */
   calibrationIncomeMedicare: (year: number, fig: string, billYear: number): string => `Income for Medicare in ${year}: $${fig}. It sets the ${billYear} bill.`,
@@ -11289,10 +11368,10 @@ export const slots = {
     left: { mid: string; you: boolean },
     lastYear: number,
     lastAge: number,
-    chart: 'brackets' | 'medicare' | 'marketplace',
+    chart: 'brackets' | 'gains' | 'medicare' | 'marketplace',
   ): string =>
     `In the steady market, with its middle lifespans, ${gone.mid} ${gone.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. From ${lastYear + 1} ${left.mid} ${left.you ? 'are on your own' : 'is on their own'}, and ${
-      chart === 'brackets' ? 'the bracket tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
+      chart === 'brackets' ? 'the bracket tops here are' : chart === 'gains' ? 'the gains rates’ tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
     } one person’s: lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
   /** After {@link slots.calibrationOnTheirOwn}, where the many futures' halfway year for the first death
    *  ({@link TableMeta.firstDeathHalfway}) falls before the steady future's first year alone: the first-dying person's

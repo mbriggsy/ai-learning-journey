@@ -42,9 +42,12 @@ import {
   type RothConversionPlan,
 } from '@shared/model'
 import { irmaa } from '@engine/constants/health'
+import { capitalGainsBandsFor } from '@engine/taxCore'
 import { acaTableForCoverageYear, irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { lineAim, lineValueFor, type LineFrame } from '@engine/magiLandscape'
-import { niceLattice, type DollarLattice } from '@viz/bandData'
+import { buildYTicks, niceLattice, type DollarLattice } from '@viz/bandData'
+import type { YearSource } from '@viz/charts/incomeSourcesOptions'
+import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import type { PairSeries, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
@@ -56,30 +59,44 @@ import { taxableYieldProfile } from '@intake/taxableYield'
 import type { TableMeta } from '../../workbench/tableRun'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
+import { chosenYear, dollars, isSplit, printed, type SplitRow } from './taxEstimateView'
 import { comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
-export type CalibrationChart = 'brackets' | 'medicare' | 'marketplace'
+export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
+
+/** The two tops of the long-term gains rates, the gains chart's lines (tax by year). No conversion fills to one, so they
+ *  are no {@link ConversionLine}. */
+type GainLine = 'gains-0' | 'gains-15'
+export type CalibrationLineId = ConversionLine | GainLine
+const GAIN_LINES: readonly GainLine[] = ['gains-0', 'gains-15']
+const isGainLine = (line: CalibrationLineId): line is GainLine => line === 'gains-0' || line === 'gains-15'
 
 const CHART_LABEL: Readonly<Record<CalibrationChart, string>> = {
   brackets: copy.calibrationChartBrackets,
+  gains: copy.calibrationGainsChart,
+  pieces: copy.calibrationPiecesChart,
   medicare: copy.calibrationChartMedicare,
   marketplace: copy.calibrationChartMarketplace,
 }
 
 const CHART_TITLE: Readonly<Record<CalibrationChart, string>> = {
   brackets: copy.calibrationTitleBrackets,
+  gains: copy.calibrationGainsTitle,
+  pieces: copy.calibrationPiecesTitle,
   medicare: copy.calibrationTitleMedicare,
   marketplace: copy.calibrationTitleMarketplace,
 }
 
-const CHART_ORDER: readonly CalibrationChart[] = ['brackets', 'medicare', 'marketplace']
+const CHART_ORDER: readonly CalibrationChart[] = ['brackets', 'medicare', 'marketplace', 'pieces', 'gains']
 
 /** A line's ink (`chartTheme.css`'s `.b9-cal-<hue>`). RightCapital's bracket hues, but the 12% top in deep indigo where
  *  theirs is teal: teal merges with the plan's green area under protanopia (0.011), deep indigo clears it (0.281). Every
  *  pairing a chart draws is a row of `palette.ts`'s RC_PAIRS. */
 export type LineHue = 'sky' | 'deep-indigo' | 'sand-ink' | 'orange' | 'red' | 'stone'
 
-export const LINE_HUE: Readonly<Record<ConversionLine, LineHue>> = {
+export const LINE_HUE: Readonly<Record<CalibrationLineId, LineHue>> = {
+  'gains-0': 'sand-ink',
+  'gains-15': 'orange',
   'bracket-10': 'sky',
   'bracket-12': 'deep-indigo',
   'bracket-22': 'sand-ink',
@@ -95,21 +112,26 @@ export const LINE_HUE: Readonly<Record<ConversionLine, LineHue>> = {
 }
 
 /** Each chart's lines, lowest first. */
-const FAMILY: Readonly<Record<CalibrationChart, readonly ConversionLine[]>> = {
+const FAMILY: Readonly<Record<CalibrationChart, readonly CalibrationLineId[]>> = {
   brackets: BRACKET_TOP_LINES,
+  gains: GAIN_LINES,
+  pieces: [],
   medicare: MEDICARE_LINES,
   marketplace: [MARKETPLACE_LIMIT_LINE],
 }
 
+const GAIN_LINE_PERCENT: Readonly<Record<GainLine, number>> = { 'gains-0': 0, 'gains-15': 15 }
+
 /** A line's label at its right end (R13). */
-function endLabel(line: ConversionLine): string {
+function endLabel(line: CalibrationLineId): string {
+  if (isGainLine(line)) return slots.calibrationBracketEnd(GAIN_LINE_PERCENT[line])
   if (isBracketTopLine(line)) return slots.calibrationBracketEnd(BRACKET_TOP_LINE_PERCENT[line])
   if (isMedicareLine(line)) return slots.calibrationMedicareEnd(MEDICARE_LINE_NUMBER[line])
   return copy.calibrationLimitEnd
 }
 
 export interface CalibrationLine {
-  readonly id: ConversionLine
+  readonly id: CalibrationLineId
   /** Printed at the line's right end, and the line's name in the tooltip. */
   readonly end: string
   readonly hue: LineHue
@@ -117,7 +139,7 @@ export interface CalibrationLine {
 }
 
 export interface CalibrationReadLine {
-  readonly id: ConversionLine
+  readonly id: CalibrationLineId
   readonly state: 'under' | 'at' | 'past-aim' | 'over'
   readonly words: string
 }
@@ -158,6 +180,29 @@ export type CalibrationView =
       readonly notes: readonly string[]
       readonly updating: boolean
     })
+  | CalibrationPieces
+
+/** What makes up each year's income for tax (tax by year): columns, not areas against lines, so its own shape. */
+export type CalibrationPieces = ComparisonAxis & {
+  readonly kind: 'pieces'
+  readonly charts: readonly { readonly id: CalibrationChart; readonly label: string }[]
+  readonly chart: 'pieces'
+  readonly title: string
+  readonly sources: readonly YearSource[]
+  readonly ticks: readonly { readonly value: number; readonly label: string }[]
+  readonly ranOut?: { readonly year: number; readonly label: string }
+  readonly scrubber: MapsScrubber
+  readonly heading: string
+  /** The chosen year's pieces, to the dollar, adding up to the total by hand; then what is left after deductions. */
+  readonly pieces: readonly { readonly id: string; readonly name: string; readonly amount: string }[]
+  readonly total: string
+  readonly deduction: string
+  readonly taxable: string
+  readonly crossing: string | null
+  readonly chartNotes: readonly string[]
+  readonly notes: readonly string[]
+  readonly updating: boolean
+}
 
 export interface CalibrationInput {
   readonly chart: CalibrationChart
@@ -207,6 +252,9 @@ const cents = (dollars: number): number => Math.round(dollars * 100)
 /** The income each chart's lines read, on one row (undefined where the row has none). */
 const INCOME: Readonly<Record<CalibrationChart, (r: LedgerYearRow) => number | undefined>> = {
   brackets: (r) => r.bracketIncome,
+  // Gains stack on the ordinary part, so the whole taxable income meets the gains rates' tops.
+  gains: (r) => (r.taxParts === undefined ? undefined : r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable),
+  pieces: (r) => r.taxParts?.agi,
   medicare: (r) => r.irmaaIncome,
   marketplace: (r) => r.acaIncome,
 }
@@ -226,11 +274,20 @@ function frameOf(r: LedgerYearRow, calendarYear: number, enhanced: boolean): Lin
   }
 }
 
+/** A chart line's value in one row's own year. */
+function valueOf(line: CalibrationLineId, frame: LineFrame): number | null {
+  if (!isGainLine(line)) return lineValueFor(line, frame)
+  return capitalGainsBandsFor(frame.filing, frame.calendarYear).find((b) => Math.round(b.rate * 100) === GAIN_LINE_PERCENT[line])!.upTo
+}
+
 /** The plan's rows a chart spans (KTD10): every row for the bracket tops; for Medicare, each income year whose bill two
  *  years on the plan's run prices (`premiums.medicare > 0`, Details' read) and whose Medicare income is recorded; for the
  *  marketplace, each year priced on the marketplace (ACA income recorded) under rules with a limit. */
 function chartRows(chart: CalibrationChart, meta: TableMeta, rows: readonly LedgerYearRow[], enhanced: boolean): LedgerYearRow[] {
   if (chart === 'brackets') return [...rows]
+  // Tax by year: the years whose tax the engine split; the gains chart only for a plan with a taxable gain in some year.
+  if (chart === 'pieces') return rows.filter(isSplit)
+  if (chart === 'gains') return rows.some((r) => (r.taxParts?.gainTaxable ?? 0) >= 1) ? rows.filter(isSplit) : []
   if (chart === 'medicare') {
     const billed = new Set(rows.filter((r) => r.premiums.medicare > 0).map((r) => r.t))
     return rows.filter((r) => billed.has(r.t + irmaa.value.magiLookbackYears) && r.irmaaIncome !== undefined)
@@ -246,14 +303,14 @@ function chartRows(chart: CalibrationChart, meta: TableMeta, rows: readonly Ledg
  *  `incomes` is each run's income by the shown year's index (undefined where that run has no such year). */
 function drawnLines(
   chart: CalibrationChart,
-  values: ReadonlyMap<ConversionLine, readonly number[]>,
+  values: ReadonlyMap<CalibrationLineId, readonly number[]>,
   incomes: readonly (readonly (number | undefined)[])[],
   planLine: ConversionLine | undefined,
-): ConversionLine[] {
+): CalibrationLineId[] {
   // Each chart's lines rise in every year (the 10% top under the 12%, line 1 under line 2), so the family's order is
   // each year's order.
   const family = FAMILY[chart].filter((l) => values.has(l))
-  const keep = new Set<ConversionLine>()
+  const keep = new Set<CalibrationLineId>()
   for (const run of incomes) {
     run.forEach((income, i) => {
       if (income === undefined) return
@@ -274,8 +331,8 @@ function drawnLines(
  *  `health` the 22% top at a couple's $211,400 set a $250,000 axis over incomes under $55,000 (the fill-to-a-line plan's U9
  *  card, (h)), though it bounds an income only after the first death, at one person's $105,700. */
 function scaleTop(
-  drawn: readonly ConversionLine[],
-  values: ReadonlyMap<ConversionLine, readonly number[]>,
+  drawn: readonly CalibrationLineId[],
+  values: ReadonlyMap<CalibrationLineId, readonly number[]>,
   incomes: readonly (readonly (number | undefined)[])[],
 ): number {
   let top = Math.max(1, ...drawn.map((l) => values.get(l)!.at(-1)!))
@@ -331,6 +388,17 @@ const printedIncome = (income: number): number => Math.ceil(cents(income) / 100)
 /** A line's printed value before its dollar sign: a bracket top rounds UP, as the income does, so a year filled to its top
  *  never prints an income a dollar over the top it sits at (past 2026 a top carries cents: it falls a little each year). */
 const printedValue = (line: ConversionLine, value: number): number => (isBracketTopLine(line) ? Math.ceil(cents(value) / 100) : Math.round(value))
+
+/** Where the whole taxable income sits against a gains rate's top, printed as a bracket top is (both round up). */
+function readGainLine(line: GainLine, income: number, frame: LineFrame): CalibrationReadLine {
+  const value = valueOf(line, frame)!
+  const printed = Math.ceil(cents(value) / 100)
+  const shown = printedIncome(income)
+  const name = slots.calibrationGainsTop(GAIN_LINE_PERCENT[line])
+  if (cents(income) > cents(value)) return { id: line, state: 'over', words: slots.calibrationOver(printedApart(printed, shown), name, lineDollar(printed)) }
+  if (readsAt((cents(value) - cents(income)) / 100, false)) return { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(printed)) }
+  return { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, printed), name, lineDollar(printed)) }
+}
 
 function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null, filled: boolean): CalibrationReadLine {
   const value = lineValueFor(line, frame)!
@@ -444,7 +512,7 @@ function offChartMedicare(r: LedgerYearRow, frame: LineFrame, billYear: number, 
  *  marketplace gap bare whenever a Medicare line came after it). */
 function guardCliffGap(lines: readonly CalibrationReadLine[]): CalibrationReadLine[] {
   const marketplace = lines.findIndex((l) => l.state === 'under' && l.id === MARKETPLACE_LIMIT_LINE)
-  const at = marketplace !== -1 ? marketplace : lines.findLastIndex((l) => l.state === 'under' && isMedicareLine(l.id))
+  const at = marketplace !== -1 ? marketplace : lines.findLastIndex((l) => l.state === 'under' && !isGainLine(l.id) && isMedicareLine(l.id))
   return lines.map((l, i) => (i === at ? { ...l, words: `${l.words} ${copy.calibrationGapGuard}` } : l))
 }
 
@@ -501,11 +569,70 @@ const incomeDollar = (income: number): string => formatEnteredDollar(printedInco
 function incomeSentence(chart: CalibrationChart, year: number, income: number, billYear: number): string {
   const fig = incomeDollar(income)
   if (chart === 'brackets') return slots.calibrationIncomeBrackets(year, fig)
+  if (chart === 'gains') return slots.calibrationGainsIncome(year, fig)
   if (chart === 'medicare') return slots.calibrationIncomeMedicare(year, fig, billYear)
   return slots.calibrationIncomeMarketplace(year, fig)
 }
 
 // ── The view ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Every kind of income a year's return holds, bottom-up; together they are its income before deductions (`agi`). */
+const PIECES: readonly { readonly id: string; readonly name: string; readonly colorIndex: number; readonly pattern: YearSource['pattern']; readonly read: (r: SplitRow) => readonly number[] }[] = [
+  { id: 'pay', name: copy.calibrationPiecesPay, colorIndex: 10, pattern: 'solid', read: (r) => r.payTaxableByPerson },
+  { id: 'other', name: copy.rdSourceOther, colorIndex: 3, pattern: 'vlines', read: (r) => r.otherIncomeByPerson.map((o) => o.taxable) },
+  { id: 'social-security', name: copy.calibrationPiecesSocialSecurity, colorIndex: 9, pattern: 'solid', read: (r) => [r.taxParts.socialSecurityTaxed] },
+  { id: 'pretax', name: copy.calibrationPiecesPretax, colorIndex: 2, pattern: 'hatch', read: (r) => [r.taxParts.pretaxTaxed] },
+  { id: 'conversion', name: copy.calibrationPiecesConversion, colorIndex: 1, pattern: 'dots', read: (r) => [r.conversion] },
+  { id: 'inherited', name: copy.rdSourceInherited, colorIndex: INHERITED_COLOR_INDEX, pattern: 'zigzag', read: (r) => [r.taxParts.inheritedTaxed] },
+  { id: 'investment', name: copy.calibrationPiecesInvestment, colorIndex: 4, pattern: 'lines', read: (r) => [r.taxParts.interest, r.taxParts.enteredInvestment] },
+  { id: 'gains', name: copy.calibrationPiecesGains, colorIndex: 0, pattern: 'solid', read: (r) => [r.taxParts.gain] },
+]
+
+/** A piece as it prints: its parts each to the dollar, as `printedIncomeOf` sums them. */
+const pieceOf = (parts: readonly number[]): number => parts.reduce((s, x) => s + dollars(x), 0)
+
+function piecesView(
+  input: CalibrationInput,
+  plan: Extract<RunRows, { kind: 'ready' }>,
+  without: readonly LedgerYearRow[] | null,
+  charts: readonly CalibrationChart[],
+  rowsCurrent: boolean,
+  notes: readonly string[],
+): CalibrationPieces {
+  const { rows, row, year, scrubber } = chosenYear(plan, input.year)!
+  const start = plan.meta.startCalendarYear
+  const last = plan.rows.at(-1)!
+  const drawn = rows.filter((r) => !r.ranOut)
+  const some = PIECES.filter((p) => rows.some((r) => pieceOf(p.read(r)) > 0))
+  const lattice = niceLattice(Math.max(1_000, ...drawn.map((r) => r.taxParts.agi)))
+  const pieces = some.map((p) => ({ id: p.id, name: p.name, value: pieceOf(p.read(row)) }))
+  const total = pieces.reduce((s, p) => s + p.value, 0)
+  const deduction = Math.min(total, dollars(row.taxParts.deduction))
+  return {
+    kind: 'pieces',
+    ...comparisonAxis(plan.meta, input.timeAxis, (_name, v) => formatEnteredDollar(dollars(v)), false),
+    charts: charts.map((id) => ({ id, label: CHART_LABEL[id] })),
+    chart: 'pieces',
+    title: slots.taxStratInMarket(CHART_TITLE.pieces, true),
+    sources: drawn.length === 0 ? [] : some.map((p) => ({ id: p.id, name: p.name, colorIndex: p.colorIndex, pattern: p.pattern, points: drawn.map((r) => ({ year: start + r.t, value: p.read(r).reduce((s, x) => s + Math.max(0, x), 0) })) })),
+    ticks: buildYTicks(lattice, mmAxisFormatterFor(lattice.ceiling)).map((t) => ({ value: t.dollars, label: t.label })),
+    ...(last.ranOut ? { ranOut: { year: start + last.t, label: slots.analysisEndWord(start + last.t) } } : {}),
+    scrubber,
+    heading: scrubber.years[scrubber.index]!.text,
+    pieces: pieces.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value) })),
+    total: printed(total),
+    deduction: printed(deduction),
+    taxable: printed(total - deduction),
+    crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false) : null,
+    chartNotes: [
+      copy.calibrationPiecesNote,
+      ...(rows.some((r) => r.taxParts.enteredInvestment >= 1) ? [copy.calibrationPiecesEntered] : []),
+      ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),
+    ],
+    notes: [...notes, ...(input.ruleClause != null ? [input.ruleClause] : [])],
+    updating: plan.updating,
+  }
+}
 
 export function calibrationView(input: CalibrationInput): CalibrationView {
   const trayNote = input.trayRoth ? [copy.calibrationTrayRoth] : []
@@ -529,6 +656,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   if (charts.length === 0) return { kind: 'waiting', words: copy.calibrationWaiting, notes: trayNote }
   const chart = charts.includes(input.chart) ? input.chart : charts[0]!
   const shown = spans.get(chart)!
+  if (chart === 'pieces') return piecesView(input, plan, without?.rows ?? null, charts, rowsCurrent, [...trayNote])
   const income = INCOME[chart]
   const frames = new Map(shown.map((r) => [r.t, frameOf(r, start + r.t, enhanced)] as const))
 
@@ -537,9 +665,9 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const withoutShown = without === null ? [] : without.rows.filter((r) => shownTs.has(r.t) && income(r) !== undefined)
 
   // Each family line's values over the shown years (null where the year's rules lack it).
-  const values = new Map<ConversionLine, number[]>()
+  const values = new Map<CalibrationLineId, number[]>()
   for (const line of FAMILY[chart]) {
-    const v = shown.map((r) => lineValueFor(line, frames.get(r.t)!))
+    const v = shown.map((r) => valueOf(line, frames.get(r.t)!))
     if (v.every((x): x is number => x !== null)) values.set(line, v)
   }
   const planIncomes = shown.map((r) => Math.max(0, income(r)!))
@@ -594,14 +722,15 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], planLine)
   const source = input.yieldSource ?? 'estimate'
   const frame = frames.get(r.t)!
-  const offChart = [
+  // The gains chart names its own two tops alone: the other charts' lines are read against other incomes.
+  const offChart = chart === 'gains' ? [] : [
     chart === 'marketplace' ? null : offChartMarketplace(r, frame),
     chart === 'medicare' ? null : offChartMedicare(r, frame, billYear, spans.get('medicare')!.some((x) => x.t === r.t)),
   ].filter((l): l is CalibrationReadLine => l !== null)
   const readout: CalibrationReadout = {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
-    lines: guardCliffGap([...yearLines.map((line) => readLine(line, yearIncome, frame, billYear, payoutOf(r, source, input.mixMoves === true), filledTo(r, line))), ...offChart]),
+    lines: guardCliffGap([...yearLines.map((line) => isGainLine(line) ? readGainLine(line, yearIncome, frame) : readLine(line, yearIncome, frame, billYear, payoutOf(r, source, input.mixMoves === true), filledTo(r, line))), ...offChart]),
     crossing: rowsCurrent ? crossingSentence(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.
@@ -643,6 +772,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
 
   const chartNotes = [
     ...(chart === 'brackets' ? [copy.calibrationBracketsNote] : []),
+    ...(chart === 'gains' ? [copy.calibrationGainsNote] : []),
     // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
     ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),

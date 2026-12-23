@@ -11,8 +11,8 @@
  * lines and the caveat follow, in that order.
  */
 import { lazy } from 'react'
-import { ChartTitle, LoadingVeil } from '../../kit'
-import { copy } from '../../copy'
+import { ChartTitle, LoadingVeil, useWide } from '../../kit'
+import { copy, slots } from '../../copy'
 import { formatEnteredDollar } from '../../money'
 import { chartWords } from '../dashboard/snapshotView'
 import { ChartSeat } from '../retirement/Comparisons'
@@ -20,8 +20,9 @@ import { YearScrubber } from '../retirement/Maps'
 import type { DrawerTarget } from '../profile/profileView'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
-import type { CalibrationChart, CalibrationView } from './calibrationView'
+import type { CalibrationChart, CalibrationPieces, CalibrationView } from './calibrationView'
 
+const YearBars = lazy(() => import('@viz/charts/YearBars').then((m) => ({ default: m.YearBars })))
 const CalibrationAreas = lazy(() => import('@viz/charts/YearAreas').then((m) => ({ default: m.CalibrationAreas })))
 
 /** The chart's height in CSS px: the first frame at his window holds it with the scrubber and the readout (step 5). */
@@ -46,10 +47,12 @@ export function CalibrationPanel({
   readonly estimate: readonly YieldEstimateFlag[]
   readonly onOpenDoor: (door: DrawerTarget) => void
 }) {
-  const shown = view.kind === 'chart' ? view.chart : chart
+  const shown = view.kind === 'chart' || view.kind === 'pieces' ? view.chart : chart
   return (
     <div className="flex flex-col gap-4" data-calibration={view.kind} data-calibration-chart={shown}>
-      {view.kind !== 'chart' ? (
+      {view.kind === 'pieces' ? (
+        <Pieces view={view} onChart={onChart} onYear={onYear} />
+      ) : view.kind !== 'chart' ? (
         <p className="py-12 text-center text-body text-stone-900" data-calibration-words="">
           {view.words}
         </p>
@@ -134,5 +137,92 @@ export function CalibrationPanel({
       ))}
       {estimate.length > 0 ? <YieldEstimateLines flags={estimate} onOpen={onOpenDoor} /> : null}
     </div>
+  )
+}
+
+/** What makes up each year's income for tax (tax by year): the columns over every year, the chosen year's pieces beside. */
+/** The pieces chart's height on the phone, where its legend runs one name to a line. */
+const PIECES_PHONE_HEIGHT = 380
+
+function Pieces({ view, onChart, onYear }: { readonly view: CalibrationPieces; readonly onChart: (c: CalibrationChart) => void; readonly onYear: (year: number) => void }) {
+  const year = view.scrubber.years[view.scrubber.index]!.year
+  const height = useWide() ? CALIBRATION_HEIGHT : PIECES_PHONE_HEIGHT
+  const row = (id: string, name: string, amount: string, strong: boolean) => (
+    <tr key={id} className={`border-b border-stone-300 ${strong ? 'font-semibold' : ''}`} data-calibration-piece={id}>
+      <th scope="row" className={`py-1.5 pr-3 text-left ${strong ? 'font-semibold' : 'font-regular'}`}>
+        {name}
+      </th>
+      <td className="py-1.5 text-right">{amount}</td>
+    </tr>
+  )
+  return (
+    <>
+      <div className="flex flex-col items-center gap-1">
+        <ChartTitle items={view.charts} value={view.chart} onValueChange={onChart} />
+        <p className="text-center text-label text-stone-600" data-calibration-title="">
+          {view.title}
+        </p>
+      </div>
+      <LoadingVeil loading={view.updating} label={copy.calibrationWaiting}>
+        <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_4fr] laptop:items-start laptop:gap-10">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="min-w-0" data-calibration-seat="">
+              {view.sources.length === 0 ? (
+                <p className="py-12 text-center text-body text-stone-900">{copy.taxEstimateNoChart}</p>
+              ) : (
+                <ChartSeat title={view.title}>
+                  <YearBars
+                    chartId="tax-pieces"
+                    sources={view.sources}
+                    ticks={view.ticks}
+                    valueText={lineFigure}
+                    pointWords={view.pointWords}
+                    words={{ ...chartWords(view.title), description: `${copy.calibrationPiecesTotal}, ${year}: ${view.total}.` }}
+                    height={height}
+                    axisTitle={view.axisTitle}
+                    axisOffset={view.axisOffset}
+                    {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
+                    chosenYear={year}
+                    legend={view.sources.length > 1}
+                  />
+                </ChartSeat>
+              )}
+            </div>
+            <YearScrubber
+              scrubber={view.scrubber}
+              heading={view.heading}
+              keyLine={null}
+              onYear={(t) => {
+                const at = view.scrubber.years.find((y) => y.t === t)
+                if (at !== undefined) onYear(at.year)
+              }}
+            />
+          </div>
+          <section aria-labelledby="calibration-pieces-year" className="flex min-w-0 flex-col gap-2" data-calibration-readout="">
+            <h3 id="calibration-pieces-year" className="text-body font-semibold text-stone-900">
+              {slots.calibrationPiecesYear(year)}
+            </h3>
+            <table aria-labelledby="calibration-pieces-year" className="w-full border-collapse text-body text-stone-900 tabular-nums">
+              <tbody>
+                {view.pieces.map((p) => row(p.id, p.name, p.amount, false))}
+                {row('total', copy.calibrationPiecesTotal, view.total, true)}
+                {row('deduction', copy.calibrationPiecesDeduction, `(${view.deduction})`, false)}
+                {row('taxable', copy.calibrationPiecesTaxable, view.taxable, true)}
+              </tbody>
+            </table>
+            {view.crossing !== null ? (
+              <p className="text-body text-stone-900 tabular-nums" data-calibration-crossing="">
+                {view.crossing}
+              </p>
+            ) : null}
+          </section>
+        </div>
+      </LoadingVeil>
+      {view.chartNotes.map((n) => (
+        <p key={n} className="text-label text-stone-600" data-calibration-note="">
+          {n}
+        </p>
+      ))}
+    </>
   )
 }

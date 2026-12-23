@@ -431,6 +431,8 @@ export const RC_PAIRS: readonly RcPair[] = [
   },
   { a: 'blue', b: 'stoneLine', where: 'Floor and Ceiling’s chart: the living spending beside its two limits', verdict: { kind: 'floor' } },
   { a: 'sandInk', b: 'stoneLine', where: 'Floor and Ceiling’s chart: the spending as entered beside its two limits', verdict: { kind: 'floor' } },
+  { a: 'sand', b: 'green', where: 'what makes up your income: pay beside Roth conversions', verdict: { kind: 'floor' } },
+  { a: 'sand', b: 'umber', where: 'what makes up your income: pay beside an inherited IRA', verdict: { kind: 'floor' } },
   { a: 'green', b: 'teal', where: 'series slots 1 and 11 (Calibration’s 12% top moved off teal for it)', verdict: { kind: 'apart' } },
 ]
 

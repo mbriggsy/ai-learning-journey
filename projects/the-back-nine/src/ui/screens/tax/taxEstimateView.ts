@@ -61,6 +61,24 @@ const KINDS: readonly { readonly id: string; readonly name: string; readonly par
 export const dollars = (n: number): number => Math.round(Math.max(0, n))
 export const printed = (n: number): string => `$${formatEnteredDollar(dollars(n))}`
 
+/** A year's income before deductions as it prints: the sum of its rounded pieces, so Tax Estimate, the 1040 and
+ *  Calibration's pieces never show one figure a dollar apart. */
+export function printedIncomeOf(r: SplitRow): number {
+  const p = r.taxParts
+  const pieces = [
+    ...r.payTaxableByPerson,
+    ...r.otherIncomeByPerson.map((o) => o.taxable),
+    p.enteredInvestment,
+    p.pretaxTaxed,
+    r.conversion,
+    p.inheritedTaxed,
+    p.interest,
+    p.gain,
+    p.socialSecurityTaxed,
+  ]
+  return pieces.reduce((s, x) => s + dollars(x), 0)
+}
+
 /** A share of income as a percent to one decimal. */
 const pct = (share: number): string => slots.analysisPercent((Math.round(share * 1000) / 10).toFixed(1))
 
@@ -247,7 +265,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const lattice = niceLattice(Math.max(10, ...tops))
   const ticks = buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label }))
 
-  const income = dollars(row.taxParts.agi)
+  const income = printedIncomeOf(row)
   const share = (n: number): string | null => (income === 0 ? null : pct(n / income))
   const parts = PARTS.filter((p) => p.id === 'federal' || rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)) }))
   const total = parts.reduce((s, p) => s + p.value, 0)

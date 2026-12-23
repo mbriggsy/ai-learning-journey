@@ -22,10 +22,30 @@ const TAX_ESTIMATE_HEIGHT = 280
 
 const percentText = (v: number): string => slots.analysisPercent(String(Math.round(v * 10) / 10))
 
-export function TaxEstimate({ headingRef, onDisplay, children }: { readonly headingRef: Ref<HTMLHeadingElement>; readonly onDisplay?: () => void; readonly children: ReactNode }) {
+export type TaxEstimateTab = 'estimate' | 'details'
+
+const TABS = [
+  { id: 'estimate', label: copy.taxEstimateTabEstimate },
+  { id: 'details', label: copy.taxEstimateTabDetails },
+] as const
+
+/** The page: its two folder tabs (the page's own state, held by the shell, never routes) over the shown tab's panel. */
+export function TaxEstimate({
+  headingRef,
+  onDisplay,
+  tab,
+  onTab,
+  children,
+}: {
+  readonly headingRef: Ref<HTMLHeadingElement>
+  readonly onDisplay?: () => void
+  readonly tab: TaxEstimateTab
+  readonly onTab: (tab: TaxEstimateTab) => void
+  readonly children: ReactNode
+}) {
   return (
-    <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-estimate">
-      <PageFrame title={copy.shellPageTaxEstimate} headingRef={headingRef} valuesNote={<DisplayDoor onOpen={onDisplay} />}>
+    <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-estimate" data-tax-estimate-tab={tab}>
+      <PageFrame title={copy.shellPageTaxEstimate} headingRef={headingRef} tabs={{ label: copy.taxEstimateTabsLabel, items: TABS, value: tab, onValueChange: onTab }} valuesNote={<DisplayDoor onOpen={onDisplay} />}>
         {children}
       </PageFrame>
     </div>

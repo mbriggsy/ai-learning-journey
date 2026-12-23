@@ -1,0 +1,166 @@
+/**
+ * src/ui/screens/tax/form1040View.ts: Tax → Tax Estimate → Details, the pure composer (tax by year; RightCapital's 1040,
+ * ref §2.18). One plan year laid out on the lines of the 2026 Form 1040 (irs.gov, read 2026-12-23), from the plan's own
+ * row in the steady market. It works out no tax: each line is the engine's figure (`LedgerTaxParts`) or a sum of lines.
+ *
+ * A LINE B9 CAN'T FILL IS BLANK, with the reason beside it: never a guess, never a $0 that reads as an answer. Where B9
+ * keeps one figure for two lines, the two share a row and the row says so.
+ *
+ * It adds up by hand: every figure is rounded to the dollar first, then summed, as the form's own instructions allow, and
+ * the page ends on the Estimate tab's own total.
+ */
+import { copy, slots } from '../../copy'
+import type { RunRows } from '../retirement/cashFlowsView'
+import type { MapsScrubber } from '../retirement/mapsView'
+import { chosenYear, dollars, printed, yearTaxNotes, type SplitRow } from './taxEstimateView'
+
+export interface FormLine {
+  /** The form's own line number, or two that share a row; empty for a part of the row above and for lines off the form. */
+  readonly line: string
+  readonly label: string
+  /** The figure, or null for a line B9 leaves blank. */
+  readonly amount: string | null
+  /** Why a line is blank, or how it differs from the form's. */
+  readonly why?: string
+  /** `part`: shown on the form's inner column, not added again. `total`: a sum. */
+  readonly role?: 'part' | 'total'
+}
+
+export interface FormSection {
+  readonly id: 'income' | 'deductions' | 'tax' | 'other'
+  readonly title: string
+  readonly lines: readonly FormLine[]
+}
+
+export type Form1040View =
+  | { readonly kind: 'waiting' | 'withheld'; readonly words: string }
+  | {
+      readonly kind: 'form'
+      readonly year: number
+      readonly filing: string
+      readonly scrubber: MapsScrubber
+      readonly heading: string
+      readonly sections: readonly FormSection[]
+      readonly notes: readonly string[]
+      readonly updating: boolean
+    }
+
+export interface Form1040Input {
+  readonly year: number | null
+  readonly plan: RunRows
+  readonly stateClause: string | null
+  readonly ruleClause?: string | null
+}
+
+const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + dollars(x), 0)
+
+/** The form's lines for one row, in its order. */
+export function formSections(r: SplitRow, statePriced: boolean): readonly FormSection[] {
+  const p = r.taxParts
+  const wages = sum(r.payTaxableByPerson)
+  const qualified = dollars(p.qualifiedDividends)
+  const dividends = dollars(p.interest) + qualified
+  const retirement = sum([p.pretaxTaxed, r.conversion, p.inheritedTaxed])
+  const security = dollars(p.socialSecurityTaxed)
+  const gain = Math.max(0, dollars(p.gain) - qualified)
+  const additional = sum([...r.otherIncomeByPerson.map((o) => o.taxable), p.enteredInvestment])
+  const total = wages + dividends + retirement + security + gain + additional
+  const bonus = dollars(p.seniorBonus)
+  const standard = dollars(p.deduction) - bonus
+  const tax = sum([p.ordinaryTax, p.gainsTax])
+  const extra = sum([p.surtax, p.additionalMedicare])
+  const unknown = dollars(p.unknownKindTax)
+  const state = dollars(p.stateTax)
+  const payroll = dollars(r.workingYear?.payrollTax ?? 0) - dollars(p.additionalMedicare)
+  const line = (no: string, label: string, n: number, more: Partial<FormLine> = {}): FormLine => ({ line: no, label, amount: printed(n), ...more })
+  const blank = (no: string, label: string, why: string): FormLine => ({ line: no, label, amount: null, why })
+  const part = (label: string, n: number, no = ''): FormLine[] => (dollars(n) === 0 ? [] : [line(no, label, n, { role: 'part' })])
+  return [
+    {
+      id: 'income',
+      title: copy.form1040Income,
+      lines: [
+        line('1a', copy.form1040Wages, wages),
+        line('2a', copy.form1040TaxFree, p.taxFreeInterest, { role: 'part' }),
+        line('3a', copy.form1040Qualified, qualified, { role: 'part' }),
+        line('2b, 3b', copy.form1040Dividends, dividends, { why: copy.form1040DividendsWhy }),
+        line('4b, 5b', copy.form1040Retirement, retirement, { why: copy.form1040RetirementWhy }),
+        ...part(copy.form1040RetirementDraw, p.pretaxTaxed),
+        ...part(copy.form1040RetirementConversion, r.conversion),
+        ...part(copy.form1040RetirementInherited, p.inheritedTaxed),
+        line('6a', copy.form1040Security, r.socialSecurity, { role: 'part' }),
+        line('6b', copy.form1040SecurityTaxed, security),
+        line('7a', copy.form1040Gain, gain),
+        line('8', copy.form1040Additional, additional, additional > 0 ? { why: copy.form1040AdditionalWhy } : {}),
+        line('9', copy.form1040TotalIncome, total, { role: 'total' }),
+        blank('10', copy.form1040Adjustments, copy.form1040AdjustmentsWhy),
+        line('11a', copy.form1040Agi, total, { role: 'total' }),
+      ],
+    },
+    {
+      id: 'deductions',
+      title: copy.form1040Deductions,
+      lines: [
+        line('12e', copy.form1040Standard, standard, { why: copy.form1040StandardWhy }),
+        blank('12f', copy.form1040Charity, copy.form1040NotCounted),
+        line('13a', copy.form1040Senior, bonus),
+        blank('13b', copy.form1040Business, copy.form1040NotCounted),
+        line('14', copy.form1040DeductionTotal, standard + bonus, { role: 'total' }),
+        line('15', copy.form1040Taxable, total - standard - bonus, { role: 'total' }),
+      ],
+    },
+    {
+      id: 'tax',
+      title: copy.form1040Tax,
+      lines: [
+        line('16', copy.form1040IncomeTax, tax),
+        ...part(copy.form1040GainsTax, p.gainsTax),
+        blank('17', copy.form1040Amt, copy.form1040AmtWhy),
+        blank('19, 20', copy.form1040Credits, copy.form1040CreditsWhy),
+        line('23', copy.form1040Other, extra, r.earlyPretaxDraw ? { why: copy.form1040EarlyWhy } : {}),
+        ...part(copy.taxEstimatePartSurtax, p.surtax),
+        ...part(copy.form1040AdditionalMedicare, p.additionalMedicare),
+        line('24a', copy.form1040TotalTax, tax + extra, { role: 'total' }),
+      ],
+    },
+    {
+      id: 'other',
+      title: copy.form1040OffForm,
+      lines: [
+        ...(unknown > 0 ? [line('', copy.taxEstimatePartUnknown, unknown)] : []),
+        ...(statePriced ? [line('', copy.taxEstimatePartState, state)] : []),
+        ...(r.workingYear !== undefined ? [line('', copy.form1040Payroll, payroll)] : []),
+        line('', copy.form1040AllTaxes, tax + extra + unknown + state + Math.max(0, payroll), { role: 'total' }),
+      ],
+    },
+  ]
+}
+
+export function form1040View(input: Form1040Input): Form1040View {
+  const { plan } = input
+  if (plan.kind === 'withheld') return { kind: 'withheld', words: plan.words }
+  if (plan.kind === 'error') return { kind: 'withheld', words: copy.calibrationError }
+  if (plan.kind !== 'ready') return { kind: 'waiting', words: copy.calibrationWaiting }
+  const chosen = chosenYear(plan, input.year)
+  if (chosen === null) return { kind: 'withheld', words: copy.taxYearNoSplit }
+  const { rows, row, year, scrubber } = chosen
+  const last = plan.rows.at(-1)!
+  return {
+    kind: 'form',
+    year,
+    filing: row.filing === 'mfj' ? copy.form1040Joint : copy.form1040Single,
+    scrubber,
+    heading: scrubber.years[scrubber.index]!.text,
+    sections: formSections(row, plan.meta.statePriced),
+    notes: [
+      ...yearTaxNotes({ ...row, earlyPretaxDraw: false }, plan.meta.stateTaxReading), // line 23 says the early draw's
+      copy.form1040PaymentsNote,
+      ...(input.stateClause !== null ? [input.stateClause] : []),
+      ...(dollars(row.taxParts.unknownKindTax) > 0 ? [copy.taxYearUnknownKind] : []),
+      ...(last.ranOut ? [slots.taxYearRunsOut(plan.meta.startCalendarYear + last.t)] : []),
+      ...(rows.length < plan.rows.length ? [copy.taxYearSomeNoSplit] : []),
+      ...(input.ruleClause != null ? [input.ruleClause] : []),
+    ],
+    updating: plan.updating,
+  }
+}

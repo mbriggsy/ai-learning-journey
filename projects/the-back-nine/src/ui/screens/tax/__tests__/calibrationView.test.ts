@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { simulate } from '@engine/simulate'
-import { bracketsFor } from '@engine/taxCore'
+import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
 import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { medicareLineValue } from '@engine/magiLandscape'
@@ -68,7 +68,7 @@ function viewOf(draft: ScenarioDraft, chart: CalibrationChart, over: Partial<Cal
     trayRoth: false,
     ...over,
   })
-  if (v.kind !== 'chart') throw new Error(`no chart: ${v.words}`)
+  if (v.kind !== 'chart') throw new Error(`no chart: ${v.kind}`)
   return v
 }
 
@@ -123,15 +123,15 @@ describe('calibrationView: the charts and their lines (KTD10, R13)', () => {
 
   it('absent, not empty: no marketplace chart under the enhanced rules, and no Medicare chart on a run that bills no year', () => {
     const d = seed('health')
-    expect(viewOf(d, 'brackets').charts.map((c) => c.id)).toEqual(['brackets', 'medicare', 'marketplace'])
+    expect(viewOf(d, 'brackets').charts.map((c) => c.id)).toEqual(['brackets', 'medicare', 'marketplace', 'pieces', 'gains'])
     const enhanced = viewOf({ ...d, enhancedSubsidies: true }, 'marketplace')
-    expect(enhanced.charts.map((c) => c.id)).toEqual(['brackets', 'medicare'])
+    expect(enhanced.charts.map((c) => c.id)).toEqual(['brackets', 'medicare', 'pieces', 'gains'])
     expect(enhanced.chart).toBe('brackets')
     // A run whose rows price no Medicare bill (premiums.medicare 0 everywhere): the composer's own rule, on its rows.
     const plan = rowsOf(d)
     const unbilled: Ready = { ...plan, rows: plan.rows.map((r) => ({ ...r, premiums: { ...r.premiums, medicare: 0 } })) }
     const v = calibrationView({ chart: 'medicare', year: null, plan: unbilled, without: null, rothPlan: undefined, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false })
-    expect(v.kind === 'chart' && v.charts.map((c) => c.id)).toEqual(['brackets', 'marketplace'])
+    expect(v.kind === 'chart' && v.charts.map((c) => c.id)).toEqual(['brackets', 'marketplace', 'pieces', 'gains'])
   })
 
   it('with no Roth plan: the plan’s area alone, named so, and no conversion sentence', () => {
@@ -314,7 +314,7 @@ describe('calibrationView: the year the plan’s conversions take past the marke
     const without = rowsOf(withoutRoth(d), offsetYears)
     const at = (chart: CalibrationChart, year: number) => {
       const v = calibrationView({ chart, year, plan, without, rothPlan: d.rothConversion, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false })
-      if (v.kind !== 'chart') throw new Error(`no chart: ${v.words}`)
+      if (v.kind !== 'chart') throw new Error(`no chart: ${v.kind}`)
       return v
     }
     const limitOf = (year: number): number =>
@@ -727,5 +727,46 @@ describe('calibrationView: a year with no taxable income (the U11 cold read, B27
       const w = viewOf(d, 'brackets', { year: plan.meta.startCalendarYear + paid.t }).readout.lines.find((l) => l.id === 'bracket-10')
       expect(w?.words).toBe(slots.calibrationUnder(usd(top - printedIncome(paid.bracketIncome)), copy.conversionLineBracket10, usd(top)))
     }
+  })
+})
+
+describe('tax by year: what makes up the income, and the income against the gains rates', () => {
+  const at = (plan: Ready, chart: CalibrationChart, year: number | null = null) =>
+    calibrationView({ chart, year, plan, without: null, rothPlan: undefined, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false })
+  const pieces = (plan: Ready, year: number | null = null) => {
+    const v = at(plan, 'pieces', year)
+    if (v.kind !== 'pieces') throw new Error(v.kind)
+    return v
+  }
+
+  it('every year: the printed pieces add up to the income before deductions, and what is left is the taxable income the engine taxed', () => {
+    for (const plan of [rowsOf(seed('healthnc')), rowsOf(seed('inherited')), rowsOf(seed('datenc'), 4)])
+      for (const r of plan.rows) {
+        const v = pieces(plan, plan.meta.startCalendarYear + r.t)
+        const p = r.taxParts!
+        const sum = v.pieces.reduce((s, x) => s + dollarsIn(x.amount)[0]!, 0)
+        expect(sum, `t=${r.t}`).toBe(dollarsIn(v.total)[0])
+        expect(Math.abs(sum - p.agi), `t=${r.t}`).toBeLessThan(5) // each piece rounds to the dollar
+        expect(Math.abs(dollarsIn(v.taxable)[0]! - (p.ordinaryTaxable + p.gainTaxable)), `t=${r.t}`).toBeLessThan(6)
+      }
+    const working = pieces(rowsOf(seed('datenc'), 4))
+    expect(working.sources.map((s) => s.id)).toContain('pay')
+    expect(working.sources.every((s) => s.points.some((x) => x.value > 0)), 'a piece no year has is left out').toBe(true)
+  })
+
+  it('the gains chart reads the whole taxable income against the year’s own tops, and is absent with no taxable gain in any year', () => {
+    const plan = rowsOf(seed('homesale'))
+    const sold = plan.rows.find((r) => (r.homeSaleTaxedGain ?? 0) > 0)!
+    const year = plan.meta.startCalendarYear + sold.t
+    const v = at(plan, 'gains', year)
+    if (v.kind !== 'chart') throw new Error(v.kind)
+    const income = sold.taxParts!.ordinaryTaxable + sold.taxParts!.gainTaxable
+    expect(dollarsIn(v.readout.income)[0]).toBe(printedIncome(income))
+    const zero = Math.ceil(Math.round(capitalGainsBandsFor(sold.filing, year)[0]!.upTo! * 100) / 100)
+    expect(v.readout.lines.map((l) => [l.id, l.state])).toEqual([['gains-0', 'over'], ['gains-15', 'under']])
+    expect(v.readout.lines[0]!.words).toBe(slots.calibrationOver(usd(printedIncome(income) - zero), slots.calibrationGainsTop(0), usd(zero)))
+    expect(v.areas[0].points.find((p) => p.year === year)!.value).toBeCloseTo(income, 6)
+    const none = at(rowsOf(seed('failing')), 'gains')
+    expect(none.kind === 'chart' && none.charts.map((c) => c.id)).not.toContain('gains')
   })
 })

@@ -3169,6 +3169,35 @@ test.describe(`tax by year · Tax Estimate at his window (${REAL.width}×${REAL.
       await settleLayout(page)
       await auditTaxEstimate(page, `healthnc REAL ${name}`, [])
     }
+    // The 1040: the year chosen on Estimate stays; the slider and the form's first lines are in the first frame.
+    await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
+    await expect(page.locator('[data-form-1040="2031"]')).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    for (const sel of ['[data-maps-scrubber]', '[data-form-line="1a"]', '[data-form-line="4b, 5b"]']) expect(await bottomOf(page, sel), `${sel} inside the first frame`).toBeLessThanOrEqual(REAL.height)
+    await noSidewaysScroll(page, 'healthnc REAL the 1040')
+  })
+
+  test('?seed=healthnc: Calibration’s two new charts, each audited, the slider in the first frame', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCalibration(page, 'healthnc')
+    const pick = async (name: string) => {
+      await page.locator('[data-calibration] h2').getByRole('button').click()
+      await page.getByRole('menuitemradio', { name }).click()
+      await settleLayout(page)
+    }
+    await pick(copy.calibrationGainsChart)
+    await auditCalibration(page, 'healthnc REAL gains')
+    await pick(copy.calibrationPiecesChart)
+    const seat = ['[data-chart="tax-pieces"]', '[data-calibration-seat]'] as const
+    await expect(page.locator(`${seat[0]} .highcharts-legend-item`).first(), 'the pieces chart draws').toBeAttached({ timeout: 30_000 })
+    await settleLayout(page)
+    const names = await page.locator(`${seat[0]} .highcharts-legend-item`).allTextContents()
+    expect(names).toContain(copy.calibrationPiecesConversion)
+    assertHcText(await hcAudit(page, ...seat), await hcFloorPx(page), { texts: names, counts: { 'legend-item': names.length, 'axis-label': 4 } }, 'healthnc REAL pieces')
+    expect(hcMarkFailures(await hcMarks(page, ...seat))).toEqual([])
+    await page.evaluate(() => window.scrollTo(0, 0))
+    for (const sel of [seat[1], '[data-maps-scrubber]', '[data-calibration-piece="taxable"]']) expect(await bottomOf(page, sel), `${sel} inside the first frame`).toBeLessThanOrEqual(REAL.height)
+    await noSidewaysScroll(page, 'healthnc REAL pieces')
   })
 })
 
@@ -3181,6 +3210,9 @@ test.describe(`tax by year · Tax Estimate on the phone (${PHONE.width}×${PHONE
     for (let i = 1; i < order.length; i++) expect(order[i]!, `in order at ${i}`).toBeGreaterThan(order[i - 1]!)
     await page.locator(EST[1]).scrollIntoViewIfNeeded()
     await auditTaxEstimate(page, 'healthnc PHONE', [copy.taxEstimateKindFederal, copy.taxEstimateKindState])
+    await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
+    await expect(page.locator('[data-form-line="24a"]')).toBeVisible()
+    await noSidewaysScroll(page, 'healthnc PHONE the 1040')
   })
 })
 

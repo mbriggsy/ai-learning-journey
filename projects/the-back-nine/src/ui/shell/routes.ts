@@ -41,6 +41,7 @@ export type ScreenId =
   | 'health-care'
   | 'stress-test'
   | 'asset-allocation'
+  | 'single-stocks'
   | 'tax-allocation'
   | 'profile-net-worth'
   | 'profile-goals'
@@ -85,6 +86,8 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'dashboard', page: 'balance-sheet', pageLabel: copy.shellPageBalanceSheet, screen: 'balance-sheet', title: copy.shellPageBalanceSheet },
   // RC12: Investment's two pages (its Summary and Detail folder tabs are Asset Allocation's own state, not routes).
   { module: 'investment', page: 'asset-allocation', pageLabel: copy.shellPageAssetAllocation, screen: 'asset-allocation', title: copy.shellPageAssetAllocation },
+  // Single Stocks, where RightCapital's Concentration tab sits: after Asset Allocation, before Tax Allocation.
+  { module: 'investment', page: 'single-stocks', pageLabel: copy.shellPageSingleStocks, screen: 'single-stocks', title: copy.shellPageSingleStocks },
   { module: 'investment', page: 'tax-allocation', pageLabel: copy.shellPageTaxAllocation, screen: 'tax-allocation', title: copy.shellPageTaxAllocation },
   {
     module: 'retirement',

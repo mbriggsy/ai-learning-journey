@@ -146,6 +146,8 @@ import { stressTrayView, stressView, type StressPageView } from '../screens/reti
 import { useStress } from '../workbench/useStress'
 import { AssetAllocation } from '../screens/investment/AssetAllocation'
 import { TaxAllocation } from '../screens/investment/TaxAllocation'
+import { SingleStocks } from '../screens/investment/SingleStocks'
+import { STOCK_LIMIT, singleStocksView } from '../screens/investment/singleStocksView'
 import { assetAllocationView, taxAllocationView, type AssetTab, type MixScope, type TaxBucketId } from '../screens/investment/investmentView'
 import { Snapshot, type SnapshotDoors } from '../screens/dashboard/Snapshot'
 import { BalanceSheet } from '../screens/dashboard/BalanceSheet'
@@ -1896,6 +1898,12 @@ export default function Shell({
     () => (screen === 'tax-allocation' ? taxAllocationView(draft, taxPick, agedBalancesYear) : null),
     [screen, draft, taxPick, agedBalancesYear],
   )
+  // Single Stocks: the limit is the page's own state, never saved; held here so a page move keeps it.
+  const [stockLimit, setStockLimit] = useState<number>(STOCK_LIMIT.start)
+  const singleStocksPage = useMemo(
+    () => (screen === 'single-stocks' ? singleStocksView(draft, stockLimit, agedBalancesYear) : null),
+    [screen, draft, stockLimit, agedBalancesYear],
+  )
 
   // ── Dashboard → Balance Sheet (RC16): the live draft's entered balances by kind; the folder tab and the DETAILS
   // breakdown's open state held here, so a page move keeps them.
@@ -1929,6 +1937,7 @@ export default function Shell({
     figured ||
     screen === 'balance-sheet' ||
     screen === 'asset-allocation' ||
+    screen === 'single-stocks' ||
     screen === 'tax-allocation' ||
     screen === 'profile-net-worth' ||
     screen === 'profile-blueprint'
@@ -2348,6 +2357,11 @@ export default function Shell({
               onDetailsOpen={setBalanceDetailsOpen}
               accounts={doorTo('profile-net-worth')}
             />
+          </>
+        ) : singleStocksPage !== null ? (
+          <>
+            {leave}
+            <SingleStocks headingRef={headingRef} view={singleStocksPage} onLimit={setStockLimit} />
           </>
         ) : taxAllocPage !== null ? (
           <>

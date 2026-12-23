@@ -76,6 +76,28 @@ export function singleStockPositions(d: Pick<ScenarioDraft, 'enteredAccounts' | 
   return out
 }
 
+/** One single stock across the whole household: its dollars summed over every account that holds it, and those
+ *  accounts' places in the entered list. */
+export interface SingleStockHolding {
+  readonly ticker: string
+  readonly dollars: number
+  readonly accountIndexes: readonly number[]
+}
+
+/** Each single stock once, summed across accounts ({@link singleStockPositions}'s dollars), in the order the plan first
+ *  holds it. A ticker is the one the household saved, trimmed and in capitals: two share classes of one company are two
+ *  stocks here. Investment → Single Stocks reads it. */
+export function singleStocksByTicker(d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): readonly SingleStockHolding[] {
+  const byTicker = new Map<string, { dollars: number; accountIndexes: number[] }>()
+  for (const p of singleStockPositions(d)) {
+    const held = byTicker.get(p.ticker) ?? { dollars: 0, accountIndexes: [] }
+    held.dollars += p.dollars
+    if (!held.accountIndexes.includes(p.accountIndex)) held.accountIndexes.push(p.accountIndex)
+    byTicker.set(p.ticker, held)
+  }
+  return [...byTicker].map(([ticker, held]) => ({ ticker, dollars: held.dollars, accountIndexes: held.accountIndexes }))
+}
+
 /** The dollars that ride on single companies, all together. */
 export const singleStockDollars = (d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): number =>
   singleStockPositions(d).reduce((s, p) => s + p.dollars, 0)

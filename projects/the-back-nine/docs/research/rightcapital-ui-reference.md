@@ -112,7 +112,7 @@ Sources: `rc-shell/planoverview-01/03/05/10/11`, `rc-cashflow-tax/help-*`, the h
 | Top-bar word | B9 sub-tabs now | Added later, as their gap lands |
 |---|---|---|
 | Dashboard | Snapshot (the home) · Balance Sheet | |
-| Investment | Asset Allocation · Tax Allocation | Allocation Path (a mix over time) · Holdings (U20) |
+| Investment | Asset Allocation · Single Stocks (RightCapital's Concentration, 2026-12-23) · Tax Allocation | Allocation Path (a mix over time) · Holdings (U20) |
 | Retirement | Analysis · Health Care · Cash Flows | Stress Test (map gap 8) · Social Security (map gap 7), each in RightCapital's slot |
 | Tax | Tax Strategies | Tax Estimate (map gap 10) |
 | Profile | Net Worth · Goals · Income · Savings · Expenses · Family · Blueprint | |

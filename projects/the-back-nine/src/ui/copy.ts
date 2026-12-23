@@ -4307,6 +4307,25 @@ export const copy = {
   investBucketRoth: 'Roth',
   investBucketHsa: 'HSA',
   investBucketInherited: 'Inherited IRA',
+  // --- Investment → Single Stocks (`singleStocksView.ts`; his build menu's "Big single-holding warnings", 2026-12-23):
+  // each single stock once, summed across accounts, as a share of the savings, against a limit the reader moves. The
+  // page names a stock; it never says what to do with one. ---
+  shellPageSingleStocks: 'Single Stocks',
+  singleStocksIntro: 'Each single stock you hold, as a share of your savings. B9 adds up a stock by its ticker, across all your accounts.',
+  singleStocksLimitLabel: 'Your limit',
+  singleStocksListTitle: 'Your single stocks',
+  singleStocksColStock: 'Stock',
+  singleStocksColBar: 'Share of your savings, from 0',
+  singleStocksColShare: 'Share',
+  singleStocksColBalance: 'Balance',
+  singleStocksColStanding: 'Against your limit',
+  singleStocksOver: 'At or above your limit',
+  singleStocksUnder: 'Under your limit',
+  singleStocksNoAccounts: 'No accounts are entered yet, so there are no stocks to list.',
+  singleStocksZero: 'Your accounts hold $0, so there are no stocks to list.',
+  singleStocksNone: 'B9 finds no single stocks in your accounts.',
+  singleStocksPlanNote: 'Your plan treats a single stock like the whole stock market. One company can swing far more.',
+  singleStocksPercentsNote: 'B9 cannot see a stock inside an account you entered as percents.',
   // --- Profile → Family, Income, Savings and Net Worth (Act 6 · RC13a; `profileView.ts`, the drawers in
   // `src/ui/screens/profile/drawers/`): RightCapital's card grids and right drawers over B9's own facts. A drawer's fields
   // reuse the walk's labels and help (written once, above); these are the pages', the cards' and the drawer frame's own
@@ -11282,6 +11301,30 @@ export const slots = {
     `${noBalanceYet(accounts)}, so B9 can’t split your savings by how they’re taxed. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
   taxAllocPoint: (bucket: string, figure: string): string => `${bucket}: ${figure}`,
   taxAllocListTitle: (bucket: string, n: number): string => `${bucket}: ${n === 1 ? 'one account' : `${n} accounts`}`,
+  /** Investment → Single Stocks (`singleStocksView.ts`): how many stocks are at or above the limit. `partial`: an
+   *  account B9 can't see into is in the plan, so an all-clear says "B9 can see". */
+  singleStocksCount: (n: number, limit: number, partial: boolean): string =>
+    n === 0
+      ? `No single stock ${partial ? 'B9 can see ' : ''}is at or above your limit of ${limit}%.`
+      : n === 1
+        ? `1 single stock is at or above your limit of ${limit}%.`
+        : `${n} single stocks are at or above your limit of ${limit}%.`,
+  singleStocksLimitValue: (limit: number): string => `${limit}% of your savings`,
+  /** A stock's share as its row prints it, a whole percent: the figure the limit is read against. */
+  singleStocksShare: (pct: number): string => (pct < 1 ? 'under 1%' : `${pct}%`),
+  singleStocksMark: (limit: number): string => `The line across each bar is your limit of ${limit}%.`,
+  singleStocksTogether: (dollars: string, pct: number): string =>
+    `All your single stocks together are ${dollars}, ${pct < 1 ? 'under 1%' : `about ${pct}%`} of your savings.`,
+  singleStocksSavings: (total: string): string => `Your savings are ${total}.`,
+  /** Every counted balance is $0 and an account still owes its own: never "your accounts hold $0". */
+  singleStocksNeedsBalance: (accounts: readonly string[]): string =>
+    `${noBalanceYet(accounts)}, so B9 has no savings to measure a stock against. Enter ${accounts.length > 1 ? 'them' : 'it'} on Net Worth.`,
+  /** An account with a line B9 has no answer for: a stock B9 can read there is still listed, and one may be missing. */
+  singleStocksUnread: (accounts: readonly string[], many: boolean): string =>
+    `B9 cannot read everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. A stock may be missing here.`,
+  /** `choice`: the account drawer's own words for a single stock; `page`: where that drawer opens. */
+  singleStocksHow: (choice: string, page: string): string => `B9 lists a stock here when you choose “${choice}” for it on ${page}.`,
+  singleStocksLimitNote: (start: number): string => `The limit starts at ${start}% each time you open B9.`,
   confidenceShareFewer: (): string => 'fewer than 1 in 100 futures',
   confidenceShareMore: (): string => 'more than 99 in 100 futures',
   /** `unit`: the run-out chart's time axis (the Display drawer, `displaySettings.ts`): the first person's age or the year. */

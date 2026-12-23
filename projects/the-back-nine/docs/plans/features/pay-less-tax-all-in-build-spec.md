@@ -84,7 +84,7 @@ The MEASURED probe substituted its vector before `adoptObservedOutcome`. The gra
 - `selectionTieTolerance` (`heldOutSeed.ts:140`), which is vector-generic;
 - `gradeAxisFor`: the axis label is keyed by goal, and `GradeStatistic 'pay-less-tax'` keeps its name;
 - `demotionAxisCalibrated` (`gradeCalibration.ts:190`) is unchanged.
-- ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:703-709` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:715`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:497-534`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2523-2524`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
+- ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:703-709` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:715`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:497-534`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2527-2528`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
 
 **D5 Byte-identity when healthcare is off.**
 - The premium and Medicare yearly values start at 0 (`taxOverlay.ts:3848-3854`, map).
@@ -109,7 +109,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
   - the stamp is global, so leave-more records re-stale too. That over-re-run is accepted under the file's when-in-doubt rule.
 - Re-pin `pricingVersion.test.ts:150-200` to `{ solverCodeVersion: 10, newestRepriceRow: 7 }`, and retitle it "v8, v9 and v10 were ranking logic only". (Then; the 2026-10-09 survivor-medical lean, a scored pricing change, re-pinned it to `{ solverCodeVersion: 11, newestRepriceRow: 11 }`, and since the 2026-10-27 RIB-LIM order — scored, no ledger row — it reads `{ solverCodeVersion: 12, newestRepriceRow: 11 }`.)
 - **No ledger row** (`pricingVersion.ts:53-60`): no figure from a saved household's spine recompute moves. `FIRST_UNAMBIGUOUS_SAVE_DAY` stays put.
-- **No `FINGERPRINT_SCHEMA` bump and no objective tag** (`solverRunFingerprint.ts:63-65`). Either would add a false 'inputs-changed' cause, which renders "Your numbers have changed since then." (`copy.ts:2285`). Saved records must report ONE cause, 'solver-changed', which renders "The way strategies are worked out has changed since then." (the string is at `copy.ts:2288`, mapped from the cause at `savedRecordCopy.ts:22`). That sentence is true. Records persist no dollar figure (then; `model.ts:4687-4764` now: since schema version 6, 2026-11-23, the action also carries the crowned Roth conversion plan, its yearly amount included).
+- **No `FINGERPRINT_SCHEMA` bump and no objective tag** (`solverRunFingerprint.ts:63-65`). Either would add a false 'inputs-changed' cause, which renders "Your numbers have changed since then." (`copy.ts:2289`). Saved records must report ONE cause, 'solver-changed', which renders "The way strategies are worked out has changed since then." (the string is at `copy.ts:2292`, mapped from the cause at `savedRecordCopy.ts:22`). That sentence is true. Records persist no dollar figure (then; `model.ts:4687-4764` now: since schema version 6, 2026-11-23, the action also carries the crowned Roth conversion plan, its yearly amount included).
 - **Persisted id `'pay-less-tax'` stays.** It lives in `model.ts:443` RECOMMENDATION_GOALS, the codec needVocab gate (`:4518`) and the fingerprint canon (`solverRunFingerprint.ts:121`). Renaming it is a one-way door: memories dropped, plus a false 'inputs-changed'.
 - **v10 collision:** `council-log.md`'s 2026-10-04 *Adoption of the roster-recall fix* row and `backlog.md:1458-1467` earmark v10 for the unmerged gap-fill (`b9-v10-gapfill-wip`). Note in the register's recall entry: "v10 = the all-in objective; a revived gap-fill re-measures on all-in and takes a later version." The council rows stay as records.
 
@@ -128,14 +128,14 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 **Docblock only:**
 - ⚑ SKEPTIC (missing site): `src/shared/model.ts`'s docblock (pre-Phase-A wording, as of `b3284566`; as built the re-worded docblock is `model.ts:2568-2570` and the field `model.ts:2571`) documents `lifetimeMedicareCostReal` as "base Part B + the IRMAA surcharge", but `taxOverlay.ts:4850` accrues `medicareCostThisYear + medicareExtrasThisYear` (the Part D / Medigap / MA extras). Re-word it to "base Part B + IRMAA + the Part D / Medigap / MA extras (`taxOverlay.ts:4850`), an addend of the pay-less-tax all-in objective", and note at `model.ts:2534-2537` ("the P4 objective reads THESE") that pay-less-tax now ranks on tax + premium + Medicare. No type change; Phase A.
 - `solve.ts:249-259, :480-485` (deltaSkew wording).
-- `stateTaxDisclosure.ts:210-214`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
+- `stateTaxDisclosure.ts:212-216`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2406` comment and `:7687`.
+- `copy.ts:2410` comment and `:7695`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:8019-8020`, read), `goalPayLessTaxGloss` (`:2471`), `recDiscNiit` (`:2634-2635`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:8986-9004`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:8027-8028`, read), `goalPayLessTaxGloss` (`:2475`), `recDiscNiit` (`:2638-2639`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:8997-9015`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -154,7 +154,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 - `devSeeds` and its plants, which follow the bump.
 - the savedRecommendation store and mint.
 - `solveDispatch` `tieTolerance` (`solveDispatch.ts:164`).
-- `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:212` reads it as income tax).
+- `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:214` reads it as income tax).
 
 ## 3. Ordered steps, red first
 
@@ -205,7 +205,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
       - Otherwise append the decomposition to the register's as-built note.
       - *Why over Spec 1's record-only:* Spec 1 records the bias but never checks whether it decides a crown. On this point calm-but-wrong is a live risk.
 15. Land Briggsy's chosen strings (§6). Then:
-    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1166-1170`, the burned/070 completeness test);
+    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1167-1171`, the burned/070 completeness test);
     - update the pinned DISCLOSURE_ORDER test (`recommendationView.ts:132-133`, map) if a scope disclosure is added;
     - add the `recommendationView.test` arms (§5.5).
 16. Docs (§7). Then `pnpm doc:reanchor`, grepping the dry run for "(bare, after", the tool's 5th blind class. Then doc-stats.
@@ -310,7 +310,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - ⚑ Never pin it below 16k paths: at 256, z ≈ 2.5.
 - "Seed-free" in the register is ambiguous: not a dev seed, or not dependent on the CRN seed. Case vi satisfies both readings and hl50 only the first, so both are built.
 
-**5.4 Source-bind test.** On the pay-less-tax arm, none of the five site files may read `lifetimeTaxPaidReal` (check by grep over the function bodies). Only `lifetimeAllInCostPerPath` reads it. These legitimately keep reading it as income tax: `nearTieInversion.ts`, `stateTaxDisclosure.ts:212`, `rankingStability.ts`, simulate and the wire.
+**5.4 Source-bind test.** On the pay-less-tax arm, none of the five site files may read `lifetimeTaxPaidReal` (check by grep over the function bodies). Only `lifetimeAllInCostPerPath` reads it. These legitimately keep reading it as income tax: `nearTieInversion.ts`, `stateTaxDisclosure.ts:214`, `rankingStability.ts`, simulate and the wire.
 
 **5.5 UI tests** (`recommendationView.test.ts`):
 - a priced pay-less-tax arm where the hero delta = baseline all-in − winner all-in, which differs from the tax delta;
@@ -333,8 +333,8 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 **Constraints the drafts meet.** This was a hand-lint against `copyGuard.ts:146-310` + `HEDGE_TOKENS` (`copy.ts` lines 2658-2872 at 1c08f2288); the suite runs on whatever he picks.
 - A hedge ("about" / "could"); `recDelta*` and `recDisc*` are require-hedge swept (`copyGuard.ts:122-126`).
 - No superlative, no clause-leading directive verb (`:262`), no "pays off" or "better off" (`:251-252`), no em-dash apposition on the figure.
-- The hero stays one line (`recommendationView.ts:175-177`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2472-2479`).
-- The slot keeps its one-arg signature, so `recommendationView.ts:743` and `copyGuard.test.ts:1029` need no wiring change.
+- The hero stays one line (`recommendationView.ts:175-177`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2476-2483`).
+- The slot keeps its one-arg signature, so `recommendationView.ts:743` and `copyGuard.test.ts:1030` need no wiring change.
 - Rejected: "health costs" and "in your pocket". Out-of-pocket and cost-sharing are not counted, and funded-year accrual makes any wealth claim an overclaim. Also do not reuse the health sheet's "Lifetime health costs" lexeme: one lexeme with two referents is the O14 class.
 
 **Hero `recDeltaPayLessTax`.** Today: "Keeps about $X more out of your lifetime tax than today’s plan."

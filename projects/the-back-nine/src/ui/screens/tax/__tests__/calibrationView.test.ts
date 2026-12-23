@@ -12,8 +12,10 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { formatActionableDollar, formatCeilingDollar } from '../../../money'
+import { liveMixPath } from '@intake/mixPath'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
+import { form1040View } from '../form1040View'
 import { makesHsaDeposits } from '../taxEstimateView'
 import { calibrationView, yieldSourceOf, type CalibrationChart, type CalibrationInput, type CalibrationView } from '../calibrationView'
 
@@ -755,6 +757,60 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(working.sources.every((s) => s.points.some((x) => x.value > 0)), 'a piece no year has is left out').toBe(true)
   })
 
+  /** Line 15 of the 1040 as the Details tab prints it. */
+  const lineFifteen = (plan: Ready, year: number): number => {
+    const v = form1040View({ year, plan, stateClause: null })
+    if (v.kind !== 'form') throw new Error(v.kind)
+    return dollarsIn(v.sections.flatMap((s) => s.lines).find((l) => l.line === '15')!.amount!)[0]!
+  }
+
+  it('one taxable income, one figure: the gains chart’s sentence, hover, spoken point and gaps read the 1040’s line 15 in every year, as the income chart does; over, at or under stays the engine’s', () => {
+    let apart = 0
+    for (const plan of [rowsOf(seed('health')), rowsOf(seed('datemixed'), 10, 'floor'), rowsOf(seed('healthnc'))])
+      for (const r of plan.rows) {
+        const year = plan.meta.startCalendarYear + r.t
+        const who = `${year}`
+        const v = at(plan, 'gains', year)
+        if (v.kind !== 'chart') throw new Error(v.kind)
+        const line15 = lineFifteen(plan, year)
+        const engine = r.taxParts!.ordinaryTaxable + r.taxParts!.gainTaxable
+        if (printedIncome(engine) !== line15) apart += 1
+        expect(dollarsIn(v.readout.income)[0], who).toBe(line15)
+        const point = v.areas[0].points.find((p) => p.year === year)!.value
+        expect(v.areaFigure(point), who).toBe(`$${usd(line15)}`)
+        expect(dollarsIn(v.pointWords(year + v.axisOffset, v.areas[0].name, point)), who).toEqual([line15])
+        expect(dollarsIn(pieces(plan, year).taxable)[0], who).toBe(line15)
+        for (const l of v.readout.lines) {
+          const top = capitalGainsBandsFor(r.filing, year, 0)[l.id === 'gains-0' ? 0 : 1]!.upTo!
+          expect(l.state, who).toBe(engine > top + 0.005 ? 'over' : top - engine < 1 ? 'at' : 'under')
+          const [gap, printed] = dollarsIn(l.words)
+          if (l.state === 'over') expect(printed! + gap!, who).toBe(line15)
+          if (l.state === 'under' && line15 > 0) expect(printed! - gap!, who).toBe(line15)
+        }
+      }
+    expect(apart, 'years where the engine’s figure rounded up is another dollar').toBeGreaterThan(5)
+  })
+
+  it('colour is never the only signal: Social Security and pay are the income chart’s only solid parts, and no two others share a pattern', () => {
+    const drawn = [rowsOf(seed('healthnc')), rowsOf(seed('inherited')), rowsOf(seed('datenc'), 4)].flatMap((plan) => pieces(plan).sources)
+    const patternOf = new Map(drawn.map((s) => [s.id, s.pattern]))
+    expect(patternOf.get('gains')).toBe('checks')
+    expect([...patternOf].filter(([, p]) => p === 'solid').map(([id]) => id).sort()).toEqual(['pay', 'social-security'])
+    const patterned = [...patternOf.values()].filter((p) => p !== 'solid')
+    expect(new Set(patterned).size).toBe(patterned.length)
+  })
+
+  it('the age axis runs past the first person’s last year: the income chart says so, and never on the years axis or where they outlive the chart', () => {
+    const plan = rowsOf(seed('health'))
+    const [alex, sam] = plan.meta.people
+    const past = slots.taxYearAxisPast(alex!, plan.meta.startCalendarYear + alex!.lastAge - alex!.currentAge, alex!.lastAge)
+    expect(alex!.lastAge - alex!.currentAge).toBeLessThan(sam!.lastAge - sam!.currentAge)
+    expect(pieces(plan).chartNotes).toContain(past)
+    const years = calibrationView({ chart: 'pieces', year: null, plan, without: null, rothPlan: undefined, enhancedSubsidies: false, timeAxis: 'years', trayRoth: false })
+    expect(notesOf(years)).not.toContain(past)
+    expect(notesOf(at(rowsOf(seed('datemixed'), 10, 'floor'), 'pieces')).some((n) => n.includes('would be'))).toBe(false)
+  })
+
   it('the gains chart reads the whole taxable income against the year’s own tops, and is absent with no taxable gain in any year', () => {
     const plan = rowsOf(seed('homesale'))
     const sold = plan.rows.find((r) => (r.homeSaleTaxedGain ?? 0) > 0)!
@@ -762,11 +818,13 @@ describe('tax by year: what makes up the income, and the income against the gain
     const v = at(plan, 'gains', year)
     if (v.kind !== 'chart') throw new Error(v.kind)
     const income = sold.taxParts!.ordinaryTaxable + sold.taxParts!.gainTaxable
-    expect(dollarsIn(v.readout.income)[0]).toBe(printedIncome(income))
+    const shown = lineFifteen(plan, year)
+    expect(Math.abs(shown - income)).toBeLessThan(6) // each piece rounds to the dollar
+    expect(dollarsIn(v.readout.income)[0]).toBe(shown)
     const zero = Math.ceil(Math.round(capitalGainsBandsFor(sold.filing, year, 0)[0]!.upTo! * 100) / 100)
     expect(v.readout.lines.map((l) => [l.id, l.state])).toEqual([['gains-0', 'over'], ['gains-15', 'under']])
-    expect(v.readout.lines[0]!.words).toBe(slots.calibrationOver(usd(printedIncome(income) - zero), slots.calibrationGainsTop(0), usd(zero)))
-    expect(v.areas[0].points.find((p) => p.year === year)!.value).toBeCloseTo(income, 6)
+    expect(v.readout.lines[0]!.words).toBe(slots.calibrationOver(usd(shown - zero), slots.calibrationGainsTop(0), usd(zero)))
+    expect(v.areas[0].points.find((p) => p.year === year)!.value).toBe(shown)
     expect(v.lines.map((l) => l.id)).toEqual(['gains-0', 'gains-15'])
     // A plan whose income never comes near the 15% top draws the 0% top alone, on a scale its income fills.
     const modest = at(rowsOf(seed('healthnc')), 'gains')
@@ -832,7 +890,7 @@ describe('tax by year: what makes up the income, and the income against the gain
 
   it('a year with no taxable income uses none of the 0% gains rate: its top is said once', () => {
     const plan = rowsOf(seed('healthnc'))
-    const zero: Ready = { ...plan, rows: plan.rows.map((r, i) => (i === 0 ? { ...r, taxParts: { ...r.taxParts!, ordinaryTaxable: 0, gainTaxable: 0 } } : r)) }
+    const zero: Ready = { ...plan, rows: plan.rows.map((r, i) => (i === 0 ? { ...r, taxParts: { ...r.taxParts!, deduction: r.taxParts!.agi, ordinaryTaxable: 0, gainTaxable: 0 } } : r)) }
     const v = at(zero, 'gains')
     if (v.kind !== 'chart') throw new Error(v.kind)
     expect(v.readout.lines.map((l) => l.words)).toEqual([slots.calibrationGainsUnused('98,900')])
@@ -844,5 +902,28 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(notesOf(at(withSurtax(500), 'gains'))).toContain(copy.calibrationGainsSurtax)
     expect(notesOf(at(withSurtax(0), 'gains'))).not.toContain(copy.calibrationGainsSurtax)
     expect(notesOf(at(withSurtax(500), 'brackets'))).not.toContain(copy.calibrationGainsSurtax)
+  })
+})
+
+describe('calibrationView: a plan whose mix shifts with age', () => {
+  const PATH = { stockPct: 40, bondPct: 50, cashPct: 10, byYear: 2036 } as const
+
+  it('the marketplace sentence says the payout moves with the mix; without a path it does not', () => {
+    const plain = seed('healthline')
+    const shifting: ScenarioDraft = { ...plain, mixPath: PATH }
+    expect(liveMixPath(shifting)).not.toBeNull()
+    expect(liveMixPath(plain)).toBeNull()
+    const words = (d: ScenarioDraft) => viewOf(d, 'marketplace', { mixMoves: liveMixPath(d) !== null }).readout.lines.find((l) => l.id === 'marketplace-limit')!.words
+    expect(words(shifting)).toBe(slots.calibrationAtMarketplace(copy.conversionLineMarketplaceLimit, '84,600', 2026, '20,400', 'estimate', true))
+    expect(words(shifting)).toContain(', adjusted as your mix changes')
+    expect(words(plain)).not.toContain('adjusted as your mix changes')
+  })
+
+  it('the gains lines read the same with and without the flag, on a plan with a path', () => {
+    const d: ScenarioDraft = { ...seed('health'), mixPath: PATH }
+    const lines = (mixMoves: boolean) => viewOf(d, 'gains', { mixMoves }).readout.lines
+    expect(lines(true).length).toBeGreaterThan(0)
+    expect(lines(true).every((l) => l.id === 'gains-0' || l.id === 'gains-15')).toBe(true)
+    expect(lines(true)).toEqual(lines(false))
   })
 })

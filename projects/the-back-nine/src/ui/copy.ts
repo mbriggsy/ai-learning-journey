@@ -3713,6 +3713,9 @@ export const copy = {
   cashFlowsInheritedMovedShort: 'Moved to taxable',
   /** Where a pre-tax draw shows and some year moved part of the required withdrawal (`rmdToTaxable`): the draw's column is
    *  what the year used (`draw.pretax`), never the part that only moved. An inherited IRA's own column holds both. */
+  // The household's own required withdrawal: an inherited IRA's moved part is in both totals (`ledgerRowCashIn`).
+  cashFlowsRequiredMovedNote:
+    'If a year doesn’t need all of a required withdrawal from your pre-tax accounts, B9 moves the rest to Taxable. Neither total counts that move. “Income tax” holds its tax.',
   cashFlowsPretaxDrawnNote: 'Money drawn from pre-tax leaves out what B9 moved to Taxable.',
   cashFlowsInheritedRequiredNote:
     'An inherited IRA’s Required is the least the law says must come out in a year. In its last year, that’s everything left. B9 draws at its set pace, never below Required. The part the year doesn’t need goes to your brokerage and bank accounts.',
@@ -4061,6 +4064,7 @@ export const copy = {
   taxEstimateColTax: 'Tax',
   taxEstimateColAmount: 'Amount',
   taxEstimateColShare: 'Share of income',
+  taxEstimateSharesRounded: 'Each share is rounded, so they don’t add up exactly.',
   taxEstimateColRate: 'Rate',
   taxEstimateColRange: 'Taxable income',
   taxEstimateColInside: 'Your income taxed at this rate',
@@ -4123,7 +4127,8 @@ export const copy = {
   form1040Charity: 'Gifts to charity, without itemizing',
   form1040NotCounted: 'B9 doesn’t count this.',
   // The temporary one: the usual extra deduction at 65 stays, and sits inside line 12e.
-  form1040Senior: 'Temporary deduction for people 65 and over (Schedule 1-A)',
+  // A word joiner after the hyphen keeps "1-A" on one line.
+  form1040Senior: 'Temporary deduction for people 65 and over (Schedule 1-\u2060A)',
   form1040Business: 'Business income deduction',
   form1040DeductionTotal: 'Total deductions',
   form1040Taxable: 'Taxable income',
@@ -11207,6 +11212,9 @@ export const slots = {
   taxEstimateBandOver: (low: string): string => `Over ${low}`,
   taxEstimateFilingJoint: (year: number): string => `The rates for ${year}, for a married couple filing together.`,
   taxEstimateFilingSingle: (year: number): string => `The rates for ${year}, for one person filing alone.`,
+  /** The age axis where it runs past the first person's last year. `lastAge`: their age that year. */
+  taxYearAxisPast: (who: { mid: string; you: boolean }, lastYear: number, lastAge: number): string =>
+    `In the steady market ${who.mid} ${who.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. After that, the chart shows the age ${who.mid} would be.`,
   taxYearRunsOut: (year: number): string => `In the steady market your money runs out in ${year}. B9 shows no tax after that year.`,
   /** A one-future chart or table, named for its market (plan 4.0: a one-path picture is never read as the odds). */
   taxStratInMarket: (title: string, steady: boolean): string => `${title}, in the ${steady ? 'steady' : 'rough'} market`,

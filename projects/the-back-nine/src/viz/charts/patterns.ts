@@ -5,7 +5,7 @@
  * and referenced from `chartTheme.css` (`fill: url(#b9-hatch)`) on the series and on its legend symbol.
  *
  * Each pattern is a ground tile plus its ink; both are classed, never coloured here, so `chartTheme.css` paints them:
- * each KIND's ink from its own variable (`--b9-ink-hatch`, `--b9-ink-dots`, `--b9-ink-lines`, `--b9-ink-cross`, `--b9-ink-vlines`, `--b9-ink-zigzag`, falling
+ * each KIND's ink from its own variable (`--b9-ink-hatch`, `--b9-ink-dots`, `--b9-ink-lines`, `--b9-ink-cross`, `--b9-ink-vlines`, `--b9-ink-zigzag`, `--b9-ink-checks`, falling
  * back to `--b9-pattern-ink`), which a chart sets on its container to the patterned series' own colour, so two patterned
  * series in one chart keep their colour difference (RC3); the ground from the chart surface. Highcharts' AST allows no `patternTransform`, so the diagonals are drawn as diagonal paths in the tile.
  * Kinds and uses (ref 3.2): `b9-hatch` (diagonal) the compared plan's bars and pre-tax, and on Odds by stop year the
@@ -14,7 +14,8 @@
  * (horizontal) HSA; `b9-cross` a shortfall, the money-ran-out band and the stress test's Combined bar; `b9-vlines`
  * (vertical) other income beside Social Security (RC17); `b9-zigzag` the inherited IRA, wherever it is drawn (U13: never
  * `b9-hatch`, which pre-tax wears beside it; its rows climb and fall so they never read as a diagonal hatch, a cross or a
- * line); `b9-stripes` bonds (dark diagonals over the part's own fill, since the light green is too pale to be an ink on
+ * line); `b9-checks` (filled squares) long-term gains and qualified dividends on Calibration's income chart, taxable blue
+ * beside Social Security's solid deep indigo; `b9-stripes` bonds (dark diagonals over the part's own fill, since the light green is too pale to be an ink on
  * white: its ground is `--b9-ground-stripes`, set by the chart).
  */
 import type { ASTNode } from 'highcharts/highcharts.src'
@@ -28,6 +29,7 @@ export const PATTERN_IDS = {
   vlines: 'b9-vlines',
   zigzag: 'b9-zigzag',
   stripes: 'b9-stripes',
+  checks: 'b9-checks',
 } as const
 
 export type PatternKind = keyof typeof PATTERN_IDS
@@ -53,6 +55,9 @@ const FALLING = `M 0 0 L ${TILE} ${TILE} M -2 ${TILE - 2} L 2 ${TILE + 2} M ${TI
  *  tile edge at mid-height on a straight run, so the next tile's row carries the same line on and no corner splits. */
 const ZIGZAG = `M 0 ${TILE / 2} L 1 2 L 3 ${TILE - 2} L 5 2 L 7 ${TILE - 2} L ${TILE} ${TILE / 2}`
 
+/** Two filled squares per tile, corner to corner: a checkerboard, half ink, so it never reads as a line, a dot or a solid. */
+const CHECKS = `M 0 0 H ${TILE / 2} V ${TILE / 2} H 0 Z M ${TILE / 2} ${TILE / 2} H ${TILE} V ${TILE} H ${TILE / 2} Z`
+
 function pattern(kind: PatternKind, inks: readonly ASTNode[]): ASTNode {
   return {
     tagName: 'pattern',
@@ -76,4 +81,5 @@ export const PATTERN_DEFS: Record<string, ASTNode> = {
   [PATTERN_IDS.vlines]: pattern('vlines', [ink('path', { d: `M ${TILE / 2} 0 L ${TILE / 2} ${TILE}` })]),
   [PATTERN_IDS.zigzag]: pattern('zigzag', [ink('path', { d: ZIGZAG })]),
   [PATTERN_IDS.stripes]: pattern('stripes', [ink('path', { d: RISING })]),
+  [PATTERN_IDS.checks]: pattern('checks', [ink('path', { d: CHECKS })]),
 }

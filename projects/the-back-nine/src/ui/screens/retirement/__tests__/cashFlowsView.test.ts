@@ -1130,6 +1130,11 @@ describe('cashFlowsView — the file’s name, the paired title and the notes be
       expect(cashFlowsView(input({ ...over, plan: none })).footnotes, `${JSON.stringify(over)}, nothing moved`).not.toContain(copy.cashFlowsPretaxDrawnNote)
     }
     expect(cashFlowsView(input({ tab: 'accounts', accounts: 'end' })).footnotes, 'balances, no draw').not.toContain(copy.cashFlowsPretaxDrawnNote)
+    // The totals leave the moved part out while income tax holds its tax: said under the Summary's totals, where a year moved some.
+    const noneMoved = ready(ROWS.map((r) => ({ ...r, rmdToTaxable: 0 })))
+    expect(top.footnotes).toContain(copy.cashFlowsRequiredMovedNote)
+    expect(cashFlowsView(input({ plan: noneMoved })).footnotes).not.toContain(copy.cashFlowsRequiredMovedNote)
+    for (const over of [{ drill: 'distribution' }, withdrawals] as const) expect(cashFlowsView(input(over)).footnotes, 'no totals here').not.toContain(copy.cashFlowsRequiredMovedNote)
   })
 })
 

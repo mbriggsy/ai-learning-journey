@@ -21,7 +21,7 @@ import { formatEnteredDollar } from '../../money'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { stillHeld } from '../retirement/analysisRuns'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { comparisonAxis } from './taxRunsView'
+import { axisPastNote, comparisonAxis } from './taxRunsView'
 
 export type TaxEstimateChart = 'rate' | 'bracket' | 'gains'
 
@@ -80,8 +80,15 @@ export function printedIncomeOf(r: SplitRow): number {
   return pieces.reduce((s, x) => s + dollars(x), 0)
 }
 
+/** The deductions a year uses, as they print: never more than its printed income. */
+export const printedDeductionOf = (r: SplitRow): number => Math.min(printedIncomeOf(r), dollars(r.taxParts.deduction))
+
+/** A year's whole taxable income as the 1040's line 15 prints it. Calibration's gains and income charts print the same one. */
+export const printedTaxableOf = (r: SplitRow): number => printedIncomeOf(r) - printedDeductionOf(r)
+
 /** A share of income as a percent to one decimal. */
-const pct = (share: number): string => slots.analysisPercent((Math.round(share * 1000) / 10).toFixed(1))
+const tenths = (share: number): number => Math.round(share * 1000)
+const pct = (share: number): string => slots.analysisPercent((tenths(share) / 10).toFixed(1))
 
 /** The top bracket a year's income reaches: the one its last dollar sits in (0 with no taxable income). */
 export function topRate(r: SplitRow, year: number, priceShift: PriceShift): number {
@@ -157,6 +164,8 @@ export type TaxEstimateView =
       readonly total: { readonly amount: string; readonly share: string | null }
       /** The income the shares are of. */
       readonly income: string
+      /** Said where the printed shares don't add up to the printed total by hand. */
+      readonly shareNote: string | null
       readonly bracketWords: string
       readonly gainWords: string
       readonly brackets: readonly BandRow[]
@@ -302,6 +311,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     parts: parts.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value), share: share(p.value) })),
     total: { amount: printed(total), share: share(total) },
     income: slots.taxEstimateIncome(year, printed(income)),
+    shareNote: income > 0 && parts.reduce((s, p) => s + tenths(p.value / income), 0) !== tenths(total / income) ? copy.taxEstimateSharesRounded : null,
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
     gainWords: [
       dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
@@ -310,10 +320,11 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     brackets: bandRows(bracketsFor(row.filing, year, priceShift), 0, ordinaryTaxable, top),
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
-    yearNotes: [...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading)],
+    // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
+    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading)],
     notes: [
-      ...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
       copy.taxEstimateIncomeNote,
+      ...axisPastNote(meta, plan.rows, input.timeAxis),
       ...depositNotes(rows, input.ownHsaDeposits),
       copy.taxEstimateBandsNote,
       ...stateClauseIn(row, meta.stateTaxReading, input.stateClause),

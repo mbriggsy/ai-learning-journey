@@ -22,7 +22,8 @@
  * THE READOUT (KTD10, KTD11, R12). The chosen year (Maps' year scrubber, `scrubberYearsOf`): the one sentence that names
  * the year's conversion (floored, `formatActionableDollar`), the year's income (to the dollar, rounded up), and where it
  * sits against each drawn line, with both endpoints: each gap and overage to the dollar from the income as printed, so
- * the figures add up and still lean no way rosy (a gap never above the truth, an overage never below it). Lines off the
+ * the figures add up and still lean no way rosy (a gap never above the truth, an overage never below it); the gains chart
+ * alone prints the 1040's line 15 instead, since no conversion fills to a gains rate's top. Lines off the
  * shown chart, read against an income the readout does not print, keep `formatActionableDollar`'s floor. A gap is a gap in that line's income, never an amount to add or convert
  * (on `healthss` a converted dollar adds more than a dollar of it). Under U5's ruling a Medicare gap counts from where a
  * fill stops (`magiLandscape.lineAim`, the line already published when the year's money moves), so a year filled to it
@@ -61,8 +62,8 @@ import type { TableMeta } from '../../workbench/tableRun'
 import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, isSplit, makesPretaxDeposits, printed, type SplitRow } from './taxEstimateView'
-import { comparisonAxis, type ComparisonAxis } from './taxRunsView'
+import { chosenYear, dollars, isSplit, makesPretaxDeposits, printed, printedDeductionOf, printedTaxableOf, type SplitRow } from './taxEstimateView'
+import { axisPastNote, comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
 export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
 
@@ -395,11 +396,11 @@ const printedIncome = (income: number): number => Math.ceil(cents(income) / 100)
  *  never prints an income a dollar over the top it sits at (past 2026 a top carries cents: it falls a little each year). */
 const printedValue = (line: ConversionLine, value: number): number => (isBracketTopLine(line) ? Math.ceil(cents(value) / 100) : Math.round(value))
 
-/** Where the whole taxable income sits against a gains rate's top, printed as a bracket top is (both round up). */
-function readGainLine(line: GainLine, income: number, frame: LineFrame): CalibrationReadLine {
+/** Where the whole taxable income sits against a gains rate's top. The engine's income sets over, at or under; the figures
+ *  printed are `shown`, the 1040's line 15, and the top rounded up as a bracket top is, so the gap is one less the other. */
+function readGainLine(line: GainLine, income: number, shown: number, frame: LineFrame): CalibrationReadLine {
   const value = valueOf(line, frame)!
   const printed = Math.ceil(cents(value) / 100)
-  const shown = printedIncome(income)
   const name = slots.calibrationGainsTop(GAIN_LINE_PERCENT[line])
   if (cents(income) > cents(value)) return { id: line, state: 'over', words: slots.calibrationOver(printedApart(printed, shown), name, lineDollar(printed)) }
   if (readsAt((cents(value) - cents(income)) / 100, false)) return { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(printed)) }
@@ -594,7 +595,7 @@ const PIECES: readonly { readonly id: string; readonly name: string; readonly co
   { id: 'conversion', name: copy.calibrationPiecesConversion, colorIndex: 1, pattern: 'dots', read: (r) => [r.conversion] },
   { id: 'inherited', name: copy.form1040RetirementInherited, colorIndex: INHERITED_COLOR_INDEX, pattern: 'zigzag', read: (r) => [r.taxParts.inheritedTaxed] },
   { id: 'investment', name: copy.calibrationPiecesInvestment, colorIndex: 4, pattern: 'lines', read: (r) => [r.taxParts.interest, r.taxParts.enteredInvestment] },
-  { id: 'gains', name: copy.calibrationPiecesGains, colorIndex: 0, pattern: 'solid', read: (r) => [r.taxParts.gain] },
+  { id: 'gains', name: copy.calibrationPiecesGains, colorIndex: 0, pattern: 'checks', read: (r) => [r.taxParts.gain] },
 ]
 
 /** A piece as it prints: its parts each to the dollar, as `printedIncomeOf` sums them. */
@@ -619,7 +620,7 @@ function piecesView(
   const lattice = niceLattice(Math.max(1_000, ...drawn.map((r) => r.taxParts.agi)))
   const pieces = some.map((p) => ({ id: p.id, name: p.name, value: pieceOf(p.read(row)) }))
   const total = pieces.reduce((s, p) => s + p.value, 0)
-  const deduction = Math.min(total, dollars(row.taxParts.deduction))
+  const deduction = printedDeductionOf(row)
   return {
     kind: 'pieces',
     ...comparisonAxis(plan.meta, input.timeAxis, (_name, v) => formatEnteredDollar(dollars(v)), false),
@@ -634,11 +635,12 @@ function piecesView(
     pieces: pieces.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value) })),
     total: printed(total),
     deduction: printed(deduction),
-    taxable: printed(total - deduction),
+    taxable: printed(printedTaxableOf(row)),
     crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false, start) : null,
     chartNotes: [
       ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
+      ...axisPastNote(plan.meta, plan.rows, input.timeAxis),
       ...(makesPretaxDeposits(rows) ? [copy.calibrationPiecesPayNote] : []),
       ...(input.ownHsaDeposits === true && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
       ...(rows.some((r) => r.taxParts.enteredInvestment >= 1) ? [copy.calibrationPiecesEntered] : []),
@@ -688,6 +690,9 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   }
   const planIncomes = shown.map((r) => Math.max(0, income(r)!))
   const withoutIncomes = withoutShown.map((r) => Math.max(0, income(r)!))
+  // What an area draws and prints: on the gains chart the 1040's line 15 (one taxable income, one figure on every page), a
+  // dollar or two from the engine's; on the others the engine's income, rounded up where it prints.
+  const drawnIncome = (r: LedgerYearRow, engine: number): number => (chart === 'gains' && isSplit(r) ? printedTaxableOf(r) : engine)
   const withoutByIndex = shown.map((r) => {
     const w = withoutShown.findIndex((x) => x.t === r.t)
     return w === -1 ? undefined : withoutIncomes[w]
@@ -709,11 +714,11 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     id: 'cal-with',
     name: hasRoth ? copy.calibrationWith : copy.calibrationPlanAlone,
     role: 'alternative',
-    points: shown.map((r, i) => ({ year: start + r.t, value: planIncomes[i]! })),
+    points: shown.map((r, i) => ({ year: start + r.t, value: drawnIncome(r, planIncomes[i]!) })),
   }
   const areas: readonly [PairSeries] | readonly [PairSeries, PairSeries] =
     without !== null
-      ? [withArea, { id: 'cal-without', name: copy.calibrationWithout, role: 'compared', points: withoutShown.map((r, i) => ({ year: start + r.t, value: withoutIncomes[i]! })) }]
+      ? [withArea, { id: 'cal-without', name: copy.calibrationWithout, role: 'compared', points: withoutShown.map((r, i) => ({ year: start + r.t, value: drawnIncome(r, withoutIncomes[i]!) })) }]
       : [withArea]
   const lineNames = new Set(lines.map((l) => l.end))
   const lattice = niceLattice(scaleTop(drawn, values, [planIncomes, withoutByIndex]))
@@ -736,6 +741,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const year = start + r.t
   const billYear = year + irmaa.value.magiLookbackYears
   const yearIncome = planIncomes[index]!
+  const shownIncome = drawnIncome(r, yearIncome)
   // The readout names the chosen year's own bounding lines (the one under its income and the one at or over it) and the
   // plan's own line: where this year sits, not every line the chart draws for other years.
   const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], planLine)
@@ -748,8 +754,8 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   ].filter((l): l is CalibrationReadLine => l !== null)
   const readout: CalibrationReadout = {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
-    income: incomeSentence(chart, year, yearIncome, billYear),
-    lines: guardCliffGap([...yearLines.map((line) => isGainLine(line) ? readGainLine(line, yearIncome, frame) : readLine(line, yearIncome, frame, billYear, payoutOf(r, source, input.mixMoves === true), filledTo(r, line))), ...offChart]),
+    income: incomeSentence(chart, year, shownIncome, billYear),
+    lines: guardCliffGap([...yearLines.map((line) => isGainLine(line) ? readGainLine(line, yearIncome, shownIncome, frame) : readLine(line, yearIncome, frame, billYear, payoutOf(r, source, input.mixMoves === true), filledTo(r, line))), ...offChart]),
     crossing: rowsCurrent ? crossingSentence(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace', start) : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.

@@ -99,6 +99,20 @@ describe('the parts add up to the tax charged', () => {
     expect(last.taxParts!.pretaxTaxed).toBeLessThanOrEqual(last.start.pretax)
   })
 
+  // The steady market: a stock drop that leaves an account below its own required withdrawal is the known exception.
+  it.each<[string, SimulationParams]>([['surplus', spine('surplus')], ['healthgap', spine('healthgap')]])('%s, a couple of different ages: the taxed pre-tax money is what the year drew and what only moved, in every year', (key, params) => {
+    const all = rows(params)
+    for (const r of all) expect(r.taxParts!.pretaxTaxed, `t=${r.t}`).toBeCloseTo(r.draw.pretax + r.rmdToTaxable, 2)
+    if (key !== 'surplus') return
+    // The case it is here for: one of them past the required age, the other not yet, and money that only moved.
+    const [first, second] = DEV_SEEDS.surplus.people
+    const at2035 = 2035 - DEV_SEEDS.surplus.startCalendarYear
+    // Required withdrawals start at 75 for anyone born in 1960 or later (SECURE 2.0 section 107), at 73 before that.
+    const started = (p: typeof first): boolean => p!.currentAge! + at2035 >= (p!.birthYear! >= 1960 ? 75 : 73)
+    expect([started(first), started(second)].filter(Boolean)).toHaveLength(1)
+    expect(all.find((r) => r.t === at2035)!.rmdToTaxable).toBeGreaterThan(50_000)
+  })
+
   it('higher taxes: every part takes the stress copy’s multiple', () => {
     const base = spine('healthnc')
     addsUp(rows({ ...base, taxRateFactor: 1.2 }))

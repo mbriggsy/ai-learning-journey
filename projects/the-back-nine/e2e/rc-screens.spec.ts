@@ -3142,7 +3142,22 @@ async function toTaxEstimate(page: Page, seed: string): Promise<void> {
   await settleLayout(page)
 }
 
+/** The slider's pin stands under the chosen year's own column (its line in the chart), within a pixel or so. */
+async function pinUnderColumn(page: Page, chartId: string, who: string): Promise<void> {
+  const apart = () =>
+    page.evaluate((id) => {
+      const mid = (sel: string) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect()
+        return r.left + r.width / 2
+      }
+      return Math.abs(mid(`[data-chart="${id}"] .b9-year-chosen`) - mid('[data-maps-thumb]'))
+    }, chartId)
+  await expect.poll(apart, { message: `${who}: the pin under its column` }).toBeLessThanOrEqual(1.5)
+}
+
 async function auditTaxEstimate(page: Page, who: string, legend: readonly string[]): Promise<void> {
+  await pinUnderColumn(page, 'tax-estimate', who)
+  await assertCreditClear(page, 'tax-estimate', who)
   assertHcText(await hcAudit(page, ...EST), await hcFloorPx(page), { texts: [...legend], counts: { 'legend-item': legend.length, 'axis-label': 4 } }, who)
   expect(hcMarkFailures(await hcMarks(page, EST[0], EST[1])), `${who}: the chart’s marks`).toEqual([])
   await noSidewaysScroll(page, who)
@@ -3195,6 +3210,7 @@ test.describe(`tax by year · Tax Estimate at his window (${REAL.width}×${REAL.
     expect(names).toContain(copy.calibrationPiecesConversion)
     assertHcText(await hcAudit(page, ...seat), await hcFloorPx(page), { texts: names, counts: { 'legend-item': names.length, 'axis-label': 4 } }, 'healthnc REAL pieces')
     expect(hcMarkFailures(await hcMarks(page, ...seat))).toEqual([])
+    await pinUnderColumn(page, 'tax-pieces', 'healthnc REAL pieces')
     await page.evaluate(() => window.scrollTo(0, 0))
     for (const sel of [seat[1], '[data-maps-scrubber]', '[data-calibration-piece="taxable"]']) expect(await bottomOf(page, sel), `${sel} inside the first frame`).toBeLessThanOrEqual(REAL.height)
     await noSidewaysScroll(page, 'healthnc REAL pieces')

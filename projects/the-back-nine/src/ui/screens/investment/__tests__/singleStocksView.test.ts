@@ -56,7 +56,7 @@ describe('singleStocksView — Investment → Single Stocks', () => {
     // $200,000 of $1,000,000.
     expect(big).toMatchObject({ figure: '$200,000', percent: 20, share: '20%', over: true, standing: copy.singleStocksOver })
     const names = [0, 1].map((i) => accountName(household, household.enteredAccounts[i]!)).join(', ')
-    expect(big!.accounts).toBe(names[0]!.toUpperCase() + names.slice(1))
+    expect(big!.accounts.join(', ')).toBe(names[0]!.toUpperCase() + names.slice(1))
     // $3,000 of $1,000,000 prints "under 1%", and is under every limit the slider can hold.
     expect(small).toMatchObject({ figure: '$3,000', percent: 0, share: 'under 1%', over: false, standing: copy.singleStocksUnder })
     expect(v.count).toBe(slots.singleStocksCount(1, 5, true))

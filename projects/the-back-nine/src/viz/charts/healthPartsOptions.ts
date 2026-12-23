@@ -103,7 +103,7 @@ export function healthPartOptions(input: HealthPartInput): Options {
     legend: { enabled: false },
     // The credit stays on every chart (the Personal Use licence), in the top right corner's spacing: the bottom right
     // holds the last age's words.
-    credits: { enabled: true, position: { align: 'right', verticalAlign: 'top', x: -4, y: 12 } },
+    credits: { enabled: true, position: { align: 'right', verticalAlign: 'top', x: -4, y: 15 } },
     tooltip: {
       // A bar’s sentence names the first person’s age by their typed name: escaped where it is drawn (`hcPlain`); the
       // spoken copy above stays raw.
@@ -155,7 +155,7 @@ export function healthBandOptions(input: HealthBandInput): Options {
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },
     legend: { enabled: false },
-    credits: { enabled: true, position: { align: 'right', verticalAlign: 'top', x: -4, y: 12 } },
+    credits: { enabled: true, position: { align: 'right', verticalAlign: 'top', x: -4, y: 15 } },
     tooltip: {
       // A person's typed name is in the sentence: escaped where it is drawn (`hcPlain`), as the small charts do.
       formatter: function () {

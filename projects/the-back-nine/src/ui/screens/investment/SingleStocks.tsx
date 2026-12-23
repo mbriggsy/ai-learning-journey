@@ -10,7 +10,7 @@
  * which reads the rows as a table. On the phone a row stacks: the name beside the dollars, the bar, then the share and
  * the standing.
  */
-import type { Ref } from 'react'
+import { Fragment, type Ref } from 'react'
 import { CircleAlert } from 'lucide-react'
 import { cn, PageFrame, Slider } from '../../kit'
 import { copy, slots } from '../../copy'
@@ -101,7 +101,15 @@ function Stocks({ view, onLimit }: { readonly view: Extract<SingleStocksView, { 
               >
                 <span role="rowheader" className="flex min-w-0 flex-col">
                   <span className="text-body font-semibold break-words text-stone-900">{r.ticker}</span>
-                  <span className="text-label break-words text-stone-600">{r.accounts}</span>
+                  <span className="text-label break-words text-stone-600" data-stocks-accounts="">
+                    {/* A name moves to the next line whole, so no "IRA" is left alone on one; a name wider than the column splits into even lines. */}
+                    {r.accounts.map((name, i) => (
+                      <Fragment key={`${i}-${name}`}>
+                        {i > 0 ? ' ' : null}
+                        <span className="inline-block max-w-full text-balance">{i < r.accounts.length - 1 ? `${name},` : name}</span>
+                      </Fragment>
+                    ))}
+                  </span>
                 </span>
                 {/* The bar: a second cue for the printed share, on one scale from 0, the limit's line across it. */}
                 <span aria-hidden="true" className="order-3 col-span-2 laptop:order-none laptop:col-span-1">

@@ -2566,6 +2566,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     form1040Title: slots.form1040Title(2031),
     taxEstimateYear: slots.taxEstimateYear(2031),
     taxEstimateIncome: slots.taxEstimateIncome(2031, '$98,000'),
+    taxYearAxisPast: [slots.taxYearAxisPast({ mid: 'Alex', you: false }, 2050, 85), slots.taxYearAxisPast({ mid: 'you', you: true }, 2050, 85)].join(' '),
     taxEstimateTopBracket: slots.taxEstimateTopBracket(2031, '22%'),
     taxEstimateNoBracket: slots.taxEstimateNoBracket(2031),
     taxEstimateGainTop: slots.taxEstimateGainTop('15%'),

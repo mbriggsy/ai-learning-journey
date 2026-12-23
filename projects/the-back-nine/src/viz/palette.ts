@@ -281,7 +281,7 @@ export const RC_PAIRS: readonly RcPair[] = [
   // refusing out-of-pocket medical sets it beside the marketplace discount, and one refusing both (`retired`) beside lower
   // returns. U4's two rows for longer lives beside those bars are gone with it.
   { a: 'sand', b: 'sky', where: 'the stress test higher inflation beside the marketplace discount (a plan with no out-of-pocket figure)', verdict: { kind: 'floor' } },
-  { a: 'sand', b: 'deepIndigo', where: 'the stress test higher inflation beside lower returns (a plan refusing the two health stresses)', verdict: { kind: 'floor' } },
+  { a: 'sand', b: 'deepIndigo', where: 'the stress test higher inflation beside lower returns (a plan refusing the two health stresses); what makes up your income: Social Security over pay, both solid, told apart by lightness and named in the legend and the table', verdict: { kind: 'floor' } },
   // The whole-file review: a plan with an out-of-pocket figure that refuses the marketplace discount (nobody on the
   // marketplace before 65, or current law already: `health`) sets out-of-pocket medical beside lower returns.
   { a: 'salmon', b: 'deepIndigo', where: 'the stress test out-of-pocket medical beside lower returns (a plan refusing the marketplace discount)', verdict: { kind: 'floor' } },
@@ -308,7 +308,7 @@ export const RC_PAIRS: readonly RcPair[] = [
   // Roth green (dotted), HSA sky (lined); a part with nothing that year drops out, so any two can touch. The year the money
   // ran out stands beside the last column as a red cross-hatched band with its words over it.
   { a: 'deepIndigo', b: 'lightGreen', where: 'Social Security beside other income', verdict: { kind: 'floor' } },
-  { a: 'deepIndigo', b: 'blue', where: 'Social Security beside taxable withdrawals; Calibration: the 12% top, the fourth Medicare line or the marketplace limit over the run without conversions', verdict: { kind: 'floor' } },
+  { a: 'deepIndigo', b: 'blue', where: 'Social Security beside taxable withdrawals; what makes up your income: gains, checked, over solid Social Security; Calibration: the 12% top, the fourth Medicare line or the marketplace limit over the run without conversions', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'orange', where: 'Social Security beside pre-tax withdrawals; Maps: Other inflows beside what is taken from savings', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'green', where: 'Social Security beside Roth withdrawals; Maps: Other inflows beside an income and the total; Calibration: the 12% top, the fourth Medicare line or the marketplace limit over your plan', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'sky', where: 'Social Security beside HSA spending', verdict: { kind: 'floor' } },
@@ -345,7 +345,7 @@ export const RC_PAIRS: readonly RcPair[] = [
   // hatched, named, on either side.
   { a: 'red', b: 'stoneTax', where: 'Maps: Expenses beside Taxes', verdict: { kind: 'floor' } },
   { a: 'stoneTax', b: 'blue', where: 'Maps: Taxes beside Planned saving', verdict: { kind: 'floor' } },
-  { a: 'blue', b: 'sand', where: 'Maps: Planned saving beside Income not kept', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'sand', where: 'Maps: Planned saving beside Income not kept; what makes up your income: gains, checked, over solid pay', verdict: { kind: 'floor' } },
   { a: 'stoneTax', b: 'sand', where: 'Maps: Taxes beside Income not kept', verdict: { kind: 'floor' } },
   { a: 'red', b: 'sand', where: 'Maps: Expenses beside Income not kept', verdict: { kind: 'floor' } },
   { a: 'stoneGap', b: 'sand', where: 'Maps: the gap beside Income not kept', verdict: { kind: 'floor' } },

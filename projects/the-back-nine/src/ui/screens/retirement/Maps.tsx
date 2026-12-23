@@ -21,6 +21,7 @@
 import { lazy, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Slider as SliderPrimitive } from '@base-ui/react/slider'
 import { MapPin } from 'lucide-react'
+import type { AxisSpan } from '@viz/charts/axisSpan'
 import { cn, useLaptop } from '../../kit'
 import { chartWords } from '../dashboard/snapshotView'
 import { ChartSeat } from './Comparisons'
@@ -77,7 +78,9 @@ function Readout({ heading, keyLine, tier }: { readonly heading: string; readonl
   )
 }
 
-export function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly scrubber: MapsScrubber; readonly heading: string; readonly keyLine: string | null; readonly onYear: (t: number) => void }) {
+/** `span`: under a year chart, how far in from each side its first and last years stand, so each year's place on the line is
+ *  under its own column. Absent (Maps, the 1040): the line runs the full width. */
+export function YearScrubber({ scrubber, heading, keyLine, onYear, span: inset }: { readonly scrubber: MapsScrubber; readonly heading: string; readonly keyLine: string | null; readonly onYear: (t: number) => void; readonly span?: AxisSpan | undefined }) {
   const { years, index } = scrubber
   const first = years[0]
   const last = years.at(-1)
@@ -85,7 +88,7 @@ export function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly 
   const stopPct = scrubber.stopIndex === null ? null : (scrubber.stopIndex / span) * 100
   const pinPct = (index / span) * 100
   const word = useRef<HTMLSpanElement>(null)
-  const place = useStopWordPlace(word, stopPct, pinPct)
+  const place = useStopWordPlace(word, stopPct, pinPct, inset)
   if (first === undefined || last === undefined) return null
   // A run of one year (a plan already running out in its first year, every `failing*` seed): there is no year to move
   // to, so no slider (a 0-to-1 range would be inert, the same year at both caps). That year's label, with its "Ran
@@ -114,6 +117,7 @@ export function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly 
         if (at !== undefined) onYear(at.t)
       }}
       className="flex w-full flex-col gap-1"
+      {...(inset !== undefined ? { style: { paddingLeft: inset.left, paddingRight: inset.right } } : {})}
       data-maps-scrubber=""
     >
       <SliderPrimitive.Label className="sr-only">{scrubber.label}</SliderPrimitive.Label>
@@ -179,7 +183,7 @@ export function stopWordPlace(width: number, stopPx: number, pinPx: number, word
 }
 
 /** `stopWordPlace`, measured on the page and again on every resize. */
-function useStopWordPlace(word: RefObject<HTMLSpanElement | null>, stopPct: number | null, pinPct: number): { readonly side: 'right' | 'left' | 'pin'; readonly px: number | null } {
+function useStopWordPlace(word: RefObject<HTMLSpanElement | null>, stopPct: number | null, pinPct: number, inset: AxisSpan | undefined): { readonly side: 'right' | 'left' | 'pin'; readonly px: number | null } {
   const [place, setPlace] = useState<{ side: 'right' | 'left' | 'pin'; px: number | null }>({ side: 'right', px: null })
   useLayoutEffect(() => {
     const el = word.current
@@ -193,7 +197,7 @@ function useStopWordPlace(word: RefObject<HTMLSpanElement | null>, stopPct: numb
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [word, stopPct, pinPct])
+  }, [word, stopPct, pinPct, inset?.left, inset?.right])
   return place
 }
 

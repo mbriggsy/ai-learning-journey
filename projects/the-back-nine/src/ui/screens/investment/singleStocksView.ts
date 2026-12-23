@@ -41,7 +41,7 @@ export interface SingleStockRow {
   /** The share's words: "24%", or "under 1%". */
   readonly share: string
   /** The accounts that hold it, by name. */
-  readonly accounts: string
+  readonly accounts: readonly string[]
   /** At or above the limit, by the printed percent. */
   readonly over: boolean
   /** The row's words for the limit: at or above it, or under it. */
@@ -119,7 +119,7 @@ export function singleStocksView(d: ScenarioDraft, limitAsked: number, agedBalan
       figure: money(s.dollars),
       percent,
       share: slots.singleStocksShare(percent),
-      accounts: cap(s.accountIndexes.map((i) => accountName(d, d.enteredAccounts[i]!)).join(', ')),
+      accounts: s.accountIndexes.map((i, at) => (at === 0 ? cap(accountName(d, d.enteredAccounts[i]!)) : accountName(d, d.enteredAccounts[i]!))),
       over,
       standing: over ? copy.singleStocksOver : copy.singleStocksUnder,
       bar: drawn(s.dollars) / scale,

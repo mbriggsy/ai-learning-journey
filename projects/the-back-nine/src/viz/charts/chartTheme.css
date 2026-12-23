@@ -88,8 +88,10 @@
     font-size: var(--text-label);
   }
 
-  /* The credit stays (the Personal Use licence asks for it at all times), small and quiet. */
+  /* The credit stays (the Personal Use licence asks for it at all times), small and quiet. Each chart sets its baseline 2 to
+     4 px over the bottom edge, where the tail of its "g" was cut; the lift shows the whole word on every chart. */
   .highcharts-credits {
+    transform: translateY(-3px);
     fill: var(--color-stone-600);
     font-size: var(--text-axis);
   }
@@ -136,8 +138,12 @@
     fill: var(--b9-ink-dots, var(--b9-pattern-ink, var(--color-stone-600)));
     stroke: none;
   }
+  .b9-pattern--checks .b9-pattern-ink {
+    fill: var(--b9-ink-checks, var(--b9-pattern-ink, var(--color-stone-600)));
+    stroke: none;
+  }
 
-  /* A series given `className: 'b9-hatch'` (or dots, lines, cross, vlines, zigzag, stripes) fills from its pattern, and so does its legend
+  /* A series given `className: 'b9-hatch'` (or dots, lines, cross, vlines, zigzag, stripes, checks) fills from its pattern, and so does its legend
      symbol, so the second cue reaches the legend too. */
   .b9-hatch .highcharts-point,
   .b9-hatch .highcharts-area,
@@ -173,6 +179,11 @@
   .b9-zigzag .highcharts-area,
   .highcharts-legend-item.b9-zigzag .highcharts-point {
     fill: url(#b9-zigzag);
+  }
+  .b9-checks .highcharts-point,
+  .b9-checks .highcharts-area,
+  .highcharts-legend-item.b9-checks .highcharts-point {
+    fill: url(#b9-checks);
   }
 
   /* ── Printed values never hide (decision 7, owed from RC1): hovering one series must not fade another's printed
@@ -676,6 +687,11 @@
     --b9-ink-lines: var(--highcharts-color-4);
     --b9-ink-cross: var(--highcharts-color-5);
     --b9-ink-vlines: var(--highcharts-color-3);
+    --b9-ink-checks: var(--highcharts-color-0);
+  }
+  .b9-years .b9-checks .highcharts-point {
+    stroke: var(--b9-ink-checks);
+    stroke-width: 1;
   }
   .b9-years .b9-vlines .highcharts-point {
     stroke: var(--b9-ink-vlines);

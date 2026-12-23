@@ -20,6 +20,7 @@ import { YearScrubber } from '../retirement/Maps'
 import type { DrawerTarget } from '../profile/profileView'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
+import { useChartSpan } from './chartSpan'
 import type { CalibrationChart, CalibrationPieces, CalibrationView } from './calibrationView'
 
 const YearBars = lazy(() => import('@viz/charts/YearBars').then((m) => ({ default: m.YearBars })))
@@ -57,78 +58,7 @@ export function CalibrationPanel({
           {view.words}
         </p>
       ) : (
-        <>
-          <div className="flex flex-col items-center gap-1">
-            <ChartTitle items={view.charts} value={view.chart} onValueChange={onChart} />
-            <p className="text-center text-label text-stone-600" data-calibration-title="">
-              {view.title}
-            </p>
-          </div>
-          <LoadingVeil loading={view.updating} label={copy.calibrationWaiting}>
-            <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-start laptop:gap-10">
-              <div className="flex min-w-0 flex-col gap-3">
-                <div className="min-w-0" data-calibration-seat="">
-                <ChartSeat title={view.title}>
-                  <CalibrationAreas
-                    chartId="tax-calibration"
-                    areas={view.areas}
-                    lines={view.lines}
-                    lattice={view.lattice}
-                    axisDollar={view.axisDollar}
-                    figure={view.areaFigure}
-                    lineFigure={lineFigure}
-                    pointWords={view.pointWords}
-                    axisTitle={view.axisTitle}
-                    axisOffset={view.axisOffset}
-                    chosenYear={view.scrubber.years[view.scrubber.index]?.year}
-                    words={{
-                      ...chartWords(view.title),
-                      description: [view.readout.income, ...view.readout.lines.map((l) => l.words), ...(view.readout.crossing !== null ? [view.readout.crossing] : [])].join(' '),
-                    }}
-                    height={CALIBRATION_HEIGHT}
-                  />
-                </ChartSeat>
-                </div>
-                <YearScrubber
-                  scrubber={view.scrubber}
-                  heading={view.heading}
-                  keyLine={null}
-                  onYear={(t) => {
-                    const at = view.scrubber.years.find((y) => y.t === t)
-                    if (at !== undefined) onYear(at.year)
-                  }}
-                />
-              </div>
-              <section aria-label={copy.calibrationLinesLabel} className="flex min-w-0 flex-col gap-2" data-calibration-readout="">
-                {view.readout.conversion !== null ? (
-                  <p className="text-body text-stone-900 tabular-nums" data-calibration-conversion="">
-                    {view.readout.conversion}
-                  </p>
-                ) : null}
-                <p className="text-body font-semibold text-stone-900 tabular-nums" data-calibration-income="">
-                  {view.readout.income}
-                </p>
-                <ul className="flex flex-col gap-1.5">
-                  {view.readout.lines.map((l) => (
-                    <li key={l.id} className="text-body text-stone-900 tabular-nums" data-calibration-line={l.id} data-calibration-state={l.state}>
-                      {l.words}
-                    </li>
-                  ))}
-                </ul>
-                {view.readout.crossing !== null ? (
-                  <p className="text-body text-stone-900 tabular-nums" data-calibration-crossing="">
-                    {view.readout.crossing}
-                  </p>
-                ) : null}
-              </section>
-            </div>
-          </LoadingVeil>
-          {view.chartNotes.map((n) => (
-            <p key={n} className="text-label text-stone-600" data-calibration-note="">
-              {n}
-            </p>
-          ))}
-        </>
+        <Lines view={view} onChart={onChart} onYear={onYear} />
       )}
       {view.notes.map((n) => (
         <p key={n} className="text-label text-stone-600" data-calibration-tray="">
@@ -140,12 +70,94 @@ export function CalibrationPanel({
   )
 }
 
+/** An income against its lines, year by year, with the chosen year's readout beside it. */
+function Lines({ view, onChart, onYear }: { readonly view: Extract<CalibrationView, { kind: 'chart' }>; readonly onChart: (c: CalibrationChart) => void; readonly onYear: (year: number) => void }) {
+  const { ask, span } = useChartSpan(view.scrubber)
+  return (
+    <>
+      <div className="flex flex-col items-center gap-1">
+        <ChartTitle items={view.charts} value={view.chart} onValueChange={onChart} />
+        <p className="text-center text-label text-stone-600" data-calibration-title="">
+          {view.title}
+        </p>
+      </div>
+      <LoadingVeil loading={view.updating} label={copy.calibrationWaiting}>
+        <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-start laptop:gap-10">
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="min-w-0" data-calibration-seat="">
+            <ChartSeat title={view.title}>
+              <CalibrationAreas
+                chartId="tax-calibration"
+                areas={view.areas}
+                lines={view.lines}
+                lattice={view.lattice}
+                axisDollar={view.axisDollar}
+                figure={view.areaFigure}
+                lineFigure={lineFigure}
+                pointWords={view.pointWords}
+                axisTitle={view.axisTitle}
+                axisOffset={view.axisOffset}
+                chosenYear={view.scrubber.years[view.scrubber.index]?.year}
+                axisSpan={ask}
+                words={{
+                  ...chartWords(view.title),
+                  description: [view.readout.income, ...view.readout.lines.map((l) => l.words), ...(view.readout.crossing !== null ? [view.readout.crossing] : [])].join(' '),
+                }}
+                height={CALIBRATION_HEIGHT}
+              />
+            </ChartSeat>
+            </div>
+            <YearScrubber
+              scrubber={view.scrubber}
+              heading={view.heading}
+              keyLine={null}
+              span={span}
+              onYear={(t) => {
+                const at = view.scrubber.years.find((y) => y.t === t)
+                if (at !== undefined) onYear(at.year)
+              }}
+            />
+          </div>
+          <section aria-label={copy.calibrationLinesLabel} className="flex min-w-0 flex-col gap-2" data-calibration-readout="">
+            {view.readout.conversion !== null ? (
+              <p className="text-body text-stone-900 tabular-nums" data-calibration-conversion="">
+                {view.readout.conversion}
+              </p>
+            ) : null}
+            <p className="text-body font-semibold text-stone-900 tabular-nums" data-calibration-income="">
+              {view.readout.income}
+            </p>
+            <ul className="flex flex-col gap-1.5">
+              {view.readout.lines.map((l) => (
+                <li key={l.id} className="text-body text-stone-900 tabular-nums" data-calibration-line={l.id} data-calibration-state={l.state}>
+                  {l.words}
+                </li>
+              ))}
+            </ul>
+            {view.readout.crossing !== null ? (
+              <p className="text-body text-stone-900 tabular-nums" data-calibration-crossing="">
+                {view.readout.crossing}
+              </p>
+            ) : null}
+          </section>
+        </div>
+      </LoadingVeil>
+      {view.chartNotes.map((n) => (
+        <p key={n} className="text-label text-stone-600" data-calibration-note="">
+          {n}
+        </p>
+      ))}
+    </>
+  )
+}
+
 /** What makes up each year's income for tax (tax by year): the columns over every year, the chosen year's pieces beside. */
 /** The pieces chart's height on the phone, where its legend runs one name to a line. */
 const PIECES_PHONE_HEIGHT = 380
 
 function Pieces({ view, onChart, onYear }: { readonly view: CalibrationPieces; readonly onChart: (c: CalibrationChart) => void; readonly onYear: (year: number) => void }) {
   const year = view.scrubber.years[view.scrubber.index]!.year
+  const { ask, span } = useChartSpan(view.scrubber)
   const height = useWide() ? CALIBRATION_HEIGHT : PIECES_PHONE_HEIGHT
   const row = (id: string, name: string, amount: string, strong: boolean) => (
     <tr key={id} className={`border-b border-stone-300 ${strong ? 'font-semibold' : ''}`} data-calibration-piece={id}>
@@ -183,6 +195,7 @@ function Pieces({ view, onChart, onYear }: { readonly view: CalibrationPieces; r
                     axisOffset={view.axisOffset}
                     {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
                     chosenYear={year}
+                    axisSpan={ask}
                     legend={view.sources.length > 1}
                   />
                 </ChartSeat>
@@ -192,6 +205,7 @@ function Pieces({ view, onChart, onYear }: { readonly view: CalibrationPieces; r
               scrubber={view.scrubber}
               heading={view.heading}
               keyLine={null}
+              span={view.sources.length === 0 ? undefined : span}
               onYear={(t) => {
                 const at = view.scrubber.years.find((y) => y.t === t)
                 if (at !== undefined) onYear(at.year)

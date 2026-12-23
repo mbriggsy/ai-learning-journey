@@ -13,6 +13,7 @@ import { DisplayDoor } from '../settings/DisplayDrawer'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import type { DrawerTarget } from '../profile/profileView'
+import { useChartSpan } from './chartSpan'
 import { TAX_ESTIMATE_CHARTS, type BandRow, type TaxEstimateChart, type TaxEstimateView } from './taxEstimateView'
 
 const YearBars = lazy(() => import('@viz/charts/YearBars').then((m) => ({ default: m.YearBars })))
@@ -91,20 +92,16 @@ function BandTable({ id, title, words, inside, rows }: { readonly id: string; re
   )
 }
 
-export function TaxEstimatePanel({
-  view,
-  onChart,
-  onYear,
-  estimate,
-  onOpenDoor,
-}: {
+interface PanelProps {
   readonly view: TaxEstimateView
   readonly onChart: (c: TaxEstimateChart) => void
   /** The chosen calendar year. */
   readonly onYear: (year: number) => void
   readonly estimate: readonly YieldEstimateFlag[]
   readonly onOpenDoor: (door: DrawerTarget) => void
-}) {
+}
+
+export function TaxEstimatePanel({ view, ...props }: PanelProps) {
   if (view.kind !== 'chart') {
     return (
       <p className="py-12 text-center text-body text-stone-900" data-tax-estimate={view.kind} data-tax-estimate-words="">
@@ -112,6 +109,11 @@ export function TaxEstimatePanel({
       </p>
     )
   }
+  return <Drawn view={view} {...props} />
+}
+
+function Drawn({ view, onChart, onYear, estimate, onOpenDoor }: Omit<PanelProps, 'view'> & { readonly view: Extract<TaxEstimateView, { kind: 'chart' }> }) {
+  const { ask, span } = useChartSpan(view.scrubber)
   return (
     <div className="flex flex-col gap-6" data-tax-estimate="chart" data-tax-estimate-chart={view.chart}>
       <LoadingVeil loading={view.updating} label={copy.calibrationWaiting}>
@@ -138,6 +140,7 @@ export function TaxEstimatePanel({
                   axisOffset={view.axisOffset}
                   {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
                   chosenYear={view.year}
+                  axisSpan={ask}
                   blanks={view.blanks}
                   legend={view.sources.length > 1}
                 />
@@ -147,6 +150,7 @@ export function TaxEstimatePanel({
                 scrubber={view.scrubber}
                 heading={view.heading}
                 keyLine={null}
+                span={view.sources.length === 0 ? undefined : span}
                 onYear={(t) => {
                   const at = view.scrubber.years.find((y) => y.t === t)
                   if (at !== undefined) onYear(at.year)
@@ -193,7 +197,7 @@ export function TaxEstimatePanel({
                   </tr>
                 </tbody>
               </table>
-              {view.yearNotes.map((n) => (
+              {[...(view.shareNote !== null ? [view.shareNote] : []), ...view.yearNotes].map((n) => (
                 <p key={n} className="text-label text-stone-600" data-tax-year-note="">
                   {n}
                 </p>

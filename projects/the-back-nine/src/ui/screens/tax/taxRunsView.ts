@@ -243,6 +243,16 @@ export function comparisonAxis(
   return { axisTitle, axisOffset, pointWords: (age, name, dollars) => slots.claimsYearPoint(axisTitle, age, name, figure(name, dollars), hedged) }
 }
 
+/** On an axis of the first person's age, where the chart runs on past their last year: said, since the numbers go on counting
+ *  the age of someone no longer living. Nothing on the years axis, or where they live to the chart's end. */
+export function axisPastNote(meta: TableMeta, rows: readonly LedgerYearRow[], timeAxis: TimeAxis): string[] {
+  const alone = timeAxis === 'ages' ? rows.findIndex((r) => r.alive[0] !== true) : -1
+  if (alone < 1) return []
+  const t = rows[alone - 1]!.t
+  const first = meta.people[0]!
+  return [slots.taxYearAxisPast(first, meta.startCalendarYear + t, first.currentAge + t)]
+}
+
 const capitalize = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + s.slice(1))
 
 /** A value as the charts print it. */

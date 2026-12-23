@@ -108,8 +108,32 @@ describe('taxEstimateView', () => {
   it('a plan dated on the essentials alone says its years spend the essentials alone; a plan on its full budget does not', () => {
     const floor = rowsOf(DEV_SEEDS.datemixed, 10, 'floor')
     expect(floor.meta.track).toBe('floor')
-    expect(viewOf(floor).notes[0]).toBe(copy.taxEstimateFloorTrack)
-    for (const plan of [working, retired]) expect(viewOf(plan).notes).not.toContain(copy.taxEstimateFloorTrack)
+    // Under the year's total, beside the chart whose drop it explains, and said once.
+    expect(viewOf(floor).yearNotes[0]).toBe(copy.taxEstimateFloorTrack)
+    expect(viewOf(floor).notes).not.toContain(copy.taxEstimateFloorTrack)
+    for (const plan of [working, retired]) expect(viewOf(plan).yearNotes).not.toContain(copy.taxEstimateFloorTrack)
+  })
+
+  it('the printed shares add up to the printed total by hand, or the page says they are rounded', () => {
+    let says = 0
+    for (const plan of [working, retired, rowsOf(DEV_SEEDS.datemixed, 10, 'floor')])
+      for (const r of plan.rows) {
+        const v = viewOf(plan, { year: plan.meta.startCalendarYear + r.t })
+        const tenths = (s: string | null) => Math.round(Number((s ?? '0%').replace('%', '')) * 10)
+        const exact = v.parts.reduce((s, p) => s + tenths(p.share), 0) === tenths(v.total.share)
+        expect(v.shareNote, `t=${r.t}`).toBe(exact ? null : copy.taxEstimateSharesRounded)
+        if (!exact) says += 1
+      }
+    expect(says).toBeGreaterThan(0)
+    // Its first year: 12.2%, 0.0% and 7.7% over 19.8%.
+    expect(viewOf(rowsOf(DEV_SEEDS.datemixed, 10, 'floor')).shareNote).toBe(copy.taxEstimateSharesRounded)
+  })
+
+  it('the age axis runs past the first person’s last year: the page says so, and not on the years axis', () => {
+    const { people, startCalendarYear } = retired.meta
+    const past = slots.taxYearAxisPast(people[0]!, startCalendarYear + people[0]!.lastAge - people[0]!.currentAge, people[0]!.lastAge)
+    expect(viewOf(retired).notes).toContain(past)
+    expect(viewOf(retired, { timeAxis: 'years' }).notes).not.toContain(past)
   })
 
   it('what working-year income leaves out: the pre-tax deposits, and HSA deposits B9 does not take off, each only where made', () => {

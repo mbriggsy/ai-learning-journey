@@ -862,8 +862,8 @@ const movesRequired = (rows: readonly LedgerYearRow[]): boolean => rows.some((r)
 
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). `pretaxMoved`: a pre-tax draw shows, and some of
- *  the required withdrawal only moved. */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, firstYearPaid = false): string[] {
+ *  the required withdrawal only moved. `requiredMoved`: the latter in the whole run, said beside the totals that leave it out. */
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
@@ -872,6 +872,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     ...(shown.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
     ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
+    ...(shown.has('total-in') && shown.has('total-out') && requiredMoved ? [copy.cashFlowsRequiredMovedNote] : []),
     ...(shown.has('into-savings') ? [copy.cashFlowsIntoSavingsNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
@@ -1266,7 +1267,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const footnotes = [
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
-      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, tab === 'summary' && paid?.t === 0)),
+      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
     // The drill's care column goes blank from the run-out on; and where the run-out year alone has a care cost the rows know

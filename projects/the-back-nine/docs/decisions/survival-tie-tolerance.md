@@ -19,11 +19,12 @@ with the shrinkage off. Ranked on the average it could crown a plan that printed
 futures the two rankings agreed on seven (pay less) and six (leave more), and where they differed the middle's pick was better on the
 second set each time, by $19,000 at most (2026-12-19). The payload carries
 what was traded (`oddsTrade.ts`), so the page can print the counts.
-**The grade does not check the dollars** (measured 2026-12-23): it compares the pick's odds with the runner-up's, while the pick is
-chosen on the middle future's dollars. On a couple still working, with $650,000 pre-tax, $250,000 Roth and $54,000 a year of
-spending, the grade was "just-do-it" and the pick led by $173 on about $1.1 million. Over 21 other sets of futures that lead ran
-from -$293 to $447 and was $0 or less in 10; the pick's odds were ahead in all 21. So with someone still working and the grade
-read on the odds, the card claims the odds alone (`recommendGradeConfidentOdds`). Everything below is the all-retired rule, unchanged.
+**No grade checks the gap that chose the pick** (measured 2026-12-23). The grade compares the pick's odds with the runner-up's
+or, where nearly every future lasts, their average dollars; the pick is chosen on the middle future's dollars. On `date65` with
+$650,000 in the 401(k) and $54,000 a year of spending, "leave more", the grade was "just-do-it" and the pick led by $173 on
+about $1.1 million. Over 21 other sets of 16,000 futures (seeds 910,000 + 7,919 × i) that lead ran from -$293 to $447 and was $0
+or less in 10; the pick's odds were ahead of the runner-up's in all 21. So with someone still working the card says what was
+checked and what was not (`recommendGradeOddsOnly`, `recommendGradeAverageOnly`). Everything below is the all-retired rule, unchanged.
 
 ## What this record decides
 

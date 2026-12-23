@@ -3711,11 +3711,11 @@ export const copy = {
   cashFlowsInheritedTaken: 'Drawn',
   cashFlowsInheritedBooked: 'Already out',
   cashFlowsInheritedMovedShort: 'Moved to taxable',
-  /** Where a pre-tax draw shows and some year moved part of the required withdrawal (`rmdToTaxable`): the draw's column is
-   *  what the year used (`draw.pretax`), never the part that only moved. An inherited IRA's own column holds both. */
   // The household's own required withdrawal: an inherited IRA's moved part is in both totals (`ledgerRowCashIn`).
   cashFlowsRequiredMovedNote:
     'If a year doesn’t need all of a required withdrawal from your pre-tax accounts, B9 moves the rest to Taxable. Neither total counts that move. “Income tax” holds its tax.',
+  /** Where a pre-tax draw shows and some year moved part of the required withdrawal (`rmdToTaxable`): the draw's column is
+   *  what the year used (`draw.pretax`), never the part that only moved. An inherited IRA's own column holds both. */
   cashFlowsPretaxDrawnNote: 'Money drawn from pre-tax leaves out what B9 moved to Taxable.',
   cashFlowsInheritedRequiredNote:
     'An inherited IRA’s Required is the least the law says must come out in a year. In its last year, that’s everything left. B9 draws at its set pace, never below Required. The part the year doesn’t need goes to your brokerage and bank accounts.',

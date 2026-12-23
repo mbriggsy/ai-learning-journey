@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SeriesOptionsType, XAxisOptions } from 'highcharts/highcharts.src'
+import { withAxisSpan } from '../axisSpan'
 import { calibrationOptions, type CalibrationChartInput } from '../calibrationOptions'
 
 /**
@@ -53,5 +54,16 @@ describe('calibrationOptions — the drawing order', () => {
       expect(zOf(plan)).toBeLessThanOrEqual(zOf(line))
       expect(series.indexOf(plan)).toBeLessThan(series.indexOf(line))
     }
+  })
+
+  it('the report to the slider under it runs after the chart’s own handler, which keeps the line names apart', () => {
+    const calls: string[] = []
+    const base = calibrationOptions(input)
+    expect(base.chart!.events!.render, 'the chart has a handler to keep').toBeDefined()
+    const own = { ...base, chart: { ...base.chart, events: { render: () => void calls.push('own') } } }
+    const wrapped = withAxisSpan(own, () => ({ from: 2050, through: 2052, report: (span) => void calls.push(JSON.stringify(span)) }), input.axisOffset)
+    const chart = { chartWidth: 500, xAxis: [{ toPixels: (x: number) => (x - (2050 + input.axisOffset)) * 100 + 60 }] }
+    wrapped.chart!.events!.render!.call(chart as never, {} as never)
+    expect(calls).toEqual(['own', '{"left":60,"right":240}'])
   })
 })

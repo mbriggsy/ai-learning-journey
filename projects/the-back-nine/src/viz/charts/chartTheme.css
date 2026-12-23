@@ -88,7 +88,7 @@
     font-size: var(--text-label);
   }
 
-  /* The credit stays (the Personal Use licence asks for it at all times), small and quiet. Each chart sets its baseline 2 to
+  /* The credit stays (the Personal Use licence asks for it at all times), small and quiet. Most charts set its baseline 2 to
      4 px over the bottom edge, where the tail of its "g" was cut; the lift shows the whole word on every chart. */
   .highcharts-credits {
     transform: translateY(-3px);

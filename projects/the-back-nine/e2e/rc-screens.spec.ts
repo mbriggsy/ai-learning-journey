@@ -3062,6 +3062,7 @@ async function auditCalibration(page: Page, who: string): Promise<void> {
     return [...document.querySelectorAll(`${sel} .highcharts-data-label`)].map((l) => l.getBoundingClientRect().left - plot)
   }, CAL[0])
   for (const r of right) expect(r, `${who}: an end name sits right of the plot`).toBeGreaterThanOrEqual(0)
+  await pinUnderColumn(page, 'tax-calibration', who, 'b9-cal-chosen')
   // The readout: the year's income, to the dollar with no "~" (the U9 card's (d)), and where it sits against each line.
   await expect(page.locator('[data-calibration-income]')).toHaveText(/: \$[\d,]+\./)
   expect(await page.locator('[data-calibration-line]').count(), `${who}: the readout names a line`).toBeGreaterThan(0)
@@ -3143,15 +3144,15 @@ async function toTaxEstimate(page: Page, seed: string): Promise<void> {
 }
 
 /** The slider's pin stands under the chosen year's own column (its line in the chart), within a pixel or so. */
-async function pinUnderColumn(page: Page, chartId: string, who: string): Promise<void> {
+async function pinUnderColumn(page: Page, chartId: string, who: string, line = 'b9-year-chosen'): Promise<void> {
   const apart = () =>
-    page.evaluate((id) => {
+    page.evaluate(({ id, line }) => {
       const mid = (sel: string) => {
         const r = document.querySelector(sel)!.getBoundingClientRect()
         return r.left + r.width / 2
       }
-      return Math.abs(mid(`[data-chart="${id}"] .b9-year-chosen`) - mid('[data-maps-thumb]'))
-    }, chartId)
+      return Math.abs(mid(`[data-chart="${id}"] .${line}`) - mid('[data-maps-thumb]'))
+    }, { id: chartId, line })
   await expect.poll(apart, { message: `${who}: the pin under its column` }).toBeLessThanOrEqual(1.5)
 }
 

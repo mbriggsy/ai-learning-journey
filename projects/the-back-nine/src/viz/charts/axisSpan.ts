@@ -18,25 +18,32 @@ export interface AxisSpanAsk {
   readonly report: (span: AxisSpan) => void
 }
 
-/** Adds the report to a chart's options. The options are built once per picture, so the ask is read when the chart draws. */
-export function useAxisSpan(ask: AxisSpanAsk | undefined, axisOffset: number): (options: Options) => Options {
-  const held = useRef(ask)
-  held.current = ask
-  if (ask === undefined) return (options) => options
-  return (options) => ({
+/** A chart's options with the report added after its own render handler (Calibration's keeps its line names apart). */
+export function withAxisSpan(options: Options, asked: () => AxisSpanAsk | undefined, axisOffset: number): Options {
+  const own = options.chart?.events?.render
+  return {
     ...options,
     chart: {
       ...options.chart,
       events: {
-        render: function () {
-          const now = held.current
+        ...options.chart?.events,
+        render: function (event) {
+          own?.call(this, event)
+          const ask = asked()
           const axis = this.xAxis[0]
-          if (now === undefined || axis === undefined) return
-          const left = Math.round(axis.toPixels(now.from + axisOffset, false))
-          const right = Math.round(this.chartWidth - axis.toPixels(now.through + axisOffset, false))
-          if (Number.isFinite(left) && Number.isFinite(right)) now.report({ left, right })
+          if (ask === undefined || axis === undefined) return
+          const left = Math.round(axis.toPixels(ask.from + axisOffset, false))
+          const right = Math.round(this.chartWidth - axis.toPixels(ask.through + axisOffset, false))
+          if (Number.isFinite(left) && Number.isFinite(right)) ask.report({ left, right })
         },
       },
     },
-  })
+  }
+}
+
+/** The options are built once per picture, so the ask is read when the chart draws, never held from the build. */
+export function useAxisSpan(ask: AxisSpanAsk | undefined, axisOffset: number): (options: Options) => Options {
+  const held = useRef(ask)
+  held.current = ask
+  return ask === undefined ? (options) => options : (options) => withAxisSpan(options, () => held.current, axisOffset)
 }

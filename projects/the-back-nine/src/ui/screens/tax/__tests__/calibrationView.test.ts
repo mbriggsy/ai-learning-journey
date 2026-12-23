@@ -791,7 +791,7 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(apart, 'years where the engine’s figure rounded up is another dollar').toBeGreaterThan(5)
   })
 
-  it('colour is never the only signal: Social Security and pay are the income chart’s only solid parts, and no two others share a pattern', () => {
+  it('the income chart’s two blues part by pattern: gains are checked, Social Security and pay are its only solid parts, and no two others share a pattern', () => {
     const drawn = [rowsOf(seed('healthnc')), rowsOf(seed('inherited')), rowsOf(seed('datenc'), 4)].flatMap((plan) => pieces(plan).sources)
     const patternOf = new Map(drawn.map((s) => [s.id, s.pattern]))
     expect(patternOf.get('gains')).toBe('checks')

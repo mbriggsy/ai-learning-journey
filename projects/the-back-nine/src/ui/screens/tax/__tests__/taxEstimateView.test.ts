@@ -148,9 +148,9 @@ describe('taxEstimateView', () => {
     expect(one.sources, 'the one year ran out: nothing to chart').toEqual([])
     expect(one.noChartWords).toBe(copy.taxEstimateNoChart)
     expect(one.yearNotes).toContain(copy.taxYearRanOutPart)
-    // Money the plan leaves alone until 59½ is still there: the line says so, as every other page does.
+    // Money B9 doesn’t draw from until 59½ is still there: the line says so, as every other page does.
     const held: LedgerYearRow = { ...plan.rows[0]!, heldAtRunOut: 1_083_000 }
-    expect(viewOf({ ...plan, rows: [held] }).yearNotes.join(' ')).toContain('still in accounts this plan leaves alone')
+    expect(viewOf({ ...plan, rows: [held] }).yearNotes.join(' ')).toContain('is still in accounts B9 doesn’t draw from until 59½.')
     const grown = rowsOf({ ...DEV_SEEDS.failing, enteredAccounts: DEV_SEEDS.failing.enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday! * 8 })) })
     return check(grown)
   })

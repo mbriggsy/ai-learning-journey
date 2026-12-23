@@ -3659,6 +3659,12 @@ export const copy = {
   cashFlowsAccountsWithdrawals: 'Withdrawals from accounts',
   cashFlowsAccountsRmd: 'Required withdrawals',
   cashFlowsAccountsConversions: 'Roth conversions',
+  cashFlowsAccountsLoans: 'Loan balances',
+  cashFlowsWorkedOutNote: 'A figure marked ~ is worked out by B9.',
+  /** The balances are the loan's own schedule: the run can leave a payment unpaid once the money runs out. */
+  cashFlowsLoanBalancesNote:
+    'Each figure is what you still owe at the end of the year, in today’s dollars. It assumes you make every payment.',
+  cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the balance you entered.',
   cashFlowsYearNotesHeading: 'Notes by year',
   cashFlowsEndTotalNote: 'Total is the tool’s own sum of the year-end balances shown beside it.',
   // Each inherited IRA's group on Required withdrawals (the Act 5 plan's U13), under its account's name.

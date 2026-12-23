@@ -165,7 +165,7 @@ function oracle(r: LedgerYearRow): Record<string, number> {
 }
 
 /** The Accounts tables' oracles, by table. */
-function accountsOracle(table: AccountsTable, r: LedgerYearRow): Record<string, number> {
+function accountsOracle(table: Exclude<AccountsTable, 'loans'>, r: LedgerYearRow): Record<string, number> {
   switch (table) {
     case 'end':
       return { taxable: r.end.taxable, 'pretax-0': r.pretaxEndByPerson![0]!, 'pretax-1': r.pretaxEndByPerson![1]!, roth: r.end.roth, hsa: r.end.hsa, total: totalAcrossBuckets(r.end) }
@@ -483,6 +483,26 @@ describe('cashFlowsView — Accounts', () => {
       // With no inherited IRA beside them, the bucket columns are the whole table and sit under no group's name.
       expect(tableOf(v).columns.some((c) => c.kind === 'group'), table).toBe(false)
     }
+  })
+})
+
+describe('cashFlowsView — Loan balances', () => {
+  const loan = { id: 'loan-car', name: 'Car loan', owner: 'both' as const, balance: 12_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0, monthlyPayment: 500 }
+
+  it('is offered only with a loan; a column a loan, 0 once paid off, blank before its balance was entered; the notes say what it assumes', () => {
+    const loans = [loan, { ...loan, id: 'loan-boat', name: 'Boat loan', balanceYear: 2027 }]
+    // $12,000 at 0% and $500 a month: $6,000 owed at the end of the first year, nothing at the end of the second.
+    const v = cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans }))
+    const t = tableOf(v)
+    expect(leavesOf(t.columns).slice(2).map((l) => l.header)).toEqual(['Car loan', 'Boat loan'])
+    expect(t.rows.map((r) => [r.cells['loan-loan-car']!.text, r.cells['loan-loan-boat']!.text])).toEqual([['~6,000', ''], ['~0', `~${Math.floor(6_000 / 1.0241).toLocaleString('en-US')}`]])
+    expect(v.footnotes).toEqual([copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, copy.cashFlowsLoanBalancesBlankNote])
+    expect(v.sourceKey).toEqual([])
+    expect(v.csvName).toBe('cash-flows-loans-your-plan-steady.csv')
+    expect(cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan] })).footnotes).not.toContain(copy.cashFlowsLoanBalancesBlankNote)
+    const none = cashFlowsView(input({ tab: 'accounts', accounts: 'loans' }))
+    expect(none.accountsSelect!.value).toBe('end')
+    expect(none.accountsSelect!.items.map((i) => i.value)).not.toContain('loans')
   })
 })
 

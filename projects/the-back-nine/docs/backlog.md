@@ -5213,7 +5213,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Direction.** None: no wrong answer, a what-if the household cannot try.
 - **Prescription.** Add the repeat box and the three-way "How its cost changes" choice to the tray's spending-line row (`ActionItemsTray.tsx` over `trayView.ts`), reusing `budgetForm.ts`'s read-backs and change helpers (`rateReadBack`, `repeatReadBack`, `lineChangeOf`, `withLineChange`) and `LineRow`'s fields (`ExpensesDrawers.tsx`, exported for it). A replace lever then stores its own repeat and rate, so re-judge KTD13 in the same build: `sameLine` compares the two new fields, and telling a repeat the household chose from one the plan has since moved needs a new kept-what-if field, the plan line's repeat when the lever was kept (a saved-shape change, judged under `docs/architecture.md` §7.3), since a replace lever today stores only the whole line.
 
-### Loans stop at today's record — no loan what-if in the tray, no loan that starts later or replaces another, and no loan's balance by year
+### Loans stop at today's record — no loan what-if in the tray, and no loan that starts later or replaces another
+
+**2026-12-23: step (2) of the prescription is built.** Cash Flows → Accounts has a Loan balances table (`src/intake/loanBalances.ts` over the walk's `endBalanceByYear`), shown only on a plan with a loan. Steps (1) and (3) stay open.
 
 `M` · **pilot** (build) · filed 2026-12-09 (b9-56) by gap 4's U11 (the plan's Deferred to Follow-Up Work, carried from the CLOSED Tier 3 *A mortgage or other fixed-payment loan has no record of its own…*)
 

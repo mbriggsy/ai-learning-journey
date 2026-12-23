@@ -1152,6 +1152,7 @@ export default function Shell({
       tab: cfTab,
       drill: cfDrill,
       accounts: cfAccounts,
+      ...(cfAnswer?.draft.loans !== undefined ? { loans: cfAnswer.draft.loans } : {}),
       maps: { t: cfMapT, choice: cfMapChoice },
       readOnly,
       future: view,

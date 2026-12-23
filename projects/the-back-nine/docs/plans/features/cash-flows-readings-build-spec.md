@@ -5,8 +5,8 @@ Branch: `wt-cashflows`. This file stands alone: everything the lane learned is h
 **Delete this file in the commit that lands the last item.** It names code by symbol and file: its line numbers were
 taken out on 2026-12-23, so grep the names.
 
-**Where the lane is (2026-12-23):** items 1 and 2 are built (growth in dollars; yearly totals with the premiums on the
-Summary). Items 3 and 4 are next, in that order.
+**Where the lane is (2026-12-23):** items 1, 2 and 3 are built (growth in dollars; yearly totals with the premiums on
+the Summary; loan balances). Item 4 is next.
 
 ## What is being built, in landing order
 
@@ -114,10 +114,7 @@ Sizes: one unit is about one focused commit. Item 1 about 1, item 2 about 1 to 2
 **Item 2, yearly totals: built.** `ledgerRowCashOut` is undefined on every run-out row, so the Summary's Total spent and
 saved and Difference are blank there and a year note says so (`cashFlowsRunOutTotalsBlank`): item 4 replaces both.
 
-**Item 3, loan balances (one commit).** Appendix B, "Item 1". A new field on the loan schedule, a small reader in a new
-`src/intake/loanBalances.ts`, a sixth choice in the Accounts table switcher shown only when the plan holds a loan, one
-footnote. Never a Net Worth tab, never a loan subtracted from the accounts' total, and never balances on `TableMeta`
-inside `tableRequestsOn` (the weekly identity run digests it).
+**Item 3, loan balances: built.**
 
 **Item 4, after the run-out (about 4 units).** Appendix B, "Item 2" and "Build order": A1 carry the list, A2 the income
 chart with Shortage on top, B1 the run-out row as paid, B2 the later rows with their notes. The paired form's later years

@@ -27,7 +27,8 @@
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
 import { ledgerRowCashDifference, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
-import type { LedgerYearRow } from '@shared/model'
+import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
+import type { LedgerYearRow, LoanRecord } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
@@ -42,7 +43,7 @@ export type CashFlowsTab = 'maps' | 'summary' | 'invested' | 'accounts'
 /** The Summary's drills: RightCapital's underlined headers B9 can break down. Income tax is never one (gap 10). `other`
  *  is Other inflows (gap 5's U5): each inheritance or gift by name. */
 export type SummaryDrill = 'income' | 'distribution' | 'other' | 'expenses' | 'saving'
-export type AccountsTable = 'end' | 'deposits' | 'withdrawals' | 'rmd' | 'conversions'
+export type AccountsTable = 'end' | 'deposits' | 'withdrawals' | 'rmd' | 'conversions' | 'loans'
 /** The plan select: your plan, the working what-if, a kept what-if, the recommendation, or your plan beside the
  *  what-if open on Analysis (U15's paired form). */
 export type CashFlowsPick = 'plan' | 'new' | 'recommended' | 'paired' | `kept:${string}`
@@ -162,6 +163,9 @@ export interface CashFlowsInput {
   /** A read-only tab (plan 4.0): Maps writes nothing either way; carried to its composer. */
   readonly readOnly: boolean
   readonly accounts: AccountsTable
+  /** The plan's loans, for the Loan balances table: it is offered only where there is one. No what-if changes a loan, so
+   *  one list serves every run. */
+  readonly loans?: readonly LoanRecord[]
   readonly future: TableView
   readonly pick: CashFlowsPick
   /** What the plan select can offer. */
@@ -441,7 +445,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
 /** The Accounts tab's tables: one column per bucket (the pre-tax one per person where the run keeps them apart), and one
  *  per inherited IRA, never pooled (the Act 5 plan's U13, KTD22); on Required withdrawals each inherited IRA is a group of
  *  its own, its required amount beside what came out and what moved to taxable. */
-function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly LedgerYearRow[]): (FieldSpec | GroupSpec)[] {
+function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly LedgerYearRow[], loans: readonly LoanBalances[]): (FieldSpec | GroupSpec)[] {
   const split = rows[0]?.pretaxEndByPerson !== undefined
   const holdsBucket = (b: 'taxable' | 'roth' | 'hsa') => meta.sources[b].length > 0
   const pretaxEnd = split
@@ -512,6 +516,10 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
         ),
       ]
     }
+    // What each loan still owes at the year's end, one column a loan, never taken off the accounts' Total (the register's
+    // net-worth negative). A paid-off year prints 0; a year before the balance was entered prints blank.
+    case 'loans':
+      return loans.map((l): FieldSpec => ({ id: `loan-${l.id}`, header: l.name, read: (r) => l.endByT[r.t] ?? undefined, balance: true, always: true }))
     case 'conversions':
       return [{ id: 'conversion', header: copy.workbenchPairToRoth, read: (r) => r.conversion, always: true }]
   }
@@ -669,6 +677,7 @@ const ACCOUNTS_ITEMS: readonly { readonly value: AccountsTable; readonly label: 
   { value: 'withdrawals', label: copy.cashFlowsAccountsWithdrawals },
   { value: 'rmd', label: copy.cashFlowsAccountsRmd },
   { value: 'conversions', label: copy.cashFlowsAccountsConversions },
+  { value: 'loans', label: copy.cashFlowsAccountsLoans },
 ]
 
 /** The plan select's choices, and the pick it shows (a pick no longer offered reads your plan). `single`: Maps draws one
@@ -870,6 +879,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const pick = plan.value
   const paired = pick === 'paired'
   const drill = tab === 'summary' && !paired ? input.drill : null
+  const planLoans = input.loans ?? []
+  // A pick of Loan balances on a plan with no loan left reads the first table.
+  const accounts: AccountsTable = input.accounts === 'loans' && planLoans.length === 0 ? 'end' : input.accounts
   const base = {
     tabs: {
       label: copy.cashFlowsTabsLabel,
@@ -881,7 +893,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ],
       value: tab,
     },
-    accountsSelect: tab === 'accounts' && !paired ? { label: copy.cashFlowsAccountsLabel, items: ACCOUNTS_ITEMS, value: input.accounts } : null,
+    accountsSelect: tab === 'accounts' && !paired ? { label: copy.cashFlowsAccountsLabel, items: ACCOUNTS_ITEMS.filter((i) => i.value !== 'loans' || planLoans.length > 0), value: accounts } : null,
     mapsSelect: tab === 'maps' ? mapsViewSelect(input.maps.choice) : null,
     futureSelect: {
       label: copy.workbenchViewLegend,
@@ -900,7 +912,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ? `your-plan-and-${fileSlug(input.otherName ?? copy.workbenchRailWhatIfLabel, 'what-if')}`
     : fileSlug(plan.items.find((i) => i.value === pick)?.label ?? '', pick === 'plan' ? 'plan' : 'what-if')
   const nameFor = (validDrill: boolean): string =>
-    `cash-flows-${paired ? 'paired' : tab === 'accounts' ? input.accounts : validDrill && drill !== null ? drill : tab}-${runSlug}-${future}.csv`
+    `cash-flows-${paired ? 'paired' : tab === 'accounts' ? accounts : validDrill && drill !== null ? drill : tab}-${runSlug}-${future}.csv`
   const crumbs = (valid: boolean): CashFlowsView['breadcrumb'] =>
     // The paired form is one table on either tab (it has no Accounts tables and no drills): its title names it.
     paired
@@ -1058,6 +1070,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
 
   const composed = composeYearTable({ rows, meta, view: future, ...(future === 'rough' ? { roughEndYear: input.roughYears.end } : {}) })
 
+  const loans = loanBalancesReal(planLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1)
   let columns: CfNode[]
   let fields: FieldSpec[]
   let validDrill = false
@@ -1071,7 +1084,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   } else {
     fields = []
     columns = [YEAR, AGE]
-    for (const m of tab === 'invested' ? investedFields(meta) : accountsFields(input.accounts, meta, rows)) {
+    for (const m of tab === 'invested' ? investedFields(meta) : accountsFields(accounts, meta, rows, loans)) {
       if (!isGroupSpec(m)) {
         if (holds(m, rows)) {
           fields.push(m)
@@ -1099,14 +1112,17 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(tab === 'summary' && !validDrill && r.t === rows.find((row) => row.ranOut)?.t ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutTotalsBlank)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ])
-  const showsTotal = tab === 'accounts' && input.accounts === 'end'
+  const showsLoans = tab === 'accounts' && accounts === 'loans'
+  const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
-  const putInShown = (tab === 'accounts' && input.accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
-  // The tab shows no account's own column, so it prints no key to them.
-  const sourceKey = tab === 'invested' ? [] : composed.sourceKey
+  const putInShown = (tab === 'accounts' && accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
+  // Neither Invested assets nor Loan balances has an account's own column, so neither prints a key to them.
+  const sourceKey = tab === 'invested' || showsLoans ? [] : composed.sourceKey
   const footnotes = [
-    ...singleFootnotes(columns, meta, putInShown, showsTotal),
+    ...(showsLoans
+      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
+      : singleFootnotes(columns, meta, putInShown, showsTotal)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
   ]

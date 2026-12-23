@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { LoanRecord } from '@shared/model'
+import { loanBalancesReal } from '../loanBalances'
 import { loanProblems, loanSchedule, loansBesideSpending } from '../loanSchedule'
 
 /** AE3's loan: $300,000 read in January 2026 at 6% with the textbook 30-year payment. */
@@ -25,6 +26,28 @@ const closedForm = (b: number, yearlyRate: number, p: number, n: number): number
   const i = yearlyRate / 12
   return b * (1 + i) ** n - (p * ((1 + i) ** n - 1)) / i
 }
+
+describe('the balance at each year’s end', () => {
+  it('is the closed form after that year’s December payment, 0 from the payoff year on, and nothing before the year it was read', () => {
+    const s = loanSchedule(AE3, 2024, 2057)
+    expect(s.endBalanceByYear.slice(0, 2), 'read in January 2026').toEqual([null, null])
+    expect(s.endBalanceByYear[2026 - 2024]).toBeCloseTo(closedForm(300_000, 0.06, 1_798.65, 12), 4)
+    expect(s.endBalanceByYear[2035 - 2024]).toBeCloseTo(251_057.433076, 4)
+    expect(s.endBalanceByYear[2054 - 2024]).toBeCloseTo(closedForm(300_000, 0.06, 1_798.65, 348), 4)
+    expect(s.endBalanceByYear.slice(2055 - 2024)).toEqual([0, 0, 0])
+    // Read in July, six payments fall in the first year.
+    expect(loanSchedule({ ...AE3, balanceMonth: 7 }, 2026, 2026).endBalanceByYear[0]).toBeCloseTo(closedForm(300_000, 0.06, 1_798.65, 6), 4)
+    // Paid off early in 2036: $251,057.43 still owed the year before, nothing that year.
+    expect(loanSchedule({ ...AE3, payoffYear: 2036 }, 2035, 2037).endBalanceByYear).toEqual([expect.closeTo(251_057.433076, 4), 0, 0])
+  })
+
+  it('in today’s dollars it takes the price index the payments take: 2.41% a year from 2026', () => {
+    const [b] = loanBalancesReal([AE3], 2026, 12)
+    expect([b!.id, b!.name]).toEqual(['loan-mortgage', 'Mortgage'])
+    expect(b!.endByT[0]).toBeCloseTo(closedForm(300_000, 0.06, 1_798.65, 12), 4)
+    expect(b!.endByT[9]).toBeCloseTo(251_057.433076 / 1.0241 ** 9, 3)
+  })
+})
 
 describe('loanSchedule — the walk, by calendar year (KTD7)', () => {
   it('[test setup] the closed form gives the textbook figures this suite types', () => {

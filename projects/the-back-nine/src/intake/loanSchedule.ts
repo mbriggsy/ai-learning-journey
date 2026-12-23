@@ -52,6 +52,9 @@ export interface LoanSchedule {
   /** The dollars charged in each calendar year from the plan's first year through its last, in the loan's fixed dollars:
    *  index 0 is the first year. 0 in a year nothing is owed. */
   readonly byYear: readonly number[]
+  /** What is still owed at the end of each of the same calendar years, in the loan's fixed dollars: 0 from the year of its
+   *  last charge on. `null` where the walk holds no balance: a year before the balance was read, or past its century. */
+  readonly endBalanceByYear: readonly (number | null)[]
   /** The month of the walk's last payment, on the payments alone (the early payoff year aside): what the drawer's
    *  read-back names ("paid off in December 2055"). `null` when the balance outlives a century of payments. */
   readonly naturalPayoff: LoanMonth | null
@@ -112,8 +115,12 @@ export function loanSchedule(loan: LoanRecord, firstYear: number, lastYear: numb
   // An early payoff year past the natural payoff is the drawer's refusal (`loanProblems`); here the payments alone run.
   const early = loan.payoffYear !== undefined && (naturalYear === null || loan.payoffYear <= naturalYear) ? loan.payoffYear : undefined
   const payoffLump = early === undefined ? undefined : Math.max(0, w.balanceAtStart.get(early) ?? 0)
+  const last = early ?? naturalYear
   const byYear: number[] = []
+  const endBalanceByYear: (number | null)[] = []
   for (let y = firstYear; y <= lastYear; y++) {
+    // A year ends on the balance the next one starts with, December's payment made.
+    endBalanceByYear.push(y < loan.balanceYear ? null : last !== null && y >= last ? 0 : (w.balanceAtStart.get(y + 1) ?? null))
     if (early !== undefined) {
       byYear.push(y < early ? yearly : y === early ? payoffLump! : 0)
     } else if (naturalYear === null || y < naturalYear) {
@@ -124,9 +131,10 @@ export function loanSchedule(loan: LoanRecord, firstYear: number, lastYear: numb
   }
   return {
     byYear,
+    endBalanceByYear,
     naturalPayoff: w.naturalPayoff,
     ...(payoffLump !== undefined ? { payoffLump } : {}),
-    lastChargeYear: early ?? naturalYear,
+    lastChargeYear: last,
   }
 }
 

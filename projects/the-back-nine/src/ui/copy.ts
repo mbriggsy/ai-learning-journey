@@ -56,6 +56,11 @@ const STEADY_ONE = 'One future: a steady market, with stocks and bonds each at t
  *  same return every year" read as stocks earning what bonds earn (B28 of the U11 cold read). */
 const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds each at their own middle return every year.'
 
+/** Cash Flows' "~" key and its rounding line, shared by the tables that print them (Invested assets, the Summary, Loan
+ *  balances), so each says it in the same words. */
+const CASH_FLOWS_WORKED_OUT = 'B9 works out each figure marked ~.'
+const CASH_FLOWS_ROUNDED = 'Each figure is rounded, so a row may not add up to the dollar.'
+
 /** The tray's spending-style row, a plan that offers no rule: where the hold figure is asked, and what picking there does. */
 const TRAY_NEEDS_HOLD_HEAD =
   'Guardrails and Floor and Ceiling need to know how much of your spending can’t be cut. Retirement expenses asks it, under Profile → Expenses, once you pick one of them there, which puts that style on your plan.'
@@ -3660,7 +3665,14 @@ export const copy = {
   cashFlowsAccountsRmd: 'Required withdrawals',
   cashFlowsAccountsConversions: 'Roth conversions',
   cashFlowsAccountsLoans: 'Loan balances',
-  cashFlowsWorkedOutNote: 'A figure marked ~ is worked out by B9.',
+  cashFlowsWorkedOutNote: CASH_FLOWS_WORKED_OUT,
+  /** Over the Loan balances table, in place of the market's line: no market moves a loan. */
+  cashFlowsLoanBalancesWhat: 'The market does not change these balances. The table ends early if your money runs out.',
+  /** A loan's balance is the one figure here a reader can hold against a lender's, and the two drift apart every year: the
+   *  page is in today's dollars and a loan's dollars are fixed. The balances are the loan's own schedule, so the run can
+   *  leave a payment unpaid once the money runs out. */
+  cashFlowsLoanBalancesNote:
+    'Each figure is what you still owe at the end of the year, in today’s dollars. In later years your lender’s statement will show more, because a loan’s dollars stay the same while prices rise. To plan a payoff, use your lender’s figure. B9 assumes you make every payment.',
   cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the balance you entered.',
   cashFlowsYearNotesHeading: 'Notes by year',
   cashFlowsEndTotalNote: 'Total is the tool’s own sum of the year-end balances shown beside it.',
@@ -3725,11 +3737,11 @@ export const copy = {
   cashFlowsColLeftToOthers: 'Left to someone else',
   cashFlowsColMarketGrowth: 'Growth from the market',
   cashFlowsColEndingBalance: 'Ending balance',
-  cashFlowsInvestedApproxNote: 'B9 works out each figure marked ~. The first year’s starting balance is what you entered.',
+  cashFlowsInvestedApproxNote: `${CASH_FLOWS_WORKED_OUT} The first year’s starting balance is what you entered.`,
   cashFlowsInvestedAccountsNote: 'Each figure counts all your accounts together.',
   /** The loop's own order (`stepYear`: withdrawals, then growth, then deposits), so he can follow a row across. */
   cashFlowsInvestedOrderNote:
-    'B9 takes a year’s withdrawals out at its start and puts deposits in at its end. Growth is on the money in between. Each figure is rounded, so a row may not add up to the dollar.',
+    `B9 takes a year’s withdrawals out at its start and puts deposits in at its end. Growth is on the money in between. ${CASH_FLOWS_ROUNDED}`,
   /** Both growth figures (this table's and Savings' chart): the rows are in today's dollars, and the yield is reinvested. */
   marketGrowthNote: 'Growth from the market is in today’s dollars, so it is lower than your statements show. It includes interest and dividends.',
   cashFlowsGrowthLossNote: 'Growth in parentheses is a loss: the money grew less than prices did, or it fell.',
@@ -3737,16 +3749,15 @@ export const copy = {
   /** The run-out year's row: no growth is worked out (`ledgerRowMarketGrowth` is undefined there). */
   cashFlowsRunOutNoGrowth: 'B9 works out no growth for the year the money runs out.',
   cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
-  // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`, `ledgerRowCashDifference`). "Total inflows" is Maps' name for
+  // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`). "Total inflows" is Maps' name for
   // the same sum (`mapsTotalIn`). Maps' "Total outflows" also holds the income not kept, so this one has its own name.
   cashFlowsColTotalOut: 'Total spent and saved',
-  cashFlowsColDifference: 'Difference',
   cashFlowsColEmployerPart: 'From an employer, part of the deposits',
   cashFlowsTotalsNote:
-    'Total spent and saved counts spending, health premiums, taxes and the money you put into savings. Difference is the income left after that. B9 does not carry it into the next year.',
-  cashFlowsTotalsRoundingNote: 'Each figure is rounded on its own, so the parts can miss a total by a few dollars.',
+    'Total spent and saved counts spending, health premiums, taxes and the money you put into savings. Income not kept is what is left after that. B9 does not carry it into the next year.',
+  cashFlowsTotalsRoundingNote: CASH_FLOWS_ROUNDED,
   cashFlowsEmployerPartNote: 'Money from an employer goes straight into the accounts, so neither total counts it.',
-  cashFlowsRunOutTotalsBlank: 'Total spent and saved and Difference are blank. Spending and health premiums here are what the year needed, not what it paid.',
+  cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank. Spending and health premiums here are what the year needed, not what it paid.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
   cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads your plan across all of them.`,
@@ -8998,11 +9009,6 @@ export const slots = {
   cashFlowsPayTaxed: (label: string): string => `Pay counted for tax, ${label}`,
   cashFlowsOtherTaxed: (label: string): string => `Other income counted for tax, ${label}`,
   cashFlowsAgesKey: (labels: readonly string[]): string => `Age shows ${labels.join(' / ')}.`,
-  /** The balances are the loan's own schedule: the run can leave a payment unpaid once the money runs out. `agedFrom`: the
-   *  year a plan opened in a later one was built, whose dollars every table is in; a loan is the figure a reader can hold
-   *  against a statement. */
-  cashFlowsLoanBalancesNote: (agedFrom: number | null): string =>
-    `Each figure is what you still owe at the end of the year, in ${agedFrom === null ? 'today’s' : agedFrom} dollars. It assumes you make every payment.`,
   /** Two loans of one name, told apart by their order on Net Worth. */
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,

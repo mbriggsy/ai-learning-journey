@@ -5803,7 +5803,7 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 
 ### ✅ CLOSED 2026-12-23 — Cash Flows can't print RightCapital's Total inflows and Total outflows: two flows have no field on the year row
 
-**✅ CLOSED 2026-12-23: built from fields the row already holds, no field added.** The Summary closes its two bands on Total inflows and Total spent and saved, with Difference beside them; the employer's part of the deposits has its own column and is in neither total. All are engine readers (`ledgerRowCashIn`, `ledgerRowCashOut`, `ledgerRowCashDifference`, `ledgerRowEmployerDeposits` in `src/engine/sequencing.ts`), so the one-field law's negative holds. Over every dev seed in both futures the difference is the income not kept to within $2 (`mapsView.test.ts`).
+**✅ CLOSED 2026-12-23: built from fields the row already holds, no field added.** The Summary closes its two bands on Total inflows and Total spent and saved, with Income not kept beside them; the employer's part of the deposits has its own column and is in neither total. All are engine readers (`ledgerRowCashIn`, `ledgerRowCashOut`, `ledgerRowEmployerDeposits` in `src/engine/sequencing.ts`), so the one-field law's negative holds. Over every dev seed in both futures the two totals differ by the income not kept to within $2 (`mapsView.test.ts`).
 
 `S` · **pilot** · filed 2026-11-24 (b9-6) by Act 6 · RC6's build (its totals measurement)
 

@@ -103,7 +103,8 @@ describe('mapsView — the balance over every dev seed, both futures', () => {
         if (r.ranOut) return
         funded++
         const who = `${run.name} ${run.view} t=${r.t}`
-        expect(Math.abs(cell('difference') - r.incomeNotKept), who).toBeLessThan(2)
+        expect(cell('not-kept'), who).toBe(r.incomeNotKept)
+        expect(Math.abs(cell('total-in') - cell('total-out') - r.incomeNotKept), who).toBeLessThan(2)
         const shown = (re: RegExp) => ids.filter((id) => re.test(id)).reduce((s, id) => s + cell(id), 0)
         // Each part prints to the dollar and a part under $1 has no column, so the sums sit within a dollar a part.
         expect(Math.abs(shown(moneyIn) - cell('total-in')), `${who}: money in`).toBeLessThan(5)

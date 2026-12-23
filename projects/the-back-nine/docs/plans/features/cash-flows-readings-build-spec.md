@@ -112,7 +112,7 @@ Sizes: one unit is about one focused commit. Item 1 about 1, item 2 about 1 to 2
 **Item 1, investment growth: built.**
 
 **Item 2, yearly totals: built.** `ledgerRowCashOut` is undefined on every run-out row, so the Summary's Total spent and
-saved and Difference are blank there and a year note says so (`cashFlowsRunOutTotalsBlank`): item 4 replaces both.
+saved is blank there and a year note says so (`cashFlowsRunOutTotalsBlank`): item 4 replaces both.
 
 **Item 3, loan balances: built.**
 

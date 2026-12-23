@@ -180,7 +180,8 @@ export const ledgerRowCashIn = (r: LedgerYearRow): number =>
 /** The year's CASH SPENT AND SAVED on a yearly row: spending (medical and loan payments inside it), the health premiums
  *  (the income surcharge inside Medicare's), income tax, the pay
  *  check's two taxes, the household's own deposits, the left over kept, the inherited cash moved to taxable and one-time
- *  money kept. Never the income not kept: that is what is left ({@link ledgerRowCashDifference}). UNDEFINED where the row
+ *  money kept. Never the income not kept: that is what is left. In a funded year {@link ledgerRowCashIn} less this is the
+ *  row's `incomeNotKept` to within $2: the left over's whole-dollar snap is the only slack. UNDEFINED where the row
  *  does not hold what the year paid: the year the money runs out (its spending and premiums are what the year asked for)
  *  and a working year with no cost given (no `spending`). */
 export const ledgerRowCashOut = (r: LedgerYearRow): number | undefined =>
@@ -195,13 +196,6 @@ export const ledgerRowCashOut = (r: LedgerYearRow): number | undefined =>
       r.leftOverCredit +
       (r.inherited ?? []).reduce((s, e) => s + e.movedToTaxable, 0) +
       (r.oneTimeIn ?? 0)
-
-/** {@link ledgerRowCashIn} less {@link ledgerRowCashOut}, undefined where the latter is. In a funded year it is the row's
- *  `incomeNotKept` to within $2: the left over's whole-dollar snap is the only slack. */
-export const ledgerRowCashDifference = (r: LedgerYearRow): number | undefined => {
-  const out = ledgerRowCashOut(r)
-  return out === undefined ? undefined : ledgerRowCashIn(r) - out
-}
 
 /** The EMPLOYER'S part of a working row's deposits: `contribution` holds the household's and the employer's together,
  *  `workingYear.ownDeposits` the household's alone, both from the one deposit schedule. Undefined with no pay check on

@@ -3453,12 +3453,12 @@ test.describe(`RC5 · the plan list on the phone (${PHONE.width}×${PHONE.height
 
 const RC6_SEEDS = ['tablewidest', 'retired', 'dip'] as const
 /** The Summary columns the widest seed draws (`cashFlowsView.ts`'s `summarySpecs`). It was planted for the old table's boxes,
- *  so five top columns it never fills (the first person's other income, Roth put in, the conversion, income not kept, a short year)
+ *  so four top columns it never fills (the first person's other income, Roth put in, the conversion, a short year)
  *  are read by the composer's own tests, not here: this pin catches the seed drifting narrower. */
 const TABLE_WIDEST_COLUMNS: readonly string[] = [
   'year', 'age', 'pay-0', 'pay-1', 'social-security', 'other-1', 'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend', 'total-in',
   'spending', 'aca-net', 'medicare', 'medicare-extras', 'income-tax', 'tax-on-pay', 'payroll', 'put-in-taxable', 'put-in-pretax', 'put-in-hsa',
-  'employer-part', 'kept-in-taxable', 'total-out', 'difference',
+  'employer-part', 'kept-in-taxable', 'total-out', 'not-kept',
 ]
 const cfFrame = (page: Page) => page.locator('[data-table-frame]')
 const cfSelect = (page: Page, name: string) => page.locator('[data-cash-flows-controls]').getByRole('combobox', { name })
@@ -5869,6 +5869,15 @@ for (const size of RC12_SIZES) {
       expect((await oneTimeLayout(cfFrame(page).locator('thead'))).splits, `${who} drill: header words broken across two lines`).toEqual([])
       await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsLoanNote)
       await noSidewaysScroll(page, `${who} drill`)
+      // Accounts → Loan balances: the loan's own column, what the table is, and the note on the lender's higher figure.
+      await page.getByRole('tab', { name: copy.cashFlowsTabAccounts, exact: true }).click()
+      await page.getByRole('combobox', { name: copy.cashFlowsAccountsLabel }).click()
+      await page.getByRole('option', { name: copy.cashFlowsAccountsLoans, exact: true }).click()
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+      await expect(cfFrame(page).locator('thead th[data-col="loan-loan-mortgage"]')).toBeVisible()
+      await expect(page.locator('main.result')).toContainText(copy.cashFlowsLoanBalancesWhat)
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsLoanBalancesNote)
+      await noSidewaysScroll(page, `${who} loan balances`)
     })
   })
 }

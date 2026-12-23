@@ -8,6 +8,7 @@ import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { LedgerYearRow } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
 import { copy, slots } from '../../../copy'
+import { lifespansLine } from '../../../workbench/yearTableChrome'
 import { tableRequestsOn, type TableMeta, type TablePerson } from '../../../workbench/tableRun'
 import {
   cashFlowsCsv,
@@ -125,7 +126,6 @@ function oracle(r: LedgerYearRow): Record<string, number> {
   return {
     'total-in': inAll,
     'total-out': outAll,
-    difference: inAll - outAll,
     'employer-part': r.contribution.taxable + r.contribution.pretax + r.contribution.roth + r.contribution.hsa - wy.ownDeposits,
     'pay-0': r.payByPerson[0]!,
     'pay-1': r.payByPerson[1]!,
@@ -231,7 +231,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend', 'total-in',
       'spending', 'aca-net', 'medicare', 'medicare-extras', 'income-tax', 'tax-on-pay', 'payroll',
       'put-in-taxable', 'put-in-pretax', 'put-in-roth', 'put-in-hsa', 'employer-part', 'kept-in-taxable', 'total-out',
-      'difference', 'conversion', 'not-kept',
+      'not-kept', 'conversion',
     ])
     expectOneFieldPerCell(v, oracle)
     expect(t.columns.slice(2).map((c) => c.header)).toEqual([copy.cashFlowsBandIn, copy.cashFlowsBandOut, copy.cashFlowsBandOwn])
@@ -315,7 +315,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     const headers = (columns: readonly CfNode[]): string[] => columns.flatMap((c) => [c.header, ...(c.kind === 'group' ? headers(c.columns) : [])])
     for (const drill of [null, 'income', 'distribution', 'expenses', 'saving'] as const) {
       const all = headers(tableOf(cashFlowsView(input({ drill }))).columns).join(' | ')
-      expect(all).not.toMatch(drill === null ? /Goals|Other inflows|Federal|State|FICA|Net flows/i : /Total|Difference|Goals|Other inflows|Federal|State|FICA|Net flows/i)
+      expect(all).not.toMatch(drill === null ? /Goals|Other inflows|Federal|State|FICA|Net flows/i : /Total|Goals|Other inflows|Federal|State|FICA|Net flows/i)
     }
   })
 
@@ -335,7 +335,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     )
     const t = tableOf(cashFlowsView(input({ plan: ready(quiet) })))
     const ids = leafIds(t.columns)
-    for (const gone of ['pay-0', 'pay-1', 'tax-on-pay', 'payroll', 'put-in-taxable', 'conversion', 'not-kept']) expect(ids).not.toContain(gone)
+    for (const gone of ['pay-0', 'pay-1', 'tax-on-pay', 'payroll', 'put-in-taxable', 'conversion']) expect(ids).not.toContain(gone)
     expect(ids).toContain('spending')
     expect(ids).toContain('income-tax')
     expect(t.rows[0]!.cells['spending']!.text).toBe('')
@@ -353,9 +353,9 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
         draw: { taxable: 0, pretax: 25_000, roth: 0 }, hsaSpend: 0, contribution: none, leftOverCredit: 0, spending: 55_000,
         premiums: { acaNet: 0, medicare: 5_000, irmaaSurcharge: 1_000, medicareExtras: 2_000 }, taxPaid: 4_500, incomeNotKept: 500, ...over,
       })
-    const v = cashFlowsView(input({ plan: ready([retired(0), retired(1, { spending: 55_500, incomeNotKept: 0 }), retired(2, { ranOut: true })]) }))
-    const cells = tableOf(v).rows.map((r) => ['total-in', 'total-out', 'difference'].map((id) => r.cells[id]!.text))
-    expect(cells).toEqual([['~67,000', '~66,500', '~500'], ['~67,000', '~67,000', '~0'], ['~67,000', '', '']])
+    const v = cashFlowsView(input({ plan: ready([retired(0), retired(1, { spending: 55_500, incomeNotKept: 0 }), retired(2, { ranOut: true, incomeNotKept: 0 })]) }))
+    const cells = tableOf(v).rows.map((r) => ['total-in', 'total-out', 'not-kept'].map((id) => r.cells[id]!.text))
+    expect(cells).toEqual([['~67,000', '~66,500', '~500'], ['~67,000', '~67,000', '~0'], ['~67,000', '', '~0']])
     expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2028, copy.cashFlowsRunOutTotalsBlank))
     expect(v.footnotes).toContain(copy.cashFlowsTotalsNote)
     expect(v.footnotes, 'no match, no word of one').not.toContain(copy.cashFlowsEmployerPartNote)
@@ -404,7 +404,7 @@ describe('cashFlowsView — an inheritance or gift (gap 5’s U5): Other inflows
     'other-inflows-0': r.oneTimeInByItem![0]!,
     'other-inflows-1': r.oneTimeInByItem![1]!,
     'one-time-kept': r.oneTimeIn!,
-    // In and straight back out into savings, so it raises both totals and leaves the difference alone.
+    // In and straight back out into savings, so it raises both totals and leaves what is not kept alone.
     'total-in': oracle(r)['total-in']! + r.oneTimeIn!,
     'total-out': oracle(r)['total-out']! + r.oneTimeIn!,
   })
@@ -496,13 +496,23 @@ describe('cashFlowsView — Loan balances', () => {
     const t = tableOf(v)
     expect(leavesOf(t.columns).slice(2).map((l) => l.header)).toEqual(['Car loan', 'Boat loan'])
     expect(t.rows.map((r) => [r.cells['loan-loan-car']!.text, r.cells['loan-loan-boat']!.text])).toEqual([['~6,000', ''], ['~0', `~${Math.floor(6_000 / 1.0241).toLocaleString('en-US')}`]])
-    expect(v.footnotes).toEqual([copy.cashFlowsWorkedOutNote, slots.cashFlowsLoanBalancesNote(null), copy.cashFlowsLoanBalancesBlankNote])
+    expect(v.footnotes).toEqual([copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, copy.cashFlowsLoanBalancesBlankNote])
     expect(v.sourceKey).toEqual([])
     expect(v.csvName).toBe('cash-flows-loans-your-plan-steady.csv')
     expect(cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan] })).footnotes).not.toContain(copy.cashFlowsLoanBalancesBlankNote)
-    // Opened in a later year, the figures are in the plan's own year's dollars; two loans of one name are numbered.
+    // The words over it, on the page and closing its file: no market, no stop and no spending, in either future.
+    const over = [copy.cashFlowsLoanBalancesWhat, lifespansLine(META.people), slots.cashFlowsAgesKey(META.people.map((p) => p.label))]
+    for (const future of ['steady', 'rough'] as const) {
+      const w = cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan], future, plan: ready(ROWS, { ...META, track: 'floor' }) }))
+      expect(w.lines).toEqual(over)
+      expect(w.caption).toBe(copy.cashFlowsLoanBalancesWhat)
+      expect(w.csv).toContain(copy.cashFlowsLoanBalancesWhat)
+      expect(w.csv).not.toContain(copy.workbenchSteadyWhatFile)
+    }
+    // Opened in a later year, the note names the dollars every other table does; two loans of one name are numbered.
     const aged = cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan, { ...loan, id: 'loan-car-2' }], wallCalendarYear: 2028 }))
-    expect(aged.footnotes[1]).toContain('in 2026 dollars')
+    expect(aged.footnotes[1]).toBe(copy.cashFlowsLoanBalancesNote)
+    expect(aged.lines).toContain(slots.workbenchAged(2026))
     expect(leavesOf(tableOf(aged).columns).slice(2).map((l) => l.header)).toEqual(['Car loan (1)', 'Car loan (2)'])
     const none = cashFlowsView(input({ tab: 'accounts', accounts: 'loans' }))
     expect(none.accountsSelect!.value).toBe('end')

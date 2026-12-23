@@ -8,7 +8,7 @@
  *  - Every printed figure is ONE field of its run's row, on the table's one grain, through the one figure rule
  *    (`tableFigure`): "~" on a projected figure, year 0's entered pay, other income and spending exact, and the direction
  *    in each column's own words ("taken out", "put in"), never colour; a short left over in parentheses. Nothing here adds,
- *    nets or re-derives a dollar figure. The Summary's two totals, their difference and the employer's part of the deposits
+ *    nets or re-derives a dollar figure. The Summary's two totals and the employer's part of the deposits
  *    are the engine's readers (`ledgerRowCashIn` and its neighbours in `@engine/sequencing`); RightCapital's summed Income
  *    Inflows / Planned Distribution / Planned Saving cells are not drawn: each is a header over its one-field columns, and
  *    its drill shows every field it holds (the pilot's call, 2026-11-24, b9-6). Every part of a total is on the Summary
@@ -26,7 +26,7 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
-import { ledgerRowCashDifference, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
+import { ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
 import type { LedgerYearRow, LoanRecord } from '@shared/model'
 import { copy, slots } from '../../copy'
@@ -432,10 +432,10 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
       id: 'own',
       header: copy.cashFlowsBandOwn,
       members: [
-        // A year whose two totals match prints ~0, so a reader sees that the year adds up.
-        { id: 'difference', header: copy.cashFlowsColDifference, read: (r) => ledgerRowCashDifference(r), sign: 'signed', balance: true, always: true },
+        // What is left of Total inflows after Total spent and saved, under the name Maps gives it. A year whose two totals
+        // match prints ~0, so a reader sees that the year adds up.
+        { id: 'not-kept', header: copy.cashFlowsColNotKept, read: (r) => r.incomeNotKept, balance: true, always: true },
         { id: 'conversion', header: copy.workbenchPairToRoth, read: (r) => r.conversion },
-        { id: 'not-kept', header: copy.cashFlowsColNotKept, read: (r) => r.incomeNotKept },
         { id: 'short-year', header: copy.cashFlowsColShortYear, word: (r) => (r.ranOut ? copy.cashFlowsShortYear : null) },
       ],
     },
@@ -766,6 +766,17 @@ function aboutLines(
   ].filter((s) => s !== '')
 }
 
+/** The words over the Loan balances table: a schedule, not a future, so no market's line, no stop and no spending. What it
+ *  shares with every table: how long the years run, the year an older plan starts in, and whose age is which. */
+function loanLines(meta: TableMeta, input: CashFlowsInput): string[] {
+  return [
+    copy.cashFlowsLoanBalancesWhat,
+    lifespansLine(meta.people),
+    input.wallCalendarYear > meta.startCalendarYear ? slots.workbenchAged(meta.startCalendarYear) : '',
+    meta.people.length > 1 ? slots.cashFlowsAgesKey(meta.people.map((p) => p.label)) : '',
+  ].filter((s) => s !== '')
+}
+
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). */
 function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean): string[] {
@@ -814,6 +825,8 @@ function stopgapLines(input: CashFlowsInput): string[] {
 
 /** The lines a page prints around its table, which a file closes on too (`csvClosing`). */
 interface PageLines {
+  /** The file's first line where it is not the future's: the Loan balances table's own. */
+  readonly what?: string
   /** The words over the table after its first line (whose lifespans, when work stops, the aged plan, whose age is which). */
   readonly about: readonly string[]
   /** The notes directly under the table. */
@@ -835,7 +848,7 @@ interface PageLines {
  */
 function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[], page: PageLines): string[] {
   return [
-    input.future === 'steady' ? copy.workbenchSteadyWhatFile : roughCaption(runs, input.roughYears, 'page'),
+    page.what ?? (input.future === 'steady' ? copy.workbenchSteadyWhatFile : roughCaption(runs, input.roughYears, 'page')),
     ...page.about,
     copy.displayTodaysDollarsLine,
     ...page.tableNotes,
@@ -1114,14 +1127,14 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   ])
   const showsLoans = tab === 'accounts' && accounts === 'loans'
   const showsTotal = tab === 'accounts' && accounts === 'end'
-  const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
+  const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
   const putInShown = (tab === 'accounts' && accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
   // Neither Invested assets nor Loan balances has an account's own column, so neither prints a key to them.
   const sourceKey = tab === 'invested' || showsLoans ? [] : composed.sourceKey
   const footnotes = [
     ...(showsLoans
-      ? [copy.cashFlowsWorkedOutNote, slots.cashFlowsLoanBalancesNote(input.wallCalendarYear > meta.startCalendarYear ? meta.startCalendarYear : null), ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
+      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
@@ -1138,7 +1151,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     tableNotes,
     footnotes,
     sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes, yearNotes, sourceKey, footnotes })),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { ...(showsLoans ? { what: copy.cashFlowsLoanBalancesWhat } : {}), about: lines.slice(1), tableNotes, yearNotes, sourceKey, footnotes })),
     csvName: nameFor(validDrill),
   }
 }

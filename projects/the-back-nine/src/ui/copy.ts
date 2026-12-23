@@ -1306,7 +1306,7 @@ export const copy = {
 
   // --- restore from backup (Fork A — the damaged-vault door; the survivor's re-entry) ---
   // R17 grade holds: consume-side of "the file + the word you kept", never "you're covered".
-  // The failure copy is GCM-ambiguous where the crypto is (backup.ts:47-51): a wrong word and a
+  // The failure copy is GCM-ambiguous where the crypto is (backup.ts:58-62): a wrong word and a
   // rotted recoveryWrap opened with the RIGHT word are indistinguishable, so the hedge steers to
   // ANOTHER copy of the export — never "it's gone", never a bare "corrupt".
   restoreHeading: 'Restore from your backup',

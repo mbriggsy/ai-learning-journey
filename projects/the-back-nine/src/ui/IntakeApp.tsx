@@ -635,7 +635,7 @@ export default function IntakeApp({
   // unreachable (deriveResultSave can never offer the ceremony once a vault exists). The gate
   // reads the store's CURRENT draft, never the render closure (insight 036 — a commit-on-blur
   // edit and this click can share a task). `session.save` is total over typed results and its
-  // {ok:true} arm has no post-commit throw window (session.ts:602-620), so the catch below only
+  // {ok:true} arm has no post-commit throw window (session.ts:640-658), so the catch below only
   // ever speaks for a save that did NOT land — "didn't finish" stays honest (insight 052).
   //
   // U17 §S5 — IT IS THE ONE WRITE PRODUCER, AND IT NOW RETURNS ITS OUTCOME. There is exactly one
@@ -748,11 +748,11 @@ export default function IntakeApp({
       // A mount-time status read would open the DB on every one of those routes.
       //
       // A RECOVERY-UNLOCKED SESSION CANNOT PERSIST AT ALL, and no existing parameter covers it:
-      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:543) which `writable()`
+      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:581) which `writable()`
       // requires (:305), and `RecoveryUnlockResult` carries no `readOnly` bit for
       // `deriveResultSave`'s parameter to have been threaded from. Refuse ALOUD here rather than
       // mint a record and discover it at the write. Never reachable on the no-vault path — a fresh
-      // session initialises 'locked' (session.ts:221) — so R1's ceremony route stays live.
+      // session initialises 'locked' (session.ts:251) — so R1's ceremony route stays live.
       // THE DB OPEN CAN REJECT, AND A GESTURE THAT PROMISED AN AFFORDANCE OWES A RENDERED OUTCOME
       // (insight 100). `getVaultSession()` → `openVaultDb()` → idb's `openDB()` (db.ts:64-72) REJECTS
       // on a blocked / unavailable / version-errored IndexedDB — a storage policy, Firefox private

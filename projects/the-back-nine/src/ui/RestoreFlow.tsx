@@ -22,7 +22,7 @@
  * FAILURE ROUTING LIVES IN THE SEAM (`describeRestoreFailure`): each failure lands back on the
  * step that can fix it — wrong word re-opens the WORD field, a damaged file re-opens the FILE
  * picker (steering to ANOTHER copy, never "gone"), the negative-pairing bounce lands on set-new.
- * The UI also mirrors the backend's `recovery-equals-passphrase` guard (backup.ts:144) BEFORE the
+ * The UI also mirrors the backend's `recovery-equals-passphrase` guard (backup.ts:174) BEFORE the
  * call, the way SaveFlow mirrors firstSave — instant feedback, backend stays the authority.
  *
  * THE SESSION IS NEVER UNLOCKED MID-FLOW. `session.restore` installs no session state, so Back
@@ -128,7 +128,7 @@ export function RestoreFlow({
   }
 
   function handleSetNew(checked: FloorCheckedPassphrase) {
-    // UI mirror of the backend's negative-pairing guard (backup.ts:144) — instant feedback before
+    // UI mirror of the backend's negative-pairing guard (backup.ts:174) — instant feedback before
     // the ~1s derives; the backend arm stays the authority and routes back here if it ever fires.
     if (checked.value === word) {
       setPairError(copy.recoverEqualsError)
@@ -373,7 +373,7 @@ export function RestoreFlow({
             <FieldNote>{copy[opError]}</FieldNote>
             <div className={VAULT_ACTIONS}>
               {opError === 'restoreVaultExists' || opError === 'restoreReplaceChanged' ? (
-                // vault-exists is NOT transient — a retry deterministically re-refuses (backup.ts:164),
+                // vault-exists is NOT transient — a retry deterministically re-refuses (backup.ts:194),
                 // so the primary action matches the copy's own instruction: reload (re-probes fresh,
                 // and the healthy vault routes to the unlock screen). Ultramode review 2026-07-02.
                 <Button variant="primary" onClick={() => window.location.reload()}>

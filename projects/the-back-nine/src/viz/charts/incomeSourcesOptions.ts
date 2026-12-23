@@ -65,8 +65,12 @@ export interface YearBarsInput {
   readonly ranOut?: { readonly year: number; readonly label: string }
   /** The legend: on for two parts or more. */
   readonly legend: boolean
-  /** The year the page's own readout reads (Tax Estimate), marked by a thin upright line behind the columns. */
+  /** The year the page's own readout reads (Tax Estimate), marked by a thin upright line over the columns: a full-height
+   *  column would hide one behind it. */
   readonly chosenYear?: number
+  /** Years with no value at all (Tax Estimate's rate in a year with no income): an empty slot with its own sentence, never
+   *  a column at 0. They keep the year on the axis. */
+  readonly blanks?: readonly { readonly year: number; readonly point: string }[]
   /** The rule's yearly check's extras (U8): absent on every other chart. */
   readonly rule?: YearBarsRule
 }
@@ -111,6 +115,9 @@ export function ranOutPlotBand(ranOutX: number, label: string, side: 'left' | 'r
   }
 }
 
+/** Over the columns: Highcharts draws every series in one group at 3. */
+export const CHOSEN_YEAR_Z = 4
+
 export function yearBarsOptions(input: YearBarsInput): Options {
   if (input.rule !== undefined) return ruleCheckOptions(input, input.rule)
   const { sources, ticks, valueText, axisOffset } = input
@@ -120,7 +127,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
   const high = ticks[ticks.length - 1]?.value ?? 0
   const ranOutX = input.ranOut === undefined ? undefined : input.ranOut.year + axisOffset
   // A short span (a few working years) ticks every year or two, so the axis names more than one of them.
-  const xs = sources.flatMap((s) => s.points.map((p) => p.year))
+  const xs = [...sources.flatMap((s) => s.points.map((p) => p.year)), ...(input.blanks ?? []).map((b) => b.year)]
   const span = xs.length === 0 ? 0 : Math.max(...xs) - Math.min(...xs)
   const tickInterval = span <= 8 ? 1 : span <= 16 ? 2 : axisOffset === 0 ? 10 : 5
   // Highcharts stacks the FIRST series on top, so the series run top-down and the legend runs reversed (bottom-up).
@@ -130,7 +137,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
     chart: { type: 'column', height: input.height, spacingTop: input.ranOut !== undefined ? 28 : 16, spacingRight: 16 },
     title: { text: undefined },
     lang: spoken.lang,
-    accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => input.pointWords(Number(p.x), p.series.name, Number(p.y ?? 0)) } },
+    accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => customOf(p).point ?? input.pointWords(Number(p.x), p.series.name, Number(p.y ?? 0)) } },
     legend: { enabled: input.legend, align: 'center', verticalAlign: 'bottom', reversed: true },
     // On a narrow chart the legend's items flow by their own widths: aligned columns take the widest item's width, so a
     // long name ("From inherited IRAs", U13) left room for one column, and seven rows ran past the half of the chart
@@ -150,7 +157,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
       tickInterval,
       lineWidth: 1,
       title: { text: hcPlain(input.axisTitle) },
-      ...(input.chosenYear !== undefined ? { plotLines: [{ value: input.chosenYear + axisOffset, className: 'b9-year-chosen', zIndex: 2 }] } : {}),
+      ...(input.chosenYear !== undefined ? { plotLines: [{ value: input.chosenYear + axisOffset, className: 'b9-year-chosen', zIndex: CHOSEN_YEAR_Z }] } : {}),
       ...(ranOutX !== undefined
         ? {
             // The axis runs through the ran-out year, so its band is a whole column slot inside the plot (the composer's
@@ -183,13 +190,21 @@ export function yearBarsOptions(input: YearBarsInput): Options {
         className: [`b9-year-part b9-year-part--${s.id}`, s.pattern === 'solid' ? '' : PATTERN_IDS[s.pattern]].filter((c) => c !== '').join(' '),
         // No entrance growth: a column grows by scaling its group, and a host re-render mid-growth stopped RC4's bar flat.
         animation: false,
-        data: s.points.map(
-          (p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value }),
+        data: withBlanks(
+          s.points.map((p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value })),
+          input.blanks,
+          axisOffset,
         ),
       }),
     ),
   }
 }
+
+/** A series' points with the blank years' null points among them, in year order. */
+const withBlanks = (points: PointOptionsObject[], blanks: YearBarsInput['blanks'], axisOffset: number): PointOptionsObject[] =>
+  blanks === undefined
+    ? points
+    : [...points, ...blanks.map((b): PointOptionsObject => ({ x: b.year + axisOffset, y: null, custom: { point: b.point } }))].sort((a, b) => Number(a.x) - Number(b.x))
 
 /** The custom fields a rule chart's points carry: their sentence, or a pad's flag (a stepped line's end, never spoken). */
 type RulePointCustom = { readonly point?: string; readonly pad?: true }

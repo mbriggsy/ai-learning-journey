@@ -69,8 +69,14 @@ export function topRate(r: SplitRow, year: number): number {
   return bracketsFor(r.filing, year).find((b) => b.upTo === null || dollars(income) <= dollars(b.upTo))!.rate
 }
 
-/** The gain rate at the top of a year's taxable income, its gains included: what its last dollar of gain pays, and what
- *  a first dollar would pay in a year with none. */
+/** The rate the year's NEXT dollar of long-term gain would pay, on top of its taxable income: the chart and its sentence,
+ *  true in a year with gains and in one with none. Income exactly at a rate's top pays the next rate up. */
+export function nextGainRate(r: SplitRow, year: number): number {
+  const top = r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable
+  return capitalGainsBandsFor(r.filing, year).find((b) => b.upTo === null || dollars(top) < dollars(b.upTo))!.rate
+}
+
+/** The rate the year's last dollar of gain sits in: the row the gains table marks. */
 export function gainRate(r: SplitRow, year: number): number {
   const top = r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable
   return capitalGainsBandsFor(r.filing, year).find((b) => b.upTo === null || dollars(top) <= dollars(b.upTo))!.rate
@@ -113,6 +119,10 @@ export type TaxEstimateView =
       readonly title: string
       /** The chart's columns, or none where the money runs out in the first year. */
       readonly sources: readonly YearSource[]
+      /** Said in the chart's place where it has no column. */
+      readonly noChartWords: string
+      /** Years with no income for tax: no rate, so a blank slot on the rate chart and never a 0% column. */
+      readonly blankYears: readonly number[]
       readonly ticks: readonly { readonly value: number; readonly label: string }[]
       readonly axisTitle: string
       readonly axisOffset: number
@@ -180,6 +190,21 @@ export function yearTaxNotes(row: SplitRow, stateReading: string): string[] {
   ]
 }
 
+/** The page's state line. In a working year of a state whose tax on pay B9 leaves out, it is held back: it says the state's
+ *  tax is all counted, and {@link yearTaxNotes} says what isn't. */
+export const stateClauseIn = (row: SplitRow, stateReading: string, clause: string | null): string[] =>
+  clause === null || (row.workingYear !== undefined && stateReading === 'class-based') ? [] : [clause]
+
+/** What the page's income leaves out, or can't, in the plan's working years: read off the rows, so never said of a plan
+ *  that makes no such deposit. */
+function depositNotes(rows: readonly SplitRow[]): string[] {
+  const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
+  return [
+    ...(rows.some((r) => r.workingYear !== undefined && dollars(sum(r.payByPerson) - sum(r.payTaxableByPerson)) > 0) ? [copy.taxEstimateDepositsNote] : []),
+    ...(rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
+  ]
+}
+
 export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const { plan, chart } = input
   if (plan.kind === 'withheld') return { kind: 'withheld', words: plan.words }
@@ -197,18 +222,20 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
 
   const partOf = new Map(PARTS.map((p) => [p.id, p] as const))
   const rateOf = (r: SplitRow, ids: readonly TaxPart['id'][]): number =>
-    dollars(r.taxParts.agi) === 0 ? 0 : (ids.reduce((s, id) => s + Math.max(0, partOf.get(id)!.read(r)), 0) / r.taxParts.agi) * 100
+    (ids.reduce((s, id) => s + Math.max(0, partOf.get(id)!.read(r)), 0) / r.taxParts.agi) * 100
+  const hasIncome = (r: SplitRow): boolean => dollars(r.taxParts.agi) > 0
+  const rated = drawn.filter(hasIncome)
   const sources: YearSource[] =
-    drawn.length === 0
+    (chart === 'rate' ? rated : drawn).length === 0
       ? []
       : chart === 'rate'
-      ? KINDS.map((k) => ({ id: k.id, name: k.name, colorIndex: k.colorIndex, pattern: k.pattern, points: drawn.map((r) => at(r, rateOf(r, k.parts))) })).filter(
+      ? KINDS.map((k) => ({ id: k.id, name: k.name, colorIndex: k.colorIndex, pattern: k.pattern, points: rated.map((r) => at(r, rateOf(r, k.parts))) })).filter(
           (s) => s.id === 'federal' || s.points.some((p) => p.value > 0),
         )
       : chart === 'bracket'
         ? [{ id: 'bracket', name: copy.taxEstimateChartBracket, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, topRate(r, start + r.t) * 100)) }]
-        : [{ id: 'gains', name: copy.taxEstimateChartGains, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, gainRate(r, start + r.t) * 100)) }]
-  const tops = drawn.map((_, i) => sources.reduce((s, src) => s + src.points[i]!.value, 0))
+        : [{ id: 'gains', name: copy.taxEstimateChartGains, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, nextGainRate(r, start + r.t) * 100)) }]
+  const tops = (sources[0]?.points ?? []).map((_, i) => sources.reduce((s, src) => s + src.points[i]!.value, 0))
   const lattice = niceLattice(Math.max(10, ...tops))
   const ticks = buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label }))
 
@@ -216,17 +243,20 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const share = (n: number): string | null => (income === 0 ? null : pct(n / income))
   const parts = PARTS.filter((p) => p.id === 'federal' || rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)) }))
   const total = parts.reduce((s, p) => s + p.value, 0)
+  const percentWord = (rate: number): string => slots.analysisPercent(String(Math.round(rate * 100)))
   const top = topRate(row, year)
   const gTop = gainRate(row, year)
+  const gNext = percentWord(nextGainRate(row, year))
   const { ordinaryTaxable, gainTaxable } = row.taxParts
   const axis = comparisonAxis(meta, input.timeAxis)
-  const percentWord = (rate: number): string => slots.analysisPercent(String(Math.round(rate * 100)))
 
   return {
     kind: 'chart',
     chart,
     title: slots.taxStratInMarket(TAX_ESTIMATE_CHARTS.find((c) => c.id === chart)!.title, true),
     sources,
+    noChartWords: drawn.length === 0 ? copy.taxEstimateNoChart : copy.taxEstimateNoRate,
+    blankYears: chart === 'rate' ? drawn.filter((r) => !hasIncome(r)).map((r) => start + r.t) : [],
     ticks,
     axisTitle: axis.axisTitle,
     axisOffset: axis.axisOffset,
@@ -238,15 +268,17 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     total: { amount: printed(total), share: share(total) },
     income: slots.taxEstimateIncome(year, printed(income)),
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
-    gainWords: dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(percentWord(gTop)) : slots.taxEstimateGainNone(percentWord(gTop)),
+    gainWords: dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
     brackets: bandRows(bracketsFor(row.filing, year), 0, ordinaryTaxable, top),
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
-    yearNotes: yearTaxNotes(row, meta.stateTaxReading),
+    yearNotes: [...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading)],
     notes: [
+      ...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
       copy.taxEstimateIncomeNote,
+      ...depositNotes(rows),
       copy.taxEstimateBandsNote,
-      ...(input.stateClause !== null ? [input.stateClause] : []),
+      ...stateClauseIn(row, meta.stateTaxReading, input.stateClause),
       ...(parts.some((p) => p.id === 'unknown') ? [copy.taxYearUnknownKind] : []),
       ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),
       ...(rows.length < plan.rows.length ? [copy.taxYearSomeNoSplit] : []),

@@ -53,6 +53,21 @@ describe('yearBarsOptions', () => {
     expect((yearBarsOptions(base).xAxis as XAxisOptions).max, 'no run-out: the axis follows the data').toBeUndefined()
   })
 
+  it('the chosen year’s line stands over the columns (Highcharts draws them at 3), so a full-height one never hides it', () => {
+    const line = (yearBarsOptions({ ...base, chosenYear: 2031 }).xAxis as XAxisOptions).plotLines![0]!
+    expect([line.value, line.className]).toEqual([2067, 'b9-year-chosen'])
+    expect(line.zIndex).toBeGreaterThan(3)
+    expect((yearBarsOptions(base).xAxis as XAxisOptions).plotLines).toBeUndefined()
+  })
+
+  it('a blank year is an empty slot with its own sentence, never a column at 0', () => {
+    const o = yearBarsOptions({ ...base, blanks: [{ year: 2029, point: 'no income' }] })
+    for (const s of o.series as SeriesColumnOptions[]) expect(s.data![0]).toEqual({ x: 2065, y: null, custom: { point: 'no income' } })
+    const say = o.accessibility!.point!.descriptionFormatter as unknown as (p: object) => string
+    expect(say({ x: 2065, y: null, options: { custom: { point: 'no income' } }, series: { name: 'Social Security' } })).toBe('no income')
+    expect(say({ x: 2066, y: 30_000, options: {}, series: { name: 'From pre-tax' } })).toBe('2066 From pre-tax 30000')
+  })
+
   it('the y axis stands on the composer’s ticks; a zero rule only where the axis runs below $0', () => {
     const y = yearBarsOptions(base).yAxis as YAxisOptions
     expect([y.min, y.max, y.tickPositions]).toEqual([0, 100_000, [0, 50_000, 100_000]])

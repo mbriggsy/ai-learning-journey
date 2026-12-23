@@ -33,7 +33,12 @@ Gain rates for a screen come from `capitalGainsBandsFor`, beside `bracketsFor`, 
 5. **The steady market only**, as Calibration.
 6. **The run-out year** is a band on the chart and stays on the slider. The page says no later year is shown.
 7. **By kind, never by cause.** No line says what a conversion or a sale cost (the register's rule).
-8. **What a year leaves out is said in that year**: Pennsylvania's tax on pay, the 10% tax on an early withdrawal. The state line is every figured page's.
+8. **What a year leaves out is said in that year**: Pennsylvania's tax on pay, the 10% tax on an early withdrawal. The state line is every figured
+   page's, held back in a Pennsylvania working year, where it would say all the state's tax is counted. The early-withdrawal line says "may owe":
+   the flag is a whole age of 59 or less, and can't see 59½ or a former employer's plan drawn from 55.
+9. **A plan dated on the essentials alone says so** (`meta.track`): its rows spend the essentials alone once work stops.
+10. **The gains chart is the next dollar's rate**, true in a year with no gain. The table marks the row the last dollar sits in.
+11. **A year with no income has no rate**: an empty slot on the rate chart, never a 0% column.
 
 ## The pieces chart and the gains chart (Calibration)
 

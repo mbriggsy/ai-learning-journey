@@ -103,7 +103,7 @@ export function TaxEstimatePanel({
                 <p className="text-center text-label text-stone-600">{view.title}</p>
               </div>
               {view.sources.length === 0 ? (
-                <p className="py-12 text-center text-body text-stone-900">{copy.taxEstimateNoChart}</p>
+                <p className="py-12 text-center text-body text-stone-900">{view.noChartWords}</p>
               ) : (
               <ChartSeat title={view.title} height={TAX_ESTIMATE_HEIGHT}>
                 <YearBars
@@ -118,6 +118,7 @@ export function TaxEstimatePanel({
                   axisOffset={view.axisOffset}
                   {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
                   chosenYear={view.year}
+                  {...(view.blankYears.length > 0 ? { blanks: view.blankYears.map((year) => ({ year, point: slots.taxEstimateNoRatePoint(view.axisTitle, year + view.axisOffset) })) } : {})}
                   legend={view.sources.length > 1}
                 />
               </ChartSeat>

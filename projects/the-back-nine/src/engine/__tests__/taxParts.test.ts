@@ -40,6 +40,8 @@ const addsUp = (all: readonly LedgerYearRow[]): void => {
     const other = r.otherIncomeByPerson.reduce((a, b) => a + b.taxable, 0)
     expect(pay + other + p.enteredInvestment + p.pretaxTaxed + r.conversion + p.inheritedTaxed + p.interest + p.gain + p.socialSecurityTaxed, `AGI t=${r.t}`).toBeCloseTo(p.agi, 2)
     expect(Math.max(0, p.agi - p.deduction), `taxable t=${r.t}`).toBeCloseTo(p.ordinaryTaxable + p.gainTaxable, 2)
+    // Two readers of one figure, held together: `federalTaxParts` and `ordinaryTaxableIncome`. The hand-worked cases below
+    // are what prove the figure.
     expect(p.ordinaryTaxable, `bracket income t=${r.t}`).toBeCloseTo(r.bracketIncome, 2)
     for (const [k, v] of Object.entries(p)) expect(v, `${k} t=${r.t}`).toBeGreaterThanOrEqual(0)
   }
@@ -50,7 +52,8 @@ describe('the parts add up to the tax charged', () => {
     ['retired', (a) => a.some((r) => r.filing === 'single' && r.taxParts!.ordinaryTax > 0)],
     ['health', (a) => a.some((r) => r.premiums.acaNet > 0 && r.conversion > 0) && a.some((r) => r.taxParts!.qualifiedDividends > 0)],
     ['healthnc', (a) => a.some((r) => r.taxParts!.stateTax > 0)],
-    ['pa', (a) => a.length > 1],
+    // Pennsylvania taxes no withdrawal this couple makes, so its tax here is on their yield alone.
+    ['pa', (a) => a.some((r) => r.taxParts!.stateTax > 0)],
     ['homesale', (a) => a.some((r) => (r.homeSaleTaxedGain ?? 0) > 0 && r.taxParts!.surtax > 0 && r.taxParts!.gainsTax > 0)],
     ['inherited', (a) => a.some((r) => r.taxParts!.inheritedTaxed > 0)],
     ['failing', (a) => a.at(-1)!.ranOut],
@@ -75,6 +78,24 @@ describe('the parts add up to the tax charged', () => {
     expect(first.taxParts!.additionalMedicare).toBeCloseTo(1_800, 6)
     expect(first.workingYear!.payrollTax).toBeGreaterThan(first.taxParts!.additionalMedicare)
     expect(rows(spine('retired'))[0]!.taxParts!.additionalMedicare).toBe(0)
+  })
+
+  it('early withdrawals in Pennsylvania: the state taxes a pre-tax draw before 59½, and the parts still add up', () => {
+    const p = spine('health')
+    const all = rows({ ...p, overlay: { ...p.overlay!, retirementState: 'PA' } })
+    addsUp(all)
+    expect(all.some((r) => r.taxParts!.stateTax > 1_000)).toBe(true)
+  })
+
+  it('a working year that runs out: the whole tax on pay stays, and only the savings there were are drawn', () => {
+    const p = dated('datenc', 4)
+    const accumulation = p.overlay!.accumulation!
+    const all = rows({ ...p, overlay: { ...p.overlay!, accumulation: { ...accumulation, workingYearCostReal: 5_000_000 } } })
+    const last = all.at(-1)!
+    expect([last.ranOut, last.workingYear !== undefined]).toEqual([true, true])
+    addsUp(all)
+    expect(last.workingYear!.taxOnOutsideIncome).toBeGreaterThan(1_000)
+    expect(last.taxParts!.pretaxTaxed).toBeLessThanOrEqual(last.start.pretax)
   })
 
   it('higher taxes: every part takes the stress copy’s multiple', () => {

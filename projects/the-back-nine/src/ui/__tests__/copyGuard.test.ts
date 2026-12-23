@@ -2505,6 +2505,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxEstimateNoBracket: slots.taxEstimateNoBracket(2031),
     taxEstimateGainTop: slots.taxEstimateGainTop('15%'),
     taxEstimateGainNone: slots.taxEstimateGainNone('0%'),
+    taxEstimateNoRatePoint: slots.taxEstimateNoRatePoint('Alex’s age', 62),
     taxEstimateBand: slots.taxEstimateBand('$24,800', '$100,800'),
     taxEstimateBandOver: slots.taxEstimateBandOver('$768,700'),
     taxEstimateFilingJoint: slots.taxEstimateFilingJoint(2031),

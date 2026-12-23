@@ -3908,9 +3908,11 @@ export const copy = {
   taxEstimateChartGains: 'Long-term gains rate',
   taxEstimateTitleRate: 'Your taxes as a share of your income',
   taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
-  taxEstimateTitleGains: 'The rate on your last dollar of long-term gains',
+  taxEstimateTitleGains: 'The tax rate on your next dollar of long-term gains',
   taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
-  taxEstimateKindFederal: 'Federal income tax',
+  taxEstimateNoRate: 'You have no income for tax in any year, so there is no tax rate to chart.',
+  // Every federal tax but payroll tax, so never the table's "Federal income tax", which is one of them.
+  taxEstimateKindFederal: 'Federal taxes',
   taxEstimateKindState: 'State income tax',
   taxEstimateKindPayroll: 'Payroll tax',
   taxEstimatePartFederal: 'Federal income tax',
@@ -3931,11 +3933,17 @@ export const copy = {
   taxEstimateGainBandsTitle: 'Rates on long-term gains',
   taxEstimateIncomeNote:
     'Income here is your income for tax before deductions. It leaves out Roth withdrawals, tax-free interest and the untaxed part of Social Security.',
+  taxEstimateDepositsNote: 'While you work, income here also leaves out your pre-tax deposits to a 401(k) or an IRA.',
+  taxEstimateHsaNote: 'B9 doesn’t take HSA deposits off your pay. So your income and tax here can read a little high while you work.',
+  // The plan's only date is the essentials' one: its rows spend the essentials alone once work stops (`meta.track`).
+  taxEstimateFloorTrack: 'Once work stops, this page uses essentials-only spending, not your full budget.',
   taxEstimateBandsNote:
     'Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. In today’s dollars each bracket’s top falls a little every year. The law raises it more slowly than prices.',
-  taxYearStateOnPay: 'Pennsylvania’s tax on pay isn’t in these figures. It is part of what a working year costs you.',
-  taxYearEarlyDraw: 'This year takes money from a retirement account before age 59½. B9 doesn’t charge the 10% tax on that, so the real tax is higher.',
-  taxYearRanOutPart: 'Your money runs out this year. The tax here is on the money you had left.',
+  taxYearStateOnPay: 'These figures leave out Pennsylvania’s tax on your pay. Count it in “Expenses while you work”.',
+  taxYearWorking: 'These taxes cover your pay, any other income and your savings. Cash Flows keeps the savings part under “Income tax” and the rest under “Pay check”.',
+  // The flag is a whole age of 59 or less: it can't see 59½, or a former employer's plan drawn from 55. So "may".
+  taxYearEarlyDraw: 'This year takes pre-tax money at 59 or younger. B9 doesn’t charge the 10% early-withdrawal tax, and you may owe it.',
+  taxYearRanOutPart: 'Your money runs out this year. The tax counts your income and only the savings you had left.',
   taxYearUnknownKind:
     'You entered investment income for your working years, and B9 doesn’t know what kind it is. It taxes that income at ordinary rates here. Your answer uses the costliest kind, so B9 adds the difference as extra tax.',
   taxYearNoSplit: 'B9 can show your tax by year once you enter your expenses while you work.',
@@ -10685,8 +10693,10 @@ export const slots = {
   taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
   taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
-  taxEstimateGainTop: (pct: string): string => `Your last dollar of long-term gains is taxed at ${pct}.`,
+  taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains would be taxed at ${pct}.`,
   taxEstimateGainNone: (pct: string): string => `You have no taxable long-term gains this year. A first dollar would be taxed at ${pct}.`,
+  /** The rate chart's empty slot, spoken: `axisTitle` as the axis prints it ("Alex’s age", "Year"). */
+  taxEstimateNoRatePoint: (axisTitle: string, n: number): string => `${axisTitle} ${n}: no income for tax, so no rate.`,
   taxEstimateBand: (low: string, high: string): string => `${low} to ${high}`,
   taxEstimateBandOver: (low: string): string => `Over ${low}`,
   taxEstimateFilingJoint: (year: number): string => `The rates for ${year}, for a married couple filing together.`,

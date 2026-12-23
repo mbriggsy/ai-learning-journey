@@ -157,8 +157,8 @@ describe('the marketplace cliff share', () => {
 
   it('names its base: the futures that buy marketplace cover that year', () => {
     const v = charts(retired())
-    for (const r of v.parts[0]!.cliff) expect(r.point).toContain('of the futures that buy marketplace cover that year')
-    expect(copy.healthCliffKey).toContain('out of 10 futures that buy marketplace cover that year')
+    for (const r of v.parts[0]!.cliff) expect(r.point).toContain('futures that buy marketplace cover that year')
+    expect(copy.healthCliffKey).toContain('of 10 futures that buy marketplace cover that year')
     expect(v.notes.find((g) => g.id === 'aca')!.lines).toContain(copy.healthCliffKey)
   })
 
@@ -228,7 +228,7 @@ describe('the words come from the sheet’s composers', () => {
     const at = f.indexOf(copy.verdictMedicarePriced)
     expect(at).toBeGreaterThanOrEqual(0)
     expect(f[at + 1]).toContain(copy.medicareExtrasSheetHeldFlat)
-    expect(f[at + 1]).toContain('State income tax isn’t priced yet')
+    expect(f[at + 1]).toContain('B9 doesn’t work out your state’s income tax')
     // The omissions list drops its state item: the residual already names it (one state clause per page).
     expect(f).toContain(copy.controlHealthOmissionsNoteStatePriced)
     expect(f).not.toContain(copy.controlHealthOmissionsNote)
@@ -239,7 +239,7 @@ describe('the words come from the sheet’s composers', () => {
     const f = charts(retired({ draft: { ...draft, enhancedSubsidies: true } })).footnotes
     expect(f).toContain(copy.healthSurvivorNoteEnhanced)
     expect(f).not.toContain(copy.controlHealthSurvivorNote)
-    expect(copy.healthSurvivorNoteEnhanced).not.toMatch(/disappear/)
+    expect(copy.healthSurvivorNoteEnhanced).not.toMatch(/disappear|\bend\b/)
   })
 
   it('the HSA line rides only where the plan holds an HSA (the old sheet’s own rule)', () => {
@@ -274,7 +274,7 @@ describe('the words come from the sheet’s composers', () => {
     expect(f).not.toContain(copy.controlHealthOmissionsNoteStatePriced)
     expect(f).toContain(copy.healthSurvivorNoteMedicare)
     expect(f).toContain(copy.healthOmissionsNoteMedicare)
-    for (const l of f) expect(l).not.toMatch(/discount|cost-sharing|subsidy top-ups/)
+    for (const l of f) expect(l).not.toMatch(/discount|copays|help with premiums/i)
   })
 })
 
@@ -427,7 +427,7 @@ describe('the working route: the steady market’s own rows', () => {
     // essentials; the stop line is today's until this page follows that date.
     const styled = charts(working({ track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } }))
     expect(styled.footnotes).toContain(
-      'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
+      'After you stop working, these figures count your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
     )
     expect(styled.footnotes.filter((l) => l !== copy.healthFloorTrackAlone)).toEqual(floor.footnotes.filter((l) => l !== copy.healthFloorTrack))
     const full = charts(working({ track: 'full' }))

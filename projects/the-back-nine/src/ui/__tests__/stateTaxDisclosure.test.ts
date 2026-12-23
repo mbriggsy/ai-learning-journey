@@ -34,36 +34,37 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
     expect(copy.verdictMedicareResidual, 'and nothing rides between them: the Lead, the unpriced clause, the Tail — whole').toBe(`${copy.verdictResidualLead} ${copy.verdictStateUnpricedNote.slice(0, -1)}${copy.verdictResidualTail}`)
   })
 
-  it('each PRICED state NAMES the state, affirms it is COUNTED on top of the spending, and drops the unpriced "isn’t priced yet" clause', () => {
+  it('each PRICED state NAMES the state, affirms it is COUNTED on top of the spending, and drops the unpriced "doesn’t work out your state’s income tax" clause', () => {
     const nc = composeVerdictMedicareResidual('NC')
     expect(nc).toContain('North Carolina')
-    expect(nc).toContain('is already counted in this answer, on top of your spending')
-    expect(nc, 'the unpriced "isn’t priced yet" clause dies for a priced household').not.toContain('isn’t priced yet')
+    expect(nc).toContain('income tax on top of your spending')
+    expect(nc, 'the unpriced "doesn’t work out your state’s income tax" clause dies for a priced household').not.toContain('doesn’t work out your state’s income tax')
 
     const pa = composeVerdictMedicareResidual('PA')
     expect(pa).toContain('Pennsylvania')
     expect(pa, 'PA is honest about its near-zero reality').toContain('most retirement income is untaxed there')
-    expect(pa).not.toContain('isn’t priced yet')
+    expect(pa).not.toContain('doesn’t work out your state’s income tax')
 
     const fl = composeVerdictMedicareResidual('FL')
     expect(fl, 'FL names the genuinely-zero fact').toContain('Florida has no state income tax')
-    expect(fl).not.toContain('isn’t priced yet')
+    expect(fl).not.toContain('doesn’t work out your state’s income tax')
   })
 
   it('the answer carries Medicare and the state tax ON TOP of the spending, and the list of what Medicare’s premiums are never follows "your spending" (there it read as part of the spending)', () => {
     expect(copy.verdictMedicarePriced).toBe(
-      'Medicare’s premiums are Part B, its income surcharge, and extra coverage like a drug plan, supplement plan or Medicare Advantage. For the two of you, they’re already counted in this answer, on top of your spending.',
+      'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending, for the two of you.',
     )
-    expect(copy.verdictResidualStateNC).toBe('Your North Carolina state income tax is already counted in this answer, on top of your spending')
-    // Pennsylvania: the binding to the answer and "on top" first, in the North Carolina clause's own words; then its size.
+    expect(copy.verdictResidualStateNC).toBe('B9 adds your North Carolina income tax on top of your spending')
+    // Pennsylvania: "on top" first, in the North Carolina clause's own words; then the one tax B9 doesn't work out there, the
+    // tax on pay (`statePayTaxException`); then its size.
     expect(copy.verdictResidualStatePA).toBe(
-      'Your Pennsylvania state income tax is already counted in this answer, on top of your spending. It’s usually small, as most retirement income is untaxed there',
+      'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. After you stop working it’s usually small, as most retirement income is untaxed there',
     )
     expect(copy.verdictResidualStatePA).toContain(copy.verdictResidualStateNC.replace('North Carolina', 'Pennsylvania'))
     // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).
-    expect(copy.verdictResidualLead).toBe('Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us.')
+    expect(copy.verdictResidualLead).toBe('B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.
-    expect(composeVerdictMedicareResidual('PA')).toContain('is untaxed there. The extra-coverage premiums grow each year, faster than other prices.')
+    expect(composeVerdictMedicareResidual('PA')).toContain('is untaxed there. B9 raises the premiums beyond Part B each year, faster than other prices.')
   })
 
   it('the affirmation NEVER renders alone — every priced variant ships WITH the narrowed residual (the still-flat clause)', () => {
@@ -245,12 +246,12 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   it('composeControlHealthOmissionsNote: priced DROPS the state-tax item; the rest of the list STAYS; unpriced verbatim', () => {
     expect(composeControlHealthOmissionsNote(false)).toBe(copy.controlHealthOmissionsNote)
     const priced = composeControlHealthOmissionsNote(true)
-    expect(priced).not.toContain('state income tax')
+    expect(priced).not.toContain('income tax')
     expect(priced, 'the surtax is counted since the surtax build’s U3, so neither list names it').not.toContain('net-investment-income tax')
     expect(composeControlHealthOmissionsNote(false)).not.toContain('net-investment-income tax')
-    expect(priced, 'the cost-sharing/top-ups/survivor items stay').toContain('plan cost-sharing')
-    expect(priced).toContain('state-level subsidy top-ups')
-    expect(priced).toContain('an early recheck of a surviving spouse’s Medicare surcharge')
+    expect(priced, 'the cost-sharing/top-ups/recheck items stay').toContain('Copays and deductibles differ from plan to plan')
+    expect(priced).toContain('Some states add their own help with premiums')
+    expect(priced).toContain('stops working or passes, you can ask Medicare to set the surcharge from newer income')
     // NEITHER list may claim the benchmark premium is uncounted — it is the §36B PTC basis
     // (`taxOverlay.ts:357`) and `slidingScalePtc` computes the credit FROM it. This arm pinned the
     // FALSE claim until 2026-08-03, which is how it survived; it now pins the correction on both
@@ -258,7 +259,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     for (const v of [composeControlHealthOmissionsNote(false), priced]) {
       expect(v, 'the benchmark IS priced — never list it as "not counted"').not.toContain('benchmark')
     }
-    // 'control' prefix ⇒ require-hedge-swept: keeps "could move this picture".
+    // 'control' prefix ⇒ require-hedge-swept: keeps "could change what you pay".
     expect(lintCopy(priced, ['require-hedge'])).toEqual([])
   })
 })
@@ -286,7 +287,7 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
       copy.verdictMedicareResidual,
       'the standalone words are lifted from the residual, never re-typed',
     ).toContain(copy.verdictStateUnpricedNote)
-    expect(note).toContain('isn’t priced yet')
+    expect(note).toContain('doesn’t work out your state’s income tax')
     expect(note).toContain('a real yearly bill')
   })
 
@@ -294,7 +295,7 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
     const nc = composeVerdictStateNote('NC', false, false)!
     expect(nc).toContain(copy.verdictResidualStateNC)
     expect(nc.endsWith(copy.careVerdictDoorTailBlank), 'the affirmation never renders alone').toBe(true)
-    expect(nc).not.toContain('isn’t priced yet')
+    expect(nc).not.toContain('doesn’t work out your state’s income tax')
     const pa = composeVerdictStateNote('PA', false, false)!
     expect(pa).toContain(copy.verdictResidualStatePA)
     expect(pa.endsWith(copy.careVerdictDoorTailBlank)).toBe(true)
@@ -306,7 +307,7 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
   })
 
   it('every composition is a SINGLE state clause (the matrix law: one, never zero, never two), holds the verdict voice, and quotes no rate', () => {
-    const STATE_CLAUSE = /isn’t priced yet|is already counted in this answer|no state income tax/g
+    const STATE_CLAUSE = /doesn’t work out your state’s income tax|income tax on top of your spending|no state income tax/g
     for (const pricedState of [undefined, 'NC', 'PA', 'FL'] as const) for (const care of [false, true]) {
       const note = composeVerdictStateNote(pricedState, false, care)!
       expect(note.match(STATE_CLAUSE)?.length, `${String(pricedState)}: one clause`).toBe(1)

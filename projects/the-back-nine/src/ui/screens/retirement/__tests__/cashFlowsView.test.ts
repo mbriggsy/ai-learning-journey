@@ -794,7 +794,7 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     // alone, so its "Income tax" read as the whole bill): which future, the state clause, then R23's line (the kinds
     // line left with his sit-down's note 25). Typed by hand, each with its commas quoted.
     const STEADY = '"One future, in a steady market, with stocks and bonds each at their own middle return every year. It is one of many futures, never a forecast."'
-    const STATE = '"State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill."'
+    const STATE = '"B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill."'
     // After the first line, every line the page prints around its table closes the file too (U10's second read, D-W2):
     // here only their place is pinned, the order whole in the next block.
     const closing = (v: ReturnType<typeof cashFlowsView>) => {

@@ -91,7 +91,7 @@ const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how
 const ON_TRACK_LINE = '9 of 10 or better'
 
 /** Health Care's line where someone still works and the page reads the steady market, before why (`healthSteadyAlone…`). */
-const HEALTH_STEADY_ALONE = 'These are the steady market’s figures alone.'
+const HEALTH_STEADY_ALONE = 'These figures come from one future, the steady market.'
 
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
@@ -1488,12 +1488,12 @@ export const copy = {
   // citizen?" — each empirical fact renders as eyebrow + tabular-nums dollar anchor + the
   // honed sentence, the stepped readout the U11 ratification named). Sentence-case calm labels
   // (the survivor-eyebrow precedent — uppercase reads as alarm).
-  healthFactCoverage: 'Coverage before Medicare',
-  healthFactDiscount: 'The income-based discount',
+  healthFactCoverage: 'Cover before Medicare',
+  healthFactDiscount: 'The marketplace discount',
   healthFactConversion: 'Roth conversions in those years',
   /** Gap 6's KTD13: the conversion tile on a plan that fills to the marketplace limit, while the plan's own rows (the years
    *  it fills to the limit) are not in hand: the price of one more dollar, with no year and no figure. */
-  healthConversionLineDiscountAny: 'In each year it fills up to that limit, one more dollar of income would cost that year’s whole marketplace discount.',
+  healthConversionLineDiscountAny: 'In a year when conversions fill up to that limit, one more dollar of income would cost the whole discount.',
   // RE-SCOPED 2026-09-14 on Briggsy's ruling ("eyebrow") after the Medicare-cards Caddie read: four cold
   // readers bound "Medicare premiums" to their whole Medicare bill while the hero is Part B + any income
   // surcharge and the drug/supplement plans (~$5,900 a year for two) live in line 5. The label now names
@@ -1532,7 +1532,7 @@ export const copy = {
   // The gloss leads (2026-09-14, his eyebrow ruling): the naive-spouse seat met "Part B" in the hero
   // sentence with no home for it — this is the one line every Medicare arm renders first.
   irmaaStepStory:
-    'Part B is Medicare’s monthly premium for doctor and outpatient care. Medicare premiums look back two years at your income. Money converted at 63 can show up in the premium bill at 65. Each step is sharp: one dollar over it and the higher charge applies for that whole year.',
+    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. One dollar over a step, and you pay the higher charge for the whole year.',
   // --- The two-figure premium card (council 2026-09-13, 8/10 — the era-loud frame): the surcharge
   //     clause binds PER QUOTED YEAR, never one predicate spanning two years. These are the
   //     digit-free arms; the figure-carrying arms are `slots.irmaaStep*` below. ---
@@ -1547,7 +1547,7 @@ export const copy = {
    *  the more it costs" is how people describe the Part B late-enrollment PENALTY, which the app does not model),
    *  "even in today’s dollars … keep rising" = faster than prices in plain words, no "each year" (the deflated V.E2
    *  path is flat 2026→2027), "likely" the catalog hedge ("expected" is not one). */
-  irmaaStepEraTrendNote: 'Even in today’s dollars, each person’s Part B premium is likely to keep rising. So the later years, with both of you on Medicare, cost more per person than the years with only one.',
+  irmaaStepEraTrendNote: 'Even in today’s dollars, each person’s Part B premium is likely to keep rising. So the later years, when you’re both on Medicare, cost more per person than the years with only one.',
   /** The ONE-figure cards' trend clause (Briggsy 2026-10-16, b9-toronto3 — "I like the reco wording", then
    *  "yep that was it" once told the drug and supplement plans sit IN ADDITION to the figure): the FIRST clause of
    *  his 2026-09-24 basis clause above, verbatim (a test pins the prefix). A one-figure card's "start at" read as
@@ -1560,12 +1560,12 @@ export const copy = {
   irmaaStepTrendNoteOne: 'Even in today’s dollars, each person’s Part B premium is likely to keep rising.',
   /** NEITHER quoted year carries a surcharge on the middle path — the one-line form. */
   irmaaStepBothBase:
-    'Both figures are the base rate — on the middle-of-the-road path, no income surcharge would apply in either year.',
+    'Both figures are the base rate. In the middle future, no surcharge would apply in either year.',
   /** A ONE-figure card's figure is the base rate — the no-era arm's on-ramp figure, and since 2026-10-15
    *  (b9-toronto3) the degenerate arm's dated first-year figure for two or more. No frame words, so it is
    *  true under either. */
   irmaaStepOnRampBase:
-    'That would be the base rate, with no income surcharge on the middle-of-the-road path.',
+    'That would be the base rate, with no surcharge in the middle future.',
   /** The no-era arm: the plan never reaches a quotable year with everyone enrolled ON THE MIDDLE
    *  PATH — say so, invent nothing (never a projected or doubled figure for the years nobody
    *  observed). Council wf_9921d7e3-55b (2026-09-13 late): the predicate's shared truth, PATH-scoped
@@ -1574,7 +1574,7 @@ export const copy = {
    *  sentence must neither claim steadiness nor forecast a death). The key joins `isMortalityKey`
    *  BY NAME (hygiene: the catastrophe-lexicon sweep reads it as the worst-moment class it is). */
   irmaaStepNoEraYear:
-    'On the middle-of-the-road path, this plan doesn’t reach a year with both of you on Medicare, so there’s no second figure here for what those years could cost.',
+    'In the middle future, your plan doesn’t reach a year with the two of you on Medicare. So there’s no second figure here for what those years could cost.',
   /** The extras carve-out when EVERY person's priced extras are $0 (both answered "about nothing", or typed $0 —
    *  `healthSheetChrome`'s gate): the $0 is the couple's OWN answer, so Briggsy's words (2026-10-16) credit it to
    *  them, never the plan ("this plan prices at about nothing" read as a checked price). "Plans" (what you'd pay
@@ -1582,11 +1582,11 @@ export const copy = {
    *  `irmaaSurchargeP50` is the combined Part B + Part D IRMAA), so the carve-out names the plan premiums the figure
    *  leaves out, not a coverage the figure partly bills (review 2026-09-13 late). */
   irmaaStepExtrasNone:
-    'Neither figure counts what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
+    'Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
   /** The singular twin for every ONE-figure card — the no-era arm, and the degenerate arm since 2026-10-15
    *  (review 2026-09-13 late — "neither" presupposed a second figure the reader could not find). */
   irmaaStepExtrasNoneOne:
-    'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
+    'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:975` builds `slcsp` into the overlay params, `taxOverlay.ts:357` calls it "the
@@ -1604,27 +1604,27 @@ export const copy = {
   //
   // The surtax build's U5 (KTD11): the net-investment-income tax left both arms once U3 charged it.
   controlHealthOmissionsNote:
-    'Not counted here: state income tax, differences in plan cost-sharing, state-level subsidy top-ups, and an early recheck of a surviving spouse’s Medicare surcharge. Each could move this picture.',
+    'B9 also leaves out four things that could change what you pay. One is your state’s income tax. Copays and deductibles differ from plan to plan. Some states add their own help with premiums. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   // S5.2 — the state-priced twin (the state-tax unit), gated INDEPENDENTLY of the other homes
   // (insight 078 — different population, own chrome): the state-tax item DROPS for a priced
   // household. Everything else (cost-sharing, top-ups, the survivor recheck) stays.
   // 'control' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   controlHealthOmissionsNoteStatePriced:
-    'Not counted here: differences in plan cost-sharing, state-level subsidy top-ups, and an early recheck of a surviving spouse’s Medicare surcharge. Each could move this picture.',
+    'B9 also leaves out three things that could change what you pay. Copays and deductibles differ from plan to plan. Some states add their own help with premiums. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   // The extras block's lead (the ask-for-Medicare-extras unit, F5's door home). Deliberately
   // NOT a control* key (the require-hedge sweep is for plan-moving readouts; this is a
   // mechanism disclosure — the universal gates still apply). Mechanism-named (rule 37):
   // WHO adds WHAT, the reader's entries as supporting context in the per-person lines.
   medicareExtrasSheetLead:
-    'Coverage beyond Part B — the tool adds each person’s premium, shown here at today’s price, on top of your spending:',
+    'B9 adds each person’s premiums beyond Part B on top of your spending. Here they are at today’s price:',
   // The Medicare card's $0-arm POINTER twins (Briggsy, 2026-10-16): the quoted years round to $0 while someone is
   // priced above it (a later enrollee on a wide-gap no-era card, a tiny entry), so the ruled none form's "add
   // none" would be false. A MECHANISM pointer at this block — no amount, no forecast — so this family (the lead's
   // reasoning above: not control-scoped, the universal gates still apply); copyGuard pins it figure-free.
   medicareExtrasPointerOne:
-    'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
+    'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below give the amount for each of you.',
   medicareExtrasPointer:
-    'Neither figure counts what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
+    'Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below give the amount for each of you.',
   // The extras block's held-flat line — Briggsy's ruled sentence, VERBATIM from `verdictResidualTail`
   // minus its period graft (never reworded; healthSheetChrome.test drift-pins Tail ≡ ". " + this
   // key, so the two homes cannot diverge). The engine grows the extras each year (`personalMedicalTrend`; no official supplement forecast
@@ -1636,11 +1636,11 @@ export const copy = {
   // (the register's NEGATIVE). NOT a control* key (a mechanism disclosure — the lead's reasoning
   // above). Until 2026-12-19 it said the premiums were held flat; the key keeps its old name.
   medicareExtrasSheetHeldFlat:
-    'The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
+    'B9 raises the premiums beyond Part B each year, faster than other prices. That growth is an estimate: Medigap has no official forecast.',
   controlHealthSurvivorNote:
-    'If one of you is on your own later, the same income can pass the income limit for the discount sooner. It can bring Medicare’s income surcharge sooner too. The discount disappears right away. The surcharge follows about two years later.',
+    'If one of you is on your own later, the same income could end the marketplace discount that year. It could also bring Medicare’s income surcharge about two years later.',
   controlHealthHsaNote:
-    'Your HSA can pay medical bills tax-free at any age, and Medicare premiums once its owner is 65. It usually can’t pay your coverage costs before then. Once Medicare starts, new contributions stop counting.',
+    'B9 lets your HSA pay the medical costs you pay yourself, tax-free, at any age. Once its owner is 65, it can also pay Part B and any surcharge, but no other premiums. B9 stops the HSA deposits when the owner’s Medicare starts.',
   // The post-65 PRICED-Medicare disclosure (the Medicare-pricing unit, 2026-07-10 — supersedes the
   // retired age-keyed "unpriced" note). An all-65+ household reaches no ACA door, so these two lines
   // are its ONLY Medicare honesty surface: the AFFIRMATION that base Part B + the income surcharge
@@ -1660,7 +1660,7 @@ export const copy = {
   // bi-directional sentence (slots.medicareExtrasTypical*) appended INSIDE the residual
   // paragraph — same block, no new frame row (the one-frame fit law's tallest composite). The list rides INSIDE the subject as a dash apposition (Briggsy 2026-10-16, b9-1): placed after "your spending" it read as part of the spending. Its subject says "premiums" (his 2026-10-19 ruling, b9-2): "costs … like a drug, supplement, or Medicare Advantage plan" let a $0-premium Medicare Advantage couple read its copays and prescriptions as counted on top (raised by the 2026-10-19 walk's readers on the budget, pa and datenc landings; two refuters held it at medium).
   verdictMedicarePriced:
-    'Medicare’s premiums are Part B, its income surcharge, and extra coverage like a drug plan, supplement plan or Medicare Advantage. For the two of you, they’re already counted in this answer, on top of your spending.',
+    'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending, for the two of you.',
   // Reworded 2026-07-17 (council wf_d3666133-c34, O14 sweep): (1) the old "isn’t counted" was the
   // family's lone outlier — one lexeme, two referents against intake's "keep that bill inside this
   // figure so it still counts" (a compliant taxed-state household read its kept-inside bill as
@@ -1672,7 +1672,7 @@ export const copy = {
   // bill stays "a real yearly bill", never a rounding hedge. Final sentence swapped 2026-07-19
   // (the trend unit — see the Tail's note; the drift-pin keeps monolith ≡ Lead…Tail). First sentence scoped 2026-10-16 (b9-1, his ruling): "Those are the Medicare pieces" — the Medicare line's list no longer ends right above it.
   verdictMedicareResidual:
-    'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us. State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill. The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
+    'B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”. B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill. B9 raises the premiums beyond Part B each year, faster than other prices. That growth is an estimate: Medigap has no official forecast.',
   // S5.2/S5.3 — the verdict residual SPLIT into clause-parts (the monolith above stays as the
   // UNPRICED render, verbatim). For a state-PRICED household the embedded "state income tax isn’t
   // counted" clause DIES and is REPLACED by the outcome-scoped affirmation naming the state,
@@ -1684,7 +1684,7 @@ export const copy = {
   // starts with `…Lead` and ends with `…Tail`, so the split can't silently diverge from the
   // shipped monolith. `verdict` prefix ⇒ free-numeral-gated: NAME the state, never a rate. The Lead names "the Medicare pieces" (2026-10-16, b9-1): an NC or PA affirm after it is a tool-added piece too (Florida's adds none), but never a Medicare one.
   verdictResidualLead:
-    'Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us.',
+    'B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”.',
   // The Tail now opens with a period graft (was an em-dash): every priced affirmation ends
   // mid-clause ("…on top of your spending" / "…no state bill on your withdrawals"), so the
   // Tail closes that sentence and starts its own — one fact per sentence on both compositions.
@@ -1699,8 +1699,8 @@ export const copy = {
   // 1px past the fold on CI ALONE (the burned/055 class) — this shorter truth restores the
   // one-line class the fold law measured.
   verdictResidualTail:
-    '. The extra-coverage premiums grow each year, faster than other prices. That growth is an estimate: supplement plans have no official forecast.',
-  verdictResidualStateNC: 'Your North Carolina state income tax is already counted in this answer, on top of your spending',
+    '. B9 raises the premiums beyond Part B each year, faster than other prices. That growth is an estimate: Medigap has no official forecast.',
+  verdictResidualStateNC: 'B9 adds your North Carolina income tax on top of your spending',
   // The aside was "usually a small piece, since Pennsylvania leaves most retirement income untaxed" until 2026-12-10: on
   // Comparisons' 502 px notes column the clause ran four lines, its last holding two words, and put the ACTION ITEMS
   // handle on his window's edge on seven Pennsylvania seeds (731.2 of 731). The same claim in fewer words runs three,
@@ -1708,7 +1708,7 @@ export const copy = {
   // four, and three other wordings left 9 px). Since the rewrite pass (2026-12-18) the binding comes
   // first and the size is a sentence of its own.
   verdictResidualStatePA:
-    'Your Pennsylvania state income tax is already counted in this answer, on top of your spending. It’s usually small, as most retirement income is untaxed there',
+    'B9 adds your Pennsylvania income tax on top of your spending, but not the tax on pay. After you stop working it’s usually small, as most retirement income is untaxed there',
   verdictResidualStateFL: 'Florida has no state income tax, so there’s no state bill on your withdrawals',
   // Card 4 (the four-faces Caddie walk, 2026-09-11) — the STANDALONE state clause for the household
   // whose residual is WITHHELD (a pre-65 member ⇒ the Healthcare door carries the Medicare residual;
@@ -1719,7 +1719,7 @@ export const copy = {
   // substring); `composeVerdictStateNote` returns null whenever the residual renders, so no household
   // reads the clause twice. `verdict` prefix ⇒ free-numeral-gated: NAME the state, never a rate — and
   // never a bare "65" (the cohort is spoken by structure, not by a numeral).
-  verdictStateUnpricedNote: 'State income tax isn’t priced yet. In a taxing state, that’s a real yearly bill.',
+  verdictStateUnpricedNote: 'B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill.',
   // The PRICED pre-65 arm's narrowing tail — the composer's law: an affirmation NEVER renders alone
   // (affirm-alone would read as "everything is priced"). The all-65+ residual narrows with the
   // Medicare-extras Tail; this household reads it on Retirement -> Health Care (the residual's held-flat sentence
@@ -1732,7 +1732,7 @@ export const copy = {
   // tool leaves out") and say where the list is; his ruling on the pilot's re-word. Swap the string,
   // keep the composition (the healthnc fit arm and stateTaxDisclosure.test pin the CONSTANT, never
   // the lexeme). Since RC10 the list lives on the Health Care page, named so.
-  verdictStatePricedDoorTail: '. The few costs this tool leaves out are listed on the Health Care page.',
+  verdictStatePricedDoorTail: '. Health Care lists the costs B9 leaves out.',
   // The same tail on a plan that counts no long-term care cost (Build 1's follow-up): the largest cost left out is named
   // here, not only on the page it points to. "What else", never "other costs": where everyone is 65 or older that page's
   // list holds no cost. Pennsylvania's clause has three lines on Comparisons, so a longer tail does not fit.
@@ -4385,63 +4385,63 @@ export const copy = {
   // middle total, and the surcharge's middle cost reads $0 in any year fewer than half the futures pay it. The parts are
   // the household's together, so the words say "the two of you together"; each person's are on Each of you, below. ---
   healthIntro:
-    'What your health coverage costs each year, on top of your spending. It’s marketplace cover before Medicare, then Medicare and the coverage beyond it.',
+    'Your health premiums each year, on top of your spending: marketplace cover before Medicare, then Medicare’s own premiums.',
   healthTabsLabel: 'Health Care views',
   healthTabCost: 'Cost Analysis',
   healthChartTitle: 'Health premiums each year, for the two of you together',
   healthPartAca: 'Marketplace cover, after the discount',
   healthPartMedicare: 'Medicare Part B, before any surcharge',
   healthPartIrmaa: 'Medicare income surcharge',
-  healthPartExtras: 'Coverage beyond Part B',
+  healthPartExtras: 'Premiums beyond Part B',
   healthLegendMiddle: 'Middle cost each year',
   healthLegendSteady: 'Cost each year in the steady market',
   healthDescription:
     'Four small bar charts on one dollar scale, one for each part of your health premiums. Each bar is that part’s middle cost that year across the futures. The parts are never stacked.',
   healthDescriptionSteady:
     'Four small bar charts on one dollar scale, one for each part of your health premiums. Each bar is that part’s cost that year in the steady market. The parts are never stacked.',
-  healthWaiting: 'This page fills in once your plan’s answer is worked out.',
+  healthWaiting: 'This page fills in once B9 works out your answer.',
   healthRowsWaiting: 'Working out the steady market year by year…',
-  healthRowsError: 'The steady market’s year-by-year run couldn’t be worked out just now.',
-  healthNone: 'Your plan prices no health premiums of its own, so there is nothing to chart here.',
+  healthRowsError: 'B9 couldn’t work out the steady market’s years just now.',
+  healthNone: 'B9 adds no health premiums to your plan, so there is nothing to show here.',
   /** The readout prices a year only for the futures that can still pay for it: where most futures' money runs out before
    *  the first year the page can chart, it charts nothing rather than a flat $0 (its medians over no future). */
-  healthRunsOutWords: 'In most futures your plan’s money runs out before this page has a year it can chart. So there are no health premiums to show here.',
+  healthRunsOutWords: 'In most futures your money runs out before the first year this page can show. So there are no health premiums to show here.',
   healthHeroLine: 'in health premiums over your lifetimes in the middle future, on top of your spending',
   healthHeroLineSteady: 'in health premiums over your lifetimes in the steady market, on top of your spending',
   /** A floor-keyed band (the lifestyle track undated): the steady rows are the essentials-only pass once work stops. */
-  healthHeroLineSteadyEssentials: 'in health premiums over your lifetimes in the steady market, on top of essentials-only spending once work stops',
+  healthHeroLineSteadyEssentials: 'in health premiums over your lifetimes in the steady market, on top of your Essential lines after you stop working',
   healthFloorTrack:
-    'Once work stops, these figures use essentials-only spending, not your full budget. Your answer’s date is figured on that level. Less spending can mean less income, and so lower premiums than your full budget would bring.',
+    'After you stop working, these figures count your Essential lines and leave out your extras. Your date leaves them out too. Less spending can mean less income, and so lower premiums than with your full spending.',
   /** {@link copy.analysisFloorTrackAlone}'s case. */
   healthFloorTrackAlone:
-    'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
-  healthLifetimeEachOwn: 'Each figure is the middle of its own spread of futures. So the parts need not add up to the total.',
+    'After you stop working, these figures count your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
+  healthLifetimeEachOwn: 'B9 finds the middle of each figure on its own. So the parts may not add up to the total.',
   /** Each future's lifetime sums accrue only the years it could pay for (the rosy direction where money runs out). */
-  healthLifetimeStopsAtRunOut: 'In a future where the money runs out, these lifetime figures stop that year. No premiums after that are counted, so they can read low.',
+  healthLifetimeStopsAtRunOut: 'If your money runs out in a future, B9 counts no premiums after that year. So these lifetime figures can be too low.',
   /** The survivor and omissions notes for a household with no marketplace years (everyone 65 or older): the Medicare
    *  items alone (the marketplace ones speak of a discount and cost-sharing it never buys). */
   /** The survivor note under the bigger discount (b9-cloud-29's pre-walk): those rules have no line where the discount
-   *  disappears, so `controlHealthSurvivorNote`'s "the discount disappears right away" was false there. One person's
+   *  disappears, so `controlHealthSurvivorNote`'s "could end the marketplace discount" would be false there. One person's
    *  poverty line is lower, so the same income earns a smaller discount, never none by a line. */
   healthSurvivorNoteEnhanced:
-    'If one of you is on your own later, the same income can earn a smaller marketplace discount and trip the Medicare surcharge sooner. The surcharge shows up about two years later, since Medicare looks back two years at income.',
+    'If one of you is on your own later, the same income can bring a smaller marketplace discount. Medicare’s income surcharge also starts at a lower income. That shows about two years later, because Medicare uses your income from two years before.',
   healthSurvivorNoteMedicare:
-    'If one of you is on your own later, the same income can trip the Medicare surcharge sooner. It shows up about two years later, since Medicare looks back two years at income.',
+    'If one of you is on your own later, Medicare’s income surcharge starts at a lower income. That shows about two years later, because Medicare uses your income from two years before.',
   healthOmissionsNoteMedicare:
-    'Not counted here: an early recheck of a surviving spouse’s Medicare surcharge. It could move this picture.',
+    'B9 also leaves out one thing that could change what you pay. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   healthCliffKey:
-    'The counts under the marketplace chart are out of 10 futures that buy marketplace cover that year. They say about how many have income past the line, so that year’s discount disappears entirely.',
+    'Each count under the marketplace chart is of 10 futures that buy marketplace cover that year. It shows about how many go over the income limit and lose that year’s whole discount.',
   healthIrmaaStopgap:
-    'A middle cost of $0 means fewer than half the futures pay a surcharge that year. How many do pay one isn’t shown here yet.',
+    'A middle cost of $0 means fewer than half the futures pay a surcharge that year. This page doesn’t show how many do yet.',
   /** Someone still works and the page reads the steady market: where the spread across the futures would show (no date, a
    *  date on the essentials alone, a spending style), the bare line where none of those is why. */
   healthSteadyAlone: HEALTH_STEADY_ALONE,
-  healthSteadyAloneNoDate: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only where your answer has a date.`,
-  healthSteadyAloneEssentials: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only for a date on your full budget.`,
-  healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} The spread across all the futures shows only for a plan without a spending style.`,
+  healthSteadyAloneNoDate: `${HEALTH_STEADY_ALONE} This page shows all the futures only when B9 finds a date.`,
+  healthSteadyAloneEssentials: `${HEALTH_STEADY_ALONE} This page shows all the futures only for a date on your full spending.`,
+  healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} This page shows all the futures only when your spending style is “Keeps pace with inflation”.`,
   /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
-  healthCoverThroughWork: 'While health cover comes through work, its premiums sit in what a working year costs, not in these charts.',
+  healthCoverThroughWork: 'While cover comes through work, its premiums are in “Expenses while you work”, not in these charts.',
   // Each of you (`healthPeopleView.ts`): the same premiums by person. Every figure is a middle of its own futures, so two
   // facts print wherever the futures do: the two people need not add up, and a person's bars need not either.
   healthTabPeople: 'Each of you',
@@ -4466,8 +4466,8 @@ export const copy = {
   healthTrayTry: 'Try a change',
   healthTrayTryAca: 'Try the other rules on Analysis',
   healthTrayFacts: 'What your plan uses',
-  healthTrayFactsNote: 'These are facts your plan runs on: changing one changes your plan itself, not a what-if.',
-  healthTrayReadOnly: 'This tab can’t change your plan, so these facts open nowhere here.',
+  healthTrayFactsNote: 'If you change one of these, you change your plan itself, not a what-if.',
+  healthTrayReadOnly: 'This tab can’t change your plan, so you can’t open these here.',
   // --- Retirement → Stress Test (Act 6 · RC11; `stressView.ts`): one bar per stress on a fixed scale of 0 to 10, each a
   // copy of the plan with one input made worse, run on the plan's own futures. Every count rides the X-of-10 slots
   // (through the ring's one composer, `ringFace`); the stresses that need the engine wait for their build (map gap 8). ---
@@ -8385,11 +8385,11 @@ export const slots = {
   /** The DATED legislative-status note — read from the LIVE constants at render time, never a
    *  persisted stamp (reVerifyEveryBuild); the date names why the note can go stale. */
   acaCostStatus: (checkedOn: string): string =>
-    `Figured under this year’s rules: the enhanced subsidies expired, so help fades as income rises and stops at the cliff. Congress could still restore them — last checked ${checkedOn}.`,
+    `These figures use current law. The discount shrinks as your income rises, and ends above an income limit. Congress could bring back the bigger discount. It hadn’t when B9 last checked, on ${checkedOn}.`,
   /** The enhanced-regime variant of the status note (an APPLIED what-if is a hypothesis, never
    *  current law — the ColdStart-restore marker rides this same slot). */
   acaCostStatusEnhanced: (checkedOn: string): string =>
-    `Figured as if the bigger marketplace discount returns — a what-if, not current law. Congress may yet restore it; as of the last check, ${checkedOn}, it hadn’t.`,
+    `These figures assume the bigger marketplace discount comes back. That’s a what-if, not current law. Congress could bring it back, but it hadn’t when B9 last checked, on ${checkedOn}.`,
   /** The OVERDUE variants of the two status notes. Past the re-verify window the recommendation
    *  beside this sheet already refuses to rank ("past their re-check date" — `recHoldAcaUnverified`);
    *  before these keys existed this line went on speaking as though the check were current, so the
@@ -8398,9 +8398,9 @@ export const slots = {
    *  it, and an alarm they cannot act on is just noise. The figures themselves are not disowned:
    *  they remain the last CONFIRMED reading of the rules, which is exactly what they are. */
   acaCostStatusOverdue: (checkedOn: string): string =>
-    `Figured under this year’s rules: the enhanced subsidies expired, so help fades as income rises and stops at the cliff. Congress could still restore them — and our check is overdue, last done ${checkedOn}, so these figures are our last confirmed reading of the rules rather than a fresh one.`,
+    `These figures use the law as B9 last checked it, on ${checkedOn}. A new check is overdue. The discount shrinks as your income rises, and ends above an income limit. Congress could have changed that since.`,
   acaCostStatusEnhancedOverdue: (checkedOn: string): string =>
-    `Figured as if the bigger marketplace discount returns — a what-if, not current law. Congress may yet restore it; as of ${checkedOn} it hadn’t, and that check is now overdue, so this what-if rests on our last confirmed reading rather than a fresh one.`,
+    `These figures assume the bigger marketplace discount comes back. That’s a what-if, not current law. B9 last checked the law on ${checkedOn}, and a new check is overdue. Congress could have changed it since.`,
   /** The middle-of-the-road pre-65 net coverage cost (the empirical median, humane-rounded).
    *  Round 7 (cold-read 2026-07-03: "Household? Where is the number coming from?"): the figure's
    *  SOURCE is named — it is "the plan you'd buy", the Goals card's own name for it, net of the computed discount — never a
@@ -8408,9 +8408,9 @@ export const slots = {
    *  moves every year with age and premium growth, and can fall where the plan costs less than the benchmark. One hedge, "could … ~" (Briggsy
    *  2026-12-09: "around ~" hedged twice; the five `subsidyRegimeCost*` forms went the same way at b9-33). */
   /** After either line below, where the plan's price is B9's own (his sit-down's note 26: wherever it shows, it says so). */
-  healthPriceBehindCost: (place: string, average: boolean): string => `That starts from B9’s ${average ? 'average ' : ''}price for ${place}.`,
+  healthPriceBehindCost: (place: string, average: boolean): string => `That cost starts from B9’s ${average ? 'average ' : ''}price for ${place}.`,
   acaCostNet: (amountFormatted: string, year: number): string =>
-    `In ${year}, before Medicare, the plan you’d buy could run your household ~$${amountFormatted} after the income-based discount.`,
+    `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted} after the discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
    *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
    *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
@@ -8418,7 +8418,7 @@ export const slots = {
    *  sentence says it climbs and why (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the plan you’d buy could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount. On the middle-of-the-road path, your income is past the line where the discount stops. Each person’s price climbs every year until Medicare, with age and because premiums rise faster than other prices.`,
+    `Before Medicare, the plan you’d buy could cost you about $${amountFormatted} a year. In the middle future, you’re over the income limit for the discount, so that’s the full price. Each person’s price rises every year until Medicare. Premiums go up with age, and faster than other prices.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -8426,13 +8426,13 @@ export const slots = {
    *  discount as reassurance; council 2026-07-18, the hawk's veto discharged by this template
    *  edit + the ceiling fixture). */
   acaCostCliff: (worstOfTen: number): string =>
-    `In ${adverseOddsPhrase(worstOfTen)} futures, a year’s income tips past that line and the year’s discount disappears entirely.`,
+    `In your worst year before Medicare, income goes over the limit in ${adverseOddsPhrase(worstOfTen)} futures. Those futures lose that year’s whole discount.`,
   /** The over-cliff odds when the anchor has ALREADY crossed the cliff — no headroom sentence
    *  precedes this fact in that branch, so the cutoff dollar rides inline instead of being
    *  borrowed from a sentence that never renders (Sonnet-5 audit 2026-07-03). Same unclamped
    *  count + adverse ceiling as {@link slots.acaCostCliff}. */
   acaCostCliffOverCliff: (worstOfTen: number, cliffFormatted: string): string =>
-    `In ${adverseOddsPhrase(worstOfTen)} futures, a year’s income passes about ~$${cliffFormatted} and that year’s discount disappears entirely.`,
+    `The income limit for the discount is about $${cliffFormatted}. In your worst year before Medicare, income goes over it in ${adverseOddsPhrase(worstOfTen)} futures. Those futures lose that year’s whole discount.`,
   /** The shadow marginal rate on the next converted dollar (tax + the subsidy it burns).
    *  Cold-read 2026-07-03 rounds 1+2: state the POINT and the DIRECTION plainly — conversions
    *  work AGAINST the discount (his round-2 read had inverted it into "conversions help with
@@ -8534,8 +8534,8 @@ export const slots = {
    *  figure that adds each year's middle future says nothing of the futures where a year stays under). */
   healthConversionCrossOdds: (many: boolean): string =>
     many
-      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year stays under, that year’s conversion costs much less.`
-      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it stays under, the conversion costs much less.`,
+      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income goes over the limit. In a future where a year stays under it, that year’s conversion costs much less.`
+      : `That’s the middle future. The counts under the chart show how often that year’s income goes over the limit. In a future where it stays under, the conversion costs much less.`,
   /** The odds line's twin on the no-crossing block ({@link slots.shadowRateBlockNone}; the round-2 review): where any of
    *  those years is past the line in 1 to 9 of 10 futures, with its conversion or without it (the round-3 harm gate added
    *  a year past the line both ways in the middle future but not in every future), the middle future's sum says nothing of
@@ -8543,8 +8543,8 @@ export const slots = {
    *  line with futures it is past even without it, where the conversion costs only the tax. */
   healthConversionNoneOdds: (many: boolean): string =>
     many
-      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.`
-      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.`,
+      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income goes over the limit. In a future where a year does, its conversion can cost much more.`
+      : `That’s the middle future. The counts under the chart show how often that year’s income goes over the limit. In a future where it does, the conversion can cost much more.`,
   /** The cliff headroom at the empirical anchor — carries its OWN context (cold-read
    *  2026-07-03: "What is my income, and what is the cliff?"): the income figure IS the plan's
    *  middle-of-the-road counted income at the anchor, and the cutoff IS the all-at-once end of
@@ -8582,29 +8582,27 @@ export const slots = {
    *  "from 2030 to 2050"); `many` is false for a one-year stretch, which needs no which-year clause. Shipped flagged for
    *  Briggsy's read. */
   acaCostMixedRoom: (span: string, many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
-    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover. So ${
-      many ? 'each of those years’' : 'that year’s'
-    } income is still judged against a limit for the discount. ${many ? `The least room is in ${year}, when the plan expects` : 'The plan expects'} about ~$${magiFormatted} of income${many ? '' : ' that year'}. Above about ~$${cliffFormatted} the discount disappears entirely, so there’s roughly ~$${roomFormatted} of room.`,
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare and the other still buys marketplace cover. So the income limit for the discount still applies. ${
+      many ? `The least room is in ${year}: ` : ''
+    }B9 expects about $${magiFormatted} of income${many ? '' : ' that year'}, and the limit is about $${cliffFormatted}. That leaves about $${roomFormatted} of room. Over the limit, you lose that year’s whole discount.`,
   /** The room arm's odds line: the printed year's own share of futures past its limit (a per-year FRACTION, never a mean:
    *  insight 062), on the adverse ceiling at 10 like {@link slots.acaCostCliff}. */
   acaCostMixedOdds: (year: number, ofTen: number): string =>
-    `In ${adverseOddsPhrase(ofTen)} futures, ${year}’s income tips past that limit and the year’s discount disappears entirely.`,
+    `In ${adverseOddsPhrase(ofTen)} futures, ${year}’s income goes over that limit, and that year’s whole discount is lost.`,
   /** THE MIXED YEARS' CARD, its past arm (the same council): in some year of the stretch most futures are already past the
    *  limit, so no room is quoted for any year (a median room over a year most futures have lost would sit on the wrong
    *  population: insight 141). It names the stretch and the limit (one figure, or the range where the coverage years' limits
    *  print apart), then counts the years most futures are past it (`pastCount` 0 drops that sentence). Shipped flagged for
    *  Briggsy's read. */
   acaCostMixedPast: (span: string, many: boolean, cliffLowFormatted: string, cliffHighFormatted: string, pastCount: number, count: number): string =>
-    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover. So ${
-      many ? 'each of those years’' : 'that year’s'
-    } income is still judged against a limit for the discount, about ~$${cliffLowFormatted}${
-      cliffLowFormatted === cliffHighFormatted ? '' : ` to ~$${cliffHighFormatted}, depending on the year`
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare and the other still buys marketplace cover. So the income limit for the discount still applies, at about $${cliffLowFormatted}${
+      cliffLowFormatted === cliffHighFormatted ? '' : ` to $${cliffHighFormatted}, depending on the year`
     }.${
       pastCount === 0
         ? ''
         : many
-        ? ` In ${pastCount} of those ${count} years, the income in more than half of futures is already past it. In those futures the year’s discount disappears entirely.`
-        : ' In more than half of futures, that year’s income is already past it, and its discount disappears entirely.'
+        ? ` In ${pastCount} of those ${count} years, income is over the limit in more than half of futures. Those futures lose that year’s whole discount.`
+        : ' In more than half of futures, that year’s income is over the limit. Those futures lose the whole discount.'
     }`,
   /** What Medicare costs BEFORE any next step — the anchor the step line is measured from
    *  (cold-read 2026-07-03: "What are they before the next step?"). The wire's base/surcharge
@@ -8612,10 +8610,10 @@ export const slots = {
    *  surcharge at the anchor. Since 2026-10-15 (b9-toronto3) the ONE-PERSON degenerate card only —
    *  undated, it quotes the era's cheapest year as every year, so two or more speak `irmaaStepEraStart`. */
   irmaaStepNowBase: (totalFormatted: string): string =>
-    `In your plan’s Medicare years, premiums could run about ~$${totalFormatted} a year for your household — the base rate, with no income surcharge on the middle-of-the-road path.`,
+    `In your Medicare years, premiums could run about $${totalFormatted} a year. That’s the base rate, with no surcharge in the middle future.`,
   /** The surcharged arm — the middle-of-the-road path already sits above at least one line. */
   irmaaStepNowSurcharged: (totalFormatted: string, surchargeFormatted: string): string =>
-    `In your plan’s Medicare years, premiums could run about ~$${totalFormatted} a year for your household — about ~$${surchargeFormatted} of that is already income surcharge on the middle-of-the-road path.`,
+    `In your Medicare years, premiums could run about $${totalFormatted} a year. In the middle future, about $${surchargeFormatted} of that is the surcharge.`,
   // --- The two-figure premium card (council 2026-09-13, 8/10): a household whose first billed
   //     Medicare year has ONE enrollee quoted that year as "your household … in your plan's
   //     Medicare years" (the 2026-09-13 sheets walk's Card 8, BLOCKER). The LOUD figure is now the
@@ -8656,7 +8654,7 @@ export const slots = {
   //     the END of 2032 — "about"/"around" carry the half-year). A distance ≤ 0 (an aged vault whose
   //     era has arrived) keeps the year alone.
   irmaaStepEraStart: (totalFormatted: string, yearsFromNow: number, calendarYear: number): string =>
-    `${yearsFromNow <= 0 ? `Around ${calendarYear}` : `About ${yearsFromNowPhrase(yearsFromNow)}, around ${calendarYear}`}, you’re both on Medicare. For the two of you, Part B premiums and any income surcharge start at about ~$${totalFormatted} a year.`,
+    `${yearsFromNow <= 0 ? `Around ${calendarYear}` : `About ${yearsFromNowPhrase(yearsFromNow)}, around ${calendarYear}`}, you’re both on Medicare. For the two of you, Part B premiums and any surcharge start at about $${totalFormatted} a year.`,
   /** The on-ramp years with their ORIGIN and their SPAN. The span is the on-ramp's LENGTH (the era
    *  year minus the anchor year); the origin is the anchor year's own distance (`medicareAnchor`'s
    *  `yearsFromNow` — "starting now" when someone is already enrolled today). Neither bounds the
@@ -8669,28 +8667,28 @@ export const slots = {
     // The origin pairs its distance with the calendar year too (2026-09-24); "starting now" at ≤ 0.
     const start = anchorYearsFromNow <= 0 ? 'now' : `about ${yearsFromNowPhrase(anchorYearsFromNow)}, around ${anchorCalendarYear}`
     return spanYears === 1
-      ? `Before that, for about a year, only one of you is on Medicare. That year starts ${start}. The premiums run about ~$${totalFormatted} a year.`
-      : `Before that, for about ${countWord(spanYears)} years, only one of you is on Medicare. Those years start ${start}. For that one person, the premiums start at about ~$${totalFormatted} a year.`
+      ? `Before that, for about a year, only one of you is on Medicare. That year starts ${start}. The premiums run about $${totalFormatted} a year.`
+      : `Before that, for about ${countWord(spanYears)} years, only one of you is on Medicare. Those years start ${start}. For that one person, the premiums start at about $${totalFormatted} a year.`
   },
   /** The no-era arm's on-ramp figure: the frame stated, the era NOT invented
    *  (`copy.irmaaStepNoEraYear` follows it). */
   irmaaStepOnRampOpen: (totalFormatted: string): string =>
-    `While only one of you is on Medicare, Part B premiums and any income surcharge start at about ~$${totalFormatted} a year for your household.`,
+    `While only one of you is on Medicare, Part B premiums and any surcharge start at about $${totalFormatted} a year.`,
   /** Per-QUOTED-year surcharge binding — each line binds by FRAME ("while only one of you is on
    *  Medicare" / "while you're both on it") AND re-quotes its own figure: two frames can round to
    *  ONE figure (one enrollee + a look-back surcharge against two at base — review 2026-09-13
    *  late, the blocker), so a figure alone cannot carry the binding. Three figure-carrying arms;
    *  the neither case is `copy.irmaaStepBothBase`. */
   irmaaStepSurchargeOnRampOnly: (onRampTotal: string, onRampSurcharge: string, eraTotal: string): string =>
-    `While only one of you is on Medicare, about ~$${onRampSurcharge} of the ~$${onRampTotal} is already income surcharge on the middle-of-the-road path; while you’re both on it, the ~$${eraTotal} is the base rate.`,
+    `In the middle future, about $${onRampSurcharge} of the $${onRampTotal} is the surcharge while only one of you is on Medicare. The $${eraTotal} is the base rate while you’re both on it.`,
   irmaaStepSurchargeEraOnly: (eraTotal: string, eraSurcharge: string, onRampTotal: string): string =>
-    `While you’re both on Medicare, about ~$${eraSurcharge} of the ~$${eraTotal} is already income surcharge on the middle-of-the-road path; while only one of you is on it, the ~$${onRampTotal} is the base rate.`,
+    `In the middle future, about $${eraSurcharge} of the $${eraTotal} is the surcharge while you’re both on Medicare. The $${onRampTotal} is the base rate while only one of you is on it.`,
   irmaaStepSurchargeBoth: (onRampTotal: string, onRampSurcharge: string, eraTotal: string, eraSurcharge: string): string =>
-    `Income surcharge is already in both on the middle-of-the-road path — about ~$${onRampSurcharge} of the ~$${onRampTotal} while only one of you is on Medicare, and about ~$${eraSurcharge} of the ~$${eraTotal} while you’re both on it.`,
+    `In the middle future, both figures include the surcharge. While only one of you is on Medicare, it’s about $${onRampSurcharge} of the $${onRampTotal}. While you’re both on it, it’s about $${eraSurcharge} of the $${eraTotal}.`,
   /** The single-year surcharge line (the no-era arm's on-ramp figure; the degenerate arm's dated
    *  first-year figure for two or more, since 2026-10-15). */
   irmaaStepSurchargeOf: (totalFormatted: string, surchargeFormatted: string): string =>
-    `Of the ~$${totalFormatted}, about ~$${surchargeFormatted} is already income surcharge on the middle-of-the-road path.`,
+    `In the middle future, about $${surchargeFormatted} of the $${totalFormatted} is the surcharge.`,
   /** The extras carve-out, SPOKEN not folded and bound PER QUOTED YEAR (the engine charges extras
    *  per enrolled person, so the one-enrollee on-ramp carries about half the era's — review
    *  2026-09-13 late): one figure when the two years agree at the $100 grain, two when they
@@ -8699,14 +8697,14 @@ export const slots = {
    *  PLANS themselves — what you'd pay for them — never "coverage beyond Part B" (the figures
    *  carry the Part D income surcharge). */
   irmaaStepExtrasAdd: (extrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${extrasFormatted} a year.`,
+    `Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below add those, starting at about $${extrasFormatted} a year.`,
   irmaaStepExtrasAddBoth: (eraExtrasFormatted: string, onRampExtrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${eraExtrasFormatted} a year with both of you on Medicare, and about ~$${onRampExtrasFormatted} with one.`,
+    `Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below add those. They start at about $${eraExtrasFormatted} a year when you’re both on Medicare, and about $${onRampExtrasFormatted} when only one is.`,
   irmaaStepExtrasAddEraOnly: (eraExtrasFormatted: string): string =>
-    `Neither figure counts what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${eraExtrasFormatted} a year with both of you on Medicare, and nothing with one.`,
+    `Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below add those. They start at about $${eraExtrasFormatted} a year when you’re both on Medicare. With only one of you on it, they add nothing.`,
   /** The singular twin for every ONE-figure card — the no-era arm, and the degenerate arm since 2026-10-15. */
   irmaaStepExtrasAddOne: (extrasFormatted: string): string =>
-    `That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$${extrasFormatted} a year.`,
+    `That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below add those, starting at about $${extrasFormatted} a year.`,
   /** The next IRMAA line NAMED in dollars (cold-read 2026-07-03: "What is the line?") with the
    *  anchor income QUOTED in the same breath and the step cost spoken as the household's own
    *  number ("don't force the user to think — just tell them", Briggsy's law, same day):
@@ -8736,15 +8734,15 @@ export const slots = {
     billYear: number | null = null,
   ): string =>
     (billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `) +
-    `The next step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. That year the plan expects about ~$${magiFormatted} of income, roughly ~$${headroomFormatted} under it. ` +
+    `The next step for ${incomeYear}’s income is at about $${thresholdFormatted}. B9 expects about $${magiFormatted} of income that year, about $${headroomFormatted} under it. ` +
     // The room is income, not an amount to convert (the step-card Caddie card, b9-cloud-28, ⚑ HOLDS, measured): `retired`
     // converting the printed ~$139,900 in 2026 lands that year's income at $245,881, past the $230,000 line, and its 2028
     // bill carries $2,429, the step this card prices. The guard Calibration and the mixed card carry, in the room's own
     // sentence pair (insight 162's seventh shape).
     `${copy.calibrationGapGuard} ` +
     (bothEnrolled
-      ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
-      : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
+      ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
+      : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
   /** {@link slots.irmaaStepNext}'s twin where the year of the printed income is a marketplace year (council wf_cab79ec0-d53,
    *  2026-12-07, 8/10, the Honesty Hawk's veto honored): most futures still buy marketplace cover that year, so its income
    *  meets the discount's limit long before the surcharge line, and a room under the surcharge line would read as room to
@@ -8765,14 +8763,14 @@ export const slots = {
     bothEnrolled: boolean,
     billYear: number | null = null,
   ): string =>
-    `In ${incomeYear} your household still buys marketplace cover in most futures. So that year’s income meets the discount’s limit first, at about ~$${limitFormatted}. Past it, that year’s discount disappears entirely.` +
-    (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already past it.`) +
-    (pointsToMixed ? ` That year’s room is under “${copy.healthFactMixed}”.` : '') +
+    `In ${incomeYear}, at least one of you still buys marketplace cover in most futures. So the income limit for the discount comes first, at about $${limitFormatted}. Over it, you lose that year’s whole discount.` +
+    (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already over it.`) +
+    (pointsToMixed ? ` For that year’s room, see “${copy.healthFactMixed}”.` : '') +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
-    ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits higher, at about ~$${thresholdFormatted}. ` +
+    ` The next Medicare step for ${incomeYear}’s income is higher, at about $${thresholdFormatted}. ` +
     (bothEnrolled
-      ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
-      : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
+      ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
+      : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
   /** {@link slots.irmaaStepNext}'s twin for a marketplace year under subsidy rules with no limit (the bigger discount's, a
    *  what-if the household applied): the step-card Caddie card (b9-cloud-28, ⚑ HOLDS, the council wf_5bb94d33-81d dissent's
    *  watched reading) found five of six seats taking `healthnc`'s 2028 "roughly ~$146,100 under it" as room to convert, and
@@ -8791,12 +8789,12 @@ export const slots = {
     bothEnrolled: boolean,
     billYear: number | null = null,
   ): string =>
-    `In ${incomeYear} your household still buys marketplace cover in most futures. Under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount. Income added that year shrinks it, and enough can end it altogether.` +
+    `In ${incomeYear}, at least one of you still buys marketplace cover in most futures. The bigger discount here is a what-if, not current law. More income that year makes it smaller, and enough income can end it.` +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
-    ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. ` +
+    ` The next Medicare step for ${incomeYear}’s income is at about $${thresholdFormatted}. ` +
     (bothEnrolled
-      ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
-      : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
+      ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
+      : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
   /** The step card's room is the printed year's; where a bill after the first Medicare year's already pays a surcharge on the
    *  middle path (a home sale's gain, a large withdrawal), the card names that bill, the income year it looks back to, and
    *  the later years that pay one too (U11's Caddie pre-walk, 2026-11-28). The income is credited to whoever set it
@@ -8814,8 +8812,8 @@ export const slots = {
       ? `Medicare looks back to ${incomeYear}’s income`
       : income.entered
         ? `You entered $${income.formatted} of income for ${incomeYear}. Medicare looks back to it`
-        : `On the middle-of-the-road path, the plan expects about ~$${income.formatted} of income in ${incomeYear}. Medicare looks back to it`) +
-    `, so the bills in ${billYear} carry a surcharge of about ~$${surchargeFormatted} that year${
+        : `In the middle future, B9 expects about $${income.formatted} of income in ${incomeYear}. Medicare looks back to it`) +
+    `, so your ${billYear} bills carry a surcharge of about $${surchargeFormatted}${
       moreYears === 0 ? '.' : moreYears === 1 ? '. One later year carries one too.' : `. Another ${moreYears} later years carry one too.`
     }`,
   // --- The fact-readout figure ANCHORS (aria-hidden in render — every figure also lives in a
@@ -8826,7 +8824,7 @@ export const slots = {
    *  whole stretch's (insight 132, rule 6). */
   healthFigRoomIn: (amountFormatted: string, year: number): string => `~$${amountFormatted} of room in ${year}`,
   /** The discount fact's past-the-line figure ({@link slots.shadowRateOverLine}'s distance). */
-  healthFigPast: (amountFormatted: string): string => `~$${amountFormatted} of income past the line`,
+  healthFigPast: (amountFormatted: string): string => `~$${amountFormatted} over the limit`,
   /** The conversion tile's block figure ({@link slots.shadowRateBlock}): what the plan's own conversion costs that year, on
    *  the amount it converts — never a per-dollar rate (the slot's note says why). */
   healthFigBlock: (costFormatted: string, convertedFormatted: string): string => `~$${costFormatted} on ~$${convertedFormatted} converted`,
@@ -8835,16 +8833,16 @@ export const slots = {
   healthConversionWorking: (calendarYear: number): string => `Working out what your plan’s conversion costs in ${calendarYear}…`,
   /** The conversion tile where that run could not be had (the lane's calm error, or none came): words, never the marginal
    *  figure (fail closed). */
-  healthConversionUnworked: (calendarYear: number): string => `What your plan’s conversion costs in ${calendarYear} couldn’t be worked out here.`,
+  healthConversionUnworked: (calendarYear: number): string => `B9 couldn’t work out what your plan’s conversion costs in ${calendarYear}.`,
   /** {@link slots.healthConversionWorking} where the plan converts in more than one marketplace year. */
   healthConversionWorkingYears: (span: string): string => `Working out what your plan’s conversions cost ${span}…`,
   /** {@link slots.healthConversionUnworked} where the plan converts in more than one marketplace year. */
-  healthConversionUnworkedYears: (span: string): string => `What your plan’s conversions cost ${span} couldn’t be worked out here.`,
+  healthConversionUnworkedYears: (span: string): string => `B9 couldn’t work out what your plan’s conversions cost ${span}.`,
   /** Gap 6's KTD13 (AE6): the conversion tile on a plan that fills to the marketplace limit prints no per-dollar figure. In
    *  the years it fills to the limit (`years`, "2026 to 2031"), one more dollar of income costs the year's whole discount:
    *  the middle future's, from its lowest year to its highest (one figure where they round alike). */
   healthConversionLineDiscount: (years: string, many: boolean, low: string, high: string): string =>
-    `In ${many ? 'each of ' : ''}${years}, one more dollar of income would cost that year’s whole marketplace discount. In the middle future that’s about ~$${low}${low === high ? '' : ` to ~$${high}, depending on the year`}.`,
+    `In ${many ? 'each of ' : ''}${years}, one more dollar of income would cost that year’s whole discount. In the middle future that’s about $${low}${low === high ? '' : ` to $${high}, depending on the year`}.`,
   // --- The ask-for-Medicare-extras figures (templates carry NO digit — the slot law; the
   //     dollar is the single-sourced constant, medicareExtrasTypicalMonthly(), pre-formatted). ---
   /** The intake fork's typical-arm label. */
@@ -8859,24 +8857,24 @@ export const slots = {
    *  residual paragraph — no new block on the tallest frame. */
   /** It always follows the Medicare paragraph it qualifies: its "here" is that paragraph's (the U11 cold read, W26). */
   medicareExtrasTypicalOne: (who: string, monthlyFormatted: string): string =>
-    `${who} — extra coverage here is a typical figure, about $${monthlyFormatted} a month today, not an actual bill. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+    `${who}: the premiums beyond Part B here are B9’s figure, about $${monthlyFormatted} a month today, not a bill. The real cost can be higher or lower. Many Medicare Advantage plans cost almost nothing.`,
   /** BOTH on-typical, collapsed to one sentence (the triple-note anaphora lesson). */
   medicareExtrasTypicalBoth: (monthlyFormatted: string): string =>
-    `Extra coverage here is a typical figure — about $${monthlyFormatted} a month each today, not your bills. Real costs run higher or lower, including next to nothing on many Medicare Advantage plans.`,
+    `The premiums beyond Part B here are B9’s figure, about $${monthlyFormatted} a month each today, not your bills. The real cost can be higher or lower. Many Medicare Advantage plans cost almost nothing.`,
   // --- The door sheet's extras fact lines (per person — the F5 door home; provenance is the
   //     load-bearing content: whose number, entered vs affirmed vs typical). ---
   medicareExtrasFactEntered: (who: string, monthlyFormatted: string): string =>
-    `${who} — about $${monthlyFormatted} a month, the figure you entered.`,
+    `${who}: about $${monthlyFormatted} a month, the figure you entered.`,
   medicareExtrasFactNone: (who: string): string =>
-    `${who} — about nothing beyond Part B, as you answered.`,
+    `${who}: nothing, or almost nothing, as you answered. B9 adds no premium.`,
   medicareExtrasFactTypical: (who: string, monthlyFormatted: string): string =>
-    `${who} — a typical figure of about $${monthlyFormatted} a month, not an actual bill. Real costs sit higher or lower, including next to nothing on Medicare Advantage.`,
-  healthFigCents: (cents: number): string => `${cents}¢ on each dollar converted`,
+    `${who}: about $${monthlyFormatted} a month. That’s B9’s figure, not a bill. The real cost can be higher or lower. Many Medicare Advantage plans cost almost nothing.`,
+  healthFigCents: (cents: number): string => `${cents}¢ on one more dollar converted`,
   healthFigStepAdd: (amountFormatted: string): string => `+~$${amountFormatted} a year`,
   /** The step card's hero on the EACH-OF-YOU arm wears its unit (the Caddie read of both
    *  Medicare cards, 2026-09-14): every other hero on the sheet is a household figure and none
    *  carries a scope word — the sheet's own convention is that the one non-household hero declares
-   *  its unit IN the hero ("22¢ on each dollar converted"). A bare "+~$1,100 a year" under a
+   *  its unit IN the hero ("22¢ on one more dollar converted"). A bare "+~$1,100 a year" under a
    *  household ~$5,800 was read as the household's step by four seats; "each" closes the hero
    *  scan, and the body's second sentence quotes the two-of-you figure. */
   healthFigStepAddEach: (amountFormatted: string): string => `+~$${amountFormatted} a year each`,
@@ -11569,7 +11567,7 @@ export const slots = {
   healthYearPoint: (axis: string, age: number, year: number, part: string, fig: string, steady: boolean): string =>
     `${axis} ${age}, in ${year}. ${part}: ${steady ? `~$${fig} in the steady market` : `a middle cost of ~$${fig}`}`,
   healthLifetimeAca: (fig: string): string => `Marketplace cover: ~$${fig}`,
-  healthLifetimeMedicare: (fig: string): string => `Medicare, its surcharge and the coverage beyond it: ~$${fig}`,
+  healthLifetimeMedicare: (fig: string): string => `Part B, any surcharge and premiums beyond Part B: ~$${fig}`,
   /** One cliff stretch's bare count in the marketplace chart's caption (the caption carries the "about"), the adverse
    *  ceiling at 10. */
   healthCliffLabel: (ofTen: number): string => (ofTen >= 10 ? XOFTEN_CEILING_ADVERSE : slots.xOfTen(ofTen)),
@@ -11583,7 +11581,7 @@ export const slots = {
       .map((r) => `${r.from === r.to ? r.from : `${r.from} to ${r.to}`}: ${r.label}`)
       .join('. ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
-    `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: in ${adverseOddsPhrase(ofTen)} of the futures that buy marketplace cover that year, the year’s income passes the line and its discount disappears entirely.`,
+    `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: ${adverseOddsPhrase(ofTen)} futures that buy marketplace cover that year go over the income limit and lose the whole discount.`,
   /** Each of you: a person's lifetime figure, by what it was read from. */
   healthPersonLifetime: (possessive: string, basis: 'middle' | 'steady' | 'essentials'): string =>
     `in health premiums over ${possessive} lifetime, ${basis === 'middle' ? 'in the middle future' : basis === 'steady' ? 'in the steady market' : 'in the steady market, on the essentials alone'}`,
@@ -11596,7 +11594,7 @@ export const slots = {
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>
     `Fewer than half of the futures have ${mid} alive at ${age} with money left. So that bar isn’t shown.`,
-  healthRanOut: (year: number): string => `In the steady market your money runs out in ${year}, and the figures on this page stop there.`,
+  healthRanOut: (year: number): string => `In the steady market your money ran out in ${year}, and the figures on this page stop there.`,
   /** The retired route's funded cut (`chartableYears`): from the first year fewer than half the futures still have money,
    *  the charts draw nothing, so the shorter axis is never read as premiums stopping or the plan ending there. */
   healthChartsStop: (axis: string, age: number): string => `From ${axis} ${age}, most futures have run out of money, so the charts stop there.`,
@@ -11607,17 +11605,17 @@ export const slots = {
    *  seats, who took the halving for the tool's rule ("it stops charging the second of us at 83"): the bars are the middle
    *  of the futures, and a future where both live on still counts both. */
   healthMedicareOneLeft: (axis: string, age: number, year: number): string =>
-    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both. In more than half of the futures, one of you has died by then. In the futures where you both live on, both of you are still counted.`,
+    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both. One of you usually passes by then, in more than half of the futures. In the futures where you both live on, B9 still counts the two of you.`,
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
    *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
    *  essentials' own date), where the answer's date is the one as entered. */
-  healthStopsIn: (at: StopTimes): string => `On this page, ${stopsIn(at)}, the year your answer’s date gives.${thenLastStop(at)}`,
-  healthNoDate: (at: StopTimes): string => `Your answer found no date in its window. So this page has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
+  healthStopsIn: (at: StopTimes): string => `On this page, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
+  healthNoDate: (at: StopTimes): string => `B9 found no date through ${at.year}. So on this page, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   /** The same where the page reads the style's own rows (HEALTH CARE): the year your plan's rings read, your date with your
    *  style, or with none the window's last year. The price follows where S1 asks. */
-  healthStopsStyle: (at: StopTimes, rule: string): string => `On this page, ${stopsIn(at)}, your date with your ${rule}.${thenLastStop(at)}`,
+  healthStopsStyle: (at: StopTimes, rule: string): string => `On this page, ${stopsIn(at)}, which is your date with ${rule}.${thenLastStop(at)}`,
   healthNoDateStyle: (at: StopTimes, rule: string): string =>
-    `With your ${rule}, your plan has no date in its window, so this page has ${stoppingIn(at)}, the window’s last year.${thenLastStop(at)}`,
+    `With ${rule}, B9 found no date through ${at.year}. So on this page, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   // --- Retirement → Stress Test (Act 6 · RC11). Each stress's size is a percent of an input (never odds: the counts ride
   // the X-of-10 slots); the stop year rides the ring's own caption ("if you stop in 2031"). ---
   stressPctLess: (pct: number): string => `${pct}% less`,

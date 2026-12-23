@@ -711,8 +711,8 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     const health = room({ module: 'retirement', page: 'health-care' })
     await health.table.settleAll('run')
     await health.rule.settleAll('run')
-    expect(health.text()).toContain(`On this page, you stop working in 2033, your date with your Guardrails. ${PRICE}`)
-    expect(health.text()).not.toContain('the year your answer’s date gives')
+    expect(health.text()).toContain(`On this page, work stops in 2033, which is your date with Guardrails. ${PRICE}`)
+    expect(health.text()).not.toContain('which is your date.')
     expect(health.text()).not.toContain('Every figure on this page')
     cleanup()
     // Goals: the tile at 2033 with the style's odds after its name, then its price once, and no page line.

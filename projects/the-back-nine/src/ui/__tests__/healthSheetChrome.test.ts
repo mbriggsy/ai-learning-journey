@@ -190,7 +190,7 @@ describe('composeHealthSheet', () => {
       slots.acaCostStatusEnhancedOverdue(VERIFIED_ON_LONG),
     )
     // The figures are NOT disowned — the line still names the regime it priced under.
-    expect(composeHealthSheet(undefined, draft(), OVERDUE, undefined).statusLine).toContain('stops at the cliff')
+    expect(composeHealthSheet(undefined, draft(), OVERDUE, undefined).statusLine).toContain('ends above an income limit')
   })
 
   it('the boundary is STRICT: exactly at the window still reads fresh, one day later reads overdue', () => {
@@ -317,7 +317,7 @@ describe('composeHealthSheet', () => {
     const headroomLines = factOf(composeHealthSheet(headroomReadout, draft(), FRESH, undefined), 'discount')?.lines ?? []
     const cliffLine = headroomLines[headroomLines.length - 1]!
     expect(cliffLine).toBe(slots.acaCostCliff(10))
-    expect(cliffLine).toContain('In more than 9 of 10 futures')
+    expect(cliffLine).toMatch(/in more than 9 (in|of) 10 futures/)
     expect(cliffLine).not.toContain('better than')
     expect(cliffLine).not.toContain('about more than')
     expect(cliffLine).not.toContain('10 of 10')
@@ -334,7 +334,7 @@ describe('composeHealthSheet', () => {
     }
     const overLine = factOf(composeHealthSheet(atReadout, draft(), FRESH, undefined), 'discount')?.lines[0]
     expect(overLine).toBe(slots.acaCostCliffOverCliff(10, '84,600'))
-    expect(overLine).toContain('In more than 9 of 10 futures')
+    expect(overLine).toMatch(/in more than 9 (in|of) 10 futures/)
     expect(overLine).not.toContain('better than')
     expect(overLine).not.toContain('about more than')
   })
@@ -419,12 +419,12 @@ describe('composeHealthSheet', () => {
       slots.irmaaStepNext(2026, '230,000', '150,000', '80,000', '1,200', '2,400', true),
       slots.irmaaStepCrossedLater(2025, { formatted: '300,000', entered: true }, 2027, '2,400', 0),
     ])
-    expect(lines[1]).toBe('You entered $300,000 of income for 2025. Medicare looks back to it, so the bills in 2027 carry a surcharge of about ~$2,400 that year.')
-    expect(lines[1], 'never the plan’s, for a year before it').not.toContain('the plan expects')
+    expect(lines[1]).toBe('You entered $300,000 of income for 2025. Medicare looks back to it, so your 2027 bills carry a surcharge of about $2,400.')
+    expect(lines[1], 'never the plan’s, for a year before it').not.toContain('B9 expects')
     // No entered figure reachable (a draft without the seed): the year alone, credited to no one.
     const bare = factOf(composeHealthSheet({ byYear: rows }, draft({ ages: [66, 66], extras: NONE_BOTH }), FRESH, undefined), 'step')!.lines
     expect(bare[1]).toBe(slots.irmaaStepCrossedLater(2025, null, 2027, '2,400', 0))
-    expect(bare[1]).not.toContain('the plan expects')
+    expect(bare[1]).not.toContain('B9 expects')
   })
 
   it('Medicare NEXT year (the anchor in the plan’s second year, 64/62): the printed year is clamped to the plan’s first (2026, never the entered 2025), the bill it meets is 2028, not the anchor’s 2027, and the fork reads that bill’s row (the review of wf_5bb94d33-81d: the one branch where the bill’s year and the anchor’s differ)', () => {
@@ -550,10 +550,10 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
 
   it('the on-ramp span reads "for about a year" (run) at one year and a count word above it; ten and up stay digits; the unit "a year" rides every figure', () => {
     expect(slots.irmaaStepOnRampSpan(1, '2,700', 4, 2030)).toContain('for about a year, only one of you')
-    expect(slots.irmaaStepOnRampSpan(1, '2,700', 4, 2030)).toContain('run about ~$2,700 a year')
+    expect(slots.irmaaStepOnRampSpan(1, '2,700', 4, 2030)).toContain('run about $2,700 a year')
     expect(slots.irmaaStepOnRampSpan(3, '2,700', 4, 2030)).toContain('for about three years')
     expect(slots.irmaaStepOnRampSpan(25, '2,700', 4, 2030)).toContain('for about 25 years')
-    expect(slots.irmaaStepOnRampSpan(25, '2,700', 4, 2030)).toContain('start at about ~$2,700 a year')
+    expect(slots.irmaaStepOnRampSpan(25, '2,700', 4, 2030)).toContain('start at about $2,700 a year')
   })
 
   it('both eras are DATED from the wire (the Caddie read 2026-09-14) AND paired with their CALENDAR year (Briggsy’s eye 2026-09-24, "years out — from what?"): "about N years from now, around YYYY"; "starting now" at an anchor of zero; "a year from now" at one, never "one years"; a distance ≤ 0 keeps the year alone', () => {
@@ -575,14 +575,14 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     const one = factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined), 'step')!
     expect(one.figure).toBe('+~$1,700 a year each')
     // The 2030 bill (the income 2028's): 139.96 × 12 = 1,680 → '1,700'; ×2 = 3,359 → '3,400'.
-    expect(one.lines[0]).toContain('add about ~$1,700 a year for each of you on Medicare.')
-    expect(one.lines[0]).toContain('While you’re both on it, that’s about ~$3,400 a year.')
+    expect(one.lines[0]).toContain('add about $1,700 a year for each of you on Medicare.')
+    expect(one.lines[0]).toContain('While you’re both on it, that’s about $3,400 a year.')
     // FORMATTED ONCE from the product, never 2 × the rounded figure — the seeds' bill years round the same
     // either way, so the witness rides an aged vault (plan started 2024 → MAGI 2024 → the 2026 bill, the
     // anchor's 95.7): 95.7 × 12 = 1,148.4 → '1,100'; ×2 = 2,296.8 → '2,300', where 2 × '1,100' reads 2,200.
     const aged: HealthReadout = { byYear: [year({ yearsFromNow: 1, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 })] }
     expect(factOf(composeHealthSheet(aged, draft({ ages: [66, 62], startYear: 2024 }), FRESH, undefined), 'step')!.lines[0]).toContain(
-      'add about ~$1,100 a year for each of you on Medicare. While you’re both on it, that’s about ~$2,300 a year.',
+      'add about $1,100 a year for each of you on Medicare. While you’re both on it, that’s about $2,300 a year.',
     )
     // Row 3 is the 2028 bill the crossing is priced on: the two-of-you fork reads it (council wf_5bb94d33-81d).
     const two: HealthReadout = {
@@ -763,7 +763,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
       copy.irmaaStepTrendNoteOne,
       slots.irmaaStepExtrasAddOne('5,900'),
     ])
-    expect(ss.lines[1]).toMatch(/^About three years from now, around 2029, you’re both on Medicare\. .* start at about ~\$5,200 a year/)
+    expect(ss.lines[1]).toMatch(/^About three years from now, around 2029, you’re both on Medicare\. .* start at about \$5,200 a year/)
     expect(ss.lines).not.toContain(slots.irmaaStepNowBase('5,200'))
     // The plan clock (2026-09-24): an aged vault counts from TODAY — two years in, the same row is a year out;
     // four years in, the first bill has arrived and the year stands alone. The calendar year never moves.
@@ -777,19 +777,19 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     // presupposed a second figure the reader could not find — review 2026-09-13 late). Both slots are the
     // composer's own producers, so a slot-built expectation cannot see a reworded string; these can.
     expect(copy.irmaaStepExtrasNoneOne).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
+      'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
     )
     expect(copy.irmaaStepExtrasNone).toBe(
-      'Neither figure counts what you’d pay for drug and supplement plans. You answered about nothing for them, so the lines below add none.',
+      'Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
     )
     expect(copy.medicareExtrasPointerOne).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
+      'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below give the amount for each of you.',
     )
     expect(copy.medicareExtrasPointer).toBe(
-      'Neither figure counts what you’d pay for drug and supplement plans. The lines below give the amount for each of you.',
+      'Neither figure counts premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below give the amount for each of you.',
     )
     expect(slots.irmaaStepExtrasAddOne('5,900')).toBe(
-      'That figure doesn’t count what you’d pay for drug and supplement plans. The lines below add those, starting at about ~$5,900 a year.',
+      'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The lines below add those, starting at about $5,900 a year.',
     )
     // A surcharged anchor quotes its split on the single-year surcharge line (the no-era arm's own form),
     // the carve-out after it — and NO trend clause: a look-back surcharge can make the first year the era's
@@ -1361,12 +1361,12 @@ describe('the conversion tile past the line (M1)', () => {
     expect(tile(under, { kind: 'none' })?.lines[0]).toContain('plus the discount you lose')
   })
 
-  it('the coverage line says "its full price" where the middle path is past the line (M17), and "after the income-based discount" under it', () => {
+  it('the coverage line says "the full price" where the middle path is past the line (M17), and "after the discount" under it', () => {
     expect(factOf(composeHealthSheet(past(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNetFull('20,000')])
     expect(factOf(composeHealthSheet(without(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700', 2026)])
     // His sit-down's note 26: where the plan's price is B9's own, the page says so, and never that he entered it.
     const picked = { ...draft(), retirementState: 'NC' as const, people: [{ currentAge: 60 }, { currentAge: 60 }], health: { marketplaceArea: '37119' } }
-    expect(factOf(composeHealthSheet(without(), picked, FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700', 2026), 'That starts from B9’s price for Mecklenburg County.'])
+    expect(factOf(composeHealthSheet(without(), picked, FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700', 2026), 'That cost starts from B9’s price for Mecklenburg County.'])
   })
 
   it('the printed parts always add to the printed total: each part is rounded to the $100 grain before it is summed', () => {
@@ -1617,7 +1617,7 @@ describe('the conversion tile past the line (M1)', () => {
     const half = pastAnyway(1, 0.5)
     expect(tile(half.w, { kind: 'ready', readout: half.wo })?.lines).toEqual([
       `${INTRO} Your plan converts about $45,000 in all from 2027 to 2029. In the middle future, none of those conversions takes its year over the discount’s limit. Those conversions could mean about $9,900 more income tax.`,
-      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.',
+      'That’s the middle future, year by year. The counts under the chart show how often each year’s income goes over the limit. In a future where a year does, its conversion can cost much more.',
     ])
     // One year of the three short of every future (2028 at 6 of 10 without): the past-anyway words need every year.
     const oneShort = pastAnyway(1, (t) => (t === 2 ? 0.6 : 1))
@@ -1631,7 +1631,7 @@ describe('the conversion tile past the line (M1)', () => {
     )
     expect(single?.lines).toEqual([
       `${INTRO} Your plan converts about $20,000 in 2026. In the middle future, that conversion doesn’t take the year over the discount’s limit. That conversion could mean about $3,000 more income tax.`,
-      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.',
+      'That’s the middle future. The counts under the chart show how often that year’s income goes over the limit. In a future where it does, the conversion can cost much more.',
     ])
   })
 
@@ -1698,12 +1698,12 @@ describe('the conversion tile past the line (M1)', () => {
     const v = tile(shaky, { kind: 'ready', readout: spikeWithout() })
     expect(v).toEqual(block('15,000', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400'), slots.healthConversionNoneOdds(true)))
     expect(v?.lines[1]).toBe(
-      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line. In a future where a year does, its conversion can cost much more.',
+      'That’s the middle future, year by year. The counts under the chart show how often each year’s income goes over the limit. In a future where a year does, its conversion can cost much more.',
     )
     // One conversion year (2027, from 2026's anchor past the line with none): the one-year words.
     const one: HealthReadout = { byYear: spikeWith(0, (t) => (t > 0 ? { overCliffFraction: 0.4 } : {})).byYear.slice(0, 2) }
     expect(tile(one, { kind: 'ready', readout: { byYear: spikeWithout().byYear.slice(0, 2) } })?.lines[1]).toBe(
-      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line. In a future where it does, the conversion can cost much more.',
+      'That’s the middle future. The counts under the chart show how often that year’s income goes over the limit. In a future where it does, the conversion can cost much more.',
     )
     // At 0 of 10 (the fixtures above) and at 10 of 10, no line.
     expect(tile(spikeWith(), { kind: 'ready', readout: spikeWithout() })?.lines, '0 of 10').toHaveLength(1)
@@ -1837,7 +1837,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     // bill's sentence sits just before the Medicare step.
     expect(step.lines).toEqual([slots.irmaaStepNextLimitFirst(2028, '84,500', 7, false, '230,700', '1,700', '3,400', false, 2030)])
     expect(step.lines[0]).not.toContain('under it')
-    expect(step.lines[0]).toMatch(/already past it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    expect(step.lines[0]).toMatch(/already over it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
     expect(step.figure).toBe('+~$1,700 a year each')
   })
 
@@ -1921,12 +1921,12 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     const step = factOf(view, 'step')!.lines[0]!
     expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '230,700', '1,700', '3,400', false, 2030))
     expect(step).not.toContain('under it')
-    expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures\. Under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount\. .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    expect(step).toMatch(/^In 2028, at least one of you still buys marketplace cover in most futures\. The bigger discount here is a what-if, not current law\. More income that year makes it smaller, and enough income can end it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
     // 2028 priced on the marketplace in fewer than half the futures: no marketplace year, so the room prints, and the guard
     // follows it in the same pair of sentences (a room is income, not an amount to convert).
     const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!
     expect(off).toBe(slots.irmaaStepNext(2028, '230,700', '92,200', '138,500', '1,700', '3,400', false, 2030))
-    expect(off).toContain(`roughly ~$138,500 under it. ${copy.calibrationGapGuard} Crossing it`)
+    expect(off).toContain(`about $138,500 under it. ${copy.calibrationGapGuard} Crossing it`)
   })
 
   it('the discount card’s odds stay "before Medicare": a mixed year’s worse odds never raise them, and its limit never prints as a later year’s', () => {

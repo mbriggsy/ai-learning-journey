@@ -224,7 +224,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       /Part A premium\b[^.]*\b(is|are|was|were|stays?|sits?|remains?|lives?)\s+(in|inside|within|included|counted|part)\b/i
     expect(copy.verdictResidualLead, 'the verdict still names the Part A premium').toContain('Part A premium')
     expect(copy.verdictResidualLead, 'and still points at the figure the ask now instructs').toContain(
-      'the spending you gave us',
+      'it belongs in “Retirement expenses”',
     )
     // …and it may never claim as FACT that the household actually put it there — the O16 ruling in
     // the `assumptionStateUnsetNote twins condition inclusion on the reader's action` arm below:

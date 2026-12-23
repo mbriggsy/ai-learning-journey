@@ -30,8 +30,8 @@
  * sentence names both its age and its year either way; a stretch's sentence names the axis's own numbers with its title
  * (an age on the ages axis, a year on the years axis, never "Year 64").
  *
- * EVERY SENTENCE THE SHEET ALREADY WORDS COMES FROM ITS COMPOSERS (`composeHealthSheet`, `composeMedicareExtrasLines`,
- * `composeMedicareExtrasTypicalNote`; the Medicare residual from `composeVerdictMedicareResidual`). The readout is the
+ * EVERY SENTENCE THE SHEET ALREADY WORDS COMES FROM ITS COMPOSERS (`composeHealthSheet`, `composeMedicareExtrasLines`;
+ * the Medicare residual from `composeVerdictMedicareResidual`). The readout is the
  * household's together (insight 132: who is enrolled is the engine's decision on the wire, never an age read here), so the
  * chart title says "the two of you together".
  *
@@ -64,7 +64,7 @@ import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots, type StopTimes } from '../../copy'
 import type { PageWords } from '../../missingFactDoors'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
-import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, marketplaceLineFillFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
+import { composeHealthSheet, composeMedicareExtrasLines, marketplaceLineFillFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
@@ -155,7 +155,7 @@ export interface HealthChartsView {
   readonly notes: readonly HealthNoteGroup[]
   /** Each of you: the same premiums by person. Absent where the run carries no person's figures (the tab is not drawn). */
   readonly people?: HealthPeopleView
-  /** The page's own lines, after the groups: the Medicare affirmation and its residual, the typical-extras appendix,
+  /** The page's own lines, after the groups: the Medicare affirmation and its residual,
    *  the survivor and omissions notes, the HSA note. Before them, on the date route when work stops, and on the working
    *  route where the spread shows and the steady market's lifespans. */
   readonly footnotes: readonly string[]
@@ -390,7 +390,6 @@ function careHealthNote(draft: ScenarioDraft): string {
 /** The lines every figured route carries after the part groups. */
 function pageFootnotes(draft: ScenarioDraft): string[] {
   const priced = pricedStateForRun(draft)
-  const typical = composeMedicareExtrasTypicalNote(medicareExtrasDisclosureView(draft))
   // A household with no marketplace years (everyone 65 or older) gets the Medicare items alone: the marketplace ones speak
   // of a discount, cost-sharing and subsidy top-ups it never buys (the old sheet mounted only where they were priced).
   const marketplace = healthcarePriced(draft)
@@ -399,7 +398,7 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
     // residual carries the page's one state clause and the extras' held-flat sentence.
     copy.verdictMedicarePriced,
     composeVerdictMedicareResidual(priced),
-    ...(typical !== undefined ? [typical] : []),
+    // No typical-figure note here: each person's line under the Medicare card says it ({@link extrasBlock}).
     // Under the bigger discount no line ends the discount, so its survivor note names the smaller discount instead.
     marketplace ? (draft.enhancedSubsidies === true ? copy.healthSurvivorNoteEnhanced : copy.controlHealthSurvivorNote) : copy.healthSurvivorNoteMedicare,
     // The residual above names state income tax already (priced or not), so the omissions list drops its state item

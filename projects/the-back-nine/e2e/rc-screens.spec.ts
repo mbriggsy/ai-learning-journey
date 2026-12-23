@@ -1364,7 +1364,7 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
 // the block nor the caveat; the handle may follow. `dateguardrails` (no Medicare notes) and `datefloorceiling` (the longest
 // price and cell): the same, and the caveat inside 731 once a what-if on another style lands. On the phone: the reading order,
 // nothing sideways, the block and the facts reachable. Plans with no style (RC4's arms) are unchanged.
-const MEDICARE_AFFIRMATION = 'they’re already counted in this answer, on top of your spending'
+const MEDICARE_AFFIRMATION = 'B9 adds them on top of your spending, for the two of you'
 /** The block's caption, word for word but for its run-out share: the stop year, the rule, your plan; no price. */
 const ruleDateCaption = (year: number, rule: string, share: string): string =>
   `Stopping in ${year} with ${rule}, your plan runs out of money in ${share} futures. After that, each one spends only what’s left of your income. ${rule} reacts to the markets. Its four facts are under the rings.`
@@ -2357,7 +2357,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterProbability(page, 'date65')
     await assertDateRouteOrder(page, 'date65')
-    await expect(page.getByText('they’re already counted in this answer, on top of your spending').first(), 'date65: the priced-Medicare affirmation').toBeVisible()
+    await expect(page.getByText('B9 adds them on top of your spending, for the two of you').first(), 'date65: the priced-Medicare affirmation').toBeVisible()
     await expect(page.getByText('That growth is an estimate').first(), 'date65: the narrowed residual ships WITH the affirmation').toBeVisible()
   })
 
@@ -2365,7 +2365,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     test.setTimeout(FINAL_TIER_MS + 90_000)
     await enterProbability(page, 'datenc')
     await assertDateRouteOrder(page, 'datenc')
-    const nc = page.locator('main.result').getByText('Your North Carolina state income tax is already counted in this answer, on top of your spending')
+    const nc = page.locator('main.result').getByText('B9 adds your North Carolina income tax on top of your spending')
     await expect(nc, 'datenc: the NC clause, exactly once').toHaveCount(1)
     await expect(nc).toBeVisible()
     await expect(page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true }), 'datenc: never the unpriced clause beside it').toHaveCount(0)
@@ -2607,8 +2607,8 @@ async function affirmToEchoedHome(
   if (banners) await assertAgedReturnOrder(page, `?vault=${key} Probability`)
 }
 
-const MEDICARE_PRICED = 'they’re already counted in this answer, on top of your spending'
-const TYPICAL_EXTRAS = 'Extra coverage here is a typical figure'
+const MEDICARE_PRICED = 'B9 adds them on top of your spending, for the two of you'
+const TYPICAL_EXTRAS = 'premiums beyond Part B here are B9’s figure'
 
 test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer on the home (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })

@@ -764,7 +764,7 @@ export function composeHealthSheet(
     const { table, fplDollar, cliff } = sheetCliff(draft.enhancedSubsidies, readoutCalendarYear(draft.startCalendarYear, anchor), draft.startCalendarYear)
     // The middle path PAST a live cliff: its median net premium is the full price (every credit past the line is 0, and the
     // net premium only rises with income, so the median income's premium is the median premium), so the coverage line says
-    // so rather than "after the income-based discount" (the U6 card's M17).
+    // so rather than "after the discount" (the U6 card's M17).
     const past = cliff !== null && anchor.acaMagiP50 > cliff
     // Whose price the cost starts from: B9's, where the plan's own box is blank beside a picked place.
     const b9 = draft.health.enrolledPremiumMonthlyToday === undefined ? marketplaceFigures(draft).b9 : null
@@ -971,7 +971,7 @@ export function composeHealthSheet(
     // Never on a surcharged first year — a look-back surcharge can make that year the DEAREST (a big
     // conversion at 63–64 bills at 65), where "keep rising" would point the wrong way (review wf_0f6a7da2-fb1).
     const oneFigureTrend: readonly string[] = surcharged ? [] : [copy.irmaaStepTrendNoteOne]
-    // "You answered about nothing … the lines below add none" (Briggsy, 2026-10-16) holds only when EVERY person's
+    // "You told B9 those would cost nothing … the lines below add none" holds only when EVERY person's
     // priced extras are $0 — read off the producer itself (`resolveMedicareExtrasMonthly`, the vector `buildParams`
     // prices and the per-person lines below print). A $0 median beside anyone priced above $0 (the later enrollee on
     // a wide-gap no-era card, a tiny entry) takes the pointer twin, which claims no amount — never "add none".
@@ -1103,7 +1103,7 @@ export function composeHealthSheet(
     // change — the anchor's year less the look-back (the income its bill reads, `taxOverlay.medicareChargeForYear`'s
     // `magiForBill`), never before the plan's first year (a year already past is the household's entered figure, nothing to
     // decide). On every all-65+ household that is the anchor's own row; before Medicare it is the year the first bill looks
-    // back to (`healthnc`: 2028 for the 2030 bill). That row's OWN median income, since "That year the plan expects" speaks
+    // back to (`healthnc`: 2028 for the 2030 bill). That row's OWN median income, since "B9 expects … that year" speaks
     // of the futures living that year (insight 141; on the spine it is the very figure the bill reads, the seed gate's pin). The look-back
     // is the constant's, never a hand 2. A printed row the readout does not carry, or a thin one, omits the card: never the
     // anchor's frame in its place. THE VIEW'S CLOCK (the register's Tier 0 *The Medicare step card dates its years on the

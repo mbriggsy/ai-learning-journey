@@ -292,7 +292,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
       'With no one working, these figures count the essentials alone as spending.',
       null,
       'After you stop working, the spending behind these figures is your Essential lines, without your extras. Your Social Security is the same either way. But with your full spending, your money could run out sooner.',
-      'Once work stops, these figures use essentials-only spending, not your full budget. Less spending can mean less income, and so lower premiums than your full budget would bring.',
+      'After you stop working, these figures count your Essential lines and leave out your extras. Less spending can mean less income, and so lower premiums than with your full spending.',
     ],
   },
 }
@@ -314,7 +314,7 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
     }
     const { file: _file, health, ...said } = p
     // Health Care's own stop line is today's until the page follows the headline.
-    expect(health.some((l) => /^(On this page, you stop working in|Your answer found no date in its window. So this page has)/.test(l)), 'Health Care’s stop line').toBe(true)
+    expect(health.some((l) => /^(On this page|(With [^,]+, )?B9 found no date through \d{4}\. So on this page), (work stops|you stop working) in/.test(l)), 'Health Care’s stop line').toBe(true)
     for (const [page, lines] of Object.entries(said)) {
       const all = lines.join(' ')
       expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses|the year your answer uses|, your date\.|(^|\. )B9 found no date/)
@@ -354,7 +354,7 @@ describe('where the two years agree, every page prints what it printed before', 
     expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, work stops in 2036.')
     expect(p.claims).toContain('B9 found no date through 2036. So in all these figures, work stops in 2036, the last year B9 tries.')
     expect(p.stress).toEqual(['B9 found no date in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.'])
-    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has work stopping in 2036, the window’s last year.')
+    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('B9 found no date through 2036. So on this page, work stops in 2036, the last year B9 tries.')
   })
 })
 
@@ -603,8 +603,8 @@ describe('the pages that follow the date (U9): the style’s own year where the 
       ruleClause: 'A PAGE LINE',
     })
     if (health.kind !== 'charts') throw new Error('[test setup] no charts')
-    expect(health.footnotes).toContain('On this page, you stop working in 2034, your date with your Guardrails.')
-    expect(health.footnotes.join(' ')).not.toMatch(/essentials-only|A PAGE LINE/)
+    expect(health.footnotes).toContain('On this page, work stops in 2034, which is your date with Guardrails.')
+    expect(health.footnotes.join(' ')).not.toMatch(/Essential lines|A PAGE LINE/)
   })
 
   it('a typed 6% start (`dateborder`): the tax dial off the style’s lane is the style’s own, not the one as entered', () => {

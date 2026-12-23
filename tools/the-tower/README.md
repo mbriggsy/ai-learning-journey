@@ -60,13 +60,23 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   | State | Looks like | Says |
   |---|---|---|
   | Working | lit lamp, dashes that march round the cloud | `Working, checked 4 min ago` |
-  | Idle | dark lamp, a plain cloud | `Stopped 11:43 AM, checked 12 min ago` |
+  | Stopped, words not read | dark lamp, a plain cloud | `Stopped 11:43 AM, checked 12 min ago` |
+  | Done | dark lamp with a check mark, a plain cloud | `Done 12:35 PM, checked 2 min ago` |
+  | Paused | dark lamp, a plain cloud | `Paused 12:56 PM, ...`: it says it will go on by itself when a run it started returns |
+  | Asked the session that runs it | dark lamp, a plain cloud | `Asked b9-sitdown-11 11:43 AM, ...` |
+  | Asked you | the blinking diamond and filled label of "Needs you" | `Needs you: it asked a question, ...` |
+  | Stuck | dark lamp, a plain cloud | `Stuck 12:18 PM, ...`: it stopped on an error or a limit |
   | Not started | empty lamp, a dotted cloud | `Starts 10:35 AM, not checked yet`, then `Was due 10:35 AM, ...` |
 
-  **`checked 4 min ago` is how old that state is.** The board cannot ask the cloud anything. It reads a cloud
-  session's state off the last time a session on this laptop looked at it, so a cloud session can have finished
-  while its lamp still says `Working`. A dotted line joins a cloud lamp to the session that started it or wrote to
-  it, and a message to it is a streak from that session up to the lamp.
+  **`checked 4 min ago` is how old that state is.** A cloud lamp shows what the cloud said the last time it was
+  asked, by a session on this laptop or by the board itself, so a cloud session can have finished while its lamp
+  still says `Working`. A dotted line joins a cloud lamp to the session that started it or wrote to it, and a
+  message to it is a streak from that session up to the lamp.
+- **`Check now`**, above the cloud lamps, has the board ask the cloud about every cloud task of today: working or
+  stopped, and when it last did anything. For each one that has stopped it then reads the run's closing words, once
+  for each stop, and the lamp says what they came to: done, paused, stuck, or a question and whom it is for. The
+  lamp's strip adds one sentence on where the session stands. The line beside the button says when the board last
+  asked. See "The lookout" below for what a look costs.
 - **Standing by**, along the bottom, holds open sessions that have not messaged anyone today.
 - **The list on the right** is the latest twelve messages: who to whom, when, and the short summary the sender wrote.
   Press its heading and the list folds to a narrow rail at the edge, and the board takes the room. Press the rail to
@@ -118,12 +128,36 @@ For its picture the board only reads. Both sources are written by Claude Code it
 
 It never opens the `.key` files in `~/.claude/sessions`. A scheduled task's record repeats the task's whole prompt: the
 board keeps only its id, name and start time. It never sends a message's body to the page, only the short
-summary. It answers on this laptop only.
+summary. Of a cloud run's log it keeps one verdict and one sentence, written by the run that read it. It answers on
+this laptop only.
 
-## The one thing it does
+## The lookout: the board asks the cloud
 
-Everything above is reading, over `GET`. The one action is `POST /go?id=<session id>`, which the page sends on a
-double-click. The server refuses it unless the request names the board's own page as its origin and the id is a
+Nothing on this disk says what a cloud session is doing now, so for `Check now` the board starts a one-shot
+`claude -p` run (Opus) whose only tool is `RemoteTrigger`. `lookout-guard.mjs` is given to that run as a hook that
+Claude Code runs before each tool call, and it refuses every action but `list_runs` and `get_run_log`: the tool can
+also create and start cloud tasks, and a log can quote anything a cloud session read. The run keeps no transcript,
+and the status file it writes while it runs is not shown as a session.
+
+- **A states look** asks `list_runs` for each of today's cloud tasks in one run. The answers come back in the shape a
+  transcript holds them and are read the same way. Measured 2026-12-23: 4 seconds and about 7,400 tokens in for one
+  task.
+- **A words look** asks `get_run_log` for one stopped run and has the run that read it answer with a verdict
+  (`done`, `asked` and whom, `paused`, `stuck`, or `working` when the newest line is not the end of a turn) and one
+  sentence. Measured: 5 to 10 seconds and 31,000 to 36,000 tokens in. The cloud says `idle` for all of these, and a
+  session stops several times on its way (one run that day ended four turns, three of them pauses), so the words are
+  read once for each stop and never again for the same one.
+- **A timer is built and off.** `LOOK_EVERY_MS` in `board.mjs` is `0`. Set to five minutes it would look while cloud
+  work is live (a task working, due and not seen started, paused, or written to since its words were read) and not
+  otherwise. It spends tokens on a schedule, so turning it on is Briggsy's call.
+- A cloud session that is not a scheduled task (the `n:` lamps: one listed or written to by name) has no task id, so
+  the lookout cannot ask about it.
+
+## The two things it does
+
+Everything else is reading, over `GET`. `POST /look` starts the lookout above; it changes nothing anywhere, and is a
+`POST` only so that no other page can spend tokens by asking. The other action is `POST /go?id=<session id>`, which
+the page sends on a double-click. The server refuses it unless the request names the board's own page as its origin and the id is a
 session open right now. It then runs `go.ps1` with the session's name and process id as arguments. The script walks
 up from the session's process to its Windows Terminal, finds the tab whose title ends with the session's name
 (Claude Code puts a status mark in front of it), selects that tab and raises its window. If Windows keeps the window
@@ -148,14 +182,14 @@ window. A session whose tab was renamed by hand is not found.
 - **A helper that comes back to work can take ten seconds to reappear.** Whatever looked finished is looked at again
   every ten seconds, not every second.
 - **A session started from inside another session** writes no status file, so it never appears.
-- **What a cloud session is doing right now.** Its lamp is as old as the last look from this laptop (see `checked`
-  above). A task whose start time has passed stays `Was due` until a session looks at its runs, even if it started on
+- **What a cloud session is doing right now.** Its lamp is as old as the last look (see `checked` above). A task whose
+  start time has passed stays `Was due` until a session, or `Check now`, looks at its runs, even if it started on
   time.
 - **A cloud session nobody here started, checked or wrote to today**, unless the newest list of sessions shows it
   working. One started from the phone or the web shows up only that way.
-- **Whether a stopped cloud session finished or is waiting on you.** The cloud says `idle` for both, and for a run
-  between two steps (measured 2026-12-23: a run that had ended its turn on a question read `active` and `idle`). The
-  lamp gives the time it stopped. Double-click it to open it and see.
+- **Whether a stopped cloud session finished or is waiting, until its closing words are read.** The cloud says `idle`
+  for both, and for a run between two steps. `Check now` reads the words. A verdict is one model's reading of them:
+  `Done` means the session said it finished, not that anyone checked its work.
 - **Whether a cloud session read a message.** Its transcript is not on this disk.
 - **A cloud session started another way** (`claude --cloud`, a helper inside a workflow) is not read as a start. It
   appears once a session lists it working or writes to it.
@@ -176,5 +210,5 @@ node tools/the-tower/check.mjs
 
 It starts a second board on port 9011 against a made-up `~/.claude` in the temp folder, writes messages into made-up
 transcripts while it runs, and checks the pulses, the unread count, a turn that ends on a question (and what puts that
-lamp out), helpers and a workflow coming and going, the cloud lamps, a session closing, and that no message body or
-address reaches the page.
+lamp out), helpers and a workflow coming and going, the cloud lamps, the lookout against a stand-in for Claude Code,
+a session closing, and that no message body or address reaches the page.

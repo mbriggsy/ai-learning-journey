@@ -80,7 +80,33 @@ put(folder(A, 'workflows', 'wf_0.json'), '{"status":"completed"}') // an earlier
 // the weekly limit, as the status bar writes it
 fs.writeFileSync(path.join(home, 'statusline-meters.json'), JSON.stringify({ v: 1, at: Date.now() / 1000, five_hour: null, seven_day: { used_percentage: 21, resets_at: Math.round(Date.now() / 1000) + 5 * 86400 } }))
 
-const server = spawn(process.execPath, [board, '--home', home, '--port', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] })
+// A stand-in for Claude Code, for the lookout: the board runs it in place of `claude -p`. It answers a states look with
+// one run for each task asked about, and a words look with a verdict. While it runs it writes a status file of its
+// own, as a real run does, which the board must not show as a session.
+const standIn = path.join(home, 'stand-in.mjs')
+fs.writeFileSync(standIn, `import fs from 'node:fs'
+import path from 'node:path'
+const home = ${JSON.stringify(home)}
+let prompt = ''
+process.stdin.setEncoding('utf8')
+process.stdin.on('data', (d) => (prompt += d))
+process.stdin.on('end', async () => {
+  fs.writeFileSync(path.join(home, 'sessions', process.pid + '.json'), JSON.stringify({ pid: process.pid, sessionId: 'eeeeeeee-0000-4000-8000-00000000000' + (process.pid % 10), name: 'the-lookout-run', status: 'busy', startedAt: Date.now(), updatedAt: Date.now() }))
+  const out = (j) => console.log(JSON.stringify(j))
+  fs.appendFileSync(path.join(home, 'asked.txt'), (prompt.includes('get_run_log') ? 'words' : 'states') + '\\n')
+  if (prompt.includes('get_run_log')) {
+    out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'PRIVATE BODY' }] }, tool_use_result: { status: 200, json: '{"session_id":"cse_SIMRUN"}', summary: 'PRIVATE BODY' } })
+    out({ type: 'result', result: 'Here it is: ' + JSON.stringify({ verdict: 'asked', whom: 'tower', gist: 'It asks which of two wordings to keep.', extra: 'PRIVATE BODY' }) })
+  } else {
+    for (const id of prompt.match(/trig_[\\w-]+/g) ?? []) out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'PRIVATE BODY' }] }, tool_use_result: { status: 200, json: JSON.stringify({ trigger_id: id, data: [{ id: 'cse_SIMRUN', title: 'sim-task', status: 'active', worker_status: 'idle', last_event_at: '2026-01-02T03:04:05.000Z' }] }) } })
+    out({ type: 'result', result: 'done' })
+  }
+  await new Promise((r) => setTimeout(r, 1600))
+  fs.rmSync(path.join(home, 'sessions', process.pid + '.json'), { force: true })
+})
+`)
+
+const server = spawn(process.execPath, [board, '--home', home, '--port', String(PORT), '--claude', standIn], { stdio: ['ignore', 'pipe', 'inherit'] })
 const events = []
 const fail = []
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fail.push(what) }
@@ -199,10 +225,28 @@ check(s.sessions.length === 4 && s.pairs.length === 2, 'cloud: no cloud lamp is 
 check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'cloud: no prompt or receipt reached the page')
 check(sky('sim-task')?.link === 'https://claude.ai/code/session_SIMRUN' && sky('sim-cloud-quiet')?.link === 'https://claude.ai/code/session_SIMQUIET', `cloud: each lamp carries the link to its own page (got ${sky('sim-task')?.link}, ${sky('sim-cloud-quiet')?.link})`)
 // the one action: only the board's own page may ask, and only for a session that is open
-const post = (headers) => new Promise((resolve) => { const r = http.request({ host: '127.0.0.1', port: PORT, path: '/go?id=nobody', method: 'POST', headers: { Host: 'localhost:' + PORT, ...headers } }, (res) => { res.resume(); resolve(res.statusCode) }); r.end() })
+const post = (headers, where = '/go?id=nobody') => new Promise((resolve) => { const r = http.request({ host: '127.0.0.1', port: PORT, path: where, method: 'POST', headers: { Host: 'localhost:' + PORT, ...headers } }, (res) => { res.resume(); resolve(res.statusCode) }); r.end() })
 check((await post({})) === 403, 'go: refused with no asking page named')
 check((await post({ Origin: 'http://evil.example' })) === 403, 'go: refused from another site')
 check((await post({ Origin: 'http://localhost:' + PORT })) === 404, 'go: a session that is not open is not found')
+// the lookout: the page asks, and the board itself asks the cloud (here, the stand-in) about today's cloud tasks
+const asked = () => fs.readFileSync(path.join(home, 'asked.txt'), 'utf8').trim().split('\n')
+check((await post({}, '/look')) === 403, 'look: refused with no asking page named')
+check((await post({ Origin: 'http://localhost:' + PORT }, '/look')) === 202, 'look: the page starts one')
+check((await post({ Origin: 'http://localhost:' + PORT }, '/look')) === 200, 'look: a second one is not started while the first is out')
+const before = events.length
+await sleep(5500)
+const lit = sky('sim-task')
+check(lit?.state === 'idle' && lit.stopped === Date.parse('2026-01-02T03:04:05.000Z'), `look: the task reads stopped, at the time the cloud gave (got ${JSON.stringify(lit)})`)
+check(lit?.verdict === 'asked' && lit.whom === 'tower' && lit.by === 'sim-a' && lit.gist === 'It asks which of two wordings to keep.', `look: its closing words came to "asked the session that runs it", with one sentence (got ${JSON.stringify(lit)})`)
+check(asked().join() === 'states,words', `look: one states look, then one read of the stopped run's words (got ${asked()})`)
+check(events.slice(before).every((e) => e.ev !== 'snapshot' || (e.data.sessions.length === 4 && !e.data.sessions.some((x) => x.name === 'the-lookout-run'))), 'look: the lookout\'s own run is never shown as a session')
+check(last().look?.at > 0 && !last().look.busy, `look: the page is told when the cloud was last asked (got ${JSON.stringify(last().look)})`)
+check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'look: nothing of the log, and no extra word of the answer, reached the page')
+await post({ Origin: 'http://localhost:' + PORT }, '/look')
+await sleep(3000)
+check(asked().join() === 'states,words,states', `look: words already read for that stop are not read again (got ${asked()})`)
+
 add(A, toolLine(A, listing([cloudRow('sim-cloud-old', 'idle'), cloudRow('sim-cloud-quiet', 'idle')])))
 await sleep(1500)
 check(!sky('sim-cloud-old') && sky('sim-cloud-quiet'), 'cloud: a newer list that shows it idle takes the unwritten-to lamp away')

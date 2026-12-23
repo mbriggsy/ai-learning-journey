@@ -138,6 +138,8 @@
   }
   .node[data-state="busy"] .pct, .node[data-state="waiting"] .pct { color: #2b1500; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
   #bench .pct, .node[data-cloud] .pct { display: none; }
+  /* a cloud session whose closing words say it finished: a check mark in the lamp */
+  .node[data-cloud][data-done] .pct { display: grid; font-size: calc(var(--lamp) * 0.62); }
   .node[data-wrap] .win { color: var(--chrome); font-weight: 600; }
 
   /* helpers at work circle the lamp: a solid bead for each agent of a workflow, a hollow one for each plain helper */
@@ -186,7 +188,20 @@
      The strip sits over the board, so a line to a cloud lamp ends behind the lamp and passes behind the words. */
   #skyWrap { grid-area: sky; position: relative; z-index: 1; padding: var(--s-2) var(--s-4) var(--s-1); }
   #skyWrap[hidden] { display: none; }
-  #skyWrap h2 { margin: 0 0 var(--s-1); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
+  #skyWrap h2 { margin: 0; font-size: var(--t-0); font-weight: 400; color: var(--steel); }
+  #skyHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem var(--s-2); margin: 0 0 var(--s-1); }
+  /* the board's own look at the cloud: pressed, it asks about today's cloud tasks */
+  #look {
+    font: inherit; font-size: var(--t-0); color: var(--chrome); min-height: 1.75rem; padding: 0.15em 0.75em; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: 0.45em; background: rgba(238, 243, 251, 0.08);
+    transition: transform 160ms var(--ease-out), background-color 160ms ease;
+  }
+  #look[hidden] { display: none; }
+  #look:active { transform: scale(0.97); }
+  #look:focus-visible { outline: 2px solid var(--chrome); outline-offset: 2px; }
+  #look[disabled] { opacity: 0.6; cursor: default; transform: none; }
+  @media (hover: hover) and (pointer: fine) { #look:not([disabled]):hover { background: rgba(238, 243, 251, 0.16); } }
+  #lookSaid { color: var(--steel); font-size: var(--t-0); }
   #sky { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); padding-left: 0.4rem; }
   #sky .node { --lamp: 1.5rem; }
   #sky .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.4rem; }
@@ -284,6 +299,7 @@
   #card h3 { margin: 0; font-size: var(--t-2); font-weight: 700; font-stretch: 84%; line-height: 1.15; overflow-wrap: anywhere; }
   #card .lead { margin: 0.2em 0 0; }
   #card .cap { margin: 0.45em 0 0; color: var(--steel); font-size: var(--t-0); }
+  #card .gist { margin: 0.45em 0 0; }
   #card h4 { margin: var(--s-3) 0 0.45em; padding-top: var(--s-2); border-top: 1px solid var(--rule); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
   #card dl { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.3em var(--s-2); margin: var(--s-3) 0 0; }
   #card dt { color: var(--steel); }
@@ -325,6 +341,7 @@
     #nodes .tag { max-width: 7.25rem; }
     #benchWrap { padding: var(--s-3); }
     #skyWrap { padding: var(--s-3) var(--s-3) var(--s-1); }
+    #look { min-height: 2.25rem; padding: 0.2em 0.9em; }
     header { display: block; }
     #week { margin-top: var(--s-2); }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
@@ -360,7 +377,11 @@
 </header>
 
 <section id="skyWrap" hidden>
-  <h2>In the cloud: started, checked or written to from this laptop today</h2>
+  <div id="skyHead">
+    <h2>In the cloud: started, checked or written to from this laptop today</h2>
+    <button id="look" type="button" hidden>Check now</button>
+    <span id="lookSaid" role="status"></span>
+  </div>
   <div id="sky" role="list"></div>
 </section>
 
@@ -394,6 +415,7 @@ const board = $('board'), nodesEl = $('nodes'), edgesEl = $('edges'), pulsesEl =
 const SVG = 'http://www.w3.org/2000/svg'
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const KNOWN = new Set(['busy', 'idle', 'waiting'])
+const DEMO = new URLSearchParams(location.search).has('demo')
 
 let snap = { sessions: [], hub: null, pairs: [], total: 0, feed: [], cloud: [], ties: [] }
 const nodes = new Map() // session id, or a cloud lamp's id -> { root, inner, lamp, name, state, win, pip }
@@ -501,16 +523,29 @@ function paint(n, s) {
 // A cloud session is not on this laptop, so its state is only as new as the last time a session here looked at it.
 const CLOUD_LOOK = { running: 'busy', idle: 'idle', due: 'ready' }
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+// A stopped cloud session whose closing words were read: what they came to. It asks for him unless the question was
+// for the session that runs it.
+const asksYou = (c) => c.state === 'idle' && c.verdict === 'asked' && c.whom !== 'tower'
+const VERDICT = { done: 'Done', paused: 'Paused', stuck: 'Stuck' }
 function cloudWords(c) {
   const checked = c.at ? 'checked ' + howLong(c.at) + ' ago' : 'not checked yet'
   if (c.state === 'running') return 'Working, ' + checked
+  if (c.state === 'idle' && c.verdict) {
+    if (asksYou(c)) return 'Needs you: it asked a question, ' + checked
+    const when = c.stopped ? ' ' + clock(c.stopped) : ''
+    if (c.verdict === 'asked') return 'Asked ' + (c.by ?? 'the quarterback') + when + ', ' + checked
+    return (VERDICT[c.verdict] ?? 'Stopped') + when + ', ' + checked
+  }
   if (c.state === 'idle') return (c.stopped ? 'Stopped ' + clock(c.stopped) : 'Idle') + ', ' + checked
   if (c.state === 'due' && c.due) return (c.due > Date.now() ? 'Starts ' : 'Was due ') + clock(c.due) + ', ' + checked
   return 'State not known, ' + checked
 }
 function paintCloud(n, c) {
-  const look = CLOUD_LOOK[c.state] ?? 'idle'
+  const look = asksYou(c) ? 'waiting' : (CLOUD_LOOK[c.state] ?? 'idle')
+  const done = c.state === 'idle' && c.verdict === 'done'
   n.root.toggleAttribute('data-cloud', true)
+  n.root.toggleAttribute('data-done', done)
+  n.pct.textContent = done ? '✓' : ''
   if (n.root.dataset.state !== look) n.root.dataset.state = look
   n.name.textContent = c.name
   n.state.textContent = cloudWords(c)
@@ -605,12 +640,14 @@ function head() {
   sum.textContent = ''
   // One count of everyone, on this laptop and in the cloud, and each figure says how many of it are in the cloud.
   const sky = snap.cloud ?? []
-  const up = sky.filter((c) => c.state === 'running').length, due = sky.filter((c) => c.state === 'due').length
+  const up = sky.filter((c) => c.state === 'running').length, due = sky.filter((c) => c.state === 'due').length, ask = sky.filter(asksYou).length
+  const done = sky.filter((c) => c.state === 'idle' && c.verdict === 'done').length // finished is not the same as idle
   const both = (here, there, word) => here + there + ' ' + word + (there ? ' (' + there + ' in the cloud)' : '')
   const parts = []
-  if (n.waiting) parts.push([n.waiting + (n.waiting === 1 ? ' needs you' : ' need you'), true])
+  if (n.waiting + ask) parts.push([both(n.waiting, ask, n.waiting + ask === 1 ? 'needs you' : 'need you'), true])
   if (n.busy + up) parts.push([both(n.busy, up, 'working'), false])
-  if (n.idle + sky.length - up - due) parts.push([both(n.idle, sky.length - up - due, 'idle'), false])
+  if (n.idle + sky.length - up - due - ask - done) parts.push([both(n.idle, sky.length - up - due - ask - done, 'idle'), false])
+  if (done) parts.push([done + ' done in the cloud', false])
   if (n.ready) parts.push([n.ready + ' ready', false])
   if (due) parts.push([due + ' in the cloud not started', false])
   if (!snap.sessions.length) sum.append('No sessions are open on this laptop. ')
@@ -624,7 +661,8 @@ function head() {
   if (out) sum.append(out === 1 ? '1 helper at work.' : out + ' helpers at work.')
   $('skyWrap').hidden = !sky.length
   paintWeek()
-  document.title = (n.waiting ? '(' + n.waiting + ') ' : '') + 'The Tower'
+  paintLook()
+  document.title = (n.waiting + ask ? '(' + (n.waiting + ask) + ') ' : '') + 'The Tower'
   $('feedHead').textContent = snap.total === 1 ? '1 message today' : snap.total + ' messages today'
   $('benchWrap').hidden = !snap.sessions.some((s) => !s.talked)
 }
@@ -779,19 +817,56 @@ function sessionCard(box, s) {
   el('p', 'cap', box).textContent = 'Double-click the lamp to go to its terminal tab.'
 }
 
+function cloudLead(c) {
+  const at = c.stopped ? ' at ' + clock(c.stopped) : ''
+  if (asksYou(c)) return 'A cloud session. Needs you: it asked a question' + at + '.'
+  if (c.verdict === 'asked') return 'A cloud session. It asked ' + (c.by ?? 'the quarterback') + ' a question' + at + ', and waits for the answer.'
+  if (c.verdict === 'done') return 'A cloud session. Done' + at + ': its closing words say the job is finished.'
+  if (c.verdict === 'paused') return 'A cloud session. Paused' + at + ': it says it will go on by itself when a run it started returns.'
+  return 'A cloud session. Stuck' + at + ': it stopped on an error or a limit and is not going on.'
+}
+
+// The board's own look at the cloud. The button shows while there is a cloud task to ask about.
+function paintLook() {
+  const k = snap.look ?? {}, b = $('look')
+  b.hidden = !k.any && !k.busy
+  b.disabled = Boolean(k.busy)
+  b.textContent = k.busy ? 'Asking the cloud' : 'Check now'
+  $('lookSaid').textContent = b.hidden ? ''
+    : k.busy ? 'A stopped session’s closing words take about ten seconds each to read.'
+    : k.failed ? 'The cloud did not answer the last look.'
+    : k.at ? 'The board asked the cloud ' + howLong(k.at) + ' ago.'
+    : 'The board has not asked the cloud yet.'
+}
+$('look').addEventListener('click', async () => {
+  if (DEMO) return say('This is the demo. Nothing was asked.')
+  $('look').disabled = true
+  try {
+    const r = await (await fetch('/look', { method: 'POST' })).json()
+    if (!r.ok && r.why) say(r.why)
+  } catch {
+    say('The board did not answer.')
+  }
+})
+
 function cloudCard(box, c) {
   el('h3', '', box).textContent = c.name
   el('p', 'lead', box).textContent =
     c.state === 'running' ? 'A cloud session. Working when last checked.'
-    : c.state === 'idle' ? (c.stopped ? 'A cloud session. It stopped at ' + clock(c.stopped) + '. It finished, or it is waiting on you: the cloud does not say which.' : 'A cloud session. Idle when last checked.')
+    : c.state === 'idle' && c.verdict ? cloudLead(c)
+    : c.state === 'idle' ? (c.stopped ? 'A cloud session. It stopped at ' + clock(c.stopped) + '. Its closing words are not read yet, so the board cannot say whether it finished or is waiting on you.' : 'A cloud session. Idle when last checked.')
     : c.state === 'due' && c.due ? (c.due > Date.now() ? 'A cloud task. It starts at ' : 'A cloud task. It was due to start at ') + clock(c.due) + '.'
     : 'A cloud session. Nothing here has checked its state today.'
+  if (c.state === 'idle' && c.gist) el('p', 'gist', box).textContent = c.gist
   const dl = el('dl', '', box)
   const mine = (snap.ties ?? []).filter((t) => t.b === c.id)
   pairRow(dl, 'Checked', c.at ? howLong(c.at) + ' ago, at ' + clock(c.at) : 'Not yet')
+  if (c.state === 'idle' && c.read) pairRow(dl, 'Words read', howLong(c.read) + ' ago')
   pairRow(dl, 'Started by', mine.filter((t) => t.made).map((t) => nameOf(t.a)))
   pairRow(dl, 'Written to by', mine.filter((t) => t.n).map((t) => nameOf(t.a) + ', ' + plural(t.n, 'message', 'messages')))
-  el('p', 'cap', box).textContent = 'The board cannot ask the cloud. It shows what a session on this laptop saw the last time one checked, so this lamp can be behind.'
+  el('p', 'cap', box).textContent = snap.look?.every
+    ? 'This is what the cloud said the last time it was asked. The board asks every ' + Math.round(snap.look.every / 60000) + ' min while cloud work is live, and when you press Check now.'
+    : 'This is what the cloud said the last time it was asked, so this lamp can be behind. Press Check now, above the cloud lamps, to ask again.'
   if (c.link) el('p', 'cap', box).textContent = 'Double-click the lamp to open its page in Claude.'
 }
 
@@ -1007,11 +1082,12 @@ setInterval(() => {
   for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) n.state.textContent = stateWords(s) }
   for (const c of snap.cloud ?? []) { const n = nodes.get(c.id); if (n) paintCloud(n, c) }
   paintWeek()
+  paintLook()
   place()
   refreshCard() // nobody moves; the lines between quiet sessions fade
 }, 15000)
 
-if (new URLSearchParams(location.search).has('demo')) demo()
+if (DEMO) demo()
 else {
   const feedOfFacts = new EventSource('/events')
   feedOfFacts.addEventListener('snapshot', (e) => apply(JSON.parse(e.data)))
@@ -1036,11 +1112,13 @@ function demo() {
   const state = { sessions: crew, hub: 't1', total: 41, pairs: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((b, i) => ({ a: 'b' + (i + 1), b: 't1', n: 3 + i * 2, last: now - i * 9 * min })), feed: [] }
   state.pairs.push({ a: 'b2', b: 'b3', n: 1, last: now - 50 * min })
   state.cloud = [
-    { id: 'c1', name: 'cloud-1', state: 'running', at: now - 4 * min }, { id: 'c2', name: 'cloud-2', state: 'idle', at: now - 12 * min },
+    { id: 'c1', name: 'cloud-1', state: 'running', at: now - 4 * min }, { id: 'c2', name: 'cloud-2', state: 'idle', at: now - 12 * min, stopped: now - 20 * min, verdict: 'done', gist: 'Pushed its branch. Every check passes.', read: now - 12 * min },
     { id: 'c3', name: 'cloud-3', state: 'due', due: now + 9 * min },
+    { id: 'c4', name: 'cloud-4', state: 'idle', at: now - 3 * min, stopped: now - 6 * min, verdict: 'asked', whom: 'tower', by: 'tower-1', gist: 'The fixes are in. It asks which of two wordings to keep.', read: now - 3 * min },
   ]
+  state.look = { any: true, at: now - 3 * min }
   state.week = { used: 38, resets: now + 4.6 * 24 * 60 * min, at: now - min, up: 3, over: 42 }
-  state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min, made: true }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min, made: true }, { a: 'b1', b: 'c3', n: 0, last: now, made: true }]
+  state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min, made: true }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min, made: true }, { a: 'b1', b: 'c3', n: 0, last: now, made: true }, { a: 't1', b: 'c4', n: 0, last: now - 30 * min, made: true }]
   let k = 0
   const say = (from, to, read) => {
     const name = (id) => [...crew, ...state.cloud].find((c) => c.id === id).name

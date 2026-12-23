@@ -1382,10 +1382,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cashFlowsOtherTaxed: slots.cashFlowsOtherTaxed('Your spouse'),
     cashFlowsAgesKey: slots.cashFlowsAgesKey(['Sam', 'Alex']),
     cashFlowsYearNote: slots.cashFlowsYearNote(2031, copy.workbenchRowRanOut),
-    cashFlowsPremiumsNote: [
-      slots.cashFlowsPremiumsNote('10,700', 2026, null, copy.cashFlowsPremiumsWherePage),
-      slots.cashFlowsPremiumsNote('5,700', 2031, { amount: '12,400', year: 2035 }, copy.cashFlowsPremiumsWhereFile),
-    ].join(' '),
     cashFlowsRowMedicareWhileWorking: slots.cashFlowsRowMedicareWhileWorking('Sam’s', 'Alex', false, '5,700'),
     cashFlowsRunStopsDated: slots.cashFlowsRunStopsDated('Your plan', { year: 2031 }),
     cashFlowsRunStopsNoDate: slots.cashFlowsRunStopsNoDate('Your plan', { year: 2041 }),

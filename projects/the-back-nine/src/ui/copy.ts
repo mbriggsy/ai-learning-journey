@@ -3617,7 +3617,7 @@ export const copy = {
   workbenchWithheldNoLedger:
     'Your plan has no savings, no pension or other income, and no health premium entered, so there’s no year-by-year table to follow.',
   // --- Retirement → Cash Flows (Act 6 · RC6): RightCapital's year table, its folder tabs, its selects and its drills.
-  // Every figure is one field of the run's row; no total of B9's own making is printed (the pilot's call, b9-6). ---
+  // Every figure is one field of the run's row or one reader of the engine's (its totals too); the page adds nothing. ---
   cashFlowsTabsLabel: 'Cash flow tables',
   cashFlowsTabSummary: 'Summary',
   cashFlowsTabAccounts: 'Accounts',
@@ -3734,12 +3734,16 @@ export const copy = {
   /** The run-out year's row: no growth is worked out (`ledgerRowMarketGrowth` is undefined there). */
   cashFlowsRunOutNoGrowth: 'B9 works out no growth for the year the money runs out.',
   cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
-  /** Where the premiums line sends the reader, by channel (U10's small read, O-W1 with R-H2, fork (a)): on the page, the
-   *  Expenses header over Spending is the drill that opens their columns; the downloaded file has no column for them (its
-   *  Expenses band is Spending alone), so its form says so and where the page shows them. One fact in two forms
-   *  (`slots.cashFlowsPremiumsNote`). */
-  cashFlowsPremiumsWherePage: 'Press Expenses, above Spending, to see their columns.',
-  cashFlowsPremiumsWhereFile: 'This file has no column for them; on the Cash Flows page they open under Expenses.',
+  // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`, `ledgerRowCashDifference`). "Total inflows" is Maps' name for
+  // the same sum (`mapsTotalIn`). Maps' "Total outflows" also holds the income not kept, so this one has its own name.
+  cashFlowsColTotalOut: 'Total spent and saved',
+  cashFlowsColDifference: 'Difference',
+  cashFlowsColEmployerPart: 'Employer match, part of the deposits',
+  cashFlowsTotalsNote:
+    'Total spent and saved counts spending, health premiums, taxes and the money you put into savings. Difference is the income left after that. B9 does not carry it into the next year.',
+  cashFlowsTotalsRoundingNote: 'Each figure is rounded on its own, so the parts can miss a total by a few dollars.',
+  cashFlowsEmployerPartNote: 'An employer match goes straight into the accounts, so neither total counts it.',
+  cashFlowsRunOutTotalsBlank: 'Total spent and saved and Difference are blank. B9 shows here what the year needed, not what it paid.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
   cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one future among many, never a forecast; the answer pinned here reads your plan across all of them.`,
@@ -8992,18 +8996,6 @@ export const slots = {
   cashFlowsOtherTaxed: (label: string): string => `Other income counted for tax, ${label}`,
   cashFlowsAgesKey: (labels: readonly string[]): string => `Age shows ${labels.join(' / ')}.`,
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,
-  /** Under the Summary, in a run that pays a health premium (U10's second read, D-H2 with C-H6 fork (a)): the premiums are
-   *  money out on top of Spending (`taxOverlay.ts`' `fundingNet` adds the Medicare bill and the extras to the year's need,
-   *  `premiums` holds the Marketplace premium after its credit), and their columns sit only in the Expenses drill, so each
-   *  row's money in ran about that much above what it listed going out. The first year the run pays one, on a $100 grain,
-   *  marked "~" (the drill's own cells are to the dollar), never "about ~$" (the U11 cold read, D21: the two marks said the
-   *  same thing twice).
-   *  U10's small read (O-W1 with R-H2, fork (a)): `top`, where a later year's premiums print higher than the first's, the
-   *  first year they are at their highest and that figure, read off the same drill fields the same way (no cause named:
-   *  no field says why). `where`: the channel's own pointer, {@link copy.cashFlowsPremiumsWherePage} under the page's
-   *  table or {@link copy.cashFlowsPremiumsWhereFile} closing the download, which has no column for them. */
-  cashFlowsPremiumsNote: (amount: string, year: number, top: { readonly amount: string; readonly year: number } | null, where: string): string =>
-    `Health premiums are paid on top of Spending: ~$${amount} in ${year}${top === null ? '' : ` and ~$${top.amount} in ${top.year}, their highest`}. ${where}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the
    *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */

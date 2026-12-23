@@ -116,7 +116,17 @@ function distinctRow(t: number, over: Partial<LedgerYearRow> = {}): LedgerYearRo
 /** Each column's one field, typed by hand from the plan's column list (never read back from the composer). */
 function oracle(r: LedgerYearRow): Record<string, number> {
   const wy = r.workingYear!
+  const inAll =
+    r.payByPerson[0]! + r.payByPerson[1]! + r.socialSecurity + r.otherIncomeByPerson[0]!.gross + r.otherIncomeByPerson[1]!.gross +
+    r.draw.taxable + r.draw.pretax + r.draw.roth + r.hsaSpend
+  const outAll =
+    r.spending! + r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras + r.taxPaid + wy.taxOnOutsideIncome + wy.payrollTax +
+    wy.ownDeposits + r.leftOverCredit
   return {
+    'total-in': inAll,
+    'total-out': outAll,
+    difference: inAll - outAll,
+    'employer-part': r.contribution.taxable + r.contribution.pretax + r.contribution.roth + r.contribution.hsa - wy.ownDeposits,
     'pay-0': r.payByPerson[0]!,
     'pay-1': r.payByPerson[1]!,
     'social-security': r.socialSecurity,
@@ -218,9 +228,10 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     expect(leafIds(t.columns)).toEqual([
       'year', 'age',
       'pay-0', 'pay-1', 'social-security', 'other-0', 'other-1',
-      'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend',
-      'spending', 'income-tax', 'tax-on-pay', 'payroll', 'put-in-taxable', 'put-in-pretax', 'put-in-roth', 'put-in-hsa',
-      'conversion', 'not-kept',
+      'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend', 'total-in',
+      'spending', 'aca-net', 'medicare', 'medicare-extras', 'income-tax', 'tax-on-pay', 'payroll',
+      'put-in-taxable', 'put-in-pretax', 'put-in-roth', 'put-in-hsa', 'employer-part', 'kept-in-taxable', 'total-out',
+      'difference', 'conversion', 'not-kept',
     ])
     expectOneFieldPerCell(v, oracle)
     expect(t.columns.slice(2).map((c) => c.header)).toEqual([copy.cashFlowsBandIn, copy.cashFlowsBandOut, copy.cashFlowsBandOwn])
@@ -232,7 +243,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       income: ['pay-0', 'pay-1', 'social-security', 'other-0', 'other-1', 'pay-taxed-0', 'pay-taxed-1', 'other-taxed-0', 'other-taxed-1'],
       distribution: ['draw-taxable', 'draw-pretax', 'draw-pretax-0', 'draw-pretax-1', 'draw-roth', 'hsa-spend', 'rmd', 'rmd-to-taxable'],
       expenses: ['spending', 'aca-net', 'medicare', 'irmaa', 'medicare-extras'],
-      saving: ['put-in-taxable', 'put-in-pretax', 'put-in-roth', 'put-in-hsa', 'into-savings', 'left-over', 'kept-in-taxable'],
+      saving: ['put-in-taxable', 'put-in-pretax', 'put-in-roth', 'put-in-hsa', 'employer-part', 'into-savings', 'left-over', 'kept-in-taxable'],
     }
     const label: Record<Exclude<SummaryDrill, 'other'>, string> = {
       income: copy.cashFlowsGroupIncome,
@@ -300,11 +311,11 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     })
   })
 
-  it('no column B9 does not emit: no total, no goals, no federal/state split, and no Other inflows on a plan with no one-time money', () => {
+  it('no column B9 does not emit: no total inside a drill, no goals, no federal/state split, and no Other inflows on a plan with no one-time money', () => {
     const headers = (columns: readonly CfNode[]): string[] => columns.flatMap((c) => [c.header, ...(c.kind === 'group' ? headers(c.columns) : [])])
     for (const drill of [null, 'income', 'distribution', 'expenses', 'saving'] as const) {
       const all = headers(tableOf(cashFlowsView(input({ drill }))).columns).join(' | ')
-      expect(all).not.toMatch(/Total|Goals|Other inflows|Federal|State|FICA|Net flows/i)
+      expect(all).not.toMatch(drill === null ? /Goals|Other inflows|Federal|State|FICA|Net flows/i : /Total|Difference|Goals|Other inflows|Federal|State|FICA|Net flows/i)
     }
   })
 
@@ -332,6 +343,26 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     expect(groupsOf(t.columns).map((g) => g.id)).not.toContain('saving')
   })
 
+  it('the totals: a retired year worked by hand, a match in neither total, and the year the money runs out left blank and said so', () => {
+    const none = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }
+    // In: $30,000 of Social Security, $12,000 of pension and $25,000 of savings, $67,000. Out: $55,000 of spending, $5,000
+    // of Medicare ($1,000 of it the surcharge), $2,000 of extras and $4,500 of tax, $66,500. $500 is left.
+    const retired = (t: number, over: Partial<LedgerYearRow> = {}) =>
+      distinctRow(t, {
+        workingYear: undefined, payByPerson: [0, 0], socialSecurity: 30_000, otherIncomeByPerson: [{ gross: 12_000, taxable: 9_000 }, { gross: 0, taxable: 0 }],
+        draw: { taxable: 0, pretax: 25_000, roth: 0 }, hsaSpend: 0, contribution: none, leftOverCredit: 0, spending: 55_000,
+        premiums: { acaNet: 0, medicare: 5_000, irmaaSurcharge: 1_000, medicareExtras: 2_000 }, taxPaid: 4_500, incomeNotKept: 500, ...over,
+      })
+    const v = cashFlowsView(input({ plan: ready([retired(0), retired(1, { spending: 55_500, incomeNotKept: 0 }), retired(2, { ranOut: true })]) }))
+    const cells = tableOf(v).rows.map((r) => ['total-in', 'total-out', 'difference'].map((id) => r.cells[id]!.text))
+    expect(cells).toEqual([['~67,000', '~66,500', '~500'], ['~67,000', '~67,000', '~0'], ['~67,000', '', '']])
+    expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2028, copy.cashFlowsRunOutTotalsBlank))
+    expect(v.footnotes).toContain(copy.cashFlowsTotalsNote)
+    expect(v.footnotes, 'no match, no word of one').not.toContain(copy.cashFlowsEmployerPartNote)
+    expect(cashFlowsView(input()).footnotes).toContain(copy.cashFlowsEmployerPartNote)
+    expect(cashFlowsView(input()).yearNotes.join(' ')).not.toContain(copy.cashFlowsRunOutTotalsBlank)
+  })
+
   it('a short year prints its word, not a figure; the column is there only when a year runs short', () => {
     const short = [distinctRow(0), distinctRow(1, { ranOut: true })]
     const t = tableOf(cashFlowsView(input({ plan: ready(short) })))
@@ -355,7 +386,8 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
   })
 
   it('a drill this run cannot make reads the Summary', () => {
-    const noExtras = ROWS.map((r) => distinctRow(r.t, { premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 } }))
+    // Every premium is on the Summary itself, so Expenses drills only for an income surcharge or a loan.
+    const noExtras = ROWS.map((r) => distinctRow(r.t, { premiums: { ...r.premiums, irmaaSurcharge: 0 } }))
     const v = cashFlowsView(input({ plan: ready(noExtras), drill: 'expenses' }))
     expect(v.breadcrumb).toEqual([{ label: copy.cashFlowsTabSummary, drill: null }])
     expect(leafIds(tableOf(v).columns)).toContain('income-tax')
@@ -372,6 +404,9 @@ describe('cashFlowsView — an inheritance or gift (gap 5’s U5): Other inflows
     'other-inflows-0': r.oneTimeInByItem![0]!,
     'other-inflows-1': r.oneTimeInByItem![1]!,
     'one-time-kept': r.oneTimeIn!,
+    // In and straight back out into savings, so it raises both totals and leaves the difference alone.
+    'total-in': oracle(r)['total-in']! + r.oneTimeIn!,
+    'total-out': oracle(r)['total-out']! + r.oneTimeIn!,
   })
   const view = (over: Partial<CashFlowsInput> = {}) => cashFlowsView(input({ plan: ready(rows, ONE_TIME_META), ...over }))
 
@@ -379,7 +414,7 @@ describe('cashFlowsView — an inheritance or gift (gap 5’s U5): Other inflows
     const v = view()
     const t = tableOf(v)
     const band = t.columns.find((c) => c.kind === 'group' && c.id === 'in') as Extract<CfNode, { kind: 'group' }>
-    expect(band.columns.map((c) => c.id)).toEqual(['income', 'distribution', 'other'])
+    expect(band.columns.map((c) => c.id)).toEqual(['income', 'distribution', 'other', 'total-in'])
     const other = band.columns[2] as Extract<CfNode, { kind: 'group' }>
     expect([other.header, other.drill]).toEqual([copy.cashFlowsGroupOther, 'other'])
     expect(leafIds(other.columns)).toEqual(['other-inflows'])
@@ -649,15 +684,13 @@ describe('cashFlowsView — the CSV holds exactly the shown cells', () => {
       for (const line of [...lines.slice(0, heads.length), ...body]) expect(line).toHaveLength(leaves.length)
       // The closing (U10's walk, D-H3; U10's second read, D-W2): one empty row, then one line per row in the first cell:
       // which future, then the page's lines in its order (the words over the table, the dollars basis its button's drawer
-      // says, the notes under the table, each year's notes, the sources key as printed, the footnotes, the stopgaps). The
-      // premiums line in its file form (U10's small read, O-W1 with R-H2: the file has no drill to send the reader to).
-      const fileForm = (l: string) => l.replace(copy.cashFlowsPremiumsWherePage, copy.cashFlowsPremiumsWhereFile)
+      // says, the notes under the table, each year's notes, the sources key as printed, the footnotes, the stopgaps).
       expect(lines.slice(heads.length + t.rows.length)).toEqual([
         [''],
         [copy.workbenchSteadyWhatFile],
         ...v.lines.slice(1).map((l) => [l]),
         [copy.displayTodaysDollarsLine],
-        ...v.tableNotes.map((l) => [fileForm(l)]),
+        ...v.tableNotes.map((l) => [l]),
         ...v.yearNotes.map((l) => [l]),
         ...v.sourceKey.map((e) => [`${e.label}: ${e.accounts}`]),
         ...v.footnotes.map((l) => [l]),
@@ -666,7 +699,7 @@ describe('cashFlowsView — the CSV holds exactly the shown cells', () => {
       // Nothing the page prints under or over its table is missing from the file (the lifespans, whose age is which, the
       // "~" key and the year notes the walk found missing).
       const file = lines.flat()
-      for (const l of [...v.lines.slice(1), ...v.yearNotes, ...v.footnotes, ...v.tableNotes.map(fileForm)]) expect(file).toContain(l)
+      for (const l of [...v.lines.slice(1), ...v.yearNotes, ...v.footnotes, ...v.tableNotes]) expect(file).toContain(l)
       expect(file).toContain(copy.workbenchApproxNote)
     }
   })
@@ -967,37 +1000,9 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     expect(leafIds(tableOf(v).columns)).not.toContain('loan-payments')
     expect(v.footnotes).not.toContain(copy.cashFlowsLoanNote)
   })
-
-  it('U10’s second read, D-H2, and its small read, O-W1 with R-H2: on a retired seed’s own run, the Summary’s premiums line quotes the first year’s premiums and the first year at their highest as the Expenses drill’s columns hold them; the page sends the reader to the drill, the file says it has none', () => {
-    const rows = rowsOf(DEV_SEEDS.retired)
-    const total = (r: LedgerYearRow) => r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras
-    const hundreds = (r: LedgerYearRow) => Math.round(total(r) / 100)
-    const r0 = rows[0]!
-    expect(total(r0), '[non-vacuity] the seed pays a premium in its first year').toBeGreaterThan(1_000)
-    // The highest, by hand: the largest $100-grain figure of any year the money does not run out in, and its first year.
-    const funded = rows.filter((r) => !r.ranOut)
-    const most = Math.max(...funded.map(hundreds))
-    const top = funded.find((r) => hundreds(r) === most)!
-    expect(most, '[non-vacuity] a later year’s premiums print higher than the first’s on this seed').toBeGreaterThan(hundreds(r0))
-    const fmt = (n: number) => (n * 100).toLocaleString('en-US')
-    const head = `Health premiums are paid on top of Spending: ~$${fmt(hundreds(r0))} in 2026 and ~$${fmt(most)} in ${2026 + top.t}, their highest.`
-    const v = cashFlowsView(input({ plan: ready(rows) }))
-    expect(v.tableNotes[0]).toBe(`${head} Press Expenses, above Spending, to see their columns.`)
-    const file = v.csv!.split('\r\n')
-    expect(file).toContain(`"${head} This file has no column for them; on the Cash Flows page they open under Expenses."`)
-    expect(file.join(' '), 'the file never sends the reader to a drill it lacks').not.toContain('Press Expenses')
-    // The drill's own cells: Marketplace, Medicare (its surcharge part of it) and the extras add to each figure the line quotes.
-    const d = tableOf(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })))
-    const cells = (k: number) => {
-      const cell = (id: string) => d.rows[k]!.cells[id]?.value ?? 0
-      return Math.round((cell('aca-net') + cell('medicare') + cell('medicare-extras')) / 100)
-    }
-    expect(cells(0)).toBe(hundreds(r0))
-    expect(cells(top.t)).toBe(most)
-  })
 })
 
-describe('cashFlowsView — health premiums under the Summary and a working year’s Medicare (U10’s second read, D-H2 and D-W8)', () => {
+describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-H2 and D-W8)', () => {
   const premiums = (medicare: number, extras = 0, acaNet = 0) => ({ acaNet, medicare, irmaaSurcharge: 0, medicareExtras: extras })
   const noPremiums = (r: LedgerYearRow): LedgerYearRow => ({ ...r, premiums: premiums(0) })
 
@@ -1010,50 +1015,6 @@ describe('cashFlowsView — health premiums under the Summary and a working year
     const paired = rec({ pick: 'paired', pairedColumns: ['income-tax', 'end-total'] })
     expect(paired.footnotes).toContain(copy.recommendedBeforeHeirsTax)
     expect(paired.csv!.split('\r\n')).toContain(`"${copy.recommendedBeforeHeirsTax}"`)
-  })
-
-  it('the Summary’s line names the first year a premium is paid, on a $100 grain; never in a drill, on Accounts or in the pair; none where no year pays one', () => {
-    const rows = [noPremiums(distinctRow(0)), noPremiums(distinctRow(1)), { ...distinctRow(2), premiums: premiums(4_869.6, 5_855.76) }, distinctRow(3)]
-    const v = cashFlowsView(input({ plan: ready(rows) }))
-    expect(v.tableNotes[0]).toBe('Health premiums are paid on top of Spending: ~$10,700 in 2028. Press Expenses, above Spending, to see their columns.')
-    expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).tableNotes.join(' ')).not.toContain('Health premiums')
-    expect(cashFlowsView(input({ plan: ready(rows), tab: 'accounts', accounts: 'end' })).tableNotes.join(' ')).not.toContain('Health premiums')
-    const offers = { working: null, kept: [], recommended: false, paired: 'Work to 63' }
-    expect(cashFlowsView(input({ offers, pick: 'paired', plan: ready(rows), other: ready(rows), otherName: 'Work to 63' })).tableNotes).toEqual([])
-    expect(cashFlowsView(input({ plan: ready(rows.map(noPremiums)) })).tableNotes.join(' ')).not.toContain('Health premiums')
-    // A premium under $50 rounds to $0 and is no year that pays one.
-    expect(cashFlowsView(input({ plan: ready([{ ...distinctRow(0), premiums: premiums(40) }, { ...distinctRow(1), premiums: premiums(900) }]) })).tableNotes[0]).toContain(': ~$900 in 2027.')
-  })
-
-  it('U10’s small read, O-W1 with R-H2: a later year whose premiums print higher is named too, its first such year, never the year the money runs out; the file’s form says it has no column for them', () => {
-    const at = (t: number, medicare: number, over: Partial<LedgerYearRow> = {}): LedgerYearRow => ({ ...distinctRow(t), premiums: premiums(medicare), ...over })
-    const PAGE = 'Press Expenses, above Spending, to see their columns.'
-    const FILE = 'This file has no column for them; on the Cash Flows page they open under Expenses.'
-    const notes = (rows: LedgerYearRow[]) => {
-      const v = cashFlowsView(input({ plan: ready(rows) }))
-      return { page: v.tableNotes[0], file: v.csv!.split('\r\n').find((l) => l.includes('Health premiums')) }
-    }
-    // Rising, then two years tied at the most on the $100 grain (12,351 and 12,449 both print ~$12,400): the first of them.
-    const rising = notes([at(0, 0), at(1, 5_717), at(2, 9_000), at(3, 12_351), at(4, 12_449), at(5, 6_300)])
-    expect(rising.page).toBe(`Health premiums are paid on top of Spending: ~$5,700 in 2027 and ~$12,400 in 2029, their highest. ${PAGE}`)
-    expect(rising.file).toBe(`"Health premiums are paid on top of Spending: ~$5,700 in 2027 and ~$12,400 in 2029, their highest. ${FILE}"`)
-    // The U11 cold read, D21: "~" marks a worked-out figure, so never "about ~$" (one mark said twice).
-    for (const line of [rising.page, rising.file]) expect(line).not.toMatch(/about ~/)
-    // A later year that prints the same as the first is no higher: the first year alone.
-    expect(notes([at(0, 7_480), at(1, 7_520), at(2, 7_000)]).page).toBe(`Health premiums are paid on top of Spending: ~$7,500 in 2026. ${PAGE}`)
-    // The year the money runs out holds what the year asked for, not what was paid: never the highest.
-    expect(notes([at(0, 7_500), at(1, 8_000), at(2, 20_000, { ranOut: true })]).page).toBe(
-      `Health premiums are paid on top of Spending: ~$7,500 in 2026 and ~$8,000 in 2027, their highest. ${PAGE}`,
-    )
-    // The figure is the drill's three columns, the surcharge inside Medicare counted once.
-    expect(notes([at(0, 5_000), { ...distinctRow(1), premiums: { acaNet: 1_000, medicare: 6_000, irmaaSurcharge: 1_500, medicareExtras: 2_000 } }]).page).toContain('and ~$9,000 in 2027, their highest.')
-    // U11 round 1, D4: the FIRST year is never the run-out year either. A plan whose only premium year runs out (the
-    // `failing` seed's one row, 2026) prints no line, page or file; a run-out first year with a paid year after it names
-    // the paid year alone.
-    const onlyRunOut = cashFlowsView(input({ plan: ready([at(0, 10_700, { ranOut: true })]) }))
-    expect(onlyRunOut.tableNotes.join(' '), 'only the run-out year pays: no line').not.toContain('Health premiums')
-    expect(onlyRunOut.csv!.split('\r\n').some((l) => l.includes('Health premiums')), 'nor in the file').toBe(false)
-    expect(notes([at(0, 0), at(1, 9_000, { ranOut: true })]).page, 'a run-out year after a year with none').toBeUndefined()
   })
 
   it('U10’s small read, R-W3: beside the what-if with no Spending column, the note that sends a state’s tax on pay to Spending says when it shows there; with a Spending column, as under one plan', () => {

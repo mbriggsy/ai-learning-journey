@@ -90,6 +90,29 @@ describe('mapsView — the balance over every dev seed, both futures', () => {
     expect(runs.some((r) => r.rows.some((x) => x.ranOut))).toBe(true)
   })
 
+  it('the Summary’s two totals differ by the income not kept, in every funded year of every seed, and every part of them is on the Summary', () => {
+    let funded = 0
+    for (const run of runs) {
+      const v = cashFlowsView(mapsInput(run, { tab: 'summary' }))
+      if (v.body.kind !== 'table') throw new Error(run.name)
+      const ids = leavesOf(v.body.columns).map((l) => l.id)
+      const [moneyIn, moneyOut] = [/^(pay|other)-\d$|^social-security$|^draw-|^hsa-spend$|^other-inflows$/, /^(spending|aca-net|medicare|medicare-extras|income-tax|tax-on-pay|payroll|kept-in-taxable|one-time-kept)$|^put-in-|^inherited-\d-moved$/]
+      run.rows.forEach((r, k) => {
+        const row = v.body.kind === 'table' ? v.body.rows[k]! : null
+        const cell = (id: string) => row!.cells[id]?.value ?? 0
+        if (r.ranOut) return
+        funded++
+        const who = `${run.name} ${run.view} t=${r.t}`
+        expect(Math.abs(cell('difference') - r.incomeNotKept), who).toBeLessThan(2)
+        const shown = (re: RegExp) => ids.filter((id) => re.test(id)).reduce((s, id) => s + cell(id), 0)
+        // Each part prints to the dollar and a part under $1 has no column, so the sums sit within a dollar a part.
+        expect(Math.abs(shown(moneyIn) - cell('total-in')), `${who}: money in`).toBeLessThan(5)
+        expect(Math.abs(shown(moneyOut) - cell('employer-part') - cell('total-out')), `${who}: money out`).toBeLessThan(5)
+      })
+    }
+    expect(funded).toBeGreaterThan(2_000)
+  })
+
   it('every year with a map balances: no gap, and the two printed totals differ only by the leaves’ rounding', () => {
     let maps = 0
     for (const run of runs) {

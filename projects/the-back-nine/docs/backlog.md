@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **386 open items** (538 entries, 152 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **384 open items** (538 entries, 154 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -227,7 +227,9 @@
 - **Read with his ruling of 2026-12-16 first** (Tier 3, *Whether the headline, the date and the solver's ranking move to the rule…*): the headline itself is to give the rule's date, the date as entered beside it, so that build carries this one. Build this clause alone only if that one waits.
 - **Measured 2026-12-17 (b9-116): no default setting reaches it, a typed one does.** Over 29 working plans and five styles, "later" on 4 (`date65`, `datenc`, `datelateleftover`, `tablewidest`, each Guardrails at a typed 8%, by 1 to 8 years) and "none with the rule" on 10 (typed 6 and 8%). **And Probability's own sentences for those states are false in 13 of the 14:** "your plan's odds take longer to get as good" / "don't get as good", where an earlier stop year does clear the line with the rule and a later one misses (gloomy). The headline build carries the year and the true sentence (`docs/decisions/spending-rule-council-headline.md`).
 
-### Cash Flows' Summary leaves the health premiums out of a year's money going out — one line names them, and their columns sit under Expenses' drill
+### ✅ CLOSED 2026-12-23 — Cash Flows' Summary leaves the health premiums out of a year's money going out — one line names them, and their columns sit under Expenses' drill
+
+**✅ CLOSED 2026-12-23: the column build.** The marketplace premium, Medicare and its extras each have a column on the Summary and in the download, inside Total spent and saved. The line that named them is gone, with its page and file forms.
 
 `S`–`M` · **pilot** · filed 2026-12-14 (b9-102) by gap 9's U10: the walk's measured row D-H2 with C-H6 (fork (a) built the line; the column build filed) · **Tier 0** (the ladder's step 3: rosy for some household, below)
 
@@ -5797,7 +5799,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Until then.** No Allocation Path tab (RC12).
 - **Prescription.** A year-keyed stock weight in the engine (the one shared market draw stays; only the mix moves), byte-identical when absent (the reduce-to-spine invariant), then the tab.
 
-### Cash Flows can't print RightCapital's Total inflows and Total outflows: two flows have no field on the year row
+### ✅ CLOSED 2026-12-23 — Cash Flows can't print RightCapital's Total inflows and Total outflows: two flows have no field on the year row
+
+**✅ CLOSED 2026-12-23: built from fields the row already holds, no field added.** The Summary closes its two bands on Total inflows and Total spent and saved, with Difference beside them; the employer's part of the deposits has its own column and is in neither total. All are engine readers (`ledgerRowCashIn`, `ledgerRowCashOut`, `ledgerRowCashDifference`, `ledgerRowEmployerDeposits` in `src/engine/sequencing.ts`), so the one-field law's negative holds. Over every dev seed in both futures the difference is the income not kept to within $2 (`mapsView.test.ts`).
 
 `S` · **pilot** · filed 2026-11-24 (b9-6) by Act 6 · RC6's build (its totals measurement)
 

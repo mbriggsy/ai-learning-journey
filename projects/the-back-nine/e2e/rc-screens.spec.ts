@@ -3456,8 +3456,8 @@ const RC6_SEEDS = ['tablewidest', 'retired', 'dip'] as const
  *  so five top columns it never fills (the first person's other income, Roth put in, the conversion, income not kept, a short year)
  *  are read by the composer's own tests, not here: this pin catches the seed drifting narrower. */
 const TABLE_WIDEST_COLUMNS: readonly string[] = [
-  'year', 'age', 'pay-0', 'pay-1', 'social-security', 'other-1', 'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend',
-  'spending', 'income-tax', 'tax-on-pay', 'payroll', 'put-in-taxable', 'put-in-pretax', 'put-in-hsa',
+  'year', 'age', 'pay-0', 'pay-1', 'social-security', 'other-1', 'draw-taxable', 'draw-pretax', 'draw-roth', 'hsa-spend', 'total-in',
+  'spending', 'income-tax', 'tax-on-pay', 'payroll', 'put-in-taxable', 'put-in-pretax', 'put-in-hsa', 'total-out', 'difference',
 ]
 const cfFrame = (page: Page) => page.locator('[data-table-frame]')
 const cfSelect = (page: Page, name: string) => page.locator('[data-cash-flows-controls]').getByRole('combobox', { name })
@@ -3807,17 +3807,10 @@ test.describe(`RC6 · Cash Flows: the plan select, the paired form and the CSV (
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await toCashFlows(page, 'retiredkept', false)
     // Your plan's own Summary file first (U10's second read, D-H2 and D-W2): it closes on every line the page prints around
-    // its table, the premiums line under the Summary among them, and on the dollars basis the page's button opens. The
-    // premiums line comes in two forms of one fact (U10's small read, O-W1 with R-H2): the page's sends the reader to the
-    // Expenses drill, the file's says the file has no column for them; the figures are the same.
+    // its table, and on the dollars basis the page's button opens.
     {
       const closing = await cfClosing(page)
       expect(closing[0], 'the file says which future it is').toEqual([copy.workbenchSteadyWhatFile])
-      const premiums = page.locator('[data-cash-flows-table-notes]').getByText(/^Health premiums are paid on top of Spending/)
-      await expect(premiums, 'the Summary says where its premiums are').toHaveCount(1)
-      const pageLine = (await premiums.innerText()).replace(/\u00a0/g, ' ')
-      expect(pageLine, 'the page’s premiums line sends the reader to the Expenses drill').toContain(copy.cashFlowsPremiumsWherePage)
-      expect(closing.map((l) => l[0]), 'the file closes on the premiums line in its own form').toContain(pageLine.replace(copy.cashFlowsPremiumsWherePage, copy.cashFlowsPremiumsWhereFile))
       await expectClosingOnPage(page, closing)
     }
     const planRow = await cfFrame(page).locator('tbody tr').nth(5).textContent()
@@ -3901,9 +3894,7 @@ async function cfClosing(page: Page): Promise<string[][]> {
 
 /** The page's own lines close the file (U10's fix round, D-H3; U10's second read, D-W2; `csvClosing`): after which future
  *  the file is, each line in the first cell of its own row is a line the page prints, but for the dollars basis, which the
- *  page says through its "Today's dollars" button (its drawer's line), and which the file must carry, and the premiums
- *  line, whose file form says the file has no column for them where the page's sends the reader to the Expenses drill
- *  (U10's small read, O-W1 with R-H2): the page prints that line in its own form, the same figures. */
+ *  page says through its "Today's dollars" button (its drawer's line), and which the file must carry. */
 async function expectClosingOnPage(page: Page, closing: readonly string[][]): Promise<void> {
   const pageWords = (await page.locator('main.result').innerText()).replace(/\u00a0/g, ' ')
   expect(closing.map((l) => l[0]), 'the file says its dollars basis').toContain(copy.displayTodaysDollarsLine)
@@ -3913,7 +3904,7 @@ async function expectClosingOnPage(page: Page, closing: readonly string[][]): Pr
     if (line[0] === copy.displayTodaysDollarsLine) continue
     // A what-if's R23 line closes the file in its file form (U11 round 1, D6), the page's sentence past its pointer at the
     // answer pinned over the page.
-    const onPage = line[0]!.replace(copy.cashFlowsPremiumsWhereFile, copy.cashFlowsPremiumsWherePage).replace(/^Every figure in this file is this what-if /, 'every figure on this page is this what-if ')
+    const onPage = line[0]!.replace(/^Every figure in this file is this what-if /, 'every figure on this page is this what-if ')
     expect(pageWords, `the file closes on a line the page does not print: “${line[0]}”`).toContain(onPage)
   }
 }

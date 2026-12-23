@@ -371,17 +371,20 @@ describe('Shell — RC6: Retirement → Cash Flows', () => {
     expect(screen.getByRole('columnheader', { name: copy.workbenchColIncomeTax })).toBeInTheDocument()
   })
 
-  it('a drill and its breadcrumb round-trip: the underlined header opens its columns under "Summary / Expenses", and Summary goes back', async () => {
+  it('a drill and its breadcrumb round-trip: the underlined header opens its columns under "Summary / Planned distribution", and Summary goes back', async () => {
     const { lanes, settleAll } = heldLanes()
     renderRoom(snapshotWith(finalAnswer()), lanes)
     await settleAll('run')
     const title = () => document.querySelector('[data-cash-flows-title]')!
     expect(title().textContent).toBe(copy.cashFlowsTabSummary)
     const before = screen.getAllByRole('columnheader').map((h) => h.textContent)
-    fireEvent.click(screen.getByRole('button', { name: copy.cashFlowsGroupExpenses }))
-    expect(title().textContent).toBe(`${copy.cashFlowsTabSummary}/${copy.cashFlowsGroupExpenses}`)
-    expect(title()).toHaveFocus()
+    // Every premium is on the Summary itself, so this couple's Expenses has nothing more to open.
     expect(screen.getByRole('columnheader', { name: copy.workbenchLineMedicare })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.cashFlowsGroupExpenses })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: copy.cashFlowsGroupDistribution }))
+    expect(title().textContent).toBe(`${copy.cashFlowsTabSummary}/${copy.cashFlowsGroupDistribution}`)
+    expect(title()).toHaveFocus()
+    expect(screen.getByRole('columnheader', { name: copy.workbenchPairRequired })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: copy.workbenchColIncomeTax })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: copy.cashFlowsTabSummary }))
     expect(title().textContent).toBe(copy.cashFlowsTabSummary)

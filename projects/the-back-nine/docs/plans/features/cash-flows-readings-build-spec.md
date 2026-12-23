@@ -5,8 +5,8 @@ Branch: `wt-cashflows`. This file stands alone: everything the lane learned is h
 **Delete this file in the commit that lands the last item.** It names code by symbol and file: its line numbers were
 taken out on 2026-12-23, so grep the names.
 
-**Where the lane is (2026-12-23):** item 1 is built (the Invested assets tab, the Savings growth chart, the readers and
-their tests). Items 2, 3 and 4 are next, in that order.
+**Where the lane is (2026-12-23):** items 1 and 2 are built (growth in dollars; yearly totals with the premiums on the
+Summary). Items 3 and 4 are next, in that order.
 
 ## What is being built, in landing order
 
@@ -111,16 +111,8 @@ Sizes: one unit is about one focused commit. Item 1 about 1, item 2 about 1 to 2
 
 **Item 1, investment growth: built.**
 
-**Item 2, yearly totals (predicts none).** Appendix A, sections A3, B4, C, D and E.
-1. Readers in `src/engine/sequencing.ts`: cash in, cash out, the difference (undefined with no `workingYear` or on a
-   working run-out row), the employer's share of deposits. The in and out lists are in Appendix A, A3. Sum the signed
-   `taxPaid`. Never add `irmaaSurcharge` or `loanPayments` (already inside their parents).
-2. Test over every dev seed in both futures: on funded rows the difference is within $2 of `incomeNotKept`.
-3. `summarySpecs`: a total closing each band; the difference; drop `drillOnly` on the three premium columns; the
-   employer's share headed as a part of the deposits; the premiums note goes (see the other session, above). Un-drilling
-   the premiums removes the Expenses drill on plans with no surcharge and no loan: `Shell.test.tsx` near 381 presses it.
-4. Tests in Appendix A, section C, "Will red, item 2". One of them bans any header matching /Total/: that ban is what
-   this item lifts, on purpose. Close both register entries.
+**Item 2, yearly totals: built.** `ledgerRowCashOut` is undefined on every run-out row, so the Summary's Total spent and
+saved and Difference are blank there and a year note says so (`cashFlowsRunOutTotalsBlank`): item 4 replaces both.
 
 **Item 3, loan balances (one commit).** Appendix B, "Item 1". A new field on the loan schedule, a small reader in a new
 `src/intake/loanBalances.ts`, a sixth choice in the Accounts table switcher shown only when the plan holds a loan, one

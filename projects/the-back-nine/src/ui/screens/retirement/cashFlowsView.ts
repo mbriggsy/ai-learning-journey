@@ -7,10 +7,12 @@
  * THE LAWS IT KEEPS (the year table's, U7, re-asserted on RightCapital's grid)
  *  - Every printed figure is ONE field of its run's row, on the table's one grain, through the one figure rule
  *    (`tableFigure`): "~" on a projected figure, year 0's entered pay, other income and spending exact, and the direction
- *    in each column's own words ("taken out", "put in"), never colour; a short left over in parentheses. Nothing here adds, nets or re-derives a dollar figure, so RightCapital's Total inflows,
- *    Total outflows and its summed Income Inflows / Planned Distribution / Planned Saving cells are not drawn: each of
- *    those RightCapital columns is a header over its one-field columns, and its drill shows every field it holds (the
- *    pilot's call, 2026-11-24, b9-6). The four named exceptions: the engine's own year-end total
+ *    in each column's own words ("taken out", "put in"), never colour; a short left over in parentheses. Nothing here adds,
+ *    nets or re-derives a dollar figure. The Summary's two totals, their difference and the employer's part of the deposits
+ *    are the engine's readers (`ledgerRowCashIn` and its neighbours in `@engine/sequencing`); RightCapital's summed Income
+ *    Inflows / Planned Distribution / Planned Saving cells are not drawn: each is a header over its one-field columns, and
+ *    its drill shows every field it holds (the pilot's call, 2026-11-24, b9-6). Every part of a total is on the Summary
+ *    itself, never only in a drill. The other named exceptions: the engine's own year-end total
  *    (`ledgerRowEndTotal`, the four buckets plus each inherited IRA, the Act 5 plan's KTD22) in the Accounts
  *    ending-balance Total, said so under the table, and in the paired form's year-end total (U15's `composePaired`);
  *    the Invested assets tab, each figure an engine reader over every account together, said so under the table; and the
@@ -24,7 +26,7 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
-import { ledgerRowDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
+import { ledgerRowCashDifference, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
@@ -364,6 +366,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             ...(meta.oneTime ?? []).map((item, k): FieldSpec => ({ id: `other-inflows-${k}`, header: oneTimeItemName(item), read: (r) => r.oneTimeInByItem?.[k], entered: enteredYear0, drillOnly: true })),
           ],
         },
+        { id: 'total-in', header: copy.mapsTotalIn, read: (r) => ledgerRowCashIn(r), always: true },
       ],
     },
     {
@@ -382,10 +385,10 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             // charged, so a plan with none never draws the column: the header's empty-column law). Year 0's is the
             // household's own payments, exact as the Spending that holds it.
             { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, entered: enteredYear0, drillOnly: true },
-            { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, drillOnly: true },
-            { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, drillOnly: true },
+            { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet },
+            { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare },
             { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, drillOnly: true },
-            { id: 'medicare-extras', header: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras, drillOnly: true },
+            { id: 'medicare-extras', header: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras },
           ],
         },
         // `taxPaid` alone, headed "Income tax", never a drill (plan 4.0 and RC6; its split is gap 10).
@@ -407,18 +410,26 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             { id: 'put-in-pretax', header: slots.workbenchPairPutIn(copy.workbenchSourcePretax), read: (r) => r.contribution.pretax },
             { id: 'put-in-roth', header: slots.workbenchPairPutIn(copy.workbenchSourceRoth), read: (r) => r.contribution.roth },
             { id: 'put-in-hsa', header: slots.workbenchPairPutIn(copy.workbenchSourceHsa), read: (r) => r.contribution.hsa },
+            // Inside the put-ins beside it, never on top of them, and in neither total: it never passes through your hands.
+            { id: 'employer-part', header: copy.cashFlowsColEmployerPart, read: (r) => ledgerRowEmployerDeposits(r) },
             { id: 'into-savings', header: copy.workbenchLineIntoSavings, read: (r) => r.workingYear?.ownDeposits, drillOnly: true },
             { id: 'left-over', header: copy.workbenchLineLeftOver, read: (r) => r.workingYear?.leftOver, sign: 'signed', drillOnly: true },
-            { id: 'kept-in-taxable', header: copy.workbenchLineKeptInTaxable, read: (r) => r.leftOverCredit, drillOnly: true },
-            { ...oneTimeKeptField(meta), drillOnly: true },
+            { id: 'kept-in-taxable', header: copy.workbenchLineKeptInTaxable, read: (r) => r.leftOverCredit },
+            oneTimeKeptField(meta),
+            // An inherited IRA's withdrawal beyond the year's need goes back into savings, as Maps draws it: a part of Total
+            // spent and saved, so on the Summary itself (its own column in the distribution drill stays).
+            ...meta.inherited.map((inh, k): FieldSpec => ({ id: `inherited-${k}-moved`, header: slots.cashFlowsInheritedMoved(inh.label), read: (r) => r.inherited?.[k]?.movedToTaxable })),
           ],
         },
+        { id: 'total-out', header: copy.cashFlowsColTotalOut, read: (r) => ledgerRowCashOut(r), always: true },
       ],
     },
     {
       id: 'own',
       header: copy.cashFlowsBandOwn,
       members: [
+        // A year whose two totals match prints ~0, so a reader sees that the year adds up.
+        { id: 'difference', header: copy.cashFlowsColDifference, read: (r) => ledgerRowCashDifference(r), sign: 'signed', balance: true, always: true },
         { id: 'conversion', header: copy.workbenchPairToRoth, read: (r) => r.conversion },
         { id: 'not-kept', header: copy.cashFlowsColNotKept, read: (r) => r.incomeNotKept },
         { id: 'short-year', header: copy.cashFlowsColShortYear, word: (r) => (r.ranOut ? copy.cashFlowsShortYear : null) },
@@ -756,6 +767,8 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     // One Deposits column has no "each account" to speak of.
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
+    ...(shown.has('employer-part') ? [copy.cashFlowsEmployerPartNote] : []),
+    ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
@@ -794,7 +807,7 @@ function stopgapLines(input: CashFlowsInput): string[] {
 interface PageLines {
   /** The words over the table after its first line (whose lifespans, when work stops, the aged plan, whose age is which). */
   readonly about: readonly string[]
-  /** The notes under the table, each in its file form where it has one (the premiums line: the file has no drill). */
+  /** The notes directly under the table. */
   readonly tableNotes: readonly string[]
   readonly yearNotes: readonly string[]
   readonly sourceKey: readonly SourceKeyEntry[]
@@ -834,30 +847,6 @@ function fileRuleClause(input: CashFlowsInput): string[] {
 /** A premium on a $100 grain, as its sentences quote it ("about"). */
 const aboutHundred = (v: number): string => grouped.format(Math.round(v / 100) * 100)
 const paysPremiums = (r: LedgerYearRow): boolean => Math.round(premiumsOf(r) / 100) > 0
-
-/** The Summary's line under the table where the run pays a health premium (U10's second read, D-H2): the first year it
- *  does, with that year's figure. U10's small read (O-W1 with R-H2, fork (a)): where a later year's premiums print higher
- *  (on the line's own $100 grain), also the first year they are at their highest and that figure, each year read the same
- *  way off the same drill fields (`premiumsOf`); never the year the money runs out, for either year, whose figures hold
- *  what the year asked for, not what was paid. Two forms of the one line: the page's, which sends the reader to the Expenses drill, and the
- *  file's, which says the file has no column for them. Null where no year pays one. */
-function premiumsNote(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly page: string; readonly file: string } | null {
-  // The first year read the same way as the highest: never the run-out year (U11 round 1, D4: on a plan whose first year
-  // runs out, "are paid" named what that year only asked for), so no line where only that year carries one.
-  const first = rows.find((r) => !r.ranOut && paysPremiums(r))
-  if (first === undefined) return null
-  const hundreds = (r: LedgerYearRow): number => Math.round(premiumsOf(r) / 100)
-  const most = Math.max(...rows.filter((r) => !r.ranOut).map(hundreds))
-  const top = most > hundreds(first) ? rows.find((r) => !r.ranOut && hundreds(r) === most) : undefined
-  const at = (where: string) =>
-    slots.cashFlowsPremiumsNote(
-      aboutHundred(premiumsOf(first)),
-      meta.startCalendarYear + first.t,
-      top === undefined ? null : { amount: aboutHundred(premiumsOf(top)), year: meta.startCalendarYear + top.t },
-      where,
-    )
-  return { page: at(copy.cashFlowsPremiumsWherePage), file: at(copy.cashFlowsPremiumsWhereFile) }
-}
 
 /** The first working year that pays a premium, with its note (U10's second read, D-W8): one of a couple still works, the
  *  other has stopped and is charged Medicare, and savings pay it. Null where no such year is, or where its year doesn't
@@ -1107,16 +1096,12 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
     ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
+    ...(tab === 'summary' && !validDrill && r.t === rows.find((row) => row.ranOut)?.t ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutTotalsBlank)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
   const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
-  // The Summary's own table (no drill): its premiums sit in the Expenses drill alone, so a line says so (D-H2), in the
-  // page's form under the table and the file's in the download (O-W1 with R-H2: the file has no drill).
-  const premiums = tab === 'summary' && !validDrill ? premiumsNote(meta, rows) : null
-  const yieldNote = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
-  const tableNotes = [...(premiums !== null ? [premiums.page] : []), ...yieldNote]
-  const fileTableNotes = [...(premiums !== null ? [premiums.file] : []), ...yieldNote]
+  const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
   const putInShown = (tab === 'accounts' && input.accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
   // The tab shows no account's own column, so it prints no key to them.
   const sourceKey = tab === 'invested' ? [] : composed.sourceKey
@@ -1137,7 +1122,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     tableNotes,
     footnotes,
     sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes: fileTableNotes, yearNotes, sourceKey, footnotes })),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: lines.slice(1), tableNotes, yearNotes, sourceKey, footnotes })),
     csvName: nameFor(validDrill),
   }
 }

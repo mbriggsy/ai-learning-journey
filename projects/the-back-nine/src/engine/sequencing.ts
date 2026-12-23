@@ -21,7 +21,7 @@
  * uncapped escape) it recovers `pre-tax-first` exactly, so a single pool stays inert
  * (reduce-to-spine).
  */
-import type { DrawdownOrderKey, DrawdownPolicy, LedgerLoopRow } from '@shared/model'
+import type { DrawdownOrderKey, DrawdownPolicy, LedgerLoopRow, LedgerYearRow } from '@shared/model'
 
 /** The account buckets the policy allocates across. `hsa` (U3 · M5) is the 4th,
  *  MEDICAL-EARMARKED bucket: it shares the one market draw like every bucket (contract #2)
@@ -161,6 +161,53 @@ export const ledgerRowMarketGrowth = (
   r: Pick<LedgerLoopRow, 'start' | 'draw' | 'hsaSpend' | 'inherited' | 'growthScale' | 'ranOut'>,
 ): number | undefined =>
   r.ranOut ? undefined : r.growthScale === 0 ? 0 : (ledgerRowStartTotal(r) - ledgerRowMoneyOut(r)) * (r.growthScale - 1)
+
+/** The year's CASH COMING IN on a yearly row: pay, Social Security, other income, what the accounts paid out (each
+ *  inherited IRA's whole withdrawal, the part moved to taxable included: it goes out again in {@link ledgerRowCashOut})
+ *  and one-time money. Income with no money moved (a sale's taxed gain, the yield, a booked inherited withdrawal) is in
+ *  neither side, nor is the employer's match, which never passes through the household's hands. */
+export const ledgerRowCashIn = (r: LedgerYearRow): number =>
+  r.payByPerson.reduce((s, x) => s + x, 0) +
+  r.socialSecurity +
+  r.otherIncomeByPerson.reduce((s, x) => s + x.gross, 0) +
+  r.draw.taxable +
+  r.draw.pretax +
+  r.draw.roth +
+  r.hsaSpend +
+  (r.inherited ?? []).reduce((s, e) => s + e.taken, 0) +
+  (r.oneTimeIn ?? 0)
+
+/** The year's CASH SPENT AND SAVED on a yearly row: spending (medical and loan payments inside it), the health premiums
+ *  (the income surcharge inside Medicare's), income tax (signed: it can be below 0 in a marketplace year), the pay
+ *  check's two taxes, the household's own deposits, the left over kept, the inherited cash moved to taxable and one-time
+ *  money kept. Never the income not kept: that is what is left ({@link ledgerRowCashDifference}). UNDEFINED where the row
+ *  does not hold what the year paid: the year the money runs out (its spending and premiums are what the year asked for)
+ *  and a working year with no cost given (no `spending`). */
+export const ledgerRowCashOut = (r: LedgerYearRow): number | undefined =>
+  r.ranOut || r.spending === undefined
+    ? undefined
+    : r.spending +
+      r.premiums.acaNet +
+      r.premiums.medicare +
+      r.premiums.medicareExtras +
+      r.taxPaid +
+      (r.workingYear === undefined ? 0 : r.workingYear.taxOnOutsideIncome + r.workingYear.payrollTax + r.workingYear.ownDeposits) +
+      r.leftOverCredit +
+      (r.inherited ?? []).reduce((s, e) => s + e.movedToTaxable, 0) +
+      (r.oneTimeIn ?? 0)
+
+/** {@link ledgerRowCashIn} less {@link ledgerRowCashOut}, undefined where the latter is. In a funded year it is the row's
+ *  `incomeNotKept` to within $2: the left over's whole-dollar snap is the only slack. */
+export const ledgerRowCashDifference = (r: LedgerYearRow): number | undefined => {
+  const out = ledgerRowCashOut(r)
+  return out === undefined ? undefined : ledgerRowCashIn(r) - out
+}
+
+/** The EMPLOYER'S part of a working row's deposits: `contribution` holds the household's and the employer's together,
+ *  `workingYear.ownDeposits` the household's alone, both from the one deposit schedule. Undefined with no pay check on
+ *  the row, and in the year the money runs out, which forfeits its deposits. */
+export const ledgerRowEmployerDeposits = (r: LedgerYearRow): number | undefined =>
+  r.ranOut || r.workingYear === undefined ? undefined : ledgerRowDeposits(r) - r.workingYear.ownDeposits
 
 /** The GENERAL-drawable total (taxable + pretax + roth) — what a year's spending withdrawal can
  *  actually be funded from. The `hsa` bucket is excluded: it pays only the qualified-medical cap

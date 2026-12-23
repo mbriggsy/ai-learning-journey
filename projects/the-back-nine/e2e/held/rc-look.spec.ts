@@ -3427,17 +3427,16 @@ async function d3Shot(page: Page, findings: Record<string, Audit>, id: string, s
   await page.screenshot({ path: `${OUT}/${id}-${seed}-${tag}-full.png`, fullPage: true })
 }
 
-/** Cash Flows' Summary: the premiums line as printed and the downloaded file's line (the Expenses drill claims no state
- *  since U11 round 1, D7). */
+/** Cash Flows' Summary: its totals' note as printed and in the downloaded file. */
 async function d3CashFlows(page: Page, findings: Record<string, Audit>, seed: string, tag: string, phone: boolean): Promise<void> {
   await showScreen(page, CASH_FLOWS, phone)
   await tableLanded(page)
-  const line = page.locator('[data-cash-flows-table-notes]').getByText(/^Health premiums are paid on top of Spending/)
+  const line = page.locator('[data-cash-flows-notes]').getByText(copy.cashFlowsTotalsNote)
   const pageLine = (await line.count()) > 0 ? await line.innerText() : null
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: copy.cashFlowsDownloadLabel }).click()])
   const csv = readFileSync((await download.path())!, 'utf8')
-  const fileLine = csv.split('\r\n').find((l) => l.includes('Health premiums')) ?? null
-  console.log(`[rc-look ${UNIT} D3 premiums] ${seed} ${tag}: ${JSON.stringify({ pageLine, fileLine })}`)
+  const fileLine = csv.split('\r\n').find((l) => l.includes(copy.cashFlowsTotalsNote)) ?? null
+  console.log(`[rc-look ${UNIT} D3 totals] ${seed} ${tag}: ${JSON.stringify({ pageLine, fileLine })}`)
   if (pageLine !== null) {
     // The line in the middle of the window, the table's last rows above it (a picture, never a settle, which the audit's
     // own read leaves where it is).
@@ -3455,7 +3454,7 @@ for (const size of SIZES) {
     test.use({ ...size.use, reducedMotion: 'reduce', acceptDownloads: true })
 
     for (const seed of ['budgetguardrails', 'floorceiling', 'dateguardrails', 'datencguardrails'] as const) {
-      test(`?seed=${seed}: R23's line on Snapshot, Stress Test and Social Security; Cash Flows' premiums line and its file`, async ({ page }) => {
+      test(`?seed=${seed}: R23's line on Snapshot, Stress Test and Social Security; Cash Flows' totals note and its file`, async ({ page }) => {
         test.setTimeout(2 * FINAL_TIER_MS + 900_000)
         page.setDefaultTimeout(60_000)
         await enterStyledShell(page, seed)
@@ -3470,7 +3469,7 @@ for (const size of SIZES) {
       })
     }
 
-    test('?seed=retired and ?seed=date: Cash Flows’ premiums line and its file (no style)', async ({ page }) => {
+    test('?seed=retired and ?seed=date: Cash Flows’ totals note and its file (no style)', async ({ page }) => {
       test.setTimeout(2 * FINAL_TIER_MS + 300_000)
       page.setDefaultTimeout(60_000)
       const findings: Record<string, Audit> = {}

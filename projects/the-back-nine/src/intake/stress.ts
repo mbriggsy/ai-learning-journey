@@ -142,7 +142,7 @@ export interface StressPlanFacts {
 }
 
 /** Does the run hold stocks in any year (a mix that shifts can add some to a plan that holds none today)? */
-export const holdsStocksEver = (params: SimulationParams): boolean => params.stockWeight > 0 || (params.stockWeightByYear?.some((w) => w > 0) ?? false)
+const holdsStocksEver = (params: SimulationParams): boolean => params.stockWeight > 0 || (params.stockWeightByYear?.some((w) => w > 0) ?? false)
 
 const stockWeightAtStop = (params: SimulationParams, stopOffsetYears: number | undefined): { readonly stockWeightAtStop?: number } => {
   const share = stopOffsetYears !== undefined && stopOffsetYears > 0 ? params.stockWeightByYear?.[stopOffsetYears - 1] : undefined
@@ -382,6 +382,9 @@ const inRange = (id: SizedStressId, size: number): boolean => {
   return Number.isInteger(size) && size >= r.min && size <= r.max
 }
 
+/** Does a drop at retirement find stocks to fall on: the share held as the stop year opens, or the plan's one share. */
+export const dropAtStopHasStocks = (facts: StressPlanFacts): boolean => (facts.stockWeightAtStop ?? facts.stockWeight) > 0
+
 const noStocks = (facts: StressPlanFacts, id: DropStressId): StressRefusal => ({ kind: facts.stocksLater === true ? 'no-stocks-yet' : 'no-stocks', id })
 
 /** Whether a stress can run on this plan, or why not: the draft for the stresses it can judge, the plan's compiled facts
@@ -395,7 +398,8 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
       // A mix that shifts is judged on the share it holds as the stop year opens, whatever it holds today.
       if (facts.stockWeightAtStop !== undefined) {
         if (facts.stockWeightAtStop > 0) return null
-        return facts.stockWeight > 0 ? { kind: 'no-stocks-at-stop' } : noStocks(facts, id)
+        // None as that year opens: said of that year wherever the plan holds stocks in another one.
+        return facts.stockWeight > 0 || facts.stocksLater === true ? { kind: 'no-stocks-at-stop' } : noStocks(facts, id)
       }
       if (!(facts.stockWeight > 0)) return noStocks(facts, id)
       if (facts.stopOffsetYears === undefined) return { kind: 'no-work-years' }

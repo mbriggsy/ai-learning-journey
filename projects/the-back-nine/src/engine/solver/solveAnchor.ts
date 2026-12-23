@@ -198,7 +198,8 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
 
 /** Year 0's yield reads (the yearly yield build's KTD8): the entered taxable balance times the pool profile, through the
  *  year loop's own functions — the engine charges exactly this in year 0 (tax on, a profile, a balance above $0). The
- *  anchor holds it on every window frame as a skeleton. `undefined` when year 0 carries no yield. */
+ *  anchor holds it on every window frame as a skeleton. On a plan whose mix shifts a later
+ *  frame misses that year's move of the rates too; the full engine still scores every candidate. `undefined` when year 0 carries no yield. */
 function yieldSkeleton(base: SimulationParams): TaxableYieldReads | undefined {
   const overlay = base.overlay
   if (overlay === undefined || overlay.taxEnabled !== true || overlay.taxableYield === undefined) return undefined

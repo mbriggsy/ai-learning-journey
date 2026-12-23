@@ -28,7 +28,7 @@ import type { ModelAnswer } from '@store/memoryModel'
 import { accountKindWords } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
 import { laterStopFor } from '@intake/laterStop'
-import { holdsStocksEver } from '@intake/stress'
+import { dropAtStopHasStocks, planFacts } from '@intake/stress'
 import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -616,7 +616,7 @@ export function tableRequestsOn(
                       ? []
                       : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + (base.stopOffsetYears === undefined ? 0 : Math.max(base.stopOffsetYears, lastStopOffset)) + line.endYear }],
                   ),
-            holdsStocks: holdsStocksEver(ruleParams),
+            holdsStocks: dropAtStopHasStocks(planFacts(ruleParams, base.stopOffsetYears)),
             oneTimeYears: oneTimeYearsOf(ruleParams, ages),
             views: {
               steady: { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(steady) } },

@@ -4178,8 +4178,8 @@ export const CURRENT_SCHEMA_VERSION = 24
 
 /** A mix that shifts (schema version 24; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
- *  need no "whose age". `fromYear`, where entered, is the last year at today's mix and falls before `byYear`; absent, the
- *  move starts in the plan's first year. */
+ *  need no "whose age". `fromYear`, where entered, is the first year that differs from today's mix, at or before `byYear`
+ *  (the same year: one change, all at once); absent, it is the plan's second year. */
 export interface MixPath {
   readonly stockPct: number
   readonly bondPct: number

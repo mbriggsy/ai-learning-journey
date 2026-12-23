@@ -3769,6 +3769,9 @@ export const copy = {
   // A mix the tray holds and has not made a lever (`mixCommit`): Refresh and Apply stop on these words.
   workbenchRailMixNeedsAll: 'Stocks, bonds and cash each need a figure.',
   workbenchRailMixPartRange: 'Each part has to be from 0 to 100.',
+  /** The note below on a plan whose mix shifts: the accounts' blend is only its first year. */
+  trayMixNotePath:
+    'A mix can be tried here but not applied. Each account’s own mix is set on Profile’s Net Worth page. The change over time is set on its Goals page.',
   workbenchRailMixNote:
     'A mix can be tried here but not applied. Each account’s own mix is set on Profile’s Net Worth page, and your plan runs on their blend.',
   // Roth conversions.
@@ -4274,8 +4277,8 @@ export const copy = {
   mixPathNoHelp: 'B9 keeps today’s mix in every year of your plan.',
   mixPathTargetHeading: 'The mix it moves to',
   mixPathByLabel: 'The year it reaches that mix',
-  mixPathFromLabel: 'The year it starts to move (optional)',
-  mixPathStepHelp: 'B9 moves your mix by the same amount each year. For one change all at once, start one year before the end.',
+  mixPathFromLabel: 'The first year it changes (optional)',
+  mixPathStepHelp: 'B9 moves your mix by the same amount each year. For one change all at once, enter the same year in both boxes.',
   // Which way the missing costs lean, so the answer is never read as counting them (`mixPath.ts`; the register's entry).
   mixPathSalesHelp:
     'Changing a mix means selling. In a brokerage account, a gain on a sale is taxed, and it can raise your health costs. B9 does not count those costs yet, so the answer can look too good.',
@@ -4596,7 +4599,9 @@ export const copy = {
   shellPageExpenses: 'Expenses',
   profileExpensesIntro: 'What the two of you spend. Choose the card to change it.',
   profileExpensesIntroWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to change it.',
-  profileGoalsIntro: 'Your retirement, your mix over time, and your health care before and on Medicare. Choose a card to change it.',
+  profileGoalsIntro: 'Your retirement, and your health care before and on Medicare. Choose a card to change it.',
+  /** The same where the mix that shifts has its card (a plan with accounts). */
+  profileGoalsIntroMix: 'Your retirement, your mix over time, and your health care before and on Medicare. Choose a card to change it.',
   profileKindLiving: 'Retirement expenses',
   // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
   // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
@@ -11307,6 +11312,8 @@ export const slots = {
   assetOneMixLinePath: (stockPct: number, thenPct: number, year: number): string =>
     `Your plan grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks today and about ${thenPct}% stocks from ${year}.`,
   // The mix that shifts (the shifting mix build).
+  /** After a line that quotes a brokerage account's yearly payout: with the mix moving, that figure holds for the first year. */
+  yieldMixMoves: (year: number): string => `Your mix changes until ${year}, so this amount changes too.`,
   mixPathValue: (stock: number, bond: number, cash: number, year: number): string => `${stock}% stocks, ${bond}% bonds and ${cash}% cash by ${year}`,
   mixPathToday: (stock: number, bond: number, cash: number): string => `Today your accounts together hold ${stock}% stocks, ${bond}% bonds and ${cash}% cash.`,
   mixPathFromHelp: (year: number): string => `If you leave this empty, it starts in ${year}.`,

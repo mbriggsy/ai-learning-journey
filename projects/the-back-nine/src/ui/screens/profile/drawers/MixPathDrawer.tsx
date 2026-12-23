@@ -105,7 +105,7 @@ export function MixPathDrawer({ model, open, readOnly, leaveAsk, onClose, onClos
               />
               <WholeInput
                 label={copy.mixPathFromLabel}
-                description={slots.mixPathFromHelp(draft.startCalendarYear)}
+                description={slots.mixPathFromHelp(draft.startCalendarYear + 1)}
                 value={form.fromYear}
                 invalidMessage={copy.trayInvalidWhole}
                 readOnly={readOnly}

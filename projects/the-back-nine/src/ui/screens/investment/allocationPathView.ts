@@ -82,8 +82,8 @@ export function allocationPathView(d: ScenarioDraft, timeAxis: TimeAxis): Alloca
   }
   const rows: PathRow[] = []
   if (path !== null) {
-    rows.push(row(start, path.fromYear > start ? slots.mixPathHeldYears(start, path.fromYear) : String(start)))
-    for (let year = path.fromYear + 1; year < path.byYear; year++) rows.push(row(year, String(year)))
+    rows.push(row(start, path.heldTo > start ? slots.mixPathHeldYears(start, path.heldTo) : String(start)))
+    for (let year = path.heldTo + 1; year < path.byYear; year++) rows.push(row(year, String(year)))
   }
   rows.push(row(path?.byYear ?? start, slots.mixPathAndAfter(path?.byYear ?? start)))
   const heads = d.people.map((_, i) => slots.claimsAgeAxis(cap(tablePerson(d, i, 0, 0).possessive)))
@@ -95,9 +95,9 @@ export function allocationPathView(d: ScenarioDraft, timeAxis: TimeAxis): Alloca
     kind: 'path',
     lead:
       path !== null
-        ? path.byYear - path.fromYear === 1
+        ? path.byYear - path.heldTo === 1
           ? slots.mixPathMovesOnce(path.byYear)
-          : slots.mixPathMoves(path.fromYear, path.byYear)
+          : slots.mixPathMoves(path.heldTo + 1, path.byYear)
         : mixPathPassed(d)
           ? slots.mixPathPassed(d.mixPath!.byYear, start)
           : copy.mixPathHeld,

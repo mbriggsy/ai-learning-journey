@@ -1160,7 +1160,7 @@ function checkMixPercents(v: Obj, p: string): void {
   }
 }
 
-/** A mix that shifts (schema version 24): its target, then its years, whole calendar years with the start before the end.
+/** A mix that shifts (schema version 24): its target, then its years, whole calendar years with the start at or before the end.
  *  An end at or before the plan's first year is legal: the change is over, and the run reads none of it. */
 function checkMixPath(v: unknown, p: string): void {
   if (!isObj(v)) throw new Corrupt(`${p}: expected an object`)
@@ -1168,7 +1168,7 @@ function checkMixPath(v: unknown, p: string): void {
   needInteger(v, 'byYear', p)
   if (v.fromYear === undefined) return
   needInteger(v, 'fromYear', p)
-  if ((v.fromYear as number) >= (v.byYear as number)) throw new Corrupt(`${p}.fromYear: the change starts before the year it ends`)
+  if ((v.fromYear as number) > (v.byYear as number)) throw new Corrupt(`${p}.fromYear: the change starts at or before the year it ends`)
 }
 
 /** One spending op's arm: checks the op's own fields, refuses the others', returns the lever's target. */

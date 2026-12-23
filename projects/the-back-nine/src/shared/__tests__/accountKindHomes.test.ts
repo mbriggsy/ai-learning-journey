@@ -157,6 +157,7 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/ui/screens/profile/profileView.ts | compare | a.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (the row\'s missing-basis line, `intakeMap`\'s own condition)' },
   "src/ui/screens/profile/profileView.ts | compare | a.kind === 'roth-ira'": { reason: 'safe: the income line under a Roth IRA\'s deposit limit, a rule of that kind alone' },
   "src/ui/screens/retirement/healthCareView.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA note when the household holds one)' },
+  "src/ui/screens/tax/taxEstimateView.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (`makesHsaDeposits`: the household\'s own HSA deposits, which Tax Estimate names; a new kind is not an HSA)' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | kind === 'hsa'": { reason: 'safe: HSA checks (the HSA icon and the HSA employer field)', count: 2 },
   // U13 (schema version 7): each singles out the inherited kind itself, so no other kind is decided by its absence.
   "src/intake/inheritedIra.ts | compare | a.kind === 'inherited-ira'": { reason: 'safe: the inherited-account guard (the kind itself, with its facts)' },

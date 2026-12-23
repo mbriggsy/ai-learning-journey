@@ -1697,6 +1697,8 @@ export default function Shell({
       <Form1040Panel
         view={form1040View({ year: estimateYear, plan: planRows(run, results.steady, snapshot.refiguring), stateClause: taxStateClause, ruleClause: planRuleScope(committedAnswer) })}
         onYear={setEstimateYear}
+        estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
+        onOpenDoor={openLiveDoor}
       />
     ) : (
     <TaxEstimatePanel

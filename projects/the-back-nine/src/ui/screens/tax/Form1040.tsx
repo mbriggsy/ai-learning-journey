@@ -7,6 +7,9 @@
 import { LoadingVeil } from '../../kit'
 import { copy, slots } from '../../copy'
 import { YearScrubber } from '../retirement/Maps'
+import type { DrawerTarget } from '../profile/profileView'
+import { YieldEstimateLines } from '../YieldEstimateLines'
+import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import type { Form1040View, FormLine } from './form1040View'
 
 function Row({ row }: { readonly row: FormLine }) {
@@ -26,7 +29,17 @@ function Row({ row }: { readonly row: FormLine }) {
   )
 }
 
-export function Form1040Panel({ view, onYear }: { readonly view: Form1040View; readonly onYear: (year: number) => void }) {
+export function Form1040Panel({
+  view,
+  onYear,
+  estimate,
+  onOpenDoor,
+}: {
+  readonly view: Form1040View
+  readonly onYear: (year: number) => void
+  readonly estimate: readonly YieldEstimateFlag[]
+  readonly onOpenDoor: (door: DrawerTarget) => void
+}) {
   if (view.kind !== 'form') {
     return (
       <p className="py-12 text-center text-body text-stone-900" data-tax-estimate-words="">
@@ -90,6 +103,7 @@ export function Form1040Panel({ view, onYear }: { readonly view: Form1040View; r
           </p>
         ))}
       </div>
+      {estimate.length > 0 ? <YieldEstimateLines flags={estimate} onOpen={onOpenDoor} /> : null}
     </div>
   )
 }

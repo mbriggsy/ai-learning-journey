@@ -766,6 +766,12 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(v.readout.lines.map((l) => [l.id, l.state])).toEqual([['gains-0', 'over'], ['gains-15', 'under']])
     expect(v.readout.lines[0]!.words).toBe(slots.calibrationOver(usd(printedIncome(income) - zero), slots.calibrationGainsTop(0), usd(zero)))
     expect(v.areas[0].points.find((p) => p.year === year)!.value).toBeCloseTo(income, 6)
+    expect(v.lines.map((l) => l.id)).toEqual(['gains-0', 'gains-15'])
+    // A plan whose income never comes near the 15% top draws the 0% top alone, on a scale its income fills.
+    const modest = at(rowsOf(seed('healthnc')), 'gains')
+    if (modest.kind !== 'chart') throw new Error(modest.kind)
+    expect(modest.lines.map((l) => l.id)).toEqual(['gains-0'])
+    expect(modest.lattice.ceiling).toBeLessThanOrEqual(150_000)
     const none = at(rowsOf(seed('failing')), 'gains')
     expect(none.kind === 'chart' && none.charts.map((c) => c.id)).not.toContain('gains')
   })

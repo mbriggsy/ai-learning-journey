@@ -5398,6 +5398,7 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Direction.** None: the answer counts the tax; the household can't see it.
 - **D7.** Show how we got there, in the household's own numbers.
 - **Prescription.** A details home for the sale year: its federal and state income tax with the sale and without it, both read from the engine's own figures, never re-derived in the UI; the drawer's read-back points there. It is one case of the map's per-year tax detail (`docs/plans/rightcapital-map.md`, the order's item 10) and a sibling of Tier 1 *No page shows each answer's income tax and Medicare's income surcharge…*: one home for both. The council decides how the figure without the sale is taken (the same path with the sale's taxed slice left out of that year, or a second run), before any words.
+- **Part built 2026-12-23** (tax by year): Tax → Tax Estimate shows the sale year's tax by kind (federal, long-term gains, the 3.8% tax, state). Still open: the year's tax with the sale beside the tax without it.
 - ⚑ NEGATIVE: never split one year's tax between causes in the UI (R11).
 
 ### A closed home sale whose tax was paid before the balances were entered counts that tax twice — nothing asks whether it was paid

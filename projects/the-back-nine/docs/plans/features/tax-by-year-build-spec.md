@@ -3,8 +3,7 @@
 Briggsy ordered three things on 2026-12-21: **"Tax rates and brackets, year by year"**, **"What makes up your taxable income"** and
 **"The 1040 for any year"**, the way RightCapital shows them ([the reference](../../research/rightcapital-ui-reference.md), 2.17 and 2.18).
 
-**Status:** units 1 and 2 are built (the split on the row, Tax → Tax Estimate). Units 3 and 4 are next (Calibration's two charts, the
-Details tab).
+**Status:** built 2026-12-23, all four units.
 
 ## What the engine keeps
 
@@ -81,7 +80,12 @@ Under the form: the extra tax B9 adds, state income tax and the rest of payroll 
 The 1040's schedules, the *Tax details* table on Tax Strategies → Details, the effective federal rate on Snapshot, and a drill into Cash
 Flows' tax column. He did not order them.
 
+## One rounding
+
+Each figure prints to the dollar, and a total is the sum of its printed parts. `printedIncomeOf` is the one sum of a year's income, so the
+Estimate tab, the 1040 and Calibration's pieces never show one year's income a dollar apart. The 1040's foot is the Estimate tab's total.
+
 ## Checks
 
 `src/engine/__tests__/taxParts.test.ts` (the parts add up in every kind of year; each tax worked by hand from the 2026 tables and forms),
-`src/ui/screens/tax/__tests__/taxEstimateView.test.ts`, and the "tax by year" arms of `e2e/rc-screens.spec.ts`.
+`taxEstimateView.test.ts`, `form1040View.test.ts` and `calibrationView.test.ts` (`src/ui/screens/tax/__tests__/`), and the "tax by year" arms of `e2e/rc-screens.spec.ts`.

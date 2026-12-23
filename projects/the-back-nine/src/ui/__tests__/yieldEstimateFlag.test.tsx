@@ -251,7 +251,7 @@ describe('where the line is drawn (KTD11): never on Tax Strategies’ Winner car
     expect(using(/yieldEstimateFlags\(/)).toEqual(['screens/retirement/trayView.ts', 'shell/Shell.tsx', 'yieldEstimateFlag.ts'])
     // Gap 6's U8: Calibration's lines are figured on the same taxable account's yield, so it carries the lines too (its
     // build spec's step 4), a tab beside the Winner card's, never inside it.
-    expect(using(/<YieldEstimateLines\b/)).toEqual(['screens/retirement/HealthCare.tsx', 'screens/tax/Calibration.tsx', 'screens/tax/Details.tsx', 'screens/tax/TaxEstimate.tsx'])
+    expect(using(/<YieldEstimateLines\b/)).toEqual(['screens/retirement/HealthCare.tsx', 'screens/tax/Calibration.tsx', 'screens/tax/Details.tsx', 'screens/tax/Form1040.tsx', 'screens/tax/TaxEstimate.tsx'])
     // The Winner card's files never reach the flag.
     for (const f of ['screens/tax/TaxStrategies.tsx', 'screens/tax/Strategies.tsx', 'screens/tax/strategiesView.ts', 'recommendationView.ts']) {
       expect(readFileSync(join(SRC, f), 'utf8'), f).not.toMatch(/yieldEstimate/)

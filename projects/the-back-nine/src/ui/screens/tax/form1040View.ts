@@ -64,6 +64,11 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
   const security = dollars(p.socialSecurityTaxed)
   const gain = Math.max(0, dollars(p.gain) - qualified)
   const additional = sum([...r.otherIncomeByPerson.map((o) => o.taxable), p.enteredInvestment])
+  // Each reason only where the household has that income.
+  const additionalWhy = [
+    ...(dollars(p.enteredInvestment) > 0 ? [copy.form1040EnteredWhy] : []),
+    ...(r.otherIncomeByPerson.some((o) => dollars(o.taxable) > 0) ? [copy.form1040AdditionalWhy] : []),
+  ]
   const total = wages + dividends + retirement + security + gain + additional
   const bonus = dollars(p.seniorBonus)
   const standard = dollars(p.deduction) - bonus
@@ -91,7 +96,7 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
         line('6a', copy.form1040Security, r.socialSecurity, { role: 'part' }),
         line('6b', copy.form1040SecurityTaxed, security),
         line('7a', copy.form1040Gain, gain),
-        line('8', copy.form1040Additional, additional, additional > 0 ? { why: copy.form1040AdditionalWhy } : {}),
+        line('8', copy.form1040Additional, additional, additionalWhy.length > 0 ? { why: additionalWhy.join(' ') } : {}),
         line('9', copy.form1040TotalIncome, total, { role: 'total' }),
         blank('10', copy.form1040Adjustments, copy.form1040AdjustmentsWhy),
         line('11a', copy.form1040Agi, total, { role: 'total' }),

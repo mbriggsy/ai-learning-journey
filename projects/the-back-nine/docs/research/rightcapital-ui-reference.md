@@ -1048,7 +1048,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 7 | Retirement → Cash Flows: Summary, Accounts, Invested Assets | year-by-year tables, Steady and Rough | `ledgerRows` (`LedgerYearRow`) via `tableRun.ts`; `yearTableChrome.ts` | Have (built U2–U7; reskin) | federal / state / FICA split of tax; portfolio-return dollars per year; net worth beyond invested money |
 | 8 | Tax → Tax Strategies: Strategies, Summary | Winner card, ranked table, grouped bars | `SolveRecommendation` (winner, runner-up, no-change baseline, ranked ids, pruned scores, grade, named driver, skew), `TaxAwareWire` lifetime tax and terminal buckets | Have (ahead of RightCapital) | |
 | 9 | Tax Strategies: Comparison, Details | yearly tax, conversions, withdrawals by bucket, Medicare premium | ledger runs of the winner's and baseline's levers on Steady (`roth` + `withdrawal-order` through the what-if runner); `conversion`, `draw`, `rmd`, `premiums`, `irmaaIncome` | Compose | per-year federal tax and bracket (map gap 10) |
-| 10 | Tax Strategies: Calibration | income vs bracket and IRMAA lines | the plan's own rows (`planRows`) and one run without its conversions, each line from `magiLandscape.lineValueFor` (`calibrationView.ts`) | Have (built 2026-12-07, map gap 6) | the bracket-headroom picture (deferred); "Key tax components" and "Capital gains bracket" (map gap 10) |
+| 10 | Tax Strategies: Calibration | income vs bracket and IRMAA lines | the plan's own rows (`planRows`) and one run without its conversions, each line from `magiLandscape.lineValueFor` (`calibrationView.ts`) | Have (built 2026-12-07, map gap 6) | the bracket-headroom picture (deferred); "Key tax components" and "Capital gains bracket" were built 2026-12-23 |
 | 11 | Dashboard → Snapshot | ring, stat rings, balance sheet, fan, recommendation | rows 2, 4, 8; withdrawal rate from a ledger row | Have / Compose | effective federal tax rate per year (gap 10) |
 | 12 | Dashboard → Balance Sheet | assets, debts, net worth bars | entered accounts | Have | debts and property (row 5) |
 | 13 | Analysis → Comparisons | plan vs what-if over time, Steady / Rough picker | ledger rows of plan and what-if (`tableRun.ts`, `whatIfRun.ts`) | Compose | more named scenarios (flat 0%, a crash in year 1): new named futures, S |
@@ -1061,7 +1061,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 20 | Retirement → Social Security | claim strategies, break-even | `claim-age` lever on the runner; ledger `socialSecurity` | Compose | the "optimal" claim search, L (map gap 7) |
 | 21 | Retirement → Stress Test | odds per shock, combined | none in the app (`historical.ts` is validation only) | Missing | fixed shocks on the shared draw (map gap 8) |
 | 22 | Cash Flows → Maps | Sankey for one year, year pin | one ledger row | Compose | build after row 7 |
-| 23 | Tax → Tax Estimate | effective rate stack, 1040 | `taxPaid` combined | Missing | per-year federal / state / payroll split, bracket, the 1040 (map gap 10) |
+| 23 | Tax → Tax Estimate | effective rate stack, 1040 | the row's `taxParts` (`taxEstimateView.ts`, `form1040View.ts`) | Have (built 2026-12-23) | the 1040's schedules (map gap 10) |
 
 **Build order.** The 2026-11-24 ruling puts the UI first; the map's engine-gap order continues after it, each gap landing
 as its RightCapital screen. Workbench units still open in gap 2 (U15 the rail, U16, U25 the workspace home) are built in

@@ -78,4 +78,12 @@ describe('form1040View', () => {
     expect(blanks.map((l) => l.line)).toEqual(['10', '12f', '13b', '17', '19, 20'])
     for (const b of blanks) expect((b.why ?? '').length, b.line).toBeGreaterThan(0)
   })
+
+  it('line 8 says only what the household has: a pension’s real line, or the investment income entered', () => {
+    const plan = rowsOf(DEV_SEEDS.tablewidest, 4)
+    expect(linesOf(plan).of('8').why).toBe(copy.form1040AdditionalWhy)
+    const r = plan.rows[0]!
+    const entered = { ...r, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, enteredInvestment: 10_000 } }
+    expect(linesOf({ ...plan, rows: [entered] }).of('8').why).toBe(copy.form1040EnteredWhy)
+  })
 })

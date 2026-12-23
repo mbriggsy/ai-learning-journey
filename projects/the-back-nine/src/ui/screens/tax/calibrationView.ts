@@ -677,7 +677,10 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     return w === -1 ? undefined : withoutIncomes[w]
   })
   const planLine = input.rothPlan !== undefined && isRothLinePlan(input.rothPlan) ? input.rothPlan.line : undefined
-  const drawn = drawnLines(chart, values, [planIncomes, withoutByIndex], planLine)
+  // The 15% gains top sits about six times the 0% top, so it is drawn only where some year's income comes near it: drawn for
+  // every plan, it set a $600,000 axis over incomes under $65,000. The readout still names it in a year it bounds.
+  const nearTop = values.get('gains-15')?.some((top, i) => Math.max(planIncomes[i]!, withoutByIndex[i] ?? 0) >= top / 2) ?? false
+  const drawn = drawnLines(chart, values, [planIncomes, withoutByIndex], planLine).filter((l) => l !== 'gains-15' || nearTop)
   const lines: CalibrationLine[] = drawn.map((id) => ({
     id,
     end: endLabel(id),

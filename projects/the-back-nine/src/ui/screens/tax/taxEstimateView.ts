@@ -297,7 +297,10 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     total: { amount: printed(total), share: share(total) },
     income: slots.taxEstimateIncome(year, printed(income)),
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
-    gainWords: `${dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext)}${dollars(row.taxParts.surtax) > 0 ? ` ${copy.taxEstimateGainSurtax}` : ''}`,
+    gainWords: [
+      dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
+      ...(dollars(row.taxParts.surtax) > 0 ? [copy.taxEstimateGainSurtax] : []),
+    ].join(' '),
     brackets: bandRows(bracketsFor(row.filing, year), 0, ordinaryTaxable, top),
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),

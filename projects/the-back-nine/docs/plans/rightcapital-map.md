@@ -113,8 +113,8 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 | Income (MAGI) against the IRMAA and other lines, year by year | Tax → Tax Strategies → Calibration (gap 6, 2026-12-07): each year's income against the bracket tops, the Medicare surcharge lines and the marketplace limit, with and without the plan's conversions, on both routes, and a chosen year's room or overage under each line in words (`src/ui/screens/tax/calibrationView.ts`) | Have (gap 6, U22). Left: the drawn bracket-headroom picture (register Tier 3 *Calibration draws no bracket-headroom picture…*); Calibration's "Key tax components" and "Capital gains bracket" charts ride gap 10 |
 | RMDs | SECURE 2.0 ages, per person, the younger-spouse table | Have |
 | ACA premium credit | With the 400% cliff | Ahead (not found in RightCapital's docs) |
-| Per-year tax: effective rate (federal, state, payroll), top bracket, capital-gains bracket | Lifetime totals only | Gap: S once the table exists. Calibration's "Key tax components" (a stacked area of what makes up taxable income) and "Capital gains bracket" charts land here too (gap 10) |
-| A projected 1040 with schedules for any year | None | Gap: M |
+| Per-year tax: effective rate (federal, state, payroll), top bracket, capital-gains bracket | Tax → Tax Estimate → Estimate, and Calibration's two charts ("What makes up your income", "Long-term gains rates") | Built 2026-12-23 ([tax by year](features/tax-by-year-build-spec.md)) |
+| A projected 1040 with schedules for any year | Tax → Tax Estimate → Details: the 1040's lines for any year | Built 2026-12-23, without the schedules (gap 10) |
 | Read an uploaded past return | None | Out (every figure is typed; the app makes no network calls) |
 | NIIT, AMT, itemized deductions | NIIT is charged inside every year's federal tax (since 2026-11-29); standard deduction only; no AMT | NIIT: built ([the surtax plan](features/niit-surtax-build-spec.md), `095e5d70`). AMT and itemized deductions: gap only where it moves his numbers: measure first. S–M each |
 
@@ -178,7 +178,7 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
    Health Care and Goals follow the style's own stop year; its cold read (U11) and its review (U12, one round) are done (2026-12-18), so gap 9 is finished.
    Left for later: the plan's *Deferred to Follow-Up Work* and the headline plan's *Scope Boundaries* (among them the rule
    under each Stress Test bar, the year views on the rule's own track, and an Income Lab style if/then card).*
-10. **Per-year tax detail**, then a 1040-style year, and Tax Strategies → Calibration's "Key tax components" and "Capital gains bracket" charts (gap 6 left them here). *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield
+10. **Built 2026-12-23** ([tax by year](features/tax-by-year-build-spec.md), which lists what stays open: the 1040's schedules, the *Tax details* table, Snapshot's effective rate, a drill into Cash Flows' tax column). **Per-year tax detail**, then a 1040-style year, and Tax Strategies → Calibration's "Key tax components" and "Capital gains bracket" charts (gap 6 left them here). *The 3.8% surtax (built under item 12) rides inside federal tax and has its own figure on Tax Estimate. The yearly yield
     (charged since 2026-12-02) is one more part to split out: its tax sits inside the year's federal and state figures today, and only
     Cash Flows' Income drill shows each year's dollars (the yield plan's Scope Boundaries).*
 11. **Positions and bank accounts** (U20, U10).

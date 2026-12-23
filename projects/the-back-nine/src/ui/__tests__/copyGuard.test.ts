@@ -2555,6 +2555,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cashFlowsCareShortage: slots.cashFlowsCareShortage('116,900'),
     rdCareShortage: slots.rdCareShortage([2041, 2042, 2043, 2047], { fig: '120,000', year: 2043 }),
     rdCareShortagePart: slots.rdCareShortagePart('~$120,000'),
+    rdRanOutNoneShown: [slots.rdRanOutNoneShown({ name: 'your plan', year: 2026 }, false, { ages: 'Alex’s age 92', year: 2046 }), slots.rdRanOutNoneShown({ name: 'your plan', year: 2026 }, true, null, 'full')].join(' '),
     rdNoneShortDrawn: slots.rdNoneShortDrawn(2048, 'Sam’s age 87', true),
     rdShortDrawn: slots.rdShortDrawn(2048, 'Sam’s age 87', true, { fig: '31,000', year: 2050 }),
     savGrowthOf: slots.savGrowthOf('Your plan'),

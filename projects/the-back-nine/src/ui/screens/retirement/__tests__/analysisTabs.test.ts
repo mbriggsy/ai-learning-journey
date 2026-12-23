@@ -657,6 +657,29 @@ describe('Retirement Details', () => {
     }
   })
 
+  it('a run-out in the first retired year draws the same years, with no paid year read; where they can’t be drawn, words that claim no shown year', () => {
+    const rows = ranOutAt(RETIRED.rows, 0)
+    const need = { alive: [true, true], spendingAsked: 60_000, loanOwed: 0, loanPaid: 0, unpaidBills: 0, incomeLeft: 0 }
+    const income = { socialSecurity: 24_000, otherIncomeByPerson: [{ gross: 0, taxable: 0 }, { gross: 0, taxable: 0 }], taxBilled: 0, premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 } }
+    const out = { kind: 'run-out' as const, t: 0, ...need, spendingPaid: 48_000, shortBy: 12_000, hsaLeft: 0 }
+    const after: LedgerAfterRunOut = { years: [out, { kind: 'retired', t: 1, ...need, ...income, spendingPaid: 24_000, shortBy: 36_000 }] }
+    const view = (a: LedgerAfterRunOut | null, rs: readonly LedgerYearRow[] = rows, chart: RetirementDetailsChart = 'income:compared') =>
+      rd(chart, { compared: { ...side('compared', { ...ready(rs), after: a } as RunRows), plan: true } })
+    const v = view(after)
+    if (v.kind !== 'years') throw new Error(v.kind)
+    expect([v.ranOut, v.runsOnTo, v.split]).toEqual([{ year: START, label: copy.rdRanOutBand }, START + 1, 'notes'])
+    expect(v.sources.at(-1)).toMatchObject({ id: 'shortage', points: [{ year: START, value: 12_000 }, { year: START + 1, value: 36_000 }] })
+    // The run-out line leads: with no paid year there is no share to give, and never "no retired years" over a drawn chart.
+    expect(v.metrics).toHaveLength(1)
+    expect(v.metrics[0]).toMatch(new RegExp(`^In the steady market your money runs out in ${START}, .* At its largest it is about \\$36,000, in ${START + 1}\\.$`))
+    // Nothing to draw past it: the other two charts, an unread list, money still shut until 59½, someone working later.
+    const WORDS = `In the steady market the money ran out in ${START} on your plan. This chart has no paid year to show. ${PLAN_RUNS_TO}.`
+    const held = rows.map((r) => ({ ...r, heldAtRunOut: 5_000 }))
+    const working = { years: [out, { kind: 'working', t: 1 }] } as unknown as LedgerAfterRunOut
+    for (const w of [view(after, rows, 'rate:compared'), view(after, rows, 'spending:compared'), view({ unread: true, reason: 'x' }), view(null), view(working)]) expect(w).toMatchObject({ kind: 'words', words: WORDS })
+    expect(view(after, held)).toMatchObject({ kind: 'words', words: `${WORDS} ${slots.stillHeldAtRunOut('5,000', null)}` })
+  })
+
   it('your plan alone whose run-out line names the plan’s last year takes the wider notes column; at the last year, beside a what-if or with no run-out, the layout as it was (the chair’s R3b ruling)', () => {
     const plan = (rows: readonly LedgerYearRow[]): RunSide => ({ ...side('compared', ready(rows)), plan: true })
     const splitOf = (v: object): unknown => ('split' in v ? v.split : undefined)
@@ -684,7 +707,7 @@ describe('Retirement Details', () => {
     const v = rd('income:compared', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 1), WORKING_META)) })
     expect(v.kind).toBe('words')
     if (v.kind !== 'words') return
-    expect(v.words).toContain(`In the steady market the money ran out in ${START + 1} on your plan. The years shown stop there. ${PLAN_RUNS_TO}.`)
+    expect(v.words).toContain(`In the steady market the money ran out in ${START + 1} on your plan. This chart has no paid year to show. ${PLAN_RUNS_TO}.`)
     expect(v.words).not.toMatch(/hatched/)
   })
 
@@ -1592,7 +1615,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     }
     // Words in a chart's place (out before any retired year).
     const gone = retirementDetailsView({ ...input({ compared: { ...side('compared', ready(ranOutAt(RETIRED.rows, 0))), plan: true, holds: G } }), chart: 'income:compared' })
-    expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, with spending as entered, the money ran out in ${START} on your plan. The years shown stop there`)).toBe(true)
+    expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, with spending as entered, the money ran out in ${START} on your plan. This chart has no paid year to show. `)).toBe(true)
   })
 
   it('a plan dated only on the essentials (the track `floor`): every run of it is said on the essentials alone, never “with spending as entered”, which such a plan can run out on years sooner', () => {

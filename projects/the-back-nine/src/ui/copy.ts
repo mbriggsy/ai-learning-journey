@@ -12901,6 +12901,9 @@ export const slots = {
    *  chart's end never reads as the plan's. */
   rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
     `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. That year is hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
+  /** Words in place of a chart on a side whose money runs out before any retired year is paid: why no year shows. */
+  rdRanOutNoneShown: (run: { readonly name: string; readonly year: number }, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
+    `${slots.analysisRanOut([run], steady, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart has no paid year to show.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** The income chart's run-out line where the chart draws the years after it. `most`: the largest yearly shortage drawn, and
    *  its year. */
   rdShortDrawn: (year: number, ages: string, steady: boolean, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>

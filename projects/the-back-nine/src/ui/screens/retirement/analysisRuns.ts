@@ -630,7 +630,8 @@ export const planStyleSplit = (sides: readonly ReadySide[]): { readonly split?: 
  * The same give for your plan shown alone (one side, `plan`), styled or not, where the caller's chart carries a long
  * run-out note (the chair's R3b ruling), keyed by the caller on what it prints: Retirement Details' three plain charts
  * where their run-out line names the plan's last year (`rdShortRanOut` with {@link planRunsTo}; on `date`'s rough future
- * the spending chart's handle sat at 730.6 of 731 with the narrow column), and Comparisons' income tax chart wherever its
+ * the spending chart's handle sat at 730.6 of 731 with the narrow column), its income chart wherever it draws the years after
+ * a run-out (`retired`'s rough future: 758.3 with the narrow column, 625.4 with the wide one), and Comparisons' income tax chart wherever its
  * notes carry the run-out note (`ranOutNote`; on `date`'s rough future its handle sat at 798.4, past his window since
  * round 2). Two sides keep their layout (a landed what-if's frame binds the caveat, plan 6 §4.0).
  */

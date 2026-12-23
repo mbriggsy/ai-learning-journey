@@ -170,8 +170,8 @@ export type RetirementDetailsView =
         /** The pair's style line, said before the metrics (`ruleScopeLead`, measured ruling 3's C part). */
         readonly lead?: string
         /** The key-metric column at the wider share, where your plan shown alone says its charts are drawn without its
-         *  spending rule (`planStyleSplit`, U10's small read, R-H3) or its run-out line names the plan's last year
-         *  (`planAloneSplit`, the chair's R3b ruling). */
+         *  spending rule (`planStyleSplit`, U10's small read, R-H3) its run-out line names the plan's last year, or its
+         *  income chart draws the years after the run-out (`planAloneSplit`). */
         readonly split?: 'notes'
         readonly updating: boolean
       })
@@ -276,7 +276,7 @@ function shortYears(side: ReadySide, steady: boolean): { readonly band?: { reado
   // Either line names the plan's last year where the money runs out before it (U10's small read, R-H1); `runsTo` says so.
   const runsTo = planRunsTo(side.meta, e.year)
   const named = runsTo !== null ? { runsTo: true as const } : {}
-  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.analysisRanOut([{ name: side.mid, year: e.year }], steady, null, true, false, runsTo, [], spends === null ? null : { tracks: [spends] }) + stillHeld(e.row), ...named }
+  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.rdRanOutNoneShown({ name: side.mid, year: e.year }, steady, runsTo, spends) + stillHeld(e.row), ...named }
   return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo, spends) + stillHeld(e.row), ...named }
 }
 
@@ -515,10 +515,6 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const axis = comparisonAxis(side.meta, input.timeAxis)
   const first = rows[0]
   const last = rows.at(-1)
-  // No retired year to draw: where the money ran out first, its note alone says why; else the plain words.
-  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
-  const from = yearOf(side.meta, first)
-  const through = yearOf(side.meta, last)
   // The wider key-metric column where your plan alone says its charts leave its rule out, or its run-out line names the
   // plan's last year (the chair's R3b ruling).
   const base = {
@@ -532,6 +528,46 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     ...planAloneSplit(sides, short.runsTo === true),
     updating: gate.updating,
   }
+  const drawn = kind === 'income' ? drawnPastRunOut(side) : null
+  // Asked before the words: a run-out in the first retired year has no paid year, and its own year and the later ones show.
+  if (drawn !== null) {
+    const out = endOf(side)
+    const parts = INCOME_PARTS.flatMap((p, k): YearSource[] => {
+      const points = [...rows.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, p.read(r)) })), ...drawn.parts[k]!]
+      // Only the parts drawn: one more item in the key is one row less of plot, and an empty part names nothing here.
+      return !points.some((pt) => pt.value > 0) ? [] : [{ id: p.id, name: p.name, colorIndex: p.colorIndex, pattern: p.pattern, points }]
+    })
+    // Last, so it stacks on top: with the year's income under it, the column stands as high as the year's need.
+    const most = drawn.shortage.reduce((m, p) => (p.value > m.value ? p : m))
+    // Income can cover what every one of those years needs: then there is no shortage to draw or name.
+    const largest = formatDeltaDollar(most.value)
+    const all: YearSource[] = [...parts, ...(largest === '0' ? [] : [{ id: 'shortage', name: copy.shortageName, colorIndex: 5, pattern: 'cross' as const, points: drawn.shortage }])]
+    const heights = new Map<number, number>()
+    for (const src of all) for (const pt of src.points) heights.set(pt.year, (heights.get(pt.year) ?? 0) + pt.value)
+    const spends = side.holds !== undefined ? side.meta.track : null
+    const share = notWithdrawalShare(rows)
+    const ages = agesIn(side.meta, out.row!)
+    return {
+      ...base,
+      // The wide notes column whether or not the run-out line names the plan's last year: this chart's notes are the longest.
+      ...planAloneSplit(sides, true),
+      ranOut: { year: out.year, label: copy.rdRanOutBand },
+      runsOnTo: drawn.through,
+      sources: all,
+      ticks: dollarTicks(Math.max(0, ...heights.values())),
+      percent: false,
+      metrics: [
+        // The paid years' share: with none of them there is nothing to share, and the run-out line leads.
+        ...(first === undefined || last === undefined || share === null ? [] : [slots.rdShare(pctWords(share), yearOf(side.meta, first), yearOf(side.meta, last), steady)]),
+        largest === '0' ? slots.rdNoneShortDrawn(out.year, ages, steady, spends) : slots.rdShortDrawn(out.year, ages, steady, { fig: largest, year: most.year }, spends),
+      ],
+      notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null && rows.some((r) => r.incomeNotKept > 0) ? [slots.rdNotKeptShortNote(pctWords(share))] : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...tail],
+    }
+  }
+  // No retired year to draw: where the money ran out first, its note alone says why; else the plain words.
+  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
+  const from = yearOf(side.meta, first)
+  const through = yearOf(side.meta, last)
 
   if (kind === 'rate') {
     const pts = rows.flatMap((r) => {
@@ -569,39 +605,6 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const tops = rows.map((_, i) => sources.reduce((s, src) => s + src.points[i]!.value, 0))
   if (kind === 'income') {
     const share = notWithdrawalShare(rows)
-    const drawn = drawnPastRunOut(side)
-    if (drawn !== null) {
-      const parts = INCOME_PARTS.flatMap((p, k): YearSource[] => {
-        const points = [...rows.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, p.read(r)) })), ...drawn.parts[k]!]
-        // Only the parts drawn: one more item in the key is one row less of plot, and an empty part names nothing here.
-        return !points.some((pt) => pt.value > 0) ? [] : [{ id: p.id, name: p.name, colorIndex: p.colorIndex, pattern: p.pattern, points }]
-      })
-      // Last, so it stacks on top: with the year's income under it, the column stands as high as the year's need.
-      const most = drawn.shortage.reduce((m, p) => (p.value > m.value ? p : m))
-      // Income can cover what every one of those years needs: then there is no shortage to draw or name.
-      const largest = formatDeltaDollar(most.value)
-      const all: YearSource[] = [...parts, ...(largest === '0' ? [] : [{ id: 'shortage', name: copy.shortageName, colorIndex: 5, pattern: 'cross' as const, points: drawn.shortage }])]
-      const heights = new Map<number, number>()
-      for (const src of all) for (const pt of src.points) heights.set(pt.year, (heights.get(pt.year) ?? 0) + pt.value)
-      const spends = side.holds !== undefined ? side.meta.track : null
-      // Its run-out line names no later year of the plan (the chart draws them), so it takes no wider notes column for that.
-      const { split: _runsTo, ...plain } = base
-      return {
-        ...plain,
-        ...planStyleSplit(sides),
-        runsOnTo: drawn.through,
-        sources: all,
-        ticks: dollarTicks(Math.max(0, ...heights.values())),
-        percent: false,
-        metrics: [
-          share === null ? slots.rdShareNone(steady) : slots.rdShare(pctWords(share), from, through, steady),
-          largest === '0'
-            ? slots.rdNoneShortDrawn(short.band!.year, agesIn(side.meta, endOf(side).row!), steady, spends)
-            : slots.rdShortDrawn(short.band!.year, agesIn(side.meta, endOf(side).row!), steady, { fig: largest, year: most.year }, spends),
-        ],
-        notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null && rows.some((r) => r.incomeNotKept > 0) ? [slots.rdNotKeptShortNote(pctWords(share))] : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...tail],
-      }
-    }
     return {
       ...base,
       sources,

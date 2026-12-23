@@ -376,7 +376,8 @@ function careHealthNote(draft: ScenarioDraft): string {
   if (!has[0] && !has[1]) return copy.careHealthNoteBlank
   if (has[0] && has[1]) return copy.careHealthNoteEntered
   const withCost = has[0] ? 0 : 1
-  return slots.careHealthNotePartial(tablePerson(draft, withCost, 0, 0).label, tablePerson(draft, withCost === 0 ? 1 : 0, 0, 0).label)
+  // `.mid`: the name as it reads inside a sentence ("you", never the heading's "You").
+  return slots.careHealthNotePartial(tablePerson(draft, withCost, 0, 0).mid, tablePerson(draft, withCost === 0 ? 1 : 0, 0, 0).mid)
 }
 
 /** The lines every figured route carries after the part groups. */

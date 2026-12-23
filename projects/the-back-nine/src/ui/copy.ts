@@ -3643,7 +3643,7 @@ export const copy = {
   cashFlowsGroupSaving: 'Planned saving',
   cashFlowsColAge: 'Age',
   cashFlowsColRun: 'Plan',
-  cashFlowsColHsaSpent: 'HSA, spent on care',
+  cashFlowsColHsaSpent: 'HSA, spent on health costs',
   // Held in two lines, "Pay check’s" over "income tax" (two no-break spaces, \u00a0): left free, the narrow figures under it
   // broke the header into three or four lines at his 1440 window (milestone 1's review, known input (c)). Every word
   // stays: the plan's settled heading, never a second "Income tax" (RC6).

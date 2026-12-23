@@ -628,8 +628,8 @@ export function healthcareVintageStamp(): HealthcareVintageV3 {
 
 /**
  * How fast long-term care costs grow above prices, one rate for every kind of care (the build menu's Build 1, 2026-12-23).
- * Read through `longTermCare.careCostSeries`, which intake calls for a household that entered a care cost. The sources
- * and the arithmetic are in the session's record (`b9-160-ltc/sources.md`); the note below carries what a reader needs.
+ * Read through `longTermCare.careCostSeries`, which intake calls for a household that entered a care cost. The citation
+ * and the note below carry the sources and the arithmetic.
  */
 export const longTermCareTrend = sourced(
   { overPrices: 0.0114 },

@@ -191,7 +191,7 @@ describe('the whole run pays for it (a balance added up outside the engine)', ()
     for (const left of withCare.distribution.terminalValuesReal) expect(left).toBeCloseTo(694_300, 6)
   })
 
-  it('a plan that cannot pay for the care runs out in a care year', () => {
+  it('a plan that cannot pay for the care runs out, where the same plan with no care cost lasts', () => {
     // $1,250,000 pays 28 years of $40,000 ($1,120,000) and leaves $130,000. Year 28 costs $40,000 + $80,000, and year
     // 29 the same: the money ends in year 29. With no care cost the plan ends with $50,000.
     const params = paramsWith({ initialPortfolio: 1_250_000, longTermCare: [care(2, flat(80_000)), null] })

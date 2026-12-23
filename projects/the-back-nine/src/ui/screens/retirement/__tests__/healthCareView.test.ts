@@ -259,7 +259,7 @@ describe('the words come from the sheet’s composers', () => {
     expect(entered).not.toContain(copy.careHealthNoteBlank)
     // One of them only: the line names who has a cost and who has none, never "is in your plan".
     const one = charts(retired({ draft: { ...draft, longTermCareByPerson: [{ kind: 'none' }, home] } })).footnotes
-    expect(one.filter((l) => l.includes('long-term care'))).toEqual([slots.careHealthNotePartial(tablePerson(draft, 1, 0, 0).label, tablePerson(draft, 0, 0, 0).label)])
+    expect(one.filter((l) => l.includes('long-term care'))).toEqual([slots.careHealthNotePartial(tablePerson(draft, 1, 0, 0).mid, tablePerson(draft, 0, 0, 0).mid)])
     // "No care cost" for both, their answer, reads as a blank card does.
     expect(charts(retired({ draft: { ...draft, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] } })).footnotes).toContain(copy.careHealthNoteBlank)
   })

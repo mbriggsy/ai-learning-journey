@@ -280,6 +280,13 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(ids(expensesView(d).cards)).toEqual(['living'])
     const goals = goalsView(d)
     expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'medicare', 'long-term-care'])
+    // Build 1: a blank Long-term care card says no cost is counted; one person's cost is named, the other's row says none.
+    const care = (x: typeof d) => goalsView(x).cards.find((c) => c.id === 'long-term-care')!
+    expect([care(d).rows.map((r) => r.value), care(d).note]).toEqual([[copy.careRowNone, copy.careRowNone], copy.careCardBlankNote])
+    const one = care({ ...d, longTermCareByPerson: [{ kind: 'home', yearlyCost: 80_080, years: 2 }, { kind: 'none' }] })
+    expect(one.rows.map((r) => r.value)).toEqual([slots.careRowValue(copy.careKindHome, '80,080', 2), copy.careRowNone])
+    expect('note' in one).toBe(false)
+    expect(care({ ...d, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] }).note, 'their answer "none" reads as blank does').toBe(copy.careCardBlankNote)
     expect(goals.cards[0]!.rows[0]!.value).toBe(slots.profileStoppedAt(d.people[0].retirementAge!))
     expect(goals.cards[0]!.target, 'a Retirement card opens the person drawer: one home for the work status').toEqual({ kind: 'person', index: 0 })
   })

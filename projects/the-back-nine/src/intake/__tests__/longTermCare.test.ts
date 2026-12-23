@@ -3,7 +3,12 @@
  * the earlier params; a person with a cost carries the entered figure, grown, for every sim year.
  */
 import { describe, it, expect } from 'vitest'
-import { buildSpineParams } from '@intake/intakeMap'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { consumedConstantEntries } from '@engine/validation/consumedConstants'
+import { spendLeaveOutFor } from '@intake/budgetForm'
+import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { leaveOutItems } from '@intake/workingCostFace'
+import { copy } from '@ui/copy'
 import { hasCareCost, longTermCareParams, planCountsCare } from '@intake/longTermCare'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { LongTermCareEntryV25 } from '@shared/model'
@@ -16,6 +21,34 @@ describe('the one reader of "does this plan count a care cost?"', () => {
   it('a blank person, an absent list and a list of none all count nothing', () => {
     expect([hasCareCost(undefined), hasCareCost(NONE), hasCareCost(HOME)]).toEqual([false, false, true])
     expect([planCountsCare(undefined), planCountsCare([NONE, NONE]), planCountsCare([NONE, HOME])]).toEqual([false, false, true])
+  })
+})
+
+describe('every reader that follows the key', () => {
+  it('the date search carries the care cost to every stop it tests, unchanged', () => {
+    const input = buildDateInput({ ...DEV_SEEDS.date, longTermCareByPerson: [HOME, NONE] })
+    if (input === null) throw new Error('[test setup] a date-route draft')
+    const atStop = (y: number) => buildCandidateParams(input, y, 1).longTermCare
+    expect(atStop(0)?.map((c) => c?.years ?? null)).toEqual([2, null])
+    expect(atStop(5)).toEqual(atStop(0))
+    const plain = buildDateInput(DEV_SEEDS.date)
+    expect('longTermCare' in buildCandidateParams(plain!, 5, 1)).toBe(false)
+  })
+
+  it('the growth rate is listed as consumed only by a run that carries a care cost', () => {
+    const keys = (d: ScenarioDraft) => consumedConstantEntries(buildSpineParams(d)!).map((c) => c.key)
+    expect(keys(DEV_SEEDS.retired)).not.toContain('health.longTermCareTrend')
+    expect(keys({ ...DEV_SEEDS.retired, longTermCareByPerson: [HOME, NONE] })).toContain('health.longTermCareTrend')
+  })
+
+  it('both expense cards say to leave a care cost out, only on a plan that counts one', () => {
+    const withCare: ScenarioDraft = { ...DEV_SEEDS.date, longTermCareByPerson: [NONE, HOME] }
+    expect(spendLeaveOutFor(withCare, 'one').items).toContain(copy.spendLeaveOutCare)
+    expect(leaveOutItems(withCare, false)).toContain(copy.spendLeaveOutCare)
+    for (const d of [DEV_SEEDS.date, { ...DEV_SEEDS.date, longTermCareByPerson: [NONE, NONE] }] as ScenarioDraft[]) {
+      expect(spendLeaveOutFor(d, 'one').items).not.toContain(copy.spendLeaveOutCare)
+      expect(leaveOutItems(d, false)).not.toContain(copy.spendLeaveOutCare)
+    }
   })
 })
 

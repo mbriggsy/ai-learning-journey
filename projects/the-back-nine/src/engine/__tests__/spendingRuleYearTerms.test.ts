@@ -174,6 +174,18 @@ describe('no budget: the hold figure sets what a cut may take (KTD3, R7, R8)', (
     expect(terms).toEqual({ netUnclamped: 8_000, living: 0, cuttable: 0 })
   })
 
+  it('a long-term care cost is outside living spending and inside the need, as a loan is: the rule can never cut it (Build 1)', () => {
+    // Person 0 dies in year 6 with two years of care: year 4 is a care year, both still living. $12,000 of care.
+    const base = paramsWith({ survivorOopMedicalReal: 4_000, annualSpendingReal: 84_000, spendingRule: rule(60_000) })
+    const deaths = [6, 50]
+    const plain = termsAt(4, base, deaths, 20_000)
+    const withCare = termsAt(4, { ...base, longTermCare: [{ years: 2, costByYearReal: flat(12_000) }, null] }, deaths, 20_000)
+    expect([plain.spendingReal, withCare.spendingReal]).toEqual([84_000, 96_000])
+    // The rule's living figure and what it may cut are the plan's own; only the need grows, by the care.
+    const terms = plain.spendingRuleTerms!
+    expect(withCare.spendingRuleTerms).toEqual({ living: terms.living, cuttable: terms.cuttable, netUnclamped: terms.netUnclamped + 12_000 })
+  })
+
   it('a loan is outside living spending and inside the need; income comes off the need only', () => {
     const params = paramsWith({ survivorOopMedicalReal: 4_000, annualSpendingReal: 84_000, loanPaymentsReal: flat(12_000), spendingRule: rule(60_000) })
     const cash = termsAt(4, params, ALIVE, 20_000)

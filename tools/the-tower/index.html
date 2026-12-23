@@ -55,8 +55,8 @@
     background-attachment: fixed;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "head feed" "board feed" "bench feed";
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head feed" "sky feed" "board feed" "bench feed";
     height: 100dvh;
     overflow: hidden;
   }
@@ -159,6 +159,26 @@
   .node[data-state="ready"] .lamp { background: transparent; box-shadow: none; }
   .node[data-state="ready"] .ring .main { stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0.9; }
 
+  /* in the cloud: a strip above the board, each lamp inside a cloud outline. Dashes that march round the outline =
+     working; a plain outline round a dark lamp = idle; a dotted outline round an empty lamp = not started.
+     The strip sits over the board, so a line to a cloud lamp ends behind the lamp and passes behind the words. */
+  #skyWrap { grid-area: sky; position: relative; z-index: 1; padding: var(--s-2) var(--s-4) var(--s-1); }
+  #skyWrap[hidden] { display: none; }
+  #skyWrap h2 { margin: 0 0 var(--s-2); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
+  #sky { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); padding-left: 0.4rem; }
+  #sky .node { --lamp: 1.5rem; }
+  #sky .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; }
+  #sky .tag { margin: 0; max-width: 22rem; text-align: left; padding: 0 0.3em; border-radius: 0.3em; background: rgba(10, 18, 38, 0.86); }
+  #sky .win { display: none; }
+  .sky { display: none; fill: none; stroke: var(--steel); stroke-width: 4; stroke-linejoin: round; opacity: 0.75; transition: stroke 400ms ease, opacity 400ms ease; }
+  .node[data-cloud] .ring { animation: none; }
+  .node[data-cloud] .ring circle { display: none; }
+  .node[data-cloud] .sky { display: block; }
+  .node[data-cloud][data-state="busy"] .sky { stroke: var(--sodium); stroke-dasharray: 13 9; opacity: 1; animation: march 1.5s linear infinite; }
+  .node[data-cloud][data-state="ready"] .sky { stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0.9; }
+  #edges line.tie { stroke-dasharray: 2 7; }
+
+  @keyframes march { to { stroke-dashoffset: -22; } }
   @keyframes turn { to { transform: rotate(360deg); } }
   @keyframes blink { from { opacity: 0.3; } to { opacity: 1; } }
 
@@ -220,12 +240,13 @@
     #nodes .inner { width: 6.5rem; margin-left: -3.25rem; }
     #nodes .tag { max-width: 7.25rem; }
     #benchWrap { padding: var(--s-3); }
+    #skyWrap { padding: var(--s-3) var(--s-3) var(--s-1); }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
     #feed { overflow: visible; padding-bottom: max(var(--s-4), env(safe-area-inset-bottom)); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .node[data-state="busy"] .ring, .node[data-state="waiting"] .diamond, .orbit { animation: none; }
+    .node[data-state="busy"] .ring, .node[data-state="waiting"] .diamond, .orbit, .node[data-cloud] .sky { animation: none; }
     #nodes .node { transition: none; }
     .inner, #feed li { transition: opacity 200ms ease; @starting-style { transform: none; } }
   }
@@ -237,6 +258,11 @@
   <p id="sum">Reading the sessions on this laptop.</p>
   <p id="lost" hidden>The board lost its feed, so this picture may be old. It is trying again.</p>
 </header>
+
+<section id="skyWrap" hidden>
+  <h2>In the cloud: started, checked or written to from this laptop today</h2>
+  <div id="sky" role="list"></div>
+</section>
 
 <main id="board" aria-label="Sessions that have messaged each other today">
   <svg id="edges" aria-hidden="true"></svg>
@@ -260,14 +286,16 @@
 <script>
 'use strict'
 const $ = (id) => document.getElementById(id)
-const board = $('board'), nodesEl = $('nodes'), edgesEl = $('edges'), pulsesEl = $('pulses'), benchEl = $('bench'), feedEl = $('feed')
+const board = $('board'), nodesEl = $('nodes'), edgesEl = $('edges'), pulsesEl = $('pulses'), benchEl = $('bench'), skyEl = $('sky'), feedEl = $('feed')
 const SVG = 'http://www.w3.org/2000/svg'
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const KNOWN = new Set(['busy', 'idle', 'waiting'])
 
-let snap = { sessions: [], hub: null, pairs: [], total: 0, feed: [] }
-const nodes = new Map() // session id -> { root, inner, lamp, name, state, win, pip }
-const spots = new Map() // session id -> { x, y, r } on the board
+let snap = { sessions: [], hub: null, pairs: [], total: 0, feed: [], cloud: [], ties: [] }
+const nodes = new Map() // session id, or a cloud lamp's id -> { root, inner, lamp, name, state, win, pip }
+const spots = new Map() // the same ids -> { x, y, r } on the board
+// a cloud outline round the lamp, drawn in the ring's own 100 x 100 box
+const CLOUD = 'M16 93 A22 22 0 0 1 8 52 A26 26 0 0 1 40 12 A28 28 0 0 1 88 30 A24 24 0 0 1 96 76 A17 17 0 0 1 84 93 Z'
 const lines = new Map() // pair key -> <line>
 let orbit = null
 
@@ -292,6 +320,7 @@ function makeNode() {
   const ring = svg('svg', { class: 'ring', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, lamp)
   svg('circle', { class: 'main', cx: 50, cy: 50, r: 42 }, ring)
   svg('circle', { class: 'outer', cx: 50, cy: 50, r: 49 }, ring)
+  svg('path', { class: 'sky', d: CLOUD }, ring)
   el('div', 'diamond', lamp)
   el('div', 'catch', lamp)
   const orbit = el('div', 'orbit', lamp)
@@ -370,11 +399,32 @@ function paint(n, s) {
   }
 }
 
+// A cloud session is not on this laptop, so its state is only as new as the last time a session here looked at it.
+const CLOUD_LOOK = { running: 'busy', idle: 'idle', due: 'ready' }
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+function cloudWords(c) {
+  const checked = c.at ? 'checked ' + howLong(c.at) + ' ago' : 'not checked yet'
+  if (c.state === 'running') return 'Working, ' + checked
+  if (c.state === 'idle') return 'Idle, ' + checked
+  if (c.state === 'due' && c.due) return (c.due > Date.now() ? 'Starts ' : 'Was due ') + clock(c.due) + ', ' + checked
+  return 'State not known, ' + checked
+}
+function paintCloud(n, c) {
+  const look = CLOUD_LOOK[c.state] ?? 'idle'
+  n.root.toggleAttribute('data-cloud', true)
+  if (n.root.dataset.state !== look) n.root.dataset.state = look
+  n.name.textContent = c.name
+  n.state.textContent = cloudWords(c)
+  n.root.setAttribute('aria-label', c.name + ', in the cloud, ' + cloudWords(c))
+  if (n.root.parentNode !== skyEl) skyEl.appendChild(n.root)
+}
+
 // The coordinator sits in the middle; everyone else it has talked with stands on an oval around it, in name order.
 function place(glide = true) {
   const W = board.clientWidth, H = board.clientHeight
-  if (!glide && place.W === W && place.H === H) return // the size watcher, for a size already laid out
-  place.W = W; place.H = H
+  const skyAt = skyEl.offsetTop + ':' + skyEl.offsetHeight + ':' + skyEl.childElementCount
+  if (!glide && place.W === W && place.H === H && place.sky === skyAt) return // the size watcher, for a size already laid out
+  place.W = W; place.H = H; place.sky = skyAt
   const lampPx = $('probe').offsetWidth || 44
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
@@ -421,21 +471,32 @@ function place(glide = true) {
   orbit.setAttribute('cx', cx); orbit.setAttribute('cy', cy); orbit.setAttribute('rx', rx); orbit.setAttribute('ry', ry)
   orbit.style.display = ringed.length > 1 ? '' : 'none'
 
+  $('empty').hidden = spots.size > 0
+  // The cloud lamps stand in their own strip above the board. Each one's spot is where its lamp is now, measured from
+  // the board's corner, so a line or a streak can reach it.
+  const corner = board.getBoundingClientRect()
+  for (const c of snap.cloud ?? []) {
+    const lamp = nodes.get(c.id)?.lamp.getBoundingClientRect()
+    if (lamp?.width) spots.set(c.id, { x: lamp.left + lamp.width / 2 - corner.left, y: lamp.top + lamp.height / 2 - corner.top, r: lamp.width * 0.8 })
+  }
+
+  // A solid line joins two sessions that have talked. A dotted line joins a session to a cloud session it started or
+  // wrote to.
   const now = Date.now(), keep = new Set()
-  for (const p of snap.pairs) {
+  const join = (key, p, cls) => {
     const a = spots.get(p.a), b = spots.get(p.b)
-    if (!a || !b) continue
-    const key = p.a + '|' + p.b
+    if (!a || !b) return
     keep.add(key)
     let line = lines.get(key)
-    if (!line) lines.set(key, (line = svg('line', {}, edgesEl)))
+    if (!line) lines.set(key, (line = svg('line', cls ? { class: cls } : {}, edgesEl)))
     line.setAttribute('x1', a.x); line.setAttribute('y1', a.y); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y)
     line.setAttribute('stroke-width', (1 + Math.min(2.5, Math.log2(p.n + 1) / 2)).toFixed(2))
     const age = now - p.last
     line.style.opacity = age < 10 * 60000 ? 0.85 : age < 60 * 60000 ? 0.45 : 0.2
   }
+  for (const p of snap.pairs) join(p.a + '|' + p.b, p)
+  for (const t of snap.ties ?? []) join('tie|' + t.a + '|' + t.b, t, 'tie')
   for (const [key, line] of lines) if (!keep.has(key)) { line.remove(); lines.delete(key) }
-  $('empty').hidden = spots.size > 0
 }
 
 function head() {
@@ -458,8 +519,14 @@ function head() {
     })
     sum.append('. ')
     const out = snap.sessions.reduce((n, s) => n + crewCount(s), 0)
-    if (out) sum.append(out === 1 ? '1 helper at work.' : out + ' helpers at work.')
+    if (out) sum.append(out === 1 ? '1 helper at work. ' : out + ' helpers at work. ')
   }
+  const sky = snap.cloud ?? []
+  if (sky.length) {
+    const up = sky.filter((c) => c.state === 'running').length
+    sum.append(' ' + sky.length + ' in the cloud' + (up ? ', ' + up + ' working' : '') + '.')
+  }
+  $('skyWrap').hidden = !sky.length
   document.title = (n.waiting ? '(' + n.waiting + ') ' : '') + 'The Tower'
   $('feedHead').textContent = snap.total === 1 ? '1 message today' : snap.total + ' messages today'
   $('benchWrap').hidden = !snap.sessions.some((s) => !s.talked)
@@ -499,25 +566,34 @@ function feed() {
 
 function apply(next) {
   snap = next
-  const ids = new Set(snap.sessions.map((s) => s.id))
+  const sky = snap.cloud ?? [] // a board started before cloud sessions were added sends none
+  const ids = new Set([...snap.sessions, ...sky].map((s) => s.id))
   for (const [id, n] of nodes) {
     if (ids.has(id)) continue
     nodes.delete(id)
     n.root.setAttribute('data-leaving', '')
-    setTimeout(() => n.root.remove(), 220)
+    setTimeout(() => { n.root.remove(); place() }, 220) // the strips close up, so every spot is measured again
   }
   for (const s of snap.sessions) {
     if (!nodes.has(s.id)) nodes.set(s.id, makeNode())
     paint(nodes.get(s.id), s)
   }
-  // standing by keeps name order; a row is only moved when the order really changed, since moving it restarts its motion
-  const row = snap.sessions.filter((s) => !s.talked).map((s) => nodes.get(s.id).root)
-  let at = benchEl.firstElementChild
-  for (const root of row) {
-    while (at?.hasAttribute('data-leaving')) at = at.nextElementSibling
-    if (root === at) at = at.nextElementSibling
-    else benchEl.insertBefore(root, at)
+  for (const c of sky) {
+    if (!nodes.has(c.id)) nodes.set(c.id, makeNode())
+    paintCloud(nodes.get(c.id), c)
   }
+  // standing by and the cloud strip keep name order; a row is only moved when the order really changed, since moving
+  // it restarts its motion
+  const inOrder = (home, row) => {
+    let at = home.firstElementChild
+    for (const root of row) {
+      while (at?.hasAttribute('data-leaving')) at = at.nextElementSibling
+      if (root === at) at = at.nextElementSibling
+      else home.insertBefore(root, at)
+    }
+  }
+  inOrder(benchEl, snap.sessions.filter((s) => !s.talked).map((s) => nodes.get(s.id).root))
+  inOrder(skyEl, sky.map((c) => nodes.get(c.id).root))
   head(); place(); feed() // head() shows or hides the standing-by strip, which changes the board's height
 }
 
@@ -557,6 +633,7 @@ setInterval(() => {
 new ResizeObserver(() => place(false)).observe(board)
 setInterval(() => {
   for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) n.state.textContent = stateWords(s) }
+  for (const c of snap.cloud ?? []) { const n = nodes.get(c.id); if (n) paintCloud(n, c) }
   place() // nobody moves; the lines between quiet sessions fade
 }, 15000)
 
@@ -584,16 +661,21 @@ function demo() {
   const texts = ['Note 30 is built and live', 'Take the county picker next', 'Two checks failed, fixing them', 'Pictures are in the record folder', 'Hold: build-2 has that file', 'Done, pushed, nothing waiting']
   const state = { sessions: crew, hub: 't1', total: 41, pairs: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((b, i) => ({ a: 'b' + (i + 1), b: 't1', n: 3 + i * 2, last: now - i * 9 * min })), feed: [] }
   state.pairs.push({ a: 'b2', b: 'b3', n: 1, last: now - 50 * min })
+  state.cloud = [
+    { id: 'c1', name: 'cloud-1', state: 'running', at: now - 4 * min }, { id: 'c2', name: 'cloud-2', state: 'idle', at: now - 12 * min },
+    { id: 'c3', name: 'cloud-3', state: 'due', due: now + 9 * min },
+  ]
+  state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min }, { a: 'b1', b: 'c3', n: 0, last: now }]
   let k = 0
   const say = (from, to, read) => {
-    const name = (id) => crew.find((c) => c.id === id).name
+    const name = (id) => [...crew, ...state.cloud].find((c) => c.id === id).name
     state.feed.unshift({ id: 'm' + ++k, at: Date.now(), from: name(from), to: name(to), summary: texts[k % texts.length], read })
     state.feed.length = Math.min(state.feed.length, 12)
     state.total++
     apply(structuredClone(state))
     sent({ from, to })
   }
-  say('t1', 'b3', true); say('b1', 't1', true); say('t1', 'b5', false)
+  say('t1', 'b3', true); say('b1', 't1', true); say('t1', 'c1', true); say('t1', 'b5', false)
   crew[5].unread = 1
   apply(structuredClone(state))
   setInterval(() => {

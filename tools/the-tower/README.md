@@ -1,6 +1,7 @@
 # The Tower
 
-A live picture of the Claude Code sessions open on this laptop, and of the messages they send each other.
+A live picture of the Claude Code sessions open on this laptop, of the messages they send each other, and of the cloud
+sessions they started, checked or wrote to today.
 
 Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is there whenever the laptop is on.
 
@@ -41,6 +42,20 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   page adds them all up.
 - **A small number on a lamp** counts messages sent to that session that it has not read yet.
 - **`Window 48%`** is how full that session's context window is. At 60% it adds `time to wrap`.
+- **In the cloud**, along the top, holds cloud sessions: each cloud task a session here scheduled or checked today,
+  each cloud session a session here wrote to today, and each one the newest list of sessions shows working. The lamp
+  sits inside a cloud outline:
+
+  | State | Looks like | Says |
+  |---|---|---|
+  | Working | lit lamp, dashes that march round the cloud | `Working, checked 4 min ago` |
+  | Idle | dark lamp, a plain cloud | `Idle, checked 12 min ago` |
+  | Not started | empty lamp, a dotted cloud | `Starts 10:35 AM, not checked yet`, then `Was due 10:35 AM, ...` |
+
+  **`checked 4 min ago` is how old that state is.** The board cannot ask the cloud anything. It reads a cloud
+  session's state off the last time a session on this laptop looked at it, so a cloud session can have finished
+  while its lamp still says `Working`. A dotted line joins a cloud lamp to the session that started it or wrote to
+  it, and a message to it is a streak from that session up to the lamp.
 - **Standing by**, along the bottom, holds open sessions that have not messaged anyone today.
 - **The list on the right** is the latest twelve messages: who to whom, when, and the short summary the sender wrote.
 - **The browser tab** shows a count, like `(1) The Tower`, while any session needs you.
@@ -64,7 +79,18 @@ The board only reads. Both sources are written by Claude Code itself:
   `workflows/wf_<y>.json` appears only when the workflow is over, and `workflows/scripts/<name>-wf_<y>.js` gives its
   name.
 
-It never opens the `.key` files in `~/.claude/sessions`. It never sends a message's body to the page, only the short
+- For cloud sessions, four kinds of tool result in those transcripts, and in the transcripts of an open session's
+  helpers (`<session id>/subagents/agent-<x>.jsonl`, looked for every ten seconds):
+  - `RemoteTrigger` `create`: a session scheduled a cloud task. It gives the task's id, name and start time.
+  - `RemoteTrigger` `list_runs`: a session looked at a task's runs. It gives the newest run's id, and `running` or
+    `idle`.
+  - `ListAgents`: a session listed whom it can message. It gives each cloud session's name, and `running` or `idle`.
+    Only the newest list on disk counts.
+  - `SendMessage` to a cloud session: its receipt carries `sentToSession`. No arrival line ever follows, so the list
+    on the right never says `Not read yet` for it.
+
+It never opens the `.key` files in `~/.claude/sessions`. A scheduled task's record repeats the task's whole prompt: the
+board keeps only its id, name and start time. It never sends a message's body to the page, only the short
 summary. It answers on this laptop only, and only to `GET`.
 
 ## What it cannot tell
@@ -79,7 +105,15 @@ summary. It answers on this laptop only, and only to `GET`.
 - **A helper that comes back to work can take ten seconds to reappear.** Whatever looked finished is looked at again
   every ten seconds, not every second.
 - **A session started from inside another session** writes no status file, so it never appears.
-- **Sessions on another machine, or in the cloud,** are not on this laptop's disk.
+- **What a cloud session is doing right now.** Its lamp is as old as the last look from this laptop (see `checked`
+  above). A task whose start time has passed stays `Was due` until a session looks at its runs, even if it started on
+  time.
+- **A cloud session nobody here started, checked or wrote to today**, unless the newest list of sessions shows it
+  working. One started from the phone or the web shows up only that way.
+- **Whether a cloud session read a message.** Its transcript is not on this disk.
+- **A cloud session started another way** (`claude --cloud`, a helper inside a workflow) is not read as a start. It
+  appears once a session lists it working or writes to it.
+- **Sessions on another machine** (Remote Control) are not on this laptop's disk, and are not shown.
 
 ## If a Claude Code update breaks it
 

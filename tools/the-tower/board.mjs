@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// The Tower: a live picture of the Claude Code sessions open on this laptop, and of the messages they send each other.
+// The Tower: a live picture of the Claude Code sessions open on this laptop, of the messages they send each other, and
+// of the cloud sessions they started, looked at or messaged.
 //
 //   node tools/the-tower/board.mjs [--port 9010]      then open http://localhost:9010/
 //
 // It only READS. Two sources, both written by Claude Code itself:
 //   ~/.claude/sessions/<pid>.json          one small file per open session: name, status (busy / idle / waiting), times
 //   ~/.claude/projects/<folder>/<id>.jsonl each session's transcript: a sent message and its arrival share one msg_id
+// A cloud session has neither on this disk: see "Cloud sessions" below for what stands in for them.
 // The `<pid>.<hash>.key` files beside the status files are never opened. Message BODIES are never read into memory past
 // the line they sit on, and never sent to the page: the page gets names, states, times and each message's short summary.
 // The server answers on this laptop only (loopback, Host checked), GET only.
@@ -38,7 +40,7 @@ const FEED = 12
 const UUID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/
 // A cheap test before the JSON parse. The same words also sit inside huge housekeeping lines, so every hit is still
 // judged by its own `type` and keys after parsing.
-const WORTH_PARSING = /"msg_id"|"name":"SendMessage"|"customTitle"|"aiTitle"/
+const WORTH_PARSING = /"msg_id"|"name":"SendMessage"|"customTitle"|"aiTitle"|"listing"|trigger_id|CREATE_TRIGGER_OUTCOME/
 
 // "Today" starts at midnight, but never less than three hours back: someone working past midnight keeps the
 // coordinator in the middle and the unread counts on the lamps.
@@ -97,7 +99,7 @@ function readRegistry() {
 
 const files = new Map() // sessionId -> { path, sid, offset, rest, title, aiTitle, pending, mtime, pct, hasTurn, usageSize, usageAt }
 const where = new Map() // sessionId -> transcript path, for every transcript on disk
-const msgs = new Map() // msg_id -> { fromSid, toSid, toRaw, fromName, fromPipe, summary, sentAt, deliveredAt }
+const msgs = new Map() // msg_id -> { fromSid, toSid, toRaw, fromName, fromPipe, summary, sentAt, deliveredAt, cloud, cloudName }
 const toAnnounce = [] // msg_ids first seen after start-up, waiting for both ends to be known
 let booted = false
 let indexedAt = 0
@@ -156,6 +158,94 @@ function arrived(f, origin, timestamp) {
   note(origin.msg_id, { toSid: f.sid, fromName: str(origin.name), fromPipe: str(origin.from), deliveredAt: Date.parse(timestamp) })
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Cloud sessions
+//
+// A cloud session's status file and transcript are not on this disk. The board knows only what a session here did or
+// saw. Each of these is a tool result in that session's transcript, or in its helper's when it handed the job on:
+//   it scheduled a cloud task       RemoteTrigger create     the task's id, its name, when it is due to start
+//   it looked at a task's runs      RemoteTrigger list_runs  the run's id, and whether it is working or idle
+//   it listed whom it can message   ListAgents               each cloud session by name, working or idle
+//   it sent a message to one        SendMessage              marked with the cloud session's id. No arrival line ever
+//                                                            follows, so such a message is never "read" or "not read"
+// So a cloud lamp's state is as old as the last look, and the page says how old that is.
+
+const tasks = new Map() // cloud task id -> { name, by, made, due, state, at, run }
+let roster = { at: 0, rows: new Map() } // the newest list of sessions in any transcript: cloud session name -> state
+const sides = new Map() // a helper's transcript path -> { path, sid (its session), side, offset, rest }
+let sidesAt = 0
+const bare = (id) => String(id).replace(/^[a-z]+_/, '') // one run is cse_<x> among a task's runs and session_<x> elsewhere
+const plainTitle = (t) => (typeof t === 'string' ? str(t.replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 80)) : undefined)
+
+function sawCloud(f, r, at) {
+  if (!(at > 0)) return
+  if (typeof r.listing === 'string' && Array.isArray(r.sections)) {
+    if (at <= roster.at) return
+    const rows = new Map()
+    for (const s of r.sections) {
+      for (const row of Array.isArray(s?.rows) ? s.rows : []) {
+        if (row?.type !== 'cloud' || !str(row.name)) continue
+        rows.set(row.name, row.status === 'running' || rows.get(row.name) === 'running' ? 'running' : 'idle')
+      }
+    }
+    roster = { at, rows }
+    return
+  }
+  if (r.status !== 200 || typeof r.json !== 'string') return
+  let js
+  try {
+    js = JSON.parse(r.json)
+  } catch {
+    return
+  }
+  const t = js?.trigger
+  if (t && typeof t.id === 'string' && str(t.name)) {
+    const e = tasks.get(t.id) ?? tasks.set(t.id, {}).get(t.id)
+    e.name = t.name.slice(0, 80)
+    if (js.outcome || !e.by) e.by = f.sid // the session that scheduled it, over one that only looked at it
+    e.made = Math.max(e.made ?? 0, at)
+    e.due = Date.parse(t.next_run_at ?? t.run_once_at) || e.due
+  } else if (typeof js?.trigger_id === 'string' && Array.isArray(js.data)) {
+    const run = js.data[0] // the run that was active last
+    if (!run || typeof run.id !== 'string') return
+    const e = tasks.get(js.trigger_id) ?? tasks.set(js.trigger_id, {}).get(js.trigger_id)
+    e.by ??= f.sid
+    e.name ??= plainTitle(run.title)
+    if (at <= (e.at ?? 0)) return
+    e.at = at
+    e.state = run.worker_status === 'running' ? 'running' : 'idle'
+    e.run = bare(run.id)
+  }
+}
+
+// A send to a cloud session carries that session's id. Its name is read from the receipt, where the name the session
+// list gives it stands between the arrow and the bracket; the address as typed is the fallback.
+function cloudEnd(r, to) {
+  if (!str(r.sentToSession)) return {}
+  const text = str(r.message) ?? ''
+  const cut = text.indexOf(' (a Claude session running in the cloud')
+  const arrow = cut > 0 ? text.lastIndexOf('→ ', cut) : -1
+  const name = (arrow > -1 ? str(text.slice(arrow + 2, cut)) : undefined) ?? str(to?.replace(/ \[[0-9a-f]+\]$/, ''))
+  return { cloud: r.sentToSession, cloudName: name?.slice(0, 80) }
+}
+
+// Every ten seconds: the helpers' transcripts of each open session that were written today.
+function followHelpers() {
+  sidesAt = Date.now()
+  const since = midnight()
+  for (const [p, f] of sides) if (!registry.has(f.sid)) sides.delete(p)
+  for (const sid of registry.keys()) {
+    const transcript = where.get(sid)
+    if (!transcript) continue
+    const dir = path.join(transcript.slice(0, -'.jsonl'.length), 'subagents')
+    for (const n of ls(dir)) {
+      if (!/^agent-.+\.jsonl$/.test(n)) continue
+      const p = path.join(dir, n)
+      if (!sides.has(p) && wrote(p) >= since) sides.set(p, { path: p, sid, side: true, offset: 0, rest: null })
+    }
+  }
+}
+
 function ingest(f, line) {
   if (!WORTH_PARSING.test(line)) return
   let j
@@ -165,6 +255,10 @@ function ingest(f, line) {
     return
   }
   if (!j || typeof j !== 'object') return
+  if (f.side) {
+    if (j.type === 'user' && j.toolUseResult && typeof j.toolUseResult === 'object') sawCloud(f, j.toolUseResult, Date.parse(j.timestamp))
+    return
+  }
   if (j.type === 'custom-title' && typeof j.customTitle === 'string') f.title = j.customTitle
   else if (typeof j.aiTitle === 'string') f.aiTitle = j.aiTitle
   else if (j.type === 'assistant') {
@@ -176,15 +270,17 @@ function ingest(f, line) {
       f.pending.set(b.id, { to: str(b.input.to) ?? str(b.input.recipient), summary: str(b.input.summary) })
     }
   } else if (j.type === 'user') {
-    const id = j.toolUseResult?.msg_id
+    const r = j.toolUseResult
+    const id = r?.msg_id
     if (typeof id === 'string') {
       const parts = j.message?.content
       const call = Array.isArray(parts) ? parts.find((x) => x?.type === 'tool_result')?.tool_use_id : undefined
       const sent = f.pending.get(call)
       f.pending.delete(call)
-      if (j.toolUseResult.success === false) return
-      note(id, { fromSid: f.sid, toRaw: sent?.to, summary: sent?.summary, sentAt: Date.parse(j.timestamp) })
+      if (r.success === false) return
+      note(id, { fromSid: f.sid, toRaw: sent?.to, summary: sent?.summary, sentAt: Date.parse(j.timestamp), ...cloudEnd(r, sent?.to) })
     } else if (j.origin?.kind === 'peer') arrived(f, j.origin, j.timestamp)
+    else if (r && typeof r === 'object') sawCloud(f, r, Date.parse(j.timestamp))
   } else if (j.type === 'attachment') {
     const a = j.attachment
     if (a?.type === 'queued_command' && a.origin?.kind === 'peer') arrived(f, a.origin, j.timestamp)
@@ -200,6 +296,7 @@ function drain(f) {
   } catch {
     // The transcript moved (a session that changes folder takes its transcript along). Forget the path: the next
     // tick finds the new one and reads it from the top, and a message already noted is not counted twice.
+    if (f.side) return void sides.delete(f.path)
     files.delete(f.sid)
     where.delete(f.sid)
     return
@@ -448,10 +545,62 @@ function build() {
   const tally = (sid) => count.get(sid) ?? count.set(sid, { today: 0, recent: 0, unread: 0 }).get(sid)
   const pairs = new Map()
   const today = []
+
+  // The cloud lamps: every task scheduled or looked at today, then the sessions the newest list shows working.
+  const sky = new Map() // cloud key -> the lamp the page gets
+  const named = new Map() // a cloud session's name -> its key
+  const ties = new Map() // one line from an open session to a cloud lamp it started or messaged
+  const tie = (sid, key, at, n) => {
+    if (!registry.has(sid)) return
+    const k = sid + '|' + key
+    const t = ties.get(k) ?? ties.set(k, { a: sid, b: 'c:' + key, n: 0, last: 0 }).get(k)
+    t.n += n
+    t.last = Math.max(t.last, at ?? 0)
+  }
+  for (const [id, e] of tasks) {
+    const newest = Math.max(e.made ?? 0, e.at ?? 0, e.due ?? 0)
+    if (!(newest >= since)) {
+      if (newest < since - 86400000) tasks.delete(id)
+      continue
+    }
+    sky.set(id, { id: 'c:' + id, name: e.name ?? 'cloud task', state: e.state ?? 'due', at: e.at, due: e.state ? undefined : e.due })
+    if (e.name) named.set(e.name, id)
+    tie(e.by, id, e.made ?? e.at, 0)
+  }
+  const listed = roster.at >= since ? roster.rows : new Map()
+  for (const [name, state] of listed) {
+    const lamp = sky.get(named.get(name) ?? named.get(plainTitle(name)))
+    if (lamp) {
+      if (roster.at > (lamp.at ?? 0)) Object.assign(lamp, { state, at: roster.at, due: undefined })
+    } else if (state === 'running') {
+      sky.set('n:' + name, { id: 'c:n:' + name, name, state, at: roster.at })
+      named.set(name, 'n:' + name)
+    }
+  }
+
   for (const [id, m] of msgs) {
     const at = m.sentAt ?? m.deliveredAt
     if (!(at >= since)) {
       if (at < since - 86400000) msgs.delete(id)
+      continue
+    }
+    if (m.cloud) {
+      // To the cloud: the run of a task above, else the session of that name, which gets a lamp for being written to.
+      if (!m.fromSid) continue
+      let key = null
+      for (const [tid, e] of tasks) if (e.run === bare(m.cloud) && sky.has(tid)) key = tid
+      key ??= m.cloudName ? (named.get(m.cloudName) ?? 'n:' + m.cloudName) : null
+      if (!key) continue
+      if (!sky.has(key)) {
+        const state = listed.get(m.cloudName)
+        sky.set(key, { id: 'c:' + key, name: m.cloudName, state: state ?? 'unknown', at: state ? roster.at : undefined })
+        named.set(m.cloudName, key)
+      }
+      m.sky = key
+      today.push({ id, at, from: m.fromSid, toName: sky.get(key).name, m })
+      tally(m.fromSid).today++
+      if (now - at < RECENT_MS) tally(m.fromSid).recent++
+      tie(m.fromSid, key, at, 1)
       continue
     }
     const { from, to } = ends(m)
@@ -482,6 +631,7 @@ function build() {
     if (hub) break
   }
 
+  const tied = new Set([...ties.values()].map((t) => t.a)) // a session with a cloud lamp of its own stands on the board
   const sessions = [...registry.values()]
     .map((j) => {
       const f = files.get(j.sessionId)
@@ -494,8 +644,8 @@ function build() {
         since: j.statusUpdatedAt ?? j.updatedAt ?? j.startedAt,
         folder: j.cwd ? path.basename(j.cwd) : undefined,
         pct: f?.pct ?? undefined,
-        ready: j.status === 'idle' && !f?.hasTurn && !c,
-        talked: Boolean(c),
+        ready: j.status === 'idle' && !f?.hasTurn && !c && !tied.has(j.sessionId),
+        talked: Boolean(c) || tied.has(j.sessionId),
         unread: c?.unread || undefined,
         crew: crewNow.get(j.sessionId),
       }
@@ -507,7 +657,10 @@ function build() {
     hub: hub?.sid ?? null,
     pairs: [...pairs.values()],
     total: today.length,
-    feed: today.slice(0, FEED).map(({ id, at, from, to, m }) => ({ id, at, from: nameOf(from), to: nameOf(to), summary: m.summary, read: Boolean(m.deliveredAt) })),
+    // a message to the cloud goes out as read: nothing on this disk can ever say it was not
+    feed: today.slice(0, FEED).map(({ id, at, from, to, toName, m }) => ({ id, at, from: nameOf(from), to: toName ?? nameOf(to), summary: m.summary, read: Boolean(m.deliveredAt || m.cloud) })),
+    cloud: [...sky.values()].sort((x, y) => natural.compare(x.name, y.name)),
+    ties: [...ties.values()],
   }
 }
 
@@ -515,7 +668,7 @@ function build() {
 // The loop
 
 const clients = new Set()
-let latest = '{"sessions":[],"hub":null,"pairs":[],"total":0,"feed":[]}'
+let latest = '{"sessions":[],"hub":null,"pairs":[],"total":0,"feed":[],"cloud":[],"ties":[]}'
 const send = (res, event, data) => res.write(`event: ${event}\ndata: ${data}\n\n`)
 
 function tick() {
@@ -525,6 +678,8 @@ function tick() {
     follow(sid)
   }
   for (const f of files.values()) if (registry.has(f.sid) || !booted) drain(f)
+  if (Date.now() - sidesAt > RECHECK_MS) followHelpers()
+  for (const f of sides.values()) drain(f)
   for (const [sid, j] of registry) {
     const f = files.get(sid)
     if (!f) continue
@@ -555,8 +710,15 @@ function tick() {
     const id = toAnnounce[i]
     const m = msgs.get(id)
     const at = m?.sentAt ?? m?.deliveredAt
-    const { from, to } = m ? ends(m) : {}
     const stale = !m || Date.now() - at > 60000
+    if (m?.cloud) {
+      // one way, from the sender to the cloud lamp build() just gave it
+      if (!stale && !m.sky) continue
+      toAnnounce.splice(i, 1)
+      if (!stale && registry.has(m.fromSid)) for (const res of clients) send(res, 'sent', JSON.stringify({ id, from: m.fromSid, to: 'c:' + m.sky }))
+      continue
+    }
+    const { from, to } = m ? ends(m) : {}
     if (!stale && !(from && to)) continue
     toAnnounce.splice(i, 1)
     if (stale || from === to || !registry.has(from) || !registry.has(to)) continue

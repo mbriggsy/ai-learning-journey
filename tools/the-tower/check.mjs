@@ -40,6 +40,16 @@ add(B, { type: 'user', timestamp: now(), message: { role: 'user', content: 'help
 // helpers and a workflow under session a (busy); one unfinished helper under session b (idle), which must not show
 const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text) }
 const folder = (sid, ...rest) => path.join(home, 'projects', 'C--sim', sid, ...rest)
+
+// the cloud, in history: session a listed whom it can message (one cloud session working, one idle), and a HELPER of
+// session a scheduled a cloud task. The task's record repeats its whole prompt, which must never reach the page.
+const toolLine = (sid, toolUseResult) => ({ type: 'user', timestamp: now(), sessionId: sid, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_x', content: 'PRIVATE BODY' }] }, toolUseResult })
+const listing = (rows) => ({ listing: 'PRIVATE BODY', sections: [{ kind: 'sessions', rows: [{ name: 'sim-b', ref: 'b0b0b0', type: 'interactive', status: 'idle' }, ...rows] }], notes: [] })
+const cloudRow = (name, status) => ({ name, ref: 'c0c0c0', type: 'cloud', status })
+add(A, toolLine(A, listing([cloudRow('sim-cloud-old', 'running'), cloudRow('sim-cloud-quiet', 'idle')])))
+const task = { id: 'trig_sim1', name: 'sim-task', next_run_at: new Date(Date.now() + 36e5).toISOString(), job_config: { prompt: 'PRIVATE BODY' } }
+put(folder(A, 'subagents', 'agent-c1.meta.json'), JSON.stringify({ description: 'schedules the cloud task', finished: true }))
+put(folder(A, 'subagents', 'agent-c1.jsonl'), JSON.stringify(toolLine(A, { status: 200, json: JSON.stringify({ outcome: 'CREATE_TRIGGER_OUTCOME_CREATED', trigger: task }), summary: 'PRIVATE BODY' })) + '\n')
 const helper = (sid, id, meta, lastLine) => {
   put(folder(sid, 'subagents', `agent-${id}.meta.json`), JSON.stringify({ agentType: 'general-purpose', description: 'helper ' + id, ...meta }))
   put(folder(sid, 'subagents', `agent-${id}.jsonl`), JSON.stringify({ type: 'user', message: { role: 'user', content: 'PRIVATE BODY' } }) + '\n' + JSON.stringify(lastLine) + '\n')
@@ -92,6 +102,10 @@ const crewOf = (sid) => last().sessions.find((x) => x.id === sid)?.crew
 check(JSON.stringify(crewOf(A)?.helpers) === '["helper h1"]', `one plain helper at work under a: the finished one and the one resting are left out (got ${JSON.stringify(crewOf(A)?.helpers)})`)
 check(JSON.stringify(crewOf(A)?.flows) === '[{"name":"my-review","working":["review:b"],"done":1}]', `one workflow under a, by name, 1 at work and 1 done; the earlier, finished workflow is left out (got ${JSON.stringify(crewOf(A)?.flows)})`)
 check(crewOf(B) === undefined, 'an idle session shows no helpers, whatever its folder lists')
+const sky = (name) => last().cloud?.find((c) => c.name === name)
+check(sky('sim-cloud-old')?.state === 'running' && !sky('sim-cloud-quiet'), 'cloud: the session the list shows working has a lamp; the idle one nobody wrote to has none')
+check(sky('sim-task')?.state === 'due' && sky('sim-task')?.due > Date.now(), `cloud: a task scheduled by a helper has a lamp, not started yet (got ${JSON.stringify(sky('sim-task'))})`)
+check(s?.ties?.some((t) => t.a === A && t.b === 'c:trig_sim1' && t.n === 0), 'cloud: a line joins the task to the session whose helper scheduled it')
 
 // live 1: a -> b by NAME; the result line arrives in two halves; delivery follows
 call(A, 'toolu_1', 'sim-b')
@@ -123,6 +137,27 @@ check(s.pairs.length === 2, `2 pairs: a-b and a-c (got ${s.pairs.length})`)
 check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'no message body ever reached the page')
 check(!events.some((e) => e.raw.includes('cc-msg-')), 'no pipe address ever reached the page')
 check(!events.some((e) => e.raw.includes('msg-FAKE')), 'the housekeeping look-alike was not counted')
+
+// the cloud, live: a looks at its task's run (now working), writes to that run by its id, and writes to the idle cloud
+// session by name. Neither message can ever be read on this disk.
+add(A, toolLine(A, { status: 200, json: JSON.stringify({ trigger_id: 'trig_sim1', data: [{ id: 'cse_SIMRUN', title: '⚡ sim-task', status: 'active', worker_status: 'running' }] }) }))
+const receipt = (name) => `“PRIVATE BODY” → ${name} (a Claude session running in the cloud; PRIVATE BODY)`
+const cloudSend = (id, to, name, msg, session) => { call(A, id, to); add(A, { ...result(A, id, msg), toolUseResult: { success: true, message: receipt(name), display: 'PRIVATE BODY', msg_id: msg, sentToSession: session } }) }
+cloudSend('toolu_c1', 'session_SIMRUN', 'another name for it', 'msg-c1', 'session_SIMRUN')
+cloudSend('toolu_c2', 'sim-cloud-quiet [c0c0c0]', 'sim-cloud-quiet', 'msg-c2', 'session_SIMQUIET')
+await sleep(1800)
+s = last()
+const toCloud = events.filter((e) => e.ev === 'sent' && e.data.from === A && e.data.to.startsWith('c:'))
+check(sky('sim-task')?.state === 'running' && sky('sim-task')?.at > 0, `cloud: the task reads working once a session has looked at its run (got ${JSON.stringify(sky('sim-task'))})`)
+check(toCloud.some((e) => e.data.to === 'c:trig_sim1'), 'cloud: pulse a -> the task, for a message addressed by the run\'s id')
+check(toCloud.some((e) => e.data.to === 'c:n:sim-cloud-quiet') && sky('sim-cloud-quiet')?.state === 'idle', 'cloud: pulse a -> the idle cloud session, which gets a lamp for being written to')
+check(toCloud.length === 2 && s.total === 6, `cloud: 2 pulses, and 6 messages counted (got ${toCloud.length} and ${s.total})`)
+check(s.feed[0]?.read === true && s.feed[1]?.read === true && ['sim-task', 'sim-cloud-quiet'].includes(s.feed[0]?.to), `cloud: both show in the list under the lamp's name, never as "not read yet" (got ${JSON.stringify(s.feed.slice(0, 2))})`)
+check(s.sessions.length === 3 && s.pairs.length === 2, 'cloud: no cloud lamp is counted as a session or a pair')
+check(!events.some((e) => e.raw.includes('PRIVATE BODY') || e.raw.includes('SIMRUN') || e.raw.includes('SIMQUIET')), 'cloud: no prompt, receipt or session id reached the page')
+add(A, toolLine(A, listing([cloudRow('sim-cloud-old', 'idle'), cloudRow('sim-cloud-quiet', 'idle')])))
+await sleep(1500)
+check(!sky('sim-cloud-old') && sky('sim-cloud-quiet'), 'cloud: a newer list that shows it idle takes the unwritten-to lamp away')
 
 // the workflow's last agent ends, then the workflow closes; the plain helper finishes
 fs.appendFileSync(journal, JSON.stringify({ type: 'result', key: 'k2', agentId: 'x2', result: 'x' }) + '\n')

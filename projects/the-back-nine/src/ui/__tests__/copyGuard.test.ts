@@ -2112,6 +2112,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // Act 6 · RC13b, Expenses and Goals.
     profileRetirementOf: slots.profileRetirementOf('Alex’s'),
     profileExtrasOf: slots.profileExtrasOf('your'),
+    careRowOf: slots.careRowOf('Alex’s'),
+    careRowValue: slots.careRowValue('Home care', '80,080', 2),
+    careYearsItem: slots.careYearsItem(2),
+    careSurveyHelp: slots.careSurveyHelp(2025),
+    careGrowthHelp: slots.careGrowthHelp('1.14'),
+    careHealthNotePartial: slots.careHealthNotePartial('Alex', 'Sam'),
     profileLeftOverIn: slots.profileLeftOverIn(2026),
     profileShortIn: slots.profileShortIn(2026),
     profileBudgetLineOf: slots.profileBudgetLineOf(2),

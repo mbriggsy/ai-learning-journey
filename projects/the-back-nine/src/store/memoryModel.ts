@@ -219,6 +219,9 @@ export interface ScenarioDraft
       | 'laterStop'
       // "Neither of us works longer", an answer (schema version 23; ABSENT = not answered, and the run is the same).
       | 'stopTogether'
+      // Each person's long-term care cost (schema version 25; ABSENT = no care cost is counted). A USER FACT carried via
+      // `...draft` at Save.
+      | 'longTermCareByPerson'
       | 'retirementAccountsHeld'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState

@@ -838,7 +838,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
     expect(v.metrics).toEqual([
       // The key figure's council (2026-12-16): the plan as entered's figure is what it PAID, $1,107,883 (in full through
       // 2043, part of 2044, then what its other income left), never the $1,373,700 it asked for (re-measured 2026-12-19, the bracket tops’ slower rise).
-      'In this future, with Guardrails, living spending adds up to about $1,125,000 from 2026 to 2049. With the spending you entered, living spending adds up to about $1,108,000 over the same years. The money runs out in 2044. After that, living spending comes from your other income once tax, health costs and any loan payments are paid: about $5,900 in 2049, where your plan has $51,500 for one of you.',
+      'In this future, with Guardrails, living spending adds up to about $1,125,000 from 2026 to 2049. With the spending you entered, living spending adds up to about $1,108,000 over the same years. The money runs out in 2044. After that, living spending comes from your other income once tax, health costs, any loan payments and any long-term care cost are paid: about $5,900 in 2049, where your plan has $51,500 for one of you.',
       expect.stringMatching(/^It cut spending in /),
       // The rough relief line carries the rule's own end balance (U10's second read, B-O1): the last row's $66,502.
       'With Guardrails, no year runs out of money in the rough market: about $67,000 of savings is left at the end of 2049, in today’s dollars.',
@@ -1709,14 +1709,14 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
   }
   // The source clause, word for word in every multi-year form (the after-run-out plan's U7: the rule's later years are
   // income less tax, premiums, the held medical and the loans, never named "what your other income pays").
-  const SOURCE = 'and after that from your other income once tax, health costs and any loan payments are paid.'
+  const SOURCE = 'and after that from your other income once tax, health costs, any loan payments and any long-term care cost are paid.'
   // The engine's own household's line (`budgetguardrails` with $837,500 in its IRA, at a typed 8%, steady; its test below):
   // drawn $1,307,862.40 taken and $1,013,200 entered; later $98,635.94 with the rule and 7 × $51,500 = $360,500 as entered;
   // in all $1,406,498.34 and $1,373,700. On $1,000 the parts don't add: 1,308,000 + 99,000 = 1,407,000, the total 1,406,000.
   // So the block's step is $100: 1,307,900 + 98,600 = 1,406,500, the total printed 1,406,500; 1,013,200 + 360,500 =
   // 1,373,700, the total printed 1,373,700.
   const PLANTED_TOTAL =
-    'In this future, with Guardrails, living spending adds up to about $1,307,900 from 2026 to 2042. The spending you entered adds up to about $1,013,200 over the same years. Over the rest of the plan, 2043 to 2049, the spending you entered adds up to about $360,500. With Guardrails the money runs out in 2043, and living spending over those same years adds up to about $98,600: in 2043 partly from the last of your savings, and after that from your other income once tax, health costs and any loan payments are paid. In 2049 that is about $5,900, where your plan has $51,500 for one of you.'
+    'In this future, with Guardrails, living spending adds up to about $1,307,900 from 2026 to 2042. The spending you entered adds up to about $1,013,200 over the same years. Over the rest of the plan, 2043 to 2049, the spending you entered adds up to about $360,500. With Guardrails the money runs out in 2043, and living spending over those same years adds up to about $98,600: in 2043 partly from the last of your savings, and after that from your other income once tax, health costs, any loan payments and any long-term care cost are paid. In 2049 that is about $5,900, where your plan has $51,500 for one of you.'
   // The close: the two totals never without both sides' savings (four of six cold readers took the bare pair as Guardrails
   // winning). As entered the plan ends 2049 with $176,212.91, its table's own closing balance: on the line's $100, 176,200.
   const PLANTED_CLOSE =
@@ -1831,7 +1831,7 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     const last = (v: number) => total(guard(inputOf(GUARDRAILS, lostLane(entered, { fromYear: year(3), living: [41_000, v] }), 'steady'))).split(SOURCE)[1]
     expect([11_770, 320, 30].map(last)).toEqual([` In ${year(4)} that is about $12,000, where your plan has $55,000 for living.`, ` In ${year(4)} that is about $300, where your plan has $55,000 for living.`, ` In ${year(4)} that is less than $100, where your plan has $55,000 for living.`])
     expect(last(0)).toBe(
-      ` In ${year(4)} nothing is left for living, where your plan calls for $55,000 for living. In a year that leaves nothing, your other income is no more than that year’s tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.`,
+      ` In ${year(4)} nothing is left for living, where your plan calls for $55,000 for living. In a year that leaves nothing, your other income is no more than that year’s tax, health costs, any loan payments and any long-term care cost, and what the year falls short by isn’t worked out here.`,
     )
   })
 
@@ -1896,7 +1896,7 @@ describe('a future where the plan as entered runs out (the key figure’s counci
   const drawn = [ROW(0, { test: TEST(1), livingTaken: 60_000 }), ROW(1, { test: TEST(0.75), events: RULE_EVENT.raise, livingTaken: 60_000 }), ROW(2, { test: TEST(1), livingTaken: 70_000 })]
   const out = (t: number): LedgerYearRow => ({ ...ROW(t, {}), ranOut: true }) as LedgerYearRow
   const key = (v: { readonly metrics: readonly string[] }) => v.metrics.filter((m) => m.includes('In this future') && m.includes('living spending') || m.startsWith('In all, from'))
-  const SOURCE = 'After the money runs out, living spending comes from your other income once tax, health costs and any loan payments are paid'
+  const SOURCE = 'After the money runs out, living spending comes from your other income once tax, health costs, any loan payments and any long-term care cost are paid'
   const both = <T,>(v: T) => ({ steady: v, rough: v })
   const oneYear = { enteredLivingFromRuleRunOut: both({ fromYear: year(3), living: [60_000] }), ruleLivingFromRunOut: both({ fromYear: year(3), living: [30_000] }) }
 
@@ -1948,7 +1948,7 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     )
     // A last year that leaves nothing is never in the close as paid: both, then one side alone.
     const tail = (rows: Parameters<typeof inputOf>[1]) => key(guard(inputOf(GUARDRAILS, rows, 'steady')))[0]!.split(SOURCE)[1]
-    const WHY = 'In a year that leaves nothing, your other income is no more than that year’s tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.'
+    const WHY = 'In a year that leaves nothing, your other income is no more than that year’s tax, health costs, any loan payments and any long-term care cost, and what the year falls short by isn’t worked out here.'
     expect(tail(lane(4, [60_000, 60_000, 60_000, 60_000, 25_000, 0, 0], 0))).toBe(
       `. Nothing is left for living from ${year(4)} on with Guardrails and from ${year(5)} on with the spending you entered. In ${year(6)} your plan calls for $60,000 for living. ${WHY}`,
     )
@@ -1973,13 +1973,13 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     const lane = (enteredOut: number, living: readonly number[]) => ({ ...fixtureRows(drawn), enteredRanOut: both(year(enteredOut)), enteredLivingPaid: both({ fromYear: year(0), living }) })
     // $60,000 + $25,400 + $10,000 = $95,400, on $1,000: 95,000. It asked for $180,000.
     expect(key(guard(inputOf(GUARDRAILS, lane(1, [60_000, 25_400, 10_000]), 'steady')))).toEqual([
-      `In this future, with Guardrails, living spending adds up to about $190,000 from ${year(0)} to ${year(2)}. With the spending you entered, living spending adds up to about $95,000 over the same years. The money runs out in ${year(1)}. After that, living spending comes from your other income once tax, health costs and any loan payments are paid: about $10,000 in ${year(2)}, where your plan has $60,000 for living.`,
+      `In this future, with Guardrails, living spending adds up to about $190,000 from ${year(0)} to ${year(2)}. With the spending you entered, living spending adds up to about $95,000 over the same years. The money runs out in ${year(1)}. After that, living spending comes from your other income once tax, health costs, any loan payments and any long-term care cost are paid: about $10,000 in ${year(2)}, where your plan has $60,000 for living.`,
     ])
     // Out in the last year itself: no year follows, so no clause about one.
     expect(key(guard(inputOf(GUARDRAILS, lane(2, [60_000, 60_000, 25_000]), 'steady')))[0]).toMatch(new RegExp(` With the spending you entered, living spending adds up to about \\$145,000 over the same years. The money runs out in ${year(2)}\\.$`))
     // A last year that leaves nothing says so by this side's name, with why: with Guardrails that year has its $70,000.
-    expect(key(guard(inputOf(GUARDRAILS, lane(1, [60_000, 25_400, 0]), 'steady')))[0]!.split(' any loan payments are paid')[1]).toBe(
-      `. With the spending you entered nothing is left for living in ${year(2)}, where your plan calls for $60,000 for living. In a year that leaves nothing, your other income is no more than that year’s tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.`,
+    expect(key(guard(inputOf(GUARDRAILS, lane(1, [60_000, 25_400, 0]), 'steady')))[0]!.split(' any long-term care cost are paid')[1]).toBe(
+      `. With the spending you entered nothing is left for living in ${year(2)}, where your plan calls for $60,000 for living. In a year that leaves nothing, your other income is no more than that year’s tax, health costs, any loan payments and any long-term care cost, and what the year falls short by isn’t worked out here.`,
     )
     // A list that starts before the chart's first drawn year is read from that year on, never from its own first entry.
     const early = { ...lane(1, [60_000, 25_400, 10_000]), enteredLivingPaid: both({ fromYear: year(-1), living: [99_000, 60_000, 25_400, 10_000] }) }
@@ -2019,7 +2019,7 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     expect(Math.round(paid.living[18]!)).toBe(16_011)
     for (const [i, v] of paid.living.slice(19).entries()) expect(v).toBeCloseTo(r.ruleLivingFromRunOut!.rough!.living[3 + i]!, 2)
     expect(key(guard({ ...inputOf(l.settings, r, 'rough'), lineEnds: l.lineEnds }))).toEqual([
-      'In this future, from 2026 to 2049, living spending adds up to about $1,134,000 with Guardrails and about $1,114,000 with the spending you entered. Of that, the years from 2042, when the money runs out with Guardrails, come to about $85,000 with Guardrails and about $160,000 with the spending you entered. After the money runs out, living spending comes from your other income once tax, health costs and any loan payments are paid: about $5,900 in 2049 either way, where your plan has $51,500 for one of you.',
+      'In this future, from 2026 to 2049, living spending adds up to about $1,134,000 with Guardrails and about $1,114,000 with the spending you entered. Of that, the years from 2042, when the money runs out with Guardrails, come to about $85,000 with Guardrails and about $160,000 with the spending you entered. After the money runs out, living spending comes from your other income once tax, health costs, any loan payments and any long-term care cost are paid: about $5,900 in 2049 either way, where your plan has $51,500 for one of you.',
     ])
   })
 
@@ -2394,13 +2394,13 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
   const lasting = (paid: readonly number[], rows: readonly LedgerYearRow[] = drawn) => ({ ...fixtureRows(rows), enteredRanOut: both(year(1)), enteredLivingPaid: both({ fromYear: year(0), living: [ASK, ...paid] }) })
   const line = (v: { readonly metrics: readonly string[] }) => v.metrics.find((m) => m.startsWith('In this future, '))!
   const said = (rows: Parameters<typeof inputOf>[1], over: Partial<RuleChartInput> = {}) => line(guard({ ...inputOf(GUARDRAILS, rows, 'steady'), ...over }))
-  const PAID = 'your other income once tax, health costs and any loan payments are paid'
+  const PAID = 'your other income once tax, health costs, any loan payments and any long-term care cost are paid'
   /** The line after its source clause. */
   const after = (rows: Parameters<typeof inputOf>[1], over: Partial<RuleChartInput> = {}) => said(rows, over).split(PAID)[1]
   const HAS = 'where your plan has $60,000 for living'
   /** Beside a year that leaves nothing: never what the plan "has" (a cold read took it as $36,000 still in hand). */
   const CALLS = 'where your plan calls for $60,000 for living'
-  const BILLS = 'your other income is no more than that year’s tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.'
+  const BILLS = 'your other income is no more than that year’s tax, health costs, any loan payments and any long-term care cost, and what the year falls short by isn’t worked out here.'
   const WHY = `In a year that leaves nothing, ${BILLS}`
   /** The couple with the second of them living through year `t`. */
   const until = (t: number): RuleLaneMeta => ({ ...META, route: 'spine', people: META.people.map((p, i) => (i === 0 ? p : { ...p, lastAge: p.currentAge + t })) })
@@ -2500,7 +2500,7 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
   it('the rule out in the plan’s last year: why that year leaves nothing, and the plan as entered’s lowest year before it', () => {
     // The plan as entered lasts.
     expect(said(lane([0])).split(' With Guardrails the money')[1]).toBe(
-      ' runs out that year, and nothing is left for living. Your other income that year is no more than its tax, health costs and any loan payments, and what the year falls short by isn’t worked out here.',
+      ' runs out that year, and nothing is left for living. Your other income that year is no more than its tax, health costs, any loan payments and any long-term care cost, and what the year falls short by isn’t worked out here.',
     )
     // One of them on their own that year: the plan calls for it there too, and has it where the year paid something. ($51,500
     // prints whole beside a part of $0, whose own step is $100, and on the line's $1,000 beside $30,000.)
@@ -2544,9 +2544,9 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
     const blank = { medicalBlank: true }
     for (const [i, rows] of [lane(ruled, { out: 3, paid: ruled }), lane(ruled), lasting([0, 10_000]), lane(empty, { out: 3, paid: empty }), lane(empty), lasting([25_400, 0])].entries()) {
       const words = said(rows, blank)
-      expect(words, String(i)).toContain('your other income once tax, health premiums and any loan payments are paid')
+      expect(words, String(i)).toContain('your other income once tax, health premiums, any loan payments and any long-term care cost are paid')
       expect(words.split(STILL), String(i)).toHaveLength(2)
-      expect(words, String(i)).toContain('no more than that year’s tax, health premiums and any loan payments')
+      expect(words, String(i)).toContain('no more than that year’s tax, health premiums, any loan payments and any long-term care cost')
       expect(words, String(i)).not.toContain('health costs')
       // Right after the figures paid once the bills are, before any year that leaves nothing.
       expect(words.split(` ${STILL} `)[0], String(i)).toMatch(/(in the years before \d{4}|are paid)\.$/)

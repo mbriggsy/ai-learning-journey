@@ -80,6 +80,8 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
  *    stream to be present (intake-baked); `Unsourced` sentinels are excluded — they enforce
  *    themselves (`.value` throws in any run that truly consumes one) and the Medicare-trend
  *    block is the token's own S0.4 clause, keyed to the candidate set, not to a run.
+ *    `longTermCareTrend` is consumed iff the run carries a care cost (`params.longTermCare`), with the health overlay on
+ *    or off: intake baked the rate into the cost series.
  *  - `contributions.*` — consumed iff the accumulation construct is present (the intake's
  *    per-runway-year ceilings baked the contribution streams).
  *  - `workingYears.*` — consumed iff the construct carries W (`workingYearCostReal`, the pay check's
@@ -139,8 +141,16 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
       if (key === 'health.acaApplicablePercentage' || key === 'health.acaApplicablePercentage2027') return !enhanced
       if (key === 'health.acaApplicablePercentageEnhanced') return enhanced
       if (key === 'health.medicareExtrasTypical') return extrasPriced
+      // Long-term care's growth rides its own key below: a health-on run with no care cost reads none of it.
+      if (key === 'health.longTermCareTrend') return false
       return true
     })
+  }
+
+  // Long-term care (Build 1): intake bakes the growth rate into each person's cost series, so the run consumed it exactly
+  // when it carries the key, whatever the health overlay's switch says.
+  if (params.longTermCare !== undefined) {
+    includeFamily('health.longTermCareTrend')
   }
 
   // The marketplace prices B9 fills in (`src/intake/marketplaceFigures.ts`, his sit-down's note 26). Intake bakes them into

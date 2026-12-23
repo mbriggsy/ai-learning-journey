@@ -1038,6 +1038,34 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     expect(leafIds(tableOf(v).columns)).not.toContain('loan-payments')
     expect(v.footnotes).not.toContain(copy.cashFlowsLoanNote)
   })
+
+  // Build 1: long-term care, the loan column's twin. The steady future ends each life at a fixed age, so the care years
+  // are the last years each person's row shows them living.
+  it('a long-term care cost: each cell is the row’s own careCost inside its Spending, only in the last years of a life, with its note', () => {
+    const withCare: ScenarioDraft = { ...DEV_SEEDS.retired, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'own', yearlyCost: 40_000, years: 3 }] }
+    const rows = rowsOf(withCare)
+    const plain = rowsOf(DEV_SEEDS.retired)
+    const charged = rows.filter((r) => r.careCost !== undefined)
+    // Two years for one person and three for the other: five care years when no year holds both, four when one does.
+    expect([4, 5], '[non-vacuity] the care years are charged').toContain(charged.length)
+    expect(charged.at(-1)!.t, 'the last care year is the plan’s last year').toBe(rows.at(-1)!.t)
+    const t = drill(rows)
+    expect(leavesOf(t.columns).find((l) => l.id === 'care')!.header).toBe(copy.cashFlowsColCare)
+    rows.forEach((r, k) => {
+      expect(t.rows[k]!.cells['care']!.value).toBe(r.careCost ?? null)
+      // The care sits on top of the spending the plain plan has that year, to the dollar.
+      expect(r.spending! - (r.careCost ?? 0), `year ${r.t}`).toBeCloseTo(plain[k]!.spending!, 6)
+    })
+    // A care cost is grown above prices, so no year prints it as an entered figure.
+    for (const r of t.rows) if (r.cells['care']!.value !== null) expect(r.cells['care']!.text).toMatch(/^~/)
+    expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).footnotes).toContain(copy.cashFlowsCareNote)
+  })
+
+  it('a plan with no long-term care cost never draws the column or its note', () => {
+    const v = cashFlowsView(input({ plan: ready(rowsOf(DEV_SEEDS.retired)), drill: 'expenses' }))
+    expect(leafIds(tableOf(v).columns)).not.toContain('care')
+    expect(v.footnotes).not.toContain(copy.cashFlowsCareNote)
+  })
 })
 
 describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-H2 and D-W8)', () => {

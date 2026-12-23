@@ -123,6 +123,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // The separate-stops build's U4: Income's card while both work, and Goals' card while either is under 60.
   laterStop: shown('later-stop'),
   stopTogether: shown('later-stop'),
+  // Build 1: Goals' Long-term care card.
+  longTermCareByPerson: shown('long-term-care'),
   retirementAccountsHeld: shown('retirement-hold'),
 }
 

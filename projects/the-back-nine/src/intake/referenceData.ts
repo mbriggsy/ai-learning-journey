@@ -50,3 +50,24 @@ export const OOP_MEDICAL_TYPICAL_HOUSEHOLD = {
   pinTo:
     'BLS CE 2023 "Age of reference person" table — verify the medical-services + drugs + medical-supplies cells before pinning (figures currently grounded-search-sourced, not primary-table-confirmed).',
 } as const
+
+/**
+ * What a year of long-term care costs, by kind: the figures the Long-term care drawer FILLS IN when he chooses a kind (the
+ * build menu's Build 1, 2026-12-23). A hint, never an engine input: the household's saved figure is the dollars in the box,
+ * which he can change, so a later survey never moves a saved answer. The same three figures RightCapital offers.
+ *
+ * KNOWN LEAN, the rosy side: these are 2025 prices, and the box reads them as today's dollars. The drawer names the
+ * survey's year so he can raise them.
+ */
+export const LONG_TERM_CARE_TYPICAL = {
+  /** National yearly medians ($/yr). Home care is 44 hours a week, not round the clock; the nursing home is a private room. */
+  yearly: { home: 80_080, 'assisted-living': 74_400, 'nursing-home': 129_575 },
+  surveyYear: 2025,
+  /** What a blank drawer opens with, RightCapital's own default: home care, for the last two years. */
+  defaultKind: 'home',
+  defaultYears: 2,
+  citation:
+    'CareScout Cost of Care Survey 2025, national annual medians (carescout.com/cost-of-care and its Median Cost Data Tables, 2026-03-02; fieldwork July through November 2025; read 2026-12-23): non-medical caregiver $80,080 ($35 an hour × 44 hours × 52 weeks), assisted living $74,400 ($6,200 a month × 12), nursing home private room $129,575 ($355 a day × 365). RightCapital’s default and choices: help.rightcapital.com/data-entry/goals/long-term-care-costs, read 2026-12-23.',
+  directionalUntilPinned: false,
+  pinTo: 'the next CareScout Cost of Care Survey (about March 2027)',
+} as const

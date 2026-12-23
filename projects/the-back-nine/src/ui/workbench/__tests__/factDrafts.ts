@@ -194,6 +194,8 @@ export const FULL: ScenarioDraft = {
   spendingStyle: guardrailsAtDefaults(),
   holdFigureReal: 60_000,
   medicareExtrasByPerson: [{ kind: 'entered', monthly: 300 }, { kind: 'typical', adoptionVintage: medicareExtrasTypical.value.vintage }],
+  // Each person's long-term care cost (schema version 25): one with a cost, so the field walk sees the drawer's fields.
+  longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }],
   retirementState: 'NC',
   drawdownPolicy: 'custom',
   drawdownOrder: ['taxable', 'pretax', 'roth'],

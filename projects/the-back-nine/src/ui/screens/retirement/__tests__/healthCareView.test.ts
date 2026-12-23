@@ -15,7 +15,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { copy, slots } from '../../../copy'
 import { composeHealthSheet } from '../../../healthSheetChrome'
 import { expensesView, goalsView } from '../../profile/profileView'
-import type { TableMeta } from '../../../workbench/tableRun'
+import { tablePerson, type TableMeta } from '../../../workbench/tableRun'
 import type { TimeAxis } from '../../../displaySettings'
 import { healthPartOptions } from '@viz/charts/healthPartsOptions'
 import { cliffRuns, healthCareView, healthTrayView, HEALTH_PARTS, lifetimeMedians, type HealthChartsView } from '../healthCareView'
@@ -247,6 +247,21 @@ describe('the words come from the sheet’s composers', () => {
     const withHsa = { ...draft, enteredAccounts: [...draft.enteredAccounts, { id: 'acct-0-hsa', ownerIndex: 0 as const, kind: 'hsa' as const, valueToday: 20_000 }] }
     const v = healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'headline', draft: withHsa, readout, taxAware, depletionYears: [-1] }, steady: { kind: 'loading' }, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(charts(v).footnotes).toContain(copy.controlHealthHsaNote)
+  })
+
+  it('long-term care is on no chart here, so the page says whether the plan counts one (Build 1)', () => {
+    const blank = charts(retired()).footnotes
+    expect(blank).toContain(copy.careHealthNoteBlank)
+    expect(blank).not.toContain(copy.careHealthNoteEntered)
+    const home = { kind: 'home', yearlyCost: 60_000, years: 2 } as const
+    const entered = charts(retired({ draft: { ...draft, longTermCareByPerson: [home, home] } })).footnotes
+    expect(entered).toContain(copy.careHealthNoteEntered)
+    expect(entered).not.toContain(copy.careHealthNoteBlank)
+    // One of them only: the line names who has a cost and who has none, never "is in your plan".
+    const one = charts(retired({ draft: { ...draft, longTermCareByPerson: [{ kind: 'none' }, home] } })).footnotes
+    expect(one.filter((l) => l.includes('long-term care'))).toEqual([slots.careHealthNotePartial(tablePerson(draft, 1, 0, 0).label, tablePerson(draft, 0, 0, 0).label)])
+    // "No care cost" for both, their answer, reads as a blank card does.
+    expect(charts(retired({ draft: { ...draft, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] } })).footnotes).toContain(copy.careHealthNoteBlank)
   })
 
   it('a run with no readout charts nothing and says why', () => {

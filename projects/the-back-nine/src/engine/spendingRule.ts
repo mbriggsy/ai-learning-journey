@@ -1721,7 +1721,8 @@ export interface RunOutYearPaid {
  *         left   = (living − netUnclamped) − tax − premiums
  *         living = clamp(left, 0, last × L)
  *
- *     `living − netUnclamped` is exactly the year's income less the held medical and the loans (`cashTermsForYear` forms
+ *     `living − netUnclamped` is exactly the year's income less the held medical, the loans and any long-term care cost of
+ *     the year (`cashTermsForYear` forms
  *     `living` as spending less the medical before the loans join, and `netUnclamped` as spending with the loans less every
  *     income), so no year-terms field is new. The premiums are the marketplace premium after its credit, the Medicare bill
  *     (its surcharge already inside it) and the extras.

@@ -55,6 +55,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
 import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } from '@intake/intakeMap'
+import { hasCareCost } from '@intake/longTermCare'
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots, type StopTimes } from '../../copy'
 import type { PageWords } from '../../missingFactDoors'
@@ -369,6 +370,15 @@ function healthAxis(timeAxis: TimeAxis, ageTitle: string, startYear: number, sta
   return { title: timeAxis === 'years' ? copy.chartAxisYear : ageTitle, offset: offsetFromAge(timeAxis, { startYear, startAge }) }
 }
 
+/** Long-term care's line: nobody has a cost, both do, or one does and the other is named as having none. */
+function careHealthNote(draft: ScenarioDraft): string {
+  const has = ([0, 1] as const).map((i) => hasCareCost(draft.longTermCareByPerson?.[i]))
+  if (!has[0] && !has[1]) return copy.careHealthNoteBlank
+  if (has[0] && has[1]) return copy.careHealthNoteEntered
+  const withCost = has[0] ? 0 : 1
+  return slots.careHealthNotePartial(tablePerson(draft, withCost, 0, 0).label, tablePerson(draft, withCost === 0 ? 1 : 0, 0, 0).label)
+}
+
 /** The lines every figured route carries after the part groups. */
 function pageFootnotes(draft: ScenarioDraft): string[] {
   const priced = pricedStateForRun(draft)
@@ -387,6 +397,9 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
     // The residual above names state income tax already (priced or not), so the omissions list drops its state item
     // here: one state clause per page.
     marketplace ? composeControlHealthOmissionsNote(true) : copy.healthOmissionsNoteMedicare,
+    // Build 1: long-term care is on no chart here, so the page says whether the plan counts one (the list above read as
+    // complete without it; the register's *Long-term care is neither modeled nor listed as left out*).
+    careHealthNote(draft),
     ...(draft.enteredAccounts.some((a) => a.kind === 'hsa') ? [copy.controlHealthHsaNote] : []),
   ]
 }

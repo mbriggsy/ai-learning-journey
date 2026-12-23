@@ -277,7 +277,9 @@ function shortYears(side: ReadySide, steady: boolean): { readonly band?: { reado
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
  *  row's `spending` holds them, KTD8; b9-56). */
 function spendNote(rows: readonly LedgerYearRow[]): string {
-  return rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
+  const note = rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
+  // Build 1: a care year's bar holds the care cost too (the row's `spending` does), so the note says so.
+  return rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}` : note
 }
 
 /** A side as its rule lane ran it, for the notes under its rule chart: the lane's own facts in place of the table's. Never

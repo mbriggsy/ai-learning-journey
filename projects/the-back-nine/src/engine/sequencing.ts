@@ -177,7 +177,7 @@ export const ledgerRowCashIn = (r: LedgerYearRow): number =>
   (r.inherited ?? []).reduce((s, e) => s + e.taken, 0) +
   (r.oneTimeIn ?? 0)
 
-/** The year's CASH SPENT AND SAVED on a yearly row: spending (medical and loan payments inside it), the health premiums
+/** The year's CASH SPENT AND SAVED on a yearly row: spending (medical, loan payments and a long-term care cost inside it), the health premiums
  *  (the income surcharge inside Medicare's), income tax, the pay
  *  check's two taxes, the household's own deposits, the left over kept, the inherited cash moved to taxable and one-time
  *  money kept. Never the income not kept: that is what is left. In a funded year {@link ledgerRowCashIn} less this is the

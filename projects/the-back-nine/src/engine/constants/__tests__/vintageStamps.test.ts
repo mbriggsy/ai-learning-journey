@@ -295,7 +295,10 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       // Re-pinned the same day: `personalMedicalTrend` joined it (row v26).
       // Re-pinned alone 2026-12-21 (his sit-down's note 26): `acaPtc`'s flag `slcspIsUserInput` is `slcspIsInput`, since B9
       // may fill the benchmark in. A name no code reads; no figure moved.
-      contentDigest: 244_619_566,
+      // Re-pinned alone 2026-12-23 (b9-160, the build menu's Build 1): `longTermCareTrend` joined the table, the growth of a
+      // long-term care cost above prices. Only a run that carries a care cost reads it, and no saved plan held one, so no
+      // saved answer goes stale: no stamp field and no ENGINE_PRICING_LEDGER row (a later change to the figure ships one).
+      contentDigest: 3_884_603_990,
     })
   })
 })

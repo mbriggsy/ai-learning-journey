@@ -69,6 +69,7 @@ import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
 import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
+import { longTermCareParams } from './longTermCare'
 import { marketplaceFigures } from './marketplaceFigures'
 import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
@@ -1073,6 +1074,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
         }
       : {}),
     ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
+    // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
+    ...longTermCareParams(d.longTermCareByPerson, horizonYears),
     // Map gap 9's U5 (KTD1, KTD3, KTD14): the spending rule, PRESENCE-KEYED (no key for a plan with no style, or a style
     // that cannot build, so every such run is the earlier run bit for bit). Every downstream builder spreads these params
     // (date candidates included, KTD10); the strips that drop it live in `planAsEntered` (`@shared/model`). A style that

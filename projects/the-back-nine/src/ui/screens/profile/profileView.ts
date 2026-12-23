@@ -13,7 +13,7 @@
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
  */
-import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
+import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
 import { startedWords } from '@intake/workingCostStarted'
@@ -37,6 +37,7 @@ import {
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
 import { anyUnder60, bothWork, laterStopFor } from '@intake/laterStop'
+import { hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
@@ -119,6 +120,8 @@ export type DrawerTarget =
   /** The separate-stops build's U4: who keeps working after the first stop (Income), and the 59½ rule (Goals). */
   | { readonly kind: 'later-stop' }
   | { readonly kind: 'retirement-hold' }
+  /** Build 1: each person's long-term care cost (Goals). */
+  | { readonly kind: 'long-term-care' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -785,6 +788,32 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
   return { ...base, rows, ...(note !== undefined ? { note } : {}) }
 }
 
+/** A care kind's name on the card, or null for an amount of his own (the row then leads with the dollars). */
+const CARE_KIND_WORDS: Readonly<Record<LongTermCareKind, string | null>> = {
+  home: copy.careKindHome,
+  'assisted-living': copy.careKindAssisted,
+  'nursing-home': copy.careKindNursing,
+  own: null,
+}
+
+/** Goals' Long-term care card (Build 1): each person's care cost, or that none is counted. A plan with no care cost at all
+ *  says so in a note, since no other page counts one either. */
+function careCard(d: ScenarioDraft): CardView {
+  const value = (i: 0 | 1): string => {
+    const entry = d.longTermCareByPerson?.[i]
+    return hasCareCost(entry) ? slots.careRowValue(CARE_KIND_WORDS[entry.kind], formatMoney(Math.round(entry.yearlyCost)), entry.years) : copy.careRowNone
+  }
+  return {
+    id: 'long-term-care',
+    kind: copy.profileKindCare,
+    icon: 'health',
+    name: copy.profileCareName,
+    rows: BOTH.map((i) => ({ label: slots.careRowOf(person(d, i).possessive), value: value(i) })),
+    ...(planCountsCare(d.longTermCareByPerson) ? {} : { note: copy.careCardBlankNote }),
+    target: { kind: 'long-term-care' },
+  }
+}
+
 /** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day. */
 export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpochDay()): CardsPageView {
   const steps = intakeStepIds(d)
@@ -871,6 +900,7 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
     ],
     target: { kind: 'medicare' },
   })
+  cards.push(careCard(d))
   if (isDateRoute(d)) cards.push(moneyPictureCard(d))
   return { intro: copy.profileGoalsIntro, cards, add: null, lines: [] }
 }
@@ -1013,6 +1043,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'medicare':
     case 'later-stop':
     case 'retirement-hold':
+    case 'long-term-care':
       return target.kind
   }
 }

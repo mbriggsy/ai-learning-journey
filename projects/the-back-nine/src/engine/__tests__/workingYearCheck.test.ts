@@ -115,8 +115,11 @@ const earnerParams = (over: {
   readonly accumulation?: Partial<AccumulationParams>
   /** Gap 4's U12: the loans' real charge in each of the three years. */
   readonly loan?: readonly number[]
+  /** Build 1: the earner's long-term care cost in each of the three years, for the last `years` of them. */
+  readonly care?: { readonly years: number; readonly costByYearReal: readonly number[] }
 } = {}): SimulationParams => ({
   ...(over.loan !== undefined ? { loanPaymentsReal: over.loan } : {}),
+  ...(over.care !== undefined ? { longTermCare: [over.care] } : {}),
   initialPortfolio: 500_000,
   annualSpendingReal: over.budget ? over.budget.sticky[0]! + over.budget.scalableEssentials[0]! + over.budget.discretionary[0]! : 30_000,
   stockWeight: 0.5,
@@ -280,6 +283,48 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
       expect('loanPayments' in rows[1]!).toBe(false)
       expect('loanPayments' in rows[1]!.workingYear!).toBe(false)
       expect(rows.map((r) => r.spending)).toEqual([37_000, 35_000, 35_500])
+    })
+
+    // Long-term care (Build 1), the loan line's twin. The plan ends the earner's life at year 3 (`fixed-horizon`), so two
+    // years of care are sim years 1 and 2, both working years; year 0 is no care year.
+    const CARE = { years: 2, costByYearReal: [9_000, 3_000, 4_000] }
+    const careAt = (t: number): number => (t === 0 ? 0 : CARE.costByYearReal[t]!)
+
+    it('a care year: the check’s cash falls by the year’s care and the shortfall is drawn; year 0 carries no care line', () => {
+      const rec = recordingProbe()
+      dist(simulate(earnerParams({ W: 35_000, care: CARE }), 7, { _workingYearProbe: rec.probe }))
+      expect(rec.composed).toHaveLength(6)
+      for (const { t, lines } of rec.composed) {
+        expect('careCost' in lines, `t=${t}`).toBe(t !== 0)
+        if (t !== 0) expect(lines.careCost, `t=${t}`).toBe(careAt(t))
+        expect(lines.workingYearCost).toBe(35_000)
+        expect(cents(lines.cash), `t=${t}`).toBe(-cents(shortBy(35_000, t) + careAt(t)))
+        expect(cents(lines.shortfall), `t=${t}`).toBe(cents(shortBy(35_000, t) + careAt(t)))
+      }
+      for (const year of rec.drawn) expect(year.grossWithdrawal).toBeCloseTo((shortBy(35_000, year.t) + careAt(year.t)) / 0.88, 6)
+    })
+
+    it('the year-by-year row: a care year’s spending is W plus the care, careCost the care, and the left over that much lower', () => {
+      const rows = rowsOf(earnerParams({ W: 35_000, care: CARE }))
+      expect(rows.map((r) => r.careCost)).toEqual([undefined, 3_000, 4_000])
+      expect(rows.map((r) => r.workingYear!.careCost)).toEqual([undefined, 3_000, 4_000])
+      expect('careCost' in rows[0]!).toBe(false)
+      expect('careCost' in rows[0]!.workingYear!).toBe(false)
+      expect(rows.map((r) => r.spending)).toEqual([35_000, 38_000, 39_000])
+      for (const row of rows) expect(cents(row.workingYear!.leftOver), `t ${row.t}`).toBe(-cents(shortBy(35_000, row.t) + careAt(row.t)))
+    })
+
+    it('a loan and care in one year are two lines: spending is W + $2,000 + the care', () => {
+      const rows = rowsOf(earnerParams({ W: 35_000, loan: [2_000, 2_000, 2_000], care: CARE }))
+      expect(rows.map((r) => [r.loanPayments, r.careCost])).toEqual([[2_000, undefined], [2_000, 3_000], [2_000, 4_000]])
+      expect(rows.map((r) => r.spending)).toEqual([37_000, 40_000, 41_000])
+    })
+
+    it('a working year with no W charges none of the care (the loans’ rule): no check, no spending, no key', () => {
+      for (const row of rowsOf(earnerParams({ care: CARE }))) {
+        expect(row.workingYear, `t ${row.t}`).toBeUndefined()
+        expect('careCost' in row, `t ${row.t}`).toBe(false)
+      }
     })
 
     it('a working year with no W charges nothing and writes nothing for the loan (R8): no check, no spending, no key', () => {
@@ -990,6 +1035,11 @@ describe('the A6 review’s confirmed gaps', () => {
           without.workingYearCost,
         ])
         expect('loanPayments' in without, String(state)).toBe(false)
+        // Long-term care (Build 1), the same law: money out after the loan, never taxed, and no key when absent.
+        const withCare = workingYearCashLines({ ...terms, loanPayments: 9_000, careCost: 4_000 }, floor)
+        expect([withCare.careCost, withCare.cash], String(state)).toEqual([4_000, without.cash - 13_000])
+        expect(withCare.taxOnOutsideIncome, String(state)).toBe(without.taxOnOutsideIncome)
+        expect('careCost' in without || 'careCost' in withLoan, String(state)).toBe(false)
       }
     })
 

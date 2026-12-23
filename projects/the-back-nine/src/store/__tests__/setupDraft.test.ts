@@ -320,4 +320,14 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(24, withId)).toStrictEqual({ kind: 'kept', kept: { draft: withId, step: 'income', completed: false } })
     expect(read(23, withId).kind).toBe('unreadable')
   })
+
+  // Build 1: a setup kept at version 23 or 24 holds no long-term care card. It comes back as it was; a care cost
+  // opens only under version 25.
+  it('a half-typed setup kept at version 23 or 24 opens as typed; a long-term care cost opens only under version 25', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'goals', completed: false, draft })
+    for (const label of [23, 24]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'goals', completed: false } })
+    const withCare = { ...half, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] }
+    expect(read(25, withCare)).toStrictEqual({ kind: 'kept', kept: { draft: withCare, step: 'goals', completed: false } })
+    for (const label of [23, 24]) expect(read(label, withCare).kind, String(label)).toBe('unreadable')
+  })
 })

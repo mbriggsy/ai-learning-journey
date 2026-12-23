@@ -391,6 +391,9 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             // charged, so a plan with none never draws the column: the header's empty-column law). Year 0's is the
             // household's own payments, exact as the Spending that holds it.
             { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, entered: enteredYear0, drillOnly: true },
+            // Build 1: the part of Spending that is long-term care, the row's own field (written only in a care year, so a
+            // plan with no care cost never draws the column). Grown above prices, so never printed as an entered figure.
+            { id: 'care', header: copy.cashFlowsColCare, read: (r) => r.careCost, drillOnly: true },
             { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet },
             { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare },
             { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, drillOnly: true },
@@ -797,6 +800,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
+    ...(shown.has('care') ? [copy.cashFlowsCareNote] : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

@@ -169,6 +169,8 @@ export const copy = {
   spendLeaveOutPre65: 'Health premiums before 65. B9 asks for them on Goals.',
   spendLeaveOutMedical: 'Medical costs you pay yourself. They have their own box below.',
   spendLeaveOutFederal: 'Federal income tax',
+  // Only on a plan with a long-term care cost on Goals (Build 1): the run adds that cost on top of this figure.
+  spendLeaveOutCare: 'Long-term care. B9 adds the cost you entered on Goals.',
   spendLeaveOutFederalState: 'Federal and state income tax',
   spendCountPartA: 'B9 doesn’t add dental, vision or Medicare Part A premiums. If you pay any, count them here.',
   spendCountState: 'B9 doesn’t work out your state’s income tax yet. If your state taxes retirement income, count that tax here.',
@@ -2994,7 +2996,7 @@ export const copy = {
   settingsSpendRuleRepeatsM: 'The other way, measured: acting once per crossing. Mixed, from 6.85 points lower to 10.15 higher; 2 counts rose and 1 fell.',
   /** 2.14 (R5n, R5s, R5t): one paragraph, so they cannot part. */
   settingsSpendRuleCovered:
-    'Years your income already covers. A year is covered when your income pays all of its spending, loan payments and out-of-pocket medical included. In a covered year, and in the year before one, no new cut is made and no raise for inflation is skipped. Decided in the year before, either would land in the covered year, where it could not lower what you draw. Decided in the covered year itself, it is held back by B9’s rule, even where the year after draws again. A cut made earlier still stands, but in a covered year it is counted only down to what income alone pays, and never above your plan’s own spending; what the year draws from savings is the same either way. A raise can still come due. If it would land in a covered year it goes no higher than your plan’s own spending, and from at or above your plan it does not happen. And a year your plan as entered draws nothing from savings in has no check at all.',
+    'Years your income already covers. A year is covered when your income pays all of its spending, loan payments, long-term care cost and out-of-pocket medical included. In a covered year, and in the year before one, no new cut is made and no raise for inflation is skipped. Decided in the year before, either would land in the covered year, where it could not lower what you draw. Decided in the covered year itself, it is held back by B9’s rule, even where the year after draws again. A cut made earlier still stands, but in a covered year it is counted only down to what income alone pays, and never above your plan’s own spending; what the year draws from savings is the same either way. A raise can still come due. If it would land in a covered year it goes no higher than your plan’s own spending, and from at or above your plan it does not happen. And a year your plan as entered draws nothing from savings in has no check at all.',
   /** 2.14m. Measured: the plan's R5s and R5t rows, and `m` 11401 to 11406 (136,898 years "ran out as entered"). */
   settingsSpendRuleCoveredM:
     'Measured: before the raise’s stop at the plan was built, it held back 2,074 raises on one test plan and 4,118 on another, trimmed none, and moved no count. Counting a covered year’s cut that way changes no money: every future’s dollars were exactly equal with and without it. No test plan has a year that draws nothing as entered while its plan still has money, so that other reading could not be measured.',
@@ -3177,12 +3179,12 @@ export const copy = {
   /** Fact 3's sentence before its figures (U6, R9): what a year after a run-out can spend, with what comes out first
    *  (`runOutYearPaid`'s terms: income tax, Medicare and marketplace premiums, the held medical, the loans). Printed only
    *  where a base of {@link SpendingRuleFacts.afterRunOut} has a figure. */
-  probabilityRuleAfterRunOutHead: 'Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, medical costs and loan payments.',
+  probabilityRuleAfterRunOutHead: 'Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, medical costs, loan payments and any long-term care cost.',
   /** The same where the out-of-pocket medical card is blank (the after-run-out review): nothing is held for medical then,
    *  so the figure that follows still has any medical to pay out of it, where the app's own spending help told the
    *  household to fold it in. Keyed on a BLANK card, never on $0: a budget answers $0, and "your spending figure" is not
    *  its own. */
-  probabilityRuleAfterRunOutHeadMedicalBlank: `Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums and loan payments. ${MEDICAL_STILL_TO_PAY}`,
+  probabilityRuleAfterRunOutHeadMedicalBlank: `Once a future’s money is gone, it spends only what’s left of your income after tax, health premiums, loan payments and any long-term care cost. ${MEDICAL_STILL_TO_PAY}`,
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */
   probabilityRuleRunOutsAll: 'all',
   /** KTD16: how the comparison cell opens on a pair that differs only in its spending style, before the two sides' counts.
@@ -4754,7 +4756,7 @@ export const copy = {
   shellPageExpenses: 'Expenses',
   profileExpensesIntro: 'What the two of you spend. Choose the card to change it.',
   profileExpensesIntroWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to change it.',
-  profileGoalsIntro: 'Your retirement, and your health care before and on Medicare. Choose a card to change it.',
+  profileGoalsIntro: 'Your retirement, your health care and long-term care. Choose a card to change it.',
   profileKindLiving: 'Retirement expenses',
   // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
   // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
@@ -4826,6 +4828,42 @@ export const copy = {
   retirementHoldRowNo: 'Yes, and B9 leaves out the 10% penalty',
   profileKindMedicare: 'Medicare',
   profileMedicareName: 'Medicare',
+  // Long-term care (the build menu's Build 1, 2026-12-23): Goals' card and drawer. A blank card counts nothing and says
+  // so. The three costs are national figures the drawer fills in (`LONG_TERM_CARE_TYPICAL`); the saved figure is his.
+  profileKindCare: 'Care',
+  profileCareName: 'Long-term care',
+  careIntro:
+    'Long-term care is help with daily living, at home, in assisted living or in a nursing home. B9 adds its cost in the last years of life, for each of you. Your retirement expenses continue in those years.',
+  // Only on a drawer nobody has answered, which opens with RightCapital's default filled in: nothing counts before Save.
+  careDefaultNote: 'B9 filled in home care for 2 years. B9 counts no care cost until you press Save.',
+  careKindLabel: 'Kind of care',
+  careKindHome: 'Home care',
+  careKindAssisted: 'Assisted living',
+  careKindNursing: 'Nursing home',
+  careKindOwn: 'Your own amount',
+  careKindNone: 'No long-term care cost',
+  careCostLabel: 'Cost each year, in today’s dollars',
+  careYearsLabel: 'Years of care',
+  careCostNeeded: 'Enter the cost each year, or choose “No long-term care cost”.',
+  careRowNone: 'No cost counted',
+  careCardBlankNote: 'B9 counts no long-term care cost in your plan.',
+  careNotCountedLead: 'B9 does not count these, so your answer can look worse than it is:',
+  // Only on a plan that holds an HSA: the run pays care from the other accounts.
+  careNotCountedHsa: 'Paying for care from your HSA',
+  careNotCountedMedicaid: 'Medicaid, which pays only for people with little income and savings',
+  careNotCountedDeduction: 'The tax deduction for care costs. Without it, a Roth conversion can also look better than it is.',
+  careNotCountedPolicy: 'A long-term care insurance policy',
+  careMedicare: 'Medicare does not pay for long-term care.',
+  careNoDoubleCount: 'If your expenses already hold a long-term care cost, take it out there. B9 adds this one on top.',
+  // Only where one of them still works: a future can put care years before the stop, and the run keeps the pay there.
+  careWorkingNote: 'In some futures, care starts before work stops. B9 keeps the pay in those years, so your answer can look too good.',
+  // The same fact on the Health Care page, so its list of costs left out stays complete: blank, and entered.
+  careHealthNoteBlank: 'B9 counts no long-term care cost in your plan. To add one, go to Profile, then Goals.',
+  careHealthNoteEntered: 'Long-term care is in your plan. Its cost is part of Spending on Cash Flows, not of these premiums.',
+  cashFlowsColCare: 'Long-term care, part of Spending',
+  // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
+  rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
+  cashFlowsCareNote: 'This is the care cost you entered on Goals. It falls in the last years of life in this future. B9 raises it faster than other prices.',
   profileKindMoneyPicture: 'Working years',
   profileMoneyPictureName: 'Your money while you work',
   // The left-over question sits inside this card, and unanswered it adds nothing to savings (his sit-down's note 21).
@@ -4963,10 +5001,11 @@ export const copy = {
     'Enter every account you have today: its balance and how it’s invested. The accounts from Savings are already here. For another account, a mortgage or a loan, choose Add account.',
   setupIntroExpenses: 'Enter what the two of you spend. Choose the card to start.',
   setupIntroExpensesWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to start.',
-  setupIntroGoals: 'This is the last step: retirement and health care. Choose a card to start. When you’re done, press Complete.',
+  setupIntroGoals:
+    'This is the last step: retirement, health care and long-term care. B9 counts no long-term care cost until you add one. Choose a card to start. When you’re done, press Complete.',
   // With no Medicare card here (nobody near 65), what B9 does about it: the run charges the typical extras (`intakeMap.ts`).
   setupIntroGoalsTypicalMedicare:
-    'This is the last step: retirement and health care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. Choose a card to start. When you’re done, press Complete.',
+    'This is the last step: retirement, health care and long-term care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. B9 counts no long-term care cost until you add one. Choose a card to start. When you’re done, press Complete.',
   setupMissingLead: 'Your answer still needs a few facts.',
   setupMissingOpens: 'Complete still opens your plan.',
   // Nothing missing (his sit-down's note 35). Money left over with its question unanswered never holds the answer up, so
@@ -5261,7 +5300,7 @@ const ESSENTIALS_STEP_DOWN = 'If one of you is later alone, that limit drops. Yo
 const MEDICAL_CARD_BLANK =
   'You haven’t entered your medical costs, so they drop too. Enter them in Retirement expenses, and B9 keeps them at the full amount.'
 /** What a spending rule leaves alone (R6), and what still moves because the draws do (`settingsSpendRuleLivingOnly`). */
-const RULE_NEVER_CHANGES = 'It never changes loans on Net Worth, the medical costs you enter, premiums B9 adds, or income tax.'
+const RULE_NEVER_CHANGES = 'It never changes loans on Net Worth, the medical costs you enter, a long-term care cost, premiums B9 adds, or income tax.'
 const RULE_TAX_MOVES = 'Tax, and premiums that depend on income, still move with what you draw.'
 /** The track a run is on once work stops (`TableMeta.track`, `WhatIfReading`'s): the spending as entered, or, on a plan whose
  *  only date is the essentials' one, the essentials alone (`floor`). */
@@ -5998,7 +6037,7 @@ export interface RulePlanNothing {
 
 /** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
  *  blank only the premiums are taken out (the whole-file review, 2026-12-16; {@link MEDICAL_STILL_TO_PAY}). */
-const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'} and any loan payments`
+const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'}, any loan payments and any long-term care cost`
 const ruleIncomeSource = (medicalBlank: boolean): string => `your other income once ${ruleBills(medicalBlank)} are paid`
 /** The years a plan has nothing for: up to three by name, one longer run by its two ends, else each run ("in 2034 and each
  *  year from 2038 to 2041"). */
@@ -10581,7 +10620,7 @@ export const slots = {
    *  while savings last (the amount that can’t be cut, or the essentials), which a year with nothing left to draw cannot
    *  (insight 160: the line above says they still hold in a later year, so this one says where they stop). */
   settingsSpendRuleAfterRunOut: (rule: string, oneFigure: boolean): string =>
-    `Where the rule’s facts on Probability count a year after a future’s savings ran out, they count what that year’s income leaves for living once its costs are paid. Coming in: Social Security, pensions and any other income you entered. Paid first: the income tax the tool works out, Medicare’s premiums with their income surcharge and the extra coverage you entered (like a drug plan), the marketplace premium less the income-based discount the tool works out for anyone under 65, and the loan payments and out-of-pocket medical you entered on their own. What is left, if anything, is that year’s living spending, never more than the share of your plan ${rule} was asking for in the year the money ran out. With nothing left to draw, ${oneFigure ? 'the amount that can’t be cut' : 'your essentials'} can’t hold it up. Four things are left out. Three can make those years read lower than they would be: Medicaid, and the help some people with low incomes get with Medicare’s costs (for anyone under 65 with income under the poverty line, the tool charges the full marketplace premium); one-time money and savings deposits dated after the run-out, like an inheritance or a home sale, which the tool doesn’t add; and money still in a health savings account when the rest of your savings ran out, which the tool doesn’t draw on after that, so medical costs come out of income. The fourth leans both ways: your Social Security claim stays at the age you entered, though a household with no money left might have to claim sooner, for a smaller check. The years before your claim can then read lower than they would be (no check yet), and the years from your claim on higher (the larger, later check).`,
+    `Where the rule’s facts on Probability count a year after a future’s savings ran out, they count what that year’s income leaves for living once its costs are paid. Coming in: Social Security, pensions and any other income you entered. Paid first: the income tax the tool works out, Medicare’s premiums with their income surcharge and the extra coverage you entered (like a drug plan), the marketplace premium less the income-based discount the tool works out for anyone under 65, and the loan payments, long-term care cost and out-of-pocket medical you entered on their own. What is left, if anything, is that year’s living spending, never more than the share of your plan ${rule} was asking for in the year the money ran out. With nothing left to draw, ${oneFigure ? 'the amount that can’t be cut' : 'your essentials'} can’t hold it up. Four things are left out. Three can make those years read lower than they would be: Medicaid, and the help some people with low incomes get with Medicare’s costs (for anyone under 65 with income under the poverty line, the tool charges the full marketplace premium); one-time money and savings deposits dated after the run-out, like an inheritance or a home sale, which the tool doesn’t add; and money still in a health savings account when the rest of your savings ran out, which the tool doesn’t draw on after that, so medical costs come out of income. The fourth leans both ways: your Social Security claim stays at the age you entered, though a household with no money left might have to claim sooner, for a smaller check. The years before your claim can then read lower than they would be (no check yet), and the years from your claim on higher (the larger, later check).`,
   /** Rows 2 and 3's names: the other rule's row says it is the spending style the plan does not use. */
   settingsSpendRuleGuardrailsName: (other: boolean): string => (other ? 'Guardrails, the other spending style: how B9 reads it' : GUARDRAILS_READS_NAME),
   settingsSpendRuleFloorCeilingName: (other: boolean): string => (other ? 'Floor and Ceiling, the other spending style: how B9 reads it' : 'Floor and Ceiling: how B9 reads it'),
@@ -11676,6 +11715,18 @@ export const slots = {
   // Act 6 · RC13b, Expenses and Goals.
   profileRetirementOf: (possessive: string): string => upperFirst(`${possessive} retirement`),
   profileExtrasOf: (possessive: string): string => upperFirst(`${possessive} Medicare beyond Part B`),
+  /** Goals' Long-term care card and drawer (Build 1). `kind`: the care's name, or null for an amount of his own. */
+  careRowOf: (possessive: string): string => upperFirst(`${possessive} care`),
+  careRowValue: (kind: string | null, costFormatted: string, years: number): string =>
+    `${kind === null ? '' : `${kind}, `}$${costFormatted} each year for the last ${years === 1 ? 'year' : `${years}\u00a0years`} of life`,
+  careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),
+  careSurveyHelp: (surveyYear: number): string =>
+    `These costs are national figures from CareScout’s ${surveyYear} survey, in ${surveyYear} prices. Home care is 44 hours each week. The nursing home is a private room. Change the amount to fit where you live.`,
+  careGrowthHelp: (percentFormatted: string): string =>
+    `B9 grows the cost ${percentFormatted}% each year faster than prices. That is the rate Medicare’s trustees expect for wages in the long run. If care costs grow faster, your answer looks too good.`,
+  /** Health Care's line where one of them has a care cost and the other has none (names as the tables print them). */
+  careHealthNotePartial: (withCost: string, without: string): string =>
+    `B9 counts a long-term care cost for ${withCost}, and none for ${without}. The cost is part of Spending on Cash Flows, not of these premiums.`,
   profileLeftOverIn: (year: number): string => `Left over in ${year}`,
   profileShortIn: (year: number): string => `Short in ${year}`,
   profileBudgetLineOf: (n: number): string => `Line ${n}`,

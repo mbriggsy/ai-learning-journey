@@ -1115,6 +1115,10 @@ export interface LedgerWorkingYear {
    *  the check's {@link SimulationParams.loanPaymentsReal} at this year. PRESENT only in a year a loan is charged, so a
    *  plan with no loans keeps this shape byte for byte. */
   readonly loanPayments?: number
+  /** The year's long-term care cost, its own line beside W and never scaled by the survivor share
+   *  ({@link SimulationParams.longTermCare}). PRESENT only in a year care is charged, so a plan with no care cost keeps
+   *  this shape byte for byte. */
+  readonly careCost?: number
   /** Money in less money out: negative when the year runs short. */
   readonly leftOver: number
   /** max(0, −leftOver): drawn from savings on top of the year's need. */
@@ -1535,6 +1539,10 @@ export interface LedgerYearRow extends LedgerLoopRow {
    *  charged: absent on every row of a plan with no loans, in a year nothing is owed, and in a working year with no W
    *  (which charges nothing, R8). */
   readonly loanPayments?: number
+  /** The year's long-term care cost, in real dollars: the part of {@link spending} that paid for care
+   *  ({@link SimulationParams.longTermCare}), the same on the floor pass; in a working year, the pay check's own care
+   *  line ({@link LedgerWorkingYear.careCost}). Written only in a year care was charged. */
+  readonly careCost?: number
   /** Income above spending that the tool does not keep (R13), 0 where none: a retired year's income
    *  past its spending, or a working year's left over past its credit, on the printed grain (no saved
    *  answer, the part above the credit's cap, any year after a death). */
@@ -2155,6 +2163,20 @@ export type SpendingRuleSummary =
 // Engine parameters (the injected, pure input to `simulate`).
 // ---------------------------------------------------------------------------
 
+/** One person's long-term care cost as the engine reads it ({@link SimulationParams.longTermCare}). */
+export interface CareCostForPerson {
+  /** How many of this person's last years the care lasts: a whole number, {@link CARE_YEARS_MIN} to {@link CARE_YEARS_MAX}. */
+  readonly years: number
+  /** The care cost in sim year `t`, in the engine's real dollars, its growth above prices already inside (intake builds
+   *  it). One entry per sim year of the horizon, each finite and ≥ 0; the engine reads only the entries of a care year. */
+  readonly costByYearReal: readonly number[]
+}
+
+/** The bounds of a care need's length, in years (RightCapital's card: 1 to 10). One home for the engine's refusal, the
+ *  codec's and the drawer's. */
+export const CARE_YEARS_MIN = 1
+export const CARE_YEARS_MAX = 10
+
 /** The pure input to the Monte Carlo engine. Deterministic in (`params`, `seed`):
  *  the same params + the same 32-bit seed reproduce a byte-identical distribution
  *  on one JS engine. The seed is INJECTED by the caller (P2 orchestration); the
@@ -2278,6 +2300,20 @@ export interface SimulationParams {
    *  step 8, item 2). The entered figure is already inside the spending, so this carries only what is added to it, on both
    *  tracks, in a year nobody works. PRESENCE-keyed: intake writes it only where the household entered a figure above 0. */
   readonly medicalGrowthReal?: readonly number[]
+  /** Long-term care (the build menu's Build 1, 2026-12-23): what a care need costs each person, charged in the LAST
+   *  `years` of that person's life in every future. One entry per person in `people` order, `null` for a person with no
+   *  care cost. The last years are worked out per future from its own death years (`t < death && t >= death - years`,
+   *  `cashTermsForYear`; insight 040), so a short life starts care today and a longer-life stress moves it later.
+   *
+   *  A care year adds `costByYearReal[t]` to the essentials as a sticky cost, on the full track and the floor track alike,
+   *  outside the survivor share and the spending rule (living spending continues beside it). A working year the run
+   *  holds to salary charges it as that year's own pay-check line beside W (`WorkingYearCheckTerms.careCost`), and a
+   *  working year with no W charges none of it, the loans' rule. Never part of {@link annualSpendingReal} or the budget:
+   *  the spend solve's probes carry it unscaled.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no care code runs (byte-identical to every earlier run). Intake writes no key when no
+   *  person has a care cost; a list of all `null` is refused (one OFF shape, `validateParams`). */
+  readonly longTermCare?: readonly (CareCostForPerson | null)[]
   /** A spending rule that reacts to the markets (map gap 9; `docs/plans/features/reacting-spending-build-spec.md`,
    *  KTD1): Guardrails, or Floor and Ceiling, with every setting on it. The rule moves living spending only, as its
    *  own pass on the run's own futures; the plan as entered still runs, and stays the headline.
@@ -4195,7 +4231,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23 and 23 → 24), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24 and 24 → 25), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4206,10 +4242,10 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 24
+export const CURRENT_SCHEMA_VERSION = 25
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 23 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 24 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4219,7 +4255,8 @@ export const CURRENT_SCHEMA_VERSION = 24
  *  basis at 18; the single-stock lever at 19; how an account's deposits are shown, and the health premiums inside a
  *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22;
  *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
- *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24 — and relabel at decode).
+ *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24; each person's long-term care
+ *  cost at 25 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4479,6 +4516,12 @@ export interface CurrentScenario {
    *  or without it (absent `laterStop` already stops them together); it tells their answer from a question nobody has
    *  answered. `true` or ABSENT, never `false`, and never beside `laterStop`. A move to retired clears it. */
   readonly stopTogether?: true
+  /** What a long-term care need would cost each person (schema version 25; the build menu's Build 1): one entry per
+   *  person, {@link LongTermCareEntryV25}. OPTIONAL, and ABSENT means nobody has answered: no care cost is counted, and
+   *  the drawer opens with RightCapital's default filled in. A list where nobody has a cost is their answer, "no care
+   *  cost": it runs as absent does and the drawer opens on it. TOP-LEVEL, so both registries' compile gates reach it. A
+   *  USER FACT carried through `...draft` at Save; intake turns it into {@link SimulationParams.longTermCare}. */
+  readonly longTermCareByPerson?: readonly LongTermCareEntryV25[]
   /** The household's own rule that no retirement account pays for anything before its owner turns 60, "nothing before
    *  59½" (schema version 16; the separate-stops build's D6 and D7). `true` or ABSENT, never `false`: a plan with no rule
    *  writes no key (D8). A USER FACT carried through `...draft` at Save. */
@@ -4722,6 +4765,22 @@ export interface SavedRecommendationEraV3 {
   readonly healthcareVintage: HealthcareVintageV3
   readonly dateVintage: DateVintageV3
 }
+
+/** The kinds of long-term care a person's card can hold (schema version 25). The first three fill in a national yearly
+ *  cost the household can change (`src/intake/referenceData.ts`); `own` is a figure of their own. The kind is a label on
+ *  the saved dollars: the engine reads the dollars and the years, never the kind. */
+export const LONG_TERM_CARE_KINDS = ['home', 'assisted-living', 'nursing-home', 'own'] as const
+export type LongTermCareKind = (typeof LONG_TERM_CARE_KINDS)[number]
+/** Every value a saved entry's `kind` can hold: no cost, or a kind of care. The codec's one vocabulary for it, so a kind
+ *  added later is a recorded change (§7.3 rule (b): an older copy calls a kind it does not know "damaged"). */
+export const LONG_TERM_CARE_ENTRY_KINDS = ['none', ...LONG_TERM_CARE_KINDS] as const
+
+/** One person's long-term care answer as saved (schema version 25): no care cost, or a kind of care, its yearly cost in
+ *  today's dollars (above $0) and how many of that person's last years it lasts ({@link CARE_YEARS_MIN} to
+ *  {@link CARE_YEARS_MAX}, whole). */
+export type LongTermCareEntryV25 =
+  | { readonly kind: 'none' }
+  | { readonly kind: LongTermCareKind; readonly yearlyCost: number; readonly years: number }
 
 /** The three user-forkable arms of the Medicare-extras payment fork plus the honest
  *  persisted hole. Discriminated on `kind` with codec-enforced biconditionals:
@@ -5274,6 +5333,7 @@ export const SCENARIO_V3_FIELDS = [
   'holdFigureReal',
   'laterStop',
   'stopTogether',
+  'longTermCareByPerson',
   'retirementAccountsHeld',
   'savedRecommendation',
 ] as const

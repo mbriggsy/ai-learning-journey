@@ -103,8 +103,11 @@
  *   · 23 → 24 (the what-if tray's new levers: an income's stable id, and the `later-stop`, `new-income` and `new-account`
  *     levers in a kept what-if), LABEL ONLY: it refuses first a plan whose disk label is 3 to 23 and that carries any of
  *     them (a writer bug, named), then relabels to its LITERAL successor, 24, and reads version 23 forever.
+ *   · 24 → 25 (the build menu's Build 1: each person's long-term care cost, `longTermCareByPerson`), LABEL ONLY: it
+ *     refuses first a plan whose disk label is 3 to 24 and that carries it (a writer bug, named), then relabels to its
+ *     LITERAL successor, 25, and reads version 24 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 24 carry, plus the fields versions 5 to 24 added).
+ *     field GENERATION, which versions 4 to 25 carry, plus the fields versions 5 to 25 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -124,6 +127,9 @@ import {
   DRAWDOWN_POLICIES,
   FILING_STATUSES,
   INCOME_TYPES,
+  CARE_YEARS_MAX,
+  CARE_YEARS_MIN,
+  LONG_TERM_CARE_ENTRY_KINDS,
   MEDICARE_EXTRAS_KINDS,
   RECOMMENDATION_GOALS,
   ROTH_CONVERSION_CHOICE_KINDS,
@@ -1913,6 +1919,31 @@ function checkV3Fields(o: Obj): string[] {
   if (o.retirementAccountsHeld !== undefined && o.retirementAccountsHeld !== true) {
     throw new Corrupt('scenario.retirementAccountsHeld: expected true, or no field at all')
   }
+  // Each person's long-term care cost (schema version 25), optional. One entry per person; a person with a cost carries
+  // dollars above $0 and whole years in range. A list where nobody has one is their answer ("no care cost"), told apart
+  // from a question nobody has answered; neither reaches a run.
+  if (o.longTermCareByPerson !== undefined) {
+    const path = 'scenario.longTermCareByPerson'
+    needArray(o.longTermCareByPerson, path)
+    if (o.longTermCareByPerson.length !== peopleCount) {
+      throw new Corrupt(`${path}: expected exactly ${peopleCount} entries (one per person)`)
+    }
+    o.longTermCareByPerson.forEach((e, i) => {
+      const p = `${path}[${i}]`
+      needObject(e, p)
+      needVocab(e, 'kind', LONG_TERM_CARE_ENTRY_KINDS, p)
+      if (e.kind === 'none') {
+        if (e.yearlyCost !== undefined || e.years !== undefined) throw new Corrupt(`${p}: a person with no care cost carries no cost and no years (writer bug)`)
+        return
+      }
+      needDollar(e, 'yearlyCost', p)
+      if (!((e.yearlyCost as number) > 0)) throw new Corrupt(`${p}.yearlyCost: expected a cost above $0 (no care cost is written as kind 'none')`)
+      needInteger(e, 'years', p)
+      if ((e.years as number) < CARE_YEARS_MIN || (e.years as number) > CARE_YEARS_MAX) {
+        throw new Corrupt(`${p}.years: expected whole years in [${CARE_YEARS_MIN}, ${CARE_YEARS_MAX}]`)
+      }
+    })
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2226,6 +2257,12 @@ function versionTwentyFourFieldIn(o: Obj): string | undefined {
     if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
   }
   return undefined
+}
+
+/** The path of the field only version 25 writes (each person's long-term care cost) — `undefined` when the plan doesn't
+ *  carry it. Read by the 24 → 25 step BEFORE any field is checked. */
+function versionTwentyFiveFieldIn(o: Obj): string | undefined {
+  return o.longTermCareByPerson !== undefined ? 'scenario.longTermCareByPerson' : undefined
 }
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
@@ -2573,6 +2610,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 24
     version = 24
+  }
+  // 24 → 25, LABEL ONLY (the build menu's Build 1): version 25 adds each person's long-term care cost, so a version-24 plan
+  // is a version-25 plan with none, and the step writes nothing into it: it runs as it did. Before the relabel, a plan
+  // whose DISK label is 3 to 24 and that carries the field is refused: no build writing those labels writes it. The bump
+  // is owed by §7.3's rule (a): a version-24 copy would run such a plan with no care cost, a better answer than its own.
+  // The LITERAL successor again. Read forever.
+  if (version === 24) {
+    const newer = versionTwentyFiveFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 25
+    version = 25
   }
   return { version, stepDrops }
 }

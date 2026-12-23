@@ -70,12 +70,13 @@ const DEPOSIT = { taxableByPerson: [0], pretaxByPerson: [6_000], rothByPerson: [
  *  credit, which no other arm puts there. The check's terms stay hand-fed (`ownDeposits` 6,000), so the cash is still
  *  29,040 − W. */
 const SPLIT = { taxableByPerson: [3_000], pretaxByPerson: [3_000], rothByPerson: [0], hsaByPerson: [0] }
-const terms = (W: number, allAlive = true, loan?: number): WorkingYearCheckTerms => ({
+const terms = (W: number, allAlive = true, loan?: number, care?: number): WorkingYearCheckTerms => ({
   wagesByPerson: [40_000],
   ongoingGross: 0,
   ownDeposits: 6_000,
   workingYearCost: W,
   ...(loan !== undefined ? { loanPayments: loan } : {}),
+  ...(care !== undefined ? { careCost: care } : {}),
   ongoingTaxable: 0,
   investmentIncome: 0,
   allAlive,
@@ -85,6 +86,8 @@ interface Plan {
   readonly Ws: readonly number[]
   /** Gap 4's U12: each checked year's loan line (absent where undefined). */
   readonly loans?: readonly (number | undefined)[]
+  /** Build 1: each year's long-term care line. */
+  readonly cares?: readonly (number | undefined)[]
   readonly after?: number
   readonly saved?: number
   readonly allAlive?: readonly boolean[]
@@ -100,7 +103,7 @@ const inputsOf = (p: Plan): TaxYearInputs => {
     contributions: p.deposits === false ? [] : p.Ws.map(() => p.deposit ?? DEPOSIT),
     bridgeYearMask: [...p.Ws.map(() => true), ...flat(after, 0).map(() => false)],
     workingYearOutsideIncome: p.Ws.map(() => OUTSIDE),
-    workingYearCheck: p.Ws.map((W, t) => terms(W, p.allAlive?.[t] ?? true, p.loans?.[t])),
+    workingYearCheck: p.Ws.map((W, t) => terms(W, p.allAlive?.[t] ?? true, p.loans?.[t], p.cares?.[t])),
     ...(p.basis !== undefined ? { initialTaxableBasis: p.basis } : {}),
     ...(p.saved !== undefined ? { workingYearLeftOverSavedReal: p.saved } : {}),
     ...(p.probe !== undefined ? { _workingYearProbe: p.probe } : {}),
@@ -290,6 +293,14 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
       expect(() => run(m, { Ws: [25_000], loans: [bad] }), String(bad)).toThrow(/workingYearCheck entries/)
     }
     expect(() => run(m, { Ws: [25_000], loans: [0.01] }), 'a cent is a loan').not.toThrow()
+  })
+
+  it('LONG-TERM CARE, THE BACKSTOP: a present care line is finite and above $0, the loan line’s rule', () => {
+    const m = { ...ONE_YEAR, buckets: { taxable: 0, pretax: 500_000, roth: 0 } }
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -1, 0]) {
+      expect(() => run(m, { Ws: [25_000], cares: [bad] }), String(bad)).toThrow(/workingYearCheck entries/)
+    }
+    expect(() => run(m, { Ws: [25_000], cares: [0.01] }), 'a cent is a care cost').not.toThrow()
   })
 
   it('SURVIVOR (KTD5): a year whose terms say not everyone is alive credits 0, and such a run is the run without the figure', () => {

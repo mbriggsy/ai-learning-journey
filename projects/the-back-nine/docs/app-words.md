@@ -60,6 +60,8 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | Not answered yet | a blank that is owed | |
 | If one of you works longer | the card about the second stop, on Income and on Goals | |
 | passes / on your own | one of the two dying | dies |
+| long-term care | help with daily living, at home or in a care home | LTC, nursing care, elder care |
+| the last years of life | when B9 charges long-term care | end of life, final years |
 
 A page heading is the step's name: "Expenses", not "Spending". The same for the other five.
 

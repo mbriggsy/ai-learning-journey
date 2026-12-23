@@ -626,6 +626,22 @@ export function healthcareVintageStamp(): HealthcareVintageV3 {
   }
 }
 
+/**
+ * How fast long-term care costs grow above prices, one rate for every kind of care (the build menu's Build 1, 2026-12-23).
+ * Read through `longTermCare.careCostSeries`, which intake calls for a household that entered a care cost. The sources
+ * and the arithmetic are in the session's record (`b9-160-ltc/sources.md`); the note below carries what a reader needs.
+ */
+export const longTermCareTrend = sourced(
+  { overPrices: 0.0114 },
+  {
+    citation:
+      'Read 2026-12-23. The 2026 Medicare Trustees Report, Table II.C1 p.15, intermediate, 2050-2100: real-wage growth 1.14% a year (average covered wage 3.57%, CPI 2.4%), restated p.76 (cms.gov/oact/tr/2026). That care prices grow with wages is HHS’s own method: Favreault and Johnson for HHS/ASPE, January 2021, p.11, “prices for nursing homes and residential care grow at the same rate as the average national wage”; the same rule in the ASPE brief “Long-Term Services and Supports for Older Americans: Risks and Financing, 2022”, table notes',
+    directionalUntilPinned: false,
+    pinTo: 'the next Medicare Trustees Report, Table II.C1 (about June 2027)',
+    note: 'DERIVATION CHOICES: already a real, compounded rate (1.0357 / 1.024 − 1), so CPI is never subtracted again. One rate for every kind of care. HHS grows HOME care more slowly, halfway between wages and prices (0.57% real); B9 uses the full rate, the cautious side, because BLS home care prices beat the halfway rule (CUUR0000SEMD03 over CPI-U: 0.71% a year real from 2006-11 to 2026-11, 1.63% from 2016-11). It is the report’s LONG-RANGE rate (2050 to 2100), applied here from the plan’s first year; no near-term path was read. KNOWN LEAN, the rosy side: nursing home prices (CUUR0000SEMD02) ran 1.36% a year real from 1997-11 to 2026-11 (1.08% from 2006-11), and RightCapital’s defaults (5% health, 2.5% general) are 2.44% real. No saved plan held a care cost when this joined the table, so it shipped with no ENGINE_PRICING_LEDGER row; a change to the figure ships with one.',
+  },
+)
+
 /** The full health table — also the iteration surface for the shape test. */
 export const healthConstants = {
   acaEnhancedSubsidyStatus,
@@ -645,6 +661,7 @@ export const healthConstants = {
   partA2026,
   medicareExtrasTypical,
   personalMedicalTrend,
+  longTermCareTrend,
   magiDefinitions,
   hsaFourthBucketRules,
   obbbaHsa2026,

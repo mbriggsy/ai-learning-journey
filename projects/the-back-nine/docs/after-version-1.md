@@ -304,7 +304,9 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      ⚑ Mechanism: `valueToday` has **no `touched` entry anywhere** (`AccountEntry.tsx` uses the form-local
      `'account.valueToday'`, not `accountField(i,…)`), so a per-account rule could never fire today — a
      synthetic household-total `FieldPath` is not optional.
-   - **Long-term care is neither modeled nor in the OUT-but-disclosed list.** ⚑ Recommended home: a new
+   - **Long-term care is neither modeled nor in the OUT-but-disclosed list.** ✅ Long-term care itself was built
+     2026-12-23 (the build menu's Build 1; its register entry is closed). What stays below is the HSA forfeit's home.
+     ⚑ Recommended home: a new
      third *"What this leaves out"* section in the assumptions panel. The R13 disclaimer is the wrong
      home and is vertical-fit pinned.
      ⚑ **2026-08-03 double-blind — both defects HOLD; the filed shape and the drafted tone were both wrong.**

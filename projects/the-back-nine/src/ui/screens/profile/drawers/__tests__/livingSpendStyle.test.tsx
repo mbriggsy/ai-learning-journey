@@ -473,7 +473,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
       'A cut never takes your spending below your Essential lines, $41,600 a year. If one of you is later alone, that limit drops. Your Essential Housing, Utilities and Other lines stay the same. Your money can still run out.',
     )
     expect(paras).toContain(
-      'The rule changes only your lines. It never changes loans on Net Worth, the medical costs you enter, premiums B9 adds, or income tax. If a line holds one of those, the rule can change it too. Tax, and premiums that depend on income, still move with what you draw.',
+      'The rule changes only your lines. It never changes loans on Net Worth, the medical costs you enter, a long-term care cost, premiums B9 adds, or income tax. If a line holds one of those, the rule can change it too. Tax, and premiums that depend on income, still move with what you draw.',
     )
     // Where the style shows once saved, under the three choices (U10's small read, L-H2 fork (a)).
     expect(dialog.querySelector('[data-spend-style-shown]')!.textContent).toBe(

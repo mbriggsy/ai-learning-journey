@@ -21,6 +21,7 @@ import { cardIdOf, type DrawerTarget } from './profileView'
 import { AccountDrawer } from './drawers/AccountDrawer'
 import { LivingDrawer } from './drawers/ExpensesDrawers'
 import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
+import { CareDrawer } from './drawers/CareDrawer'
 import { HealthDrawer, MedicareDrawer } from './drawers/GoalsDrawers'
 import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/IncomeDrawers'
 import { HomeSaleDrawer } from './drawers/HomeSaleDrawer'
@@ -122,6 +123,8 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       return <LaterStopDrawer {...props} />
     case 'retirement-hold':
       return <RetirementHoldDrawer {...props} />
+    case 'long-term-care':
+      return <CareDrawer {...props} />
   }
 }
 

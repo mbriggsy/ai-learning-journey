@@ -15,6 +15,7 @@ import { periodWords } from './entryPeriod'
 import { formatMoney, formatPercent } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
+import { planCountsCare } from './longTermCare'
 import { anyPre65OrUnknown, isDateRoute, oneTimeYearRange, spendStatePriced } from './intakeMap'
 import { ratedLineFactor } from './priceFrame'
 
@@ -348,6 +349,8 @@ export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): 
       ...(face === 'budget' ? [copy.spendLeaveOutMedical] : []),
       statePriced ? copy.spendLeaveOutFederalState : copy.spendLeaveOutFederal,
       ...(loans.length > 0 ? [slots.spendLoansLeftOut(loans)] : []),
+      // Build 1: a care cost entered on Goals is charged on top of this figure, so here it would be counted twice.
+      ...(planCountsCare(draft.longTermCareByPerson) ? [copy.spendLeaveOutCare] : []),
     ],
     countHere: [copy.spendCountPartA, ...(statePriced ? [] : [copy.spendCountState])],
   }

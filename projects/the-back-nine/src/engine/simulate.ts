@@ -61,6 +61,8 @@ import { irmaa } from '@engine/constants'
 import { isPricedState, earliestPricedRateYear } from '@engine/constants/stateTax'
 import {
   BUDGET_ROUTES,
+  CARE_YEARS_MAX,
+  CARE_YEARS_MIN,
   DRAWDOWN_ORDER_KEYS,
   DRAWDOWN_POLICIES,
   INHERITED_LEFT_TO,
@@ -70,6 +72,7 @@ import {
   conversionEntryWellFormed,
   isRetirementState,
   type AccumulationParams,
+  type CareCostForPerson,
   type CompiledBudget,
   type InheritedLedgerParams,
   type HomeSaleGainInput,
@@ -99,6 +102,7 @@ import {
   type SurvivorConditioned,
   type SurvivorSpendingBasis,
 } from '@shared/model'
+import { careCostForYear } from './longTermCare'
 
 // The benefit-year pieces and the dollar caps live in two leaves (build 2 KTD13), so `earningsTest.ts` reads them
 // without importing this module; every name is re-exported here, so no other importer changes.
@@ -616,6 +620,11 @@ export function cashTermsForYear(
    *  owed, or the year is a clamped working year with no W (R8). Pure observation, read by the year-by-year table's
    *  `loanPayments`. */
   readonly loanReal: number
+  /** Long-term care charged this year (`SimulationParams.longTermCare`), the loans' shape: inside `spendingReal` and
+   *  `essentialsSpendingReal` in a year the run draws for, the pay check's own line (`workingYearCheck.careCost`) in a
+   *  clamped working year with W. 0 when the run carries no care cost, no one is in a care year, or the year is a clamped
+   *  working year with no W. Pure observation, read by the year-by-year table's `careCost`. */
+  readonly careReal: number
   /** The working-year tax floor (2026-10-20): the year's OUTSIDE income when the §7 clamp fires —
    *  B = Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own pre-tax deferral
    *  this year, read BEFORE the employer match merges in) + the clamped ongoing taxable (KTD2/KTD4),
@@ -837,6 +846,16 @@ export function cashTermsForYear(
     essentialsSpending += loanReal
     spending += loanReal
   }
+  // Long-term care (Build 1): each person's care cost in the last years of that person's life on THIS timeline, the
+  // loans' way: sticky on both tracks, outside the survivor share and the spending rule, and in a clamped working year
+  // the pay check's own line below. Absent, nothing here runs; in a year no one is in care, nothing is added.
+  let careReal = 0
+  const careDue = params.longTermCare !== undefined ? careCostForYear(params.longTermCare, t, deathOffsets) : 0
+  if (careDue > 0 && !clamped) {
+    careReal = careDue
+    essentialsSpending += careDue
+    spending += careDue
+  }
   const net = clamped ? 0 : Math.max(0, spending - earned - sel.gross - ss)
   const netFloor = clamped ? 0 : Math.max(0, essentialsSpending - earned - sel.gross - ss)
   // The working-year tax floor (2026-10-20): the clamped year's outside income, read on the SAME
@@ -878,12 +897,15 @@ export function cashTermsForYear(
       // line beside W. Carried only in a year a loan is charged, so a loanless run's terms keep their shape.
       const loan = params.loanPaymentsReal !== undefined ? (params.loanPaymentsReal[t] ?? 0) : 0
       if (loan > 0) loanReal = loan
+      // Long-term care in a working year: whole, its own line beside W and the loan, carried only in a care year.
+      if (careDue > 0) careReal = careDue
       workingYearCheck = {
         wagesByPerson,
         ongoingGross: sel.gross,
         ownDeposits: ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear),
         workingYearCost: workingYearCostForYear(params, workingYearCost, allAlive),
         ...(loan > 0 ? { loanPayments: loan } : {}),
+        ...(careDue > 0 ? { careCost: careDue } : {}),
         ongoingTaxable: sel.taxable,
         investmentIncome,
         // Build 2's KTD5: the SAME boolean W_t reads, carried, so the left-over credit's survivor gate can
@@ -907,6 +929,7 @@ export function cashTermsForYear(
     spendingReal: spending,
     essentialsSpendingReal: essentialsSpending,
     loanReal,
+    careReal,
     workingYearOutside,
     workingYearCheck,
     // The rule's year terms (KTD3). `netUnclamped` is the expression `net` holds at 0, written again here so the
@@ -929,6 +952,8 @@ interface LedgerYearCash {
   /** The year's loan payments (gap 4's U6 and U12): the call's own `loanReal` — inside both spends in a year the run
    *  draws for, the pay check's own line in a clamped year with W. */
   readonly loan: number
+  /** The year's long-term care cost: the call's own `careReal`, placed as the loan is. */
+  readonly care: number
   /** The §7 clamp fired: a working year the run holds to salary. */
   readonly clamped: boolean
 }
@@ -945,12 +970,13 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
   // A clamped year spends W_t, plus its loan line where the check charged one (gap 4's U12, KTD8: the row's `spending`
   // holds the loan in every year, so the year's money in and out still balance against the check's left over).
   const wy = row.workingYear
+  const workingSpending =
+    wy === undefined ? undefined : wy.loanPayments !== undefined ? wy.workingYearCost + wy.loanPayments : wy.workingYearCost
+  // A working year's care line joins its spending the same way, so money in and out still balance. No care, no `+ 0`.
   const spending = cash.clamped
-    ? wy === undefined
-      ? undefined
-      : wy.loanPayments !== undefined
-        ? wy.workingYearCost + wy.loanPayments
-        : wy.workingYearCost
+    ? workingSpending !== undefined && wy?.careCost !== undefined
+      ? workingSpending + wy.careCost
+      : workingSpending
     : trackSpend
   let incomeNotKept: number
   if (!cash.clamped) incomeNotKept = Math.max(0, cash.nonPortfolio - trackSpend)
@@ -971,6 +997,7 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
     ...(spending !== undefined ? { spending } : {}),
     // Gap 4's U6 (KTD8): only in a year a loan was charged, so a plan with none writes no key on any row.
     ...(cash.loan > 0 ? { loanPayments: cash.loan } : {}),
+    ...(cash.care > 0 ? { careCost: cash.care } : {}),
     incomeNotKept,
   }
 }
@@ -1163,7 +1190,9 @@ export function survivorSpendingBasis(
 ): SurvivorSpendingBasis {
   // The basis is the spending in today's dollars, so out-of-pocket medical's growth is left out: with it no two years would
   // match, and a household with any medical figure would lose the line.
-  const { medicalGrowthReal: _growth, ...flat } = params
+  // Long-term care is left out the same way: this function's timelines end a life at year 0 or 1, so "the last years
+  // of life" would fall on today and the card would quote a care cost as living spending.
+  const { medicalGrowthReal: _growth, longTermCare: _care, ...flat } = params
   // `t < death` is "alive at t", so a death offset of 1 is alive at year 0 and 0 is gone at year 0.
   const everyoneAlive = offsets.map(() => 1)
   const firstGoneAtYearZero = offsets.map((_, i) => (i === 0 ? 0 : 1))
@@ -2137,6 +2166,25 @@ export function validateParams(params: SimulationParams): string | null {
       if (!finiteNonNeg(medicalGrowth[t] as number)) return `medicalGrowthReal[${t}] invalid (every sim year needs a finite dollar ≥ 0)`
     }
   }
+  // Long-term care: absent, or one entry per person (null where a person has none, never all null: one OFF shape), each
+  // with whole years in range and a finite dollar ≥ 0 for every sim year (a hole would drop a care year, the rosy side).
+  const care: unknown = params.longTermCare
+  if (care !== undefined) {
+    if (!Array.isArray(care) || care.length !== params.people.length)
+      return 'longTermCare invalid (absent when no one has a care cost, else one entry per person)'
+    if (care.every((c) => c === null)) return 'longTermCare invalid (no person has a care cost: the key must be absent)'
+    for (let i = 0; i < care.length; i++) {
+      const c = care[i] as CareCostForPerson | null
+      if (c === null) continue
+      if (typeof c !== 'object' || !Number.isInteger(c.years) || c.years < CARE_YEARS_MIN || c.years > CARE_YEARS_MAX)
+        return `longTermCare[${i}].years invalid (a whole number of years, ${CARE_YEARS_MIN} to ${CARE_YEARS_MAX})`
+      if (!Array.isArray(c.costByYearReal)) return `longTermCare[${i}].costByYearReal invalid (one entry per sim year)`
+      for (let t = 0; t < params.maxHorizonYears; t++) {
+        if (!finiteNonNeg(c.costByYearReal[t] as number))
+          return `longTermCare[${i}].costByYearReal[${t}] invalid (every sim year needs a finite dollar ≥ 0)`
+      }
+    }
+  }
   const laterYearsPlant: unknown = params._ledgerAfterRunOutPlant
   if (laterYearsPlant !== undefined && laterYearsPlant !== 'throw' && laterYearsPlant !== 'other-year') {
     return '_ledgerAfterRunOutPlant invalid (test-only: throw or other-year)'
@@ -2920,6 +2968,7 @@ export function simulate(
           spendFull: cash.spendingReal,
           spendFloor: cash.essentialsSpendingReal,
           loan: cash.loanReal,
+          care: cash.careReal,
           clamped: cash.workingYearOutside !== undefined,
         }
       }

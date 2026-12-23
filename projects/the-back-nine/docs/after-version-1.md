@@ -188,7 +188,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:756-757` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:277` invites.
    It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:539-545`, full enrolled premium).
-   The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2591-2592`) hedges bidirectionally on this exact fact and
+   The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2594-2595`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
    — so a conversion that crosses the income line could cost more than shown."*
@@ -226,7 +226,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    (`copy.ts`'s `rothOmissionsNote*` keys — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1489`, `:1498`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1481-1483`). Unfiled: `shadowRateHeadroom` (`copy.ts:7179`)
+   (gated on `statePriced` alone — `copy.ts:1481-1483`). Unfiled: `shadowRateHeadroom` (`copy.ts:7182`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -381,7 +381,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    `?seed=health` + pay-less-tax reads *"You're already on one of the strongest paths we tested"* and
    never learns WHICH path. Deliberately out of scope: the proof above holds only in ACTIVE, so the
    no-change arm needs the `custom` branch (with a THIRD ui bucket map — `SequencingControl`'s is
-   intake-private and `reentryChrome.ts:108`'s points at different strings) and different words, since
+   intake-private and `reentryChrome.ts:126`'s points at different strings) and different words, since
    `mode === 'no-change'` is NOT "the winner is the plan you run" (it also fires on a seed-B display
    inversion and a $0 collapse). **No seed produces a `custom` winner**, so that branch would ship
    unwitnessable — mint the seed first or leave it.
@@ -436,7 +436,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     **Briggsy's words, or ship the engine half first.**
     ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:150` (`:137` is the separate no-tax-overlay
     arm; `~:79` was mis-pointed at filing — the file is untouched since 2026-08-14); the refusal string is
-    `copy.ts:2354-2355` with its three-rewrite comment `:2331-2353` (`line 2041-2045 at b69c28483` now holds an unrelated
+    `copy.ts:2357-2358` with its three-rewrite comment `:2334-2356` (`line 2041-2045 at b69c28483` now holds an unrelated
     save-refusal block).
 
 10. ✅ **SHIPPED 2026-08-14 (`2816d036`) — the heir bracket is the household's now.** Register Tier 1 records the closure and the three swept comments.
@@ -481,7 +481,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:7090-7092` under the NUMBER AGREEMENT post-mortem at `copy.ts:7076`, covered by `copyGuard.test.ts:1200`):
+    `copy.ts:7093-7095` under the NUMBER AGREEMENT post-mortem at `copy.ts:7079`, covered by `copyGuard.test.ts:1201`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:331-332`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
@@ -582,7 +582,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:7547` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:7550` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think

@@ -486,6 +486,12 @@
   .b9-health .b9-health-bar .highcharts-point {
     fill: var(--highcharts-color-0);
   }
+  /* Each of you's age-band bars: each prints its figure over it, in ink. */
+  .b9-health .highcharts-data-label text {
+    fill: var(--color-stone-900);
+    font-size: var(--text-label);
+    font-weight: 600;
+  }
   .b9-health .b9-health-cliff .highcharts-graph {
     stroke: var(--color-stone-900);
     stroke-width: 1.5;

@@ -1512,7 +1512,7 @@ needs fields B9 does not ask). *(the pilot's call, 2026-11-24, b9-3 (Briggsy pre
   saying in words that it changes the plan.
 - **Working route**: the same small multiples from the steady future's premiums, labelled "in the steady future", with
   one stopgap line that the range across futures comes with the working household's readings at its date (section 6).
-- **Per person**: the readout is household-wide; the charts say "both of you" (section 6 names the split).
+- **Per person** *(built 2026-12-23, lane H)*: a second folder tab, Each of you, shows the same premiums by person ([record](features/health-costs-per-person.md)). Cost Analysis' own four charts stay the two of you together.
 
 **Deletes**: `src/intake/HealthcareSheet.tsx` (its interim tab) and its CSS, its arm in `editorSheets.tsx`, and the
 files only it kept alive: `controlPreview.tsx`, `TwoFutures.tsx`, `chartText.tsx`, `chartText.css`, `twoFutures.css`,
@@ -2294,7 +2294,7 @@ it:
   no "portfolio return" chart on Savings.
 - **The per-year share of futures paying IRMAA** (engine; the same pattern as `overCliffFraction`). Until then: the
   health sheet's IRMAA wording on Health Care.
-- **Health costs per person** (engine). Until then: Health Care's charts say "both of you".
+- **Health costs per person**: built 2026-12-23 (lane H), Health Care's Each of you tab ([record](features/health-costs-per-person.md)).
 - **A future-dollars view** (check `src/engine/priceIndex.ts` first). Until then: "Today's dollars", no toggle.
 - **More named futures** (a flat 0% path, a crash in year one; engine). Until then: Steady and Rough only.
 - **Allocation Path** (a mix that changes over time; M, map §7). Built 2026-12-23 (`docs/plans/features/shifting-mix.md`).

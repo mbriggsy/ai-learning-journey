@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **381 open items** (540 entries, 159 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **380 open items** (540 entries, 160 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5792,7 +5792,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
   4 to 5 at 90 to 92; `retired` 2026: 0 (its 2026 bill is set by the entered look-back figure). The share is real and climbs
   late, so this entry's build is what answers it.
 
-### Health costs are not split per person — Health Care's charts say "both of you"
+### ✅ CLOSED 2026-12-23 — Health costs are not split per person — Health Care's charts say "both of you"
+
+**✅ CLOSED 2026-12-23 (lane H):** the engine splits each year's premiums by person, and Health Care's Each of you tab shows them by age, by year and over each life ([the record](plans/features/health-costs-per-person.md)).
 
 `S` · **pilot** · filed 2026-11-24 (b9-4) by Act 6 · RC3 (plan §6)
 

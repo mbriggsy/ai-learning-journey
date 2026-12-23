@@ -557,7 +557,7 @@ Screens: `rc-analysis/health-care-cost-analysis__cleanshot-2026-09-22-at-11-35-4
 - **B9 (ahead here):** `HealthReadout.byYear` gives per-year medians of the net ACA premium, base Medicare, the IRMAA
   surcharge and the extras; `TaxAwareWire` gives lifetime totals. Pre-65 ACA years, the subsidy cliff (`overCliffFraction`)
   and IRMAA's two-year lag are B9's; draw them in the same stacked-bars grammar (ACA net premium as its own series with
-  its word; the cliff share as a printed % above each pre-65 bar). Per-person split is not emitted today (6). Medicare
+  its word; the cliff share as a printed % above each pre-65 bar). The per-person split is `HealthReadout.byPerson` (2026-12-23), on Health Care's Each of you tab. Medicare
   Options' ✓/✗ matrix and Preferences need fields B9 does not ask; leave them out until a gap asks for them.
 
 ### 2.16 Retirement → Cash Flows (the year-by-year table)
@@ -1054,7 +1054,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 13 | Analysis → Comparisons | plan vs what-if over time, Steady / Rough picker | ledger rows of plan and what-if (`tableRun.ts`, `whatIfRun.ts`) | Compose | more named scenarios (flat 0%, a crash in year 1): new named futures, S |
 | 14 | Analysis → Retirement Details | income sources, withdrawal rate, spending, comparisons | ledger: `socialSecurity`, `otherIncomeByPerson`, `draw`, `hsaSpend`, `spending`, `taxPaid`, `premiums`, `ranOut` | Compose | none for map gap 9: its rule charts landed (the rule lane's rows, `LedgerRuleYear`), the Income Lab if/then card deferred by its plan |
 | 15 | Analysis → Savings | deposits, savings rate | `contribution`, `LedgerWorkingYear` | Compose | portfolio-return dollars (row 7) |
-| 16 | Retirement → Health Care: Cost Analysis | yearly cost stack, totals | `HealthReadout.byYear`, lifetime premium and Medicare totals | Have (ahead: ACA years and the cliff) | per-person split (readout is household medians) |
+| 16 | Retirement → Health Care: Cost Analysis | yearly cost stack, totals | `HealthReadout.byYear`, lifetime premium and Medicare totals | Have (ahead: ACA years and the cliff) | none (the per-person split is built, 2026-12-23) |
 | 17 | Investment → Asset Allocation, Tax Allocation | current vs target mix, bucket donut | entered mixes and balances; `mix` lever | Have, Allocation Path and Holdings since 2026-12-23 | |
 | 18 | Settings + Display drawer | assumptions with live sentences | `assumptionRegistry.ts` | Have | a future-dollars view (check `priceIndex.ts`) |
 | 19 | Profile → Blueprint | household picture | the draft | Have | |

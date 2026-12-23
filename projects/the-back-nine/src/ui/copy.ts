@@ -4378,6 +4378,27 @@ export const copy = {
   /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
   healthCoverThroughWork: 'While health cover comes through work, its premiums sit in what a working year costs, not in these charts.',
+  // Each of you (`healthPeopleView.ts`): the same premiums by person. Every figure is a middle of its own futures, so two
+  // facts print wherever the futures do: the two people need not add up, and a person's bars need not either.
+  healthTabPeople: 'Each of you',
+  healthPeopleTitle: 'Health premiums for each of you',
+  healthPeopleDescription:
+    'Two bar charts for each of you. The first shows the total by age. The second shows each year. The two of you share one dollar scale in each.',
+  healthPeopleLegendMiddle: 'In the middle future',
+  healthPeopleLegendSteady: 'In the steady market',
+  healthPeopleBands: 'Total by age',
+  healthPeopleNotes: 'How to read these bars',
+  healthBandBefore65: 'Before 65',
+  healthBand65To79: '65 to 79',
+  healthBand80On: '80 and later',
+  healthPeopleOwnMiddle: 'Each figure is the middle of its own futures. So the two of you need not add up to the total for both.',
+  healthPeopleBandsOwn: 'An age bar counts only the futures where that person reaches those ages with money left. So the bars can add up to more than the lifetime figure.',
+  healthPeopleHalf: 'A bar shows only where at least half of the futures have that person alive and money left.',
+  healthPeopleSteadyAdds: 'This is one future, so the two of you add up to the total for both.',
+  healthPeopleMarketplaceSplit: 'When you both have marketplace cover, B9 splits the premium after the discount. Each part follows that person’s age, because the price rises with age.',
+  healthPeopleMarketplaceStates: 'B9 uses the federal age curve for that. In a few states prices don’t follow it, so there the split is an estimate.',
+  healthPeopleMedicareSplit: 'When you both have Medicare, Part B and the income surcharge are the same for each of you. The premiums beyond Part B are each person’s own.',
+  healthPeopleOwnMedical: 'Medical costs you pay yourself are not in these bars. B9 holds one figure for the two of you.',
   healthTrayTry: 'Try a change',
   healthTrayTryAca: 'Try the other rules on Analysis',
   healthTrayFacts: 'What your plan uses',
@@ -11434,6 +11455,18 @@ export const slots = {
       .join('. ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
     `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: in ${adverseOddsPhrase(ofTen)} of the futures that buy marketplace cover that year, the year’s income passes the line and its discount disappears entirely.`,
+  /** Each of you: a person's lifetime figure, by what it was read from. */
+  healthPersonLifetime: (possessive: string, basis: 'middle' | 'steady' | 'essentials'): string =>
+    `in health premiums over ${possessive} lifetime, ${basis === 'middle' ? 'in the middle future' : basis === 'steady' ? 'in the steady market' : 'in the steady market, on the essentials alone'}`,
+  healthPersonYears: (ageTitle: string | undefined): string => (ageTitle === undefined ? 'Each year' : `Each year, by ${ageTitle}`),
+  healthPersonBandPoint: (name: string, band: string, fig: string, steady: boolean): string =>
+    `${name}, ${band === copy.healthBandBefore65 ? band.toLowerCase() : band}: about $${fig} in health premiums in ${steady ? 'the steady market' : 'the middle future'}`,
+  healthPersonYearPoint: (axis: string, age: number, year: number, medicare: boolean, fig: string, steady: boolean): string =>
+    `${axis} ${age}, in ${year}. ${medicare ? 'Medicare and the premiums beyond Part B' : 'Marketplace cover, after the discount'}: about $${fig} in ${steady ? 'the steady market' : 'the middle future'}`,
+  healthPersonNoPremium: (mid: string, span: string): string =>
+    `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
+  healthPersonBandThin: (mid: string, age: number): string =>
+    `Fewer than half of the futures have ${mid} alive at ${age} with money left. So that bar isn’t shown.`,
   healthRanOut: (year: number): string => `In the steady market your money runs out in ${year}, and the figures on this page stop there.`,
   /** The retired route's funded cut (`chartableYears`): from the first year fewer than half the futures still have money,
    *  the charts draw nothing, so the shorter axis is never read as premiums stopping or the plan ending there. */

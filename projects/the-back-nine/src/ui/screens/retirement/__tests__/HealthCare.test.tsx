@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { copy, slots } from '../../../copy'
 import { HealthCare } from '../HealthCare'
 import type { HealthChartsView, HealthTrayView } from '../healthCareView'
+import type { HealthPeopleView } from '../healthPeopleView'
 
 afterEach(cleanup)
 
@@ -50,6 +51,35 @@ function renderPage(t: HealthTrayView | undefined, v: HealthChartsView | { kind:
   )
   return { onTryLever, onOpenFact }
 }
+
+describe('HealthCare — Each of you', () => {
+  const column = (id: string, name: string) => ({
+    id, name, lifetime: '~$200,000', lifetimeLine: slots.healthPersonLifetime(`${name}’s`, 'middle'), bands: [], yearsTitle: 'Each year', years: [],
+    ages: { first: 61, last: 80 }, axisTitle: `${name}’s age`, axisOffset: 0, lines: name === 'Sam' ? [slots.healthPersonNoPremium('Sam', '2026')] : [],
+  })
+  const people: HealthPeopleView = {
+    title: copy.healthPeopleTitle, description: copy.healthPeopleDescription, legend: copy.healthPeopleLegendMiddle, people: [column('person-0', 'Alex'), column('person-1', 'Sam')],
+    bandLattice: view.lattice, bandDollar: view.axisDollar, yearLattice: view.lattice, yearDollar: view.axisDollar, lines: [copy.healthPeopleOwnMiddle],
+  }
+
+  it('a second tab gives each person a named column, in order, with the page’s own footnotes under them and the tray’s handle', () => {
+    renderPage(tray(false), { ...view, people })
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.healthTabCost, copy.healthTabPeople])
+    expect(document.querySelector('[data-health-people]'), 'Cost Analysis opens first').toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: copy.healthTabPeople }))
+    expect([...document.querySelectorAll('[data-health-person]')].map((s) => s.getAttribute('aria-label'))).toEqual(['Alex', 'Sam'])
+    expect(screen.getByText(slots.healthPersonNoPremium('Sam', '2026'))).toBeInTheDocument()
+    expect(screen.getByText(copy.healthPeopleOwnMiddle)).toBeInTheDocument()
+    expect(document.querySelector('[data-health-footnotes]')).toHaveTextContent(copy.verdictMedicarePriced)
+    expect(document.querySelector('[data-health-charts]')).toBeNull()
+    expect(screen.getByRole('button', { name: copy.trayHandle })).toBeInTheDocument()
+  })
+
+  it('a run with no person’s figures draws no such tab', () => {
+    renderPage(tray(false))
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.healthTabCost])
+  })
+})
 
 describe('HealthCare — the Action Items tray', () => {
   it('the subsidy row runs a what-if through the aca-subsidy lever, with the rules’ meaning beside it', () => {

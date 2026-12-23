@@ -129,3 +129,61 @@ export function healthPartOptions(input: HealthPartInput): Options {
     series: [bars, ...cliff],
   }
 }
+
+/** One person's age bands (Retirement → Health Care → Each of you): a bar per band, its figure printed over it. */
+export interface HealthBandInput {
+  readonly id: string
+  readonly name: string
+  readonly bars: readonly { readonly name: string; readonly value: number; readonly mark: string; readonly point: string }[]
+  /** The two people's shared dollar scale. */
+  readonly lattice: DollarLattice
+  readonly axisDollar: (dollars: number) => string
+  readonly words: ChartWords
+  readonly height: number
+}
+
+/** The room over the plot for a figure printed on a bar that reaches the scale's top. */
+export const HEALTH_BAND_SPACING_TOP = 30
+
+export function healthBandOptions(input: HealthBandInput): Options {
+  const spoken = chartWordsOptions(input.words)
+  const ticks = buildYTicks(input.lattice, input.axisDollar)
+  const tickLabel = new Map(ticks.filter((_, i) => i === 0 || i === ticks.length - 1).map((t) => [t.dollars, t.label]))
+  return {
+    chart: { type: 'column', height: input.height, spacingTop: HEALTH_BAND_SPACING_TOP, spacingBottom: 6, spacingRight: 8 },
+    title: { text: undefined },
+    lang: spoken.lang,
+    accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },
+    legend: { enabled: false },
+    credits: { enabled: true, position: { align: 'right', verticalAlign: 'top', x: -4, y: 12 } },
+    tooltip: {
+      // A person's typed name is in the sentence: escaped where it is drawn (`hcPlain`), as the small charts do.
+      formatter: function () {
+        return hcPlain(String(((this as unknown as { point: { options: { custom?: { point?: string } } } }).point.options.custom?.point) ?? ''))
+      },
+    },
+    xAxis: { categories: input.bars.map((b) => b.name), lineWidth: 1, title: { text: undefined } },
+    yAxis: {
+      type: 'linear',
+      min: 0,
+      max: input.lattice.ceiling,
+      startOnTick: false,
+      endOnTick: false,
+      tickPositions: ticks.map((t) => t.dollars),
+      title: { text: undefined },
+      labels: { formatter: (ctx) => tickLabel.get(Number(ctx.value)) ?? '' },
+    },
+    plotOptions: { column: { borderRadius: 2, maxPointWidth: 56, pointPadding: 0.1, groupPadding: 0.1 } },
+    series: [
+      {
+        type: 'column',
+        id: `${input.id}-bars`,
+        name: input.name,
+        className: HEALTH_CLASSES.bar,
+        animation: false,
+        dataLabels: { enabled: true, crop: false, overflow: 'allow', defer: false, formatter: function () { return String((this.options.custom as { mark?: string } | undefined)?.mark ?? '') } },
+        data: input.bars.map((b): PointOptionsObject => ({ name: b.name, y: b.value, custom: { point: b.point, mark: b.mark } })),
+      },
+    ],
+  }
+}

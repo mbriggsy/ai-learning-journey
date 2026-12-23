@@ -2,8 +2,12 @@
  * src/ui/screens/retirement/HealthCare.tsx: Retirement → Health Care, the page (plan docs/plans/6-rightcapital-ui-plan.md,
  * RC10; ref 2.15 corrected by critique 9). Draws `healthCareView.ts`'s views and decides nothing.
  *
- * LAYOUT, as RightCapital draws its summary: the title and intro; one folder tab, Cost Analysis (Medicare Options and
- * Preferences are left out: their tick-and-cross matrix needs answers B9 does not ask); inside the panel the chart's
+ * TWO FOLDER TABS: Cost Analysis, and Each of you (the same premiums by person, `healthPeopleView.ts`). Medicare Options and
+ * Preferences are left out: their tick-and-cross matrix needs answers B9 does not ask. Which tab is open is this page's own
+ * state, never saved. Each of you gives each person a column, in the plan's order: their name and lifetime figure, their
+ * age-band bars, then their year by year; the notes under them, then the page's own footnotes.
+ *
+ * COST ANALYSIS' LAYOUT, as RightCapital draws its summary: the title and intro; inside the panel the chart's
  * title, then the four small charts in a two-by-two grid on the left (each part's name and its legend's one item over
  * it) with the key-metric column on the right. The first frame at his window holds those (plan 4.0:
  * the caveat inside the REAL frame on every figured page). Under them the sheet's own words for each part and the page's
@@ -11,7 +15,7 @@
  * health inputs under it. On the phone the same order: charts, column, caveat, notes, handle. The charts ride Highcharts'
  * lazy chunk.
  */
-import { lazy, Suspense, type Ref } from 'react'
+import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
 import { Button, cn, LoadingVeil, PageFrame, Tray, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { DisplayDoor } from '../settings/DisplayDrawer'
@@ -23,8 +27,10 @@ import { MissingFactsWords } from '../MissingFactLines'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import { chartWords } from '../dashboard/snapshotView'
 import type { HealthChartsView, HealthCareView, HealthTrayView } from './healthCareView'
+import type { HealthPeopleView, HealthPersonColumn } from './healthPeopleView'
 
 const HealthPartChart = lazy(() => import('@viz/charts/HealthCharts').then((m) => ({ default: m.HealthPartChart })))
+const HealthBandChart = lazy(() => import('@viz/charts/HealthCharts').then((m) => ({ default: m.HealthBandChart })))
 
 /** Each small chart's height in CSS px at his window (the four, the column and the R13 caveat under them hold the first
  *  frame: 146 left the caveat's bottom 9 to 42 px past 731 on the four fit seeds, healthgap's cliff key the tallest, so
@@ -35,7 +41,13 @@ const HealthPartChart = lazy(() => import('@viz/charts/HealthCharts').then((m) =
 export const HEALTH_PART_HEIGHT = 98
 export const HEALTH_PHONE_HEIGHT = 158
 
-const TABS = [{ id: 'cost', label: copy.healthTabCost }] as const
+/** The age-band chart's height: its figures print over the bars, so it stands a little taller. */
+export const HEALTH_BAND_HEIGHT = 132
+export const HEALTH_BAND_PHONE_HEIGHT = 180
+
+type HealthTab = 'cost' | 'people'
+const COST_TAB = { id: 'cost', label: copy.healthTabCost } as const
+const TABS: readonly { readonly id: HealthTab; readonly label: string }[] = [COST_TAB, { id: 'people', label: copy.healthTabPeople }]
 const TRAY_ID = 'b9-health-inputs'
 
 export interface HealthCareProps {
@@ -71,6 +83,116 @@ function Fact({ fact, onOpenFact }: { readonly fact: HealthFact; readonly onOpen
       ))}
       {fact.estimate !== undefined ? <YieldEstimateLines flags={fact.estimate} onOpen={onOpenFact} /> : null}
     </section>
+  )
+}
+
+function Footnotes({ lines }: { readonly lines: readonly string[] }) {
+  return (
+    <div className="mt-5 flex flex-col gap-1" data-health-footnotes="">
+      {lines.map((l) => (
+        <p key={l} className="text-label text-stone-600" data-health-footnote="">
+          {l}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/** One of a person's two charts: what it shows, the legend's one item, and the chart. */
+function PersonChart({ title, legend, children, wide }: { readonly title: string; readonly legend: string; readonly children: ReactNode; readonly wide: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h4 className="text-label font-semibold text-stone-900">{title}</h4>
+        <span className="flex shrink-0 items-center gap-1.5 text-axis text-stone-600" data-health-legend="">
+          <span aria-hidden="true" className="inline-block size-2.5 rounded-[2px] bg-blue" />
+          {legend}
+        </span>
+      </div>
+      <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
+        <Suspense fallback={<div aria-hidden="true" className={wide ? 'h-30' : 'h-45'} />}>{children}</Suspense>
+      </ChartBoundary>
+    </div>
+  )
+}
+
+function PersonColumn({ person, view, wide }: { readonly person: HealthPersonColumn; readonly view: HealthPeopleView; readonly wide: boolean }) {
+  const words = (title: string) => ({ ...chartWords(`${person.name}: ${title}`), description: view.description })
+  return (
+    <section aria-label={person.name} className="flex min-w-0 flex-col gap-3 compact:gap-2" data-health-person={person.id}>
+      <div className="flex flex-col items-center text-center">
+        <h3 className="text-body font-semibold text-stone-900">{person.name}</h3>
+        <p className="text-[1.75rem] font-semibold text-stone-900 tabular-nums compact:text-[1.5rem]" data-health-person-lifetime="">
+          {person.lifetime}
+        </p>
+        <p className="text-label text-stone-600">{person.lifetimeLine}</p>
+      </div>
+      {person.bands.length > 0 ? (
+        <PersonChart title={copy.healthPeopleBands} legend={view.legend} wide={wide}>
+          <HealthBandChart
+            chartId={`health-${person.id}-bands`}
+            id={`${person.id}-bands`}
+            name={copy.healthPeopleBands}
+            bars={person.bands}
+            lattice={view.bandLattice}
+            axisDollar={view.bandDollar}
+            words={words(copy.healthPeopleBands)}
+            height={wide ? HEALTH_BAND_HEIGHT : HEALTH_BAND_PHONE_HEIGHT}
+          />
+        </PersonChart>
+      ) : null}
+      {person.years.length > 0 ? (
+        <PersonChart title={person.yearsTitle} legend={view.legend} wide={wide}>
+          <HealthPartChart
+            chartId={`health-${person.id}-years`}
+            id={`${person.id}-years`}
+            name={person.yearsTitle}
+            bars={person.years}
+            cliff={[]}
+            ages={person.ages}
+            axisOffset={person.axisOffset}
+            axisTitle={person.axisTitle}
+            lattice={view.yearLattice}
+            axisDollar={view.yearDollar}
+            words={words(person.yearsTitle)}
+            height={wide ? HEALTH_PART_HEIGHT : HEALTH_PHONE_HEIGHT}
+          />
+        </PersonChart>
+      ) : null}
+      {person.lines.map((l) => (
+        <p key={l} className="text-label text-stone-600" data-health-person-line="">
+          {l}
+        </p>
+      ))}
+    </section>
+  )
+}
+
+/** Each of you: a column a person, then how to read them, then the page's own footnotes. */
+function People({ view, people }: { readonly view: HealthChartsView; readonly people: HealthPeopleView }) {
+  const wide = useWide()
+  return (
+    <div className="flex flex-col gap-3 compact:gap-2" data-health-route={view.route} data-health-people="">
+      <h2 className="text-center text-chart-title font-regular text-plum">{people.title}</h2>
+      <LoadingVeil loading={view.updating} label={view.updatingLabel}>
+        <div className="grid grid-cols-1 gap-x-10 gap-y-8 laptop:grid-cols-2">
+          {people.people.map((p) => (
+            <PersonColumn key={p.id} person={p} view={people} wide={wide} />
+          ))}
+        </div>
+      </LoadingVeil>
+      <div aria-busy={view.updating || undefined} className={cn('transition-opacity duration-200 ease-settle', view.updating && 'opacity-40')}>
+        <section aria-label={copy.healthPeopleNotes} className="mt-4 flex flex-col gap-1" data-health-people-notes="">
+          <h3 className="text-body font-semibold text-stone-900">{copy.healthPeopleNotes}</h3>
+          {people.lines.map((l) => (
+            <p key={l} className="text-label text-stone-600">
+              {l}
+            </p>
+          ))}
+        </section>
+        <Footnotes lines={view.footnotes.filter((l) => !people.lines.includes(l))} />
+      </div>
+    </div>
   )
 }
 
@@ -159,13 +281,7 @@ function Charts({ view, onOpenFact }: { readonly view: HealthChartsView; readonl
             </section>
           ))}
         </div>
-        <div className="mt-5 flex flex-col gap-1" data-health-footnotes="">
-          {view.footnotes.map((l) => (
-            <p key={l} className="text-label text-stone-600" data-health-footnote="">
-              {l}
-            </p>
-          ))}
-        </div>
+        <Footnotes lines={view.footnotes} />
       </div>
     </div>
   )
@@ -219,6 +335,8 @@ function TrayBody({ tray, onTryLever, onOpenFact }: { readonly tray: HealthTrayV
 
 export function HealthCare({ headingRef, view, tray, trayOpen, onTrayOpen, onTryLever, onOpenFact, onDisplay }: HealthCareProps) {
   const charts = view.kind === 'charts'
+  const [tab, setTab] = useState<HealthTab>('cost')
+  const people = charts ? view.people : undefined
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="health-care">
       <PageFrame
@@ -226,7 +344,7 @@ export function HealthCare({ headingRef, view, tray, trayOpen, onTrayOpen, onTry
         headingRef={headingRef}
         intro={copy.healthIntro}
         valuesNote={<DisplayDoor onOpen={onDisplay} />}
-        tabs={{ label: copy.healthTabsLabel, items: TABS, value: 'cost', onValueChange: () => {} }}
+        tabs={{ label: copy.healthTabsLabel, items: people !== undefined ? TABS : [COST_TAB], value: people !== undefined ? tab : 'cost', onValueChange: setTab }}
         {...(charts && tray !== undefined
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },
@@ -246,6 +364,8 @@ export function HealthCare({ headingRef, view, tray, trayOpen, onTrayOpen, onTry
               {view.words}
             </p>
           )
+        ) : people !== undefined && tab === 'people' ? (
+          <People view={view} people={people} />
         ) : (
           <Charts view={view} onOpenFact={onOpenFact} />
         )}

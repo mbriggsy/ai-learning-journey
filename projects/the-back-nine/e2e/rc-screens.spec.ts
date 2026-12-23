@@ -4549,6 +4549,39 @@ async function auditHealthText(page: Page, who: string): Promise<void> {
   }
 }
 
+/** Each of you (the page's second tab): a named column a person; their charts' words pass the audits; each age band prints one
+ *  figure; and each pair of charts draws on one scale (their top ticks print the same figure). */
+async function auditHealthPeople(page: Page, who: string, steady: boolean): Promise<void> {
+  await page.getByRole('tab', { name: copy.healthTabPeople, exact: true }).click()
+  for (const i of [0, 1]) await expect(page.locator(`[data-chart="health-person-${i}-years"] .highcharts-series-group`), `${who}: person ${i}'s year chart never drew`).toBeAttached({ timeout: 30_000 })
+  await page.waitForTimeout(400)
+  await settleLayout(page)
+  await expect(page.locator('[data-health-person]')).toHaveCount(2)
+  await expect(page.locator('[data-health-person-lifetime]')).toHaveText([/^~\$[\d,]+$/, /^~\$[\d,]+$/])
+  await expect(page.locator('[data-health-legend]')).toHaveText(Array.from({ length: 4 }, () => (steady ? copy.healthPeopleLegendSteady : copy.healthPeopleLegendMiddle)))
+  const floor = await hcFloorPx(page)
+  for (const kind of ['bands', 'years'] as const) {
+    const tops: string[] = []
+    for (const i of [0, 1]) {
+      const chart = `[data-chart="health-person-${i}-${kind}"]`
+      const bound = `[data-health-person="person-${i}"]`
+      expect(hcTextFailures(await hcAudit(page, chart, bound), floor, { texts: [], counts: { 'axis-label': 3 } }), `${who}: person ${i}'s ${kind} chart’s text`).toEqual([])
+      expect(hcMarkFailures(await hcMarks(page, chart, bound)), `${who}: person ${i}'s ${kind} chart’s words over no bar or other word`).toEqual([])
+      await assertChartTextApart(page, chart, `${who} person ${i} ${kind}`)
+      const read = await page.locator(chart).evaluate((c) => ({
+        bars: c.querySelectorAll('.highcharts-series.b9-health-bar .highcharts-point').length,
+        marks: [...c.querySelectorAll('.highcharts-data-label text')].map((t) => (t.textContent ?? '').trim()).filter((t) => t !== ''),
+        top: [...c.querySelectorAll('.highcharts-yaxis-labels text')].map((t) => ({ text: (t.textContent ?? '').trim(), y: t.getBoundingClientRect().top })).filter((t) => t.text !== '').sort((a, b) => a.y - b.y)[0]?.text ?? '',
+      }))
+      expect(read.bars, `${who}: person ${i}'s ${kind} bars`).toBeGreaterThan(0)
+      if (kind === 'bands') expect(read.marks.length, `${who}: person ${i}: one printed figure a band`).toBe(read.bars)
+      tops.push(read.top)
+    }
+    expect(new Set(tops).size, `${who}: the two people's ${kind} charts share one top tick (${tops.join(' | ')})`).toBe(1)
+  }
+  await noSidewaysScroll(page, `${who} Each of you`)
+}
+
 /** One scale (insight 169): every drawn bar's height per dollar, the dollars read from its spoken figure, agrees across the
  *  four charts; and each chart's top tick prints the same figure. */
 async function assertOneHealthScale(page: Page, who: string): Promise<void> {
@@ -4677,6 +4710,11 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       await expect(page.locator('[data-health-tray]')).toBeVisible()
       await expect(page.locator('[data-health-tray-aca]')).toHaveCount(seed === 'date65' ? 0 : 1)
+      await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+      // The second tab, the same premiums by person: its four charts in the first frame too.
+      await auditHealthPeople(page, `${seed} REAL`, route === 'working')
+      const people = await page.evaluate(() => ({ scrollY: window.scrollY, bottom: Math.max(...[...document.querySelectorAll('[data-health-person] [data-chart]')].map((c) => c.getBoundingClientRect().bottom)) }))
+      expect(people.bottom + people.scrollY, `${seed}: both people's charts inside the first frame`).toBeLessThanOrEqual(REAL.height)
     })
   }
 })
@@ -4697,6 +4735,7 @@ test.describe(`RC10 · Health Care on the phone (${PHONE.width}×${PHONE.height}
         return { charts: top('[data-health-charts]'), metrics: top('main.result [data-metrics]'), notes: top('[data-health-notes]') }
       })
       expect(order.charts).toBeLessThan(order.metrics)
+      await auditHealthPeople(page, `${seed} PHONE`, false)
     })
   }
 })

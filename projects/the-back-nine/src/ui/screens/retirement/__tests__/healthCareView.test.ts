@@ -345,7 +345,7 @@ describe('the lifetime figure', () => {
 // ── The working route ───────────────────────────────────────────────────────────────────────────────────────────
 
 const row = (t: number, premiums: LedgerYearRow['premiums'], over: Partial<LedgerYearRow> = {}): LedgerYearRow =>
-  ({ t, premiums, ranOut: false, ...over }) as unknown as LedgerYearRow
+  ({ t, premiums, premiumsByPerson: [{ ...premiums, cover: 'medicare' }, { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0, cover: 'none' }], alive: [true, true], ranOut: false, ...over }) as unknown as LedgerYearRow
 
 const meta = {
   route: 'dated',

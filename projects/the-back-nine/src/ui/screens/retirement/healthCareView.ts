@@ -32,8 +32,12 @@
  *
  * EVERY SENTENCE THE SHEET ALREADY WORDS COMES FROM ITS COMPOSERS (`composeHealthSheet`, `composeMedicareExtrasLines`,
  * `composeMedicareExtrasTypicalNote`; the Medicare residual from `composeVerdictMedicareResidual`). The readout is the
- * household's together, never per person (insight 132: who is enrolled is the engine's decision on the wire, never an
- * age read here), so the chart title says "the two of you together".
+ * household's together (insight 132: who is enrolled is the engine's decision on the wire, never an age read here), so the
+ * chart title says "the two of you together".
+ *
+ * EACH OF YOU. The page's second tab shows the same premiums by person, on all three forms: `people` on the view, composed
+ * by `healthPeopleView.ts` (read its header), every split the engine's. It shares this page's footnotes and leaves out the
+ * fact cards, which are the household's.
  *
  * THE DATE ROUTE (the finish plan's step 6): a household still working whose full budget has a date reads the same page a
  * retired one does, off that date's own futures (`DateReadings.health`, the fan's run), with the stop it is drawn at. It
@@ -70,6 +74,7 @@ import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import type { RunRows } from './cashFlowsView'
+import { peopleFromReadout, peopleFromRows, type HealthPeopleView } from './healthPeopleView'
 import { lastIndexOf } from './socialSecurityView'
 
 // ── The parts ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -148,6 +153,8 @@ export interface HealthChartsView {
   readonly heroLine: string
   readonly metricLines: readonly string[]
   readonly notes: readonly HealthNoteGroup[]
+  /** Each of you: the same premiums by person. Absent where the run carries no person's figures (the tab is not drawn). */
+  readonly people?: HealthPeopleView
   /** The page's own lines, after the groups: the Medicare affirmation and its residual, the typical-extras appendix,
    *  the survivor and omissions notes, the HSA note. Before them, on the date route when work stops, and on the working
    *  route where the spread shows and the steady market's lifespans. */
@@ -515,6 +522,16 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(coveredAtFirst ? [copy.healthCoverThroughWork] : [])] : []
   // A provisional date reads as settled without a word (Snapshot and Analysis tag theirs), and the final one can move it.
   const provisional = futures.route === 'date' && futures.provisional && !input.refiguring
+  const people = peopleFromReadout(
+    readout.byPerson,
+    {
+      people: draft.people.map((p, i) => tablePerson(draft, i, p.currentAge ?? 0, p.currentAge ?? 0)),
+      startCalendarYear: draft.startCalendarYear,
+      calendarAxis: input.timeAxis === 'years',
+      ...(futures.route === 'date' ? { workEnds: workEndsIn(futures.stop) } : {}),
+    },
+    ranOut.length > 0,
+  )
   return {
     kind: 'charts',
     route: futures.route,
@@ -533,12 +550,16 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
         ? chartsStop
         : [slots.healthLifetimeAca(lifeFig(life.aca)), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
     notes,
+    ...(people !== undefined ? { people } : {}),
     footnotes: [...stop, ...pageFootnotes(draft), ...(input.ruleClause != null ? [input.ruleClause] : [])],
     // While the store figures the answer again the committed charts stay, veiled and saying so.
     updating: input.refiguring || provisional,
     updatingLabel: provisional ? copy.answerProvisionalTag : copy.answerRefiguringCaption,
   }
 }
+
+/** The year from which nobody works: the last stop. */
+const workEndsIn = (at: StopTimes): number => at.last?.year ?? at.year
 
 /** Why this answer reads the steady market alone, where the spread across the futures would show: a style held first (with
  *  one, neither a date nor the full budget brings the spread), then no date, then a date on the essentials alone. */
@@ -589,6 +610,7 @@ function workingView(
   // The year the money runs out is the run's last row: the premiums after it are not in these rows.
   const ranOut = end !== undefined && end.ranOut ? [slots.healthRanOut(meta.startCalendarYear + end.t) + stillHeld(end)] : []
   const stop = stopLineOf(meta, style)
+  const at = stopTimesOf(meta)
   // A floor-keyed band (`tableRun.ts` runs the steady rows on the essentials-only pass): less spending after the stop,
   // less income, a bigger discount and a smaller surcharge, so these premiums read lower than the full budget's. Said
   // in the hero and in a note (Snapshot's `snapshotStatFloorTrack`, Cash Flows' `workbenchFloorTrack`, for these rows).
@@ -612,6 +634,7 @@ function workingView(
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
     metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
+    people: peopleFromRows(rows.slice(0, last + 1), { people: meta.people, startCalendarYear: meta.startCalendarYear, calendarAxis: timeAxis === 'years', ...(at !== undefined ? { workEnds: workEndsIn(at) } : {}) }, floor),
     footnotes: [steadyAloneLine(draft, meta), ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [answerOnEssentials(meta) ? copy.healthFloorTrack : copy.healthFloorTrackAlone] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
     updating,
     updatingLabel: copy.healthRowsWaiting,

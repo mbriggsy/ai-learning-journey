@@ -918,7 +918,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(words.indexOf('comes closest'), 'after the markets, before the figures').toBeLessThan(words.indexOf('conversions would lose about'))
       expect(words.indexOf('comes closest')).toBeGreaterThan(words.indexOf('from 2026 to 2028.'))
       expect(words).toContain('In the steady market, from 2026 to 2028, your plan’s conversions would lose about $29,000 of discount in all.')
-      expect(words, 'the state is unpriced, so the tax is the federal one').toContain('They would also add about $14,000 of federal income tax,')
+      expect(words, 'the state is unpriced, so the tax is the federal one').toContain('They would also add about $14,000 of federal income tax.')
       expect(words).toContain('Your conversion in 2029 isn’t in these figures: you’re not on the marketplace then.')
     })
 

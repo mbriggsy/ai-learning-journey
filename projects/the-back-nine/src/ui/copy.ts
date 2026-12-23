@@ -11583,7 +11583,7 @@ export const slots = {
       .map((r) => `${r.from === r.to ? r.from : `${r.from} to ${r.to}`}: ${r.label}`)
       .join('. ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
-    `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: ${adverseOddsPhrase(ofTen)} futures that buy marketplace cover go over the income limit. They lose that year’s whole discount.`,
+    `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: ${adverseOddsPhrase(ofTen)} futures that buy marketplace cover that year lose the whole discount. Their income goes over the limit.`,
   /** Each of you: a person's lifetime figure, by what it was read from. */
   healthPersonLifetime: (possessive: string, basis: 'middle' | 'steady' | 'essentials'): string =>
     `in health premiums over ${possessive} lifetime, ${basis === 'middle' ? 'in the middle future' : basis === 'steady' ? 'in the steady market' : 'in the steady market, on the essentials alone'}`,

@@ -9,7 +9,7 @@
  * Highcharts' lazy chunk.
  */
 import { lazy, Suspense, type ReactNode, type Ref } from 'react'
-import { ChartTitle, LoadingVeil, PageFrame, PickerPair, Select, Tray, useWide } from '../../kit'
+import { ChartTitle, LoadingVeil, PageFrame, PickerPair, Select, Tray, cn, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { DisplayDoor } from '../settings/DisplayDrawer'
 import { formatDeltaDollar } from '../../money'
@@ -37,6 +37,10 @@ export type ClaimsTab = 'comparison' | 'summary'
 /** The charts' heights in CSS px (the one frame at his window, measured on `retired` and `date`). */
 export const CLAIMS_PAIR_HEIGHT = 212
 export const CLAIMS_SUMMARY_HEIGHT = 240
+/** At his window, on a plan opened in a later year than its first, the re-entry banner stands above the page. There the notes
+ *  run on as one paragraph, Comparison's stopgap line sits beside the chart's title in place of under the pickers, and
+ *  Summary's chart is this much shorter (measured on `?vault=yearrec`, 33.8 px past the frame before, and `datestale`). */
+const CLAIMS_AGED_SUMMARY_TRIM = 22
 /** On the phone (a scrolling page, no one-frame law) the charts stand taller: at his window's height the legend's two
  *  rows and the axis title left the running totals a plot so short its dollar ticks piled on each other. */
 export const CLAIMS_PHONE_HEIGHT = 320
@@ -51,7 +55,7 @@ export type SocialSecurityPage =
   | ({ readonly kind: 'words' } & PageWords)
   /** Everyone with a benefit already claims it. */
   | { readonly kind: 'settled'; readonly view: ClaimsSettledView }
-  | { readonly kind: 'choices'; readonly comparison: ClaimsComparisonView; readonly summary: ClaimsSummaryView; readonly steps: ClaimsSteps }
+  | { readonly kind: 'choices'; readonly comparison: ClaimsComparisonView; readonly summary: ClaimsSummaryView; readonly steps: ClaimsSteps; /** Opened in a later year than its first ({@link CLAIMS_AGED_SUMMARY_TRIM}). */ readonly aged: boolean }
 
 export interface SocialSecurityProps {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
@@ -90,9 +94,19 @@ function Lines({ lines, hook, className = 'text-label text-stone-600' }: { reado
   )
 }
 
-function Metric({ hero, line, more }: { readonly hero: string; readonly line: string; readonly more?: ReactNode }) {
+/** The notes under a chart: a line each, or run on as one paragraph on an aged plan at his window. */
+function Notes({ notes, aged }: { readonly notes: readonly string[]; readonly aged: boolean }) {
+  const runOn = useWide() && aged
   return (
-    <div className="flex flex-col gap-2 text-center compact:gap-1" data-metrics="">
+    <div className={runOn ? undefined : 'mt-3 flex flex-col gap-1'}>
+      <Lines lines={runOn ? [notes.join(' ')] : notes} hook="note" />
+    </div>
+  )
+}
+
+function Metric({ hero, line, more, aged }: { readonly aged: boolean; readonly hero: string; readonly line: string; readonly more?: ReactNode }) {
+  return (
+    <div className={cn('flex flex-col gap-2 text-center', aged ? 'compact:gap-0' : 'compact:gap-1')} data-metrics="">
       <p className="text-[1.75rem] font-semibold text-stone-900 tabular-nums compact:text-[1.5rem]" data-claims-hero="">
         {hero}
       </p>
@@ -106,12 +120,19 @@ function Metric({ hero, line, more }: { readonly hero: string; readonly line: st
   )
 }
 
-function ComparisonBody({ view, chart, onChart, onPickA, onPickB }: { readonly view: ClaimsComparisonView; readonly chart: ClaimsChart; readonly onChart: (c: ClaimsChart) => void; readonly onPickA: (id: StrategyId) => void; readonly onPickB: (id: StrategyId) => void }) {
+function ComparisonBody({ view, aged, chart, onChart, onPickA, onPickB }: { readonly view: ClaimsComparisonView; readonly aged: boolean; readonly chart: ClaimsChart; readonly onChart: (c: ClaimsChart) => void; readonly onPickA: (id: StrategyId) => void; readonly onPickB: (id: StrategyId) => void }) {
   const wide = useWide()
+  const beside = wide && aged
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-claims-comparison={view.kind} data-claims-chart={chart}>
       <div className="flex flex-col items-center gap-3 laptop:grid laptop:grid-cols-[1fr_auto_1fr]">
-        <span aria-hidden="true" className="hidden laptop:block" />
+        {beside ? (
+          <p className="text-label text-stone-600" data-claims-stopgap="">
+            {copy.claimsStopgap}
+          </p>
+        ) : (
+          <span aria-hidden="true" className="hidden laptop:block" />
+        )}
         <div className="flex justify-center">
           <ChartTitle items={CLAIMS_CHARTS} value={chart} onValueChange={onChart} />
         </div>
@@ -124,9 +145,11 @@ function ComparisonBody({ view, chart, onChart, onPickA, onPickB }: { readonly v
         </div>
       </div>
       {/* The stopgap (map gap 7), one line under the pickers. */}
-      <p className="text-center text-label text-stone-600 laptop:text-right" data-claims-stopgap="">
-        {copy.claimsStopgap}
-      </p>
+      {beside ? null : (
+        <p className="text-center text-label text-stone-600 laptop:text-right" data-claims-stopgap="">
+          {copy.claimsStopgap}
+        </p>
+      )}
       {view.kind === 'words' ? (
         <div className="flex flex-col gap-2 py-8 text-center" data-claims-words="">
           <p className="text-body text-stone-900">{view.words}</p>
@@ -155,18 +178,16 @@ function ComparisonBody({ view, chart, onChart, onPickA, onPickB }: { readonly v
                 </Suspense>
               </ChartBoundary>
             </div>
-            <Metric hero={view.hero} line={view.heroLine} more={<Lines lines={view.side} hook="side" />} />
+            <Metric aged={aged} hero={view.hero} line={view.heroLine} more={<Lines lines={view.side} hook="side" />} />
           </div>
-          <div className="mt-3 flex flex-col gap-1">
-            <Lines lines={view.notes} hook="note" />
-          </div>
+          <Notes notes={view.notes} aged={aged} />
         </LoadingVeil>
       )}
     </div>
   )
 }
 
-function SummaryBody({ view }: { readonly view: ClaimsSummaryView }) {
+function SummaryBody({ view, aged }: { readonly view: ClaimsSummaryView; readonly aged: boolean }) {
   const wide = useWide()
   if (view.kind === 'words') {
     return (
@@ -192,12 +213,13 @@ function SummaryBody({ view }: { readonly view: ClaimsSummaryView }) {
                   lattice={view.lattice}
                   axisDollar={view.axisDollar}
                   words={{ ...chartWords(view.title), description: view.description }}
-                  height={wide ? CLAIMS_SUMMARY_HEIGHT : CLAIMS_PHONE_HEIGHT}
+                  height={wide ? CLAIMS_SUMMARY_HEIGHT - (aged ? CLAIMS_AGED_SUMMARY_TRIM : 0) : CLAIMS_PHONE_HEIGHT}
                 />
               </Suspense>
             </ChartBoundary>
           </div>
           <Metric
+            aged={aged}
             hero={view.hero}
             line={view.heroLine}
             more={
@@ -212,9 +234,7 @@ function SummaryBody({ view }: { readonly view: ClaimsSummaryView }) {
             }
           />
         </div>
-        <div className="mt-3 flex flex-col gap-1">
-          <Lines lines={view.notes} hook="note" />
-        </div>
+        <Notes notes={view.notes} aged={aged} />
       </LoadingVeil>
     </div>
   )
@@ -264,9 +284,9 @@ export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, o
         </div>
       </div>
     ) : tab === 'comparison' ? (
-      <ComparisonBody view={page.comparison} chart={chart} onChart={onChart} onPickA={onPickA} onPickB={onPickB} />
+      <ComparisonBody view={page.comparison} aged={page.aged} chart={chart} onChart={onChart} onPickA={onPickA} onPickB={onPickB} />
     ) : (
-      <SummaryBody view={page.summary} />
+      <SummaryBody view={page.summary} aged={page.aged} />
     )
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="social-security" data-claims-tab={choices ? tab : undefined}>

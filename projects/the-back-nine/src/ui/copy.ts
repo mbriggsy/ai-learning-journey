@@ -2655,7 +2655,8 @@ export const copy = {
   // relief, the inherited confidence carrying the honesty. Never a fabricated dollar hero, never "safe
   // either way" (DEAD COPY). recCompose* ⇒ require-hedge-swept ("likely" carries it).
   // ⚠️ GATED ON THREE DISJUNCTS (`recommendationView.ts` `noDollar`): `noChange` OR a seed-B display inversion
-  // OR a delta that formats to $0. `noChange` CHANGED MEANING 2026-08-03: it once meant "the winner is the
+  // OR a delta that formats to $0 (the last two unless the winner's money clearly lasts in more futures, which the hero then
+  // says instead). `noChange` CHANGED MEANING 2026-08-03: it once meant "the winner is the
   // CONVENTIONAL default" (so a household told to switch off its order read "already"); now "the crowned plan IS
   // yours" (by PLAN, `select.ts`'s `isNoChange`). On the other two the crown is NOT their plan: "already" rides the
   // two being display-indistinguishable on the goal's dollars. The grade's `subTenthCollapse` was a fourth until
@@ -4336,6 +4337,11 @@ export const copy = {
   // the inherited IRA paid, and taxable rising from nothing in the year the law emptied it.
   taxStratColFromInherited: 'From inherited IRAs',
   taxStratColInheritedEnd: 'Inherited IRAs at year’s end',
+  // Only where the run holds an HSA: without them a year paid partly from it reads short.
+  taxStratColFromHsa: 'From HSA',
+  // Beside an inherited IRA, whose own moved money the note below speaks of: this column is the household's own accounts'.
+  taxStratColRmdMovedOwn: 'Required from pre-tax, moved to taxable',
+  taxStratColHsaEnd: 'HSA at year’s end',
   taxStratDetailsInheritedNote:
     '“From inherited IRAs” counts only the money each year needed. B9 counts the rest of a withdrawal with your brokerage and bank accounts, so “Taxable at year’s end” includes it.',
   // The comparison's required-withdrawals line is the household's own: each inherited IRA keeps its pace on both sides.
@@ -6796,9 +6802,13 @@ const roughStopSentence = (name: string | null, s: RoughStopWords, years: number
 /** " with your Guardrails" after a stop year on a figure read with the style, or nothing. */
 const withYour = (rule: string | null): string => (rule === null ? '' : ` with your ${rule}`)
 
-/** A brokerage account in a yield line: by its own name, else by its owner; and by its balance where two would read alike. */
-const yieldAccount = (whose: string, holding: string | null, name: string | undefined): string =>
-  `${name ?? `${whose} brokerage account`}${holding === null ? '' : ` holding $${holding}`}`
+/** A brokerage or bank account in a yield line: by its own name, else by its owner and what it is; and by its balance where
+ *  two would read alike. */
+const yieldAccount = (whose: string, holding: string | null, name: string | undefined, bank: boolean): string =>
+  `${name ?? `${whose} ${bank ? 'bank' : 'brokerage'} account`}${holding === null ? '' : ` holding $${holding}`}`
+
+/** After a yearly benefit that pay can still hold part of back: the figure is the whole benefit. */
+const BEFORE_HELD_BACK = ', before anything Social Security holds back'
 
 export const slots = {
   /** The year the typed claim AGE lands on (birth year + age), under its field: a fact echo. */
@@ -8110,15 +8120,15 @@ export const slots = {
    *  balance today, pre-formatted bare of "$", where that owner holds more than one brokerage account (null otherwise), so
    *  two lines never read alike; `amount` (M6), the drawer's own figure at today's balance (`yieldDollars.ts`), null where
    *  the mix does not resolve or it rounds to $0. */
-  yieldEstimateLine: (whose: string, holding: string | null, amount: string | null, name?: string): string =>
+  yieldEstimateLine: (whose: string, holding: string | null, amount: string | null, name?: string, bank = false): string =>
     amount === null
-      ? `This counts B9’s estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends each year. Its 1099 forms would give the real figures.`
-      : `This counts B9’s estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends. That’s about $${amount} a year at today’s balance. The account’s 1099 forms would give the real figures.`,
+      ? `This counts B9’s estimate of what ${yieldAccount(whose, holding, name, bank)} pays in interest and dividends each year. Its 1099 forms would give the real figures.`
+      : `This counts B9’s estimate of what ${yieldAccount(whose, holding, name, bank)} pays in interest and dividends. That’s about $${amount} a year at today’s balance. The account’s 1099 forms would give the real figures.`,
   /** The source line once an account's forms are saved (M10), in the estimate line's place, beside its link
    *  (`copy.yieldTypedChange`): the forms' tax year and the drawer's own figure at today's balance (null where it rounds
    *  to $0); `whose` and `holding` as the estimate line's. */
-  yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null, name?: string): string =>
-    `This counts the ${year} 1099 forms of ${yieldAccount(whose, holding, name)}.${amount === null ? '' : ` That’s about $${amount} a year in interest and dividends at today’s balance.`}`,
+  yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null, name?: string, bank = false): string =>
+    `This counts the ${year} 1099 forms of ${yieldAccount(whose, holding, name, bank)}.${amount === null ? '' : ` That’s about $${amount} a year in interest and dividends at today’s balance.`}`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -8540,13 +8550,13 @@ export const slots = {
   acaCostNet: (amountFormatted: string, year: number): string =>
     `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted} after the discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
-   *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
+   *  M17), in the year it names and no other: a later year's income can fall back under the line. There the median net premium IS the plan's full price (every credit past the line is 0), so "after the
    *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
    *  the engine raises each person's price with age and with premium growth (`marketplacePriceByYear`), so the last
-   *  sentence says it climbs and why (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
+   *  sentences say it climbs and why (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
-  acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the plan you’d buy could cost you about $${amountFormatted} a year. In the middle future, you’re over the income limit for the discount, so that’s the full price. Each person’s price rises every year until Medicare. Premiums go up with age, and faster than other prices.`,
+  acaCostNetFull: (amountFormatted: string, year: number): string =>
+    `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted}. In the middle future, that year’s income is over the limit for the discount, so that’s the full price. Each person’s price rises every year until Medicare. Premiums go up with age, and faster than other prices.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -9164,6 +9174,10 @@ export const slots = {
    *  carry require-hedge. */
   recDeltaTypicalBehind: (deltaFormatted: string, behindFormatted: string): string =>
     `On average, this strategy gains about $${deltaFormatted}. But in about half the futures, it likely comes out about $${behindFormatted} or more behind.`,
+  /** Under "Your money lasts in more futures" with everyone stopped working: that hero's figure is an average, so where half
+   *  the futures do worse than it says, this says so. "likely" is the require-hedge modal. */
+  recDeltaTypicalCost: (goal: 'pay-less-tax' | 'leave-more', fig: string): string =>
+    goal === 'pay-less-tax' ? `In about half the futures, it likely costs at least $${fig} more.` : `In about half the futures, it likely leaves your heirs at least $${fig} less.`,
   /** The withheld reason for `state-certification-pending` (Q5): the STATE by name, the TRUE reason
    *  (rates not officially set), the DIRECTION honestly, framed as REFUSING to guess. "could" carries
    *  require-hedge on its own. `stateName` arrives from the existing stateOption* copy (no re-typed
@@ -11311,8 +11325,9 @@ export const slots = {
   taxStratRunnerUpAheadWorking: (): string => 'Its figure is better here, but the recommended strategy came out ahead in the futures B9 chose with.',
   /** The pick's headline with someone still working, where its figure is no better than your plan today's but its money
    *  lasts in more futures. `fig` null: the two figures print the same. */
-  taxStratHeroMoreFutures: (goal: 'pay-less-tax' | 'leave-more', fig: string | null): string =>
-    `Your money lasts in more futures${fig === null ? (goal === 'pay-less-tax' ? ', for about the same cost.' : ', with about the same left to your heirs.') : goal === 'pay-less-tax' ? `. It costs about $${fig} more.` : `. It leaves about $${fig} less to your heirs.`}`,
+  /** `average`: the figure is a difference of averages (everyone has stopped working), so it says so. */
+  taxStratHeroMoreFutures: (goal: 'pay-less-tax' | 'leave-more', fig: string | null, average = false): string =>
+    `Your money lasts in more futures${fig === null ? (goal === 'pay-less-tax' ? ', for about the same cost.' : ', with about the same left to your heirs.') : goal === 'pay-less-tax' ? `. It costs about $${fig} more${average ? ' on average' : ''}.` : `. It leaves about $${fig} less to your heirs${average ? ' on average' : ''}.`}`,
   taxStratCounts: (pick: string, today: string, futures: string): string =>
     `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan.`,
   /** The strategy with the best odds, where it is not the pick and its count is higher here. `worse`: its figure is worse
@@ -11707,13 +11722,14 @@ export const slots = {
     `For ${mid}, ${phrases} ${n === 2 ? 'both' : 'all'} mean ${age}. So B9 shows them once.`,
   claimsCoincideMany: (phrases: string, who: string): string => `${phrases} mean the same ages. That’s ${who}. So B9 shows them once.`,
   claimsPersonAt: (mid: string, age: number): string => `${mid} at ${age}`,
-  claimsFixed: (mid: string, you: boolean, possessive: string, fig: string): string =>
-    `${mid} ${you ? 'have' : 'has'} already started Social Security, with a benefit of about $${fig} a year. So ${possessive} age is the same in every choice.`,
+  /** `held`: this person still works and started before full retirement age, so Social Security can hold part of it back. */
+  claimsFixed: (mid: string, you: boolean, possessive: string, fig: string, held = false): string =>
+    `${mid} ${you ? 'have' : 'has'} already started Social Security, with a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.`,
   // An already-filed person whose own benefit is $0 and whose spouse has not filed: nothing is paid yet, so no figure.
   claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
     `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan, so it is the same in every choice. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
   claimsNoBenefit: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} no Social Security benefit in your plan.`,
-  claimsReceives: (mid: string, you: boolean, fig: string): string => `${mid} ${you ? 'have' : 'has'} a benefit of about $${fig} a year.`,
+  claimsReceives: (mid: string, you: boolean, fig: string, held = false): string => `${mid} ${you ? 'have' : 'has'} a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
   claimsLifetimeTotal: (fig: string): string => `Over the rest of your lifetimes, that comes to about $${fig} in the steady market.`,
   claimsInSteady: (title: string): string => `${title}, in the steady market`,
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,

@@ -285,8 +285,8 @@ export function armLevers(arm: SolveArm, isBaseline: boolean, startCalendarYear:
  *  PRINT a better figure than the recommended strategy. That row then says why it still ranks second, in a reason true
  *  on every crown (`recRunnerUpAheadHere`: ranked on a separate set of futures, ahead there or too close to split), so a
  *  darker runner-up never reads as a contradiction (the old chart's honesty gate, `runnerUpVizFor`, did the same by
- *  drawing nothing). The baseline cannot invert here: a baseline ahead of the winner is the no-dollar register, which
- *  shows no list.
+ *  drawing nothing). A baseline ahead of the winner is the no-dollar register, which shows no list, unless the winner lasts in more
+ *  futures: then the hero says that, and what it costs.
  *
  *  THE BASELINE'S TWIN. For a household with no conversion on a searched order, the roster holds its plan twice: the
  *  injected baseline and the grid's (or conventional) conversion-0 point for the same order. They score identically and
@@ -464,7 +464,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     ...(sentence !== undefined && sentence !== '' ? { sentence } : {}),
     ...(g.word !== undefined ? { grade: { word: g.word, signal: g.signalState } } : {}),
     // The no-change card names no strategy, so nothing on it speaks of "this strategy".
-    notes: [...(view.mode === 'active' ? [lines?.dates, view.workingNotes?.card] : []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
+    notes: [...(view.mode === 'active' ? [lines?.dates, view.workingNotes?.card, view.countsLine] : []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
     ...(view.withheldConversion !== undefined
       ? { withheld: { heading: copy.recommendWithheldConversionsHeading, reasons: view.withheldConversion.reasons, coupling: view.withheldConversion.coupling } }
       : {}),

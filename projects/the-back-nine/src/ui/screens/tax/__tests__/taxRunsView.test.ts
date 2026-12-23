@@ -243,7 +243,7 @@ describe('Comparison', () => {
     expect(stacks.notes.join(' ')).not.toMatch(/count the years/)
     // Details names it under the run that ran out.
     const d = detailsView({ estimate: [], table: 'withdrawals', pick: 'recommended', future: 'rough', rows: ready(short) })
-    expect(d.kind === 'table' && d.notes).toEqual([slots.taxStratDetailsRanOut(through, false)])
+    expect(d.kind === 'table' && d.notes).toEqual([slots.taxStratDetailsRanOut(through, false), copy.investBucketTaxableHolds])
   })
 
   it('both runs run out, in different years: the note names each with its own year, and the totals count to the earlier', () => {
@@ -339,6 +339,7 @@ describe('Details', () => {
       copy.taxStratColConversion,
       copy.taxStratColFromTaxable,
       copy.taxStratColFromPretax,
+      copy.cashFlowsColRmdMoved,
       copy.taxStratColFromRoth,
       copy.taxStratColTaxableEnd,
       copy.taxStratColPretaxEnd,
@@ -347,6 +348,11 @@ describe('Details', () => {
     expect(v.rows).toHaveLength(steady.rows.length)
     expect(v.rows[0]!.cells.year).toBe(String(steady.meta.startCalendarYear))
     expect(v.notes, 'no inherited IRA, no inherited note').not.toContain(copy.taxStratDetailsInheritedNote)
+    expect(v.notes).toContain(copy.investBucketTaxableHolds)
+    // The moved part is the required withdrawal less what the year spent of it.
+    const at = steady.rows.findIndex((r) => r.rmdToTaxable >= 0.5)
+    expect(at, '[test setup] a year whose required withdrawal it did not need').toBeGreaterThan(-1)
+    expect(v.rows[at]!.cells['rmd-moved']).toBeCloseTo(steady.rows[at]!.rmd - steady.rows[at]!.draw.pretax, 0)
   })
 
   it('a household holding an inherited IRA: its withdrawal and its balance get columns, and the required-withdrawals chart says it counts the household’s own', () => {
@@ -357,6 +363,16 @@ describe('Details', () => {
     const headers = v.columns.map((c) => c.header)
     expect(headers.indexOf(copy.taxStratColFromInherited)).toBe(headers.indexOf(copy.taxStratColFromRoth) + 1)
     expect(headers.at(-1)).toBe(copy.taxStratColInheritedEnd)
+    // The household holds an HSA: what it pays and what it still holds each have a column, so no year reads short.
+    expect(headers.slice(-2)).toEqual([copy.taxStratColHsaEnd, copy.taxStratColInheritedEnd])
+    expect(headers).toContain(copy.taxStratColFromHsa)
+    expect(inh.rows.some((r) => r.hsaSpend > 0), '[test setup] the HSA pays something').toBe(true)
+    // The year the money runs out closes an HSA that still held some: the table says so.
+    const closing = inh.rows.slice(0, 3).map((r, i) => (i === 2 ? { ...r, ranOut: true, start: { ...r.start, hsa: r.hsaSpend + 5_000 }, end: { ...r.end, hsa: 0 } } : r))
+    const closed = detailsView({ estimate: [], table: 'withdrawals', pick: 'plan', future: 'steady', rows: { ...run, rows: closing } })
+    expect(closed.kind === 'table' && closed.notes).toContain(copy.cashFlowsRunOutHsaLeft)
+    expect(v.notes).not.toContain(copy.cashFlowsRunOutHsaLeft)
+    inh.rows.forEach((r, i) => expect([v.rows[i]!.cells['from-hsa'], v.rows[i]!.cells['hsa-end']]).toEqual([r.hsaSpend, r.end.hsa]))
     // Each year's figures are the sink's own: what the ledgers paid toward the year and their year-end balances.
     inh.rows.forEach((r, i) => {
       const spent = (r.inherited ?? []).reduce((s, e) => s + e.taken - e.movedToTaxable, 0)

@@ -1362,7 +1362,7 @@ describe('the conversion tile past the line (M1)', () => {
   })
 
   it('the coverage line says "the full price" where the middle path is past the line (M17), and "after the discount" under it', () => {
-    expect(factOf(composeHealthSheet(past(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNetFull('20,000')])
+    expect(factOf(composeHealthSheet(past(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNetFull('20,000', 2026)])
     expect(factOf(composeHealthSheet(without(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700', 2026)])
     // His sit-down's note 26: where the plan's price is B9's own, the page says so, and never that he entered it.
     const picked = { ...draft(), retirementState: 'NC' as const, people: [{ currentAge: 60 }, { currentAge: 60 }], health: { marketplaceArea: '37119' } }

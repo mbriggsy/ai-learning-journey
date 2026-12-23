@@ -4760,6 +4760,25 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     })
   }
 
+  // A plan opened in a later year than its first carries the re-entry banner above the page and one more note under the
+  // chart; from January 1 every plan built the year before is one.
+  // `datestale` is a couple still working, whose notes run longest.
+  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): each tab one frame to the handle`, async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 600_000)
+    await gotoVaultFinal(page, plant, plant === 'datestale' ? COLD_DATE_FINAL_MS : undefined)
+    await showPage(page, CLAIMS_PAGE)
+    await claimsChartDrawn(page, 'claims-annual')
+    await expect(page.locator('[data-claims-note]').filter({ hasText: 'the year your plan starts' }), 'the plan starts in an earlier year').toHaveCount(1)
+    await assertClaimsFrame(page, `${plant} Comparison, each year`)
+    await page.getByRole('button', { name: copy.claimsChartAnnual }).click()
+    await page.getByRole('menuitemradio', { name: copy.claimsChartCumulative, exact: true }).click()
+    await claimsChartDrawn(page, 'claims-cumulative')
+    await assertClaimsFrame(page, `${plant} Comparison, added up`)
+    await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
+    await claimsChartDrawn(page, 'claims-summary')
+    await assertClaimsFrame(page, `${plant} Summary`)
+  })
+
   test('?seed=healthss (both already claiming): no tabs and no handle; the no-choice-left line, each one’s benefit and the lifetime total, in frame', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await enterClaims(page, 'healthss')

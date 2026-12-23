@@ -1879,6 +1879,7 @@ export default function Shell({
       comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
       steps: claimsSteps(a, claimChoices.people, start, clock),
+      aged: clock > 0,
     }
     // `claimOthers` is derived from `claimChoices`; the slot views are the runs' own.
   }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])

@@ -93,6 +93,9 @@ export interface ClaimPerson {
    *  plus the spousal part only once the other person has filed (the engine pays it from the later of the two claims,
    *  `benefitYear.ts`'s `spousalStart`). */
   readonly benefit: number
+  /** Someone's pay (their own, or for a spousal part the other person's) can hold part of {@link benefit} back this year,
+   *  and the figure is from before that. */
+  readonly heldBack: boolean
 }
 
 export type ClaimChoices =
@@ -128,6 +131,11 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
   )
   const known = facts.every((f) => f !== null)
   const benefits = known ? householdBenefits(facts.map((f) => ({ piaAnnual: f!.pia, claimAge: f!.claim, birthYear: f!.birthYear }))) : []
+  /** Started before full retirement age, still working, and not past the full-retirement year. */
+  const payHoldsBack = (i: number): boolean => {
+    const f = facts[i] ?? null
+    return f !== null && f.age >= f.claim && draft.people[i]!.workStatus === 'working' && f.claim < fraWholeYears(f.birthYear) && f.age <= fraWholeYears(f.birthYear)
+  }
   return people.map((_, i): ClaimPerson => {
     const f = facts[i] ?? null
     const age = f?.age ?? 0
@@ -147,6 +155,8 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
       claimed,
       chooser: known && !claimed && hasBenefit,
       benefit: b === undefined ? 0 : b.ownAnnual + (otherFiled ? b.spousalExcessAnnual : 0),
+      // A worker's excess is charged to the family on that record (`earningsTest.ts`), so a spousal part can be held back too.
+      heldBack: claimed && (payHoldsBack(i) || ((b?.spousalExcessAnnual ?? 0) > 0 && payHoldsBack(1 - i))),
     }
   })
 }
@@ -169,7 +179,11 @@ export function claimStrategies(draft: ScenarioDraft): ClaimChoices {
   if (choosers.length === 0) {
     return people.some((p) => p.claimed && p.benefit > 0) ? { kind: 'all-claimed', people } : { kind: 'none' }
   }
-  const all = STRATEGY_ORDER.map((id): ClaimStrategy => {
+  // Past full retirement age, starting "at" it can only mean starting now: with every chooser past it the choice goes, and
+  // with one past it no coincide line says that today's age is full retirement age for them.
+  const pastFra = (p: ClaimPerson): boolean => p.currentAge > fraWholeYears(p.birthYear)
+  const order = choosers.every(pastFra) ? STRATEGY_ORDER.filter((id) => id !== 'fra') : STRATEGY_ORDER
+  const all = order.map((id): ClaimStrategy => {
     const ages = people.map((p) => (p.chooser ? ageFor(id, p) : null))
     const bundle: WhatIfLeverV6[] = []
     people.forEach((p, i) => {
@@ -189,6 +203,7 @@ export function claimStrategies(draft: ScenarioDraft): ClaimChoices {
     } else groups[at]!.push(s)
   }
   const coincide = groups
+    .map((g) => (choosers.some(pastFra) ? g.filter((s) => s.id !== 'fra') : g))
     .filter((g) => g.length > 1)
     .map((g) => {
       const phrases = listWords(g.map((s) => s.phrase))
@@ -201,7 +216,7 @@ export function claimStrategies(draft: ScenarioDraft): ClaimChoices {
     const other = people[1 - p.index]
     if (!p.claimed) return slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you)
     if (p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsFixedSpousalPending(capitalize(p.words.mid), p.words.you, p.words.possessive, other.words.mid, other.words.you)
-    return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit))
+    return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack)
   }
   const fixed = people.filter((p) => !p.chooser).map(fixedLine)
   return { kind: 'choices', people, strategies: kept, coincide, fixed }
@@ -616,7 +631,7 @@ export interface ClaimsSettledView {
  *  (`spendingRule.ts`, the scale set from the typed rate and the test `x = m × steadySavings ÷ savings ÷ scale`). */
 export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null): ClaimsSettledView {
   const each = people.map((p) =>
-    p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit)) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
+    p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit), p.heldBack) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
   )
   const lines = [copy.claimsNoChoiceLeft, ...each]
   if (plan.kind !== 'ready') return { lines: [...lines, plan.kind === 'withheld' ? plan.words : plan.kind === 'error' ? copy.claimsRunsError : copy.claimsRunsWaiting], notes: [] }

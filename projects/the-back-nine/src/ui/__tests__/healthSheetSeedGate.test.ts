@@ -470,7 +470,7 @@ describe('the conversions that take their years past the line, through the real 
         slots.shadowRateLaterLimit((Math.round((4 * 21_640) / 1.0241 / 100) * 100).toLocaleString('en-US')),
       ])
       // M17: the coverage line names the full price, never "after the income-based discount".
-      expect(factOf(view, 'coverage')?.lines).toEqual([slots.acaCostNetFull('19,200')])
+      expect(factOf(view, 'coverage')?.lines).toEqual([slots.acaCostNetFull('19,200', 2026)])
     }, 180_000)
   }
 

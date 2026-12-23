@@ -66,6 +66,14 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
     expect(lines[1]).toContain('of what Joint holding $100,000 pays in interest and dividends. That’s about $')
   })
 
+  it('an unnamed bank account (a brokerage account that holds only cash) is called a bank account, never a brokerage', () => {
+    const cash: Partial<EnteredAccount> = { holdings: [{ kind: 'cash', valueToday: 300_000 }] }
+    const lineFor = (over: Partial<EnteredAccount>) => yieldEstimateFlags(withAccounts([roth, brokerage({ ...cash, ...over })]), true)[0]!.line
+    expect(lineFor({})).toContain('of what Sam’s bank account pays in interest and dividends')
+    expect(lineFor({ yieldForm: FORM })).toMatch(/^This counts the 2025 1099 forms of Sam’s bank account\./)
+    expect(lineFor({ name: 'Rainy day' })).toContain('of what Rainy day pays')
+  })
+
   it('the line’s figure is the drawer sentence’s own (M6: one derivation, so the two never disagree)', () => {
     const d = withAccounts([roth, brokerage({})])
     const seed = accountFormFromDraft(d, { index: 1 })

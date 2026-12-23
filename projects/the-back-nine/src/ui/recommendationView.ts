@@ -25,7 +25,8 @@
  *
  * PURE: strings from copy.ts, figures pre-formatted by money.ts — no clock, no state, no re-derivation.
  */
-import { isRothLinePlan, sameRothConversionPlan, type DrawdownPolicy, type RecommendationGoal } from '@shared/model'
+import { isRothLinePlan, NEVER_DEPLETED, sameRothConversionPlan, type DrawdownPolicy, type RecommendationGoal } from '@shared/model'
+import { solverSelectionTieZ } from '@engine/constants'
 import type { PricedState } from '@engine/constants/stateTax'
 import type { WithheldReason } from '@engine/validation/oracleToken'
 import type { NoConversionComparator, SolveRecommendation } from '@engine/solver/solve'
@@ -256,7 +257,8 @@ export interface RecommendedView {
    *  the household's, OR a seed-B display inversion where the A-crowned winner shows BEHIND the no-action
    *  baseline OR the goal-dollar delta collapses to a formatted $0: a fabricated positive "keeps ~$X more"
    *  (or a "$0 more" hero) is calm-but-wrong, so the render routes to the no-dollar register, winner and
-   *  baseline being display-indistinguishable). The grade's `subTenthCollapse` routes nothing (round 3 of
+   *  baseline being display-indistinguishable; the last two stay `active` where the money clearly lasts in more futures, which
+   *  the hero then says). The grade's `subTenthCollapse` routes nothing (round 3 of
    *  milestone 2's review: it compares winner and runner-up, never the household's plan). */
   readonly mode: 'active' | 'no-change'
   /** The over-funded pivot flag (A and B agree over the ε) — carried for the surface's framing; the
@@ -303,6 +305,9 @@ export interface RecommendedView {
    *  them are the middle future's ({@link shownFigures}), never an average. `card` is one line, so the Winner card keeps its
    *  one frame; `scope` is the rule the pick was chosen by and whose futures these are, for the page's footnotes. */
   readonly workingNotes?: { readonly card: string; readonly scope: readonly string[] }
+  /** With everyone stopped working, where the pick leads on the odds alone: the two counts behind the hero. Apart from
+   *  {@link workingNotes}, whose presence says the figures are the middle future's; here they are averages. */
+  readonly countsLine?: string
 }
 
 /** Each shown plan's figure for the goal, in today's dollars: the middle future's with someone still working, which is what
@@ -313,6 +318,26 @@ export function shownFigures(payload: SolveRecommendation): { readonly winner: n
   return t !== undefined
     ? { winner: t.pick.middleReal, baseline: t.today.middleReal, runnerUp: t.runnerUp?.middleReal }
     : { winner: payload.winner.headlineStatisticB, baseline: payload.noActionBaseline.headlineStatisticB, runnerUp: payload.runnerUp?.headlineStatisticB }
+}
+
+/** How many futures the money lasts in, with the recommended strategy and with your plan, on the second set of futures (the
+ *  set every shown figure is from), and whether the strategy's count is ahead. With everyone stopped working the lead must
+ *  clear the noise of the pair: the futures where exactly one of the two lasts, against the solver's own quantile. The odds
+ *  chose the winner there by any edge at all, and an edge of a few futures is a tie
+ *  (`docs/decisions/survival-tie-tolerance.md`, its known cost), which no line may call more. */
+function lastingCounts(payload: SolveRecommendation): { readonly pick: number; readonly today: number; readonly futures: number; readonly ahead: boolean } {
+  const t = payload.oddsTrade
+  if (t !== undefined) return { pick: t.pick.lasting, today: t.today.lasting, futures: t.futures, ahead: t.pick.lasting > t.today.lasting }
+  const lasts = payload.winner.distributionB.depletionYears.map((y) => y === NEVER_DEPLETED)
+  const today = payload.noActionBaseline.distributionB.depletionYears.map((y) => y === NEVER_DEPLETED)
+  const only = lasts.filter((x, i) => x && today[i] === false).length
+  const onlyToday = lasts.filter((x, i) => !x && today[i] === true).length
+  return {
+    pick: lasts.filter(Boolean).length,
+    today: today.filter(Boolean).length,
+    futures: lasts.length,
+    ahead: only - onlyToday > solverSelectionTieZ.value * Math.sqrt(only + onlyToday),
+  }
 }
 
 const futuresCount = (n: number): string => n.toLocaleString('en-US')
@@ -720,8 +745,10 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   const dollarMisleads = !winnerDisplaysAhead || deltaCollapsesToZero
   // With someone still working the pick can owe its place to the odds alone: no better on the goal's figure than your plan
   // today, and lasting in more futures. "Already does about as well" then hides the odds, so it says what it is.
+  // The same with everyone stopped working, where the lead has to clear the noise ({@link lastingCounts}).
   const trade = payload.oddsTrade
-  const moreFutures = !isNoChange && dollarMisleads && trade !== undefined && trade.pick.lasting > trade.today.lasting
+  const lasting = lastingCounts(payload)
+  const moreFutures = !isNoChange && dollarMisleads && lasting.ahead
   const noDollar = isNoChange || (dollarMisleads && !moreFutures)
 
   const deltaFigure = noDollar || moreFutures ? undefined : formatDeltaDollar(deltaReal)
@@ -734,7 +761,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
   const heroLine = noDollar
     ? copy.recComposeAlready
     : moreFutures
-    ? slots.taxStratHeroMoreFutures(goal, deltaCollapsesToZero ? null : formatDeltaDollar(deltaReal))
+    ? slots.taxStratHeroMoreFutures(goal, deltaCollapsesToZero ? null : formatDeltaDollar(deltaReal), trade === undefined)
     : goal === 'leave-more'
       ? slots.recDeltaLeaveMore(deltaFigure!)
       : healthcarePriced
@@ -769,7 +796,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     signalState: checkedPart ? 'ungraded' : gradeSignalState(payload.grade?.grade),
     heroLine,
     deltaFigure,
-    deltaQualifier: deltaQualifierFor(payload, deltaFigure),
+    deltaQualifier: moreFutures ? typicalCostFor(payload, deltaReal) : deltaQualifierFor(payload, deltaFigure),
     shapeNote: directionalLevel ? copy.recGradeNoteShape : undefined,
     hingeNote: hinge,
     ungradedNote: payload.grade === undefined ? copy.recGradeNoteUngraded : undefined,
@@ -796,6 +823,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     // compare). Both goals since RC8: the bars print their values and the hero's own goal words sit beside them.
     bars: noDollar ? undefined : { winner: figures.winner, baseline: figures.baseline },
     ...(workingNotes !== undefined ? { workingNotes } : {}),
+    ...(moreFutures && trade === undefined ? { countsLine: slots.taxStratCounts(futuresCount(lasting.pick), futuresCount(lasting.today), futuresCount(lasting.futures)) } : {}),
   }
 }
 
@@ -950,6 +978,15 @@ function deltaQualifierFor(payload: SolveRecommendation, deltaFigure: string | u
   if (medianFmt === '0') return slots.recDeltaTypicalNone(deltaFigure)
   if (medianFmt === deltaFigure) return undefined
   return slots.recDeltaTypical(deltaFigure, medianFmt)
+}
+
+/** Under the "lasts in more futures" hero with everyone stopped working: its cost is an average, so where the middle of the
+ *  paired futures costs more than it prints, that is said too. Nothing with someone still working: that figure is the middle's. */
+function typicalCostFor(payload: SolveRecommendation, deltaReal: number): string | undefined {
+  const s = payload.deltaSkew
+  if (payload.oddsTrade !== undefined || s === undefined || s.medianReal >= deltaReal) return undefined
+  const fig = formatDeltaDollar(s.medianReal)
+  return s.medianReal >= 0 || fig === formatDeltaDollar(deltaReal) ? undefined : slots.recDeltaTypicalCost(payload.goal, fig)
 }
 
 /** The leave-more skew median quote — shown iff disclosure-worthy: the goal is leave-more, the skew is

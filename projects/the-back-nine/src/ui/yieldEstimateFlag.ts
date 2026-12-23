@@ -17,7 +17,7 @@
  * flag keeps its line (the figure still rests on the source it names) and carries no link: the health tray's rule
  * (`healthTrayView`: its facts kept, their doors null; U5's review).
  *
- * Each line names its account by the name the household gave it, else by its owner, and by its balance too where that owner
+ * Each line names its account by the name the household gave it, else by its owner and as a bank or a brokerage account, and by its balance too where that owner
  * holds more than one brokerage account with dollars, or where two were given one name, so two lines never read alike
  * (U5's review).
  *
@@ -29,6 +29,7 @@
  * Key Decisions); Cash Flows' and Maps' Medicare figures carry none (they show the year's charge, not the room to a line).
  */
 import type { ScenarioDraft } from '@store/memoryModel'
+import { isBankAccount } from '@intake/accountKinds'
 import { KIND_TO_BUCKET } from '@intake/intakeMap'
 import { formatMoney } from '@intake/moneyFormat'
 import { liveMixPath } from '@intake/mixPath'
@@ -67,8 +68,8 @@ export function yieldEstimateFlags(draft: ScenarioDraft, readOnly: boolean): rea
     const form = account.yieldForm
     const line =
       source === 'typed' && form !== undefined
-        ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, balance), account.name)
-        : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, balance)?.amount ?? null, account.name)
+        ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, balance), account.name, isBankAccount(account))
+        : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, balance)?.amount ?? null, account.name, isBankAccount(account))
     const link = source === 'typed' ? copy.yieldTypedChange : copy.yieldEstimateAdd
     return { source, line: path === null ? line : `${line} ${slots.yieldMixMoves(path.byYear)}`, ...(readOnly ? {} : { add: { link, door } }) }
   }

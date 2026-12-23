@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
-import type { SolveRecommendation } from '@engine/solver/solve'
+import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
+import { NEVER_DEPLETED } from '@shared/model'
 import { copy } from '../../../copy'
 import { recommendationView, type RecommendedView } from '../../../recommendationView'
 import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
@@ -13,7 +14,7 @@ import { planClockAnchor } from '../../../bandAnnotations'
 import { askFor, heroWords, rankedList, strategiesView } from '../strategiesView'
 import { taxRunsGate } from '../taxRunsView'
 import { strategyStopLines } from '../../../workingPickLines'
-import { committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
+import { armFor, committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
 
 const viewOf = (p: SolveRecommendation): RecommendedView => {
   const v = recommendationView(committed(p), { healthcarePriced: true, planClock: planClockAnchor(2026, 2026) })
@@ -35,6 +36,23 @@ describe('the pick’s headline, on the figures the page prints', () => {
     expect(heroWords(viewOf(workingRec({ pick: { middleReal: 512_000 } })), true).hero).toBe('Your money lasts in more futures, for about the same cost.')
     const heirs = { ...leaveMoreRec(), oddsTrade: workingRec({ pick: { middleReal: 500_000 } }).oddsTrade! }
     expect(heroWords(viewOf(heirs), true).hero).toBe('Your money lasts in more futures. It leaves about $12,000 less to your heirs.')
+  })
+
+  it('everyone has stopped working: the same words, from the second set’s own counts, and the figure is an average', () => {
+    const rec = payLessRec()
+    // A hundred futures: the pick ($40,000 a future) lasts in 90, your plan ($35,000) in 80, ten in the pick alone
+    // (10 is past 1.96 × √10 = 6.2); at 83 against 80 it is 3 against 3.4, a tie.
+    const lasting = (arm: SolveArm, n: number): SolveArm => ({ ...arm, distributionB: { ...arm.distributionB, depletionYears: Array.from({ length: 100 }, (_, i) => (i < n ? NEVER_DEPLETED : 20)) } })
+    const at = (pick: number, today: number) => viewOf({ ...rec, winner: lasting(rec.winner, pick), noActionBaseline: lasting(armFor('pay-less-tax', rec.noActionBaseline.id, 'proportional', { lifetimeTaxPaidReal: [35_000, 35_000] }), today) })
+    const more = at(90, 80)
+    expect([more.mode, heroWords(more, true)]).toEqual(['active', { hero: 'Your money lasts in more futures. It costs about $5,000 more on average.' }])
+    expect(more.countsLine).toBe('Your money lasts in 90 of 100 futures with this strategy, and in 80 with your plan.')
+    expect(more.workingNotes, 'its figures are averages, never the middle future’s').toBeUndefined()
+    for (const tie of [at(80, 80), at(83, 80)]) expect([tie.mode, tie.grade.heroLine, tie.countsLine]).toEqual(['no-change', copy.recComposeAlready, undefined])
+    // Its cost is an average: where half the futures cost more than that, the card says so.
+    const skewed = (medianReal: number) => viewOf({ ...rec, winner: lasting(rec.winner, 90), noActionBaseline: lasting(armFor('pay-less-tax', rec.noActionBaseline.id, 'proportional', { lifetimeTaxPaidReal: [35_000, 35_000] }), 80), deltaSkew: { ...rec.deltaSkew!, medianReal } }).grade.deltaQualifier
+    expect(skewed(-23_000)).toBe('In about half the futures, it likely costs at least $23,000 more.')
+    expect([skewed(-5_000), skewed(-1_000), skewed(2_000)]).toEqual([undefined, undefined, undefined])
   })
 
   it('neither: your plan today is already there', () => {

@@ -19,6 +19,7 @@ import {
   claimsSettledView,
   claimsSteps,
   claimsSummaryView,
+  claimPeople,
   claimStrategies,
   cumulative,
   fraWholeYears,
@@ -126,6 +127,29 @@ describe('the strategies', () => {
     const d = person(person(RETIRED, 0, { birthYear: 1957, currentAge: 63, socialSecurityClaimAge: 64 }), 1, { birthYear: 1957, currentAge: 63, socialSecurityClaimAge: 64 })
     const c = choicesOf({ ...d, startCalendarYear: 2020 })
     expect(c.strategies.find((s) => s.id === 'fra')!.ages).toEqual([67, 67])
+  })
+
+  it('past full retirement age: it is not offered as an age, and no line says it means today’s', () => {
+    // Alex, born 1958 (66 and 8 months), is 68 and plans 70; Sam has started.
+    const past = person(person(RETIRED, 0, { birthYear: 1958, currentAge: 68, socialSecurityClaimAge: 70 }), 1, { socialSecurityClaimAge: 62 })
+    const c = choicesOf(past)
+    expect(c.strategies.map((s) => [s.id, s.ages[0]])).toEqual([['plan', 70], ['earliest', 68]])
+    expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'your plan’s own ages and starting at 70', 70, 2)])
+    // Sam, 65, still chooses: the choice stays for Sam, and no line gives Alex’s 68 its name.
+    const mixed = choicesOf(person(RETIRED, 0, { birthYear: 1958, currentAge: 68, socialSecurityClaimAge: 68 + 1 }))
+    expect(mixed.strategies.map((s) => s.id)).toContain('fra')
+    expect(mixed.coincide.join(' ')).not.toContain('full retirement age')
+  })
+
+  it('started, still working and not past full retirement age: the benefit is said to be from before anything is held back', () => {
+    const sam = (o: Partial<ScenarioDraft['people'][number]>) => choicesOf(person(RETIRED, 1, { socialSecurityClaimAge: 62, ...o })).fixed[0]!
+    expect(sam({ workStatus: 'working', earnedIncomeReal: 60_000 })).toMatch(/with a benefit of about \$[\d,]+ a year, before anything Social Security holds back\. So Sam’s/)
+    // Alex works and started early; Sam, no longer working, has a spousal part on Alex's record, which Alex's pay can reach.
+    const alex = person(RETIRED, 0, { currentAge: 64, birthYear: 1962, socialSecurityClaimAge: 63, workStatus: 'working', earnedIncomeReal: 60_000 })
+    const pair = (pia: number) => claimPeople(person(alex, 1, { socialSecurityClaimAge: 62, pia })).map((p) => p.heldBack)
+    expect([pair(3_000), pair(24_000)], 'with a spousal part, and with none').toEqual([[true, true], [true, false]])
+    expect(sam({}), 'no longer working').not.toContain('holds back')
+    expect(sam({ workStatus: 'working', earnedIncomeReal: 60_000, currentAge: 68, birthYear: 1958 }), 'past the full-retirement year').not.toContain('holds back')
   })
 
   it('a person already claiming is fixed, said in words, and never in a bundle', () => {

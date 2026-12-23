@@ -772,7 +772,7 @@ export function composeHealthSheet(
       id: 'coverage',
       eyebrow: copy.healthFactCoverage,
       figure: slots.healthFigPerYear(formatDollar(anchor.acaNetPremiumP50)),
-      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)),
+      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)),
         ...(b9 !== null ? [slots.healthPriceBehindCost(marketplacePlaceName(draft.retirementState, b9), b9.county === null)] : []),
       ],
     })

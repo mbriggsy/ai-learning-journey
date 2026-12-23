@@ -95,7 +95,7 @@ export type TaxRunsGate = { readonly kind: 'run' } | { readonly kind: 'words'; r
  *  Strategies tab does not stand behind: before a solve, the waiting words (on a plan holding a saved strategy, that its
  *  figures wait for the Strategies tab to work it out again: the record keeps none); the no-dollar register, the same-as-plan
  *  words where the winner IS the plan (`noChange`) and the card's own hero line where it is not (a seed-B inversion,
- *  a delta that rounds to $0: the crowned plan differs, so "your plan as it stands" would be false); a payload the
+ *  a delta that rounds to $0, neither lasting in clearly more futures: the crowned plan differs, so "your plan as it stands" would be false); a payload the
  *  render guard refused (Q6), the Strategies tab's unavailable words. */
 export function taxRunsGate(strat: StrategiesView, payload: SolveRecommendation | null): TaxRunsGate {
   if (payload === null) return { kind: 'words', words: holdsSaved(strat) ? copy.taxStratWaitingSaved : copy.taxStratWaiting, toStrategies: true }
@@ -445,6 +445,12 @@ export function detailsView(input: DetailsInput): DetailsView {
     // An inherited IRA's withdrawals and balance (gap 3's review), only where the run holds one, so a household without
     // one keeps its table.
     const inherited = run.rows.some((r) => (r.inherited?.length ?? 0) > 0)
+    // An HSA, and a required withdrawal beyond what the year needed: a column each only where the run holds some, so a year
+    // paid partly from an HSA never reads short, nor taxable as rising from nothing.
+    const hsa = run.rows.some((r) => r.start.hsa >= 0.5 || r.hsaSpend >= 0.5 || r.end.hsa >= 0.5)
+    const moved = run.rows.some((r) => r.rmdToTaxable >= 0.5)
+    // The year the money runs out closes an HSA that still held some (Cash Flows' own line and test for it).
+    const hsaLeft = run.rows.some((r) => r.ranOut && r.start.hsa - r.hsaSpend >= 1)
     // An account left to someone outside the plan leaves it at the heir's death: its year-end column drops to 0 with no
     // withdrawal and no rise in taxable, so the table says why (Cash Flows' `cashFlowsInheritedLeftNote`, by year).
     const left = run.rows.flatMap((r) =>
@@ -461,11 +467,14 @@ export function detailsView(input: DetailsInput): DetailsView {
         { id: 'conversion', header: copy.taxStratColConversion, numeric: true },
         { id: 'from-taxable', header: copy.taxStratColFromTaxable, numeric: true },
         { id: 'from-pretax', header: copy.taxStratColFromPretax, numeric: true },
+        ...(moved ? [{ id: 'rmd-moved', header: inherited ? copy.taxStratColRmdMovedOwn : copy.cashFlowsColRmdMoved, numeric: true }] : []),
         { id: 'from-roth', header: copy.taxStratColFromRoth, numeric: true },
         ...(inherited ? [{ id: 'from-inherited', header: copy.taxStratColFromInherited, numeric: true }] : []),
+        ...(hsa ? [{ id: 'from-hsa', header: copy.taxStratColFromHsa, numeric: true }] : []),
         { id: 'taxable-end', header: copy.taxStratColTaxableEnd, numeric: true },
         { id: 'pretax-end', header: copy.taxStratColPretaxEnd, numeric: true },
         { id: 'roth-end', header: copy.taxStratColRothEnd, numeric: true },
+        ...(hsa ? [{ id: 'hsa-end', header: copy.taxStratColHsaEnd, numeric: true }] : []),
         ...(inherited ? [{ id: 'inherited-end', header: copy.taxStratColInheritedEnd, numeric: true }] : []),
       ],
       rows: run.rows.map((r) => ({
@@ -479,10 +488,12 @@ export function detailsView(input: DetailsInput): DetailsView {
           'taxable-end': r.end.taxable,
           'pretax-end': r.end.pretax,
           'roth-end': r.end.roth,
+          ...(moved ? { 'rmd-moved': r.rmdToTaxable } : {}),
+          ...(hsa ? { 'from-hsa': r.hsaSpend, 'hsa-end': r.end.hsa } : {}),
           ...(inherited ? { 'from-inherited': ledgerRowInheritedSpent(r), 'inherited-end': (r.inherited ?? []).reduce((t, e) => t + e.end, 0) } : {}),
         },
       })),
-      notes: [...(inherited ? [...ranOut, copy.taxStratDetailsInheritedNote, ...left] : ranOut), ...scope],
+      notes: [...(inherited ? [...ranOut, copy.taxStratDetailsInheritedNote, ...left] : ranOut), ...(hsaLeft ? [copy.cashFlowsRunOutHsaLeft] : []), copy.investBucketTaxableHolds, ...scope],
       updating: run.updating,
     }
   }

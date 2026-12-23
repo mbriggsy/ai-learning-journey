@@ -31,6 +31,7 @@ import { anyUnder60, laterStopFor } from '@intake/laterStop'
 import { overdueMarketplaceYear } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { showsCashBefore } from '../workbench/cashBefore'
 import { tablePerson } from '../workbench/tableRun'
 
 /** Each cause's lead and door label, exhaustive (insight 147): W's line never borrows the left over's words, nor the
@@ -50,6 +51,7 @@ export type StaleLine =
   | { readonly kind: 'hold'; readonly text: string }
   | { readonly kind: 'prices'; readonly text: string }
   | { readonly kind: 'aged'; readonly text: string; readonly door?: { readonly label: string } }
+  | { readonly kind: 'cash'; readonly text: string; readonly door: { readonly label: string } }
   | {
       readonly kind: 'standing'
       readonly cause: StandingNoteCause
@@ -58,6 +60,14 @@ export type StaleLine =
       /** The door into the panel at the cause's seat; absent on a read-only tab. */
       readonly door?: { readonly label: string; readonly seat: AssumptionLandingSeat }
     }
+
+/** The cash build's line, above Snapshot alone and last: a plan that is shown its answer both ways (`showsCashBefore`), with
+ *  the door to the page that shows it. It leaves with its own commit once the change is old news. */
+export function cashLine(plan: ScenarioDraft): readonly StaleLine[] {
+  if (!showsCashBefore(plan)) return []
+  const working = plan.people.some((p) => p.workStatus === 'working')
+  return [{ kind: 'cash', text: working ? copy.staleCashDate : copy.staleCashOdds, door: { label: working ? copy.staleCashDoorDate : copy.staleCashDoorOdds } }]
+}
 
 /** The StaleBanner's lines for the shown answer, in order. `canReconfirm`: the tab can write, so the aged line carries
  *  the re-walk's door. `rules`: the shown answer ran under the bigger discount's what-if rules (absent: current law), its

@@ -23,6 +23,8 @@ export interface StaleBannerStackProps {
   readonly onReconfirm?: () => void
   /** The tray at the subsidy rules' row (the what-if rules line's door); absent: no door. */
   readonly onTryRules?: () => void
+  /** Asset Allocation, where the answer shows with its cash grown both ways (the cash line's door). */
+  readonly onCashBefore?: () => void
   /** Drawn inside a page's panel (Blueprint's, below its folder tabs): the panel's own gutters, none of the page's. */
   readonly inPanel?: boolean
 }
@@ -31,7 +33,7 @@ export interface StaleBannerStackProps {
 export const STANDING_DOOR_CLASSES = buttonClasses('secondary', 'sm', 'band-premise__cta ml-1 align-baseline')
 const DOOR = STANDING_DOOR_CLASSES
 
-export function StaleBannerStack({ lines, onOpenSeat, onReconfirm, onTryRules, inPanel = false }: StaleBannerStackProps) {
+export function StaleBannerStack({ lines, onOpenSeat, onReconfirm, onTryRules, onCashBefore, inPanel = false }: StaleBannerStackProps) {
   if (lines.length === 0) return null
   return (
     <div className={inPanel ? 'rc-root flex w-full flex-col gap-2' : 'rc-root mx-auto flex w-full max-w-[90rem] flex-col gap-2 px-4 pt-4 wide:px-10 compact:pt-2'} data-stale-banner="">
@@ -68,6 +70,15 @@ export function StaleBannerStack({ lines, onOpenSeat, onReconfirm, onTryRules, i
         }
         if (line.kind === 'staleness') return <StaleBanner key={line.kind} message={<p className="cs-staleness-note">{line.text}</p>} />
         if (line.kind === 'later-stop' || line.kind === 'hold' || line.kind === 'prices') return <StaleBanner key={line.kind} message={<p className="cs-plan-rule-note">{line.text}</p>} />
+        if (line.kind === 'cash') {
+          return (
+            <StaleBanner
+              key={line.kind}
+              message={<p className="cs-plan-rule-note">{line.text}</p>}
+              {...(onCashBefore !== undefined ? { action: { label: line.door.label, onSelect: onCashBefore } } : {})}
+            />
+          )
+        }
         if (line.kind === 'rules') {
           return (
             <StaleBanner

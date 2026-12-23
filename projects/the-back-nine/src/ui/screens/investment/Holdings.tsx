@@ -91,7 +91,8 @@ function Table({ view }: { readonly view: Extract<HoldingsView, { kind: 'table' 
               <span role="rowheader" className="text-body text-stone-900">
                 {copy.holdingsTableTotal}
               </span>
-              <span role="cell" className="hidden laptop:block" />
+              {/* Kept in the row on the phone too (unseen), so the total's figure stays under the Balance head. */}
+              <span role="cell" className="sr-only laptop:not-sr-only" />
               <span role="cell" className="text-right text-body text-stone-900 tabular-nums">
                 {view.total}
               </span>

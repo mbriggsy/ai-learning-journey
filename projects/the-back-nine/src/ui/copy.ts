@@ -4452,7 +4452,7 @@ export const copy = {
   // --- Investment → Holdings (`holdingsView.ts`; his build menu's "One table of everything you own", 2026-12-23): every
   // holding in one table, with a cost basis and a gain or loss only where a cost basis was entered. ---
   shellPageHoldings: 'Holdings',
-  holdingsTableIntro: 'Everything you hold, account by account. A row shows a cost basis and a gain or loss only where you entered a cost basis.',
+  holdingsTableIntro: 'Every holding in the accounts you added, account by account. A row shows a gain or loss only where it has a cost basis.',
   holdingsTableTitle: 'Your holdings',
   holdingsTableColHolding: 'Holding',
   holdingsTableColAccount: 'Account',
@@ -4465,7 +4465,9 @@ export const copy = {
   holdingsTableByPercents: 'Entered as percents',
   holdingsTableNoGain: 'No gain or loss',
   holdingsTableNoAccounts: 'No accounts are entered yet, so there are no holdings to list.',
-  holdingsTableNoCostNote: 'A retirement account or an HSA takes no cost basis, so its rows show none.',
+  holdingsTableNoCostNote: 'B9 asks no cost basis for a retirement account or an HSA, so its rows show none.',
+  holdingsTableCostIs: 'Cost basis is what you paid for a holding, with reinvested dividends included.',
+  holdingsTableCashCost: 'Cash counts its own dollars as its cost basis.',
   // --- Dashboard → Cash Cushion (`cashCushionView.ts`; his build menu's "Cash cushion check", 2026-12-23): the cash he
   // can reach today against a target number of months of expenses, and the gap in dollars. A check only: no answer
   // reads it, and the page never says what to do with the cash. ---
@@ -11507,12 +11509,12 @@ export const slots = {
   holdingsTableLoss: (dollars: string): string => `${dollars} loss`,
   holdingsTableMix: (stock: number, bond: number, cash: number): string => `${stock}% stocks, ${bond}% bonds, ${cash}% cash`,
   /** The taxable accounts together, by the cost basis the plan taxes by. `gain`: the gain or loss in words. */
-  holdingsTableTaxable: (balance: string, cost: string, gain: string): string =>
-    `Your taxable accounts hold ${balance}. Their cost basis is ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}.`,
+  holdingsTableTaxable: (count: number, balance: string, cost: string, gain: string): string =>
+    `${count === 1 ? `Your taxable account holds ${balance}. Its` : `Your taxable accounts hold ${balance}. Their`} cost basis is ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}.`,
   holdingsTableWholeAccount: (account: string, cost: string, gain: string): string =>
     `You entered one cost basis for all of ${account}, ${cost}: ${gain.charAt(0).toLowerCase()}${gain.slice(1)}. B9 does not split it between the rows.`,
   holdingsTableCostOwed: (accounts: readonly string[]): string =>
-    `B9 has no cost basis yet for everything in ${accounts.join(', ')}. A row with no cost basis shows no gain or loss.`,
+    `B9 still needs a cost basis for part or all of ${accounts.join(', ')}. A row with no cost basis shows no gain or loss.`,
   holdingsTableScaled: (accounts: readonly string[], many: boolean): string =>
     `The lines in ${accounts.join(', ')} do not add up to ${many ? 'their balances' : 'its balance'}. B9 shows each line by its share of the balance, with no cost basis.`,
   /** Dashboard → Cash Cushion (`cashCushionView.ts`). `months` is cut to one decimal, never rounded up. `partial`: a

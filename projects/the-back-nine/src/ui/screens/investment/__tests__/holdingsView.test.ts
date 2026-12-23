@@ -4,7 +4,7 @@ import type { EnteredAccount } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
-import { holdingsView, type HoldingRow, type HoldingsView } from '../holdingsView'
+import { holdingsView, splitDollars, type HoldingRow, type HoldingsView } from '../holdingsView'
 import { accountName } from '../investmentView'
 
 const base: ScenarioDraft = DEV_SEEDS.buckets
@@ -46,6 +46,8 @@ const table = (d: ScenarioDraft, aged?: number): Extract<HoldingsView, { kind: '
 }
 const cells = (r: HoldingRow) => [r.holding, r.detail, r.balance, r.cost, r.gain]
 const name = (d: ScenarioDraft, i: number) => accountName(d, d.enteredAccounts[i]!)
+/** The last two notes on every state: the premise, and what the accounts leave out. */
+const tail = [copy.snapshotInvestedAsEntered, (base.oneTimeInflows ?? []).some((x) => x.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap]
 
 describe('holdingsView — Investment → Holdings', () => {
   it('gives every account its rows, with a cost basis and a gain or loss only where a cost basis was entered', () => {
@@ -68,10 +70,13 @@ describe('holdingsView — Investment → Holdings', () => {
     expect(v.total).toBe('$700,000')
     expect(v.notes).toEqual([
       // The taxable accounts by the cost the run taxes by: $400,000 against $230,000 + $60,000.
-      slots.holdingsTableTaxable('$400,000', '$290,000', slots.holdingsTableGain('$110,000')),
+      slots.holdingsTableTaxable(2, '$400,000', '$290,000', slots.holdingsTableGain('$110,000')),
       slots.holdingsTableWholeAccount(name(household, 1), '$60,000', slots.holdingsTableGain('$40,000')),
+      // What a cost basis is, once on the page; and why a cash row has one nobody entered.
+      copy.holdingsTableCostIs,
+      copy.holdingsTableCashCost,
       copy.holdingsTableNoCostNote,
-      copy.snapshotInvestedAsEntered,
+      ...tail,
     ])
     expect(table(household, 2025).notes).toContain(slots.snapshotInvestedAsEnteredIn(2025))
   })
@@ -91,7 +96,7 @@ describe('holdingsView — Investment → Holdings', () => {
       ['VTI', VTI, '$20,000', copy.profileNotAnswered, ''],
       [copy.holdingsTableCash, '', '$10,000', '$10,000', copy.holdingsTableNoGain],
     ])
-    expect(v.notes).toEqual([slots.holdingsTableCostOwed([name(d, 1), name(d, 2)]), copy.snapshotInvestedAsEntered])
+    expect(v.notes).toEqual([slots.holdingsTableCostOwed([name(d, 1), name(d, 2)]), copy.holdingsTableCostIs, copy.holdingsTableCashCost, ...tail])
   })
 
   it('shows a line by its share of the balance, with no cost, where an older file’s lines miss the balance', () => {
@@ -107,9 +112,10 @@ describe('holdingsView — Investment → Holdings', () => {
     ])
     expect(v.total).toBe('$400,000')
     expect(v.notes).toEqual([
-      slots.holdingsTableTaxable('$400,000', '$90,000', slots.holdingsTableGain('$310,000')),
+      slots.holdingsTableTaxable(1, '$400,000', '$90,000', slots.holdingsTableGain('$310,000')),
       slots.holdingsTableScaled([name(d, 0)], false),
-      copy.snapshotInvestedAsEntered,
+      copy.holdingsTableCostIs,
+      ...tail,
     ])
   })
 
@@ -124,11 +130,34 @@ describe('holdingsView — Investment → Holdings', () => {
     }
     const v = table(d)
     expect(v.rows.map(cells)).toEqual([
-      [copy.profileNotAnswered, '', copy.profileNotAnswered, '', ''],
+      // No balance yet: the row still says what the account holds.
+      ['VTI', VTI, copy.profileNotAnswered, '', ''],
       ['QQQZX', copy.holdingsTableUnknown, '$10,000', '', ''],
       [copy.profileNotAnswered, '', '$5,000', '', ''],
     ])
     expect(v.total).toBe('$15,000')
+    // The total leaves that account out, and the first note names it.
+    expect(v.notes[0]).toBe(slots.balancesOwedLine([name(d, 0)]))
+    // A taxable account with no balance keeps its cost, shows no gain, and holds back the taxable accounts' sentence.
+    const waiting: ScenarioDraft = { ...household, enteredAccounts: [household.enteredAccounts[0]!, acct({ id: 'w', kind: 'brokerage', ticker: 'VTI', basis: 40_000 })] }
+    expect(cells(table(waiting).rows[3]!)).toEqual(['VTI', VTI, copy.profileNotAnswered, '$40,000', ''])
+    expect(table(waiting).notes.some((n) => n.startsWith('Your taxable account'))).toBe(false)
+    expect(table({ ...waiting, enteredAccounts: [waiting.enteredAccounts[0]!] }).notes[0]).toBe(slots.holdingsTableTaxable(1, '$300,000', '$230,000', slots.holdingsTableGain('$70,000')))
     expect(holdingsView({ ...base, enteredAccounts: [] }, undefined)).toEqual({ kind: 'words', words: [copy.holdingsTableNoAccounts] })
+  })
+
+  it('hands an account’s rounded balance over its lines, so the total is the one every other page prints', () => {
+    // $100,000.60 and $50,000.60 are $150,001.20: Net Worth says $150,001. The rows are $100,000 and $50,001, never $150,002.
+    const cents: ScenarioDraft = {
+      ...household,
+      enteredAccounts: [acct({ id: 'c', kind: 'roth-ira', valueToday: 150_001.2, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 100_000.6 }, { kind: 'fund', ticker: 'ABALX', valueToday: 50_000.6 }] })],
+    }
+    expect(table(cents).rows.map((r) => r.balance)).toEqual(['$100,000', '$50,001'])
+    expect(table(cents).total).toBe('$150,001')
+    expect(splitDollars([1, 1, 1], 100)).toEqual([34, 33, 33])
+    expect(splitDollars([0, 0], 100)).toEqual([0, 0])
+    // A mix typed with decimals prints as typed, as Net Worth prints it.
+    const typed: ScenarioDraft = { ...household, enteredAccounts: [acct({ id: 'm', kind: '401k', valueToday: 220_000, manualBlend: exact(62.5, 37.5, 0) })] }
+    expect(table(typed).rows[0]!.detail).toBe(slots.holdingsTableMix(62.5, 37.5, 0))
   })
 })

@@ -2746,7 +2746,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     holdingsTableGain: slots.holdingsTableGain('$80,000'),
     holdingsTableLoss: slots.holdingsTableLoss('$10,000'),
     holdingsTableMix: slots.holdingsTableMix(60, 30, 10),
-    holdingsTableTaxable: [slots.holdingsTableTaxable('$400,000', '$290,000', slots.holdingsTableGain('$110,000')), slots.holdingsTableTaxable('$400,000', '$400,000', copy.holdingsTableNoGain)].join(' '),
+    holdingsTableTaxable: [slots.holdingsTableTaxable(2, '$400,000', '$290,000', slots.holdingsTableGain('$110,000')), slots.holdingsTableTaxable(1, '$400,000', '$400,000', copy.holdingsTableNoGain)].join(' '),
     holdingsTableWholeAccount: slots.holdingsTableWholeAccount('Sam’s brokerage account', '$60,000', slots.holdingsTableLoss('$4,000')),
     holdingsTableCostOwed: slots.holdingsTableCostOwed(['your brokerage account', 'Sam’s brokerage account']),
     holdingsTableScaled: [slots.holdingsTableScaled(['your brokerage account'], false), slots.holdingsTableScaled(['your brokerage account', 'Sam’s brokerage account'], true)].join(' '),

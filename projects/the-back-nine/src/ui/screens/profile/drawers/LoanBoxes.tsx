@@ -33,6 +33,11 @@ export function LoanBoxes({
   const err = (k: LoanField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const couple = opened.people.length > 1
   const later = form.later === true
+  // The month and the year are one date: a change to either takes both boxes' refusals.
+  const startEdit = (p: Partial<LoanForm>) => {
+    set('start', p)
+    set('startYear', {})
+  }
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
   return (
     <DrawerFields>
@@ -75,7 +80,11 @@ export function LoanBoxes({
           ]}
           value={later ? 'later' : 'now'}
           disabled={readOnly}
-          onValueChange={(v) => set('start', { later: v === 'later' })}
+          onValueChange={(v) => {
+            // The amount's box and its refusal change their words with the answer.
+            set('balance', { later: v === 'later' })
+            startEdit({})
+          }}
         />
       ) : null}
       {later ? (
@@ -87,11 +96,11 @@ export function LoanBoxes({
               value={form.startMonth === undefined ? null : String(form.startMonth)}
               disabled={readOnly}
               {...err('start')}
-              onValueChange={(m) => set('start', { startMonth: Number(m) })}
+              onValueChange={(m) => startEdit({ startMonth: Number(m) })}
             />
           </Fact>
           <Fact stamp="loan.startsThen">
-            <WholeInput label={copy.loanStartYear} value={form.startYear} invalidMessage={copy.profileInvalidYear} readOnly={readOnly} onCommit={(startYear) => set('start', { startYear })} />
+            <WholeInput label={copy.loanStartYear} value={form.startYear} invalidMessage={copy.profileInvalidYear} readOnly={readOnly} {...err('startYear')} onCommit={(startYear) => startEdit({ startYear })} />
           </Fact>
         </>
       ) : null}

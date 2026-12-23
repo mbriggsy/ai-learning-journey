@@ -3418,7 +3418,7 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   'incomeStarts',
   /** A member's pension or other income ends. */
   'incomeEnds',
-  /** A loan's first payment falls in this year, or this is the first whole year of its payments (schema version 28's loan
+  /** A loan's first payment falls in this year, or this year holds more of its payments than its start year did (schema version 28's loan
    *  that starts later): each lowers the year against the one before. */
   'loanStarts',
   /** A loan's payments have ended on schedule: the year after its last payment (gap 4's U12, KTD12). */

@@ -102,7 +102,7 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: nu
       return slots.workingLedgerEventIncomeEnds(whoFor(d, e.person))
     case 'loanStarts': {
       const loan = d.loans?.[e.loan]
-      return loan === undefined ? null : calendarYear === loan.balanceYear ? slots.workingLedgerEventLoanStarts(loan.name) : slots.workingLedgerEventLoanWholeYear(loan.name)
+      return loan === undefined ? null : calendarYear === loan.balanceYear ? slots.workingLedgerEventLoanStarts(loan.name) : slots.workingLedgerEventLoanMore(loan.name)
     }
     case 'loanEnds': {
       const name = loanNameFor(d, e.loan)

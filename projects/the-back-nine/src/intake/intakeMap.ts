@@ -1896,8 +1896,9 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
     if (loan.startsThen === true) {
       const start = loan.balanceYear - d.startCalendarYear
       const charge = (t: number): number => schedule.byYear[t] ?? 0
-      if (start >= 1 && charge(start) > 0) events.push({ yearsIn: start, code: 'loanStarts', loan: index })
-      if (start >= 0 && charge(start + 1) > charge(start)) events.push({ yearsIn: start + 1, code: 'loanStarts', loan: index })
+      // A year that pays the loan off at once is named `loanPaidOff`, below.
+      if (start >= 1 && charge(start) > 0 && loan.payoffYear !== loan.balanceYear) events.push({ yearsIn: start, code: 'loanStarts', loan: index })
+      if (start >= 0 && charge(start + 1) > charge(start) && loan.payoffYear !== loan.balanceYear + 1) events.push({ yearsIn: start + 1, code: 'loanStarts', loan: index })
     }
     if (schedule.payoffLump !== undefined) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
     else events.push({ yearsIn: lastYearsIn + 1, code: 'loanEnds', loan: index })

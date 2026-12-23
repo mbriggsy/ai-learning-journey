@@ -1461,7 +1461,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errLoanPayoffBeforeStart: slots.errLoanPayoffBeforeStart(2030),
     bpLoanStarts: slots.bpLoanStarts('September 2030', 'Last payment in 2035'),
     workingLedgerEventLoanStarts: slots.workingLedgerEventLoanStarts('Boat'),
-    workingLedgerEventLoanWholeYear: slots.workingLedgerEventLoanWholeYear('Boat'),
+    workingLedgerEventLoanMore: slots.workingLedgerEventLoanMore('Boat'),
     trayRefusedLoanPayment: slots.trayRefusedLoanPayment('Mortgage', '1,798.65'),
     trayRefusedLoanYear: slots.trayRefusedLoanYear('Mortgage', 2036),
     trayRefusedLoanYearPaid: slots.trayRefusedLoanYearPaid('Mortgage', 2043),

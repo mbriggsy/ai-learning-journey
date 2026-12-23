@@ -46,9 +46,10 @@ describe('buildTrayLoan', () => {
       const out = build(over)
       return out.ok ? null : out.fields
     }
-    expect(start({ startYear: undefined })).toEqual({ start: copy.errLoanStart })
+    expect(start({ startYear: undefined })).toEqual({ startYear: copy.errLoanStartYear })
+    expect(start({ startMonth: undefined })).toEqual({ start: copy.errLoanStartMonth })
     expect(start({ startMonth: 4 })).toEqual({ start: slots.errLoanStartPast('May 2026') })
-    expect(start({ startYear: 2226 })?.start).toMatch(/^Your plan runs from 2026 to /)
+    expect(start({ startYear: 2226 })?.startYear).toMatch(/^Your plan runs from 2026 to /)
     expect(start({ startMonth: 9, startYear: 2030, payoffYear: 2029 })).toEqual({ payoffYear: slots.errLoanPayoffBeforeStart(2030) })
     expect(start({ balance: undefined, monthlyPayment: 125.1 })).toEqual({ balance: copy.trayLoanBorrowNeeded })
     expect(start({ monthlyPayment: 125.1 })).toEqual({ monthlyPayment: copy.trayLoanTooLong })

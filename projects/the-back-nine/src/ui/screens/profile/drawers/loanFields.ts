@@ -29,7 +29,7 @@ import type { FieldErrors } from './drawerSave'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 
-export type LoanField = 'name' | 'owner' | 'balance' | 'interestRate' | 'monthlyPayment' | 'payoffYear' | 'start'
+export type LoanField = 'name' | 'owner' | 'balance' | 'interestRate' | 'monthlyPayment' | 'payoffYear' | 'start' | 'startYear'
 
 /** The drawer's buffered fields, each blank until typed (never a default: a loan's figures come off its statement). */
 export interface LoanForm {
@@ -100,14 +100,14 @@ function countsFrom(form: LoanForm, stored: LoanRecord | undefined, balance: num
   return form.startMonth === undefined || form.startYear === undefined ? null : { year: form.startYear, month: form.startMonth }
 }
 
-/** Why a first payment can't be then: a month already past (a stored one is kept, even once it has passed), or a year past
- *  the plan's last. */
-function startProblem(d: ScenarioDraft, stored: LoanRecord | undefined, start: LoanMonth, now: LoanMonth): string | null {
-  if (stored?.startsThen === true && stored.balanceYear === start.year && stored.balanceMonth === start.month) return null
+/** Why a first payment can't be then, each under its own box: a month already past (a stored one is kept, even once it has
+ *  passed), or a year past the plan's last. */
+function startProblems(d: ScenarioDraft, stored: LoanRecord | undefined, start: LoanMonth, now: LoanMonth): FieldErrors<LoanField> {
+  if (stored?.startsThen === true && stored.balanceYear === start.year && stored.balanceMonth === start.month) return {}
   const floor = now.year < d.startCalendarYear ? { year: d.startCalendarYear, month: 1 } : now
-  if (monthCount(start) < monthCount(floor)) return slots.errLoanStartPast(monthYearWords(floor.year, floor.month))
+  if (monthCount(start) < monthCount(floor)) return { start: slots.errLoanStartPast(monthYearWords(floor.year, floor.month)) }
   const { first, last } = oneTimeYearRange(d)
-  return last !== undefined && start.year > last ? slots.errOneTimeYearRange(String(first), String(last)) : null
+  return last !== undefined && start.year > last ? { startYear: slots.errOneTimeYearRange(String(first), String(last)) } : {}
 }
 
 /**
@@ -189,8 +189,13 @@ export function buildLoan(
   if (!positive(form.monthlyPayment)) fields.monthlyPayment = copy.errLoanPayment
   const read = positive(form.balance) || form.later === true ? countsFrom(form, stored, form.balance ?? 0, now, d.startCalendarYear) : null
   if (form.later === true) {
-    const problem = read === null ? copy.errLoanStart : startProblem(d, stored, read, now)
-    if (problem !== null) fields.start = problem
+    if (form.startMonth === undefined) fields.start = copy.errLoanStartMonth
+    if (form.startYear === undefined) fields.startYear = copy.errLoanStartYear
+    if (read !== null) Object.assign(fields, startProblems(d, stored, read, now))
+    // The walk counts a new payment or rate from the first payment, and the plan never charges the months before its own
+    // first year: part of the loan would go at no cost (the tray's `start-before-plan`).
+    const moved = stored?.startsThen === true && (form.monthlyPayment !== stored.monthlyPayment || form.interestRate !== stored.interestRate)
+    if (moved && read !== null && read.year < d.startCalendarYear) fields.monthlyPayment = slots.trayLoanOldStart(d.startCalendarYear)
   }
   if (form.payoffYear !== undefined && read !== null) {
     const floor = loanPayoffFloor(form.payoffYear, stored, read.year, now)

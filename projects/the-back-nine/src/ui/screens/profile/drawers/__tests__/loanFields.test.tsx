@@ -15,7 +15,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { NetWorth } from '../../NetWorth'
 import { netWorthView, type DrawerTarget } from '../../profileView'
-import { loanPayoffFloor, loanReadMonth, loanSaveHolds, loanStatementCheck } from '../loanFields'
+import { buildLoan, loanFormFrom, loanPayoffFloor, loanReadMonth, loanSaveHolds, loanStatementCheck } from '../loanFields'
 
 /**
  * Gap 4's U7 (the plan's U7 test scenarios), on the real store and the real drawer: a loan added, renamed, re-read,
@@ -118,7 +118,8 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     type(box(dialog, copy.loanRateLabel), '6')
     typeNoBlur(box(dialog, copy.loanPaymentLabel), '483.32')
     save(dialog)
-    expect(within(dialog).getByText(copy.errLoanStart)).toBeInTheDocument()
+    expect(within(dialog).getByText(copy.errLoanStartMonth)).toBeInTheDocument()
+    expect(box(dialog, copy.loanStartYear)).toHaveAccessibleDescription(copy.errLoanStartYear)
     const user = userEvent.setup()
     await user.click(within(dialog).getByRole('combobox', { name: copy.loanStartMonth }))
     await user.click(await screen.findByRole('option', { name: 'September' }))
@@ -132,6 +133,15 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     dialog = open(model, { kind: 'loan', id: loansOf(model)![0]!.id })
     expect(within(dialog).queryByRole('radio', { name: copy.loanHaveNow })).toBeNull()
     expect(box(dialog, copy.loanStartYear)).toHaveValue(String(Y + 4))
+  })
+
+  it('a loan that started before the plan’s first year takes a new name, never a new payment or rate: part of it would go at no cost', () => {
+    const stored: LoanRecord = { ...MORTGAGE.loans![0]!, id: 'loan-boat', name: 'Boat', balance: 25_000, balanceYear: Y, balanceMonth: 9, monthlyPayment: 483.32, startsThen: true }
+    const d = { ...RETIRED, startCalendarYear: Y + 1, loans: [stored] }
+    const seed = loanFormFrom(stored)
+    const built = (over: Partial<typeof seed>) => buildLoan(d, stored, stored.id, seed, { ...seed, ...over }, { year: Y + 1, month: 1 })
+    expect(built({ name: 'Sailboat' }).ok).toBe(true)
+    for (const over of [{ monthlyPayment: 2_000 }, { interestRate: 0.05 }]) expect(built(over)).toEqual({ ok: false, fields: { monthlyPayment: slots.trayLoanOldStart(Y + 1) } })
   })
 
   it('Net Worth leaves a loan out until it is borrowed, a month before its first payment', () => {

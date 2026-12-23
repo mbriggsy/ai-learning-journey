@@ -4870,7 +4870,8 @@ export const copy = {
   loanHaveLater: 'Not yet',
   loanStartMonth: 'Month of the first payment',
   loanStartYear: 'Year of the first payment',
-  errLoanStart: 'Choose the month and enter the year of the first payment.',
+  errLoanStartMonth: 'Choose the month of the first payment.',
+  errLoanStartYear: 'Enter the year of the first payment.',
   loanNotBorrowed: 'Not borrowed yet',
   loanBalanceLabel: 'Balance owed today',
   loanBalanceHelp: 'Use your latest statement.',
@@ -7673,7 +7674,7 @@ export const slots = {
    *  an early payoff, in its own year (which pays what is still owed at once). Each names the loan by the household's
    *  own name for it, quoted as the one-time items are. */
   workingLedgerEventLoanStarts: (name: string): string => `The payments on “${name}” start.`,
-  workingLedgerEventLoanWholeYear: (name: string): string => `This is the first whole year of payments on “${name}”.`,
+  workingLedgerEventLoanMore: (name: string): string => `You make more payments on “${name}” this year than last year.`,
   workingLedgerEventLoanEnds: (name: string, lastYear: number): string => `“${name}” is paid off. Its last payment is in ${lastYear}.`,
   workingLedgerEventLoanPaidOff: (name: string): string => `You pay off the rest of “${name}” this year, all at once.`,
   /** Gap 4's U12 (KTD8, KTD10): the year-0 loan line's detail — which loans it holds, and that it sits beside the figure
@@ -9545,7 +9546,7 @@ export const slots = {
     `This what-if ends “${name}” in ${year}. Your plan now needs ${first} or later, so B9 can’t run it.`,
   trayRefusedLoanEnded: (name: string, end: number): string => `Your plan already ends “${name}” in ${end}, so B9 can’t run this what-if.`,
   trayRefusedLoanOldStart: (name: string, first: number): string =>
-    `“${name}” started before ${first}, so B9 can’t run this what-if. Delete it under Profile → Net Worth, then add it with today’s balance.`,
+    `“${name}” started before ${first}, so B9 can’t run this what-if. Delete it under Profile → Net Worth, then add it with today’s balance. Then make this what-if again.`,
   trayRefusedLoanOldBalance: (name: string, first: number): string =>
     `The balance of “${name}” is from before ${first}, so B9 can’t run this what-if. Enter today’s balance under Profile → Net Worth.`,
   /** The tray's compared value for a claim age. */

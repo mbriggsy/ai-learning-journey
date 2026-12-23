@@ -144,6 +144,12 @@ describe('cashCushionView — Dashboard → Cash Cushion', () => {
     ])
     expect(v.expenses.total.figure).toBe(slots.cushionEachMonth('$6,500'))
     expect(v.gap).toBe(slots.cushionAbove('$53,500', 3, '$19,500'))
+    // One that starts later counts from the month it is borrowed, and never where it is paid off in its first year.
+    const monthOf = (month: number, over: Partial<LoanRecord> = {}) => cashCushionView({ ...retired, loans: [loan({ balanceMonth: 12, startsThen: true, ...over })] }, 6, YEAR, undefined, { year: YEAR, month })
+    const none = cashCushionView({ ...retired, loans: [] }, 6, YEAR, undefined)
+    expect(monthOf(3)).toEqual(none)
+    expect(JSON.stringify(monthOf(11))).toContain('$400')
+    expect(JSON.stringify(monthOf(11, { payoffYear: YEAR }))).not.toContain('$400')
     // A loan paid off early this year: the plan charges what is left at once, and the page names what it leaves out.
     const early = cushion({ ...retired, loans: [loan({ id: 'm', name: 'Mortgage', balance: 150_000, monthlyPayment: 1_800, payoffYear: YEAR })] })
     expect(early.notes).toContain(slots.cushionPayoffLump(YEAR, '$150,000', 'Mortgage'))

@@ -40,7 +40,7 @@ import { isBankAccount } from '@intake/accountKinds'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { cashOnHand } from '@intake/householdMix'
 import { isDateRoute, KIND_TO_BUCKET } from '@intake/intakeMap'
-import { loanSchedule } from '@intake/loanSchedule'
+import { loanSchedule, type LoanMonth } from '@intake/loanSchedule'
 import { formatMoney } from '@intake/moneyFormat'
 import { governedSpendNotes } from '@intake/steps'
 import { workingYearCostFigure, workingYearCostStaleSentence } from '@intake/workingYearQuote'
@@ -48,6 +48,7 @@ import { owesBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { accountName } from '../investment/investmentView'
+import { loanOwedNow, wallMonth } from '../profile/drawers/loanFields'
 
 /** The target's range and its start, in months of expenses. */
 export const CUSHION_MONTHS = { min: 1, max: 12, start: 3 } as const
@@ -119,7 +120,7 @@ function expensesNotes(d: ScenarioDraft, working: boolean): readonly string[] {
  * The page. `year` is the calendar year today (the shell's): a loan counts while its schedule still charges in it.
  * `agedBalancesYear` is the year the balances were entered on a plan reopened in a later year, absent on a fresh one.
  */
-export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: number, agedBalancesYear: number | undefined): CashCushionView {
+export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: number, agedBalancesYear: number | undefined, now: LoanMonth = wallMonth()): CashCushionView {
   const months = clampCushionMonths(monthsAsked)
   const working = isDateRoute(d)
   const expensesName = working ? copy.profileWorkingCostName : copy.profileKindLiving
@@ -155,7 +156,8 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
   }
   const spending = Math.round(spendingYear / 12)
   const charging = (d.loans ?? []).filter((l) => (loanSchedule(l, year, year).byYear[0] ?? 0) > 0)
-  const loans = Math.round(charging.reduce((s, l) => s + l.monthlyPayment, 0))
+  // A loan not yet borrowed is no part of a month now, nor is one paid off in the year it starts, which has no payments.
+  const loans = Math.round(charging.reduce((s, l) => s + (loanOwedNow(l, now) && !(l.startsThen === true && l.payoffYear === l.balanceYear) ? l.monthlyPayment : 0), 0))
   // A loan paid off early this year: the plan charges the rest at once, which no month's expenses here hold.
   const lumps = charging.flatMap((l) => {
     const lump = l.payoffYear === year ? loanSchedule(l, year, year).payoffLump : undefined

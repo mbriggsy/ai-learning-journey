@@ -945,9 +945,9 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
       'The benefits you entered, $2,333 and $1,833 a month at full retirement age, become about $1,867 and $1,467. Every benefit B9 works out from them is 20% smaller.',
     )
     expect(sizeBase('out-of-pocket', 50, health)).toBe('Your medical costs go from $4,000 a year to $6,000. That adds $2,000 a year to your spending at first.')
-    expect(sizeBase('lower-returns', 1, health)).toBe('Here stocks average about 4% a year after inflation, down from about 5%. Bonds average about 0%, down from about 1%. Cash averages a loss of about 0.3%, down from about 0.7%.')
+    expect(sizeBase('lower-returns', 1, health)).toBe('Here stocks average about 4% a year after inflation, down from about 5%. Bonds average about 0%, down from about 1%. Cash averages a loss of about 0.3% after inflation, down from about 0.7%.')
     expect(sizeBase('higher-inflation', 1, health)).toBe(
-      'Here prices rise 1 percentage point a year faster than in your plan. After inflation, stocks average about 4% a year, down from about 5%. Bonds average about 0%, down from about 1%. Anything fixed in dollars, like a pension that stays flat, loses value faster too. Cash averages a loss of about 0.3%, down from about 0.7%.',
+      'Here prices rise 1 percentage point a year faster than in your plan. After inflation, stocks average about 4% a year, down from about 5%. Bonds average about 0%, down from about 1%. Anything fixed in dollars, like a pension that stays flat, loses value faster too. Cash averages a loss of about 0.3% after inflation, down from about 0.7%.',
     )
     // A longer life names no figure of the plan's (its ages are the Tier 3 entry's).
     expect(sizeBase('longer-life', 5, health)).toBeNull()
@@ -1015,7 +1015,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
   })
 
   it('a return below zero is a loss in words, never a minus sign and never "-0"', () => {
-    expect(sizeBase('lower-returns', 3, health)).toBe('Here stocks average about 2% a year after inflation, down from about 5%. Bonds average a loss of about 2%, down from about 1%. Cash averages a loss of about 2.3%, down from about 0.7%.')
+    expect(sizeBase('lower-returns', 3, health)).toBe('Here stocks average about 2% a year after inflation, down from about 5%. Bonds average a loss of about 2%, down from about 1%. Cash averages a loss of about 2.3% after inflation, down from about 0.7%.')
     expect(sizeBase('higher-inflation', 3, health)).toContain('Bonds average a loss of about 1.9%, down from about 1%. Anything fixed in dollars')
     for (const id of ['lower-returns', 'higher-inflation'] as const) for (const size of [1, 2, 3]) expect(sizeBase(id, size, health)).not.toMatch(/-\d|−/)
   })

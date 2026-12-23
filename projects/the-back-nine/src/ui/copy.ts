@@ -2630,8 +2630,8 @@ export const copy = {
   // returns. "Can": a household too high-income for either discount reads the same under both rules.
   staleRetirementHold: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60. If your other money can’t cover your expenses until then, B9 counts that future as run out.',
   // The cash build's one line above Snapshot, for a while after it ships: the answer moved and nobody changed a number.
-  staleCashDate: 'B9 now grows your cash at its own return, not as bonds. Your date can move with no number of yours changed.',
-  staleCashOdds: 'B9 now grows your cash at its own return, not as bonds. Your odds can move with no number of yours changed.',
+  staleCashDate: 'B9 now grows your cash at its own return, not as bonds. So your date can move even if you changed nothing.',
+  staleCashOdds: 'B9 now grows your cash at its own return, not as bonds. So your odds can move even if you changed nothing.',
   staleCashDoorDate: 'See your date both ways',
   staleCashDoorOdds: 'See your odds both ways',
   staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back. That isn’t current law. Under current law, these figures can be worse.',
@@ -5060,18 +5060,18 @@ export const copy = {
   assetOneSplitNote: 'B9 counts everything in your accounts as stocks, bonds or cash.',
   // How the run grows cash (the cash build). The figure's sentence is `slots.cashGrows`; these two name what it leaves out and
   // that the share holds, on every page that shows a mix with cash in it.
-  assetCashLimits: 'Your cash can earn less than this: in a year when prices jump, or at a bank that pays little.',
+  assetCashLimits: 'B9 takes its cash return from forecasts for Treasury bills. If your bank pays less than Treasury bills do, B9 counts that cash too high. Then your answer can look better than it really is. B9 also leaves out any year when prices jump and cash falls behind.',
   assetCashHeld: 'B9 keeps the same share of your savings in cash every year, unless you enter a mix that shifts.',
   // The date before and after (`src/ui/workbench/cashBefore.ts`).
-  cashBeforeTitle: 'Your cash now earns its own return',
+  cashBeforeTitle: 'Your cash now grows at its own return, not as bonds',
   cashBeforeWaitingDate: 'B9 is working out your date with cash grown as bonds. It can take a few minutes.',
   cashBeforeWaitingOdds: 'B9 is working out your odds with cash grown as bonds.',
-  cashBeforeWaitingAnswer: 'B9 is working out your plan. How your cash changed the answer comes next.',
+  cashBeforeWaitingAnswer: 'B9 is working out your answer. This comparison comes after it.',
   cashBeforeFailedDate: 'B9 couldn’t work out your date with cash grown as bonds.',
   cashBeforeFailedOdds: 'B9 couldn’t work out your odds with cash grown as bonds.',
-  cashBeforeNone: 'There is no date in the years B9 tries, with cash grown its own way or as bonds.',
-  cashBeforeSooner: 'The date is earlier because cash no longer goes up and down as bonds do.',
-  cashBeforeLater: 'On average, cash earns a little less than bonds.',
+  cashBeforeNone: 'B9 found no date in the years it tries. With cash grown as bonds, it found none either.',
+  cashBeforeSooner: 'Your date is earlier because cash no longer goes up and down as bonds do.',
+  cashBeforeLater: 'Your date is later because cash earns a little less than bonds, on average.',
   assetDonutDescription: 'A ring split into stocks, bonds and cash: each part’s share of the accounts shown. The table shows each share.',
   assetWhatIfDescription: 'A ring split into stocks, bonds and cash: the what-if’s mix. The table shows each share.',
   assetShiftTitle: 'The what-if mix against the accounts shown',
@@ -10440,23 +10440,21 @@ export const slots = {
    *  Its display run reads the household's style; only the ranking leaves it out. */
   savedPickRankedWithout: (rule: string): string => `B9 ranked this without ${rule}.`,
   /** The one sentence for how the run grows cash (`methodology.cashRealReturn`), wherever a page says it. */
-  cashGrows: (pct: string): string => `B9 grows cash about ${pct} a year after inflation, the same in every year and every future.`,
+  cashGrows: (pct: string): string => `B9 grows cash by about ${pct} a year after inflation, the same in every year and every future.`,
   // The cash build's before and after: `now` is the plan's own date, `before` the same plan with its cash grown as bonds.
-  cashBeforeSame: (at: StopTimes): string => `Either way, ${stopsIn(at)}: with cash grown its own way or as bonds.`,
-  cashBeforeMoved: (now: StopTimes, before: StopTimes): string => `Now ${stopsIn(now)}. With cash grown as bonds, that year was ${before.year}.`,
-  cashBeforeGained: (now: StopTimes): string => `Now ${stopsIn(now)}. With cash grown as bonds, there was no date for your full spending.`,
-  cashBeforeLost: (before: StopTimes): string => `There is now no date for your full spending. With cash grown as bonds, that year was ${before.year}.`,
+  cashBeforeSame: (at: StopTimes): string => `Your date is ${at.year}. With cash grown as bonds, it would be the same.`,
+  cashBeforeMoved: (now: StopTimes, before: StopTimes): string => `Your date is ${now.year}. With cash grown as bonds, it would be ${before.year}.`,
+  cashBeforeGained: (now: StopTimes): string => `Your date is ${now.year}. With cash grown as bonds, B9 found no date for your full spending.`,
+  cashBeforeLost: (before: StopTimes): string => `B9 found no date for your full spending. With cash grown as bonds, your date would be ${before.year}.`,
   /** A date under the one the household reads. `same`: it is their only date, and it did not move. */
   cashBeforeUnder: (which: 'full' | 'essentials', before: number | null, now: number | null): string => {
     const name = which === 'full' ? 'your full spending' : 'the essentials alone'
-    if (now === null) return `There is now no date for ${name}. With cash grown as bonds, it was ${before}.`
-    if (before === null) return `The date for ${name} is ${now}. With cash grown as bonds, there was none.`
-    return before === now ? `The date for ${name} is ${now}, the same as with cash grown as bonds.` : `The date for ${name} is now ${now}. With cash grown as bonds, it was ${before}.`
+    if (now === null) return `B9 found no date for ${name}. With cash grown as bonds, that date would be ${before}.`
+    if (before === null) return `The date for ${name} is ${now}. With cash grown as bonds, B9 found none.`
+    return before === now ? `The date for ${name} is ${now}. With cash grown as bonds, it would be the same.` : `The date for ${name} is ${now}. With cash grown as bonds, it would be ${before}.`
   },
-  cashBeforeOddsSame: (count: string): string => `Either way, your money lasts in ${count} futures: with cash grown its own way or as bonds.`,
-  cashBeforeOddsMoved: (now: string, before: string): string => `Your money now lasts in ${now} futures. With cash grown as bonds, it lasted in ${before}.`,
-  /** Beside Apply, where Recommended's printed count with the household's style is lower than your plan's with it: a pick
-   *  ranked first without the rule can read lower with it. `its` and `plan`: the two counts as their rings print them. */
+  cashBeforeOddsSame: (count: string): string => `Your money lasts in ${count} futures. With cash grown as bonds, the count would be the same.`,
+  cashBeforeOddsMoved: (now: string, before: string): string => `Your money lasts in ${now} futures. With cash grown as bonds, it would last in ${before} futures.`,
   pickDatesSame: (at: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${at.last === undefined ? 'you still stop working' : 'the first of you still stops working'} in ${at.year}.`,
   pickDatesMoved: (pick: StopTimes, plan: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. In your plan, ${stopsIn(plan)}.`,
   pickDatesGained: (pick: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. B9 found no date for your plan.`,
@@ -13140,7 +13138,7 @@ export const slots = {
       `Part B, any premiums beyond it and Medicare’s income surcharge cost ${pct}% more than B9 counts, every year.`,
     ].join(' '),
   /** What either market stress does to the return cash earns, after its own line, on a plan that holds cash. */
-  stressBaseCash: (was: string, now: string): string => `Cash averages ${now}, down from ${was}.`,
+  stressBaseCash: (was: string, now: string): string => `Cash averages ${now} after inflation, down from ${was}.`,
   /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
   stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
     `Here stocks average ${stockNow} a year after inflation, down from ${stockWas}. Bonds average ${bondNow}, down from ${bondWas}.`,

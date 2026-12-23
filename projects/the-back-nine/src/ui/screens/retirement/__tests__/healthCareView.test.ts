@@ -368,7 +368,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', rul
   return healthCareView({
     estimate: [], conversionCounter: { kind: 'none' as const },
     answer: { kind: 'date', draft: workingDraft, atDate: undefined, provisional: false },
-    steady: { kind: 'ready', rows, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
+    steady: { kind: 'ready', rows, after: null, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
     todayEpochDay: FRESH,
     sincePlanBuilt: 0,
     refiguring: false,

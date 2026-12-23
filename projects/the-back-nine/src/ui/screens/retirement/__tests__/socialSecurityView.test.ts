@@ -71,7 +71,7 @@ function steadyRows(answer: ModelAnswer, bundle: readonly WhatIfLeverV6[]): { ro
   if (rows === undefined || rows.length === 0) throw new Error('no ledger')
   return { rows, meta: run.meta }
 }
-const ready = (r: { rows: readonly LedgerYearRow[]; meta: TableMeta }): RunRows => ({ kind: 'ready', rows: r.rows, meta: r.meta, updating: false, answerKey: 'k1' })
+const ready = (r: { rows: readonly LedgerYearRow[]; meta: TableMeta }): RunRows => ({ kind: 'ready', rows: r.rows, after: null, meta: r.meta, updating: false, answerKey: 'k1' })
 
 /** A hand-built run: one person (the first of `retired`), `ss` the Social Security of each year, alive through `lastT`. */
 function handRun(ss: readonly number[], lastT: number, ranOut = false, patch: Partial<TableMeta> = {}): RunRows {
@@ -82,7 +82,7 @@ function handRun(ss: readonly number[], lastT: number, ranOut = false, patch: Pa
     ...patch,
   }
   const rows = ss.map((v, t) => ({ t, socialSecurity: v, ranOut: ranOut && t === ss.length - 1 }) as unknown as LedgerYearRow)
-  return { kind: 'ready', rows, meta, updating: false, answerKey: 'k1' }
+  return { kind: 'ready', rows, after: null, meta, updating: false, answerKey: 'k1' }
 }
 
 const NOTES = (c: Choices, stateClause: string | null = null, planClockYears = 0) => ({ choices: c, stateClause, planClockYears, rule: null })

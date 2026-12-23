@@ -410,8 +410,8 @@ test.describe('CSP — real browser enforcement', () => {
       expect(await page.evaluate(() => document.querySelectorAll('style').length), `${hash} injected a <style> element`).toBe(0)
       if (chart !== 'rd-years') continue
       // The colour-blind cue's LEGEND half (the probe arm's, RC1 and RC3; here since RC19): this retired household's income
-      // columns always draw, six parts under a legend, each part's legend item there whatever its sums, four of them
-      // patterned (pre-tax hatched in slot 2, Roth dotted in slot 1). Each patterned symbol fills from its pattern
+      // columns always draw. Its money runs out, so the legend names the parts drawn, two of them patterned (pre-tax hatched in
+      // slot 2, the shortage crossed in slot 5). Each patterned symbol fills from its pattern
       // (chartTheme.css's `.highcharts-legend-item.b9-hatch .highcharts-point`), and the two inks compute their own parts'
       // colours, never one shared ink.
       const legend = await page.evaluate(() => {
@@ -421,19 +421,19 @@ test.describe('CSP — real browser enforcement', () => {
           return el ? getComputedStyle(el).fill : 'MISSING'
         }
         const hatchInk = root?.querySelector('pattern#b9-hatch .b9-pattern-ink') ?? null
-        const dotsInk = root?.querySelector('pattern#b9-dots .b9-pattern-ink') ?? null
+        const crossInk = root?.querySelector('pattern#b9-cross .b9-pattern-ink') ?? null
         return {
           hatched: fill('.highcharts-legend-item.b9-hatch .highcharts-point'),
-          dotted: fill('.highcharts-legend-item.b9-dots .highcharts-point'),
+          crossed: fill('.highcharts-legend-item.b9-cross .highcharts-point'),
           hatchInk: hatchInk ? getComputedStyle(hatchInk).stroke : 'MISSING',
-          dotsInk: dotsInk ? getComputedStyle(dotsInk).fill : 'MISSING',
+          crossInk: crossInk ? getComputedStyle(crossInk).stroke : 'MISSING',
         }
       })
       expect(legend.hatched, 'the hatched part’s legend symbol lost its pattern fill (or the income columns never drew)').toBe('url("#b9-hatch")')
-      expect(legend.dotted, 'the dotted part’s legend symbol lost its pattern fill').toBe('url("#b9-dots")')
+      expect(legend.crossed, 'the crossed part’s legend symbol (this household’s money runs out: its shortage) lost its pattern fill').toBe('url("#b9-cross")')
       expect(legend.hatchInk, 'the hatch’s ink is not its part’s colour (slot 2)').toBe(rgbOf(RC_SERIES[2]))
-      expect(legend.dotsInk, 'the dots’ ink is not its part’s colour (slot 1)').toBe(rgbOf(RC_SERIES[1]))
-      expect(legend.hatchInk, 'two patterned parts in one chart share one ink').not.toBe(legend.dotsInk)
+      expect(legend.crossInk, 'the cross’s ink is not its part’s colour (slot 5)').toBe(rgbOf(RC_SERIES[5]))
+      expect(legend.hatchInk, 'two patterned parts in one chart share one ink').not.toBe(legend.crossInk)
     }
     await page.getByRole('tab', { name: copy.comparisonsTab, exact: true }).click()
     await page.locator('[data-analysis-panel="comparisons"] h2 button').click()

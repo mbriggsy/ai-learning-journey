@@ -3,7 +3,7 @@ import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { buildSpineParams, buildTableBase, carriedWorkingYearLeftOver, isDateRoute } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
-import { NEVER_DEPLETED, type DateSearchOutcome, type LedgerWorkingYear, type LedgerYearRow, type WhatIfLeverV6 } from '@shared/model'
+import { NEVER_DEPLETED, type DateSearchOutcome, type LedgerWorkingYear, type LedgerAfterRunOut, type LedgerYearAfterRunOut, type LedgerYearRow, type WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -40,7 +40,7 @@ function steadyRun(): { rows: readonly LedgerYearRow[]; meta: TableMeta } {
 
 const RETIRED = steadyRun()
 const START = RETIRED.meta.startCalendarYear
-const ready = (rows: readonly LedgerYearRow[], meta: TableMeta = RETIRED.meta, answerKey = 'k1'): RunRows => ({ kind: 'ready', rows, meta, updating: false, answerKey })
+const ready = (rows: readonly LedgerYearRow[], meta: TableMeta = RETIRED.meta, answerKey = 'k1'): RunRows => ({ kind: 'ready', rows, after: null, meta, updating: false, answerKey })
 const side = (id: RunSide['id'], rows: RunRows, title = id === 'compared' ? 'Your plan' : 'New what-if'): RunSide => ({ id, title, mid: title.toLowerCase(), rows })
 const input = (o: Partial<AnalysisInput> = {}): AnalysisInput => ({
   future: 'steady',
@@ -603,6 +603,43 @@ describe('Retirement Details', () => {
     const atEnd = rd('income:compared', { compared: side('compared', ready(ranOutAt(RETIRED.rows, RETIRED.rows.length - 1))) })
     if (atEnd.kind !== 'years') throw new Error(atEnd.kind)
     expect(atEnd.metrics[1]!.endsWith('. That year is drawn hatched, with no figure, and the chart ends there.')).toBe(true)
+  })
+
+  it('where the engine gives the years after it, the income chart draws them, the shortage on top as high as the need', () => {
+    const k = 10
+    const rows = ranOutAt(RETIRED.rows, k)
+    const need = { alive: [true, true], spendingAsked: 60_000, loanOwed: 0, loanPaid: 0, unpaidBills: 0, incomeLeft: 0 }
+    const income = { socialSecurity: 24_000, otherIncomeByPerson: [{ gross: 6_000, taxable: 0 }, { gross: 0, taxable: 0 }], taxBilled: 0, premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 } }
+    const after: LedgerAfterRunOut = {
+      years: [
+        { kind: 'run-out', t: k, ...need, spendingPaid: 48_000, shortBy: 12_000, hsaLeft: 0 },
+        { kind: 'retired', t: k + 1, ...need, ...income, spendingPaid: 30_000, shortBy: 30_000 },
+      ],
+    }
+    const drawn = (a: LedgerAfterRunOut | null, rs: readonly LedgerYearRow[] = rows, chart: RetirementDetailsChart = 'income:compared') => {
+      const v = rd(chart, { compared: side('compared', { ...ready(rs), after: a } as RunRows) })
+      if (v.kind !== 'years') throw new Error(v.kind)
+      return v
+    }
+    const v = drawn(after)
+    expect([v.ranOut!.year, v.runsOnTo]).toEqual([START + k, START + k + 1])
+    const top = v.sources.at(-1)!
+    expect([top.id, top.name, top.pattern]).toEqual(['shortage', copy.shortageName, 'cross'])
+    expect(top.points).toEqual([{ year: START + k, value: 12_000 }, { year: START + k + 1, value: 30_000 }])
+    const inYear = (y: number) => v.sources.map((s) => s.points.find((p) => p.year === y)?.value ?? 0).reduce((a, b) => a + b, 0)
+    // $24,000 and $6,000 of income under $30,000 of shortage: the year's whole $60,000.
+    expect(inYear(START + k + 1)).toBe(60_000)
+    expect(v.metrics[1]).toContain(`At its largest it is about $30,000, in ${START + k + 1}.`)
+    expect(v.notes).toContain(copy.afterRunOutNote)
+    // Income that covers every later year: no shortage in the key, and the line says so.
+    const covered = drawn({ years: after.years.map((y) => ({ ...y, shortBy: 0 })) as LedgerYearAfterRunOut[] })
+    expect(covered.sources.map((s) => s.id)).not.toContain('shortage')
+    expect(covered.metrics[1]).toContain('No year has a shortage.')
+    // The other two charts, an unread list and money still shut until 59½ keep the old ending.
+    for (const old of [drawn(after, rows, 'spending:compared'), drawn({ unread: true, reason: 'x' }), drawn(after, rows.map((r) => (r.ranOut ? { ...r, heldAtRunOut: 5_000 } : r)))]) {
+      expect(old.runsOnTo).toBeUndefined()
+      expect(old.metrics[1]).toContain('the chart ends there')
+    }
   })
 
   it('your plan alone whose run-out line names the plan’s last year takes the wider notes column; at the last year, beside a what-if or with no run-out, the layout as it was (the chair’s R3b ruling)', () => {
@@ -1487,7 +1524,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
           expect('notes' in v ? v.notes.join(' ') : '', `${who} ${chart}`).not.toMatch(/spending as entered/)
         }
         // The rule's own chart is the rule's reading: its notes (`ruleView`) take the future's notes with the line off.
-        const plan = { id: 'compared', title: 'Your plan', mid: 'your plan', rows: r.rows, meta: r.meta, updating: false, answerKey: 'k1', plan: true, holds: G } as const
+        const plan = { id: 'compared', title: 'Your plan', mid: 'your plan', rows: r.rows, meta: r.meta, after: null, updating: false, answerKey: 'k1', plan: true, holds: G } as const
         expect(futureNotes(input(styled(G)), [plan], false, undefined, false).join(' '), `${who} rule chart`).not.toMatch(/spending as entered/)
       }
     }

@@ -768,7 +768,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       if (ask.kind !== 'run') throw new Error(`the ${f} future was refused`)
       const res = simulate(ask.request.params, ask.request.seed, ask.request.options)
       const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
-      return { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: 'k' }
+      return { kind: 'ready', rows, after: null, meta: run.meta, updating: false, answerKey: 'k' }
     }
     return [one('steady'), one('rough')]
   }

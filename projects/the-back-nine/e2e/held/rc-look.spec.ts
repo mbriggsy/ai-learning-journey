@@ -513,7 +513,7 @@ async function pickRunsChart(page: Page, label: string): Promise<void> {
 async function expectOneSlotBand(page: Page, who: string): Promise<void> {
   const band = await page.evaluate(() => {
     const c = document.querySelector('[data-chart="rd-years"]')!
-    const b = c.querySelector('.b9-ranout-band')!.getBoundingClientRect()
+    const b = c.querySelector('.b9-ranout-band, .b9-ranout-band-plain')!.getBoundingClientRect()
     const labelEl = c.querySelector('.highcharts-plot-band-label')!
     const label = labelEl.getBoundingClientRect()
     const plot = c.querySelector('.highcharts-plot-background')!.getBoundingClientRect()
@@ -638,7 +638,7 @@ for (const size of SIZES) {
         await page.evaluate(() => window.scrollTo(0, 0))
         if (!size.phone) await page.mouse.move(2, 2)
         await shot(page, findings, 'runout-details', w.seed, size.tag)
-        if ((await page.locator('[data-chart="rd-years"] .b9-ranout-band').count()) > 0) await expectOneSlotBand(page, `${w.seed} ${size.tag}`)
+        if ((await page.locator('[data-chart="rd-years"] :is(.b9-ranout-band, .b9-ranout-band-plain)').count()) > 0) await expectOneSlotBand(page, `${w.seed} ${size.tag}`)
         else console.log(`[rc-look ${UNIT} band ${w.seed} ${size.tag}] no band: ${(await page.locator('[data-analysis-metric]').allInnerTexts()).join(' | ')}`)
         if (size.phone) await page.screenshot({ path: `${OUT}/runout-details-${w.seed}-${size.tag}-full.png`, fullPage: true })
         console.log(`[rc-look ${UNIT} runout ${w.seed} ${size.tag}] ${JSON.stringify(findings)}`)

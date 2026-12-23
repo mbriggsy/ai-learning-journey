@@ -107,15 +107,16 @@ describe('Shell — the table’s three states', () => {
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(lane.request).toHaveBeenCalledTimes(2)
     // The rows are the rough run's own, not the steady rows under the rough words (the U7 review's T1): the last
-    // year's figures move with the market, and each one-field figure the Summary shows from the rough run's own last row
-    // is on screen.
-    const roughRow = lastRow()
-    expect(roughRow).not.toBe(steadyRow)
+    // year's figures move with the market, and each one-field figure the Summary shows from the rough run's own last
+    // funded row is on screen; its money runs out, so the years after it follow, falling short.
+    expect(lastRow()).not.toBe(steadyRow)
+    expect(lastRow()).toContain(copy.shortageName)
     const run = tableRunFor(finalAnswer())
     if (run.kind !== 'run' || run.views.rough.kind !== 'run') throw new Error('[test setup] no rough run')
     const ask = run.views.rough.request
     const out = simulate(ask.params, ask.seed, ask.options)
-    const own = (out.indeterminate || out.infeasible ? [] : (out.distribution.ledgerRows ?? [])).at(-1)!
+    const own = (out.indeterminate || out.infeasible ? [] : (out.distribution.ledgerRows ?? [])).filter((r) => !r.ranOut).at(-1)!
+    const roughRow = container.querySelector(`table tbody tr[data-row-key="${own.t}"]`)?.textContent ?? ''
     const printed = [own.spending ?? 0, own.taxPaid, own.socialSecurity, own.draw.taxable, own.draw.pretax, own.draw.roth]
       .filter((v) => tableDollars(v) !== 0)
       .map(formatTableDollars)

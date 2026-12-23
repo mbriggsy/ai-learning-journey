@@ -350,7 +350,9 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
     }
   }
   if (nonZero(r.rmdToTaxable)) say(slots.workbenchRowRmdMoved(formatTableDollars(r.rmdToTaxable)))
-  if (nonZero(r.incomeNotKept)) {
+  // A retired run-out year says nothing here: its figure may be as paid (`ledgerRowsAsPaid`: after tax and premiums), and this
+  // sentence sets income against spending alone. Its own column carries it.
+  if (nonZero(r.incomeNotKept) && !(r.ranOut && r.workingYear === undefined)) {
     const sayLeftOver = (reason: NoCreditReason): number =>
       notes.push({ text: reason(formatTableDollars(r.incomeNotKept)), leftOver: { dollars: r.incomeNotKept, reason } })
     if (r.workingYear === undefined) say(slots.workbenchRowNotKeptRetired(formatTableDollars(r.incomeNotKept)))

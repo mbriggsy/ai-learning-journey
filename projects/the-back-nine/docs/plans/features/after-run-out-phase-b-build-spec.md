@@ -11,7 +11,7 @@ execution: code
 
 # The plan's own years after a run-out - Plan
 
-**Target repo:** `projects/the-back-nine` (every path below is relative to it). Phase A is [after-run-out-build-spec.md](after-run-out-build-spec.md); units here number on from its U11, and "Phase A's KTD2" always names that file. **Parked until after version 1 (2026-12-18, [the finish plan](../finish-plan.md)):** U12 to U14 are built and stay; U15a to U18 wait, and are built only if Briggsy misses them.
+**Target repo:** `projects/the-back-nine` (every path below is relative to it). Phase A is [after-run-out-build-spec.md](after-run-out-build-spec.md); units here number on from its U11, and "Phase A's KTD2" always names that file. **Parked until after version 1 (2026-12-18, [the finish plan](../finish-plan.md)):** U12 to U14 are built and stay. **Built 2026-12-23:** U15a and U15b's Summary, its Income and Expenses drills and the download, plus the later years on Retirement Details' income chart, which this plan did not ask for. The rest of U15b, and U16 to U18, wait; the register's entry on the years after a run-out lists what is open.
 
 ---
 

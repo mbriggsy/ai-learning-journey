@@ -39,8 +39,8 @@
  * its own labelled node on the short side ("Unexplained difference") with a note, never absorbed into
  * another figure and never called rounding.
  *
- * THE YEARS WITH NO MAP. The year the money runs out (`ranOut`) records what it asked for, not what was paid, and its
- * unmet need has no field: it gets words, never a map that balances on money nobody had (insights 175, 176), and every
+ * THE YEARS WITH NO MAP. The year the money runs out (`ranOut`) records what it asked for, not what was paid (the
+ * Summary prints it as paid, with its shortage): it gets words, never a map that balances on money nobody had (insights 175, 176), and every
  * other year of that run says the money runs out, and when. (A working year's `spending` is absent only in a run with no
  * W, which no plan shows since W became a missing fact on the date route, council wf_4e81f0de-84e: its "not asked yet"
  * words left then.)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SeriesColumnOptions, XAxisOptions, YAxisOptions } from 'highcharts/highcharts.src'
-import { RANOUT_BAND_CLASS, RANOUT_LABEL_WIDTH, yearBarsOptions, type YearBarsInput } from '../incomeSourcesOptions'
+import { RANOUT_BAND_CLASS, RANOUT_BAND_PLAIN_CLASS, RANOUT_LABEL_WIDTH, yearBarsOptions, type YearBarsInput } from '../incomeSourcesOptions'
 
 /**
  * The year columns (Act 6 · RC17): parts stacked bottom-up with their patterns, the ran-out year a cross-hatched band
@@ -66,6 +66,13 @@ describe('yearBarsOptions', () => {
     const say = o.accessibility!.point!.descriptionFormatter as unknown as (p: object) => string
     expect(say({ x: 2065, y: null, options: { custom: { point: 'no income' } }, series: { name: 'Social Security' } })).toBe('no income')
     expect(say({ x: 2066, y: 30_000, options: {}, series: { name: 'From pre-tax' } })).toBe('2066 From pre-tax 30000')
+  })
+
+  it('where the columns run on past it, the band has no hatch and the axis ends on their last year', () => {
+    const x = yearBarsOptions({ ...base, ranOut: { year: 2032, label: 'Money ran out this year' }, runsOnTo: 2040 }).xAxis as XAxisOptions
+    expect(x.max).toBe(2076)
+    expect(x.plotBands![0]!.className).toBe(RANOUT_BAND_PLAIN_CLASS)
+    expect([x.plotBands![0]!.from, x.plotBands![0]!.to]).toEqual([2067.5, 2068.5])
   })
 
   it('the y axis stands on the composer’s ticks; a zero rule only where the axis runs below $0', () => {

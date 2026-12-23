@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
-import type { LedgerYearRow } from '@shared/model'
+import type { LedgerAfterRunOut, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -20,7 +20,7 @@ import { MAP_GAP_MIN, mapsView, type MapNode, type MapsInput, type MapsView } fr
  * with no W get words, never a map; the scrubber's years and ages are the rows'.
  */
 
-type Run = { readonly name: string; readonly meta: TableMeta; readonly view: TableView; readonly rows: readonly LedgerYearRow[] }
+type Run = { readonly name: string; readonly meta: TableMeta; readonly view: TableView; readonly rows: readonly LedgerYearRow[]; readonly after?: LedgerAfterRunOut | null }
 
 /** Every dev seed's table runs in both futures, from the same request the page makes (`tableRunFor`; a working seed at a
  *  band four years out, its lifestyle track). */
@@ -44,7 +44,7 @@ function seedRuns(names?: readonly string[], track: 'lifestyle' | 'floor' = 'lif
       if (ask.kind !== 'run') continue
       const res = simulate(ask.request.params, ask.request.seed, ask.request.options)
       const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
-      if (rows.length > 0) out.push({ name, meta: run.meta, view, rows })
+      if (rows.length > 0) out.push({ name, meta: run.meta, view, rows, after: (res.indeterminate || res.infeasible ? undefined : res.distribution.ledgerAfterRunOut) ?? null })
     }
   }
   return out
@@ -73,7 +73,7 @@ const mapsInput = (run: Run, over: Partial<CashFlowsInput> = {}): CashFlowsInput
   future: run.view,
   pick: 'plan',
   offers: { working: null, kept: [], recommended: false, paired: null },
-  plan: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' },
+  plan: { kind: 'ready', rows: run.rows, after: run.after ?? null, meta: run.meta, updating: false, answerKey: 'k' },
   roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
   wallCalendarYear: run.meta.startCalendarYear + 1,
   stateClause: null,
@@ -112,6 +112,37 @@ describe('mapsView — the balance over every dev seed, both futures', () => {
       })
     }
     expect(funded).toBeGreaterThan(2_000)
+  })
+
+  it('from the run-out on, a year that falls short pays out all it had, and every year’s money in is what it paid and what was left', () => {
+    let short = 0
+    let later = 0
+    for (const run of runs.filter((r) => r.after != null && 'years' in r.after)) {
+      const v = cashFlowsView(mapsInput(run, { tab: 'summary' }))
+      if (v.body.kind !== 'table') throw new Error(run.name)
+      const k0 = run.rows.length - 1
+      v.body.rows.slice(k0).forEach((row, k) => {
+        const who = `${run.name} ${run.view} year ${row.cells['year']!.text}`
+        const cell = (id: string) => row.cells[id]?.value ?? null
+        if (cell('total-out') === null) return
+        if (k > 0) later++
+        if ((cell('shortage') ?? 0) > 0.005) {
+          short++
+          expect(row.cells['not-kept'], `${who}: the column is there`).toBeDefined()
+          expect(cell('not-kept'), who).toBeNull()
+          // The two sides from two paths: what came in, and the engine's paid spending with the bills it could pay.
+          expect(Math.abs(cell('total-in')! - cell('total-out')!), who).toBeLessThan(0.01)
+        } else expect(Math.abs(cell('total-in')! - cell('total-out')! - cell('not-kept')!), who).toBeLessThan(0.01)
+        // The parts as shown come to more than the total by the bills the year could not pay, and by nothing else.
+        const engine = run.after != null && 'years' in run.after ? run.after.years[k]! : undefined
+        if (engine === undefined || engine.kind === 'working') throw new Error(`${who}: a total with no priced year behind it`)
+        const parts = ['spending', 'income-tax', 'aca-net', 'medicare', 'medicare-extras'].reduce((s, id) => s + (cell(id) ?? 0), 0)
+        // No seed leaves a bill unpaid (cashFlowsView.test.ts has a year that does, by hand). A part under $1 has no column.
+        expect(Math.abs(parts - cell('total-out')! - engine.unpaidBills), who).toBeLessThan(3)
+        expect(row.cells['spending']!.text, `${who}: a year that paid nothing prints 0`).not.toBe('')
+      })
+    }
+    expect([short > 20, later > 50], `[test setup] ${short} short, ${later} later`).toEqual([true, true])
   })
 
   it('every year with a map balances: no gap, and the two printed totals differ only by the leaves’ rounding', () => {
@@ -244,7 +275,7 @@ describe('mapsView — one source of truth: every leaf is the Summary’s own ce
         future: run.view,
         pick: 'plan',
         offers: { working: null, kept: [], recommended: false, paired: null },
-        plan: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' },
+        plan: { kind: 'ready', rows: run.rows, after: null, meta: run.meta, updating: false, answerKey: 'k' },
         roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
         wallCalendarYear: run.meta.startCalendarYear,
         stateClause: null,
@@ -519,7 +550,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     future: 'steady',
     pick: 'plan',
     offers: { working: null, kept: [], recommended: false, paired: 'New what-if' },
-    plan: { kind: 'ready', rows: retired!.rows, meta: retired!.meta, updating: false, answerKey: 'k' },
+    plan: { kind: 'ready', rows: retired!.rows, after: null, meta: retired!.meta, updating: false, answerKey: 'k' },
     roughYears: { start: 1966, end: 1995, years: ROUGH_WINDOW_YEARS, dropStart: 1973 },
     wallCalendarYear: retired!.meta.startCalendarYear,
     stateClause: copy.verdictStateUnpricedNote,
@@ -556,11 +587,11 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
   it('a working run’s stop line names these figures, never a table', () => {
     const dip = seedRuns(['dip']).find((r) => r.view === 'steady')!
     expect(dip.meta.stopYear, '[test setup] dip stops in a year').toBeDefined()
-    const v = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta: dip.meta, updating: false, answerKey: 'k' } }))
+    const v = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, after: null, meta: dip.meta, updating: false, answerKey: 'k' } }))
     expect(v.lines).toContain(dip.meta.route === 'dated' ? slots.mapsStopsIn({ year: dip.meta.stopYear! }) : slots.mapsNoDate({ year: dip.meta.stopYear! }))
     // A plan whose spending style puts its date elsewhere: the same year, by what it is.
     const meta = { ...dip.meta, stopYear: 2031, track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } } as const
-    const styled = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, meta, updating: false, answerKey: 'k' } }))
+    const styled = cashFlowsView(input({ plan: { kind: 'ready', rows: dip.rows, after: null, meta, updating: false, answerKey: 'k' } }))
     expect(styled.lines).toContain('In these figures, work stops in 2031, the date for the essentials alone, without your Guardrails.')
     expect(styled.lines).toContain('With no one working, these figures count the essentials alone as spending.')
   })
@@ -576,7 +607,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
     expect(cashFlowsView(input({ plan: { kind: 'loading' } })).body).toEqual({ kind: 'state', tone: 'status', words: copy.workbenchTableLoading })
     expect(cashFlowsView(input({ plan: { kind: 'error' } })).body).toEqual({ kind: 'state', tone: 'alert', words: copy.workbenchTableError })
     expect(cashFlowsView(input({ plan: { kind: 'withheld', words: copy.workbenchWithheldNoRun } })).body).toEqual({ kind: 'state', tone: 'status', words: copy.workbenchWithheldNoRun })
-    const busy = cashFlowsView(input({ plan: { kind: 'ready', rows: retired!.rows, meta: retired!.meta, updating: true, answerKey: 'k' } }))
+    const busy = cashFlowsView(input({ plan: { kind: 'ready', rows: retired!.rows, after: null, meta: retired!.meta, updating: true, answerKey: 'k' } }))
     expect(busy.body).toMatchObject({ kind: 'maps', busy: true })
     expect(busy.updating).toBe(copy.mapsUpdating)
   })

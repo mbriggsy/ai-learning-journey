@@ -89,7 +89,7 @@ import { loansUnder } from '@intake/whatIf'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
-import type { KeptWhatIfV6, LedgerYearRow, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
+import type { KeptWhatIfV6, LedgerAfterRunOut, LedgerYearRow, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { Button, SubNav, cn } from '../kit'
@@ -105,7 +105,7 @@ import { lastStopperOf } from '../ringReading'
 import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
@@ -336,7 +336,7 @@ function laneRows(run: TableRun, result: RuleViewResult | undefined, refiguring:
 
 /** One view's newest delivered result, and the answer it belongs to. */
 type ViewResult =
-  | { readonly kind: 'rows'; readonly key: string; readonly rows: readonly LedgerYearRow[]; readonly meta: TableMeta }
+  | { readonly kind: 'rows'; readonly key: string; readonly rows: readonly LedgerYearRow[]; readonly after: LedgerAfterRunOut | null; readonly meta: TableMeta }
   | { readonly kind: 'error'; readonly key: string }
 
 /** The rough window, computed once from the committed series (never typed): its first and last years, its length, and
@@ -369,7 +369,7 @@ function planRows(run: TableRun, result: ViewResult | undefined, refiguring: boo
   // An account or a person renamed moves no engine input, so the answer keeps its key and no new rows are asked: the rows
   // stand, and the names beside them are the current run's.
   const meta = run.kind === 'run' && result.key === run.key ? run.meta : result.meta
-  return { kind: 'ready', rows: result.rows, meta, updating: result.key !== current || refiguring, answerKey: result.key }
+  return { kind: 'ready', rows: result.rows, after: result.after, meta, updating: result.key !== current || refiguring, answerKey: result.key }
 }
 
 /** A what-if slot's rows in one future (the slot's one-key rule, `whatIfSlotView`). */
@@ -381,7 +381,7 @@ function slotRows(v: WhatIfSlotView | null, future: TableView, startCalendarYear
   const part = v[future]
   if (part.kind === 'loading') return { kind: 'loading' }
   if (part.kind === 'error') return { kind: 'error' }
-  return { kind: 'ready', rows: part.value.rows, meta: part.value.meta, updating: part.updating || refiguring, answerKey: part.answerKey }
+  return { kind: 'ready', rows: part.value.rows, after: part.value.after, meta: part.value.meta, updating: part.updating || refiguring, answerKey: part.answerKey }
 }
 
 /** The futures a rows-only reader asks. */
@@ -428,7 +428,7 @@ function useBundleRows(
       void lanes[v].request(ask.request).then((res) => {
         if (res.kind === 'superseded') return
         const rows = res.kind === 'ok' ? res.value.distribution.ledgerRows : undefined
-        deliver(v, rows !== undefined && rows.length > 0 ? { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: run.answerKey } : { kind: 'error' })
+        deliver(v, rows !== undefined && rows.length > 0 ? { kind: 'ready', rows, after: afterOf(res), meta: run.meta, updating: false, answerKey: run.answerKey } : { kind: 'error' })
       })
     }
     return () => {
@@ -654,7 +654,7 @@ export default function Shell({
       void lanes[v].request(ask.request).then((res) => {
         if (res.kind === 'superseded') return
         const rows = res.kind === 'ok' ? res.value.distribution.ledgerRows : undefined
-        deliver(v, rows !== undefined && rows.length > 0 ? { kind: 'rows', key: run.key, rows, meta: run.meta } : { kind: 'error', key: run.key })
+        deliver(v, rows !== undefined && rows.length > 0 ? { kind: 'rows', key: run.key, rows, after: afterOf(res), meta: run.meta } : { kind: 'error', key: run.key })
       })
     }
     return () => {
@@ -1094,7 +1094,7 @@ export default function Shell({
       void pairLanes[v].request(ask.request).then((res) => {
         if (res.kind === 'superseded') return
         const rows = res.kind === 'ok' ? res.value.distribution.ledgerRows : undefined
-        deliver(rows !== undefined && rows.length > 0 ? { kind: 'rows', key: side.key, rows, meta: side.meta } : { kind: 'error', key: side.key })
+        deliver(rows !== undefined && rows.length > 0 ? { kind: 'rows', key: side.key, rows, after: afterOf(res), meta: side.meta } : { kind: 'error', key: side.key })
       })
     }
     // Asked once per committed answer (`pairAsked` holds its key), as the rule lane is.

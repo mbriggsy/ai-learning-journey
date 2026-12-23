@@ -45,7 +45,7 @@ interface Drawn {
   readonly rows: readonly LedgerYearRow[]
   readonly meta: TableMeta
 }
-const ready = (d: Drawn): RunRows => ({ kind: 'ready', rows: d.rows, meta: d.meta, updating: false, answerKey: 'k1' })
+const ready = (d: Drawn): RunRows => ({ kind: 'ready', rows: d.rows, after: null, meta: d.meta, updating: false, answerKey: 'k1' })
 
 function planOf(answer: ModelAnswer): Drawn {
   const run = tableRunFor(answer)

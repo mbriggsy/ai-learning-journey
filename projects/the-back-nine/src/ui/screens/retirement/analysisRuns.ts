@@ -21,8 +21,8 @@
  * WINDOWS (insight 175): two runs can end in different years (a run whose money runs out stops there). Each figure picks
  * its years here and its sentence names them; nothing sums each run to its own end.
  */
-import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
-import type { BandFanYear, LedgerYearRow } from '@shared/model'
+import { ledgerLaterYears, ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
+import type { BandFanYear, LedgerAfterRunOut, LedgerYearRow } from '@shared/model'
 import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { formatDeltaDollar } from '../../money'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
@@ -67,6 +67,8 @@ export interface ReadySide {
   readonly title: string
   readonly mid: string
   readonly rows: readonly LedgerYearRow[]
+  /** {@link RunRows}' years from the run-out on, or null where the money lasts. */
+  readonly after: LedgerAfterRunOut | null
   readonly meta: TableMeta
   readonly updating: boolean
   /** The answer these rows were run for (`answerKey`, `tableRun.ts`): a figure read beside them from another surface of
@@ -169,6 +171,7 @@ export function gateSides(input: Pick<AnalysisInput, 'compared' | 'alternative'>
       title: s.title,
       mid: s.mid,
       rows: s.rows.rows,
+      after: s.rows.after,
       meta: s.rows.meta,
       updating: s.rows.updating,
       answerKey: s.rows.answerKey,
@@ -361,6 +364,39 @@ export function planRunsTo(meta: TableMeta, ranOutYear: number): PlanRunsTo | nu
   const living = meta.people.filter((p) => p.lastAge - p.currentAge === span)
   const ages = living.length === 1 && meta.people.length > 1 ? slots.analysisAgeOf(living[0]!.possessive, living[0]!.lastAge) : slots.analysisAges(living.map((p) => p.lastAge))
   return { ages, year }
+}
+
+/** The years a screen may show past a run's run-out: none where it left money shut until 59½ (`heldAtRunOut`), since the
+ *  engine prices them with no savings at all, and that money opens in one of them. */
+export const shownLaterYears = (rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null): ReturnType<typeof ledgerLaterYears> =>
+  rows.at(-1)?.heldAtRunOut === undefined ? ledgerLaterYears(after) : []
+
+/** What the years past a run-out hold and leave out, said under whatever draws them: Cash Flows' later rows and Retirement
+ *  Details' income chart. */
+export function laterYearsNotes(meta: TableMeta, rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null): string[] {
+  const later = shownLaterYears(rows, after)
+  const last = rows.at(-1)
+  const first = after !== null && 'years' in after ? after.years[0] : undefined
+  if (last === undefined || first === undefined) return []
+  // The HSA's leftover, in no year shown: said beside the later years, and beside a run-out year shown as paid with none after it.
+  const hsaLeft = first.kind === 'run-out' || (first.kind === 'working' && later.length > 0) ? (first.hsaLeft ?? 0) : 0
+  const hsa = formatDeltaDollar(hsaLeft) !== '0' ? [slots.afterRunOutHsaNote(formatDeltaDollar(hsaLeft))] : []
+  if (later.length === 0) return hsa
+  const unpaid = [first, ...later].some((y) => y.kind !== 'working' && (y.unpaidBills >= 1 || y.loanOwed - y.loanPaid >= 1))
+  // An item no row before the run-out took in: it is dated in that year or later, and no later year holds it.
+  const lateMoney = (meta.oneTime ?? []).some((_, k) => !rows.some((r) => !r.ranOut && (r.oneTimeInByItem?.[k] ?? 0) > 0))
+  // A claim still ahead at the run-out: the benefit steps up in a year no one died.
+  const claims = later.some((y, i) => {
+    const before = later[i - 1] ?? last
+    return y.socialSecurity - before.socialSecurity >= 1 && y.alive.every((a, p) => a === before.alive[p])
+  })
+  return [
+    copy.afterRunOutNote,
+    ...(unpaid ? [copy.afterRunOutUnpaidNote] : []),
+    ...(lateMoney ? [copy.afterRunOutOneTimeNote] : []),
+    ...(claims ? [copy.afterRunOutClaimNote] : []),
+    ...hsa,
+  ]
 }
 
 /** The rows a figure may count as paid: every row but the money-ran-out one. */

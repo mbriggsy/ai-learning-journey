@@ -145,6 +145,7 @@ export function RetirementDetailsPanel({
           axisTitle={view.axisTitle}
           axisOffset={view.axisOffset}
           {...(view.ranOut !== undefined ? { ranOut: view.ranOut } : {})}
+          {...(view.runsOnTo !== undefined ? { runsOnTo: view.runsOnTo } : {})}
           legend={view.sources.length > 1}
         />
       </ChartSeat>

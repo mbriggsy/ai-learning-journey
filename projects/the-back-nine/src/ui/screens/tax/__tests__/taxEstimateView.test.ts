@@ -22,7 +22,7 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number, track: 'lifestyle' |
   const { params, seed, options } = run.views.steady.request
   const res = simulate(params, seed, options)
   const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
-  return { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: 'k' }
+  return { kind: 'ready', rows, after: null, meta: run.meta, updating: false, answerKey: 'k' }
 }
 
 const viewOf = (plan: RunRows, over: Partial<TaxEstimateInput> = {}): Drawn => {

@@ -3291,6 +3291,8 @@ export const copy = {
   // The share leaves out income the tool doesn't keep; the columns draw every dollar paid (never a scaled Social Security
   // figure nobody was paid). Printed only where a shown year has some.
   rdNotKeptNote: 'The share above leaves out income past what a year spends, which the tool doesn’t keep. The columns show every dollar paid.',
+  /** The same over columns topped with a shortage, which is no dollar paid. */
+  rdNotKeptShortNote: 'The share above leaves out income past what a year spends. B9 does not keep that income.',
   rdNotKeptShares: 'The shares leave out income past what a year spends, which the tool doesn’t keep.',
   rdNotWithdrawal: 'In the middle: what isn’t a withdrawal',
   // --- Gap 9's U8, Retirement Details' two rule charts (the reacting-spending plan's U8, "Step 3 as ruled"; the council's
@@ -3695,6 +3697,8 @@ export const copy = {
   // After it, where a loan carries an early payoff year (`TableMeta.loanPaidOffEarly`): that year's cell holds the lump,
   // never a payment (b9-56, the loan half's review).
   cashFlowsLoanPaidOffEarlyNote: 'In the year you pay a loan off early, this shows what you still owed, paid at once.',
+  /** After the loan notes, where a year from the run-out on paid less than its loans (the early payoff's lump included). */
+  cashFlowsLoanPaidPartNote: 'From the year your money runs out, Loan payments is what the year paid.',
   cashFlowsColNotKept: 'Not counted as saved',
   cashFlowsColShortYear: 'Money ran out',
   cashFlowsShortYear: 'Ran out',
@@ -3806,7 +3810,26 @@ export const copy = {
     'Total spent and saved counts spending, health premiums, taxes and your deposits. “Not counted as saved” is what is left after that. B9 does not carry it into the next year.',
   cashFlowsTotalsRoundingNote: CASH_FLOWS_ROUNDED,
   cashFlowsEmployerPartNote: 'An employer’s deposits go straight into the accounts, so neither total counts them.',
-  cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank. Spending and health premiums here are what the year needed, not what it paid.',
+  cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank, and B9 works out no shortage for this year.',
+  cashFlowsRunOutAsked: 'Spending and health premiums here are what the year needed, not what it paid.',
+  // The run-out year as paid, and the years after it (`ledgerRowsAsPaid`, `ledgerLaterYears`). "Shortage" is the one name for
+  // `LedgerYearPaid.shortBy`, here and on Retirement Details' income chart.
+  shortageName: 'Shortage',
+  cashFlowsNotWorkedOut: 'Not worked out',
+  cashFlowsSpendingPaidNote: 'From the year your money runs out, Spending is what the year paid.',
+  cashFlowsShortageNote: 'Shortage is what a year needed and could not pay.',
+  cashFlowsNotKeptBlankNote: '“Not counted as saved” is blank in a year with a shortage.',
+  cashFlowsBillsUnpaid: 'This year can’t pay all of its tax and health premiums. Where this table shows them, it shows what is owed.',
+  cashFlowsLoanUnpaid: 'This year can’t pay all of its loan payments.',
+  cashFlowsWorkingAfterRunOut: 'Someone still works in this year. B9 does not work out what a working year costs after your money runs out.',
+  /** Under both the table's later years and the income chart's (`laterYearsNotes`): what those years hold and leave out. */
+  afterRunOutNote:
+    'After your money runs out, each year can spend only its own income. B9 counts no Medicaid and no low-income help with Medicare’s costs. Income a year does not spend is not counted as saved. B9 does not carry it into the next year.',
+  /** The engine's list gives no care cost of its own (`spendingAsked` holds it), so which later years have one is not known here. */
+  cashFlowsCareAfterRunOutNote: 'From the year your money runs out, B9 does not show a care cost apart. If a year has one, it sits inside Spending and Shortage.',
+  afterRunOutUnpaidNote: 'B9 does not add unpaid bills or loan payments to the next year, so a later year can need more.',
+  afterRunOutOneTimeNote: 'From the year your money runs out, B9 leaves out an inheritance, a gift or home sale money.',
+  afterRunOutClaimNote: 'Social Security starts at the ages you entered. It does not start sooner because your money ran out.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
   cashFlowsSteadyWhatOther: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast. The answer at the top counts them all for your plan.`,
@@ -9167,6 +9190,12 @@ export const slots = {
   cashFlowsAgesKey: (labels: readonly string[]): string => `Age shows ${labels.join(' / ')}.`,
   /** Two loans of one name, told apart by their order on Net Worth. */
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
+  /** Under "Your plan beside the what-if", where only one of the two run-out years could be priced: which figure each is. */
+  cashFlowsPairedRunOutSpending: (year: number, name: string, paid: boolean): string =>
+    `${name}: in ${year}, Spending is what the year ${paid ? 'paid' : 'needed, not what it paid'}.`,
+  afterRunOutHsaNote: (fig: string): string => `Your HSA still holds about $${fig} when your money runs out. B9 stops counting it from there.`,
+  /** A later year's surcharge set by income from the run-out year or before it. */
+  afterRunOutSurcharge: (incomeYear: number): string => `Your income in ${incomeYear} sets Medicare’s income surcharge this year.`,
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the
@@ -9208,10 +9237,9 @@ export const slots = {
    *  as a sentence says it ("about $118,402"). */
   mapsKey: (year: number, inText: string, outText: string, steady: boolean): string =>
     `In ${year}, in the ${steady ? 'steady' : 'rough'} market, ${aboutMarked(inText)} comes in and ${aboutMarked(outText)} goes out.`,
-  /** Only that row's spending, loans and premiums are what the year asked for (`LedgerLoopRow`): its draws and tax are
-   *  money really paid, so the words name the first two and never "that year's figures". */
+  /** The row holds what the year asked for, so no map balances on it; the Summary prints that year as paid. */
   mapsRanOut: (year: number): string =>
-    `In this future, the money ran out in ${year}. That year has no map: its spending and premiums are what it needed, not what you paid.`,
+    `In this future, the money ran out in ${year}. That year has no map. The Summary shows its figures.`,
   /** The slider's spoken value: the year, each person named with their age (one on their own after a death, in the
    *  catalog's calm frame, `workbenchRowSurvivor`), and what kind of year it is where the run has working years. */
   mapsYearSpoken: (
@@ -11349,7 +11377,7 @@ export const slots = {
   claimsLevelByLine: (year: number, possessive: string, age: number, a: string, b: string): string =>
     `By ${year}, ${possessive} age ${age} and the steady market’s last year, the totals paid from ${a} and from ${b} come out about the same`,
   claimsRanOut: (label: string, year: number): string =>
-    `With ${label.toLowerCase()}, the money runs out in ${year} in the steady market. Its year-by-year rows stop there, so its lifetime Social Security isn’t totalled here.`,
+    `With ${label.toLowerCase()}, your money runs out in ${year} in the steady market. So B9 shows no lifetime total for it.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
   /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out. */
   claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null): string =>
@@ -11398,7 +11426,7 @@ export const slots = {
       .join('. ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
     `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: in ${adverseOddsPhrase(ofTen)} of the futures that buy marketplace cover that year, the year’s income passes the line and its discount disappears entirely.`,
-  healthRanOut: (year: number): string => `In the steady market the money runs out in ${year}, and its year-by-year rows stop there.`,
+  healthRanOut: (year: number): string => `In the steady market your money runs out in ${year}, and the figures on this page stop there.`,
   /** The retired route's funded cut (`chartableYears`): from the first year fewer than half the futures still have money,
    *  the charts draw nothing, so the shorter axis is never read as premiums stopping or the plan ending there. */
   healthChartsStop: (axis: string, age: number): string => `From ${axis} ${age}, most futures have run out of money, so the charts stop there.`,
@@ -12460,6 +12488,13 @@ export const slots = {
    *  chart's end never reads as the plan's. */
   rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
     `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money runs out in ${year}, at ${ages}. That year is drawn hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
+  /** The income chart's run-out line where the chart draws the years after it. `most`: the largest yearly shortage drawn, and
+   *  its year. */
+  rdShortDrawn: (year: number, ages: string, steady: boolean, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>
+    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} your money runs out in ${year}, at ${ages}. From then on, the crossed part at the top is the shortage: what the year needed and could not pay. At its largest it is about $${most.fig}, in ${most.year}.`,
+  /** The same where no year drawn has a shortage: income covers what each later one needs. */
+  rdNoneShortDrawn: (year: number, ages: string, steady: boolean, spends: SpendTrack | null = null): string =>
+    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} your money runs out in ${year}, at ${ages}. No year has a shortage. Income covers what each later year needs.`,
   rdRate: (first: string, from: number, high: string, highYear: number, steady: boolean): string =>
     highYear === from
       ? `In ${from}, its highest year, the withdrawal rate is about ${first}%, in the ${steady ? 'steady' : 'rough'} market.`

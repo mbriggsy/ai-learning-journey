@@ -11,7 +11,7 @@ import { yearBarsOptions, type YearBarsInput } from './incomeSourcesOptions'
 
 export function YearBars(props: YearBarsInput & { readonly chartId: string }) {
   const { chartId, ...input } = props
-  const key = JSON.stringify([input.sources, input.ticks, input.words, input.height, input.axisTitle, input.axisOffset, input.ranOut, input.legend, input.chosenYear, input.blanks])
+  const key = JSON.stringify([input.sources, input.ticks, input.words, input.height, input.axisTitle, input.axisOffset, input.ranOut, input.runsOnTo, input.legend, input.chosenYear, input.blanks])
   const held = useRef<{ readonly key: string; readonly options: Options } | null>(null)
   if (held.current === null || held.current.key !== key) held.current = { key, options: yearBarsOptions(input) }
   return <Chart key={key} options={held.current.options} chartId={chartId} className="b9-years" />

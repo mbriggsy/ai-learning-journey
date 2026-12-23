@@ -88,7 +88,7 @@ describe('the first year nobody works, where one of them keeps working past the 
     const input: CashFlowsInput = {
       tab: 'summary', drill: null, maps: { t: null, choice: 'flow' }, readOnly: false, accounts: 'end', future: 'steady', pick: 'plan',
       offers: { working: null, kept: [], recommended: false, paired: null },
-      plan: { kind: 'ready', rows, meta, updating: false, answerKey: 'k' },
+      plan: { kind: 'ready', rows, after: null, meta, updating: false, answerKey: 'k' },
       roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
       wallCalendarYear: meta.startCalendarYear, stateClause: null, planPrice: null,
     }

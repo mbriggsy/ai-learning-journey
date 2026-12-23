@@ -42,7 +42,7 @@ function steadyFor(answer: ModelAnswer): { rows: readonly LedgerYearRow[]; meta:
 
 const answer = headlineAnswer(RETIRED)
 const steady = steadyFor(answer)
-const ready = (rows: readonly LedgerYearRow[] = steady.rows): RunRows => ({ kind: 'ready', rows, meta: steady.meta, updating: false, answerKey: 'k1' })
+const ready = (rows: readonly LedgerYearRow[] = steady.rows): RunRows => ({ kind: 'ready', rows, after: null, meta: steady.meta, updating: false, answerKey: 'k1' })
 /** The rough window as the shell computes it (`roughWindowYears`): history's 1966 to 1995, its drop from 1973. */
 const ROUGH = { start: 1966, end: 1995, years: 30, dropStart: 1973 } as const
 /** Tax Strategies runs on the all-retired route, so its rough caption is today's sentence word for word. */
@@ -351,7 +351,7 @@ describe('Details', () => {
 
   it('a household holding an inherited IRA: its withdrawal and its balance get columns, and the required-withdrawals chart says it counts the household’s own', () => {
     const inh = steadyFor(headlineAnswer(DEV_SEEDS.inherited))
-    const run: RunRows = { kind: 'ready', rows: inh.rows, meta: inh.meta, updating: false, answerKey: 'k1' }
+    const run: RunRows = { kind: 'ready', rows: inh.rows, after: null, meta: inh.meta, updating: false, answerKey: 'k1' }
     const v = detailsView({ estimate: [], table: 'withdrawals', pick: 'plan', future: 'steady', rows: run })
     if (v.kind !== 'table') throw new Error(v.kind)
     const headers = v.columns.map((c) => c.header)
@@ -440,7 +440,7 @@ describe('Details', () => {
     ] as const
     for (const [name, seed] of runs) {
       const run = steadyFor(headlineAnswer(seed))
-      const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' } })
+      const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, after: null, meta: run.meta, updating: false, answerKey: 'k' } })
       if (v.kind !== 'table') throw new Error(v.kind)
       const headers = v.columns.map((c) => c.header)
       expect(headers.indexOf(copy.taxStratColIrmaaLine)).toBe(headers.indexOf(copy.taxStratColIrmaaIncome) + 1)
@@ -463,7 +463,7 @@ describe('Details', () => {
 
   it('Medicare: the line column reads the one line helper and prints what it printed before the move, on `surplus` (gap 6’s U6, KTD6)', () => {
     const run = steadyFor(headlineAnswer(DEV_SEEDS.surplus))
-    const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' } })
+    const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, after: null, meta: run.meta, updating: false, answerKey: 'k' } })
     if (v.kind !== 'table') throw new Error(v.kind)
     const line = new Map(v.rows.map((r) => [Number(r.cells.year), r.cells['irmaa-line']]))
     // The figures the column printed before it moved onto `medicareLineValue` (recorded at e3bfdcf7 from the old

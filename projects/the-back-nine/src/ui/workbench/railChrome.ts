@@ -711,6 +711,8 @@ interface ColumnRead {
   readonly enteredInYear0?: (r: LedgerYearRow, meta: TableMeta) => boolean
   /** A balance: a zero prints. */
   readonly balance?: boolean
+  /** A zero prints in the year the money runs out: that year paid nothing here, and a blank would not say so. */
+  readonly zeroWhenRanOut?: boolean
 }
 
 const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
@@ -727,7 +729,9 @@ const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
     header: () => copy.workbenchColSpending,
     read: (r) => r.spending,
     // The year table's own rule: year 0's spending is the household's figure on the full pass, and in a working year.
-    enteredInYear0: (r, m) => m.track === 'full' || r.workingYear !== undefined,
+    // Never the year the money runs out: its row can hold what was paid (`ledgerRowsAsPaid`).
+    enteredInYear0: (r, m) => !r.ranOut && (m.track === 'full' || r.workingYear !== undefined),
+    zeroWhenRanOut: true,
   },
   marketplace: { header: () => copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet },
   'put-in-pretax': { header: () => slots.workbenchPairPutIn(copy.workbenchSourcePretax), read: (r) => r.contribution.pretax },
@@ -773,7 +777,7 @@ function pairedFigure(c: ColumnRead, r: LedgerYearRow | undefined, meta: TableMe
   const v = c.read(r, meta)
   if (v === undefined) return null
   const dollars = tableDollars(v)
-  if (dollars === 0 && c.balance !== true) return null
+  if (dollars === 0 && c.balance !== true && !(c.zeroWhenRanOut === true && r.ranOut)) return null
   return { value: v, dollars, approx: !(r.t === 0 && c.enteredInYear0?.(r, meta) === true) }
 }
 

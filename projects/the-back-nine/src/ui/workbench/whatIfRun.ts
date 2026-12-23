@@ -75,6 +75,7 @@ import {
   type DateSearchOutcome,
   type DateTrackOutcome,
   type Headline,
+  type LedgerAfterRunOut,
   type LedgerYearRow,
   type SimulationParams,
   type SimulationResult,
@@ -129,6 +130,11 @@ export type RuleYield =
     }
   | { readonly kind: 'unread' }
   | { readonly kind: 'refused' }
+
+/** A table run's years from its run-out on, as the engine wrote them beside its rows; null where its money lasts, or the
+ *  run gave no rows. The one read every host of a table run makes. */
+export const afterOf = (res: Exclude<LaneResult<SimulationResult>, { kind: 'superseded' }>): LedgerAfterRunOut | null =>
+  (res.kind === 'ok' ? res.value.distribution.ledgerAfterRunOut : undefined) ?? null
 
 /** One rule-lane result read: its rows, the unread reading (a run that landed with no rows and the rule unread), or null
  *  (a calm error: the engine refused the run, or it landed with neither). */
@@ -848,6 +854,8 @@ export interface ReadingPair {
 /** The what-if's rows for one view, with the meta of the compile that produced them. */
 export interface WhatIfRows {
   readonly rows: readonly LedgerYearRow[]
+  /** The years after the rows' run-out (`Distribution.ledgerAfterRunOut`), or null where the money lasts. */
+  readonly after: LedgerAfterRunOut | null
   readonly meta: TableMeta
 }
 
@@ -995,7 +1003,7 @@ export function createCopySlot<A, R>(lanes: CopySlotLanes, build: (answer: Model
         void lane.request(view.request).then((res) => {
           if (res.kind === 'superseded') return
           const rows = res.kind === 'ok' ? res.value.distribution.ledgerRows : undefined
-          deliver(rows !== undefined && rows.length > 0 ? { ...tag, kind: 'ok', value: { rows, meta: run.meta } } : { ...tag, kind: 'error' })
+          deliver(rows !== undefined && rows.length > 0 ? { ...tag, kind: 'ok', value: { rows, after: afterOf(res), meta: run.meta } } : { ...tag, kind: 'error' })
         })
       }
       // The rule lane's two futures (U8), only where this run carries one: a refused rough market is delivered as such

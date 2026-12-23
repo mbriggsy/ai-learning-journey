@@ -701,6 +701,11 @@
     stroke: var(--highcharts-color-5);
     stroke-width: 1;
   }
+  .b9-years .b9-ranout-band-plain {
+    fill: none;
+    stroke: var(--highcharts-color-5);
+    stroke-width: 1;
+  }
   .b9-years .highcharts-plot-band-label {
     fill: var(--color-stone-900);
     font-size: var(--text-label);

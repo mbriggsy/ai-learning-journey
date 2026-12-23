@@ -577,7 +577,7 @@ describe('a failed rule pass shows R16’s unread words, never "nothing fired" (
       id: 'compared',
       title: 'Your plan',
       mid: 'your plan',
-      rows: { kind: 'ready', rows: rows.distribution.ledgerRows, meta: l.meta, updating: false, answerKey: l.answerKey },
+      rows: { kind: 'ready', rows: rows.distribution.ledgerRows, after: null, meta: l.meta, updating: false, answerKey: l.answerKey },
       plan: true,
       rule: { settings: failed.settings, oneTimeYears: [], medicalBlank: false, roughRefused: false, rows: failed.rows },
     }
@@ -1214,7 +1214,7 @@ describe('U10’s fix round 3, section B3', () => {
         expect(guard(chart(l, 'steady', true)).lead.endsWith(`Both charts start in ${year}, the window’s last year: with your Guardrails, your plan has no date in it.`), f.name).toBe(true)
         const rows = readyOf(l.rows)
         const view = retirementDetailsView({
-          ...analysisInput({ id: 'compared', title: 'Your plan', mid: 'your plan', rows: { kind: 'ready', rows: rows.steady, meta: rows.meta, updating: false, answerKey: rows.answerKey }, plan: true, rule: { settings: l.settings, rows: l.rows, lineEnds: l.lineEnds, holdsStocks: l.holdsStocks, oneTimeYears: l.oneTimeYears, medicalBlank: l.medicalBlank, roughRefused: false } }, null),
+          ...analysisInput({ id: 'compared', title: 'Your plan', mid: 'your plan', rows: { kind: 'ready', rows: rows.steady, after: null, meta: rows.meta, updating: false, answerKey: rows.answerKey }, plan: true, rule: { settings: l.settings, rows: l.rows, lineEnds: l.lineEnds, holdsStocks: l.holdsStocks, oneTimeYears: l.oneTimeYears, medicalBlank: l.medicalBlank, roughRefused: false } }, null),
           working: true,
           chart: 'rule:compared',
         })
@@ -1482,7 +1482,7 @@ describe('U11’s part B: the rule charts', () => {
         id: 'compared',
         title: 'Your plan',
         mid: 'your plan',
-        rows: { kind: 'ready', rows: readyOf(l.rows).steady, meta: l.meta, updating: false, answerKey: l.answerKey },
+        rows: { kind: 'ready', rows: readyOf(l.rows).steady, after: null, meta: l.meta, updating: false, answerKey: l.answerKey },
         plan: true,
         rule: { settings, oneTimeYears: [], medicalBlank: false, roughRefused: false, rows },
       }
@@ -1592,7 +1592,7 @@ describe('U11’s part B: the rule charts', () => {
     it('the sentences that name the side read the what-if’s own words', () => {
       const l = lane('budgetguardrails')
       const rows = readyOf(l.rows)
-      const plain: RunSide['rows'] = { kind: 'ready', rows: rows.steady, meta: rows.meta, updating: false, answerKey: rows.answerKey }
+      const plain: RunSide['rows'] = { kind: 'ready', rows: rows.steady, after: null, meta: rows.meta, updating: false, answerKey: rows.answerKey }
       const whatIf: RunSide = { id: 'alternative', title: 'New what-if', mid: 'new what-if', rows: plain, rule: { settings: l.settings, oneTimeYears: [], medicalBlank: false, roughRefused: false, rows: l.rows } }
       const plan: RunSide = { id: 'compared', title: 'Your plan', mid: 'your plan', rows: plain, plan: true }
       for (const future of ['steady', 'rough'] as const) {
@@ -2046,7 +2046,7 @@ describe('a future where the plan as entered runs out (the key figure’s counci
     const rows = ruleRowsOf(steady, rough, false)
     expect([START + readyOf(rows).steady.at(-1)!.t, readyOf(rows).enteredRanOut?.steady], '[test setup] the rule out in 2043, the plan as entered lasting').toEqual([2043, null])
     // The Shell's own hand-off (`slotRule`): the view's fields, whole.
-    const side: RunSide = { id: 'compared', title: 'New what-if', mid: 'the what-if', rows: { kind: 'ready', rows: v.steady.value.rows, meta: v.steady.value.meta, updating: false, answerKey: v.steady.answerKey }, rule: { ...carried, rows } }
+    const side: RunSide = { id: 'compared', title: 'New what-if', mid: 'the what-if', rows: { kind: 'ready', rows: v.steady.value.rows, after: null, meta: v.steady.value.meta, updating: false, answerKey: v.steady.answerKey }, rule: { ...carried, rows } }
     const view = retirementDetailsView({ ...analysisInput(side, null), chart: 'rule:compared' })
     if (view.kind !== 'guardrails') throw new Error(`[test setup] the view is ${view.kind}`)
     const said = slots.rdRuleOneTimeApart(copy.spendStyleGuardrails, copy.probabilityRuleSelfWhatIf, { side: 'entered', ranOutIn: 2043, years: null }, [])

@@ -5,7 +5,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { totalAcrossBuckets } from '@engine/sequencing'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
-import type { LedgerYearRow } from '@shared/model'
+import type { LedgerAfterRunOut, LedgerYearAfterRunOut, LedgerYearRow } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
 import { copy, slots } from '../../../copy'
 import { lifespansLine } from '../../../workbench/yearTableChrome'
@@ -181,7 +181,7 @@ function accountsOracle(table: Exclude<AccountsTable, 'loans'>, r: LedgerYearRow
 }
 
 const ROWS = [distinctRow(0), distinctRow(1)]
-const ready = (rows: readonly LedgerYearRow[], meta: TableMeta = META, answerKey = 'headline:final:k1'): RunRows => ({ kind: 'ready', rows, meta, updating: false, answerKey })
+const ready = (rows: readonly LedgerYearRow[], meta: TableMeta = META, answerKey = 'headline:final:k1'): RunRows => ({ kind: 'ready', rows, after: null, meta, updating: false, answerKey })
 
 const input = (over: Partial<CashFlowsInput> = {}): CashFlowsInput => ({
   tab: 'summary',
@@ -355,12 +355,150 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       })
     const v = cashFlowsView(input({ plan: ready([retired(0), retired(1, { spending: 55_500, incomeNotKept: 0 }), retired(2, { ranOut: true, incomeNotKept: 0 })]) }))
     const cells = tableOf(v).rows.map((r) => ['total-in', 'total-out', 'not-kept'].map((id) => r.cells[id]!.text))
-    expect(cells).toEqual([['~67,000', '~66,500', '~500'], ['~67,000', '~67,000', '~0'], ['~67,000', '', '~0']])
-    expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2028, copy.cashFlowsRunOutTotalsBlank))
+    expect(cells).toEqual([['~67,000', '~66,500', '~500'], ['~67,000', '~67,000', '~0'], ['~67,000', '', '']])
+    expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2028, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`))
     expect(v.footnotes).toContain(copy.cashFlowsTotalsNote)
     expect(v.footnotes, 'no match, no word of one').not.toContain(copy.cashFlowsEmployerPartNote)
     expect(cashFlowsView(input()).footnotes).toContain(copy.cashFlowsEmployerPartNote)
     expect(cashFlowsView(input()).yearNotes.join(' ')).not.toContain(copy.cashFlowsRunOutTotalsBlank)
+  })
+
+  describe('the run-out year as paid, and the years after it', () => {
+    const none = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }
+    const noPremiums = { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 }
+    const others = (gross: number) => [{ gross, taxable: gross }, { gross: 0, taxable: 0 }]
+    const quiet = { workingYear: undefined, payByPerson: [0, 0], payTaxableByPerson: [0, 0], hsaSpend: 0, contribution: none, leftOverCredit: 0, conversion: 0, incomeNotKept: 0, loanPayments: 12_000 }
+    // The run-out year asks $60,000 ($12,000 of it the loan) with $3,000 of tax and no premiums. It has $10,000 of other
+    // income and the last $40,000 of savings: $50,000 less the $3,000 leaves $47,000 for spending, $13,000 short.
+    const rows = [
+      distinctRow(0, { ...quiet, socialSecurity: 0, otherIncomeByPerson: others(10_000), draw: { taxable: 0, pretax: 53_000, roth: 0 }, spending: 60_000, premiums: noPremiums, taxPaid: 3_000 }),
+      distinctRow(1, { ...quiet, socialSecurity: 0, otherIncomeByPerson: others(10_000), draw: { taxable: 0, pretax: 40_000, roth: 0 }, spending: 60_000, premiums: noPremiums, taxPaid: 3_000, ranOut: true }),
+    ]
+    const later = { alive: [true, true], spendingAsked: 60_000, loanOwed: 12_000 }
+    const after: LedgerAfterRunOut = {
+      years: [
+        { kind: 'run-out', t: 1, ...later, spendingPaid: 47_000, loanPaid: 12_000, shortBy: 13_000, unpaidBills: 0, incomeLeft: 0, hsaLeft: 2_500 },
+        // $1,000 against $4,000 of premiums: $3,000 of them unpaid, nothing spent.
+        { kind: 'retired', t: 2, ...later, socialSecurity: 0, otherIncomeByPerson: others(1_000), taxBilled: 0, premiums: { ...noPremiums, medicare: 4_000 }, spendingPaid: 0, loanPaid: 0, shortBy: 63_000, unpaidBills: 3_000, incomeLeft: 0 },
+        // Social Security starts: $70,000 against $60,000 and $4,000, so $6,000 is left.
+        { kind: 'retired', t: 3, ...later, socialSecurity: 60_000, otherIncomeByPerson: others(10_000), taxBilled: 0, premiums: { ...noPremiums, medicare: 4_000 }, spendingPaid: 60_000, loanPaid: 12_000, shortBy: 0, unpaidBills: 0, incomeLeft: 6_000 },
+      ],
+    }
+    const run = (over: Partial<CashFlowsInput> = {}, a: LedgerAfterRunOut | null = after, rs = rows) => cashFlowsView(input({ plan: { ...ready(rs), after: a } as RunRows, ...over }))
+    const texts = (v: CashFlowsView, ids: readonly string[]) => tableOf(v).rows.map((r) => ids.map((id) => r.cells[id]?.text ?? null))
+
+    it('prints what was paid, the shortage, and a true zero; what is not counted as saved is blank in a year with a shortage; a column that fills only later is there', () => {
+      const v = run()
+      expect(texts(v, ['year', 'social-security', 'spending', 'medicare', 'total-in', 'total-out', 'not-kept', 'shortage', 'short-year'])).toEqual([
+        ['2026', '', '60,000', '', '~63,000', '~63,000', '~0', '', ''],
+        ['2027', '', '~47,000', '', '~50,000', '~50,000', '', '~13,000', copy.cashFlowsShortYear],
+        ['2028', '', '~0', '~4,000', '~1,000', '~1,000', '', '~63,000', copy.shortageName],
+        ['2029', '~60,000', '~60,000', '~4,000', '~70,000', '~64,000', '~6,000', '~0', ''],
+      ])
+      expect(v.csv).toContain('~63,000')
+      expect(texts(run({ drill: 'expenses' }), ['spending', 'loan-payments', 'shortage'])).toEqual([['60,000', '12,000', ''], ['~47,000', '~12,000', '~13,000'], ['~0', '~0', '~63,000'], ['~60,000', '~12,000', '~0']])
+      // The mark stands right after Age, wherever a later year is a row.
+      for (const drill of [null, 'income', 'expenses'] as const) expect(leafIds(tableOf(run({ drill })).columns).slice(0, 3)).toEqual(['year', 'age', 'short-year'])
+      expect(leafIds(tableOf(run({ drill: 'income' })).columns)).not.toContain('shortage')
+      expect(tableOf(run({ drill: 'distribution' })).rows, 'a drill of savings has nothing past the run-out').toHaveLength(2)
+      expect(tableOf(run({ tab: 'invested' })).rows).toHaveLength(2)
+    })
+
+    it('says what those years hold and leave out, and which bills went unpaid', () => {
+      const v = run()
+      for (const n of [[copy.cashFlowsSpendingPaidNote, copy.cashFlowsShortageNote, copy.cashFlowsNotKeptBlankNote].join(' '), copy.afterRunOutNote, copy.afterRunOutUnpaidNote, copy.afterRunOutClaimNote, slots.afterRunOutHsaNote('2,500')]) expect(v.footnotes).toContain(n)
+      expect(v.csv).toContain(copy.afterRunOutUnpaidNote)
+      expect(v.footnotes).not.toContain(copy.afterRunOutOneTimeNote)
+      expect(run({ drill: 'expenses' }).footnotes).toContain(copy.cashFlowsLoanPaidPartNote)
+      // The drill has no “Not counted as saved” column, so its note does not name it.
+      expect(run({ drill: 'expenses' }).footnotes).toContain(`${copy.cashFlowsSpendingPaidNote} ${copy.cashFlowsShortageNote}`)
+      // Every bill and payment met: nothing left to carry.
+      const met: LedgerAfterRunOut = { years: after.years.map((y) => (y.kind === 'working' ? y : { ...y, unpaidBills: 0, loanPaid: y.loanOwed })) }
+      expect(run({}, met).footnotes).not.toContain(copy.afterRunOutUnpaidNote)
+      expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2028, copy.cashFlowsBillsUnpaid))
+      expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2028, copy.cashFlowsLoanUnpaid))
+      expect(v.yearNotes.join(' ')).not.toContain(copy.cashFlowsRunOutTotalsBlank)
+    })
+
+    it('one-time money is named only where it had not arrived by the run-out; the HSA is named with no later year to follow', () => {
+      const meta: TableMeta = { ...META, oneTime: [{ name: 'Aunt Jo’s estate', kind: 'gift' }] }
+      const withMoney = (first: number) => rows.map((r) => ({ ...r, oneTimeInByItem: [r.ranOut ? 0 : first] }))
+      const notes = (first: number) => cashFlowsView(input({ plan: { ...ready(withMoney(first)), meta, after } as RunRows })).footnotes
+      expect(notes(5_000)).not.toContain(copy.afterRunOutOneTimeNote)
+      expect(notes(0)).toContain(copy.afterRunOutOneTimeNote)
+      const lastYear = run({}, { years: after.years.slice(0, 1) })
+      expect(lastYear.footnotes).toContain(slots.afterRunOutHsaNote('2,500'))
+      expect(lastYear.footnotes).not.toContain(copy.afterRunOutNote)
+    })
+
+    it('a run-out year that paid nothing prints 0 beside the what-if, and one with income left keeps it in its own column', () => {
+      const first = after.years[0]!
+      if (first.kind !== 'run-out') throw new Error('[test setup]')
+      const nothing: LedgerAfterRunOut = { years: [{ ...first, spendingPaid: 0, loanPaid: 0, shortBy: 63_000, unpaidBills: 3_000 }] }
+      const offers = { working: null, kept: [], recommended: false, paired: 'Work to 63' }
+      const pair = run({ offers, pick: 'paired', other: { ...ready(rows), after: nothing } as RunRows, otherName: 'Work to 63', pairedColumns: ['spending'] }, nothing)
+      expect(tableOf(pair).rows.slice(-2).map((r) => r.cells['spending']!.text)).toEqual(['~0', '~0'])
+      const left = run({}, { years: [{ ...first, spendingPaid: 60_000, shortBy: 0, incomeLeft: 900 }] })
+      expect(tableOf(left).rows[1]!.cells['not-kept']!.text).toBe('~900')
+      expect(left.yearNotes.join(' '), 'no sentence sets it against spending alone').not.toContain('900')
+    })
+
+    it('a care cost shows as entered before the run-out, and never as a part of a run-out year that could not pay it', () => {
+      const care = rows.map((r) => ({ ...r, careCost: 50_000 }))
+      const v = run({ drill: 'expenses' }, after, care)
+      expect(texts(v, ['spending', 'care']).slice(0, 3)).toEqual([['60,000', '~50,000'], ['~47,000', ''], ['~0', '']])
+      expect(v.footnotes).toContain(copy.cashFlowsCareAfterRunOutNote)
+      expect(run({ drill: 'expenses' }).footnotes).not.toContain(copy.cashFlowsCareAfterRunOutNote)
+      // Care that starts in the run-out year draws no column, so the Summary says where it is; care before it does not need that.
+      const starts = rows.map((r) => (r.ranOut ? { ...r, careCost: 50_000 } : r))
+      expect(run({}, after, starts).footnotes).toContain(copy.cashFlowsCareAfterRunOutNote)
+      expect(run({}, after, rows.map((r) => (r.ranOut ? r : { ...r, careCost: 50_000 }))).footnotes).not.toContain(copy.cashFlowsCareAfterRunOutNote)
+    })
+
+    it('a Medicare surcharge in the first two later years names the year whose income set it, and in no later one', () => {
+      const [first, second, third] = after.years
+      const surcharge = (y: LedgerYearAfterRunOut | undefined, t: number) => {
+        if (y?.kind !== 'retired') throw new Error('[test setup] a later year with nobody working')
+        return { ...y, t, premiums: { ...y.premiums, irmaaSurcharge: 1_500 } }
+      }
+      const v = run({}, { years: [first!, surcharge(second, 2), surcharge(third, 3), surcharge(third, 4)] })
+      // The run-out is 2027: 2028 looks back to 2026, 2029 to 2027, and 2030 to a year with no savings.
+      expect(v.yearNotes.filter((n) => n.includes('surcharge'))).toEqual([slots.cashFlowsYearNote(2028, slots.afterRunOutSurcharge(2026)), slots.cashFlowsYearNote(2029, slots.afterRunOutSurcharge(2027))])
+    })
+
+    it('never says more came in than a short year spent, nor prints the asked figure beside the what-if', () => {
+      const claims = rows.map((r) => (r.ranOut ? { ...r, incomeNotKept: 900 } : r))
+      expect(run({}, after, claims).yearNotes.join(' ')).not.toContain('900')
+      const offers = { working: null, kept: [], recommended: false, paired: 'Work to 63' }
+      const maps = run({ tab: 'maps', maps: { t: 1, choice: 'flow' } }, after, claims)
+      expect(maps.yearNotes.join(' ')).not.toContain('900')
+      const pair = run({ offers, pick: 'paired', other: { ...ready(rows), after } as RunRows, otherName: 'Work to 63', pairedColumns: ['spending'] })
+      expect(tableOf(pair).rows.slice(-2).map((r) => r.cells['spending']!.text)).toEqual(['~47,000', '~47,000'])
+      expect(pair.footnotes).toContain(copy.cashFlowsSpendingPaidNote)
+      expect(run({ offers, pick: 'paired', other: { ...ready(rows), after } as RunRows, otherName: 'Work to 63', pairedColumns: ['income-tax'] }).footnotes).not.toContain(copy.cashFlowsSpendingPaidNote)
+      // The what-if's run-out year has someone working, so its Spending is what the year needed: each side is named.
+      const mixed = run({ offers, pick: 'paired', other: ready(rows), otherName: 'Work to 63', pairedColumns: ['spending'] })
+      expect(mixed.footnotes).not.toContain(copy.cashFlowsSpendingPaidNote)
+      for (const [name, paid] of [[copy.workbenchRailPlanLabel, true], ['Work to 63', false]] as const) expect(mixed.footnotes).toContain(slots.cashFlowsPairedRunOutSpending(2027, name, paid))
+    })
+
+    it('a list that could not be read, and a run-out while someone works, leave the totals blank and say so; money shut until 59½ shows no later year', () => {
+      const unread = run({}, { unread: true, reason: 'x' })
+      const working = run({}, { years: [{ kind: 'working', t: 1, alive: [true, true], payByPerson: [30_000, 0], otherIncomeByPerson: others(0), socialSecurity: 0, hsaLeft: 0 }, { kind: 'working', t: 2, alive: [true, false], payByPerson: [30_000, 0], otherIncomeByPerson: others(0), socialSecurity: 0 }] })
+      for (const v of [unread, working]) {
+        expect(tableOf(v).rows[1]!.cells['total-out']!.text).toBe('')
+        expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2027, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`))
+      }
+      expect(run({ drill: 'expenses' }, { unread: true, reason: 'x' }).yearNotes).toContain(slots.cashFlowsYearNote(2027, copy.cashFlowsRunOutAsked))
+      expect(run({ drill: 'expenses' }).yearNotes.join(' ')).not.toContain(copy.cashFlowsRunOutAsked)
+      expect(tableOf(unread).rows).toHaveLength(2)
+      expect(texts(working, ['year', 'pay-0', 'spending', 'total-out', 'short-year'])[2]).toEqual(['2028', '~30,000', '', '', copy.cashFlowsNotWorkedOut])
+      expect(working.yearNotes).toContain(slots.cashFlowsYearNote(2028, slots.workbenchRowSurvivor('Sam', false)))
+      const held = run({}, after, rows.map((r) => (r.ranOut ? { ...r, heldAtRunOut: 90_000 } : r)))
+      expect(tableOf(held).rows).toHaveLength(2)
+      expect(tableOf(held).rows[1]!.cells['shortage']!.text).toBe('~13,000')
+      expect(held.footnotes).not.toContain(copy.afterRunOutNote)
+    })
   })
 
   it('a short year prints its word, not a figure; the column is there only when a year runs short', () => {

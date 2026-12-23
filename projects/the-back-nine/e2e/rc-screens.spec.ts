@@ -7843,7 +7843,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await auditRc17Text(page, 'retired rough income', { 'axis-label': 4, 'plot-band-label': 1 }, [copy.rdRanOutBand])
     const band = await page.evaluate(() => {
       const c = document.querySelector('[data-chart="rd-years"]')!
-      const b = c.querySelector('.b9-ranout-band')!.getBoundingClientRect()
+      const b = c.querySelector('.b9-ranout-band, .b9-ranout-band-plain')!.getBoundingClientRect()
       const label = c.querySelector('.highcharts-plot-band-label')!.getBoundingClientRect()
       const plot = c.querySelector('.highcharts-plot-background')!.getBoundingClientRect()
       const centres = [...new Set([...c.querySelectorAll('.highcharts-series .highcharts-point')].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => Math.round(r.x + r.width / 2)))].sort((p, q) => p - q)
@@ -7855,7 +7855,10 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     expect(band.slot, 'the columns drew').toBeGreaterThan(0)
     expect(Math.abs(band.width - band.slot), `the band (${band.width.toFixed(1)} px) is one column slot (${band.slot.toFixed(1)} px)`).toBeLessThanOrEqual(2)
     expect(band.right, 'the band inside the plot').toBeLessThanOrEqual(band.plotRight + 1)
-    expect(band.right - band.lastCentre, 'the band stands beside the last column').toBeGreaterThan(band.slot)
+    // The years after it are drawn, the shortage stacked on top in its own cross: the band stands inside the plot, left of them.
+    expect(band.lastCentre, 'the chart runs on past the band').toBeGreaterThan(band.right)
+    await expect(page.locator('[data-chart="rd-years"] .b9-year-part--shortage .highcharts-point').first(), 'the shortage is drawn').toBeAttached()
+    await expect(page.locator('[data-analysis-metric]', { hasText: 'the crossed part at the top is the shortage' })).toHaveCount(1)
     expect(band.labelHeight, `the band's words on one line (${band.labelHeight.toFixed(1)} px tall at ${band.fontPx} px)`).toBeLessThan(band.fontPx * 1.8)
     expect(band.labelWidth, 'the words wider than the band: never one word per line').toBeGreaterThan(band.width)
     await pickRc17Future(page, copy.workbenchViewSteady)
@@ -8861,13 +8864,15 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
     await toCashFlows(page, 'retired', false)
     await pickCf(page, copy.workbenchViewLegend, copy.workbenchViewRough)
     await cfLanded(page)
-    const rows = await summaryYearsAndAges(page)
+    // The Summary runs on past it (the years after the money is gone); Maps ends on the year marked in the Summary.
+    const ranOut = await cfFrame(page).locator('tbody tr', { hasText: copy.cashFlowsShortYear }).locator('th').first().textContent()
+    expect(await cfFrame(page).locator('tbody tr', { hasText: copy.shortageName }).count(), 'the years after it follow').toBeGreaterThan(0)
     await toMaps(page)
     await mapsDrawn(page, 'retired rough')
     await expect(page.locator('[data-maps-key]')).toContainText('in the rough market')
     await page.locator('[data-maps-thumb] input').focus()
     await page.keyboard.press('End')
-    const year = Number(rows.at(-1)!.year)
+    const year = Number(ranOut)
     await expect(page.locator('[data-maps-words][role="status"]')).toHaveText(slots.mapsRanOut(year))
     await expect(page.locator('[data-maps-end="right"]')).toContainText(copy.cashFlowsShortYear)
     await expect(page.locator(MAPS_CHART)).toHaveCount(0)

@@ -39,7 +39,7 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number): Ready {
   if (ask.kind !== 'run') throw new Error('the steady future was refused')
   const res = simulate(ask.request.params, ask.request.seed, ask.request.options)
   const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
-  return { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: 'k' }
+  return { kind: 'ready', rows, after: null, meta: run.meta, updating: false, answerKey: 'k' }
 }
 
 const withoutRoth = (d: ScenarioDraft): ScenarioDraft => {

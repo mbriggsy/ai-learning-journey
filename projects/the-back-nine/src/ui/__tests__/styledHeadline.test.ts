@@ -153,7 +153,7 @@ function workingHosts(given: ModelAnswer) {
   const side: Extract<TableRun, { kind: 'run' }> = held.run
   const rows = steadyRowsOf((held.ownRun ? held.run : table).views.steady)
   const leverYear = side.meta.stopYear! === year + 10 ? year + 9 : side.meta.stopYear! + 1
-  const ready = (meta: typeof side.meta) => ({ kind: 'ready' as const, rows, meta, updating: false, answerKey: side.key })
+  const ready = (meta: typeof side.meta) => ({ kind: 'ready' as const, rows, after: null, meta, updating: false, answerKey: side.key })
   const pair = cashFlowsView({
     tab: 'summary',
     drill: null,

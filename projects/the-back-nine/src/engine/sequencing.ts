@@ -21,7 +21,7 @@
  * uncapped escape) it recovers `pre-tax-first` exactly, so a single pool stays inert
  * (reduce-to-spine).
  */
-import type { DrawdownOrderKey, DrawdownPolicy, LedgerLoopRow, LedgerYearRow } from '@shared/model'
+import type { DrawdownOrderKey, DrawdownPolicy, LedgerAfterRunOut, LedgerLoopRow, LedgerRetiredYearAfterRunOut, LedgerRunOutYear, LedgerYearAfterRunOut, LedgerYearRow } from '@shared/model'
 
 /** The account buckets the policy allocates across. `hsa` (U3 · M5) is the 4th,
  *  MEDICAL-EARMARKED bucket: it shares the one market draw like every bucket (contract #2)
@@ -182,10 +182,15 @@ export const ledgerRowCashIn = (r: LedgerYearRow): number =>
  *  check's two taxes, the household's own deposits, the left over kept, the inherited cash moved to taxable and one-time
  *  money kept. Never the income not kept: that is what is left. In a funded year {@link ledgerRowCashIn} less this is the
  *  row's `incomeNotKept` to within $2: the left over's whole-dollar snap is the only slack. UNDEFINED where the row
- *  does not hold what the year paid: the year the money runs out (its spending and premiums are what the year asked for)
- *  and a working year with no cost given (no `spending`). */
-export const ledgerRowCashOut = (r: LedgerYearRow): number | undefined =>
-  r.ranOut || r.spending === undefined
+ *  does not hold what the year paid: a working year with no cost given (no `spending`), and the year the money runs out
+ *  (its spending and premiums are what the year asked for) unless `paid` says what that year paid
+ *  ({@link ledgerRunOutYearOf}): then it is the spending paid, the tax and the premiums, less the bills left unpaid. */
+export const ledgerRowCashOut = (r: LedgerYearRow, paid?: LedgerRunOutYear): number | undefined =>
+  r.ranOut
+    ? paid === undefined
+      ? undefined
+      : paid.spendingPaid + r.taxPaid + r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras - paid.unpaidBills
+    : r.spending === undefined
     ? undefined
     : r.spending +
       r.premiums.acaNet +
@@ -196,6 +201,46 @@ export const ledgerRowCashOut = (r: LedgerYearRow): number | undefined =>
       r.leftOverCredit +
       (r.inherited ?? []).reduce((s, e) => s + e.movedToTaxable, 0) +
       (r.oneTimeIn ?? 0)
+
+/** The income a year from the run-out on had left, or undefined where it fell short: money paid out equals money in there,
+ *  and a 0 would read as a year that worked. */
+export const ledgerIncomeLeft = (y: LedgerRunOutYear | LedgerRetiredYearAfterRunOut): number | undefined => (y.shortBy > 0 ? undefined : y.incomeLeft)
+
+/** What the run-out year paid, off the engine's list beside the rows; undefined where the money lasts, the list could not
+ *  be read, or the money ran out in a working year (the engine prices no bill of one). */
+export function ledgerRunOutYearOf(after: LedgerAfterRunOut | null): LedgerRunOutYear | undefined {
+  const first = after !== null && 'years' in after ? after.years[0] : undefined
+  return first?.kind === 'run-out' ? first : undefined
+}
+
+/** A run's rows with the run-out year AS PAID: its spending, its loan payments and its income not kept from the engine's
+ *  list, in place of what the year asked for. The rows themselves where there is nothing to say
+ *  ({@link ledgerRunOutYearOf}). Its tax and premiums stay as billed ({@link LedgerRunOutYear} says how much went unpaid),
+ *  and its draws and income are money that really moved. */
+export function ledgerRowsAsPaid(rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null): readonly LedgerYearRow[] {
+  const paid = ledgerRunOutYearOf(after)
+  if (paid === undefined) return rows
+  return rows.map((r) =>
+    r.ranOut && r.t === paid.t ? { ...r, spending: paid.spendingPaid, ...(r.loanPayments !== undefined ? { loanPayments: paid.loanPaid } : {}), incomeNotKept: paid.incomeLeft } : r,
+  )
+}
+
+/** The years after the run-out year, in year order: empty where the money lasts or the list could not be read. */
+export const ledgerLaterYears = (after: LedgerAfterRunOut | null): readonly Exclude<LedgerYearAfterRunOut, LedgerRunOutYear>[] =>
+  after !== null && 'years' in after ? after.years.slice(1).filter((y) => y.kind !== 'run-out') : []
+
+/** A later year's cash coming in: its Social Security, other income and, in a working year, its pay. No savings pay it. */
+export const ledgerLaterCashIn = (y: Exclude<LedgerYearAfterRunOut, LedgerRunOutYear>): number =>
+  y.socialSecurity + y.otherIncomeByPerson.reduce((s, x) => s + x.gross, 0) + (y.kind === 'working' ? y.payByPerson.reduce((s, x) => s + x, 0) : 0)
+
+/** What a later year paid out: the spending paid, the tax and the premiums billed, less the bills left unpaid. Undefined
+ *  in a working year, whose bills the run does not price. */
+export const ledgerLaterCashOut = (y: Exclude<LedgerYearAfterRunOut, LedgerRunOutYear>): number | undefined =>
+  y.kind === 'working' ? undefined : y.spendingPaid + y.taxBilled + y.premiums.acaNet + y.premiums.medicare + y.premiums.medicareExtras - y.unpaidBills
+
+/** A later year's income left, undefined where it fell short (as {@link ledgerIncomeLeft}) or was not priced. */
+export const ledgerLaterIncomeLeft = (y: Exclude<LedgerYearAfterRunOut, LedgerRunOutYear>): number | undefined =>
+  y.kind === 'working' ? undefined : ledgerIncomeLeft(y)
 
 /** The EMPLOYER'S part of a working row's deposits: `contribution` holds the household's and the employer's together,
  *  `workingYear.ownDeposits` the household's alone, both from the one deposit schedule. Undefined with no pay check on

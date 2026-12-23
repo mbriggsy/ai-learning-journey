@@ -28,9 +28,10 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
-import { ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
+import { ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
+import { irmaa } from '@engine/constants/health'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
-import type { LedgerYearRow, LoanRecord } from '@shared/model'
+import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
@@ -38,7 +39,7 @@ import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, st
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
-import { premiumsOf, roughCaption, withdrawn, type RoughYears } from './analysisRuns'
+import { laterYearsNotes, premiumsOf, roughCaption, shownLaterYears, withdrawn, type RoughYears } from './analysisRuns'
 
 /** Maps first, as RightCapital orders them (RC20); the Summary stays the page's first view (the builder's call, RC20). */
 export type CashFlowsTab = 'maps' | 'summary' | 'invested' | 'accounts'
@@ -58,6 +59,9 @@ export type RunRows =
   | {
       readonly kind: 'ready'
       readonly rows: readonly LedgerYearRow[]
+      /** What the run-out year paid and the years after it (`Distribution.ledgerAfterRunOut`), or null where the money
+       *  lasts. Required, so no host drops it unseen; never joined to `rows`, whose last row is the end of the money. */
+      readonly after: LedgerAfterRunOut | null
       readonly meta: TableMeta
       readonly updating: boolean
       readonly answerKey: string
@@ -246,7 +250,17 @@ interface FieldSpec {
   readonly always?: boolean
   /** Shown only inside its group's drill. */
   readonly drillOnly?: boolean
+  /** The field in a year after the money runs out; absent, the column is blank there. */
+  readonly after?: (y: LaterYear) => number | undefined
+  readonly afterWord?: (y: LaterYear) => string | null
+  /** From the run-out on, a year that paid nothing prints 0: a blank there would read as "not worked out". */
+  readonly zeroFromRunOut?: boolean
 }
+
+/** A year after the run-out year (`shownLaterYears`). */
+type LaterYear = ReturnType<typeof shownLaterYears>[number]
+/** A later year the run priced (nobody working). */
+const priced = (read: (y: Extract<LaterYear, { kind: 'retired' }>) => number | undefined) => (y: LaterYear): number | undefined => (y.kind === 'retired' ? read(y) : undefined)
 
 interface GroupSpec {
   readonly id: string
@@ -266,16 +280,17 @@ const isGroupSpec = (m: GroupSpec | FieldSpec): m is GroupSpec => 'fields' in m
 const figureOf = (f: FieldSpec, r: LedgerYearRow): TableLine =>
   f.read === undefined
     ? null
-    : tableFigure(f.read(r), { sign: f.sign ?? '', entered: f.entered?.(r) ?? false, ...(f.balance === true ? { balance: true } : {}), t: r.t })
+    : tableFigure(f.read(r), { sign: f.sign ?? '', entered: f.entered?.(r) ?? false, ...(f.balance === true || (f.zeroFromRunOut === true && r.ranOut) ? { balance: true } : {}), t: r.t })
 
-/** A field holds something in some year of the run (a balance column where the household holds that bucket). */
-function holds(f: FieldSpec, rows: readonly LedgerYearRow[]): boolean {
+const laterFigureOf = (f: FieldSpec, y: LaterYear): TableLine =>
+  f.after === undefined ? null : tableFigure(f.after(y), { sign: f.sign ?? '', entered: false, ...(f.balance === true || f.zeroFromRunOut === true ? { balance: true } : {}), t: y.t })
+
+/** A field holds something in some year of the run, the years after its run-out included (a balance column where the
+ *  household holds that bucket). */
+function holds(f: FieldSpec, rows: readonly LedgerYearRow[], later: readonly LaterYear[] = []): boolean {
   if (f.always === true) return true
   if (f.word !== undefined) return rows.some((r) => f.word!(r) !== null)
-  return rows.some((r) => {
-    const fig = figureOf(f, r)
-    return fig !== null && fig.dollars !== 0
-  })
+  return [...rows.map((r) => figureOf(f, r)), ...later.map((y) => laterFigureOf(f, y))].some((fig) => fig !== null && fig.dollars !== 0)
 }
 
 function fieldCell(f: FieldSpec, r: LedgerYearRow): CfCell {
@@ -298,11 +313,26 @@ const oneTimeKeptField = (meta: TableMeta): FieldSpec => ({ id: 'one-time-kept',
 const yieldTaxed = (r: LedgerYearRow): number | undefined =>
   r.taxableYield === undefined ? undefined : r.taxableYield.ordinary + r.taxableYield.qualified + r.taxableYield.capitalGainDistributions
 
+/** What the year needed and could not pay (`shortBy`), from the run-out year on: ~0 in a later year its income covered. */
+const shortageField = (paid: LedgerRunOutYear | undefined): FieldSpec => ({ id: 'shortage', header: copy.shortageName, read: (r) => (r.ranOut ? paid?.shortBy : undefined), after: priced((y) => y.shortBy), zeroFromRunOut: true })
+
+/** What kind of year each is from the run-out year on. It stands right after Age, so a phone shows it with no scroll: a
+ *  later year must never look like an ordinary one. */
+const SHORT_YEAR: FieldSpec = {
+  id: 'short-year',
+  header: copy.cashFlowsColShortYear,
+  word: (r) => (r.ranOut ? copy.cashFlowsShortYear : null),
+  afterWord: (y) => (y.kind === 'working' ? copy.cashFlowsNotWorkedOut : y.shortBy >= 1 ? copy.shortageName : null),
+}
+
 /** The Summary's bands, groups and fields, in RightCapital's reading order. */
-function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec[] {
+function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: LedgerRunOutYear | undefined): BandSpec[] {
   const people = meta.people
   const split = rows[0]?.pretaxDrawByPerson !== undefined
   const enteredYear0 = () => true
+  // The run-out year printed as paid: the engine's figure, never the household's own.
+  const asPaid = (r: LedgerYearRow): boolean => r.ranOut && paid !== undefined
+  const notKept = (r: LedgerYearRow): number | undefined => (asPaid(r) ? ledgerIncomeLeft(paid!) : r.ranOut && r.incomeNotKept < 1 ? undefined : r.incomeNotKept)
   return [
     {
       id: 'in',
@@ -313,11 +343,11 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
           header: copy.cashFlowsGroupIncome,
           drill: 'income',
           fields: [
-            ...people.map((p, i): FieldSpec => ({ id: `pay-${i}`, header: slots.workbenchPairPay(p.label), read: (r) => r.payByPerson[i], entered: enteredYear0 })),
-            { id: 'social-security', header: copy.workbenchColSocialSecurity, read: (r) => r.socialSecurity },
-            ...people.map((p, i): FieldSpec => ({ id: `other-${i}`, header: slots.cashFlowsOther(p.label), read: (r) => r.otherIncomeByPerson[i]?.gross, entered: enteredYear0 })),
+            ...people.map((p, i): FieldSpec => ({ id: `pay-${i}`, header: slots.workbenchPairPay(p.label), read: (r) => r.payByPerson[i], entered: enteredYear0, after: (y) => (y.kind === 'working' ? y.payByPerson[i] : undefined) })),
+            { id: 'social-security', header: copy.workbenchColSocialSecurity, read: (r) => r.socialSecurity, after: (y) => y.socialSecurity },
+            ...people.map((p, i): FieldSpec => ({ id: `other-${i}`, header: slots.cashFlowsOther(p.label), read: (r) => r.otherIncomeByPerson[i]?.gross, entered: enteredYear0, after: (y) => y.otherIncomeByPerson[i]?.gross })),
             ...people.map((p, i): FieldSpec => ({ id: `pay-taxed-${i}`, header: slots.cashFlowsPayTaxed(p.label), read: (r) => r.payTaxableByPerson[i], drillOnly: true })),
-            ...people.map((p, i): FieldSpec => ({ id: `other-taxed-${i}`, header: slots.cashFlowsOtherTaxed(p.label), read: (r) => r.otherIncomeByPerson[i]?.taxable, drillOnly: true })),
+            ...people.map((p, i): FieldSpec => ({ id: `other-taxed-${i}`, header: slots.cashFlowsOtherTaxed(p.label), read: (r) => r.otherIncomeByPerson[i]?.taxable, after: (y) => y.otherIncomeByPerson[i]?.taxable, drillOnly: true })),
             // A home sale's federally taxed slice (gap 5's U11, KTD9): income with no money moved, so a taxed-part line here
             // beside the others, never under Income tax (`taxPaid` alone holds its tax) and never on Maps.
             { id: 'home-sale-taxed', header: copy.cashFlowsHomeSaleTaxed, read: (r) => r.homeSaleTaxedGain, drillOnly: true },
@@ -374,7 +404,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             ...(meta.oneTime ?? []).map((item, k): FieldSpec => ({ id: `other-inflows-${k}`, header: oneTimeItemName(item), read: (r) => r.oneTimeInByItem?.[k], entered: enteredYear0, drillOnly: true })),
           ],
         },
-        { id: 'total-in', header: copy.cashFlowsColTotalIn, read: (r) => ledgerRowCashIn(r), always: true },
+        { id: 'total-in', header: copy.cashFlowsColTotalIn, read: (r) => ledgerRowCashIn(r), after: ledgerLaterCashIn, zeroFromRunOut: true, always: true },
       ],
     },
     {
@@ -388,22 +418,23 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
           fields: [
             // Year 0's spending is the household's own figure on the full pass, and in a working year on either pass (the
             // year table's rule, `yearTableChrome.ts`).
-            { id: 'spending', header: copy.workbenchColSpending, read: (r) => r.spending, always: true, entered: (r) => meta.track === 'full' || r.workingYear !== undefined },
+            { id: 'spending', header: copy.workbenchColSpending, read: (r) => r.spending, after: priced((y) => y.spendingPaid), zeroFromRunOut: true, always: true, entered: (r) => !asPaid(r) && (meta.track === 'full' || r.workingYear !== undefined) },
             // Gap 4's U10: the part of Spending that is loan payments, the row's own field (written only in a year a loan is
             // charged, so a plan with none never draws the column: the header's empty-column law). Year 0's is the
             // household's own payments, exact as the Spending that holds it.
-            { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, entered: enteredYear0, drillOnly: true },
+            { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, after: priced((y) => (y.loanOwed > 0 ? y.loanPaid : undefined)), zeroFromRunOut: true, entered: (r) => !asPaid(r), drillOnly: true },
             // Build 1: the part of Spending that is long-term care, the row's own field (written only in a care year, so a
-            // plan with no care cost never draws the column). Grown above prices, so never printed as an entered figure.
-            { id: 'care', header: copy.cashFlowsColCare, read: (r) => r.careCost, drillOnly: true },
-            { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet },
-            { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare },
-            { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, drillOnly: true },
-            { id: 'medicare-extras', header: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras },
+            // plan with no care cost never draws the column). Grown above prices, so never printed as an entered figure. Blank
+            // in a run-out year as paid: the row holds what care cost, and Spending what was paid, which can be less.
+            { id: 'care', header: copy.cashFlowsColCare, read: (r) => (asPaid(r) ? undefined : r.careCost), drillOnly: true },
+            { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, after: priced((y) => y.premiums.acaNet) },
+            { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, after: priced((y) => y.premiums.medicare) },
+            { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, after: priced((y) => y.premiums.irmaaSurcharge), drillOnly: true },
+            { id: 'medicare-extras', header: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras, after: priced((y) => y.premiums.medicareExtras) },
           ],
         },
         // `taxPaid` alone, headed "Income tax", never a drill (plan 4.0 and RC6; its split is gap 10).
-        { id: 'income-tax', header: copy.workbenchColIncomeTax, read: (r) => r.taxPaid, always: true },
+        { id: 'income-tax', header: copy.workbenchColIncomeTax, read: (r) => r.taxPaid, after: priced((y) => y.taxBilled), always: true },
         {
           id: 'pay-check',
           header: copy.workbenchColPayCheck,
@@ -432,7 +463,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             ...meta.inherited.map((inh, k): FieldSpec => ({ id: `inherited-${k}-moved`, header: slots.cashFlowsInheritedMoved(inh.label), read: (r) => r.inherited?.[k]?.movedToTaxable })),
           ],
         },
-        { id: 'total-out', header: copy.cashFlowsColTotalOut, read: (r) => ledgerRowCashOut(r), always: true },
+        { id: 'total-out', header: copy.cashFlowsColTotalOut, read: (r) => ledgerRowCashOut(r, paid), after: ledgerLaterCashOut, zeroFromRunOut: true, always: true },
       ],
     },
     {
@@ -441,9 +472,11 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
       members: [
         // What is left of Total inflows after Total spent and saved, under the name Maps gives it. A year whose two totals
         // match prints ~0, so a reader sees that the year adds up.
-        { id: 'not-kept', header: copy.cashFlowsColNotKept, read: (r) => r.incomeNotKept, balance: true, always: true },
+        // A year from the run-out on prints it only where it did not fall short (`ledgerIncomeLeft`), and a run-out year the
+        // engine did not price prints no 0: its shortage is not known.
+        { id: 'not-kept', header: copy.cashFlowsColNotKept, read: notKept, after: ledgerLaterIncomeLeft, balance: true, always: true },
+        shortageField(paid),
         { id: 'conversion', header: copy.workbenchPairToRoth, read: (r) => r.conversion },
-        { id: 'short-year', header: copy.cashFlowsColShortYear, word: (r) => (r.ranOut ? copy.cashFlowsShortYear : null) },
       ],
     },
   ]
@@ -576,27 +609,31 @@ const YEAR: CfLeaf = { kind: 'leaf', id: 'year', header: copy.workbenchColYear, 
 const AGE: CfLeaf = { kind: 'leaf', id: 'age', header: copy.cashFlowsColAge, numeric: false, lead: true }
 
 /** The Summary's columns at the top or inside one drill, and the fields they print. */
-function summaryColumns(meta: TableMeta, rows: readonly LedgerYearRow[], drill: SummaryDrill | null): { columns: CfNode[]; fields: FieldSpec[]; drills: Set<SummaryDrill> } {
-  const fields: FieldSpec[] = []
+function summaryColumns(meta: TableMeta, rows: readonly LedgerYearRow[], drill: SummaryDrill | null, later: readonly LaterYear[], paid: LedgerRunOutYear | undefined): { columns: CfNode[]; fields: FieldSpec[]; drills: Set<SummaryDrill> } {
+  // Only a run whose money runs out has the column; a drill of savings has no later year to mark.
+  const marks = holds(SHORT_YEAR, rows, later) && (drill === null || drill === 'income' || drill === 'expenses') ? [SHORT_YEAR] : []
+  const fields: FieldSpec[] = [...marks]
   const drills = new Set<SummaryDrill>()
-  const columns: CfNode[] = [YEAR, AGE]
-  for (const band of summarySpecs(meta, rows)) {
+  const columns: CfNode[] = [YEAR, AGE, ...marks.map(leaf)]
+  for (const band of summarySpecs(meta, rows, paid)) {
     const members: CfNode[] = []
     for (const m of band.members) {
       if (!isGroupSpec(m)) {
-        if (drill === null && holds(m, rows)) {
+        if (drill === null && holds(m, rows, later)) {
           fields.push(m)
           members.push(leaf(m))
         }
         continue
       }
-      const kept = m.fields.filter((f) => holds(f, rows))
+      const kept = m.fields.filter((f) => holds(f, rows, later))
       if (kept.length === 0) continue
       if (drill !== null) {
         if (m.drill !== drill) continue
-        fields.push(...kept)
+        // Spending is cut down to what was paid from the run-out on, so its drill says by how much.
+        const shortage = [shortageField(paid)].filter((f) => drill === 'expenses' && holds(f, rows, later))
+        fields.push(...kept, ...shortage)
         // Inside a drill the group's header is the table's one band, never a drill of its own (screenshot -06).
-        return { columns: [YEAR, AGE, { kind: 'group', id: m.id, header: m.header, columns: kept.map(leaf) }], fields, drills }
+        return { columns: [...columns, { kind: 'group', id: m.id, header: m.header, columns: kept.map(leaf) }, ...shortage.map(leaf)], fields, drills }
       }
       // The top shows the group's main fields; where only its drill's fields hold anything, those (it never hides).
       const top = kept.filter((f) => f.drillOnly !== true)
@@ -617,7 +654,7 @@ export function leavesOf(columns: readonly CfNode[]): CfLeaf[] {
 }
 
 const yearCell = (year: number): CfCell => ({ text: String(year), value: null })
-const ageCell = (meta: TableMeta, r: LedgerYearRow): CfCell => ({
+const ageCell = (meta: TableMeta, r: Pick<LedgerYearRow, 't' | 'alive'>): CfCell => ({
   text: meta.people.map((p, i) => (r.alive[i] === true ? String(p.currentAge + r.t) : GONE)).join('/'),
   value: null,
 })
@@ -627,6 +664,42 @@ function singleRows(meta: TableMeta, rows: readonly LedgerYearRow[], fields: rea
     const cells: Record<string, CfCell> = { year: yearCell(meta.startCalendarYear + r.t), age: ageCell(meta, r) }
     for (const f of fields) cells[f.id] = fieldCell(f, r)
     return { key: String(r.t), cells }
+  })
+}
+
+/** The years after the run-out, one row each, in the same columns. */
+function laterRows(meta: TableMeta, later: readonly LaterYear[], fields: readonly FieldSpec[]): CfRow[] {
+  return later.map((y) => {
+    const cells: Record<string, CfCell> = { year: yearCell(meta.startCalendarYear + y.t), age: ageCell(meta, y) }
+    for (const f of fields) cells[f.id] = f.word !== undefined ? { text: f.afterWord?.(y) ?? '', value: null } : cellOf(laterFigureOf(f, y))
+    return { key: String(y.t), cells }
+  })
+}
+
+/** The sentences of the run-out year and each year after it that the engine's list alone can say: a first death, bills the
+ *  year can't pay, a loan it can't pay in full, a working year, a surcharge set before the run-out. One that holds in a run of years is said once
+ *  (`workbenchNoteThrough`). */
+function afterRunOutYearNotes(meta: TableMeta, last: LedgerYearRow, paid: LedgerRunOutYear | undefined, later: readonly LaterYear[], showsSpending: boolean): string[] {
+  const years = [...(paid !== undefined ? [paid] : []), ...later]
+  const yearOf = (t: number): number => meta.startCalendarYear + t
+  const facts: readonly { readonly note: string; readonly holds: (y: (typeof years)[number]) => boolean }[] = [
+    { note: copy.cashFlowsBillsUnpaid, holds: (y) => showsSpending && y.kind !== 'working' && y.unpaidBills >= 1 },
+    { note: copy.cashFlowsLoanUnpaid, holds: (y) => showsSpending && y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1 },
+    { note: copy.cashFlowsWorkingAfterRunOut, holds: (y) => y.kind === 'working' },
+  ]
+  // Medicare looks back, so the first later years pay on income from the run-out year or before it.
+  const lookback = irmaa.value.magiLookbackYears
+  const surcharged = (y: (typeof years)[number]): boolean => showsSpending && y.kind === 'retired' && y.t <= last.t + lookback && y.premiums.irmaaSurcharge >= 1
+  return years.flatMap((y, i) => {
+    const before = i > 0 ? years[i - 1]!.alive : last.alive
+    const survivor = y.alive.filter(Boolean).length === 1 && before.filter(Boolean).length === 2 ? meta.people[y.alive.indexOf(true)] : undefined
+    const said = facts.flatMap(({ note, holds: isSo }) => {
+      if (!isSo(y) || (i > 0 && isSo(years[i - 1]!))) return []
+      let end = i
+      while (end + 1 < years.length && isSo(years[end + 1]!)) end++
+      return [end > i ? slots.workbenchNoteThrough(note, yearOf(years[end]!.t)) : note]
+    })
+    return [...(survivor !== undefined ? [slots.workbenchRowSurvivor(survivor.mid, survivor.you)] : []), ...said, ...(surcharged(y) ? [slots.afterRunOutSurcharge(yearOf(y.t) - lookback)] : [])].map((n) => slots.cashFlowsYearNote(yearOf(y.t), n))
   })
 }
 
@@ -790,11 +863,11 @@ const movesRequired = (rows: readonly LedgerYearRow[]): boolean => rows.some((r)
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). `pretaxMoved`: a pre-tax draw shows, and some of
  *  the required withdrawal only moved. */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean): string[] {
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, firstYearPaid = false): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
-    shown.has('start-total') ? copy.cashFlowsInvestedApproxNote : copy.workbenchApproxNote,
+    shown.has('start-total') ? copy.cashFlowsInvestedApproxNote : firstYearPaid ? copy.cashFlowsWorkedOutNote : copy.workbenchApproxNote,
     // One Deposits column has no "each account" to speak of.
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     ...(shown.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
@@ -812,6 +885,26 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
+}
+
+/** What the run-out changes in the columns shown. Where someone still works in the run-out year, its Spending is what the
+ *  year needed, so the first sentence is left off (`paid`; `cashFlowsRunOutAsked` says it). */
+function shortageNotes(columns: readonly CfNode[], paid: boolean): string[] {
+  const shown = new Set(leavesOf(columns).map((l) => l.id))
+  if (!shown.has('shortage')) return []
+  const words = [...(paid ? [copy.cashFlowsSpendingPaidNote] : []), copy.cashFlowsShortageNote, ...(shown.has('not-kept') ? [copy.cashFlowsNotKeptBlankNote] : [])]
+  return [words.join(' ')]
+}
+
+/** Under a pair with a Spending column: what each run-out year's Spending is. One sentence where both hold what was paid;
+ *  where someone works in a run-out year (or the list is unread) its row holds what the year needed, so each is named. */
+function pairedSpendingNotes(sides: readonly { readonly name: string; readonly run: Extract<RunRows, { kind: 'ready' }> }[]): string[] {
+  const out = sides.flatMap(({ name, run }) => {
+    const row = run.rows.find((r) => r.ranOut)
+    return row === undefined ? [] : [{ name, year: run.meta.startCalendarYear + row.t, paid: ledgerRunOutYearOf(run.after) !== undefined }]
+  })
+  if (out.length > 0 && out.every((o) => o.paid)) return [copy.cashFlowsSpendingPaidNote]
+  return out.map((o) => slots.cashFlowsPairedRunOutSpending(o.year, o.name, o.paid))
 }
 
 /** A name a file can hold: the label's letters and digits, joined by hyphens (accents dropped), at most 48 characters. */
@@ -984,8 +1077,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const want = new Set<PairedColumnId>([...(input.pairedColumns ?? ['income-tax', 'end-total']), ...(working ? (['tax-on-pay', 'payroll'] as const) : [])])
     const table = composePaired({
       columns: orderPairedColumns(want),
-      plan: { rows: input.plan.rows, meta: input.plan.meta },
-      whatIf: { rows: other.rows, meta: other.meta },
+      // The run-out year as paid, as the Summary prints it: one name, one number.
+      plan: { rows: ledgerRowsAsPaid(input.plan.rows, input.plan.after), meta: input.plan.meta },
+      whatIf: { rows: ledgerRowsAsPaid(other.rows, other.after), meta: other.meta },
       names: { plan: copy.workbenchRailPlanLabel, whatIf: whatIfName },
     })
     const columns: CfNode[] = [
@@ -1026,8 +1120,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       kept.has('tax-on-pay') || kept.has('payroll')
         ? [...new Set([...payCheckNotes(planMeta.stateTaxReading, payWhere), ...payCheckNotes(other.meta.stateTaxReading, payWhere)])]
         : []
+    const paidFirst = [input.plan, other].some((run) => ledgerRunOutYearOf(run.after)?.t === 0)
     const footnotes = [
-      copy.workbenchApproxNote,
+      paidFirst ? copy.cashFlowsWorkedOutNote : copy.workbenchApproxNote,
       ...([...kept].some((id) => id.startsWith('put-in-')) ? [copy.workbenchMatchNote] : []),
       // The pair has no "What each account group holds" list, so a "Taxable" column says here what the group holds.
       ...([...kept].some((id) => id === 'taxable' || id.endsWith('-taxable')) ? [copy.investBucketTaxableHolds] : []),
@@ -1038,6 +1133,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
       ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).pairedNote] : []),
+      // No Shortage column here, so the words under the table say why Spending drops.
+      ...(kept.has('spending') ? pairedSpendingNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }]) : []),
       copy.cashFlowsPairedNote,
       ...(input.recommendedHeirs === true && kept.has('end-total') ? [copy.recommendedBeforeHeirsTax] : []),
     ]
@@ -1069,7 +1166,10 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   // ── One run: your plan, or the run the select picked ──
   const run = pick === 'plan' ? input.plan : (input.other ?? { kind: 'loading' as const })
   if (run.kind !== 'ready') return empty(stateBody(run))
-  const { rows, meta } = run
+  const { meta, after } = run
+  // The run-out year as paid, wherever the engine says what it paid; the years after it, on the Summary alone.
+  const rows = ledgerRowsAsPaid(run.rows, after)
+  const paid = ledgerRunOutYearOf(after)
   const runName = pick === 'plan' ? copy.workbenchRailPlanLabel : (input.otherName ?? copy.workbenchRailWhatIfLabel)
   const stopgaps = stopgapLines(input)
   const runs: RoughRun[] = [{ name: runName, meta }]
@@ -1101,14 +1201,15 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const composed = composeYearTable({ rows, meta, view: future, ...(future === 'rough' ? { roughEndYear: input.roughYears.end } : {}) })
 
   const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1)
+  const later = tab === 'summary' ? shownLaterYears(rows, after) : []
   let columns: CfNode[]
   let fields: FieldSpec[]
   let validDrill = false
   if (tab === 'summary') {
-    const top = summaryColumns(meta, rows, null)
+    const top = summaryColumns(meta, rows, null, later, paid)
     // A drill this run cannot make (its group holds nothing more than the top shows) reads the Summary.
     validDrill = drill !== null && top.drills.has(drill)
-    const shown = validDrill ? summaryColumns(meta, rows, drill) : top
+    const shown = validDrill ? summaryColumns(meta, rows, drill, later, paid) : top
     columns = shown.columns
     fields = shown.fields
   } else {
@@ -1128,25 +1229,29 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       columns.push({ kind: 'group', id: m.id, header: m.header, columns: kept.map(leaf) })
     }
   }
-  const tableRows = singleRows(meta, rows, fields)
+  // The years after the run-out, where the table has a column that holds any of them (a drill of savings has none).
+  const laterShown = later.length > 0 && fields.some((f) => f.after !== undefined) ? later : []
+  const tableRows = [...singleRows(meta, rows, fields), ...laterRows(meta, laterShown, fields)]
   const inheritedNotes = inheritedYearNotes(meta, rows)
   const whileWorking = medicareWhileWorking(meta, rows)
   // The first year pay's left over covers a bill the 59½ hold keeps savings from paying (U7).
   const payCovers = rows.find((r) => r.workingYear?.paidFromLeftOver !== undefined)
+  const ranOutBlank = paid === undefined ? rows.find((r) => r.ranOut)?.t : undefined
   const showsLoans = tab === 'accounts' && accounts === 'loans'
   // Beside Loan balances only what the table itself shows: why it ends, and the first death its Age column marks.
   const survivorNotes = new Set(meta.people.map((p) => slots.workbenchRowSurvivor(p.mid, p.you)))
   const loanYearNotes = (r: (typeof composed.rows)[number]): string[] =>
     r.notes.flatMap((n) => (n.startsWith(copy.workbenchRowRanOut) ? [copy.workbenchRowRanOut] : survivorNotes.has(n) ? [n] : [])).map((n) => slots.cashFlowsYearNote(r.year, n))
-  const yearNotes = composed.rows.flatMap((r) => showsLoans ? loanYearNotes(r) : [
+  const yearNotes = [...composed.rows.flatMap((r) => showsLoans ? loanYearNotes(r) : [
     ...(r.steadyFrom !== undefined ? [slots.cashFlowsYearNote(r.year, r.steadyFrom)] : []),
     ...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
     ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
-    ...(tab === 'summary' && !validDrill && r.t === rows.find((row) => row.ranOut)?.t ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutTotalsBlank)] : []),
+    ...(tab === 'summary' && !validDrill && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`)] : []),
+    ...(validDrill && drill === 'expenses' && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutAsked)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
-  ])
+  ]), ...(tab === 'summary' && fields.some((f) => f.after !== undefined) && rows.length > 0 ? afterRunOutYearNotes(meta, rows.at(-1)!, paid, laterShown, fields.some((f) => f.id === 'spending')) : [])]
   const raisesALoan = runLoans.some((l) => input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
@@ -1160,8 +1265,14 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const footnotes = [
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
-      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved)),
+      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, tab === 'summary' && paid?.t === 0)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
+    ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
+    // The drill's care column goes blank from the run-out on; and where the run-out year alone has a care cost the rows know
+    // of, no column is drawn at all, so the Summary says it too.
+    ...(paid !== undefined && fields.some((f) => f.id === 'spending') && rows.some((r) => (r.careCost ?? 0) > 0 && (validDrill || r.ranOut)) ? [copy.cashFlowsCareAfterRunOutNote] : []),
+    ...shortageNotes(columns, paid !== undefined),
+    ...(tab === 'summary' && fields.some((f) => f.after !== undefined) ? laterYearsNotes(meta, rows, after) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
   ]
   return {

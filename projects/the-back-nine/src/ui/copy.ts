@@ -4134,7 +4134,7 @@ export const copy = {
   form1040AmtWhy: 'B9 doesn’t work this out.',
   form1040Credits: 'Credits',
   form1040NoCredits: 'B9 counts no credits.',
-  form1040CreditsWhy: 'B9 takes the marketplace discount off your premiums, not here. It counts no other credit.',
+  form1040CreditsWhy: 'B9 takes the marketplace discount off your health premiums, not here. It counts no other credit.',
   form1040Other: 'Other taxes',
   form1040AdditionalMedicare: '0.9% Medicare tax on high pay',
   form1040TotalTax: 'Total tax',

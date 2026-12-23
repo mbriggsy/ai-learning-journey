@@ -1704,7 +1704,7 @@ RC12 builder)*.
   names it. With no mix lever the page says which case ("No what-if is open on Analysis." or "The what-if open on Analysis
   keeps your plan's mix.") with a door into the tray's mix row (`tryLever('mix')`); Detail then drops its What-if column and
   shows the same words where the bars stand. The lever writes every account's mix, so it compares with every picker view.
-- *Colours:* stocks indigo and bonds light green, both solid (a `floor` pair), cash orange and dotted (light green against
+- *Colours:* stocks indigo and solid, bonds light green and striped (since 2026-12-23), cash orange and dotted (light green against
   orange measured 0.084 under deuteranopia, so a `cue` row in `RC_PAIRS`); the tax buckets wear the withdrawal stacks'
   look (taxable solid blue, pre-tax hatched orange, Roth dotted green, HSA lined sky). Each table row and figure carries a
   key mark drawn with the same pattern (`Swatch.tsx`).

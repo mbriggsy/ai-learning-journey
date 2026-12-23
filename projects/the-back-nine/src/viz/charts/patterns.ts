@@ -14,7 +14,8 @@
  * (horizontal) HSA; `b9-cross` a shortfall, the money-ran-out band and the stress test's Combined bar; `b9-vlines`
  * (vertical) other income beside Social Security (RC17); `b9-zigzag` the inherited IRA, wherever it is drawn (U13: never
  * `b9-hatch`, which pre-tax wears beside it; its rows climb and fall so they never read as a diagonal hatch, a cross or a
- * line).
+ * line); `b9-stripes` bonds (dark diagonals over the part's own fill, since the light green is too pale to be an ink on
+ * white: its ground is `--b9-ground-stripes`, set by the chart).
  */
 import type { ASTNode } from 'highcharts/highcharts.src'
 
@@ -26,6 +27,7 @@ export const PATTERN_IDS = {
   cross: 'b9-cross',
   vlines: 'b9-vlines',
   zigzag: 'b9-zigzag',
+  stripes: 'b9-stripes',
 } as const
 
 export type PatternKind = keyof typeof PATTERN_IDS
@@ -73,4 +75,5 @@ export const PATTERN_DEFS: Record<string, ASTNode> = {
   [PATTERN_IDS.cross]: pattern('cross', [ink('path', { d: `${RISING} ${FALLING}` })]),
   [PATTERN_IDS.vlines]: pattern('vlines', [ink('path', { d: `M ${TILE / 2} 0 L ${TILE / 2} ${TILE}` })]),
   [PATTERN_IDS.zigzag]: pattern('zigzag', [ink('path', { d: ZIGZAG })]),
+  [PATTERN_IDS.stripes]: pattern('stripes', [ink('path', { d: RISING })]),
 }

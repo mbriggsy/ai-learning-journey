@@ -29,9 +29,9 @@ const STROKE: Readonly<Record<number, string>> = {
   13: 'stroke-(--highcharts-color-13)',
 }
 
-/** Each lined pattern's ink inside the 12-unit key square (dots are drawn apart). Exhaustive over the patterns that draw
+/** Each lined pattern's ink inside the 12-unit key square (dots, and bonds' stripes over a full fill, are drawn apart). Exhaustive over the patterns that draw
  *  lines, so a pattern added to `SwatchPattern` fails to compile here until its key mark is drawn. */
-const LINE_INK: Readonly<Record<Exclude<SwatchPattern, 'solid' | 'dots'>, string>> = {
+const LINE_INK: Readonly<Record<Exclude<SwatchPattern, 'solid' | 'dots' | 'stripes'>, string>> = {
   hatch: 'M 1 7 L 7 1 M 1 11 L 11 1 M 5 11 L 11 5',
   lines: 'M 1 4 L 11 4 M 1 8 L 11 8',
   // The inherited IRA (U13): two rows of steep zigzag, the chart's own tile scaled to the square.
@@ -45,6 +45,11 @@ export function Swatch({ colorIndex, pattern, size = 14 }: { readonly colorIndex
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 12 12" className="shrink-0" data-swatch={`${colorIndex}-${pattern}`}>
       {pattern === 'solid' ? (
         <rect x="0" y="0" width="12" height="12" rx="2" className={fill} />
+      ) : pattern === 'stripes' ? (
+        <>
+          <rect x="0" y="0" width="12" height="12" rx="2" className={fill} />
+          <path d="M 1 5 L 5 1 M 1 11 L 11 1 M 7 11 L 11 7" className="stroke-stone-600" strokeWidth="1" fill="none" />
+        </>
       ) : (
         <>
           <rect x="0.75" y="0.75" width="10.5" height="10.5" rx="1.5" className={`fill-bg ${stroke}`} strokeWidth="1.5" />

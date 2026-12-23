@@ -101,7 +101,7 @@ const BUCKET_NAME: Readonly<Record<TaxBucketId, string>> = {
 }
 
 /** The second cue each part carries beside its colour: a pattern of `patterns.ts`, or solid. */
-export type SwatchPattern = 'solid' | 'hatch' | 'dots' | 'lines' | 'zigzag'
+export type SwatchPattern = 'solid' | 'hatch' | 'dots' | 'lines' | 'zigzag' | 'stripes'
 
 /** Each tax bucket's colour slot and pattern: the withdrawal stacks' own (taxable solid blue, pre-tax hatched orange, Roth
  *  dotted green, HSA lined sky, the inherited IRA zigzagged umber; `chartTheme.css`'s `.b9-stack`), so a bucket looks the
@@ -114,11 +114,11 @@ export const BUCKET_LOOK: Readonly<Record<TaxBucketId, { readonly colorIndex: nu
   inherited: { colorIndex: INHERITED_COLOR_INDEX, pattern: 'zigzag' },
 }
 
-/** Each part of the mix: RightCapital's hues (stocks indigo, bonds light green, cash orange), cash dotted (stocks and bonds
- *  differ by lightness, a `floor` pair; `RC_PAIRS`). */
+/** Each part of the mix: RightCapital's hues (stocks indigo, bonds light green, cash orange), and a pattern each, so no part
+ *  leans on its colour: stocks solid, bonds striped, cash dotted. */
 export const PART_LOOK: Readonly<Record<MixPart, { readonly colorIndex: number; readonly pattern: SwatchPattern }>> = {
   stock: { colorIndex: 6, pattern: 'solid' },
-  bond: { colorIndex: 3, pattern: 'solid' },
+  bond: { colorIndex: 3, pattern: 'stripes' },
   cash: { colorIndex: 2, pattern: 'dots' },
 }
 

@@ -50,6 +50,8 @@ describe('the page', () => {
     // Highcharts stacks the first series on top; the legend runs the other way.
     expect(series.map((s) => s.name)).toEqual([copy.assetCash, copy.assetBonds, copy.assetStocks])
     expect(o.legend?.reversed).toBe(true)
+    // No two parts share a look with the colour taken away: solid, striped, dotted.
+    expect(series.map((s) => s.className)).toEqual(['b9-dots', 'b9-stripes', 'b9-solid'])
     // `retired` holds 60 / 30 / 10 today and moves to 40 / 45 / 15, ten years in.
     const heights = (t: number) => series.map((s) => Math.round((s.data![t] as { y: number }).y * 1e6) / 1e6)
     expect([heights(0), heights(4), heights(10), heights(20)]).toEqual([[10, 30, 60], [10, 30, 60], [15, 45, 40], [15, 45, 40]])

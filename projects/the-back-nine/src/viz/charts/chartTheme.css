@@ -124,6 +124,14 @@
   .b9-pattern--zigzag .b9-pattern-ink {
     stroke: var(--b9-ink-zigzag, var(--highcharts-color-13));
   }
+  /* Bonds' stripes: dark diagonals over the part's own fill (`--b9-ground-stripes`, set by the chart). */
+  .b9-pattern--stripes .b9-pattern-ground {
+    fill: var(--b9-ground-stripes, var(--color-bg));
+  }
+  .b9-pattern--stripes .b9-pattern-ink {
+    stroke: var(--color-stone-600);
+    stroke-width: 1;
+  }
   .b9-pattern--dots .b9-pattern-ink {
     fill: var(--b9-ink-dots, var(--b9-pattern-ink, var(--color-stone-600)));
     stroke: none;
@@ -140,6 +148,11 @@
   .b9-dots .highcharts-area,
   .highcharts-legend-item.b9-dots .highcharts-point {
     fill: url(#b9-dots);
+  }
+  .b9-stripes .highcharts-point,
+  .b9-stripes .highcharts-area,
+  .highcharts-legend-item.b9-stripes .highcharts-point {
+    fill: url(#b9-stripes);
   }
   .b9-lines .highcharts-point,
   .b9-lines .highcharts-area,
@@ -513,14 +526,21 @@
      first chart defines. The diverging bars ride the same parts' hues, an ink rule at 0, each figure printed at its end. ── */
   .b9-mix {
     --b9-ink-dots: var(--highcharts-color-2);
+    --b9-ground-stripes: var(--highcharts-color-3);
   }
   /* Investment → Allocation Path (the shifting mix build, `mixPathOptions.ts`): Asset Allocation's hues stacked by year,
-     cash dotted, a line in the page's white along each part's top edge so the parts part without colour. */
+     bonds striped, cash dotted, a line in the page's white along each part's top edge so the parts part without colour.
+     Each legend mark has an edge, so a few dots on white still make a mark. */
   .b9-mixpath {
     --b9-ink-dots: var(--highcharts-color-2);
+    --b9-ground-stripes: var(--highcharts-color-3);
   }
   .b9-mixpath .highcharts-area {
     fill-opacity: 1;
+  }
+  .b9-mixpath .highcharts-legend-item.b9-dots .highcharts-point {
+    stroke: var(--b9-ink-dots);
+    stroke-width: 1;
   }
   .b9-mixpath .highcharts-graph {
     stroke: var(--color-bg);
@@ -541,6 +561,9 @@
     fill: url(#b9-dots);
     stroke: var(--b9-ink-dots);
     stroke-width: 1.5;
+  }
+  .b9-mix .highcharts-point.b9-stripes {
+    fill: url(#b9-stripes);
   }
   .b9-taxalloc .highcharts-point.b9-hatch {
     fill: url(#b9-hatch);
@@ -563,6 +586,10 @@
   }
   .b9-shift {
     --b9-ink-dots: var(--highcharts-color-2);
+    --b9-ground-stripes: var(--highcharts-color-3);
+  }
+  .b9-shift .highcharts-point.b9-stripes {
+    fill: url(#b9-stripes);
   }
   .b9-shift .highcharts-point.b9-dots {
     fill: url(#b9-dots);

@@ -472,12 +472,9 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, plac
     return sides.flatMap((s) => (s.meta.enteredStop === undefined ? lever(s) : [slots.enteredStopOfRun(s.title, s.plan === true, stopTimesOf(s.meta)!, stop)]))
   }
   const first = sides.find(noDate)
-  // On a dated answer the intro names the plan's own stops, so a side is named only where its last stop is another.
-  const plan = sides.find((s) => s.plan === true)
-  const lastApart = (s: ReadySide): string[] =>
-    plan !== undefined && s.meta.stopFrom === 'answer' && s.meta.stopYear !== undefined && !stopsAlike(s.meta, plan.meta)
-      ? [slots.cashFlowsRunStopsDated(s.title, stopTimesOf(s.meta)!)]
-      : []
+  // On a dated answer the intro names your plan's own stops, so a what-if whose last stop is another names its own, whether
+  // or not your plan is drawn beside it.
+  const lastApart = (s: ReadySide): string[] => (s.meta.lastStopMoved === true && s.meta.stopFrom === 'answer' ? [slots.cashFlowsRunStopsDated(s.title, stopTimesOf(s.meta)!)] : [])
   if (first === undefined) return sides.flatMap((s) => [...lever(s), ...lastApart(s)])
   if (oneYear) return [slots.healthNoDate(stopTimesOf(first.meta)!)]
   return sides.flatMap((s) => {

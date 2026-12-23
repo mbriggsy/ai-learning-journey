@@ -446,9 +446,10 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const rules = bundle.find((l) => l.kind === 'aca-subsidy')
   const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
   const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
+  const laterStop = bundle.find((l) => l.kind === 'later-stop')
   return {
     kind: 'open',
-    ...(bundle.some((l) => l.kind === 'later-stop') ? { laterStopNote: copy.trayStopsApplyNote } : {}),
+    ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : copy.trayStopsApplyNote } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),

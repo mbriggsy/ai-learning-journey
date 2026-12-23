@@ -35,6 +35,7 @@ import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { leverTarget, type RailOffers } from '../../workbench/railChrome'
 import type { WhatIf } from '../../workbench/useWhatIf'
 import { tablePerson } from '../../workbench/tableRun'
+import { firstToStop } from '../profile/profileView'
 import { TrayAccountDrawer, TrayIncomeDrawer } from './TrayRecordDrawers'
 import {
   acaCommit,
@@ -1028,6 +1029,10 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
     set('later-stop', out.later)
   }
   const later = stopsLater(form)
+  // The what-if still holds a lever that now says what your plan does (its date moved to the year tried): the way back stays
+  // live on both rows, or nothing on screen could take it off and open Apply.
+  const settled = stopsCommit(offer, form)
+  const idle = row.changed && settled.kind === 'levers' && settled.stop === null && settled.later === null
   // Your plan's own answers stand beside these only where they are of the same person.
   const planOwn = later !== undefined && plan.who === later ? plan : undefined
   const error = (on: typeof waitOn) => (wait !== undefined && waitOn === on ? { notes: <Notes notes={[]} error={wait} /> } : {})
@@ -1043,7 +1048,6 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
   const labelOf = <T extends string>(items: readonly { readonly value: T; readonly label: string }[], v: T | undefined) => items.find((i) => i.value === v)?.label ?? ''
   const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'yes' : 'no')
   const planBack = (label: string, moved: boolean, next: StopsForm) => (planOwn === undefined ? {} : { back: <Back label={label} pulled={moved} onBack={() => send(next)} /> })
-  const first = tablePerson(draft, later === 0 ? 1 : 0, 0, 0)
   return (
     <>
       {([0, 1] as const).map((i) => {
@@ -1058,7 +1062,7 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
             {...mine}
             label={label}
             compared={String(plan.years[i])}
-            back={<Back label={label} pulled={moved} onBack={() => move(undefined)} />}
+            back={<Back label={label} pulled={moved || idle} onBack={() => move(undefined)} />}
             {...error(i)}
             control={
               <>
@@ -1139,7 +1143,7 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
         </>
       ) : null}
       <div className="col-span-full flex flex-col gap-1 text-label text-stone-600 wide:pl-4">
-        {[...(later !== undefined && form.covers === false ? [slots.laterStopCoversNoNote(first.mid)] : []), ...(wait === undefined ? row.notes : row.notes.slice(1))].map((n) => (
+        {[...(later !== undefined && form.covers === false ? [slots.laterStopCoversNoNote(firstToStop(draft, later))] : []), ...(wait === undefined ? row.notes : row.notes.slice(1))].map((n) => (
           <p key={n}>{n}</p>
         ))}
       </div>

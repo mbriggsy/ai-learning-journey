@@ -206,6 +206,7 @@ describe('applyState — who works longer, a new income and a new account (schem
 
   it('a later stop alone applies, and says the date is found again; an income applies with no such words', () => {
     expect(applyState(draft, [later], BALANCES_YEAR, true)).toMatchObject({ kind: 'open', laterStopNote: copy.trayStopsApplyNote })
+    expect(applyState(draft, [{ kind: 'later-stop', choice: { kind: 'together' } }], BALANCES_YEAR, true)).toMatchObject({ laterStopNote: copy.trayStopsApplyTogether })
     const plain = applyState(draft, [income], BALANCES_YEAR, true)
     expect(plain.kind).toBe('open')
     expect(plain).not.toHaveProperty('laterStopNote')

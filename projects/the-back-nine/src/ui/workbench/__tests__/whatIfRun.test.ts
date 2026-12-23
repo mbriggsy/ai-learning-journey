@@ -1,3 +1,6 @@
+import { stopNotes } from '../../screens/retirement/analysisRuns'
+import { stopTimesOf } from '../tableRun'
+import { slots } from '../../copy'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
@@ -815,6 +818,17 @@ describe('whatIfRunFor — keys and waiting states', () => {
     // No style: the ask changes nothing, the key included.
     const plain = dated(dip, 5)
     expect(whatIfRunFor(plain, SEED, [x], BALANCES_YEAR, true)).toEqual(whatIfRunFor(plain, SEED, [x], BALANCES_YEAR, false))
+  })
+
+  it('a later-stop lever: the run’s own last stop, said by the what-if on a page that draws it alone (Savings); any other lever says nothing', () => {
+    const plan = dated(dip, 5)
+    const meta = runOf(whatIfRunFor(plan, SEED, [{ kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 1, years: 3, coversBoth: true } } }], BALANCES_YEAR, false)).meta
+    expect(meta).toMatchObject({ lastStopMoved: true, stopYear: dip.startCalendarYear + 5, lastStop: { person: 1, year: dip.startCalendarYear + 8 } })
+    const alone = (m: typeof meta) => stopNotes([{ title: 'New what-if', meta: m } as unknown as Parameters<typeof stopNotes>[0][number]], false)
+    expect(alone({ ...meta, route: 'dated' })).toEqual([slots.cashFlowsRunStopsDated('New what-if', stopTimesOf(meta)!)])
+    const other = runOf(whatIfRunFor(plan, SEED, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR, false)).meta
+    expect(other).not.toHaveProperty('lastStopMoved')
+    expect(alone({ ...other, route: 'dated' })).toEqual([])
   })
 
   it('the bundle key: a bundle with no kind that reads the clock keys exactly as its identity token, whatever the balances’ year and the answer; one holding a one-time lever keys once per year and per one-time list', () => {

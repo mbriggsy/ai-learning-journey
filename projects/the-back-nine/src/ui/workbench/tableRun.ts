@@ -118,6 +118,9 @@ export interface TableMeta {
    *  {@link stopTimesOf}, never by hand. `medicareFrom`: the year the run starts charging that person Medicare while they
    *  still work (a later job with no cover for both, U6), read off the run's own onsets. PRESENT only where there is one. */
   readonly lastStop?: { readonly person: number; readonly year: number; readonly medicareFrom?: number }
+  /** A what-if's run where who works past the first stop, or for how long, is not your plan's own. PRESENT only then, so a page
+   *  that shows the what-if alone still names its stops. */
+  readonly lastStopMoved?: true
   /** Beside `stopYear`: the answer's own stop (the band's, or the window top) or a what-if's stop-year lever
    *  (`buildTableBase`'s `stopFrom`), so the heading names a lever's year as the what-if's, never the answer's date. */
   readonly stopFrom?: 'answer' | 'lever'

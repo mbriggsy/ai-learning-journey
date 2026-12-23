@@ -3436,6 +3436,7 @@ export const copy = {
   trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
   // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
   trayStopsApplyNote: 'Apply writes how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
+  trayStopsApplyTogether: 'Apply writes that you both stop in the same year. B9 then finds your date again, so that year can move.',
   trayStopsApplyWithheld: 'Apply waits. This what-if moves the year the first of you stops, and B9 works that year out itself. Put it back to your plan’s year to apply the rest.',
   traySectionIncome: 'Income',
   trayAddIncome: 'A pension or other income',
@@ -3444,7 +3445,7 @@ export const copy = {
   // An annuity is bought with savings; adding its income alone would be money from nowhere.
   trayIncomeNoAnnuity: 'You can’t add an annuity here yet. B9 can’t take its price out of your savings.',
   trayAccountTitle: 'A new account in this what-if',
-  trayAccountOpens: 'This account opens at $0. B9 moves nothing into it from your other accounts.',
+  trayAccountOpens: 'This account opens at $0. B9 takes no money from your other accounts to open it.',
   trayAccountMixNote: 'B9 grows all your savings at one mix, set by today’s balances. This account starts at $0, so its mix doesn’t change that.',
   trayAccountDepositNeeded: 'Enter a deposit above $0.',
   trayRefusedLaterStop: 'This what-if changes who works longer. That needs both of you working, so it isn’t run.',

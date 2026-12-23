@@ -57,6 +57,7 @@
  * sets both, on the headline's spending track whoever asks ({@link copyBasesFor}). The key needs no year: the answer and the
  * bundle fix both.
  */
+import { laterStopFor } from '@intake/laterStop'
 import type { DateSurvivor } from '@shared/model'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
@@ -779,7 +780,10 @@ export function copyRunFor<R extends { readonly kind: string }>(
   if (differ !== null) return refused({ kind: 'futures-differ', field: differ })
   const { meta: tableMeta, views, rule } = tableRequestsOn(applied.draft, tables, answer.draft)
   // Why the copy's rows stop in the plan's year, off the plan's own answer and style, whatever style the copy holds.
-  const meta = withEnteredStop(tableMeta, answer)
+  const own = laterStopFor(answer.draft)
+  const copys = laterStopFor(applied.draft)
+  const lastStopMoved = own?.personIndex !== copys?.personIndex || own?.years !== copys?.years
+  const meta: TableMeta = { ...withEnteredStop(tableMeta, answer), ...(lastStopMoved ? { lastStopMoved: true } : {}) }
   // The spine's committed run kept its futures (a test's hand-built answer may carry none: no figure, never a guess).
   const planHealth: PlanHealth | undefined = !health
     ? undefined

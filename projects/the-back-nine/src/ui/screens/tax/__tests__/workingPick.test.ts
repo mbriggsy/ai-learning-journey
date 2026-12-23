@@ -48,6 +48,15 @@ describe('the rule, in counts', () => {
     expect(viewOf(workingRec({ bestOdds: { middleReal: 411_000 } })).workingNotes!.card).toMatch(/Another strategy lasts in 13,631 futures here\.$/)
   })
 
+  it('a grade read on the odds alone claims the odds alone, and never that the ranking is sure', () => {
+    const v = viewOf(workingRec({}, { gradeStatistic: 'survival' }))
+    expect([v.grade.word, v.grade.signalState]).toEqual(['B9 is fairly sure the recommended strategy’s odds beat the runner-up’s. It didn’t check how close the dollars are.', 'ungraded'])
+    // Read on the goal's dollars (nearly every future lasts), or with everyone stopped working, the word stays whole.
+    expect(viewOf(workingRec()).grade).toMatchObject({ word: copy.recommendGradeConfident, signalState: 'confident' })
+    expect(viewOf(payLessRec({ gradeStatistic: 'survival' })).grade.word).toBe(copy.recommendGradeConfident)
+    expect(viewOf(workingRec({}, { gradeStatistic: 'survival', grade: grade('coin-flip') })).grade.signalState).toBe('coin-flip')
+  })
+
   it('a close call with no cause to name says who it is close with', () => {
     expect(viewOf(workingRec({}, { grade: grade('coin-flip') })).grade.word).toBe('A close call with the runner-up')
   })

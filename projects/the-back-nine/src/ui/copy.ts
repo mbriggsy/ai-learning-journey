@@ -2598,6 +2598,12 @@ export const copy = {
   // just-do-it → fairly sure which strategy ranks FIRST: the grade reads the first against the runner-up alone, never the
   // rest of the list and never the dollars above it. Coin-flip → a close call. Terse verdicts (recommend* = verdict-scoped).
   recommendGradeConfident: 'B9 is fairly sure which strategy ranks first',
+  /** With someone still working and the grade read on the odds: the pick there is chosen on the goal's dollars among
+   *  strategies close on the odds, and no check reads the noise in those dollars. A pick $173 ahead in one set of futures
+   *  was level or behind in 10 of 21 others, with its odds ahead of the runner-up's in every one. So this names the one
+   *  thing tested and the one that was not. */
+  recommendGradeConfidentOdds:
+    'B9 is fairly sure the recommended strategy’s odds beat the runner-up’s. It didn’t check how close the dollars are.',
   recommendGradeCoinFlip: 'A close call',
   /** With someone still working, where no cause follows: the rule picks among plans close on the odds, so the call is close
    *  with the runner-up, never with the plan today. */

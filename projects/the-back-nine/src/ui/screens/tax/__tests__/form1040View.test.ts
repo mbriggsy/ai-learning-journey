@@ -20,7 +20,7 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number, track: 'lifestyle' |
   const { params, seed, options } = run.views.steady.request
   const res = simulate(params, seed, options)
   const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
-  return { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: 'k' }
+  return { kind: 'ready', rows, after: null, meta: run.meta, updating: false, answerKey: 'k' }
 }
 const formOf = (plan: RunRows, year: number | null = null, stateClause: string | null = null) => {
   const v = form1040View({ year, plan, stateClause })

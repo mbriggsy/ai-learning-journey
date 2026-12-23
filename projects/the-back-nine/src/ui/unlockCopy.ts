@@ -130,7 +130,7 @@ export type ResaveCopyKey = 'saveErrorQuota' | 'saveErrorReadOnly' | 'saveErrorP
 /**
  * Map a re-save refusal to its calm copy. The honesty decision here: `not-writable` on the
  * result screen means this tab cannot write — in practice a READ-ONLY open (a 2nd tab held
- * the writer at unlock; `secondTab` is captured ONCE, session.ts:505) — and the ONLY remedy
+ * the writer at unlock; `secondTab` is captured ONCE, in `unlock`, session.ts) — and the ONLY remedy
  * is a RELOAD. It must never map to `saveErrorBusy`, whose "Close it there, then try again"
  * is a retry that cannot succeed in a read-only session (the same lying-dead-end shape the
  * edit-and-re-save fix exists to retire). `plan-changed` is the other refusal no retry can cure: another plan is stored
@@ -166,7 +166,7 @@ export type RestoreCopyKey =
   | 'restoreVaultExists' // a plan is stored here, and this restore was never asked to replace one
   | 'restoreReplaceChanged' // the same refusal of a replace: the stored plan is no longer the damaged one (since repaired)
   | 'restoreOpenElsewhere' // a replace while another tab has the plan open — save a change THERE first, it may be the last good copy
-  | 'restoreStoredUnopenable' // the same of the plan stored HERE, under the file's own key: nothing was written
+  | 'restoreStoredUnopenable' // the plan stored HERE decrypted whole under the file's own key and this build's decoder refused it: nothing was written
   | 'unlockNewerVersion' // file envelope (newer-format) or model (newer-version) from a newer app — NEVER "damaged"
   | 'recoverEqualsError' // the backend negative-pairing mirror bounced (the UI pre-check is the fast path)
   | 'saveErrorQuota'

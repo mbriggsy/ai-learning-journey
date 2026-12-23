@@ -7,7 +7,7 @@
  *
  * NO pre-`clearVault`, NO refuse-over-damaged — council-killed: `restoreVault` (backup.ts) validates
  * the file, opens its wrap and decrypts and decodes its model BEFORE any write, and `writeVault` clears
- * in-transaction (db.ts:233), so a bad file / wrong word attempt leaves a still-recoverable damaged vault
+ * in-transaction (`writeVault`, db.ts), so a bad file / wrong word attempt leaves a still-recoverable damaged vault
  * untouched. A pre-clear here would DESTROY it — the one data-loss path this surface must never
  * reintroduce.
  *
@@ -27,7 +27,7 @@
  * FAILURE ROUTING LIVES IN THE SEAM (`describeRestoreFailure`): each failure lands back on the
  * step that can fix it — wrong word re-opens the WORD field, a damaged file re-opens the FILE
  * picker (steering to ANOTHER copy, never "gone"), the negative-pairing bounce lands on set-new.
- * The UI also mirrors the backend's `recovery-equals-passphrase` guard (backup.ts:174) BEFORE the
+ * The UI also mirrors the backend's `recovery-equals-passphrase` guard (in `restoreVault`, backup.ts) BEFORE the
  * call, the way SaveFlow mirrors firstSave — instant feedback, backend stays the authority.
  *
  * THE SESSION IS NEVER UNLOCKED MID-FLOW. `session.restore` installs no session state, so Back
@@ -139,7 +139,7 @@ export function RestoreFlow({
   }
 
   function handleSetNew(checked: FloorCheckedPassphrase) {
-    // UI mirror of the backend's negative-pairing guard (backup.ts:174) — instant feedback before
+    // UI mirror of the backend's negative-pairing guard (in `restoreVault`, backup.ts) — instant feedback before
     // the ~1s derives; the backend arm stays the authority and routes back here if it ever fires.
     if (checked.value === word) {
       setPairError(copy.recoverEqualsError)
@@ -433,9 +433,19 @@ export function RestoreFlow({
                   {copy.exportRetry}
                 </Button>
               )}
-              <Button variant="neutral" onClick={() => setStep('file')}>
-                {copy.flowBack}
-              </Button>
+              {/* A whole stored plan this build can't read: never back to the file step. Its intro calls the plan damaged, and
+                  a file from another first Save chosen there would REPLACE it. Back leaves the flow, where there is a way out. */}
+              {opError === 'restoreStoredUnopenable' ? (
+                leave && (
+                  <Button variant="neutral" onClick={leave}>
+                    {copy.flowBack}
+                  </Button>
+                )
+              ) : (
+                <Button variant="neutral" onClick={() => setStep('file')}>
+                  {copy.flowBack}
+                </Button>
+              )}
             </div>
           </section>
         )}

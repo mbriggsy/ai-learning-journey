@@ -11,8 +11,10 @@
  * - saved: nothing to save (Back up where the tab can write);
  * - unsaved changes: Save your changes;
  * - saving: nothing (the write is in flight);
- * - save failed: the failure's sentence, as an alert, and Try again (or Reload, where the refusal says only a reload
- *   can save here: a retry would re-refuse, insight 054). Where another plan is stored here now
+ * - save failed: the failure's sentence, as an alert, and Try again with Back up beside it (a store emptied or a
+ *   connection closed under the tab refuses every retry, and the file is then the only way to keep this tab's plan);
+ *   or Reload alone, where the refusal says only a reload can save here: a retry would re-refuse, insight 054. Where
+ *   another plan is stored here now
  *   (`saveErrorPlanChanged`) it is Back up, then Reload: the reload drops this tab's plan, so the file comes first;
  * - read-only (a second tab holds the plan): the reason, and no Save, no Back up (plan 4.0's read-only rule);
  * - not saveable (an answer missing facts): the reason, and no Save.
@@ -82,7 +84,9 @@ export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = fal
         items:
           save.errorKey === 'saveErrorPlanChanged'
             ? [...backup, reload]
-            : [save.errorKey === 'saveErrorReadOnly' ? reload : { action: 'retry', label: copy.exportRetry }],
+            : save.errorKey === 'saveErrorReadOnly'
+              ? [reload]
+              : [{ action: 'retry', label: copy.exportRetry }, ...backup],
       }
     }
     default: {

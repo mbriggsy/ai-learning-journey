@@ -773,7 +773,10 @@ export function createSession(db: VaultDb): VaultSession {
         const result = await restoreVault(db, fileText, recoveryPassphrase, newPassphrase, replacing ?? undefined)
         if (result.ok) unreadable = null
         // HONESTY ARM: the file the user JUST RESTORED FROM is itself the off-device artifact —
-        // recoveryWrap + model rode in from it — so a post-restore re-offer would be FALSE. Record
+        // recoveryWrap + model rode in from it — so a post-restore re-offer would be FALSE. (In the
+        // KEPT case only the recovery wrap rode in: the kept plan may be in no file. The note is still
+        // made, because "You haven't saved a backup file from here yet" would be false of a file he
+        // has just used; the kept step's own words say which plan the file holds.) Record
         // the note NOW, serialized AFTER restoreVault's own committed write (its FIFO step already
         // drained; no nesting, no deadlock). A failed note write degrades to a spurious re-offer
         // (safe) — it must NEVER fail the restore, so it is swallowed.

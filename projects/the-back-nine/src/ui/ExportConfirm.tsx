@@ -1,7 +1,7 @@
 /**
  * U8 mandatory backup-export step. The block is satisfiable by ANY observable channel —
  * download OR copy OR show-the-text — with a MANDATORY non-download fallback, because
- * `exportVault` returns a STRING and only the OS download can fail (iOS-PWA / locked-down
+ * the backup file is a STRING and only the OS download can fail (iOS-PWA / locked-down
  * storage would otherwise brick an un-skippable gate). The show-text path has no OS
  * dependency, so the gate can always be cleared. No remind-me-later bypass: Finish is
  * `aria-disabled` (never native `disabled`) until the backup is saved by some channel.
@@ -47,8 +47,8 @@ export function ExportConfirm({
   const [confirmKey, setConfirmKey] = useState<'exportDownloaded' | 'exportCopied' | null>(null)
   const [exportError, setExportError] = useState(false)
 
-  // Read the just-committed vault back into a backup file (firstSave already committed it). A failure
-  // here is RARE — the vault is on disk — but it MUST surface: the {ok:false} arm OR a rejected
+  // Build the backup file from the plan the open session holds (`exportVaultFile`; since 2026-12-23 it no longer
+  // trusts a read of the stored plan). A failure here is RARE, but it MUST surface: the {ok:false} arm OR a rejected
   // read (an IndexedDB read transaction can throw) would otherwise leave `fileText` null, disabling
   // every channel and leaving Finish un-clearable with NO error — stranding the user on the one gate
   // whose whole purpose is the survivor's off-device artifact. A calm message + retry, never silence.

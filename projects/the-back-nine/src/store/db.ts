@@ -261,6 +261,8 @@ export type PlanChangedRefusal = { readonly ok: false; readonly reason: 'plan-ch
  * one that differs has two causes, and the PASSPHRASE wrap tells them apart. Every restore mints a new passphrase wrap,
  * so beside the caller's own passphrase wrap it is rot, never a restore: `heal` puts the good copy back in the same
  * transaction (refused, he would reload and take the rotted one as his own). Anything else is another plan.
+ * The caller's own copy is trusted as read: a tab that opened by passphrase AFTER the rot holds the rotted wrap, and
+ * nothing can see that without the recovery word.
  */
 function judgeWraps(
   stored: { readonly model: unknown; readonly passphraseWrap: unknown; readonly recoveryWrap: unknown },

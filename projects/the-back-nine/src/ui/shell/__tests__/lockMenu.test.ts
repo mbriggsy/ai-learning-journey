@@ -64,11 +64,16 @@ describe('lockMenu — each save state', () => {
     expect(composeLockMenu({ save: { kind: 'saving' }, readOnly: false, canBackUp: false }).sentence).toBe(copy.resavePending)
   })
 
-  it('a failed save says why, as an alert, and offers retry; the read-only refusal offers the reload a retry can’t replace', () => {
+  it('a failed save says why, as an alert, and offers retry with the backup beside it; the read-only refusal offers the reload a retry can’t replace', () => {
     const failed = composeLockMenu({ save: { kind: 'failed', errorKey: 'saveErrorFailed' }, readOnly: false, canBackUp: true })
     expect(failed.alert).toBe(true)
     expect(failed.sentence).toBe(copy.saveErrorFailed)
-    expect(failed.items).toEqual([{ action: 'retry', label: copy.exportRetry }])
+    // The backup stays in reach: a store emptied under the tab refuses every retry, and the file is the way out.
+    expect(failed.items).toEqual([
+      { action: 'retry', label: copy.exportRetry },
+      { action: 'backup', label: copy.backupDoorCta },
+    ])
+    expect(actions({ kind: 'failed', errorKey: 'saveErrorFailed' }, false, false), 'no backup where the tab cannot make one').toEqual(['retry'])
     expect(actions({ kind: 'failed', errorKey: 'saveErrorReadOnly' })).toEqual(['reload'])
   })
 

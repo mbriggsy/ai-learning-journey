@@ -637,12 +637,21 @@ describe('a tab never writes under a key the stored wraps cannot open', () => {
     expect((await tabA.save(EDITED)).ok, '[non-vacuity] the same Save lands before that restore').toBe(true)
     const other = await restoredElsewhere(db, file)
     const before = await rawStore(db)
-    expect(await tabA.save(EDITED)).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await tabA.save({ ...EDITED, annualSpendingReal: 57_500 })).toEqual({ ok: false, reason: 'plan-changed' })
     expect(await rawStore(db)).toEqual(before)
-    expect(tabA.currentModel(), 'this tab still holds its own plan').toEqual(EDITED)
+    expect(tabA.currentModel(), 'this tab still holds its own plan, as LAST SAVED, not the refused one').toEqual(EDITED)
+    // The file he is told to take holds that last saved plan too, never the figures the refused Save carried.
+    const exported = await tabA.exportBackup(db)
+    if (!exported.ok) throw new Error('the export after a refused Save gave no file')
     // The plan stored here is whole and opens with the passphrase set at that restore.
     expect((await other.unlock(NEW_PASSPHRASE)).ok).toBe(true)
     expect(other.currentModel()).toEqual(FOREIGN)
+    // On a device that holds nothing, tab A's file brings back tab A's plan as last saved.
+    globalThis.indexedDB = new IDBFactory()
+    const reader = createSession(await openVaultDb())
+    expect((await reader.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass('zephyr quilt marble 33 onset'))).ok).toBe(true)
+    expect((await reader.unlock('zephyr quilt marble 33 onset')).ok).toBe(true)
+    expect(reader.currentModel()).toEqual(EDITED)
   })
 
   it.each(['unlocked', 'recovery-unlocked'] as const)('PLANTED-FAIL: the same for a new passphrase set in a tab that is %s; the refusal leaves the session as it was', async (status) => {

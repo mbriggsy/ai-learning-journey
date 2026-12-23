@@ -193,7 +193,7 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
   })
 
-  it('a STORED plan this build cannot read: the panel says nothing changed, with the newer version’s door, Back, and no Try again', async () => {
+  it('a STORED plan this build cannot read: the panel says nothing changed, with the newer version’s door and no Try again', async () => {
     restore.mockResolvedValue({ ok: false, reason: 'stored-plan-unopenable' })
     render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} />)
     await reachSetNew()
@@ -202,8 +202,22 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: copy.exportRetry })).toBeNull()
     expect(screen.queryByRole('button', { name: copy.restoreRetry })).toBeNull()
+    // PLANTED-FAIL: no way back to the file step. The plan is whole, that step calls it damaged, and another first Save's
+    // file chosen there would replace it.
+    expect(screen.queryByRole('button', { name: copy.flowBack })).toBeNull()
+  })
+
+  it('the same refusal where the flow can be left: Back leaves it, never to the file step', async () => {
+    restore.mockResolvedValue({ ok: false, reason: 'stored-plan-unopenable' })
+    const onCancel = vi.fn()
+    render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} replaces onCancel={onCancel} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    fireEvent.click(await screen.findByRole('button', { name: copy.restoreReplaceYes }))
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreStoredUnopenable)
     fireEvent.click(screen.getByRole('button', { name: copy.flowBack }))
-    expect(fileInput()).toBeInTheDocument()
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('input[type="file"]')).toBeNull()
   })
 
   it('an operational failure lands on the error panel; Try again RE-ATTEMPTS with the held inputs', async () => {

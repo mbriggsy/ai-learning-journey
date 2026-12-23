@@ -1262,9 +1262,9 @@ export const copy = {
   exportTextSaved: 'I’ve saved the file',
   exportBlocked: 'Save a backup file first. Download it, copy it, or show the text and press “I’ve saved the file”.',
   exportFinish: 'Finish',
-  // The rare case where reading the just-committed vault back into a file fails (a storage
-  // read hiccup). The plan itself is already on disk — only the backup copy didn't build — so
-  // the message reassures and offers a retry, never a silent dead-end on this mandatory gate.
+  // The rare case where no backup file is built. Since 2026-12-23 an open session builds the file from the plan it
+  // holds, so this shows only when the call itself throws or no session holds a key. A retry is offered, never a
+  // silent dead-end on this mandatory gate.
   exportUnavailable:
     'B9 couldn’t make your backup file. Try again. If it fails again, reload the page to check your saved plan.',
   exportRetry: 'Try again',
@@ -1318,7 +1318,7 @@ export const copy = {
   // ANOTHER copy of the export — never "it's gone", never a bare "corrupt".
   restoreHeading: 'Restore from your backup',
   restoreIntro:
-    'B9 can’t read the plan saved in this browser. It looks damaged. To get it back, you need your backup file and your recovery word. If they still open the saved plan, B9 keeps it. If not, your plan comes back as it was when you made your backup file.',
+    'B9 can’t read the plan saved in this browser. It looks damaged. To get it back, you need your backup file and your recovery word. If your backup file also opens the saved plan, B9 keeps it. If not, your plan comes back as it was when you made your backup file.',
   // The cold-entry intro variant: opened from ColdStart, the restore door serves a wiped/evicted
   // NO-vault device — there is no damaged plan on disk, so the damaged-framed restoreIntro above
   // would misread ("the plan saved in this browser… looks damaged" when there is none). Same steps,

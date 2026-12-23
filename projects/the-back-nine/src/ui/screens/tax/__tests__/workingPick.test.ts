@@ -45,7 +45,7 @@ describe('the pick’s headline, on the figures the page prints', () => {
 
 describe('the rule, in counts', () => {
   it('another strategy level on the goal is said with its count alone', () => {
-    expect(viewOf(workingRec({ bestOdds: { middleReal: 411_000 } })).workingNotes!.card).toMatch(/Another strategy lasts in 13,631 here\.$/)
+    expect(viewOf(workingRec({ bestOdds: { middleReal: 411_000 } })).workingNotes!.card).toMatch(/Another strategy lasts in 13,631 futures here\.$/)
   })
 
   it('a close call with no cause to name says who it is close with', () => {
@@ -63,7 +63,7 @@ describe('the rule, in counts', () => {
 
   it('both counts, what the best odds would have cost, the rule and whose futures these are', () => {
     expect(viewOf(workingRec()).workingNotes).toEqual({
-      card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631, but it costs more.',
+      card: 'Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631 futures, but it costs more.',
       scope: [
         'B9 chose this strategy with one set of futures. To help your goal, B9 can pass over the strategy with the best odds. Your money then runs out in at most 1 more of every 400 futures.',
         'The counts here come from a second set, so the gap can be a little wider. They can also differ a little from the counts on your other pages.',
@@ -73,7 +73,7 @@ describe('the rule, in counts', () => {
 
   it('another strategy is named only where its count is higher here, and says so where it reads better on both', () => {
     expect(viewOf(workingRec({ bestOdds: { lasting: 13_600 } })).workingNotes!.card).not.toContain('Another strategy')
-    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes!.card).toContain('Another strategy lasts in 13,631 here. It did worse on your goal in the futures B9 chose with.')
+    expect(viewOf(workingRec({ bestOdds: { middleReal: 400_000 } })).workingNotes!.card).toContain('Another strategy lasts in 13,631 futures here. It did worse on your goal in the futures B9 chose with.')
   })
 
   it('a close call names a cause it knows, and never chance: the rule itself picks inside that gap', () => {

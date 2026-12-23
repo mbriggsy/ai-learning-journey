@@ -314,7 +314,7 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
     }
     const { file: _file, health, ...said } = p
     // Health Care's own stop line is today's until the page follows the headline.
-    expect(health.some((l) => /^(On this page|(With [^,]+, )?B9 found no date through \d{4}\. So on this page), (work stops|you stop working) in/.test(l)), 'Health Care’s stop line').toBe(true)
+    expect(health.some((l) => /^(On this page|(With [^,]+, )?B9 found no date (for your plan )?through \d{4}\. So on this page), (work stops|you stop working) in/.test(l)), 'Health Care’s stop line').toBe(true)
     for (const [page, lines] of Object.entries(said)) {
       const all = lines.join(' ')
       expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses|the year your answer uses|, your date\.|(^|\. )B9 found no date/)
@@ -352,9 +352,9 @@ describe('where the two years agree, every page prints what it printed before', 
     const p = pages(STYLED_WORKING.neither.answer)
     expect(p.cashFlows).toContain('B9 found no date for your plan through 2036. So in this table, work stops in 2036.')
     expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, work stops in 2036.')
-    expect(p.claims).toContain('B9 found no date through 2036. So in all these figures, work stops in 2036, the last year B9 tries.')
+    expect(p.claims).toContain('B9 found no date for your plan through 2036. So in all these figures, work stops in 2036, the last year B9 tries.')
     expect(p.stress).toEqual(['B9 found no date in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.'])
-    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('B9 found no date through 2036. So on this page, work stops in 2036, the last year B9 tries.')
+    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('B9 found no date for your plan through 2036. So on this page, work stops in 2036, the last year B9 tries.')
   })
 })
 

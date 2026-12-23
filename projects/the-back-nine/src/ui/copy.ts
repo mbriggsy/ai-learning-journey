@@ -2676,11 +2676,11 @@ export const copy = {
   // order and the recommended one's).
   // recGradeNote* ⇒ swept ("can" / "could" carry each). ⚑ Every branch's words are Briggsy's to close.
   recGradeNoteHingeNoConversionPlanToday:
-    'B9 can overstate what a Roth conversion gains. That could explain the gap to your plan, which converts nothing. Converting could help or hurt.',
+    'These figures can overstate what a Roth conversion gains. That could explain the gap to your plan, which converts nothing. Converting could help or hurt.',
   recGradeNoteHingeNoConversionTwin:
-    'B9 can overstate what a Roth conversion gains. That could explain the gap to the same withdrawal order with no conversion. Converting could help or hurt.',
+    'These figures can overstate what a Roth conversion gains. That could explain the gap to the same withdrawal order with no conversion. Converting could help or hurt.',
   recGradeNoteHingeNoConversionRunnerUp:
-    'B9 can overstate what a Roth conversion gains. That could explain the gap to the runner-up, the same withdrawal order with no conversion. Converting could help or hurt.',
+    'These figures can overstate what a Roth conversion gains. That could explain the gap to the runner-up, the same withdrawal order with no conversion. Converting could help or hurt.',
   // The calm caveat when the confidence GRADE couldn't be computed (a one-arm set, or the paths were
   // too few) — the delta still shows, but the "how close is this call" read is withheld honestly.
   recGradeNoteUngraded:
@@ -9288,7 +9288,7 @@ export const slots = {
     return pick === null ? `${name} is lost: your plan has ${plan}.` : plan === null ? `${name} is now found, in ${pick}.` : `${name} moves from ${plan} to ${pick}.`
   },
   savedPickReadsLower: (rule: string, its: string, plan: string): string =>
-    `With your ${rule}, this strategy has lower odds than your plan: ${its} against ${plan}. B9 ranked it without ${rule}.`,
+    `With your ${rule}, this strategy has lower odds than your plan: ${its} futures against ${plan}. B9 ranked it without ${rule}.`,
   workbenchRowNotKeptAskedWhere: (): string => `“${copy.profileWorkingCostName}”, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
   workbenchRowNotKeptUnanswered: (amount: string): string => `${slots.workbenchRowNotKeptUnsaid(amount)} ${slots.workbenchRowNotKeptAskedWhere()}`,
   workbenchRowNotKeptWaiting: (amount: string): string =>
@@ -11118,10 +11118,10 @@ export const slots = {
    *  here too; otherwise it was worse on the futures the pick was chosen with, which is why it was passed over. */
   taxStratHigherCount: (lasting: string, goal: 'pay-less-tax' | 'leave-more', worse: boolean | 'level'): string =>
     worse === 'level'
-      ? `Another strategy lasts in ${lasting} here.`
+      ? `Another strategy lasts in ${lasting} futures here.`
       : worse
-      ? `Another strategy lasts in ${lasting}, but it ${goal === 'pay-less-tax' ? 'costs more' : 'leaves less to your heirs'}.`
-      : `Another strategy lasts in ${lasting} here. It did worse on your goal in the futures B9 chose with.`,
+      ? `Another strategy lasts in ${lasting} futures, but it ${goal === 'pay-less-tax' ? 'costs more' : 'leaves less to your heirs'}.`
+      : `Another strategy lasts in ${lasting} futures here. It did worse on your goal in the futures B9 chose with.`,
   recRunnerUpAheadHere: (higher: boolean): string =>
     `Its figure is ${higher ? 'higher' : 'lower'} here, but B9 ranks on a different set of futures. There, the odds your money lasts come before this figure. So a tiny difference in those odds, or this figure on those futures, can put the recommended strategy first.`,
   taxStratValue: (fig: string): string => `~$${fig}`,
@@ -11146,13 +11146,13 @@ export const slots = {
    *  direction between the recommended plan and the plan read. Review wf F1 (2026-12-03). ⚑ The words are Briggsy's to
    *  close. */
   recGradeNoteHingeNoConversionOtherOrderRanked: (order: string, winnerOrder: string): string =>
-    `B9 can overstate what a Roth conversion gains. That could explain the gap to a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy, and it ranked below the “${order}” one.`,
+    `These figures can overstate what a Roth conversion gains. That could explain the gap to a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy, and it ranked below the “${order}” one.`,
   recGradeNoteHingeNoConversionOtherOrderUnscored: (order: string, winnerOrder: string): string =>
-    `B9 can overstate what a Roth conversion gains. That could explain the gap to a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy.`,
+    `These figures can overstate what a Roth conversion gains. That could explain the gap to a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked: (order: string, winnerOrder: string): string =>
-    `B9 can overstate what a Roth conversion gains. That could explain the gap to the runner-up, a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy, and it ranked below the runner-up.`,
+    `These figures can overstate what a Roth conversion gains. That could explain the gap to the runner-up, a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy, and it ranked below the runner-up.`,
   recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: (order: string, winnerOrder: string): string =>
-    `B9 can overstate what a Roth conversion gains. That could explain the gap to the runner-up, a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy.`,
+    `These figures can overstate what a Roth conversion gains. That could explain the gap to the runner-up, a “${order}” strategy that converts nothing. Converting could help or hurt. “${winnerOrder}” without its conversion is a different strategy.`,
   // --- Tax → Tax Estimate (tax by year, `taxEstimateView.ts`). Figures arrive formatted, to the dollar. ---
   form1040Title: (year: number): string => `U.S. Individual Income Tax Return, ${year}`,
   taxEstimateYear: (year: number): string => `Your taxes in ${year}`,
@@ -11516,9 +11516,9 @@ export const slots = {
   claimsWorkStops: (at: StopTimes): string => `In all these figures, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
   /** No date on the full budget, where the essentials alone have one. `rule`: the style that does give the full budget a date. */
   strategyNoFullDate: (place: 'claims' | 'figures', at: StopTimes, rule: string | null): string =>
-    `With your full spending${rule === null ? '' : ` and without your ${rule}`}, B9 found no date through ${at.year}. So ${ENTERED_STOP_PLACES[place].has(at)}, the last year B9 tries.${thenLastStop(at)}`,
+    `With your full spending${rule === null ? '' : ` and without your ${rule}`}, B9 found no date for your plan through ${at.year}. So ${ENTERED_STOP_PLACES[place].has(at)}, the last year B9 tries.${thenLastStop(at)}`,
   claimsWorkStopsNoDate: (at: StopTimes): string =>
-    `B9 found no date through ${at.year}. So in all these figures, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
+    `B9 found no date for your plan through ${at.year}. So in all these figures, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,
   claimsMoreLine: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetimes in the steady market`,
   claimsSameLine: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetimes in the steady market`,
@@ -11610,7 +11610,7 @@ export const slots = {
    *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
    *  essentials' own date), where the answer's date is the one as entered. */
   healthStopsIn: (at: StopTimes): string => `On this page, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
-  healthNoDate: (at: StopTimes): string => `B9 found no date through ${at.year}. So on this page, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
+  healthNoDate: (at: StopTimes): string => `B9 found no date for your plan through ${at.year}. So on this page, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   /** The same where the page reads the style's own rows (HEALTH CARE): the year your plan's rings read, your date with your
    *  style, or with none the window's last year. The price follows where S1 asks. */
   healthStopsStyle: (at: StopTimes, rule: string): string => `On this page, ${stopsIn(at)}, which is your date with ${rule}.${thenLastStop(at)}`,

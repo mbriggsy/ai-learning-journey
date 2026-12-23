@@ -79,6 +79,15 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   asked, by a session on this laptop or by the board itself, so a cloud session can have finished while its lamp
   still says `Working`. A dotted line joins a cloud lamp to the session that started it or wrote to it, and a
   message to it is a streak from that session up to the lamp.
+- **`13 done`, a chip at the end of the cloud lamps**, stands for the cloud sessions that are done, once there are
+  four or more: a pile of clouds with a check mark, and the count. They leave the strip, so the strip stays short
+  and the board keeps its room. Press the chip and they open in a panel over the board, each with its own lamp and
+  words; each is still a door, and each still opens its own strip. Press the chip again, press anywhere else, or
+  press Escape, and the panel shuts. It is shut on every page load. A session has one dotted line to the chip for
+  all its done cloud sessions, and a message to one of them lands on the chip. With three or fewer done, each keeps
+  its own lamp in the strip. On a phone the panel opens in place under the strip. Measured 2026-12-23 at
+  1440 x 731 with 21 cloud lamps, 13 of them done: unfolded, the strip left the board 246 px of height and 21 lamps
+  or labels sat on another session's; folded, the board has 423 px and none do.
 - **`Check now`**, above the cloud lamps, has the board ask the cloud about every cloud task of today: working or
   stopped, and when it last did anything. For each one that has stopped it then reads the run's closing words, once
   for each stop, and the lamp says what they came to: done, paused, stuck, or a question and whom it is for. The
@@ -98,7 +107,8 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
 - **The browser tab** shows a count, like `(1) The Tower`, while any session needs you.
 
 `http://localhost:9010/?demo` shows the same page with a made-up crew, for looking at it or taking a picture of it
-without showing real sessions.
+without showing real sessions. `?demo=full` adds a heavy day: eighteen cloud sessions, thirteen of them done, so the
+done ones stand behind the chip.
 
 ## Where the facts come from
 
@@ -233,3 +243,6 @@ It starts a second board on port 9011 against a made-up `~/.claude` in the temp 
 transcripts while it runs, and checks the pulses, the unread count, a turn that ends on a question (and what puts that
 lamp out), a question between two sessions (and what answers it), helpers and a workflow coming and going, the cloud lamps, the lookout against a stand-in for Claude Code,
 a session closing, and that no message body or address reaches the page.
+
+It reads the server's feed and never opens the page, so it cannot see a change to `index.html`. Look at a page
+change in a browser, at 1440 x 731 and at a phone's width, with `?demo` and `?demo=full`.

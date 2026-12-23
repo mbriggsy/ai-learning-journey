@@ -203,10 +203,56 @@
   @media (hover: hover) and (pointer: fine) { #look:not([disabled]):hover { background: rgba(238, 243, 251, 0.16); } }
   #lookSaid { color: var(--steel); font-size: var(--t-0); }
   #sky { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); padding-left: 0.4rem; }
-  #sky .node { --lamp: 1.5rem; }
-  #sky .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.4rem; }
+  #sky .node, #done .node { --lamp: 1.5rem; }
+  #sky .inner, #done .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.4rem; }
   #sky .tag { margin: 0; max-width: 22rem; text-align: left; padding: 0.05em 0.45em 0.1em; border-radius: 0.45em; background: rgba(10, 18, 38, 0.38); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
-  #sky .win { display: none; }
+  #sky .win, #done .win { display: none; }
+  /* done cloud sessions fold away. Four or more stand behind one chip at the end of the strip: a pile of clouds with a
+     check mark and a count. A press opens them in a panel over the board, so the strip stays short and the board keeps
+     its room whether the panel is open or shut. */
+  #fold { display: flex; align-items: center; }
+  #fold[hidden] { display: none; }
+  #doneChip {
+    --lamp: 1.5rem; --k: 1;
+    font: inherit; color: var(--chrome); cursor: pointer; display: flex; align-items: center; gap: 0.9rem;
+    min-height: 2.4rem; margin-left: -0.55rem; padding: 0.15rem 0.8rem 0.15rem 0.55rem;
+    border: 1px solid var(--rule); border-radius: 0.6rem; background: rgba(238, 243, 251, 0.08);
+    transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+  }
+  #doneChip:active { transform: scale(0.97); }
+  #doneChip:focus-visible { outline: 2px solid var(--chrome); outline-offset: 2px; }
+  #doneChip[aria-expanded="true"] { background: rgba(238, 243, 251, 0.16); border-color: #4a5f8f; }
+  @media (hover: hover) and (pointer: fine) { #doneChip:hover { background: rgba(238, 243, 251, 0.16); } }
+  #doneChip .pile { position: relative; flex: none; width: var(--lamp); height: var(--lamp); margin-right: 0.1rem; }
+  #doneChip .pile > svg { position: absolute; inset: -22%; width: 144%; height: 144%; overflow: visible; }
+  #doneChip .pile > svg path { fill: none; stroke: var(--steel); stroke-width: 4; stroke-linejoin: round; }
+  #doneChip .pile > svg:nth-child(1) { transform: translate(0.56rem, -0.3rem); opacity: 0.3; }
+  #doneChip .pile > svg:nth-child(2) { transform: translate(0.28rem, -0.15rem); opacity: 0.5; }
+  #doneChip .lamp { display: block; }
+  #doneChip .sky { display: block; }
+  #doneChip .pct { display: grid; font-size: calc(var(--lamp) * 0.62); }
+  #doneChip .tag { margin: 0; text-align: left; }
+  #doneChip > i { flex: none; width: 0.5rem; height: 0.5rem; margin: -0.2rem 0 0 0.15rem; border-right: 2px solid var(--steel); border-bottom: 2px solid var(--steel); transform: rotate(45deg); transition: transform 160ms var(--ease-out); }
+  #doneChip[aria-expanded="true"] > i { margin-top: 0.2rem; transform: rotate(-135deg); }
+  #donePanel {
+    position: absolute; z-index: 2; left: var(--s-4); top: 0; width: min(62rem, calc(100% - 2 * var(--s-4)));
+    display: none; overflow-y: auto; padding: var(--s-2) var(--s-3); border-radius: 0.7rem; border: 1px solid #4a5f8f;
+    background:
+      linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, 0.07) 44%, rgba(255, 255, 255, 0.015) 52%, transparent 64%),
+      linear-gradient(165deg, #283c70, #090f22 70%); /* solid: the lamps under the panel must not show through its words */
+    box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(5, 9, 21, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    opacity: 0; transform: scale(0.96);
+    transition: opacity 90ms ease, transform 90ms ease, display 90ms allow-discrete;
+  }
+  #donePanel[data-open] {
+    display: block; opacity: 1; transform: none;
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), display 150ms allow-discrete;
+    @starting-style { opacity: 0; transform: scale(0.96); }
+  }
+  #donePanel[data-instant] { transition-duration: 0s; } /* opened or shut by keyboard: no wait, no motion */
+  #done { display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 0 var(--s-4); }
+  #done .inner { transition: none; } /* the panel comes in as one piece; its lamps do not each come in again */
+  #done .tag { margin: 0; max-width: none; text-align: left; }
   .sky { display: none; fill: none; stroke: var(--steel); stroke-width: 4; stroke-linejoin: round; opacity: 0.75; transition: stroke 400ms ease, opacity 400ms ease; }
   .node[data-cloud] .ring { animation: none; }
   .node[data-cloud] .ring circle { display: none; }
@@ -345,6 +391,10 @@
     #benchWrap { padding: var(--s-3); }
     #skyWrap { padding: var(--s-3) var(--s-3) var(--s-1); }
     #look { min-height: 2.25rem; padding: 0.2em 0.9em; }
+    /* on a phone the page scrolls, so the done sessions open in place under the strip */
+    #doneChip { min-height: 2.75rem; }
+    #donePanel { position: static; width: auto; margin-top: var(--s-2); }
+    #done { grid-template-columns: minmax(0, 1fr); }
     .held { white-space: normal; } /* a long name breaks inside the label, never past the edge of the screen */
     header { display: block; }
     #week { margin-top: var(--s-2); }
@@ -362,6 +412,8 @@
     #nodes .node { transition: none; }
     .inner, #feed li { transition: opacity 200ms ease; @starting-style { transform: none; } }
     #card, #card[data-open] { transform: none; }
+    #donePanel, #donePanel[data-open] { transform: none; }
+    #donePanel[data-open] { @starting-style { transform: none; } }
   }
 </style>
 </head>
@@ -386,7 +438,8 @@
     <button id="look" type="button" hidden>Check now</button>
     <span id="lookSaid" role="status"></span>
   </div>
-  <div id="sky" role="list"></div>
+  <div id="sky" role="list"><div id="fold" role="listitem" hidden><button id="doneChip" type="button" aria-expanded="false" aria-controls="donePanel"><span class="pile" aria-hidden="true"><svg viewBox="0 0 100 100"><path/></svg><svg viewBox="0 0 100 100"><path/></svg><span class="lamp"><svg class="ring" viewBox="0 0 100 100"><path class="sky"/></svg><span class="catch"></span><span class="pct">✓</span></span></span><span class="tag"><span class="name" id="doneCount"></span><span class="state" id="doneDo">Show them</span></span><i aria-hidden="true"></i></button></div></div>
+  <div id="donePanel"><div id="done" role="list" aria-label="Cloud sessions that are done"></div></div>
 </section>
 
 <main id="board" aria-label="Sessions that have messaged each other today">
@@ -538,6 +591,14 @@ const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minut
 // A stopped cloud session whose closing words were read: what they came to. It asks for him unless the question was
 // for the session that runs it.
 const asksYou = (c) => c.state === 'idle' && c.verdict === 'asked' && c.whom !== 'tower'
+const isDone = (c) => c.state === 'idle' && c.verdict === 'done'
+// Done cloud sessions fold away once there are four: they leave the strip and stand behind one chip at its end, and
+// the chip opens them in a panel over the board. Fewer than four stay in the strip, where they cost no extra row.
+const FOLD_AT = 4
+const doneEl = $('done'), donePanel = $('donePanel'), foldEl = $('fold'), doneChip = $('doneChip'), pileLamp = doneChip.querySelector('.lamp')
+for (const path of doneChip.querySelectorAll('path')) path.setAttribute('d', CLOUD)
+let folded = new Set() // the ids of the cloud lamps behind the chip
+let foldOpen = false
 const VERDICT = { done: 'Done', paused: 'Paused', stuck: 'Stuck' }
 function cloudWords(c) {
   const checked = c.at ? 'checked ' + howLong(c.at) + ' ago' : 'not checked yet'
@@ -554,7 +615,7 @@ function cloudWords(c) {
 }
 function paintCloud(n, c) {
   const look = asksYou(c) ? 'waiting' : (CLOUD_LOOK[c.state] ?? 'idle')
-  const done = c.state === 'idle' && c.verdict === 'done'
+  const done = isDone(c)
   n.root.toggleAttribute('data-cloud', true)
   n.root.toggleAttribute('data-done', done)
   n.pct.textContent = done ? '✓' : ''
@@ -562,8 +623,35 @@ function paintCloud(n, c) {
   n.name.textContent = c.name
   n.state.textContent = cloudWords(c)
   n.root.setAttribute('aria-label', c.name + ', in the cloud, ' + cloudWords(c))
-  if (n.root.parentNode !== skyEl) skyEl.appendChild(n.root)
+  const home = folded.has(c.id) ? doneEl : skyEl
+  if (n.root.parentNode !== home) home.appendChild(n.root)
 }
+// The panel hangs under the chip, never taller than the room left in the window, and grows out of the chip.
+const phoneWide = matchMedia('(max-width: 760px)')
+function seatFold() {
+  if (phoneWide.matches) { donePanel.style.top = donePanel.style.maxHeight = donePanel.style.transformOrigin = ''; return }
+  const wrap = $('skyWrap').getBoundingClientRect(), chip = doneChip.getBoundingClientRect()
+  const top = chip.bottom - wrap.top + 8
+  donePanel.style.top = top.toFixed(1) + 'px'
+  donePanel.style.maxHeight = Math.max(120, window.innerHeight - wrap.top - top - 12).toFixed(0) + 'px'
+  donePanel.style.transformOrigin = (chip.left + chip.width / 2 - wrap.left - donePanel.offsetLeft).toFixed(1) + 'px 0'
+}
+function setFold(open, instant) {
+  foldOpen = open
+  doneChip.setAttribute('aria-expanded', String(open))
+  $('doneDo').textContent = open ? 'Hide them' : 'Show them'
+  donePanel.toggleAttribute('data-instant', Boolean(instant))
+  donePanel.toggleAttribute('data-open', open)
+  if (open) seatFold()
+  else if (held && folded.has(held)) shut(true) // the strip for a lamp that just went out of sight
+}
+function paintFold() {
+  foldEl.hidden = !folded.size
+  if (!folded.size) { if (foldOpen) setFold(false, true); return }
+  $('doneCount').textContent = folded.size + ' done'
+}
+doneChip.addEventListener('click', (e) => setFold(!foldOpen, e.detail === 0)) // detail 0: the keyboard pressed it
+document.addEventListener('pointerdown', (e) => { if (foldOpen && !e.target.closest?.('#donePanel, #fold')) setFold(false) })
 
 // The coordinator sits in the middle; everyone else it has talked with stands on an oval around it, in name order.
 function place(glide = true) {
@@ -620,8 +708,12 @@ function place(glide = true) {
   $('empty').hidden = spots.size > 0
   // The cloud lamps stand in their own strip above the board. Each one's spot is where its lamp is now, measured from
   // the board's corner, so a line or a streak can reach it.
+  // A done session behind the chip has the chip's spot, open or shut.
   const corner = board.getBoundingClientRect()
+  const pile = folded.size ? pileLamp.getBoundingClientRect() : null
+  const pileAt = pile?.width ? { x: pile.left + pile.width / 2 - corner.left, y: pile.top + pile.height / 2 - corner.top, r: pile.width * 0.8 } : null
   for (const c of snap.cloud ?? []) {
+    if (folded.has(c.id)) { if (pileAt) spots.set(c.id, pileAt); continue }
     const lamp = nodes.get(c.id)?.lamp.getBoundingClientRect()
     if (lamp?.width) spots.set(c.id, { x: lamp.left + lamp.width / 2 - corner.left, y: lamp.top + lamp.height / 2 - corner.top, r: lamp.width * 0.8 })
   }
@@ -641,8 +733,16 @@ function place(glide = true) {
     line.style.opacity = age < 10 * 60000 ? 0.85 : age < 60 * 60000 ? 0.45 : 0.2
   }
   for (const p of snap.pairs) join(p.a + '|' + p.b, p)
-  for (const t of snap.ties ?? []) join('tie|' + t.a + '|' + t.b, t, 'tie')
+  // A session gets one dotted line to the chip for all its done cloud sessions behind it, not one line for each.
+  const toPile = new Map()
+  for (const t of snap.ties ?? []) {
+    if (!folded.has(t.b)) { join('tie|' + t.a + '|' + t.b, t, 'tie'); continue }
+    const sum = toPile.get(t.a)
+    if (sum) { sum.n += t.n; sum.last = Math.max(sum.last, t.last) } else toPile.set(t.a, { a: t.a, b: t.b, n: t.n, last: t.last })
+  }
+  for (const [a, t] of toPile) join('tie|' + a + '|done', t, 'tie')
   for (const [key, line] of lines) if (!keep.has(key)) { line.remove(); lines.delete(key) }
+  if (foldOpen) seatFold()
 }
 
 function head() {
@@ -653,7 +753,7 @@ function head() {
   // One count of everyone, on this laptop and in the cloud, and each figure says how many of it are in the cloud.
   const sky = snap.cloud ?? []
   const up = sky.filter((c) => c.state === 'running').length, due = sky.filter((c) => c.state === 'due').length, ask = sky.filter(asksYou).length
-  const done = sky.filter((c) => c.state === 'idle' && c.verdict === 'done').length // finished is not the same as idle
+  const done = sky.filter(isDone).length // finished is not the same as idle
   const both = (here, there, word) => here + there + ' ' + word + (there ? ' (' + there + ' in the cloud)' : '')
   const parts = []
   if (n.waiting + ask) parts.push([both(n.waiting, ask, n.waiting + ask === 1 ? 'needs you' : 'need you'), true])
@@ -715,6 +815,8 @@ function feed() {
 function apply(next) {
   snap = next
   const sky = snap.cloud ?? [] // a board started before cloud sessions were added sends none
+  const finished = sky.filter(isDone)
+  folded = new Set(finished.length >= FOLD_AT ? finished.map((c) => c.id) : [])
   const ids = new Set([...snap.sessions, ...sky].map((s) => s.id))
   for (const [id, n] of nodes) {
     if (ids.has(id)) continue
@@ -744,7 +846,9 @@ function apply(next) {
     }
   }
   inOrder(benchEl, snap.sessions.filter((s) => !s.talked).map((s) => nodes.get(s.id).root))
-  inOrder(skyEl, sky.map((c) => nodes.get(c.id).root))
+  inOrder(skyEl, [...sky.filter((c) => !folded.has(c.id)).map((c) => nodes.get(c.id).root), foldEl]) // the chip stays last
+  inOrder(doneEl, sky.filter((c) => folded.has(c.id)).map((c) => nodes.get(c.id).root))
+  paintFold()
   head(); place(); feed() // head() shows or hides the standing-by strip, which changes the board's height
   refreshCard()
 }
@@ -966,7 +1070,7 @@ function seat() {
   const lamp = n.lamp.getBoundingClientRect(), inner = n.inner.getBoundingClientRect()
   const gap = 14 + lamp.width * 0.3
   let x, y
-  if (n.root.parentNode === skyEl) { x = inner.left; y = inner.bottom + 8 }
+  if (n.root.parentNode === skyEl || n.root.parentNode === doneEl) { x = inner.left; y = inner.bottom + 8 }
   else if (n.root.parentNode === benchEl) { x = inner.left; y = inner.top - 8 - h }
   else if (vw < 620) { x = lamp.left + lamp.width / 2 - w / 2; y = inner.bottom + 8; if (y + h > vh - 8) y = lamp.top - gap - h }
   else { x = lamp.right + gap; if (x + w > vw - 8) x = lamp.left - gap - w; y = lamp.top + lamp.height / 2 - Math.min(h * 0.3, 90) }
@@ -975,6 +1079,7 @@ function seat() {
 function refreshCard() {
   if (!held) return
   if (!fillCard()) return shut(true)
+  if (folded.has(held) && !foldOpen) return shut(true) // its lamp went behind the chip while the strip was open
   seat()
   clearTimeout(refreshCard.after)
   refreshCard.after = setTimeout(() => held && seat(), 700) // a lamp that is gliding to a new spot takes its strip along
@@ -1016,7 +1121,16 @@ document.addEventListener('pointerover', (e) => {
 document.documentElement.addEventListener('pointerleave', () => { underPointer = null; shut() })
 document.addEventListener('focusin', (e) => { const id = idAt(e.target); if (id && e.target.matches(':focus-visible')) hold(id, 'key') })
 document.addEventListener('focusout', (e) => { if (idAt(e.target) && held === idAt(e.target) && !underPointer) shut(true) })
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) shut(true) })
+// Escape shuts the open strip. With the done panel open and no strip on a lamp outside it, Escape shuts the panel, and
+// the keyboard goes back to the chip.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return
+  if (foldOpen && (!held || folded.has(held))) {
+    const inside = donePanel.contains(document.activeElement)
+    setFold(false, true)
+    if (inside) doneChip.focus()
+  } else if (held) shut(true)
+})
 document.addEventListener('click', (e) => {
   if (e.pointerType === 'mouse') return // a mouse already has hover
   const id = idAt(e.target)
@@ -1068,7 +1182,7 @@ function fly(m) {
   const from = `translate(${a.x + ux * a.r}px, ${a.y + uy * a.r}px) rotate(${turn}rad)`
   const to = `translate(${b.x - ux * b.r}px, ${b.y - uy * b.r}px) rotate(${turn}rad)`
   const land = () => {
-    const ring = nodes.get(m.to)?.lamp.querySelector('.catch')
+    const ring = (folded.has(m.to) ? pileLamp : nodes.get(m.to)?.lamp)?.querySelector('.catch') // behind the chip: the chip rings
     ring?.animate([{ opacity: 0.9, transform: 'scale(0.9)' }, { opacity: 0, transform: 'scale(1.7)' }], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }
   if (calm.matches) { land(); return true }
@@ -1142,6 +1256,16 @@ function demo() {
   state.look = { any: true, at: now - 3 * min }
   state.week = { used: 38, resets: now + 4.6 * 24 * 60 * min, at: now - min, up: 3, over: 42 }
   state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min, made: true }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min, made: true }, { a: 'b1', b: 'c3', n: 0, last: now, made: true }, { a: 't1', b: 'c4', n: 0, last: now - 30 * min, made: true }]
+  if (new URLSearchParams(location.search).get('demo') === 'full') {
+    // ?demo=full : a heavy day. Eighteen cloud sessions, thirteen of them done, so the done ones fold behind the chip.
+    for (let i = 5; i <= 18; i++) {
+      const c = { id: 'c' + i, name: 'cloud-' + i, state: 'idle', at: now - 6 * min, stopped: now - (20 + i * 9) * min, verdict: 'done', gist: 'Pushed its branch. Every check passes.', read: now - 6 * min }
+      if (i === 9) Object.assign(c, { verdict: 'paused', gist: 'It started a check run and goes on when that returns.' })
+      if (i === 14) Object.assign(c, { verdict: 'stuck', gist: 'It stopped on a usage limit.' })
+      state.cloud.push(c)
+      state.ties.push({ a: i % 3 ? 't1' : 'b1', b: c.id, n: 0, last: now - (20 + i * 9) * min, made: true })
+    }
+  }
   let k = 0
   const say = (from, to, read) => {
     const name = (id) => [...crew, ...state.cloud].find((c) => c.id === id).name

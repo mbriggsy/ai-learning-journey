@@ -4471,7 +4471,7 @@ export const copy = {
   taxAllocTitle: 'Your savings by how they’re taxed',
   taxAllocCentre: 'Your savings',
   taxAllocDescription: 'A ring of your savings, split by how each account is taxed. Each part’s total is on its button.',
-  taxAllocHint: 'Choose a part to see its accounts.',
+  taxAllocHint: 'Choose a part, on the ring or by its figure, to see its accounts.',
   taxAllocPartsLabel: 'Each part’s total',
   // Never "Brokerage": a bank account sits in this group too (`isBankAccount`), and Net Worth prints this word under its name.
   investBucketTaxable: 'Taxable',

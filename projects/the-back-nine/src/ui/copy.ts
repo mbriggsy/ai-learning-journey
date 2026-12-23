@@ -2523,7 +2523,7 @@ export const copy = {
   // This arm names the true dependency without re-diagnosing the missing fact (the answer's own
   // incomplete strip above already names it). Same calm declarative register.
   recommendSpineUnreadyNote:
-    'Your answer isn’t complete yet. B9 needs it before it can compare strategies.',
+    'Your answer isn’t complete yet. B9 needs it to compare strategies.',
   // Act-4 · U16 §S4 — the goal RE-PICK door (the committed beat's "aim at something else"): the
   // un-saved hypothetical is freely re-aimable, and a re-pick VISIBLY re-solves (both futures
   // update). A calm door label, NOT an imperative advice verb ("change" is not a directive verb, so it
@@ -2578,9 +2578,9 @@ export const copy = {
   //     exact reframe TONE is the N=1 cold-read's call (spec ⚑ #2). ---
 
   // The grade WORDS (the calibrated-confidence lockup headline; hedged-confident, never an absolute).
-  // just-do-it → fairly sure of the RANKING (never of the dollars above it); coin-flip → a close call. Terse verdicts
-  // (recommend* = verdict-scoped).
-  recommendGradeConfident: 'B9 is fairly sure of this ranking',
+  // just-do-it → fairly sure which strategy ranks FIRST: the grade reads the first against the runner-up alone, never the
+  // rest of the list and never the dollars above it. Coin-flip → a close call. Terse verdicts (recommend* = verdict-scoped).
+  recommendGradeConfident: 'B9 is fairly sure which strategy ranks first',
   recommendGradeCoinFlip: 'A close call',
   /** With someone still working, where no cause follows: the rule picks among plans close on the odds, so the call is close
    *  with the runner-up, never with the plan today. */
@@ -2638,7 +2638,7 @@ export const copy = {
   // milestone 2's review, round 3 (a P0): it compares winner and runner-up, never the household's plan, so `order`
   // read "already" while switching saved ~$45,000.
   recComposeAlready:
-    'For your goal, your plan already does about as well as anything B9 would recommend.',
+    'For your goal, your plan already does about as well as anything B9 would recommend, or better.',
 
   // The ShapeDisclosure note (composeShapeDisclosure → HUMANE): the grade's LEVEL rides methodology
   // substrate that isn't final, so treat the exact edge as a lean, not a lock. recGradeNote* ⇒ swept
@@ -2648,7 +2648,7 @@ export const copy = {
   // walk consumes them whenever the run carries the default bytes — i.e. any household that has not
   // overridden those assumptions. Witnessed rendering on the ?seed=buckets leave-more commit.
   recGradeNoteShape:
-    'Some of the figures behind this are B9’s own estimates. The gap between strategies could be bigger or smaller than shown.',
+    'Some of the figures behind this are B9’s own estimates. If they’re off, the gap between strategies could change, and so could the ranking.',
   // The coin-flip HINGE — names WHAT IT HINGES ON from the payload's named driver (never a fabricated
   // cause). The ACA-regime probe, the sampling-noise sentinel, and a fail-closed generic for any future
   // probe name. recGradeNote* ⇒ swept ("can" carries each). The generic has a SECOND role since council
@@ -2710,7 +2710,7 @@ export const copy = {
   recHoldPrimaryDirectional:
     'A figure this ranking leans on isn’t final yet. It could still change, so B9 isn’t recommending a strategy.',
   recHoldEpsilon:
-    'B9 is missing one of the numbers it uses to judge a ranking. The ranking could be wrong, so it isn’t recommending a strategy.',
+    'B9 is missing one of the numbers it uses to judge a ranking. The ranking could be wrong, so B9 isn’t recommending a strategy.',
   recHoldGeneric:
     'B9 can’t rank strategies for this plan well enough to recommend one. A guess could mislead you.',
   // The DEMOTION-AXIS hold (the Tier-0 crash fix, 2026-08-03). Before this key existed, a well-funded
@@ -2727,7 +2727,7 @@ export const copy = {
   // The COUPLING caveat (Q5, from the red team's Attack 4): withdrawal order and conversions rank
   // JOINTLY, so a sequencing-only winner is a coupled sub-solution — the read for now, not the last word.
   recHoldCoupling:
-    'B9 weighs withdrawal order and Roth conversions together. So this order could change once it can rank conversions too.',
+    'B9 weighs withdrawal order and Roth conversions together. So this order could change once B9 can rank conversions too.',
 
   // --- Act-4 · U16 §S3b — the disclosures adjacent to the delta (R7 nets) + the viz arm labels + the
   //     grade-signal standalone aria name. recDisc* ⇒ require-hedge-swept (each wears its modal — a
@@ -2746,13 +2746,13 @@ export const copy = {
   // out. HIS words (2026-10-05): "compares federal tax only" became false on pay-less-tax once premiums
   // are in the comparison, and renders on BOTH goals. Drops for a priced state (stateTaxDisclosure.ts).
   recDiscStateTax:
-    'This comparison leaves out your state’s income tax, which could move it either way.',
+    'This comparison leaves out any state income tax, which could move it either way.',
   // The pay-less-tax ALL-IN scope note (the all-in cost ruling, 2026-10-05) — rendered ONLY on a pay-less-tax run
   // whose BUILT overlay priced healthcare (`healthcarePriced`, recommendationView.ts). It names the
   // residual the hero cannot: "premiums" must never read as out-of-pocket costs, and plan cost-sharing
   // (deductibles, copays) is not in the objective. "could" hedges.
   recDiscAllInScopeWorking:
-    'This counts your health premiums and income tax. In a working year, that’s only the tax your savings add, not the tax on your pay. It leaves out premiums a job covers. It also leaves out copays and deductibles, which a strategy could change.',
+    'This counts your health premiums and income tax. In a working year, the income tax is only what your savings add, not the tax on your pay. This leaves out premiums a job covers. It also leaves out copays and deductibles, which a strategy could change.',
   recDiscAllInScope:
     'This counts your income tax and your health premiums. It leaves out copays and deductibles, which a strategy could change.',
   // The ACA SLCSP/CSR caveat, by reference — shown only when the delta LEANS ON ACA. "could" hedges.
@@ -9009,7 +9009,7 @@ export const slots = {
    *  recommended strategy leaves your heirs" names the outcome (this slot renders for leave-more only) and whose it is,
    *  since "Compared with your plan" stands right above it; the average clause is the explanation. */
   recSkewMedian: (medianFormatted: string): string =>
-    `In the middle future, the recommended strategy leaves your heirs about $${medianFormatted}. A few very good futures lift the average.`,
+    `In the middle future, the recommended strategy leaves your heirs about $${medianFormatted}. A few very good futures lift the average above that.`,
   /** The DELTA hero's median qualification (the median-advantage increment, 2026-07-23): the hero's
    *  "$X more" is a MEAN of the per-future advantage, and when its skew is upside the TYPICAL future
    *  gains less — say so, quoting BOTH endpoints in-sentence (the don't-make-users-think law: the
@@ -9019,7 +9019,7 @@ export const slots = {
    *  repeated sentence (the anaphora-density class). "about" is the require-hedge modal. Both figures
    *  arrive pre-formatted in the DELTA dialect (formatDeltaDollar — the hero's own ruler). */
   recDeltaTypical: (deltaFormatted: string, medianFormatted: string): string =>
-    `The average is about $${deltaFormatted}. But in about half the futures, this strategy likely gains about $${medianFormatted} or less.`,
+    `On average, this strategy gains about $${deltaFormatted}. But in about half the futures, it likely gains about $${medianFormatted} or less.`,
   /** The qualification's NO-DOLLAR arm: the typical per-future advantage sits at zero (or under
    *  the display step in EITHER direction), so quoting a median dollar would fabricate a figure —
    *  the honest sentence is that at least half the tested futures gain little or nothing from the
@@ -9028,7 +9028,7 @@ export const slots = {
    *  {@link slots.recDeltaTypicalBehind} instead (review wf_6f89fe6f-35a P2 — "little or nothing"
    *  floors a real loss at zero, the optimistic direction). */
   recDeltaTypicalNone: (deltaFormatted: string): string =>
-    `The average is about $${deltaFormatted}. But in at least half the futures, this strategy likely gains little or nothing.`,
+    `On average, this strategy gains about $${deltaFormatted}. But in at least half the futures, it likely gains little or nothing.`,
   /** The qualification's BEHIND arm (review wf_6f89fe6f-35a P2, refuters 4-0 across two lenses):
    *  when the typical per-future advantage is MATERIALLY negative — the median future actively
    *  loses vs doing nothing while a few strong futures prop the average up — "gains little or
@@ -9037,7 +9037,7 @@ export const slots = {
    *  futures sit at-or-beyond the median, so "about $Y or more behind" is exact). "likely" + "about"
    *  carry require-hedge. */
   recDeltaTypicalBehind: (deltaFormatted: string, behindFormatted: string): string =>
-    `The average is about $${deltaFormatted}. But in about half the futures, this strategy likely comes out about $${behindFormatted} or more behind.`,
+    `On average, this strategy gains about $${deltaFormatted}. But in about half the futures, it likely comes out about $${behindFormatted} or more behind.`,
   /** The withheld reason for `state-certification-pending` (Q5): the STATE by name, the TRUE reason
    *  (rates not officially set), the DIRECTION honestly, framed as REFUSING to guess. "could" carries
    *  require-hedge on its own. `stateName` arrives from the existing stateOption* copy (no re-typed

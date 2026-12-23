@@ -96,7 +96,7 @@ describe('the ranked list and the levers', () => {
 
   it('the scope leaves out the tax on pay; a retired couple keeps every word it had', () => {
     const scope = (p: SolveRecommendation) => viewOf(p).disclosures.find((d) => d.id === 'all-in-scope')!.text
-    expect(scope(workingRec())).toBe('This counts your health premiums and income tax. In a working year, that’s only the tax your savings add, not the tax on your pay. It leaves out premiums a job covers. It also leaves out copays and deductibles, which a strategy could change.')
+    expect(scope(workingRec())).toBe('This counts your health premiums and income tax. In a working year, the income tax is only what your savings add, not the tax on your pay. This leaves out premiums a job covers. It also leaves out copays and deductibles, which a strategy could change.')
     const retired = viewOf(payLessRec())
     expect([scope(payLessRec()), retired.runnerUp!.why, retired.workingNotes]).toEqual([copy.recDiscAllInScope, copy.recRunnerUpWhy, undefined])
     expect(viewOf(workingRec()).runnerUp!.why).toBe(copy.recRunnerUpWhyWorking)

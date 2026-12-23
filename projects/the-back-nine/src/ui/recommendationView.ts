@@ -165,7 +165,7 @@ export function disclosuresFor(
 // ---- the grade lockup (Q1: grade word + delta figure + shape note + coin-flip hinge) --------------
 
 export interface RecommendationGradeView {
-  /** The humane grade WORD ("B9 is fairly sure of this ranking" / "A close call") — `undefined` when the grade could
+  /** The humane grade WORD ("B9 is fairly sure which strategy ranks first" / "A close call") — `undefined` when the grade could
    *  not be computed (a one-arm set, or the B-floor unmet); the caveat then rides `ungradedNote`. */
   readonly word: string | undefined
   /** The non-color GRADE SIGNAL state (the {@link GradeSignal} glyph pick) — `confident` / `coin-flip`

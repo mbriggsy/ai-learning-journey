@@ -766,7 +766,7 @@ describe('recommendationView — the pay-less-tax ALL-IN hero follows the run’
     // the surtax build's U5: the surtax is counted, so the sentence was false. Named for him in that commit.
     expect('recDiscNiit' in copy, 'the NIIT note is gone, not re-worded').toBe(false)
     expect(copy.recDiscStateTax).toBe(
-      'This comparison leaves out your state’s income tax, which could move it either way.',
+      'This comparison leaves out any state income tax, which could move it either way.',
     )
     expect(copy.goalPayLessTaxLabel, 'the label stays (his call)').toBe('Pay less tax')
   })

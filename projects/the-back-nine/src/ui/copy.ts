@@ -3562,9 +3562,9 @@ export const copy = {
   // what Income tax holds in the years after, when it is the whole tax. A map shows one year, so Maps says what its
   // Income tax holds in a line of its own, only where the map shows one (`mapsIncomeTaxNote`).
   workbenchPayCheckNoteFederal:
-    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw, on money moved to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes tax on money you draw and on money moved to Roth (a Roth conversion). It also includes tax on what brokerage and bank accounts pay.',
   workbenchPayCheckNoteFederalState:
-    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw, on money moved to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes tax on money you draw and on money moved to Roth (a Roth conversion). It also includes tax on what brokerage and bank accounts pay.',
   workbenchPayCheckStateInW:
     'If your state taxes pay, that tax isn’t in the pay check’s income tax. Count it in “Expenses while you work”, which shows here as Spending.',
   workbenchPayCheckStatePayInW:
@@ -3769,6 +3769,8 @@ export const copy = {
   cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
   // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`). "Money in" is Maps' name for
   // the same sum (`mapsTotalIn`). Maps' "Money out" also holds the income not counted as saved, so this one has its own name.
+  /** The total under the "Money in" band: the band's own name on a column would say it twice. */
+  cashFlowsColTotalIn: 'Total money in',
   cashFlowsColTotalOut: 'Total spent and saved',
   cashFlowsColEmployerPart: 'From an employer, part of the deposits',
   cashFlowsTotalsNote:
@@ -3824,7 +3826,7 @@ export const copy = {
   // After it, only on a map that shows an "Income tax" of its own: a working year with none shows the pay check's two taxes
   // alone. "It includes", never a closed list: in a working year with a home sale, Income tax holds the sale's tax too.
   mapsIncomeTaxNote:
-    '“Income tax” is the rest of your income tax. It includes the tax on money you draw, on money moved to Roth, and on what brokerage and bank accounts pay.',
+    '“Income tax” is the rest of your income tax. It includes tax on money you draw and on money moved to Roth (a Roth conversion). It also includes tax on what brokerage and bank accounts pay.',
   mapsUpdating: 'Updating: these figures are from before your latest change.',
   mapsSourcesHeading: 'What each account group holds',
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;
@@ -9031,7 +9033,7 @@ export const slots = {
   /** The taxable group's accounts, with what the group is: a name the household gave ("Fidelity") doesn't say. */
   workbenchSourceTaxableOf: (accounts: string): string => `your brokerage and bank accounts (${accounts})`,
   /** The Roth accounts of a run that converts: its conversions land there. */
-  workbenchSourceRothOf: (accounts: string): string => `${accounts}, and money B9 moves here`,
+  workbenchSourceRothOf: (accounts: string): string => `${accounts}, and money B9 moves here in a Roth conversion`,
   // An inherited IRA's year sentences (the Act 5 plan's U13; `inheritedYearNotes`, `cashFlowsView.ts`).
   cashFlowsInheritedLastNote: (name: string): string => `The law’s last year for ${name}: everything left in it comes out.`,
   // The year an inherited IRA is emptied before the law's last year (gap 3's review): by a chosen last year, or as the

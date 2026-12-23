@@ -372,7 +372,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             ...(meta.oneTime ?? []).map((item, k): FieldSpec => ({ id: `other-inflows-${k}`, header: oneTimeItemName(item), read: (r) => r.oneTimeInByItem?.[k], entered: enteredYear0, drillOnly: true })),
           ],
         },
-        { id: 'total-in', header: copy.mapsTotalIn, read: (r) => ledgerRowCashIn(r), always: true },
+        { id: 'total-in', header: copy.cashFlowsColTotalIn, read: (r) => ledgerRowCashIn(r), always: true },
       ],
     },
     {

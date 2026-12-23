@@ -256,9 +256,70 @@ All from the entry drawer's `spendStyle*` keys.
 
 - Entry keys that now break a shared name: `spendStyleStartLegend` and `spendStyleStartOwnHelp` say "the rule";
   `oneTimeReadBack` (near `copy.ts:7374`) says "your taxable account".
+- More entry keys, from lane 4's read: `coldStartQuestion` says "Can we retire"; `inheritedPaceYearOutside` writes "Action
+  Items" (the tray is "Action items"); `assumptionWorkingCostUnanswered` says "Not given yet" (the name is "Not answered yet");
+  Settings gives one figure three names ("Expenses while you work", "What a year costs while you're working", "your figure for
+  a working year").
+- A sentence that needs code, not words: `assumptionWorkingYearCheckEarlyCharge` still prints when the 59½ hold is on, where no
+  such draw happens. Moot there, not false; the cure is a flag through `methodologyLines`.
+- Long-term care's entry words (b9-160's): `careCostLabel` says "in today's dollars" while B9 fills the box with 2025 prices,
+  and `careSurveyHelp` gives the year but only says to change the amount "to fit where you live". The code calls it a known
+  lean to the rosy side (`referenceData.ts`, `LONG_TERM_CARE_TYPICAL`). Worth one sentence that says which way it leans.
+- The ship lane's door: CONFIRMED by b9-155 against its own code, and fixed in its damaged-plan piece (it tells the tower in
+  that "ready"). `newerVersionFailed`: "B9 could not get a newer version. Try again." `coldStartUnread`: "Your entries may
+  still be in this browser, but B9 could not read them. Reload the page." Nothing left to do here.
 - Pennsylvania only: `workbenchPayCheckNoteFederalState` / `mapsPayCheckNoteFederalState` say "federal and state tax on your pay"
   and the next line says the state's tax on pay isn't in it. Lane 2's second line now calls itself the exception; the clean fix is
   a third key.
+
+- **16. From my read of lane 1's "ready":**
+  - "around" is allowed before a year ("Your date is about 10 years out, around 2036"). "About" stays the word before an amount
+    or a count.
+  - One seat is excused from two rules because its full words measure about 706 px in 556: the tab row's one-line price ("Less
+    spending: typically 85% of plan in 2048. About 17 of 100 fall to your Essential lines."). "Typically" and the count without
+    "futures" stay there and nowhere else.
+  - A lead has one form with or without a style: "On track: your money lasts in 9 of 10 futures."
+  - A count's noun is "futures", never "odds": "Stopping then: your money lasts in about 9 of 10 futures."
+
+- **17. With lane 4: the range spells its share out.** "Eight in ten" and "Eight in ten futures" stay in words on the range's
+  labels, legend, tips and spoken points (`snapshotFan*`). The range's share is not the odds, and "8 of 10" under a ring that
+  says "9 of 10" would read as the odds falling (`docs/council-log.md:95`; `confidenceView.test.ts:202` pins that no "of 10" count
+  shows on Confidence). "N of 10" is for the odds and for counts of futures that run out or last. No lane changes this.
+
+- **18. Lane 4's names for saving and opening a plan** (to go into `docs/app-words.md` at the end, through a lane's landing):
+  "in this browser" for where the plan is saved (not "this device", "vault"); "passphrase"; "recovery word" (not "recovery
+  passphrase"); "backup file"; "Reload the page" for the browser's reload ("Refresh" is the tray's button); "View only". The
+  save button is "Save your plan". The gate's row for the taxable group is "Brokerage and bank accounts", where a row has the
+  room.
+
+- **19. For lane 1's next session (b9-156 handed off at its 60% line; rulings on its two open questions):**
+  - The four essentials-date lines keep "odds" ("…your plan gave stopping around 2025 about 9 of 10 odds. That year has
+    passed."). e2e requires each to hold one line at 1440, and the "futures" form is 12 to 16 characters longer. Those four lines
+    only; every other count says "futures".
+  - The tab row's one-line price keeps main's short noun: "…About 17 of 100 fall to your essentials." "Your Essential lines"
+    made it wider than its 556 px seat, dropped the tabs a row and made Confidence 36 px taller. That seat is already excused
+    from "typically" and from the count's noun (item 16); this is its third and last excuse. No question needed: measure that it
+    holds one line again.
+  - "in 100" is right for a share of YEARS ("about 90 in 100 of those years"): the "of" rule is for counts of futures.
+
+## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
+
+A running cloud lane cannot be messaged, so each branch lands with its words as they are (none is false).
+
+- **Tax Estimate (on main since `13d252793`), lane 3 now:** `taxEstimateFloorTrack` becomes "After you stop working, this page
+  uses the essentials alone, not your full spending." `taxEstimateHsaNote`: "can read a little high" becomes "can show a little
+  high".
+- **`wt-whatif-fix` (about 26 `tray*` keys after `trayLineDelete`, slots after `trayLineEvery`), lane 4 at its landing:** the five
+  `trayRefused*` lines end "so B9 can't run it", not "so it isn't run". "Apply writes…" becomes "Apply puts in your plan…"
+  (`trayStopsNote`, `trayStopsApplyNote`, `trayStopsApplyTogether`). `trayAccountPutIn`: "$N a year in deposits".
+  `trayRefusedAccountOwner`: "one of you who has stopped working". `trayStopsNote`: "stops working".
+- **`wt-taxyear-join` (`form1040*`, `calibrationPieces*`), lane 3 at its landing:** `form1040PaymentsNote`: "B9 leaves out the
+  form's later lines." `form1040CreditsWhy`: "off your health premiums". It edits one slot in `calibration*` (the surcharge
+  lines): whoever lands second keeps lane 3's word "step".
+- **`ready/mix-1`, its own cloud fix task (or lanes 2 and 4 if none is ordered):** `trayMixNotePath`: "You can try a mix here, but
+  you can't apply it. Set each account's own mix under Profile → Net Worth. Set the change over time under Profile → Goals."
+  `mixPathSalesHelp`: "health premiums", not "health costs". `assetOneMixLinePath`: "B9 grows all your savings at one mix".
+  `mixPathChartDescription`: "shows each year", not "prints". It lands after the words lanes' next pieces and keeps their words.
 
 ## Shared builders: ask the owner before you depend on a new wording
 

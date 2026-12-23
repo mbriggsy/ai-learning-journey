@@ -1,5 +1,5 @@
 /**
- * A marketplace price typed for an earlier year than the plan's first (`health.marketplaceQuoteYear`, schema version 26): the
+ * A marketplace price typed for an earlier year than the plan's first (`health.marketplaceQuoteYear`, schema version 28): the
  * plan moved to a later year with the price in it (`asOfYear`). Read as it stood, last year's price would be this year's at
  * this year's ages, too low for anyone under 65.
  *

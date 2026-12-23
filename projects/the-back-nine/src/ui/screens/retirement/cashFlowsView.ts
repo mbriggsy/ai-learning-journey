@@ -28,7 +28,7 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
-import { ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
+import { ledgerCareShortage, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
 import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } from '@shared/model'
@@ -680,9 +680,9 @@ function laterRows(meta: TableMeta, later: readonly LaterYear[], fields: readonl
 }
 
 /** The sentences of the run-out year and each year after it that the engine's list alone can say: a first death, bills the
- *  year can't pay, a loan it can't pay in full, a working year, a surcharge set before the run-out. One that holds in a run of years is said once
- *  (`workbenchNoteThrough`). */
-function afterRunOutYearNotes(meta: TableMeta, last: LedgerYearRow, paid: LedgerRunOutYear | undefined, later: readonly LaterYear[], showsSpending: boolean): string[] {
+ *  year can't pay, a loan it can't pay in full, a working year, how much of a Shortage is long-term care, a surcharge set
+ *  before the run-out. One that holds in a run of years is said once (`workbenchNoteThrough`). */
+function afterRunOutYearNotes(meta: TableMeta, last: LedgerYearRow, paid: LedgerRunOutYear | undefined, later: readonly LaterYear[], showsSpending: boolean, showsShortage: boolean): string[] {
   const years = [...(paid !== undefined ? [paid] : []), ...later]
   const yearOf = (t: number): number => meta.startCalendarYear + t
   const facts: readonly { readonly note: string; readonly holds: (y: (typeof years)[number]) => boolean }[] = [
@@ -693,6 +693,14 @@ function afterRunOutYearNotes(meta: TableMeta, last: LedgerYearRow, paid: Ledger
   // Medicare looks back, so the first later years pay on income from the run-out year or before it.
   const lookback = irmaa.value.magiLookbackYears
   const surcharged = (y: (typeof years)[number]): boolean => showsSpending && y.kind === 'retired' && y.t <= last.t + lookback && y.premiums.irmaaSurcharge >= 1
+  const careNote = (y: (typeof years)[number]): string[] => {
+    if (!showsShortage || y.kind === 'working') return []
+    const care = ledgerCareShortage(y, y.kind === 'run-out' ? last.careCost : y.careCost) ?? 0
+    if (care < 1) return []
+    // Never a rounded part over the whole it is part of.
+    const fig = Math.round(care / 100) * 100 < y.shortBy ? aboutHundred(care) : grouped.format(Math.floor(care))
+    return [slots.cashFlowsCareShortage(y.shortBy - care < 1 ? null : fig)]
+  }
   return years.flatMap((y, i) => {
     const before = i > 0 ? years[i - 1]!.alive : last.alive
     const survivor = y.alive.filter(Boolean).length === 1 && before.filter(Boolean).length === 2 ? meta.people[y.alive.indexOf(true)] : undefined
@@ -702,7 +710,7 @@ function afterRunOutYearNotes(meta: TableMeta, last: LedgerYearRow, paid: Ledger
       while (end + 1 < years.length && isSo(years[end + 1]!)) end++
       return [end > i ? slots.workbenchNoteThrough(note, yearOf(years[end]!.t)) : note]
     })
-    return [...(survivor !== undefined ? [slots.workbenchRowSurvivor(survivor.mid, survivor.you)] : []), ...said, ...(surcharged(y) ? [slots.afterRunOutSurcharge(yearOf(y.t) - lookback)] : [])].map((n) => slots.cashFlowsYearNote(yearOf(y.t), n))
+    return [...(survivor !== undefined ? [slots.workbenchRowSurvivor(survivor.mid, survivor.you)] : []), ...said, ...careNote(y), ...(surcharged(y) ? [slots.afterRunOutSurcharge(yearOf(y.t) - lookback)] : [])].map((n) => slots.cashFlowsYearNote(yearOf(y.t), n))
   })
 }
 
@@ -1255,7 +1263,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(tab === 'summary' && !validDrill && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`)] : []),
     ...(validDrill && drill === 'expenses' && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutAsked)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
-  ]), ...(tab === 'summary' && fields.some((f) => f.after !== undefined) && rows.length > 0 ? afterRunOutYearNotes(meta, rows.at(-1)!, paid, laterShown, fields.some((f) => f.id === 'spending')) : [])]
+  ]), ...(tab === 'summary' && fields.some((f) => f.after !== undefined) && rows.length > 0 ? afterRunOutYearNotes(meta, rows.at(-1)!, paid, laterShown, fields.some((f) => f.id === 'spending'), fields.some((f) => f.id === 'shortage')) : [])]
   const blankLoans = runLoans.filter((l) => loans.some((b) => b.id === l.id && rows.some((r) => b.endByT[r.t] === null)))
   const raisesALoan = runLoans.some((l) => l.startsThen !== true && input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
@@ -1273,9 +1281,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
-    // The drill's care column goes blank from the run-out on; and where the run-out year alone has a care cost the rows know
-    // of, no column is drawn at all, so the Summary says it too.
-    ...(paid !== undefined && fields.some((f) => f.id === 'spending') && rows.some((r) => (r.careCost ?? 0) > 0 && (validDrill || r.ranOut)) ? [copy.cashFlowsCareAfterRunOutNote] : []),
+    // The drill's care column is blank from the run-out on, and care that starts there draws no column at all.
+    ...(paid !== undefined && fields.some((f) => f.id === 'spending') && [...rows.filter((r) => r.ranOut), ...laterShown.flatMap((y) => (y.kind === 'retired' ? [y] : []))].some((y) => (y.careCost ?? 0) > 0) ? [copy.cashFlowsCareAfterRunOutNote] : []),
     ...shortageNotes(columns, paid !== undefined),
     ...(tab === 'summary' && fields.some((f) => f.after !== undefined) ? laterYearsNotes(meta, rows, after) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),

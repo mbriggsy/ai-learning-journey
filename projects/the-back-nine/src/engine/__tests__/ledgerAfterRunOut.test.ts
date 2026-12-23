@@ -23,6 +23,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { paidFromRunOutOn, simulate, steadyFuture, validateParams } from '@engine/simulate'
 import { runOutYearPaid } from '@engine/spendingRule'
+import { ledgerCareShortage } from '@engine/sequencing'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { fromWire, runEngine } from '@engine/engineProtocol'
 import { sampleDeathYearOffset } from '@engine/longevity'
@@ -416,6 +417,32 @@ describe('the hand household: a couple on a budget with a pension, held medical 
       [99_063.32, 59_436.68],
     ])
     hand.forEach((y, i) => expectYear(years[i + 1], y, 6, `year ${y.t}`))
+  })
+
+  it('long-term care that starts after the run-out: the year holds the cost once, inside what it asked for and its shortage; every other year is the year it was', () => {
+    // His last two years alive are 2 and 3, entered at $30,000 and $31,000 a year. No tax rule here and no premium reads
+    // the cost, and income has nothing left over, so each year pays the same dollars and is short by the whole cost more:
+    // $72,687.20 + $30,000 = $102,687.20 and $66,917.60 + $31,000 = $97,917.60.
+    const cared: SimulationParams = { ...couple(), longTermCare: [{ years: 2, costByYearReal: [28_000, 29_000, 30_000, 31_000, 0, 0, 0, 0] }, null] }
+    const d = table(cared, coupleFuture(8))
+    const without = table(couple(), coupleFuture(8))
+    expect(d.ledgerRows, 'no row holds a care year').toEqual(without.ledgerRows)
+    const [two, three] = [retiredYear(d, 2), retiredYear(d, 3)]
+    expect([two, three].map((y) => [y.careCost, y.spendingAsked, cents(y.spendingPaid), cents(y.shortBy)])).toEqual([
+      [30_000, 216_000, 113_312.8, 102_687.2],
+      [31_000, 217_000, 119_082.4, 97_917.6],
+    ])
+    expect([two, three].map((y) => ledgerCareShortage(y, y.careCost))).toEqual([30_000, 31_000])
+    const others = (x: Distribution) => yearsOf(x).filter((y) => y.t !== 2 && y.t !== 3)
+    expect(others(d)).toEqual(others(without))
+    for (const y of others(d)) expect('careCost' in y, `year ${y.t}`).toBe(false)
+  })
+
+  it('care brings only the shortage that would not be there without it', () => {
+    // $50,000 of income against $60,000 of needs, $40,000 of them care: $20,000 with no care is covered, so all $10,000 is care's.
+    expect(ledgerCareShortage({ shortBy: 10_000 }, 40_000)).toBe(10_000)
+    expect(ledgerCareShortage({ shortBy: 0 }, 40_000)).toBeUndefined()
+    expect(ledgerCareShortage({ shortBy: 10_000 }, undefined)).toBeUndefined()
   })
 
   it('AE5: the essentials table runs out in its own year 5 and asks for the essentials’ spending; that year’s income is above its spending, so nothing goes unpaid', () => {

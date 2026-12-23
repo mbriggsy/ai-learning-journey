@@ -1083,7 +1083,7 @@ function ledgerYearAfterRunOut(lastRow: LedgerYearRow, entry: RunOutTailEntry, c
   const { acaNet, medicare, medicareExtras } = entry.premiums
   const taxBilled = entry.tax.federal + entry.tax.state
   const gap = asked + taxBilled + (acaNet + medicare + medicareExtras) - cash.nonPortfolio
-  return { kind: 'retired', t, alive, ...income, taxBilled, premiums: entry.premiums, ...paidFromRunOutOn(asked, cash.loan, gap) }
+  return { kind: 'retired', t, alive, ...income, taxBilled, premiums: entry.premiums, ...(cash.care > 0 ? { careCost: cash.care } : {}), ...paidFromRunOutOn(asked, cash.loan, gap) }
 }
 
 /** Every number in a plain value is finite. */

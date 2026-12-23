@@ -631,6 +631,16 @@ describe('Retirement Details', () => {
     expect(inYear(START + k + 1)).toBe(60_000)
     expect(v.metrics[1]).toContain(`At its largest it is about $30,000, in ${START + k + 1}.`)
     expect(v.notes).toContain(copy.afterRunOutNote)
+    // Long-term care in the later year: named under the chart and in that year's hover, inside the shortage and never beside it.
+    const cared = drawn({ years: after.years.map((y) => (y.kind === 'retired' ? { ...y, careCost: 20_000 } : y)) })
+    expect(cared.sources.at(-1)!.points).toEqual([{ year: START + k, value: 12_000 }, { year: START + k + 1, value: 30_000, holds: slots.rdCareShortagePart('~$20,000') }])
+    expect(cared.sources).toHaveLength(v.sources.length)
+    expect(cared.notes[0]).toBe(`Long-term care adds to the shortage in ${START + k + 1}. It adds about $20,000.`)
+    expect(v.notes.join(' ')).not.toContain('Long-term care')
+    // $126,000 of $134,000: both round to $130,000, and a part never prints as the whole. All of it prints alike.
+    const near = (careCost: number) => drawn({ years: after.years.map((y) => (y.kind === 'retired' ? { ...y, shortBy: 134_000, careCost } : y)) }).sources.at(-1)!.points.at(-1)!.holds
+    expect(near(126_000)).toBe(slots.rdCareShortagePart('~$126,000'))
+    expect(near(134_000)).toBe(slots.rdCareShortagePart('~$130,000'))
     // Income that covers every later year: no shortage in the key, and the line says so.
     const covered = drawn({ years: after.years.map((y) => ({ ...y, shortBy: 0 })) as LedgerYearAfterRunOut[] })
     expect(covered.sources.map((s) => s.id)).not.toContain('shortage')

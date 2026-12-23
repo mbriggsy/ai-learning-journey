@@ -21,7 +21,7 @@
  * uncapped escape) it recovers `pre-tax-first` exactly, so a single pool stays inert
  * (reduce-to-spine).
  */
-import type { DrawdownOrderKey, DrawdownPolicy, LedgerAfterRunOut, LedgerLoopRow, LedgerRetiredYearAfterRunOut, LedgerRunOutYear, LedgerYearAfterRunOut, LedgerYearRow } from '@shared/model'
+import type { DrawdownOrderKey, DrawdownPolicy, LedgerAfterRunOut, LedgerLoopRow, LedgerRetiredYearAfterRunOut, LedgerRunOutYear, LedgerYearAfterRunOut, LedgerYearPaid, LedgerYearRow } from '@shared/model'
 
 /** The account buckets the policy allocates across. `hsa` (U3 · M5) is the 4th,
  *  MEDICAL-EARMARKED bucket: it shares the one market draw like every bucket (contract #2)
@@ -241,6 +241,13 @@ export const ledgerLaterCashOut = (y: Exclude<LedgerYearAfterRunOut, LedgerRunOu
 /** A later year's income left, undefined where it fell short (as {@link ledgerIncomeLeft}) or was not priced. */
 export const ledgerLaterIncomeLeft = (y: Exclude<LedgerYearAfterRunOut, LedgerRunOutYear>): number | undefined =>
   y.kind === 'working' ? undefined : ledgerIncomeLeft(y)
+
+/** How much of a year's Shortage its long-term care cost brings: the Shortage less what it would be with no care cost
+ *  (tax and premiums do not read the cost), so a part of `shortBy`, never beside it. Undefined where care brings none. */
+export const ledgerCareShortage = (y: Pick<LedgerYearPaid, 'shortBy'>, careCost: number | undefined): number | undefined => {
+  const part = Math.min(y.shortBy, careCost ?? 0)
+  return part > 0 ? part : undefined
+}
 
 /** The EMPLOYER'S part of a working row's deposits: `contribution` holds the household's and the employer's together,
  *  `workingYear.ownDeposits` the household's alone, both from the one deposit schedule. Undefined with no pay check on

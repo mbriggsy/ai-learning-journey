@@ -1646,6 +1646,9 @@ export interface LedgerRetiredYearAfterRunOut extends LedgerYearPaid {
   /** The year's premiums as billed, in a ledger row's four fields (`irmaaSurcharge` is inside `medicare`, never added
    *  beside it): {@link unpaidBills} can hold part of them. */
   readonly premiums: LedgerLoopRow['premiums']
+  /** The year's long-term care cost, inside {@link spendingAsked} as {@link LedgerYearRow.careCost} is inside a row's
+   *  spending. Written only in a year care was charged. */
+  readonly careCost?: number
 }
 
 /** A year the run holds to salary: one after the run-out, or the run-out year itself. It carries the year's income alone,

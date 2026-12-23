@@ -40,6 +40,8 @@ export interface YearValue {
   readonly value: number
   /** The point's own sentence, spoken and hovered (the rule's check, U8); every other chart composes it from `pointWords`. */
   readonly point?: string
+  /** What the value holds, a whole line of its own: hovered under the value and spoken after it. */
+  readonly holds?: string
 }
 
 export interface YearSource {
@@ -144,7 +146,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
     chart: { type: 'column', height: input.height, spacingTop: input.ranOut !== undefined ? 28 : 16, spacingRight: 16 },
     title: { text: undefined },
     lang: spoken.lang,
-    accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => customOf(p).point ?? input.pointWords(Number(p.x), p.series.name, Number(p.y ?? 0)) } },
+    accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => customOf(p).point ?? spokenPoint(input.pointWords(Number(p.x), p.series.name, Number(p.y ?? 0)), customOf(p).holds) } },
     legend: { enabled: input.legend, align: 'center', verticalAlign: 'bottom', reversed: true },
     // On a narrow chart the legend's items flow by their own widths: aligned columns take the widest item's width, so a
     // long name ("From inherited IRAs", U13) left room for one column, and seven rows ran past the half of the chart
@@ -154,8 +156,8 @@ export function yearBarsOptions(input: YearBarsInput): Options {
     tooltip: {
       shared: true,
       formatter: function () {
-        const ctx = this as unknown as { x: number; points?: { series: { name: string }; y: number }[] }
-        return [`${hcPlain(input.axisTitle)} ${ctx.x}`, ...[...(ctx.points ?? [])].reverse().map((p) => `${p.series.name}: ${valueText(p.y)}`)].join('<br/>')
+        const ctx = this as unknown as { x: number; points?: { series: { name: string }; y: number; options?: { custom?: unknown } }[] }
+        return [`${hcPlain(input.axisTitle)} ${ctx.x}`, ...[...(ctx.points ?? [])].reverse().flatMap((p) => [`${p.series.name}: ${valueText(p.y)}`, ...holdsLine(customOf({ options: p.options ?? {} }).holds)])].join('<br/>')
       },
     },
     xAxis: {
@@ -202,7 +204,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
         // No entrance growth: a column grows by scaling its group, and a host re-render mid-growth stopped RC4's bar flat.
         animation: false,
         data: withBlanks(
-          s.points.map((p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value })),
+          s.points.map((p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value, ...(p.holds !== undefined ? { custom: { holds: p.holds } } : {}) })),
           input.blanks,
           axisOffset,
         ),
@@ -218,8 +220,11 @@ const withBlanks = (points: PointOptionsObject[], blanks: YearBarsInput['blanks'
     : [...points, ...blanks.map((b): PointOptionsObject => ({ x: b.year + axisOffset, y: null, custom: { point: b.point } }))].sort((a, b) => Number(a.x) - Number(b.x))
 
 /** The custom fields a rule chart's points carry: their sentence, or a pad's flag (a stepped line's end, never spoken). */
-type RulePointCustom = { readonly point?: string; readonly pad?: true }
+type RulePointCustom = { readonly point?: string; readonly pad?: true; readonly holds?: string }
 const customOf = (p: { options: { custom?: unknown } }): RulePointCustom => (p.options.custom as RulePointCustom | undefined) ?? {}
+
+const holdsLine = (holds: string | undefined): string[] => (holds === undefined ? [] : [hcPlain(holds)])
+const spokenPoint = (words: string, holds: string | undefined): string => (holds === undefined ? words : `${words}. ${holds}.`)
 
 /** The rule's yearly check (U8): one column series of raw `x` (blank years as null points with their sentences), the two
  *  lines over the columns with their halo under them (`RULE_Z`), the cut and raise marks, on the composer's percent ticks

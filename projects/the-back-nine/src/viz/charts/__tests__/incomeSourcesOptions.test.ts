@@ -27,6 +27,19 @@ const base: YearBarsInput = {
 }
 
 describe('yearBarsOptions', () => {
+  it('a value that says what it holds: a line of its own under the value in the hover, spoken after it, and no part of the stack', () => {
+    const sources = base.sources.map((s) => (s.id === 'pretax' ? { ...s, points: s.points.map((p, i) => (i === 1 ? { ...p, holds: 'Care, part of it: $9' } : p)) } : s))
+    const o = yearBarsOptions({ ...base, sources })
+    const series = o.series as SeriesColumnOptions[]
+    expect(series).toHaveLength(2)
+    expect(series[0]!.data).toEqual([{ x: 2066, y: 30_000 }, { x: 2067, y: 32_000, custom: { holds: 'Care, part of it: $9' } }])
+    const points = series.map((s) => ({ x: 2067, series: { name: s.name! }, ...(s.data![1] as { y: number }), options: s.data![1] as { custom?: unknown } }))
+    const hover = o.tooltip!.formatter as unknown as (this: unknown) => string
+    expect(hover.call({ x: 2067, points })).toBe('Alex’s age 2067<br/>Social Security: ~$41000<br/>From pre-tax: ~$32000<br/>Care, part of it: $9')
+    const spoken = o.accessibility!.point!.descriptionFormatter as unknown as (p: unknown) => string
+    expect(points.map((p) => spoken(p))).toEqual(['2067 From pre-tax 32000. Care, part of it: $9.', '2067 Social Security 41000'])
+  })
+
   it('stacks the parts bottom-up (Highcharts stacks the first series on top), each with its pattern class; no column prints a value', () => {
     const o = yearBarsOptions(base)
     const series = o.series as SeriesColumnOptions[]

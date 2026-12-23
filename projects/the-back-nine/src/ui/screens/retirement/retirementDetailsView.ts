@@ -44,7 +44,7 @@
  *
  * READ-ONLY: no door here writes; the view carries no write action.
  */
-import { ledgerRowInheritedSpent, ledgerRunOutYearOf, watchedRate } from '@engine/sequencing'
+import { ledgerCareShortage, ledgerRowInheritedSpent, ledgerRunOutYearOf, watchedRate } from '@engine/sequencing'
 import { buildYTicks, niceLattice, type DollarLattice } from '@viz/bandData'
 import type { DonutPart } from '@viz/charts/donutOptions'
 import type { GroupedBarSeries } from '@viz/charts/groupedBarsOptions'
@@ -54,7 +54,7 @@ import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
-import { formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
+import { deltaDollarUnder, formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { stopTimesOf, type RuleLaneMeta } from '../../workbench/tableRun'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { floorCeilingChart, guardrailsChart, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
@@ -285,7 +285,7 @@ function shortYears(side: ReadySide, steady: boolean): { readonly band?: { reado
  *  (`LedgerYearPaid.shortBy`). Null, and the chart ends at the run-out year as before, where the money lasts, the engine's
  *  list could not be read, someone works in one of its years (no bill of such a year is priced), or money is still shut
  *  until 59½ ({@link shownLaterYears}). */
-function drawnPastRunOut(side: ReadySide): { readonly parts: readonly (readonly YearValue[])[]; readonly shortage: readonly YearValue[]; readonly through: number } | null {
+function drawnPastRunOut(side: ReadySide): { readonly parts: readonly (readonly YearValue[])[]; readonly shortage: readonly YearValue[]; readonly care: readonly CareShortage[]; readonly through: number } | null {
   const paid = ledgerRunOutYearOf(side.after)
   const row = side.rows.at(-1)
   if (paid === undefined || row === undefined || row.heldAtRunOut !== undefined || row.t < firstRetiredT(side.meta)) return null
@@ -295,11 +295,41 @@ function drawnPastRunOut(side: ReadySide): { readonly parts: readonly (readonly 
   const year = (t: number): number => side.meta.startCalendarYear + t
   const income = (id: string, y: (typeof retired)[number]): number =>
     id === 'social-security' ? y.socialSecurity : id === 'other' ? y.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) : 0
+  // The part of each shortage long-term care brings; the run-out year's care cost is on its row.
+  const care = [{ t: paid.t, shortBy: paid.shortBy, careCost: row.careCost }, ...retired].flatMap((y) => {
+    const value = ledgerCareShortage(y, y.careCost) ?? 0
+    // Beside the shortage it is part of: the two print alike only where care is all of it.
+    const shortage = formatDeltaDollar(y.shortBy)
+    const fig = y.shortBy - value < 1 ? shortage : deltaDollarUnder(value, Number(shortage.replaceAll(',', '')))
+    return formatDeltaDollar(value) === '0' ? [] : [{ year: year(y.t), value, fig }]
+  })
+  const careIn = new Map(care.map((c) => [c.year, slots.rdCareShortagePart(slots.taxStratValue(c.fig))]))
   return {
     parts: INCOME_PARTS.map((p) => [{ year: year(row.t), value: Math.max(0, p.read(row)) }, ...retired.map((y) => ({ year: year(y.t), value: income(p.id, y) }))]),
-    shortage: [paid, ...retired].map((y) => ({ year: year(y.t), value: y.shortBy })),
+    shortage: [paid, ...retired].map((y) => ({ year: year(y.t), value: y.shortBy, ...(careIn.has(year(y.t)) ? { holds: careIn.get(year(y.t))! } : {}) })),
+    care,
     through: year(retired.at(-1)?.t ?? row.t),
   }
+}
+
+/** The part of one drawn year's shortage long-term care brings, and its figure as printed. */
+interface CareShortage {
+  readonly year: number
+  readonly value: number
+  readonly fig: string
+}
+
+/** Which drawn years' shortage long-term care adds to, and the most it adds; nothing where it adds to none. */
+function careShortageNote(care: readonly CareShortage[]): string[] {
+  if (care.length === 0) return []
+  const spans: [number, number][] = []
+  for (const { year } of care) {
+    const last = spans.at(-1)
+    if (last !== undefined && last[1] === year - 1) last[1] = year
+    else spans.push([year, year])
+  }
+  const most = care.reduce((m, p) => (p.value > m.value ? p : m))
+  return [slots.rdCareShortage(spans, { fig: most.fig, year: most.year })]
 }
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
@@ -568,7 +598,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
             ? slots.rdNoneShortDrawn(short.band!.year, agesIn(side.meta, endOf(side).row!), steady, spends)
             : slots.rdShortDrawn(short.band!.year, agesIn(side.meta, endOf(side).row!), steady, { fig: largest, year: most.year }, spends),
         ],
-        notes: [...laterYearsNotes(side.meta, side.rows, side.after), ...(rows.some((r) => r.incomeNotKept > 0) ? [copy.rdNotKeptShortNote] : []), ...tail],
+        notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(rows.some((r) => r.incomeNotKept > 0) ? [copy.rdNotKeptShortNote] : []), ...tail],
       }
     }
     return {

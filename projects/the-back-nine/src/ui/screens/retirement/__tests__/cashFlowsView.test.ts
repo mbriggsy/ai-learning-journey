@@ -456,6 +456,23 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       expect(run({}, after, rows.map((r) => (r.ranOut ? r : { ...r, careCost: 50_000 }))).footnotes).not.toContain(copy.cashFlowsCareAfterRunOutNote)
     })
 
+    it('a year from the run-out on says how much of its Shortage is long-term care, on the Summary and the Expenses drill alone', () => {
+      const [first, second, third] = after.years
+      if (first?.kind !== 'run-out' || second?.kind !== 'retired' || third?.kind !== 'retired') throw new Error('[test setup]')
+      // 2028: $40,000 of the $63,000 is care. 2029: care costs more than the $5,000 the year lacks, so it is all of it.
+      const cared: LedgerAfterRunOut = { years: [first, { ...second, careCost: 40_000 }, { ...third, careCost: 40_000, shortBy: 5_000, spendingPaid: 55_000, incomeLeft: 0 }, { ...third, t: 4, careCost: 40_000 }] }
+      const notes = (v: CashFlowsView) => v.yearNotes.filter((n) => n.includes('long-term care'))
+      const said = [slots.cashFlowsYearNote(2028, slots.cashFlowsCareShortage('40,000')), slots.cashFlowsYearNote(2029, slots.cashFlowsCareShortage(null))]
+      expect(notes(run({}, cared)), 'a care year with no shortage says nothing').toEqual(said)
+      expect(notes(run({ drill: 'expenses' }, cared))).toEqual(said)
+      expect(notes(run({ drill: 'income' }, cared))).toEqual([])
+      expect(run({}, cared).footnotes).toContain(copy.cashFlowsCareAfterRunOutNote)
+      expect(notes(run())).toEqual([])
+      // The run-out year's own care cost is on its row: $13,000 short, $12,960 of it care, never rounded up to the whole.
+      const starts = rows.map((r) => (r.ranOut ? { ...r, careCost: 12_960 } : r))
+      expect(notes(run({}, after, starts))).toEqual([slots.cashFlowsYearNote(2027, slots.cashFlowsCareShortage('12,960'))])
+    })
+
     it('the Summary pins its two totals, and no other column', () => {
       expect(leavesOf(tableOf(run()).columns).filter((l) => l.pin).map((l) => l.id)).toEqual(['total-out', 'not-kept'])
     })

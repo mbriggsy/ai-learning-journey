@@ -242,7 +242,7 @@ describe('the doors: each editable row opens its one home', () => {
     for (const d of [spent, notSure, saved, absent]) expect(workingYearLeftOverShownState(d), '[test setup] W stays out of date').toBe('waiting-on-w')
     const SPENT = 'You said the money left over is spent or kept as cash, so B9 adds none to your savings.'
     const NOT_SURE = 'You said you save some of the money left over, or aren’t sure. B9 doesn’t ask how much yet, so it adds none to your savings.'
-    const waits = /^(Until you (update|confirm or change) your figure for a working year|Your figure for a working year needs an update)/
+    const waits = /^(Until you (update|confirm or change) “Expenses while you work”|“Expenses while you work” needs an update)/
     expect(row(spent, 'working-year-left-over').lines).toEqual([SPENT])
     expect(row(notSure, 'working-year-left-over').lines).toEqual([NOT_SURE])
     expect(row(spent, 'working-year-tax').lines).toContain(SPENT)

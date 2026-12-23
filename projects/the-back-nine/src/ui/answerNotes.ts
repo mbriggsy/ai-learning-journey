@@ -58,7 +58,7 @@ export const W_STALE_CAUSE: Readonly<Record<WorkingCostAct, StandingNoteCause>> 
 export interface AnswerNotesSession {
   /** The unlock's read-only arm: the standing line loses its door. */
   readonly readOnly: boolean
-  /** P3·U13: a staleness clock fired at unlock, so the hero wears the "figured fresh under today's rules" line. */
+  /** P3·U13: a staleness clock fired at unlock, so the hero wears the "B9 used today’s rules" line (`stalenessHeroNote`). */
   readonly stalenessNote: boolean
   /** Build 2's clause host (R12, from `composeReentry` at unlock): a moved left over rides the rules note as a
    *  clause, and the standing slot says nothing of it (one cause, one line). */

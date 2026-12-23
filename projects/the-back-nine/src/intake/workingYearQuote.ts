@@ -111,12 +111,13 @@ export interface WorkingYearQuote {
   readonly countsRated: boolean
 }
 
-/** Is the budget quote's figure no year's own total after work stops? It counts a repeat at its yearly average (KTD5) or
+/** Is the budget quote's figure no year's own total after work stops? It leaves a line out (`leftOut`: the first year
+ *  with no one working costs more than the quote; the words pass's fresh reader, 2026-12-23), counts a repeat at its yearly average (KTD5) or
  *  a line that changes at its own rate at its plan-first-year price (KTD4), which the engine charges at its price in the
  *  year work stops. Then no sentence calls it "your budget's first year after work stops": the below-notes
  *  (`workingCostBelowBudget`, `workingCostTypedBelowCountsBudget`) read this one predicate (the line half's review, round 2; the leftovers entry's (d)). */
-export function quoteIsAveraged(quote: Pick<WorkingYearQuote, 'repeats' | 'countsRated'>): boolean {
-  return quote.repeats.length > 0 || quote.countsRated
+export function quoteIsAveraged(quote: Pick<WorkingYearQuote, 'repeats' | 'countsRated' | 'leftOut'>): boolean {
+  return quote.repeats.length > 0 || quote.countsRated || quote.leftOut.length > 0
 }
 
 /** Is a budget line a retirement-only splurge the quote leaves out? A discretionary line that ends,

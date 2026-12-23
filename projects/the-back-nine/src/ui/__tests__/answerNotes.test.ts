@@ -140,7 +140,7 @@ describe('the ONE standing line (KTD21, R12, U11 walk 6’s R1)', () => {
     const n = notesAt(DEV_SEEDS.datesavedtyped)
     expect(n.standing?.cause).toBe('w-typed-below')
     expect(n.standing?.seat).toBe('working-year-cost')
-    expect(text(n)).toMatch(/^This answer counts a working year at your own figure of \$84,000 a year. That’s below your spending of \$90,000 a year\. /)
+    expect(text(n)).toMatch(/^This answer uses \$84,000 a year for “Expenses while you work”\. That’s below your spending of \$90,000 a year\. /)
   })
 
   it('TM (the left over ALSO moved): the typed-below line carries the moved clause, unless a rules line hosts it, which then says it', () => {
@@ -158,7 +158,7 @@ describe('the ONE standing line (KTD21, R12, U11 walk 6’s R1)', () => {
   it('W stale wins the slot over a typed figure stale on its reading (Florida picked after typing)', () => {
     const n = notesAt({ ...DEV_SEEDS.datesavedtyped, retirementState: 'FL' })
     expect(n.standing?.cause).toMatch(/^w-stale-/)
-    expect(text(n)).not.toContain('answer counts a working year at your own figure')
+    expect(text(n)).not.toContain('a year for “Expenses while you work”')
   })
 })
 

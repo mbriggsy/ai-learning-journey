@@ -416,7 +416,7 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
 
 /** What Apply does with the staged lines (Card 9; build-gate 2): with nothing staged and no budget governing there is
  *  nothing to commit (`empty`, said aloud, never a silent close); with nothing staged over a governing budget it is the
- *  escape back to a single number (`escape`, never `budget: []`); a line in error blocks (`blocked`); else `apply`. */
+ *  escape back to One figure (`escape`, never `budget: []`); a line in error blocks (`blocked`); else `apply`. */
 export type BudgetApply = 'empty' | 'escape' | 'blocked' | 'apply'
 
 export function budgetApplyFor(items: readonly BudgetLine[], governs: boolean, hasErrors: boolean): BudgetApply {

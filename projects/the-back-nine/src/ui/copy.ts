@@ -261,9 +261,9 @@ export const copy = {
     'If you stop working sooner, this line ends sooner too. A cost with a set last year can end too soon here.',
   // `slots.workingCostStaleAfterWork`'s budget arm where a line that changes at its own rate is on in year 0 (the line
   // half's review, round 2): the typed year-0 total is not what the first year after work stops costs there, and the
-  // stale line has no stop year to price it at, so it names the budget and no figure (the fan note prices that year).
-  workingCostStaleAfterWorkRated: 'Once you’ve both stopped working, it already uses your budget.',
-  workingCostStaleAfterWorkRatedLoans: 'Once you’ve both stopped working, it already uses your budget, plus any loan payments still running.',
+  // stale line has no stop year to price it at, so it names “Retirement expenses” and no figure (the fan note prices that year).
+  workingCostStaleAfterWorkRated: 'After you both stop working, it already uses “Retirement expenses”.',
+  workingCostStaleAfterWorkRatedLoans: 'After you both stop working, it already uses “Retirement expenses”. It also counts any loan payments still running.',
   // R19 whole-budget cautions — calm, never blocking.
   budgetWarnZeroEssentials: 'No line is marked Essential yet. Mark the ones you couldn’t go without.',
   budgetWarnNoYearZero:
@@ -728,7 +728,7 @@ export const copy = {
   // (`slots.workingLedgerLeftOverWaitingShort`). Its update clause is the method line's twin's (walk 9's R9 (1): "Updating
   // it" read after "your savings", so the figure is named).
   workingLedgerLeftOverWaitingUpdateNone:
-    'Your figure for a working year needs an update, above. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
+    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   // The typed-below line's lead over two or more runs (the walk-8 form council's words, `wf_98d8bc0e-e0a`): "each answer",
   // since every run states both. The seat (in the working-cost drawer, the `sheet` host) draws it wherever it has two or
   // more runs; the Result and the gate only under the survivor scope, below (where they drew no lead before, none now).
@@ -736,7 +736,7 @@ export const copy = {
   // …and its survivor-scoped twin, on every host (the survivor-path build's KTD7; council `wf_dfb7949b-4a7`): where the
   // engine can draw a working year with one of you dead and the other still working, the runs are the all-alive
   // picture's, so the lead scopes the sentences that carry no year noun of their own.
-  workingLedgerLeftOverSpansLeadSurvivor: 'What each answer adds to your savings in each working year you’re both alive:',
+  workingLedgerLeftOverSpansLeadSurvivor: 'What each answer adds to your savings in each working year you’re both living:',
   // W's STALE LINE FOR A "SAVED" ANSWER WAITING ON W (R12), its shape from council `wf_7fa86902-35c` (7/10, U11 walk
   // 4: every one-fact sentence easy, the whole only longer, the threads lost at connectives doing a label's job —
   // "So checking…", "Until…, none of it is added", C's "…so this answer can look better"). ONE string on each host,
@@ -778,7 +778,7 @@ export const copy = {
   // THE RESULT'S DOOR (council `wf_22858e04-f7a` (4)): the last dt/dd of W's block: the press, what the card asks, the cost
   // list (`workingCostExtras`), and why it is there.
   workingCostStaleDoorEnter: 'There, enter what you spend now and your health premiums. Count any of these you pay:',
-  workingCostStaleDoorCounted: 'The tool counts them in a working year only if you add them.',
+  workingCostStaleDoorCounted: 'B9 counts them in a working year only if you add them.',
   // What this answer does with the stored figure today is a slot in the act's verb since U11 walk 5's (bh)
   // (`slots.workingCostStaleLeftOverNoneUpdate` / `…Confirm`): with no reason, "adds none of it" read as a bug.
   workingLedgerHeldBackNote: 'Social Security raises the benefit later for each month it holds back. The raise starts after full retirement age.',
@@ -820,7 +820,7 @@ export const copy = {
   workingLedgerUnknownRefused: 'B9 can’t work out a working year from your answers.',
   // The panel's W row (U8): its name, the value line for the two faces with no figure, and the one
   // announcement when an edit in the open panel makes the answer stale (KTD21).
-  assumptionWorkingCostName: 'What a year costs while you’re working',
+  assumptionWorkingCostName: 'Expenses while you work',
   // Build 2's seat below the W row. Its name only: nothing above its radios reads the answer (R6).
   assumptionWorkingCostLeftOverName: 'Money left over in a working year',
   // W unanswered: on the date route it is a missing fact, so no answer shows until it is given (council wf_4e81f0de-84e,
@@ -1991,9 +1991,9 @@ export const copy = {
     'B9 adds money left over in a working year to your savings only when two things are true. Your first working year has some, and you say you save all of it.',
   // Waiting on W, in the act's verb with the reader acting (U11 walk 5's (bn); `WORKING_COST_ACT_COPY` picks one).
   assumptionWorkingYearCheckLeftOverWaitingUpdate:
-    'Until you update your figure for a working year, no money left over is added to your savings.',
+    'Until you update “Expenses while you work”, B9 adds no money left over to your savings.',
   assumptionWorkingYearCheckLeftOverWaitingConfirm:
-    'Until you confirm or change your figure for a working year, no money left over is added to your savings.',
+    'Until you confirm or change “Expenses while you work”, B9 adds no money left over to your savings.',
   // U11 walk 6's R3, B only (the seat's twins above, `workingLedgerLeftOverWaitingUpdateNone` and
   // `slots.workingLedgerLeftOverWaitingShort`): no "until", and why an update at today's spending brings nothing back.
   // U11 walk 7's R5 splits it by year 0's sign at the quote, as the Result does: comes up short (no dollars here: the
@@ -2015,14 +2015,14 @@ export const copy = {
   // "the answer" stands alone. The exactly-$0 twin below and its seat (`workingLedgerLeftOverWaitingUpdateNone`) share
   // the clause, so they move with it (insight 086). Flagged for walk 10.
   assumptionWorkingYearCheckLeftOverWaitingUpdateShort:
-    'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
   // …and C's (W8-R10 (a)): where year 0 at the quote leaves money over but a LATER working year there comes up short, the
   // sheet said S's words and never named the short years. R14's form, as B's above: the years by what they are, no
   // dollars and no direction (the seat carries both, `workingYearLeftOverWaitingSeat`). Reworded with B's (walk 9's R9 (2)).
   assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort:
-    'Until you update your figure for a working year, no money left over is added to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
+    'Until you update “Expenses while you work”, B9 adds no money left over to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
   assumptionWorkingYearCheckLeftOverWaitingUpdateNone:
-    'Your figure for a working year needs an update. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
+    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   assumptionWorkingYearCheckLeftOverAbsent:
     'B9 adds none of a working year’s money left over to your savings until you say where it goes.',
   // U11 walk 7's R8 (a): "figure" here meant the left over, beside "your figure for a working year" (the $84,000) in the
@@ -2057,19 +2057,19 @@ export const copy = {
   // exit-condition cold-read subject.
   reentryHeading: 'Are these still your numbers?',
   reentryIntro:
-    'Your answer is figured from the balances below, exactly as you last entered them. Markets and paychecks move — a quick look keeps the reading honest.',
+    'B9 worked out your answer from the balances below, as you last entered them. Markets and pay change, so check these numbers.',
   // The ROUTE-TRUE intro for an all-retired household (Caddie card #1, pilot-cleared with a
   // fix 2026-07-10): "paychecks" at a household with none was the spouse walker's primary
   // stumble ("does this thing even know we stopped working?"). Same sentence, honest register.
   reentryIntroRetired:
-    'Your answer is figured from the balances below, exactly as you last entered them. Markets and benefit checks move — a quick look keeps the reading honest.',
+    'B9 worked out your answer from the balances below, as you last entered them. Markets and benefits change, so check these numbers.',
   // The gate over a plan that owes a fact (the same 2026-12-10 entry): "Your answer is figured from the balances
   // below" names an answer the pages behind it do not show. The view prints setup's lead (`setupMissingLead`, or the
   // withheld lead) and the pages' "Still needed" lines first (`missingFactLines`), then these, which claim no answer.
   reentryIntroOwed:
-    'The balances below are exactly as you last entered them. Markets and paychecks move, so a quick look keeps your plan honest.',
+    'The balances below are as you last entered them. Markets and pay change, so check these numbers.',
   reentryIntroOwedRetired:
-    'The balances below are exactly as you last entered them. Markets and benefit checks move, so a quick look keeps your plan honest.',
+    'The balances below are as you last entered them. Markets and benefits change, so check these numbers.',
   reentryBalancesLegend: 'Account balances, as saved',
   // The FRAME GLOSS (Caddie card #1, pilot-cleared with a fix 2026-07-10): a couple already
   // claiming receives a different check than the at-FRA figure, and the gate's own question
@@ -2150,7 +2150,7 @@ export const copy = {
   // limit that decides how much of an early benefit is held back") and the intake's name for the tax,
   // and says the household's own numbers are as saved.
   stalenessWorkingYears:
-    'The rules for your working years have been updated since your save: the Social Security and Medicare tax on pay, and the earnings limit that decides how much of an early Social Security benefit is held back. This reading uses today’s rules, with your own numbers below as you saved them.',
+    'B9 updated its rules for your working years after you saved. They are the Social Security and Medicare tax on pay, and the earnings limit. That limit decides how much of an early benefit Social Security holds back. B9 now uses the new ones. Your own numbers below are as you saved them.',
   // The pay check's KTD21 — the household's own W answer no longer matches what it was given
   // against (the quote's inputs, or the state-tax reading). It is NOT a rules change, so it feeds
   // `anyStale` only, never the hero's "today's rules" echo; the engine keeps using the last figure
@@ -2160,7 +2160,7 @@ export const copy = {
   // if `composeReentry` is handed no sentence while the report calls W stale. PILOT-DRAFTED, shipped
   // flagged (KTD19).
   stalenessWorkingYearCost:
-    'Your figure for what a year costs while you’re working no longer matches the spending or state you entered. Worth a look.',
+    '“Expenses while you work” no longer matches the spending or state you entered. Check that figure.',
   // The gate's KTD21 line (b9-7, `?vault=datecoststale`'s first read): the static line above quoted no
   // figure, hedged "spending or state" where the tool knew which, and its "Worth a look" had nothing on
   // the gate to look at — six seats. The caller (`IntakeApp`, which holds the hydrated draft) passes W's
@@ -2168,14 +2168,14 @@ export const copy = {
   // figures, the cause, and its lean where the spending rose), then, for a "saved" left-over answer waiting on W,
   // build 2's dollars clause and, where the spending rose, what a check at the quote adds (R12; the U11 walk's
   // (ae)) — framed by this lead and, where the tab can save, this pointer to where it changes.
-  stalenessPayCheckGateLead: 'Your answer still uses your last figure for what a year costs while you’re working.',
+  stalenessPayCheckGateLead: 'Your answer still uses your last figure for “Expenses while you work”.',
   // BOTH gate choices reach W (b9-7, three first looks asked which button fixes it): "Still about right"
   // lands on the answer, whose standing line opens the panel at the W row; "Something’s changed" routes
   // into the walk (`IntakeApp` `onUpdate`), whose W step will not complete on a stale answer. The door sentence
   // is a slot in the draft's act since U11 walk 5's (bj) (`slots.workingCostStaleGateDoorUpdate` / `…Confirm`).
   // The moved left-over line's own door sentence (build 2's R12), unchanged words under their own key since the W
   // line's door took the act's: its "it" and "below" are the register's *The moved left-over note gives no year…*.
-  stalenessLeftOverGateDoor: 'Either choice below leads to where you can change it.',
+  stalenessLeftOverGateDoor: 'Both buttons on this page lead to where you can change what you said.',
   // The ROSY-side warning, said after a risen stale sentence (`workingYearLeftOver.workingYearCostStaleNote`)
   // when the household's spending now comes to MORE than the figure it said yes to, or kept (build 2's KTD10)
   // (b9-7, the U10 Caddie card's False-PASS hunt, refuted and survived). Its reason, re-derived for each
@@ -2468,7 +2468,7 @@ export const copy = {
   // and, where the spending rose, what a check at the quote adds (the U11 walk's (ae)).
   // "This answer", never "this date": the line also stands beside the no-date reading, where there is
   // no date to speak of. PILOT-DRAFTED, shipped flagged (KTD19).
-  stalenessPayCheckNote: 'This answer still uses your last figure for what a year costs while you’re working.',
+  stalenessPayCheckNote: 'This answer still uses your last figure for “Expenses while you work”.',
   // The door names the act that counts (U11 walk 3, b9-4, (au)): the W row's question takes "Yes, that's about
   // right" or "No — I'll enter a different figure", and "Look at that figure" let a look-and-close read as done.
   // Which act is the draft's (`WORKING_COST_ACT_COPY`, council `wf_7fa86902-35c`): "Confirm or change" only where
@@ -2476,7 +2476,7 @@ export const copy = {
   // and "confirm … your $84,000 figure" sent two walk-4 readers hunting a door that is not there ((ba)), so
   // there the door says "Update", named for the figure it opens.
   stalenessPayCheckCta: 'Confirm or change your figure',
-  stalenessPayCheckCtaUpdate: 'Update your figure for a working year',
+  stalenessPayCheckCtaUpdate: 'Update your figure',
   // Build 2's moved left over (R12): the household's "All of it" was given against a year-0 figure that has since
   // changed. The lead here; both figures in `slots.stalenessLeftOverMoved`; the door opens the left-over seat.
   // The gate reads the same lead and sentence, plus the W line's door sentence where the tab can save.
@@ -3958,26 +3958,26 @@ export const copy = {
   // "Differ", never which way (build 2's whole-file review, round 1, F3): R16 bans naming the credit's direction, and the
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
-    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved. So it can differ from this comparison.',
+    'Applying this changes your spending. “Expenses while you work” stays as it is, so it needs confirming again. Until you confirm it, B9 counts none of the money left over from pay as saved. So your answer can differ from this comparison.',
   // The same note by what the applied plan's figure can still do (`LEFT_OVER_STOPS_NOTE`, railChrome.ts; build 2's
   // whole-file review, round 3). Spending ROSE: the figure's row offers no confirm, so the act is "update" (his
   // 2026-11-09 ruling)…
   workbenchRailApplyLeftOverUpdate:
-    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs an update. Until you update it, your answer counts none of the left over from pay as saved. So it can differ from this comparison.',
+    'Applying this changes your spending. “Expenses while you work” stays as it is, so it needs an update. Until you update it, B9 counts none of the money left over from pay as saved. So your answer can differ from this comparison.',
   // …and where the new spending leaves the first working year short, or with exactly nothing over, no "until": an update
   // brings none of the left over back. The second sentence on is the waiting line's own
   // (`assumptionWorkingYearCheckLeftOverWaitingUpdateShort` / `…UpdateNone`), so the tray and Settings say one thing.
   workbenchRailApplyLeftOverUpdateShort:
-    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. So your answer can differ from this comparison.',
+    'Applying this changes your spending. “Expenses while you work” stays as it is, so it needs an update. B9 then counts none of the money left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. So your answer can differ from this comparison.',
   workbenchRailApplyLeftOverUpdateNone:
-    'Applying this moves your spending. Your figure for a working year stays as you gave it, so it needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over. So your answer can differ from this comparison.',
+    'Applying this changes your spending. “Expenses while you work” stays as it is, so it needs an update. B9 then counts none of the money left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over. So your answer can differ from this comparison.',
   // The other direction (build 2's whole-file review, round 2): the plan counts none today though "All of it" is stored
   // (its question was hidden), a what-if carries only the PLAN's credit (U14), and this bundle leaves an applied plan that
   // does count it. "Differ", never which way (R16). True beside Apply and after the press, where it rides Apply's own
   // words. Where the cause is a working-year figure the what-if makes current again, the note names that figure instead
   // (`slots.workbenchRailApplyLeftOverStartsCurrent`, U10's walk, D-W1).
   workbenchRailApplyLeftOverStarts:
-    'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved. So your answer can differ from this comparison.',
+    'This comparison counts none of the money left over from pay as saved. With this applied, your answer does count it, because you said you save all of it. So your answer can differ from this comparison.',
   workbenchRailApplyReadOnly: 'This tab can try changes but not apply them.',
   // The saved recommendation's row (R22).
   workbenchRailRecLeave: 'Back to my own changes',
@@ -5902,11 +5902,11 @@ const leftOverAnswered = (storedFormatted: string): string =>
 /** How a short working year is covered, in the money picture's own words (`workingLedgerShortNote`,
  *  `workingLedgerSavingsTax`). U11 walk 3, b9-4, (as): the paragraph named a short run's only consequence as "adds
  *  none" and B's run read as "we'd just tread water", where each shortfall is drawn from savings; and the tax on
- *  taking it out rides, or a reader who nets gains against shortfalls comes out rosier than the draw (refuter
+ *  that withdrawal rides, or a reader who nets gains against shortfalls comes out rosier than the draw (refuter
  *  R1's check 2). "Would be" (U11 walk 4, (bc)): every sentence it joins sits under "If a working year costs $X:",
  *  a condition — the present tense there read as this answer drawing it. */
-const SHORTFALL_EACH = 'Each year’s shortfall would be taken from your savings, plus any income tax on taking it out.'
-const SHORTFALL_ONE = 'That shortfall would be taken from your savings, plus any income tax on taking it out.'
+const SHORTFALL_EACH = 'B9 would draw each year’s shortfall from your savings, plus any income tax on that withdrawal.'
+const SHORTFALL_ONE = 'B9 would draw that shortfall from your savings, plus any income tax on that withdrawal.'
 
 /** A run of calendar years as W's stale line names it: one year alone, or "first through last". */
 const yearSpan = (firstYear: number, lastYear: number): string => (firstYear === lastYear ? `${firstYear}` : `${firstYear} through ${lastYear}`)
@@ -5933,10 +5933,10 @@ const oneTimeInBalances = (year: number, balancesYear: number): string =>
 
 /** The subject of a run of two or more short working years on W's stale line and its waiting seat. Under the survivor
  *  scope (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4) the years lead and the scope rides the head noun, the
- *  typed-below line's own words (insight 140): "each working year you’re both alive from 2029 through 2032" would read as
+ *  typed-below line's own words (insight 140): "each working year you’re both living from 2029 through 2032" would read as
  *  both alive for the whole run. */
 const shortRunHead = (firstYear: number, lastYear: number, bothAlive: boolean): string =>
-  bothAlive ? `From ${firstYear} through ${lastYear}, each working year you’re both alive` : `Each working year from ${firstYear} through ${lastYear}`
+  bothAlive ? `From ${firstYear} through ${lastYear}, each working year you’re both living` : `Each working year from ${firstYear} through ${lastYear}`
 /** A sentence-opening phrase set mid-sentence (after "At $X a year,"). */
 const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 /** A marked figure ("~$118,402") as a sentence says it ("about $118,402"); one with no mark as it is. */
@@ -5990,17 +5990,17 @@ export type TypedBelowAnswer = 'This' | 'Your'
  *  draws two; `oneYear` — a span of one year
  *  takes "that working year" and "that shortfall"; `typed` and `quote` — the typed-below pair exactly as the W surfaces
  *  print it (to the cent a cent apart, `workingYearCostTypedBelowQuote`); `source` — where the quote comes from: the
- *  spending, or the budget's first year after work stops, named in the shorter "your budget’s $Q a year" (KD2's third
+ *  spending, or a Line by line plan's first year with no one working, both named "your spending of $Q a year" (KD2's third
  *  pilot call: the opening's counts twin already names the year); `bothAlive` — the survivor-path build's scope
  *  (`docs/plans/features/typed-below-survivor-path-build-spec.md`, KTD7; council `wf_dfb7949b-4a7`): where the engine can
  *  draw a working year with one of you dead and the other still working, every comparison is the all-alive picture's, so
- *  the one-span opener and the short kinds' year subject say "you’re both alive" on their own head noun, in every span (a
+ *  the one-span opener and the short kinds' year subject say "you’re both living" on their own head noun, in every span (a
  *  lead three items up is a context rescue for a sentence with its own year noun: the council's red team). Required, so
  *  every frame states it.
  *  THE RESTATEMENT PREDICATES (the walk-9 form council `wf_9f28e691-1dc`, call (1b);
  *  `docs/plans/features/typed-below-walk9-form-build-spec.md`), each the composer's own read of what THIS line has
  *  already printed, never a host's or a kind's: `quoteNamed` — the lean printed the quote's dollars earlier on the line,
- *  so the spending side says "your spending" / "your budget"; `typedNamed` — the counts sentence or an earlier run
+ *  so the spending side says "your spending"; `typedNamed` — the counts sentence or an earlier run
  *  sentence printed the typed figure's dollars, so the typed side says "your figure"; `savingsNamed` — the lead ("What
  *  each answer adds to your savings…") was drawn, so the typed side's credit drops "to your savings". The composer:
  *  `workingYearCostTypedBelowLine`. */
@@ -6070,29 +6070,31 @@ const shortWords = (a: TypedBelowAmount): string => amountWords(a, false, SHORT_
 /** A run's shortfall closing its subject's sentence ("comes up $S short."); where two groups print, the figures take a
  *  sentence of their own, each still beside its own years (one sentence ran 24 words: the rewrite pass, 2026-12-18). */
 const comesUpShort = (a: TypedBelowAmount): string =>
-  a.kind === 'two' ? `comes up short. Each year’s shortfall is ${amountWords(a, false, CREDIT_NOUN, false)}.` : `comes up ${shortWords(a)}.`
+  a.kind === 'one' ? `comes up ${shortWords(a)}.` : `comes up short. Each year’s shortfall is ${amountWords(a, false, CREDIT_NOUN, false)}.`
 /** Where the typed-below line says a shortfall would come from, opening the sentence after it. */
-const takenFromSavings = (oneYear: boolean): string => `${oneYear ? 'That' : 'Each'} shortfall would be taken from your savings`
+const takenFromSavings = (oneYear: boolean): string => `B9 would draw ${oneYear ? 'that' : 'each'} shortfall from your savings`
 /** A credit's words: "a year" except on a one-year run. */
 const creditWords = (a: TypedBelowAmount, f: TypedBelowSpanFrame): string => amountWords(a, !f.oneYear, CREDIT_NOUN, true)
 /** The quote by its source (R9): "your spending of $Q a year", or the budget twin (an exhaustive Record, insight 147). The
  *  one home for the quote's dollars on the line: the lean says them ({@link slots.workingCostTypedBelowLean}). */
-/** The budget quote as the W below-notes name it: "your budget’s first year after work stops, which comes to $Q a year",
- *  or, where the quote is no year's own total (`quoteIsAveraged`), the lead's own words, "your budget after work stops,
- *  which counts here as $Q a year" (`workingCostQuoteBudgetAveraged`; the line half's review, round 2). */
+/** A Line by line plan's quote as the W below-notes name it: "your spending for your first year with no one working, which
+ *  is $Q a year", or, where the quote is no year's own total (`quoteIsAveraged`), "your spending after you both stop
+ *  working, which counts here as $Q a year" (`workingCostQuoteBudgetAveraged`; the line half's review, round 2). Never
+ *  "budget": the figure is "your spending" whichever way it was entered (the words pass, 2026-12-23). The entry drawer's
+ *  note (`workingCostBelowBudget`) reads this helper too. */
 const budgetQuoteNamed = (quoteFormatted: string, averaged: boolean): string =>
   averaged
-    ? `your budget after work stops, which counts here as $${quoteFormatted} a year`
-    : `your budget’s first year after work stops, which comes to $${quoteFormatted} a year`
+    ? `your spending after you both stop working, which counts here as $${quoteFormatted} a year`
+    : `your spending for your first year with no one working, which is $${quoteFormatted} a year`
 const SPAN_QUOTE: Readonly<Record<TypedBelowQuoteSource, (quoteFormatted: string) => string>> = {
   spending: (q) => `your spending of $${q} a year`,
-  budget: (q) => `your budget’s $${q} a year`,
+  budget: (q) => `your spending of $${q} a year`,
 }
 /** The quote once the line has printed its dollars (the walk-9 form council's call (1b): the lean says them first on every
- *  host): "your spending", "your budget". */
+ *  host): "your spending", for both sources. */
 const QUOTE_NAMED: Readonly<Record<TypedBelowQuoteSource, string>> = {
   spending: 'your spending',
-  budget: 'your budget',
+  budget: 'your spending',
 }
 const spanQuote = (f: TypedBelowSpanFrame): string => (f.quoteNamed ? QUOTE_NAMED[f.source] : SPAN_QUOTE[f.source](f.quote))
 /** "At [Q]," opening a sentence on the spending side. */
@@ -6112,19 +6114,19 @@ const allLeftOverTail = (allLeftOver: boolean, f: TypedBelowSpanFrame, figure: s
  *  [AQ]; the walk-8 card's W8-R2: never the couple's own answer's name), in its source's words. */
 const SAME_ANSWER: Readonly<Record<TypedBelowQuoteSource, string>> = {
   spending: 'the answer at that spending',
-  budget: 'the answer at that budget',
+  budget: 'the answer at that spending',
 }
-/** The close's opening, in its source's words: "At your spending" or "At your budget". */
+/** The close's opening: "At your spending", for both sources. */
 const CLOSE_AT: Readonly<Record<TypedBelowQuoteSource, string>> = {
   spending: 'At your spending',
-  budget: 'At your budget',
+  budget: 'At your spending',
 }
 /** A credit kind's first sentence opens on the answer at the quote (the spending side first, KD4): "The answer at [Q]"; on
- *  a one-span line, which has no label and no lead, "Each working year[ you’re both alive], the answer at [Q]" (its scope on
+ *  a one-span line, which has no label and no lead, "Each working year[ you’re both living], the answer at [Q]" (its scope on
  *  its own head, insight 140). */
 const answerAtQuoteHead = (f: TypedBelowSpanFrame): string => {
   const head = `the answer at ${spanQuote(f)}`
-  return f.opener ? `Each working year${f.bothAlive ? ' you’re both alive' : ''}, ${head}` : `${head.charAt(0).toUpperCase()}${head.slice(1)}`
+  return f.opener ? `Each working year${f.bothAlive ? ' you’re both living' : ''}, ${head}` : `${head.charAt(0).toUpperCase()}${head.slice(1)}`
 }
 /** No range read with the plan's spending style exists, said wherever a fan would draw (`fanWithoutStyle`). */
 const rangeNotBuilt = (rule: string): string => `The range with your ${rule} isn’t built yet.`
@@ -6430,18 +6432,18 @@ export interface YieldMixWords {
 }
 /** The survivor part's opening, to its costs (the walk-9 form council's call (4)): the condition it is said under, as a
  *  year's own head noun. */
-const SURVIVOR_OPENING = 'In a working year with only one of you alive, that year’s costs'
+const SURVIVOR_OPENING = 'In a working year with only one of you living'
 /** The answer mid-sentence, lower-cased. */
 const spanAnswer = (f: TypedBelowSpanFrame): string => `${f.answer.toLowerCase()} answer`
 /** The short years' subject (insight 140: "each working year", never a bare "each", carries the scope on its own head);
- *  under the survivor scope it carries "you’re both alive" too ("that working year, if you’re both alive," for one year). */
+ *  under the survivor scope it carries "you’re both living" too ("that working year, if you’re both living," for one year). */
 const spanYears = (f: TypedBelowSpanFrame): string =>
   f.oneYear
     ? f.bothAlive
-      ? 'that working year, if you’re both alive,'
+      ? 'that working year, if you’re both living,'
       : 'that working year'
     : f.bothAlive
-      ? 'each working year you’re both alive'
+      ? 'each working year you’re both living'
       : 'each working year'
 const spanShortfalls = (f: TypedBelowSpanFrame): string => (f.oneYear ? 'that shortfall' : 'those shortfalls')
 /** The rider every comparison the typed-below line makes ends on, its joiner included: each run's close and the survivor
@@ -6524,7 +6526,7 @@ const leftOverFellLine = (storedFormatted: string, liveFormatted: string, typedF
  *  moved left over's clause on this gate (the walk-9 form council's call (1a): its separate note, and that note's door
  *  sentence, are not drawn), so the scope names that fact's noun too, and says no "below" (false at 1536px). */
 const gateScope = (actVerb: string, heldFormatted: string, leftOverToo: boolean): string =>
-  `Neither button on this page ${actVerb} your $${heldFormatted} figure${leftOverToo ? ' or what you said about the money left over' : ''}; both lead to where you can.`
+  `Neither button on this page ${actVerb} your $${heldFormatted} figure${leftOverToo ? ' or what you said about the money left over' : ''}. Both lead to where you can.`
 
 /** The at-most sentence's reach where a later run prints short at the quote (U11 walk 3, b9-4, (at)): "adds at
  *  most $5,985 a year" read as every year, and two cold readers netted one year of gain against four short
@@ -7110,7 +7112,7 @@ export const slots = {
   // 140); the W surfaces' note keeps the unscoped words (no survivor part sits beside it there, and a scope never shows
   // without its figure: the survivor build's R10). Unscoped it over-states the gap in such a year: the cautious side.
   workingCostStaleLeftOverInflated: (lastFormatted: string, gapFormatted: string, quoteFormatted: string, bothAlive: boolean): string =>
-    `Your $${lastFormatted} figure is $${gapFormatted} below your spending. So every working year${bothAlive ? ' you’re both alive' : ''} looks to leave $${gapFormatted} more of your pay than it would at $${quoteFormatted}.`,
+    `Your $${lastFormatted} figure is $${gapFormatted} below your spending. So every working year${bothAlive ? ' you’re both living' : ''} looks to leave $${gapFormatted} more of your pay than it would at $${quoteFormatted}.`,
   // Build 2 (R12): "THIS ANSWER NOW:" for a "saved" answer waiting on W — the household said "All of it" and the
   // picture, read on the stale W, still shows a year-0 left over (the shown state "waiting on W"; under "not asked"
   // none of this rides): nothing left over is credited while W is stale (R7). The figure is the one the household
@@ -7146,16 +7148,16 @@ export const slots = {
   // said. `fromSpending` — no budget governs, so the quote the note printed IS this figure: "your spending of $X a
   // year", exact (the refuter's reason for dropping "about"). Under a budget the figure is the budget's year-0 anchor —
   // every line active in its first year, plus medical — which differs from the quote the note printed (a windowed
-  // discretionary line rides the anchor, never the quote) and from later years on a ramped plan, so it is named as the
-  // budget's and "to start", unconditionally (the round review of walk 5's round: the ramp law, `budgetAnchorRampNote`
+  // discretionary line rides the anchor, never the quote) and from later years on a ramped plan, so it is named by its card,
+  // “Retirement expenses”, never "your spending" (that name is the quote's on this line), and "to start", unconditionally (the round review of walk 5's round: the ramp law, `budgetAnchorRampNote`
   // and the "to start" precedent; one name never wears two figures in one paragraph).
   // With a loan on the plan (`loans`): the spending figure never holds one (KTD8), so the sentence adds the payments
   // still running, never "through YEAR" (b9-56, the loan half's review). The rated arm's twin is
   // `workingCostStaleAfterWorkRatedLoans`.
   workingCostStaleAfterWork: (spendingFormatted: string, fromSpending: boolean, loans = false): string =>
     fromSpending
-      ? `Once you’ve both stopped working, it already uses your spending of $${spendingFormatted} a year${loans ? ', plus any loan payments still running' : ''}.`
-      : `Once you’ve both stopped working, it already uses your budget, about $${spendingFormatted} a year to start${loans ? ', plus any loan payments still running' : ''}.`,
+      ? `After you both stop working, it already uses your spending of $${spendingFormatted} a year.${loans ? ' It also counts any loan payments still running.' : ''}`
+      : `After you both stop working, it already uses “Retirement expenses”, about $${spendingFormatted} a year to start.${loans ? ' It also counts any loan payments still running.' : ''}`,
   // "IF A WORKING YEAR COSTS $X:" — the second label (a condition: the red team's attack on "At today's"), then what
   // updating W to the quote or more does, read off the money picture with W re-confirmed at the quote
   // (`workingYearCheckAtQuote`), never S − (quote − W). The engine credits each both-alive working year at most the
@@ -7220,7 +7222,7 @@ export const slots = {
     heldFormatted: string,
     storedFormatted: string,
   ): string =>
-    `Your first working year, ${year}, comes up $${shortFormatted} short, and your $${heldFormatted} figure leaves that shortfall out of this answer. ${SHORTFALL_ONE} ${addsNoneBecause(quoteFormatted, storedFormatted, `your first working year, ${year}, comes up short`)}`,
+    `Your first working year, ${year}, comes up $${shortFormatted} short. Your $${heldFormatted} figure leaves that shortfall out of this answer. ${SHORTFALL_ONE} ${addsNoneBecause(quoteFormatted, storedFormatted, `your first working year, ${year}, comes up short`)}`,
   // The walk-9 form council's call (1), flip (iii): the run's shortfall in the one amount rule (`TypedBelowAmount`), each
   // figure beside its own years where two groups print.
   workingCostStaleLeftOverIfFirstShortRun: (
@@ -7263,12 +7265,12 @@ export const slots = {
   // lifts the headline. Three sentences, one fact each; "pull toward" names one side only (the net is (ax)'s).
   // `bothAlive` (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4): the run is the all-alive picture's, so where the
   // engine can draw a working year with one of you dead and the other working, its head noun carries the scope (the
-  // typed-below line's words, "each working year you’re both alive"; "that working year, if you’re both alive," for one
+  // typed-below line's words, "each working year you’re both living"; "that working year, if you’re both living," for one
   // year), and the survivor part after the segments sizes that year (`workingYearCostStaleLine`'s `closing`).
   workingCostStaleShortLaterYear: (year: number, shortFormatted: string, heldFormatted: string, bothAlive: boolean): string =>
-    `The working year ${year}${bothAlive ? ', if you’re both alive,' : ''} comes up $${shortFormatted} short. ${SHORTFALL_ONE} Your $${heldFormatted} figure makes that year look cheaper. The money that shortfall would take is still counted in your savings for every year after. So that year pulls this answer toward looking better than it really is.`,
+    `The working year ${year}${bothAlive ? ', if you’re both living,' : ''} comes up $${shortFormatted} short. ${SHORTFALL_ONE} Your $${heldFormatted} figure makes that year look cheaper. In this answer, the money that shortfall would take stays in your savings for every year after. So that year pulls this answer toward looking better than it really is.`,
   workingCostStaleShortLaterYears: (firstYear: number, lastYear: number, short: TypedBelowAmount, heldFormatted: string, bothAlive: boolean): string =>
-    `${shortRunHead(firstYear, lastYear, bothAlive)} ${comesUpShort(short)} ${SHORTFALL_EACH} Your $${heldFormatted} figure makes those years look cheaper. The money those shortfalls would take is still counted in your savings for every year after. So those years pull this answer toward looking better than it really is.`,
+    `${shortRunHead(firstYear, lastYear, bothAlive)} ${comesUpShort(short)} ${SHORTFALL_EACH} Your $${heldFormatted} figure makes those years look cheaper. In this answer, the money those shortfalls would take stays in your savings for every year after. So those years pull this answer toward looking better than it really is.`,
   // THE WAITING SEAT'S LEANS (U11 walk 8's W8-R10; the walk-8 form spec's U4): the left-over seat's "waiting on W" face, in
   // the sheet over the answer page, said the run of short years at the quote with no lean (B) or said nothing of them
   // at all (C and F: S's words, where the answer page names the run and its lean). Each lean is W's, never the credit's,
@@ -7289,7 +7291,7 @@ export const slots = {
     bothAlive: boolean,
   ): string =>
     firstYear === lastYear
-      ? `At $${quoteFormatted} a year, the working year ${firstYear}${bothAlive ? ', if you’re both alive,' : ''} ${comesUpShort(short)} Your $${heldFormatted} figure leaves that shortfall out. So that year pulls this answer toward looking better than it really is.`
+      ? `At $${quoteFormatted} a year, the working year ${firstYear}${bothAlive ? ', if you’re both living,' : ''} ${comesUpShort(short)} Your $${heldFormatted} figure leaves that shortfall out. So that year pulls this answer toward looking better than it really is.`
       : `At $${quoteFormatted} a year, ${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)} Your $${heldFormatted} figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is.`,
   // THE DOOR (council `wf_7fa86902-35c`: "define the act once per surface by what the figure holds, naming the sheet's
   // buttons"; its FORM since council `wf_22858e04-f7a`), said only where the tab can save (a read-only tab draws no
@@ -7308,7 +7310,7 @@ export const slots = {
    *  (1a)): the moved note's door fact moves into the scope sentence, its noun named. Only where the tab can save. */
   workingCostTypedBelowGateScopeMoved: (heldFormatted: string): string => gateScope('updates', heldFormatted, true),
   workingCostStaleGateRoute: (resultDoorLabel: string): string =>
-    `After “${copy.reentryAffirmCta}”, press “${resultDoorLabel}” on your answer; “${copy.reentryUpdateCta}” asks about it among its questions.`,
+    `After “${copy.reentryAffirmCta}”, press “${resultDoorLabel}” on your answer. “${copy.reentryUpdateCta}” asks about that figure among its questions.`,
   // The Result's sentence before its door, in the act (`WORKING_COST_ACT_COPY.resultDoorLead`); the label is the
   // button's own (`WORKING_COST_ACT_COPY.resultDoor`), passed in, so the two can never differ.
   workingCostStaleResultDoorUpdate: (buttonLabel: string): string => `To update it, press “${buttonLabel}” below.`,
@@ -7393,9 +7395,9 @@ export const slots = {
    *  The walk-9 form council's call (2) (`wf_9f28e691-1dc`): the counts sentence lost its lean, which is its own slot
    *  now ({@link slots.workingCostTypedBelowLean}), drawn after any moved clause and before the cap sentence. */
   workingCostTypedBelowCounts: (answer: TypedBelowAnswer, typedFormatted: string, quoteFormatted: string): string =>
-    `${answer} answer counts a working year at your own figure of $${typedFormatted} a year. That’s below your spending of $${quoteFormatted} a year.`,
+    `${answer} answer uses $${typedFormatted} a year for “Expenses while you work”. That’s below your spending of $${quoteFormatted} a year.`,
   workingCostTypedBelowCountsBudget: (answer: TypedBelowAnswer, typedFormatted: string, quoteFormatted: string, averaged = false): string =>
-    `${answer} answer counts a working year at your own figure of $${typedFormatted} a year. That’s below ${budgetQuoteNamed(quoteFormatted, averaged)}.`,
+    `${answer} answer uses $${typedFormatted} a year for “Expenses while you work”. That’s below ${budgetQuoteNamed(quoteFormatted, averaged)}.`,
   /** THE LEAN (the walk-9 form council's call (2)): the floor a working year almost never costs less than, in the quote's
    *  own dollars ({@link SPAN_QUOTE}: its one home on the line, so no run reprints them), then the whole-answer lean in the
    *  host's noun (KD9) — or, in the details sheet, the floor alone ({@link TypedBelowLeanForm}). The composer keys the form
@@ -7469,12 +7471,12 @@ export const slots = {
     lessClose(f.source, amountWords(difference, !f.oneYear, LESS_NOUN, atMost), atMost, glossYears),
   /** T's twin's close (the walk-9 form council's call (2), W9-R5 (d)): a one-run line whose cap sentence already said the
    *  spending side's figure draws no first beat, so the both-alive scope moves onto the close's own claim ("in each working
-   *  year you’re both alive"); with the survivor gate off, "a year". The cap sentence keeps its wider "in any working year"
+   *  year you’re both living"); with the survivor gate off, "a year". The cap sentence keeps its wider "in any working year"
    *  (true in survivor years too). The composer draws it only where the difference is one figure (`one`). */
   workingCostTypedBelowSpanLessTwin: (f: TypedBelowSpanFrame, difference: TypedBelowAmount, glossYears: number | null): string =>
     lessClose(
       f.source,
-      f.bothAlive ? `${amountWords(difference, false, LESS_NOUN, false)} in each working year you’re both alive` : amountWords(difference, !f.oneYear, LESS_NOUN, false),
+      f.bothAlive ? `${amountWords(difference, false, LESS_NOUN, false)} in each working year you’re both living` : amountWords(difference, !f.oneYear, LESS_NOUN, false),
       false,
       glossYears,
     ),
@@ -7507,21 +7509,22 @@ export const slots = {
   // "on your own" (the catalog's word for a living one-earner year), never a survivor ratio or "three-quarters" (false on
   // a budget that holds some part whole), never a reason ("all housing" is false at a ratio of 1), and never that
   // nothing left over is added (the credit-0 rule stays unsaid). Its opening since the walk-9 form council's call (4):
-  // "In a working year with only one of you alive" (the old "If only one of you is alive…" read as one more run's
+  // "In a working year with only one of you living" (the old "If only one of you is alive…" read as one more run's
   // condition); on the out-of-date family the two answers are named beside their figures (`TypedBelowSurvivorFrame`'s
-  // `names`, set by the line family).
+  // `names`, set by the line family). The costs are two sentences since the words pass of 2026-12-23, one figure and
+  // its charge in each: as one sentence they ran 32 to 38 words.
   /** The costs where they differ by some other rule than the whole gap (KTD5's `survivorCharges`): the two survivor
    *  charges, each beside its figure (and, on the out-of-date family, its answer). */
   workingCostTypedBelowSurvivorCharges: (f: TypedBelowSurvivorFrame, [atTyped, atQuote]: TypedBelowSurvivorCharges): string =>
     f.names === 'answers'
-      ? `${SURVIVOR_OPENING} count as $${atTyped} in this answer at your figure of $${f.typed} a year, and $${atQuote} in the answer at ${SPAN_QUOTE[f.source](f.quote)}.`
-      : `${SURVIVOR_OPENING} count as $${atTyped} at your figure of $${f.typed} a year and $${atQuote} at ${SPAN_QUOTE[f.source](f.quote)}.`,
+      ? `${SURVIVOR_OPENING}, this answer counts your $${f.typed} figure as $${atTyped}. The answer at ${SPAN_QUOTE[f.source](f.quote)} would count that spending as $${atQuote}.`
+      : `${SURVIVOR_OPENING}, your figure of $${f.typed} a year counts as $${atTyped}. ${upperFirst(SPAN_QUOTE[f.source](f.quote))} would count as $${atQuote}.`,
   /** …and where the whole gap holds (KTD5's `wholeGap`: an all-sticky budget, or a survivor ratio of 1): both figures in
    *  full. The old "That $X a year is the whole gap…" echo retires: both whole costs now come before the rider. */
   workingCostTypedBelowSurvivorWholeGap: (f: TypedBelowSurvivorFrame): string =>
     f.names === 'answers'
-      ? `${SURVIVOR_OPENING} still count in full: your figure of $${f.typed} a year in this answer, and ${SPAN_QUOTE[f.source](f.quote)} in ${SAME_ANSWER[f.source]}.`
-      : `${SURVIVOR_OPENING} still count in full: your figure of $${f.typed} a year and ${SPAN_QUOTE[f.source](f.quote)}.`,
+      ? `${SURVIVOR_OPENING}, this answer still counts your $${f.typed} figure in full. The answer at ${SPAN_QUOTE[f.source](f.quote)} would count that spending in full.`
+      : `${SURVIVOR_OPENING}, your figure of $${f.typed} a year still counts in full. So would ${SPAN_QUOTE[f.source](f.quote)}.`,
   /** The survivor part's close: X, "at most", in the runs' close and its rider — glossed where it is its line's first rider
    *  (`glossYears`): never on the typed-below line, whose first rider is a run's; always on W's stale line and its waiting
    *  seat, which carry no other (the walk-8 form spec's U4). */
@@ -7610,7 +7613,7 @@ export const slots = {
       firstYear === lastYear
         ? `your first working year, ${firstYear}, ${comesUpShort(short)}`
         : `${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)}`
-    return `Your figure for a working year needs an update, above. No money left over is added to your savings. At $${quoteFormatted} a year, ${run}`
+    return `“Expenses while you work” needs an update. B9 adds no money left over to your savings. At $${quoteFormatted} a year, ${run}`
   },
   /** …then what updating does, the gain first: it puts the shortfalls in, and adds no money left over, year 0 at that cost
    *  the reason (the whole-window rebuild's R10). U11 walk 9's R9 (3a) (the walk-9 form spec's U3): B's two pronouns, "puts
@@ -7619,8 +7622,8 @@ export const slots = {
    *  seat's own opener for its subject ("No money left over is added"): even after an update, none is. */
   workingLedgerLeftOverWaitingShortUpdate: (quoteFormatted: string, firstYear: number, oneYear: boolean): string =>
     oneYear
-      ? `Updating to $${quoteFormatted} or more puts that shortfall in. Even then, no money left over is added, because that year comes up short at that cost.`
-      : `Updating to $${quoteFormatted} or more puts those shortfalls in. Even then, no money left over is added, because your first working year, ${firstYear}, comes up short at that cost.`,
+      ? `Updating to $${quoteFormatted} or more puts that shortfall in. Even then, B9 adds no money left over, because that year comes up short at that cost.`
+      : `Updating to $${quoteFormatted} or more puts those shortfalls in. Even then, B9 adds no money left over, because your first working year, ${firstYear}, comes up short at that cost.`,
   // The check sentence, the figure's second described-by line. Pay only (b9-6's Caddie walk, `wf_246ff9ec-64e`: twelve
   // seats on all seven targets, every refuter kept it): "your savings grow by about this much" was passed by market
   // growth alone, so a couple who spends the left over could tap "All of it" and the tool would add money they never
@@ -9338,7 +9341,7 @@ export const slots = {
    *  `stored`: the left over the household answered at. "At most", never the figure alone: R8 caps each working year's
    *  credit at the stored figure and at the year 0 left over of the same run. "Differ", never which way (R16). */
   workbenchRailApplyLeftOverStartsCurrent: (figure: string, kept: boolean, stored: string): string =>
-    `This comparison counts none of the left over from pay as saved. Applying this ${kept ? `brings your spending figures down to no more than the $${figure} a year you kept` : `puts your spending figures back at the $${figure} a year you said yes to`} for a working year, so that figure is current again. Your answer then counts the left over from pay as saved, at most the $${stored} a year that was left over when you answered. So your answer can differ from this comparison.`,
+    `This comparison counts none of the money left over from pay as saved. Applying this ${kept ? `brings your spending figures down to no more than $${figure} a year` : `puts your spending figures back at $${figure} a year`}. ${kept ? 'You kept' : 'You said yes to'} that figure for “Expenses while you work”, so it is up to date again. Your answer then counts the money left over from pay as saved. It counts at most $${stored} a year, the amount left over when you answered. So your answer can differ from this comparison.`,
   workbenchRowSurvivor: (mid: string, you: boolean): string =>
     you ? 'From this year, you are on your own.' : `From this year, ${mid} is on their own.`,
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>

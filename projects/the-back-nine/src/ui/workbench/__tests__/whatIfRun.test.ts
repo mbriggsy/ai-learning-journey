@@ -470,7 +470,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     const PLAN_KEEPS_NONE =
       ' was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here. The amount stays within $600 of that each year through 2032.'
     const STARTS =
-      'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved. So your answer can differ from this comparison.'
+      'This comparison counts none of the money left over from pay as saved. With this applied, your answer does count it, because you said you save all of it. So your answer can differ from this comparison.'
 
     it('the plan’s question is hidden (year 0 short after a deposit) and the what-if takes the deposit out: the row names the plan, and Apply says the answer then counts it', () => {
       expect(workingYearLeftOverShownState(withBrokerage), '[test setup]').toBe('not-asked')
@@ -499,7 +499,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       if (!applied.ok) throw new Error('[test setup] refused')
       expect(workingYearLeftOverShownState(applied.draft), '[test setup] applied, the plan carries').toBe('saved')
       expect(applyNote(stale, bundle)).toBe(
-        'This comparison counts none of the left over from pay as saved. Applying this puts your spending figures back at the $84,000 a year you said yes to for a working year, so that figure is current again. Your answer then counts the left over from pay as saved, at most the $16,985 a year that was left over when you answered. So your answer can differ from this comparison.',
+        'This comparison counts none of the money left over from pay as saved. Applying this puts your spending figures back at $84,000 a year. You said yes to that figure for “Expenses while you work”, so it is up to date again. Your answer then counts the money left over from pay as saved. It counts at most $16,985 a year, the amount left over when you answered. So your answer can differ from this comparison.',
       )
       // A figure KEPT from a yes goes stale only once the spending rises past it, so a what-if brings it current by taking
       // the spending to no more than it.
@@ -507,7 +507,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       expect(kept.workingYearCost, '[test setup] a kept figure').toMatchObject({ kind: 'entered', amountReal: 84_000 })
       expect(workingYearLeftOverShownState(kept), '[test setup] the kept figure is out of date').toBe('waiting-on-w')
       expect(applyNote(kept, [spendTotal(80_000)])).toBe(
-        'This comparison counts none of the left over from pay as saved. Applying this brings your spending figures down to no more than the $84,000 a year you kept for a working year, so that figure is current again. Your answer then counts the left over from pay as saved, at most the $16,985 a year that was left over when you answered. So your answer can differ from this comparison.',
+        'This comparison counts none of the money left over from pay as saved. Applying this brings your spending figures down to no more than $84,000 a year. You kept that figure for “Expenses while you work”, so it is up to date again. Your answer then counts the money left over from pay as saved. It counts at most $16,985 a year, the amount left over when you answered. So your answer can differ from this comparison.',
       )
     })
 
@@ -540,7 +540,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       // A plan that carries its credit never gains it either, whatever the copy reads (the control: today’s note).
       const carrying = firstRowNotes(datesaved, [spendTotal(78_000)])
       expect('leftOverPlanKeepsNone' in carrying.meta).toBe(false)
-      expect(applyNote(datesaved, [spendTotal(78_000)])).toMatch(/^Applying this moves your spending/)
+      expect(applyNote(datesaved, [spendTotal(78_000)])).toMatch(/^Applying this changes your spending/)
     })
   })
 })

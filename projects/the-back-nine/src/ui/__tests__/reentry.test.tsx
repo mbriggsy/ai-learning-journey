@@ -1036,7 +1036,7 @@ describe('ReEntry — the surface', () => {
     const owed = missingRequiredFacts(noW)
     const s = savedDraft(noW)
     const owedView = () => composeReentryParts(s, reportFor(s, DATE_EXPOSURE), NO_SENTENCES, owed)
-    const INTRO = 'The balances below are exactly as you last entered them. Markets and paychecks move, so a quick look keeps your plan honest.'
+    const INTRO = 'The balances below are as you last entered them. Markets and pay change, so check these numbers.'
 
     it('the lead and the buttons, every word typed by hand; an answered plan keeps the old words', () => {
       expect(owed.length, '[test setup] the draft owes its working-year cost').toBe(1)
@@ -1077,14 +1077,14 @@ describe('ReEntry — the surface', () => {
     it('an all-retired plan’s twin says benefit checks; a fact the tool cannot carry is named in its own words', () => {
       const r = scenarioFor('retired')
       const view = composeReentryParts(r, reportFor(r), NO_SENTENCES, [{ labelKey: 'kindHsaBothSpouses', kind: 'unrepresentable' }])
-      expect(copy[view.introKey]).toBe('The balances below are exactly as you last entered them. Markets and benefit checks move, so a quick look keeps your plan honest.')
+      expect(copy[view.introKey]).toBe('The balances below are as you last entered them. Markets and benefits change, so check these numbers.')
       expect(view.owedLines).toEqual(['B9 can’t give an honest answer for this plan yet, so it gives none.', 'B9 can’t count this yet: Two HSAs, one for each of you'])
     })
 
     // The review's P1: W carried and gone stale (spending raised past the "yes"), and another fact owed (the working
     // person's other investment income). The staleness report still fires W's fact, and its line says "Your answer still
     // uses…" and "…so this answer can look better than it really is": on a plan with no answer the gate draws neither
-    // that line nor its door, as the pages draw none. The typed-below line, which says "Your answer counts…", the same.
+    // that line nor its door, as the pages draw none. The typed-below line, which says "Your answer uses…", the same.
     it('W’s stale line, the typed-below line and their door are not drawn while a fact is owed', () => {
       const { workingYearInvestmentByPerson: _none, ...healthOwed } = DATE_STALE_W.health
       const staleOwed = { ...DATE_STALE_W, health: healthOwed }
@@ -1188,12 +1188,12 @@ describe('ReEntry — the surface', () => {
     expect(container.querySelector('.reentry-actions')?.nextElementSibling).toBe(door)
     expect(door.querySelector('h3')?.textContent).toBe('To confirm or change your $84,000 figure')
     const affirm = screen.getByRole('button', { name: copy.reentryAffirmCta })
-    expect(affirm).toHaveAccessibleDescription('Neither button on this page confirms or changes your $84,000 figure; both lead to where you can.')
+    expect(affirm).toHaveAccessibleDescription('Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can.')
     expect(door.textContent).toBe(
       'To confirm or change your $84,000 figure' +
-        'Neither button on this page confirms or changes your $84,000 figure; both lead to where you can. ' +
-        'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer; ' +
-        '“Something’s changed — update them” asks about it among its questions.',
+        'Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can. ' +
+        'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer. ' +
+        '“Something’s changed — update them” asks about that figure among its questions.',
     )
     expect(door.textContent).not.toContain('Yes, that’s about right')
     expect(door.textContent).not.toContain('No — I’ll enter a different figure')
@@ -1248,23 +1248,23 @@ describe('ReEntry — the surface', () => {
   // and the close carrying the both-alive scope and the line's one gloss; the survivor part's two sentences close the one
   // paragraph (0.75 of each figure, $63,000 and $67,500, X $4,500) — the paragraph keeps its shape, a <p>.
   const TYPED_GATE_LINE =
-    'Your answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $90,000 a year. ' +
+    'Your answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $90,000 a year. ' +
     'A working year almost always costs at least your spending of $90,000 a year. So your answer can look better than it really is. ' +
     'At your spending, your first working year would have $10,985 left over. So the answer at that spending would add at most $10,985 in any working year. ' +
     'Your answer adds at most $16,985 a year to your savings. ' +
-    'At your spending, that’s $6,000 less in your savings in each working year you’re both alive. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high. ' +
-    'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
+    'At your spending, that’s $6,000 less in your savings in each working year you’re both living. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high. ' +
+    'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $90,000 a year would count as $67,500. ' +
     'At your spending, that’s at most $4,500 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.'
   const TYPED_GATE_NOTE = { text: TYPED_GATE_LINE, parts: { opening: TYPED_GATE_LINE, segments: [], door: null } }
   const UPDATE_DOOR = {
     heading: 'To update your $84,000 figure',
-    scope: 'Neither button on this page updates your $84,000 figure; both lead to where you can.',
-    route: `After “${copy.reentryAffirmCta}”, press “Update your figure for a working year” on your answer; “${copy.reentryUpdateCta}” asks about it among its questions.`,
+    scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
+    route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer. “${copy.reentryUpdateCta}” asks about that figure among its questions.`,
   }
   /** …where the line carries the moved clause (call (1a)): the moved note's door fact in the scope sentence, its noun named. */
   const UPDATE_DOOR_MOVED = {
     ...UPDATE_DOOR,
-    scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over; both lead to where you can.',
+    scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can.',
   }
 
   it('R1: `datesavedtyped` as a vault — the typed-below line (one run, its survivor part closing it) in W’s place, drawn as its plain paragraph, and the update act’s door under the buttons naming $84,000; nothing moved, so the door’s plain scope; no anyStale, no rules echo', () => {
@@ -1282,7 +1282,7 @@ describe('ReEntry — the surface', () => {
     ])
     expect(container.querySelector('.reentry-actions')?.nextElementSibling).toBe(container.querySelector('section.reentry-door'))
     expect(screen.getByRole('button', { name: copy.reentryAffirmCta })).toHaveAccessibleDescription(
-      'Neither button on this page updates your $84,000 figure; both lead to where you can.',
+      'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
     )
   })
 
@@ -1290,12 +1290,12 @@ describe('ReEntry — the surface', () => {
   // inside the list (call (1b)): a credit run's pair one paragraph, then the close; each short run three paragraphs, its
   // figures each beside its own years (flip (iii); two short runs, since in 2029 and 2030 this answer adds all that's left
   // over at its figure and from 2031 the stored $16,985 caps it again); every label "…, while you’re still working" (call (3)).
-  const TM_LEAD = 'What each answer adds to your savings in each working year you’re both alive:'
+  const TM_LEAD = 'What each answer adds to your savings in each working year you’re both living:'
   const TM_CLAUSE =
     'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. ' +
     'At your figure of $84,000 a year, it has $26,985 left over now. ' +
     'So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
-  const TM_COUNTS = 'Your answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $105,000 a year.'
+  const TM_COUNTS = 'Your answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $105,000 a year.'
   const TM_AFTER_CLAUSE =
     'A working year almost always costs at least your spending of $105,000 a year. So your answer can look better than it really is. ' +
     'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. ' +
@@ -1312,7 +1312,7 @@ describe('ReEntry — the surface', () => {
       {
         label: '2029 through 2032, while you’re still working',
         sentences: [
-          'At your spending, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+          'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
           'Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year.',
           'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
         ],
@@ -1326,7 +1326,7 @@ describe('ReEntry — the surface', () => {
       },
     ],
     closing: [
-      'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year.',
+      'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $105,000 a year would count as $78,750.',
       'At your spending, that’s at most $15,750 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
     ],
   }

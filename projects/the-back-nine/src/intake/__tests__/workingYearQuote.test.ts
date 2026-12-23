@@ -190,6 +190,8 @@ describe('the quote (KTD5)', () => {
       expect(quoteIsAveraged(q), 'no year’s own total').toBe(true)
     }
     expect(quoteIsAveraged(workingYearQuote(base({ budget: [HOME] }))), 'no repeat').toBe(false)
+    // A line the quote leaves out makes it no year's own total too: the first year with no one working costs more.
+    expect(quoteIsAveraged({ repeats: [], countsRated: false, leftOut: [{ label: 'Travel', category: 'travel' }] }), 'a line left out').toBe(true)
   })
 
   it('a repeating line with no name is named by its category, never left blank', () => {
@@ -234,7 +236,7 @@ describe('the quote (KTD5)', () => {
       workingYearCost: { kind: 'entered', amountReal: 30_000, entryPeriod: 'year', stateTaxReading: 'unpriced' },
     }
     expect(workingYearCostTypedBelowQuote(typedBelow)).toEqual({ typed: '30,000', quote: '36,000', source: 'budget', averaged: true })
-    expect(workingYearCostTypedBelowNote(typedBelow)).toContain('That’s less than your budget after work stops, which counts here as $36,000 a year.')
+    expect(workingYearCostTypedBelowNote(typedBelow)).toContain('That’s less than your spending after you both stop working, which counts here as $36,000 a year.')
   })
 
   it('a non-finite or absent spending figure quotes $0 — never NaN or a stand-in', () => {
@@ -797,7 +799,7 @@ describe('workingYearCostTypedBelowQuote — a typed figure below today’s quot
       'You entered less for a working year ($84,000) than for a retirement year ($90,000). Both can be right, so check them.',
     )
     expect(slots.workingCostBelowBudget('84,000', '90,000')).toBe(
-      'You entered $84,000 a year for a working year. That’s less than your budget’s first year after work stops, which comes to $90,000 a year. Both can be right, so check them.',
+      'You entered $84,000 a year for a working year. That’s less than your spending for your first year with no one working, which is $90,000 a year. Both can be right, so check them.',
     )
   })
   it('compared at the cent the quote is stored at (the round review’s P0): $7,083.33 a month typed for both the spending and W is not below — 12 × 7,083.33 drifts a hair under the quote’s snapped cents — and a cent a month less is, both figures to the cent', () => {

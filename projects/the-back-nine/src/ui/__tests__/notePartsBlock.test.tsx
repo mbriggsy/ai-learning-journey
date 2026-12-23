@@ -29,7 +29,7 @@ const RUN_ITEMS = [
     sentences: ['Run three, sentence one.', 'Run three, sentence two.', 'Run three, sentence three.'],
   },
 ] as const
-const CLOSING = ['In a working year with only one of you alive, the closing’s first sentence.', 'The closing’s second.'] as const
+const CLOSING = ['In a working year with only one of you living, the closing’s first sentence.', 'The closing’s second.'] as const
 const OPENING = 'The opening. The lead:'
 const WITH_CLOSING: NoteParts = { opening: OPENING, segments: [], door: null, runs: { items: RUN_ITEMS, closing: CLOSING } }
 const NO_CLOSING: NoteParts = { opening: OPENING, segments: [], door: null, runs: { items: RUN_ITEMS, closing: null } }
@@ -54,7 +54,7 @@ const RUNS_HTML =
   '<p class="note-parts__para">Run three, sentence three.</p></li>' +
   '</ol>'
 const CLOSING_HTML =
-  '<p class="note-parts__closing">In a working year with only one of you alive, the closing’s first sentence. The closing’s second.</p>'
+  '<p class="note-parts__closing">In a working year with only one of you living, the closing’s first sentence. The closing’s second.</p>'
 const BUTTON_HTML = '<button type="button" class="band-premise__cta note-parts__cta">Update your figure</button>'
 
 describe('the typed-below line’s runs (the walk-8 form spec’s U2, KD7 and KD8)', () => {
@@ -74,7 +74,7 @@ describe('the typed-below line’s runs (the walk-8 form spec’s U2, KD7 and KD
       '2029 through 2032, while you’re still working',
       '2033 through 2035, while you’re still working',
     ])
-    expect(list.textContent, 'the survivor part sits outside the list').not.toContain('In a working year with only one of you alive')
+    expect(list.textContent, 'the survivor part sits outside the list').not.toContain('In a working year with only one of you living')
     expect(block.lastElementChild?.matches('p.note-parts__closing')).toBe(true)
     expect(container.querySelector('dl'), 'no description list: the coda list is gone').toBeNull()
     expect(container.querySelector('.note-parts__coda')).toBeNull()
@@ -99,7 +99,7 @@ describe('the typed-below line’s runs (the walk-8 form spec’s U2, KD7 and KD
       'The opening. The lead: 2026 through 2028, while you’re still working Run one, sentence one. Run one, sentence two. Run one, sentence three. ' +
         '2029 through 2032, while you’re still working Run two, sentence one. Run two, sentence two. Run two, sentence three. ' +
         '2033 through 2035, while you’re still working Run three, sentence one. Run three, sentence two. Run three, sentence three. ' +
-        'In a working year with only one of you alive, the closing’s first sentence. The closing’s second.',
+        'In a working year with only one of you living, the closing’s first sentence. The closing’s second.',
     )
     expect(notePartsText(NO_CLOSING).endsWith('Run three, sentence three.')).toBe(true)
   })

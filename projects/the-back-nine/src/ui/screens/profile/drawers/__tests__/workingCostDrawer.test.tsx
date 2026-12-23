@@ -1135,7 +1135,7 @@ describe('the left-over question — a typed figure below the spending (the rebu
     // Year 0 at $105,000 leaves $5,985 (the cap); 2029–2032 is one run, the quote's shortfalls $4,163, $4,212, $3,903
     // and $3,953 beside this answer's $16,837, $16,788, $17,097 and $17,047 (each $21,000 apart), all within the tax drift, so each prints once at its most; the survivor part at 0.75: $63,000 and $78,750, X $15,750.
     expect(block!.querySelector(':scope > p.note-parts__opening')?.textContent).toBe(
-      'A working year almost always costs at least your spending of $105,000 a year. At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. What each answer adds to your savings in each working year you’re both alive:',
+      'A working year almost always costs at least your spending of $105,000 a year. At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. What each answer adds to your savings in each working year you’re both living:',
     )
     const credit = (atQuote: string, atTyped: string, gloss: string): readonly string[] => [
       `The answer at your spending would add at most ${atQuote} a year. Your answer adds at most ${atTyped} a year.`,
@@ -1145,19 +1145,19 @@ describe('the left-over question — a typed figure below the spending (the rebu
       ['2026 through 2028, while you’re still working', ...credit('$5,985', '$26,985', GLOSS)],
       [
         '2029 through 2032, while you’re still working',
-        'At your spending, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
         'Your figure of $84,000 a year leaves those shortfalls out of your answer. Your answer adds at most $17,097 a year, all that’s left over at your figure in those years.',
         `At your spending, that’s at most $21,000 a year less in your savings. ${RIDER}`,
       ],
       ['2033 through 2035, while you’re still working', ...credit('$5,985', '$26,985', '')],
     ])
     expect(block!.querySelector(':scope > p.note-parts__closing')?.textContent).toBe(
-      'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year. ' +
+      'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $105,000 a year would count as $78,750. ' +
         `At your spending, that’s at most $15,750 a year less in your savings. ${RIDER}`,
     )
     expect([...block!.children].map((c) => `${c.tagName} ${c.className}`)).toEqual(['P note-parts__opening', 'OL note-parts__runs', 'P note-parts__closing'])
     expect(block!.querySelector('ol')?.getAttribute('role'), 'a list in the accessibility tree').toBe('list')
-    expect(block!.querySelector('ol')?.textContent, 'the survivor part is never one more run').not.toContain('In a working year with only one of you alive')
+    expect(block!.querySelector('ol')?.textContent, 'the survivor part is never one more run').not.toContain('In a working year with only one of you living')
     expect(group.compareDocumentPosition(block!) & Node.DOCUMENT_POSITION_FOLLOWING, 'below the group').not.toBe(0)
     expect(textBeside(leftOverGroup(), 'above'), 'the text above the group reads no answer').toBe(above)
     pickLeftOver('workingLedgerLeftOverSpent')
@@ -1167,7 +1167,7 @@ describe('the left-over question — a typed figure below the spending (the rebu
     expect(storedLeftOver(model)).toStrictEqual({ kind: 'spent' })
   })
 
-  it('`datesavedtyped` (one run): the lean, the cap sentence, then the run’s beats and the survivor part as ONE paragraph below the group, closing on "in each working year you’re both alive" ($63,000 at the figure, $67,500 at the spending: AE2)', () => {
+  it('`datesavedtyped` (one run): the lean, the cap sentence, then the run’s beats and the survivor part as ONE paragraph below the group, closing on "in each working year you’re both living" ($63,000 at the figure, $67,500 at the spending: AE2)', () => {
     openAll(DEV_SEEDS.datesavedtyped)
     const p = document.querySelector<HTMLElement>('[data-left-over-at-quote]')
     expect(p?.tagName, 'one run is a paragraph').toBe('P')
@@ -1175,8 +1175,8 @@ describe('the left-over question — a typed figure below the spending (the rebu
       'A working year almost always costs at least your spending of $90,000 a year. ' +
         'At your spending, your first working year would have $10,985 left over. So the answer at that spending would add at most $10,985 in any working year. ' +
         'Your answer adds at most $16,985 a year to your savings. ' +
-        `At your spending, that’s $6,000 less in your savings in each working year you’re both alive. ${RIDER}${GLOSS} ` +
-        'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
+        `At your spending, that’s $6,000 less in your savings in each working year you’re both living. ${RIDER}${GLOSS} ` +
+        'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $90,000 a year would count as $67,500. ' +
         `At your spending, that’s at most $4,500 a year less in your savings. ${RIDER}`,
     )
     expect(leftOverGroup().compareDocumentPosition(p!) & Node.DOCUMENT_POSITION_FOLLOWING, 'below the group').not.toBe(0)

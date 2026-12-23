@@ -28,7 +28,7 @@ export interface NoteDoor {
  *  `docs/plans/features/typed-below-walk8-form-build-spec.md`): an ORDERED list, one item per run — its label, then each of
  *  its sentences its own paragraph — and, after the list, the closing paragraph: the survivor part ("If only one of you is
  *  alive in a working year, …"), a condition over the runs, never one more of them, so it sits outside the list (as a
- *  fourth term under "each working year you’re both alive" it failed WCAG 1.3.1), or `null` where there is none. */
+ *  fourth term under "each working year you’re both living" it failed WCAG 1.3.1), or `null` where there is none. */
 export interface NoteRuns {
   readonly items: readonly NoteSegment[]
   readonly closing: readonly string[] | null

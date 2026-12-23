@@ -1231,8 +1231,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingCostStaleGateScopeUpdate: slots.workingCostStaleGateScopeUpdate('84,000'),
     workingCostStaleGateScopeConfirm: slots.workingCostStaleGateScopeConfirm('84,000'),
     workingCostTypedBelowGateScopeMoved: slots.workingCostTypedBelowGateScopeMoved('84,000'),
-    workingCostStaleGateRoute: slots.workingCostStaleGateRoute('Update your figure for a working year'),
-    workingCostStaleResultDoorUpdate: slots.workingCostStaleResultDoorUpdate('Update your figure for a working year'),
+    workingCostStaleGateRoute: slots.workingCostStaleGateRoute('Update your figure'),
+    workingCostStaleResultDoorUpdate: slots.workingCostStaleResultDoorUpdate('Update your figure'),
     workingCostStaleResultDoorConfirm: slots.workingCostStaleResultDoorConfirm('Confirm or change your figure'),
     workingCostUnfinished: [slots.workingCostUnfinished([copy.workingCostOwedPremiums]), slots.workingCostUnfinished([copy.workingCostOwedLines, copy.workingCostOwedMedical, copy.workingCostOwedPremiums])].join(' '),
     workingCostBelowSpending: slots.workingCostBelowSpending('84,000', '90,000'),
@@ -3414,22 +3414,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(off(true, false, false), { kind: 'one', figure: '5,985' })).toBe('Each working year, the answer at your spending of $105,000 a year would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(off(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year, the answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanShort(off(false, false, true), twoShort)).toBe(
-      'At your spending, each working year comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
+      'At your spending, each working year comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. B9 would draw each shortfall from your savings.',
     )
-    expect(slots.workingCostTypedBelowSpanShort(off(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year comes up $4,015 short. That shortfall would be taken from your savings.')
+    expect(slots.workingCostTypedBelowSpanShort(off(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year comes up $4,015 short. B9 would draw that shortfall from your savings.')
     expect(slots.workingCostTypedBelowSpanLessTwin(off(true, false, true), { kind: 'one', figure: '6,000' }, null)).toBe(
       'At your spending, that’s $6,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
     )
     // …and the scope, typed by hand, where it is on.
     const on = (opener: boolean, oneYear: boolean, quoteNamed: boolean): TypedBelowSpanFrame => ({ ...off(opener, oneYear, quoteNamed), bothAlive: true })
-    expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year you’re both alive, the answer at your spending would add at most $5,985 a year.')
+    expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(true, false, true), { kind: 'one', figure: '5,985' })).toBe('Each working year you’re both living, the answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanShort(on(false, false, true), twoShort)).toBe(
-      'At your spending, each working year you’re both alive comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. Each shortfall would be taken from your savings.',
+      'At your spending, each working year you’re both living comes up short. Each year’s shortfall is $4,015 in 2029 through 2030 and $3,652 in 2031 through 2032. B9 would draw each shortfall from your savings.',
     )
-    expect(slots.workingCostTypedBelowSpanShort(on(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year, if you’re both alive, comes up $4,015 short. That shortfall would be taken from your savings.')
+    expect(slots.workingCostTypedBelowSpanShort(on(false, true, true), { kind: 'one', figure: '4,015' })).toBe('At your spending, that working year, if you’re both living, comes up $4,015 short. B9 would draw that shortfall from your savings.')
     expect(slots.workingCostTypedBelowSpanAtQuoteAdds(on(false, false, true), { kind: 'one', figure: '5,985' }), 'a run’s credit sentence takes its scope from the lead').toBe('The answer at your spending would add at most $5,985 a year.')
     expect(slots.workingCostTypedBelowSpanLessTwin(on(true, false, true), { kind: 'one', figure: '6,000' }, 2), 'T’s twin: the scope on the close’s own claim').toBe(
-      'At your spending, that’s $6,000 less in your savings in each working year you’re both alive. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
+      'At your spending, that’s $6,000 less in your savings in each working year you’re both living. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
     )
   })
 
@@ -3564,9 +3564,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ...SURVIVOR_GATE_WITNESSES,
   }
   /** The survivor part's condition, in every reading that carries it: the opening of its costs sentence, in both forms
-   *  ("In a working year with only one of you alive, that year’s costs …", the walk-9 form council's call (4)), the
+   *  ("In a working year with only one of you living, that year’s costs …", the walk-9 form council's call (4)), the
    *  closing paragraph after the runs' list on two or more runs and the paragraph's last sentences on one. */
-  const SURVIVOR_PART = 'In a working year with only one of you alive, that year’s costs '
+  const SURVIVOR_PART = 'In a working year with only one of you living, '
   /** How many readings {@link TYPED_BELOW_COMPOSED} takes of each household (seven until the walk's step host left: build
    *  2's whole-file review, round 1, M2; six since). */
   const READINGS = 6
@@ -3610,7 +3610,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       // The survivor part's words never borrow the living one-earner year's "on your own" (R8).
       expect(text, `${name}: "on your own"`).not.toMatch(/\bon your own\b/i)
       // The runs above named each answer, so this line's survivor part names none (the out-of-date family's does).
-      expect(text, `${name}: the answers named in the survivor part`).not.toMatch(/\bin this answer at your figure\b/)
+      expect(text, `${name}: the answers named in the survivor part`).not.toMatch(/\bthis answer (?:still )?counts your \$[\d,.]+ figure\b/)
     }
     // The line's retired label is the ledger's live one, on purpose (call (3)): the ledger keeps it, so the pattern is
     // this line's alone — and it catches the form it retires.
@@ -3622,23 +3622,23 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const withSurvivor = composed.filter(([, text]) => text.includes(SURVIVOR_PART))
     expect(withSurvivor.length, 'the survivor part in every gate-on reading').toBe((households - TYPED_BELOW_GATE_OFF.length) * READINGS)
     expect(withSurvivor.some(([name]) => gateOff(name)), 'and in no gate-off reading').toBe(false)
-    expect(composed.filter(([, text]) => text.includes(`${SURVIVOR_PART}still count in full: your figure of $`)).length, 'the whole-gap form, both whole costs named (the walk-8 form council’s KD7): C at 100 % twice, TM and the pension as budgets').toBe(4 * READINGS)
+    expect(composed.filter(([, text]) => /\bIn a working year with only one of you living, your figure of \$[\d,.]+ a year still counts in full\. So would your spending of \$/.test(text)).length, 'the whole-gap form, both whole costs named (the walk-8 form council’s KD7): C at 100 % twice, TM and the pension as budgets').toBe(4 * READINGS)
     expect(composed.filter(([, text]) => /\bwhole gap\b/.test(text)).length, 'the whole-gap echo retired, bare or with X').toBe(0)
-    expect(composed.filter(([, text]) => text.includes(`${SURVIVOR_PART}count as $`)).length, 'the charges form: every other gate-on household').toBe((households - TYPED_BELOW_GATE_OFF.length - 4) * READINGS)
+    expect(composed.filter(([, text]) => /\bIn a working year with only one of you living, your figure of \$[\d,.]+ a year counts as \$/.test(text)).length, 'the charges form: every other gate-on household').toBe((households - TYPED_BELOW_GATE_OFF.length - 4) * READINGS)
     // The gate's door names the moved fact exactly where the line carried the moved clause (call (1a)).
     for (const [name, text] of composed.filter(([n]) => n.endsWith('(gate, door)'))) {
       expect(text.includes('or what you said about the money left over'), name).toBe(text.includes('You said all the money left over in a working year goes into your savings'))
     }
   })
 
-  it('the out-of-date family’s survivor part names the two answers beside their figures (the walk-9 form council’s call (4)), on the line and on every waiting seat that speaks a run, and opens "In a working year with only one of you alive"', () => {
+  it('the out-of-date family’s survivor part names the two answers beside their figures (the walk-9 form council’s call (4)), on the line and on every waiting seat that speaks a run, and opens "In a working year with only one of you living"', () => {
     let named = 0
     for (const [label, d] of STALE_W_WITNESSES) {
       const parts = workingYearCostStaleLine(d)
       for (const text of [...(parts?.closing ?? []), workingYearLeftOverWaitingSeat(d)]) {
         if (!text.includes(SURVIVOR_PART)) continue
         named += 1
-        expect(text, label).toMatch(/\bthat year’s costs (?:count as \$[\d,]+ in this answer at your figure of \$[\d,]+ a year, and \$[\d,]+ in the answer at your (?:spending of|budget’s) \$|still count in full: your figure of \$[\d,]+ a year in this answer, and your)/)
+        expect(text, label).toMatch(/\bIn a working year with only one of you living, this answer (?:counts your \$[\d,.]+ figure as \$[\d,.]+\. The answer at your spending of \$[\d,.]+ a year would count that spending as \$|still counts your \$[\d,.]+ figure in full\. The answer at your spending of \$)/)
       }
     }
     // A, B and C rose past the held figure with the gate open (the line); B's and C's seats speak their runs.
@@ -3658,7 +3658,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // your …, that’s at most $X a year less in your savings, except for…"): every run's close carries the same rider, so
     // the rider alone would count a reading whose survivor part lost it (the tax rider build's mutant pass, R3).
     const SURVIVOR_RIDER =
-      /\bIn a working year with only one of you alive, that year’s costs (?:count as|still count in full:) .*? a year\. At your (?:spending|budget), that’s at most \$[\d,]+ a year less in your savings\. Income tax and Medicare’s income surcharge can still differ between the two answers\./
+      /\bIn a working year with only one of you living, .*?\. At your spending, that’s at most \$[\d,.]+ a year less in your savings\. Income tax and Medicare’s income surcharge can still differ between the two answers\./
     expect(strings.filter(([, text]) => SURVIVOR_RIDER.test(text)).length, 'the survivor part is swept').toBeGreaterThanOrEqual(
       (Object.keys(TYPED_BELOW_SWEPT).length - TYPED_BELOW_GATE_OFF.length) * READINGS,
     )

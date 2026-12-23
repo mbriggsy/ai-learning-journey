@@ -221,7 +221,7 @@ export function medicalOwed(
 }
 
 /** The builder's ONE commit seam (U9b build-gate 2): a non-empty item list commits the
- *  atomic {@link budgetDraftPatch}; an EMPTY list is the "back to a single number" escape —
+ *  atomic {@link budgetDraftPatch}; an EMPTY list is the escape back to One figure —
  *  `budget` returns to strictly-undefined and `annualSpendingReal` is deliberately NOT
  *  touched (the last reconciled scalar keeps governing). `budget: []` must never be
  *  written: an empty array is truthy at the intakeMap params gate, compiles to an

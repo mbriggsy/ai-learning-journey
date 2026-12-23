@@ -98,11 +98,13 @@ const between = (s: string, before: string, after: string): string => {
   if (at === -1 || end === -1) throw new Error(`[test setup] "${before}" … "${after}" not in "${s}"`)
   return s.slice(at + before.length, end)
 }
-/** A shortfall's amount: in its subject's sentence ("comes up $4,015 short."), or, where two groups print, in the sentence after
- *  it, which says "shortfall" once for both figures, so each reads back here with the noun it stands under. */
+/** A shortfall's amount: in its subject's sentence ("comes up $4,015 short."), or, where two groups or a band print, in the
+ *  sentence after it, which says "shortfall" once for its figures, so each reads back here with the noun it stands under. */
 const shortfallOf = (s: string): string => {
   const own = ' comes up short. Each year’s shortfall is '
-  return s.includes(own) ? between(s, own, '.').replace(/ in /g, ' short in ') : between(s, ' comes up ', '.')
+  if (!s.includes(own)) return between(s, ' comes up ', '.')
+  const said = between(s, own, '.')
+  return said.startsWith('between ') ? `${said} short` : said.replace(/ in /g, ' short in ')
 }
 const SLOT_READINGS: readonly (readonly [string, (a: TypedBelowAmount, years: readonly TypedBelowYearFigure[]) => string, { readonly first: string; readonly later: string }, boolean, boolean])[] = [
   ['a credit (`workingCostTypedBelowSpanAtQuoteAdds`)', (a, ys) => between(slots.workingCostTypedBelowSpanAtQuoteAdds(frame(ys), a), 'would add at most ', '.'), { first: '', later: '' }, true, true],

@@ -242,7 +242,7 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
    *  figure on these witnesses (no budget, no medical held whole), each charge beside its answer (the out-of-date family
    *  names the answers: the walk-9 form council's call (4)), its close the line's first rider, so glossed (call (5)). */
   const STALE_SURVIVOR = (quote: string, atQuote: string, most: string): string =>
-    `In a working year with only one of you alive, that year’s costs count as $63,000 in this answer at your figure of $84,000 a year, and $${atQuote} in the answer at your spending of $${quote} a year. ` +
+    `In a working year with only one of you living, this answer counts your $84,000 figure as $63,000. The answer at your spending of $${quote} a year would count that spending as $${atQuote}. ` +
     `At your spending, that’s at most $${most} a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.`
 
   it('`datesavedstale`: W’s one line leads with the either-way sentence in "confirm or change", then "This answer now" — after work it already uses $78,000, the $16,985 dated, none of it added until they confirm or change it, and no amount guessed at; no moved line speaks', () => {
@@ -333,7 +333,7 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
   // THE DOOR (council `wf_7fa86902-35c`; its form, council `wf_22858e04-f7a` (4)): the last dt/dd — the act's heading,
   // the condition, the W help's own cost items as a list, the "Yes" sentence, then the button as a block — only where
   // the tab can save (a read-only tab, above, is told no buttons to press).
-  it('a writable tab: the risen door — its heading, "To update it, press … below." and what the card asks, the list, then "Update your figure for a working year" as a block, which opens the W drawer; the fallen door says the same and keeps "Confirm or change your figure"', async () => {
+  it('a writable tab: the risen door — its heading, "To update it, press … below." and what the card asks, the list, then "Update your figure" as a block, which opens the W drawer; the fallen door says the same and keeps "Confirm or change your figure"', async () => {
     const updateDoor = () => screen.queryByRole('button', { name: copy.stalenessPayCheckCtaUpdate })
     const doorParts = () => {
       const d = block().door!
@@ -474,21 +474,21 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
   // answer at the spending adding the cap's $10,985 in every year: call (2)), so no first beat, and the both-alive scope
   // rides the close's own claim; the gloss rides the line's first rider alone (call (5)).
   const TYPED_LINE =
-    'This answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $90,000 a year. ' +
+    'This answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $90,000 a year. ' +
     'A working year almost always costs at least your spending of $90,000 a year. So this answer can look better than it really is. ' +
     'At your spending, your first working year would have $10,985 left over. So the answer at that spending would add at most $10,985 in any working year. ' +
     'This answer adds at most $16,985 a year to your savings. ' +
-    'At your spending, that’s $6,000 less in your savings in each working year you’re both alive. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high. ' +
-    'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
+    'At your spending, that’s $6,000 less in your savings in each working year you’re both living. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high. ' +
+    'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $90,000 a year would count as $67,500. ' +
     'At your spending, that’s at most $4,500 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.'
-  const updateDoor = () => screen.queryByRole('button', { name: 'Update your figure for a working year' })
+  const updateDoor = () => screen.queryByRole('button', { name: 'Update your figure' })
 
   it('`datesavedtyped` (one run): the line in the slot’s plain <p>, byte for byte — no lead before it, its own first sentence names the answer and both figures, the survivor part’s sentences last inside it — and the update door inline, which opens the W drawer', async () => {
     plantDateHero()
     appModel.update(() => DEV_SEEDS.datesavedtyped)
     render(<StaleHarness />)
     expect(line()!.outerHTML).toBe(
-      `<p class="cs-paycheck-note"><span>${TYPED_LINE}</span> <button type="button" class="${DOOR_ATTR}">Update your figure for a working year</button></p>`,
+      `<p class="cs-paycheck-note"><span>${TYPED_LINE}</span> <button type="button" class="${DOOR_ATTR}">Update your figure</button></p>`,
     )
     expect(document.body.textContent, 'no W lead: W is fresh').not.toContain(copy.stalenessPayCheckNote)
     fireEvent.click(updateDoor()!)
@@ -505,7 +505,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
 
   // TM (`datesavedtypedmoved`: $26,985 at $84,000 against the stored $16,985, $105,000 of spending): four runs.
   /** The counts sentence alone (the walk-9 form council's call (2) split the lean out of it). */
-  const COUNTS = 'This answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $105,000 a year.'
+  const COUNTS = 'This answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $105,000 a year.'
   // The moved clause in W8-R5 (b)'s words: "all the money left over in a working year", never the referent-less "all of it".
   const MOVED_AT_TYPED =
     'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
@@ -528,7 +528,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     [
       '2029 through 2032, while you’re still working',
       [
-        'At your spending, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,985 a year.',
         'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
@@ -536,10 +536,10 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     ['2033 through 2035, while you’re still working', credit('$5,985', '$11,000', '')],
   ]
   /** The Result's scoped lead, last in the opening above two or more runs under the survivor gate. */
-  const LEAD = 'What each answer adds to your savings in each working year you’re both alive:'
+  const LEAD = 'What each answer adds to your savings in each working year you’re both living:'
   /** TM's survivor part (KD7): the two survivor charges, 0.75 of $84,000 and of $105,000, then X $15,750. */
   const TM_SURVIVOR =
-    'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year. ' +
+    'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $105,000 a year would count as $78,750. ' +
     'At your spending, that’s at most $15,750 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.'
   const block = (opening: string, button: boolean): string =>
     '<div class="note-parts cs-paycheck-note">' +
@@ -551,7 +551,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     ).join('') +
     '</ol>' +
     `<p class="note-parts__closing">${TM_SURVIVOR}</p>` +
-    (button ? `<button type="button" class="${DOOR_ATTR} note-parts__cta">Update your figure for a working year</button>` : '') +
+    (button ? `<button type="button" class="${DOOR_ATTR} note-parts__cta">Update your figure</button>` : '') +
     '</div>'
 
   it('TM (three runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of four runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
@@ -603,24 +603,24 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     expect([...runs.querySelectorAll(':scope > li')].map((li) => [...li.querySelectorAll('p')].map((p) => p.textContent))).toEqual([
       [
         '2026 through 2028, while you’re still working',
-        'The answer at your budget would add at most $5,985 a year. This answer adds at most $5,985 a year.',
-        'At your budget, that’s at most $99 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
+        'The answer at your spending would add at most $5,985 a year. This answer adds at most $5,985 a year.',
+        'At your spending, that’s at most $99 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
       ],
       [
         '2029 through 2032, while you’re still working',
-        'At your budget, each working year you’re both alive comes up at most $4,212 short. Each shortfall would be taken from your savings, and the answer at that budget would add nothing.',
+        'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
-        'At your budget, that’s at most $10,197 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your spending, that’s at most $10,197 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
       [
         '2033 through 2035, while you’re still working',
         'Both answers add at most $5,985 a year.',
-        'At your budget, that’s the same in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your spending, that’s the same in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
     ])
     expect(survivor.textContent).toBe(
-      'In a working year with only one of you alive, that year’s costs still count in full: your figure of $90,000 a year and your budget’s $105,000 a year. ' +
-        'At your budget, that’s at most $15,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+      'In a working year with only one of you living, your figure of $90,000 a year still counts in full. So would your spending of $105,000 a year. ' +
+        'At your spending, that’s at most $15,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
     )
   })
 
@@ -630,7 +630,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     render(<StaleHarness />)
     expect(document.querySelectorAll('.cs-paycheck-note')).toHaveLength(1)
     expect(line()!.textContent).toContain(copy.stalenessPayCheckNote)
-    expect(line()!.textContent).not.toContain('answer counts a working year at your own figure')
+    expect(line()!.textContent).not.toContain('a year for “Expenses while you work”')
   })
 })
 

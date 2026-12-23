@@ -9046,7 +9046,7 @@ test.describe('RC20 · Cash Flows → Maps between the phone and the laptop tier
  *  paragraphs (one `<p>` each). Every seed and vault this spec walks is `date`'s couple (Alex 58, working; Sam 60,
  *  retired), so the engine can draw a working year with Sam dead and Alex still working (2032–2035, Sam's 66 on), and
  *  the survivor-path build's gate is on (`docs/plans/features/typed-below-survivor-path-build-spec.md`, KTD3/KTD7): the
- *  one-run close, the scoped lead and the short kinds' year subject carry "you’re both alive", and the survivor part
+ *  one-run close, the scoped lead and the short kinds' year subject carry "you’re both living", and the survivor part
  *  closes every line. `noun` — "This" on the Result, "Your" on the gate (KD9). */
 type TypedBelowNoun = 'This' | 'Your'
 /** The rider, and the gloss the first one on a line carries after it (KD3): each a sentence of its own since the finish
@@ -9285,11 +9285,11 @@ const FOUR_BUCKET_READBACK = [
  *  paragraphs (one `<p>` each). Every seed and vault this spec walks is `date`'s couple (Alex 58, working; Sam 60,
  *  retired), so the engine can draw a working year with Sam dead and Alex still working (2032–2035, Sam's 66 on), and
  *  the survivor-path build's gate is on (`docs/plans/features/typed-below-survivor-path-build-spec.md`, KTD3/KTD7): the
- *  one-run close, the scoped lead and the short kinds' year subject carry "you’re both alive", and the survivor part
+ *  one-run close, the scoped lead and the short kinds' year subject carry "you’re both living", and the survivor part
  *  closes every line. `noun` — "This" on the Result, "Your" on the gate (KD9). */
 /** The counts sentence, naming the host's answer (KD9), at the typed $84,000 — no lean in it now (call (2)). */
 const tbCounts = (noun: TypedBelowNoun, quote: string): string =>
-  `${noun} answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $${quote} a year.`
+  `${noun} answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $${quote} a year.`
 /** The lean, its own sentence after the counts sentence (and after the moved clause where the host carries it), naming
  *  the quote in dollars and the host's answer: the one home for the quote's dollars on the line. */
 const tbLean = (noun: TypedBelowNoun, quote: string): string =>
@@ -9300,7 +9300,7 @@ const tbLean = (noun: TypedBelowNoun, quote: string): string =>
 const tbCap = (leftOver: string): string =>
   `At your spending, your first working year would have $${leftOver} left over. So the answer at that spending would add at most $${leftOver} in any working year.`
 /** The scoped lead over two or more runs, on every host under the survivor gate ("each answer": every run states both). */
-const TB_LEAD = 'What each answer adds to your savings in each working year you’re both alive:'
+const TB_LEAD = 'What each answer adds to your savings in each working year you’re both living:'
 /** A run's label: its years, then ", while you’re still working", on EVERY run (the walk-9 form council's call (3)). */
 const tbLabel = (years: string): string => `${years}, while you’re still working`
 /** A run as `innerText` reads it: its label, then its paragraphs. */
@@ -9320,15 +9320,15 @@ const tmCreditRun = (noun: TypedBelowNoun, years: string, atQuote: string, less:
  *  one amount rule. */
 const tmShortRun = (noun: TypedBelowNoun, years: string, short: string, less: string): string =>
   tbRun(years, [
-    `At your spending, each working year you’re both alive comes up ${short}. Each shortfall would be taken from your savings, and the answer at that spending would add nothing.`,
+    `At your spending, each working year you’re both living comes up ${short}. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.`,
     `Your figure leaves those shortfalls out of ${noun === 'This' ? 'this' : 'your'} answer. ${noun} answer adds at most $16,985 a year.`,
     `At your spending, that’s at most ${less}${TB_RIDER}`,
   ])
-/** …and one year: "that working year, if you’re both alive,", "that shortfall", no "a year" on its credit or difference
+/** …and one year: "that working year, if you’re both living,", "that shortfall", no "a year" on its credit or difference
  *  (W8-R5 (c)). `credit`: this answer's, with why it sits under the $16,985 where it does. */
 const tmShortYear = (noun: TypedBelowNoun, year: number, short: string, credit: string, less: string): string =>
   tbRun(`${year}`, [
-    `At your spending, that working year, if you’re both alive, comes up $${short} short. That shortfall would be taken from your savings, and the answer at that spending would add nothing.`,
+    `At your spending, that working year, if you’re both living, comes up $${short} short. B9 would draw that shortfall from your savings, and the answer at that spending would add nothing.`,
     `Your figure leaves that shortfall out of ${noun === 'This' ? 'this' : 'your'} answer. ${noun} answer adds at most ${credit}.`,
     `At your spending, that’s at most $${less} less in your savings${TB_RIDER}`,
   ])
@@ -9338,21 +9338,21 @@ const tmShortYear = (noun: TypedBelowNoun, year: number, short: string, credit: 
  *  survivor rule charges the app's default survivor ratio (0.75, `src/shared/appDefaults.ts`) of each W — $84,000 × 0.75
  *  = $63,000 at the typed figure; $90,000 × 0.75 = $67,500 and $105,000 × 0.75 = $78,750 at the spending — and X is
  *  their difference: $4,500 on `datesavedtyped`, $15,750 on TM and the pension household (`survivorCharges` form: a ratio
- *  below 1 never spans the whole gap). It opens "In a working year with only one of you alive," (the walk-9 form
+ *  below 1 never spans the whole gap). It opens "In a working year with only one of you living," (the walk-9 form
  *  council's call (4); the old "If only one of you is alive in a working year" opener is retired) and, on this line,
  *  names no answer beside its figures (`names: 'none'`: the runs above already named each). */
 const SURVIVOR_A =
-  'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $67,500 at your spending of $90,000 a year. ' +
+  'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $90,000 a year would count as $67,500. ' +
   `At your spending, that’s at most $4,500 a year less in your savings${TB_RIDER}`
 const SURVIVOR_TM =
-  'In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year. ' +
+  'In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $105,000 a year would count as $78,750. ' +
   `At your spending, that’s at most $15,750 a year less in your savings${TB_RIDER}`
 /** U11 walk 6's R1 on `datesavedtyped` (`datesavedrisen` with its old $84,000 TYPED back in, fresh): the typed-below
  *  line, "Your" on the gate and "This" on the Result — the counts sentence, the lean ($90,000), the cap sentence (year 0
  *  at $90,000 leaves $10,985), then its ONE run over the whole window (A: at most $16,985 against at most $10,985,
  *  $6,000 apart in every year, 2026–2035), folded into the opening as a plain paragraph with no label. A's at-spending figure IS the cap, so the run
  *  drops its first beat (T's twin, the walk-9 form council's call (2)) and its close carries the survivor scope ("$6,000
- *  less in your savings in each working year you’re both alive"); the survivor part's two sentences close the same
+ *  less in your savings in each working year you’re both living"); the survivor part's two sentences close the same
  *  paragraph ($63,000 and $67,500; $4,500). Its door is the update act's, naming the same $84,000. */
 const typedBelowLine = (noun: TypedBelowNoun): string =>
   [
@@ -9360,7 +9360,7 @@ const typedBelowLine = (noun: TypedBelowNoun): string =>
     tbLean(noun, '90,000'),
     tbCap('10,985'),
     `${noun} answer adds at most $16,985 a year to your savings.`,
-    `At your spending, that’s $6,000 less in your savings in each working year you’re both alive${TB_RIDER}${TB_GLOSS}`,
+    `At your spending, that’s $6,000 less in your savings in each working year you’re both living${TB_RIDER}${TB_GLOSS}`,
     SURVIVOR_A,
   ].join(' ')
 /** A run's shape in the runs' ordered list: its label, and how many paragraphs follow it — two for a credit run (its
@@ -9445,7 +9445,7 @@ const TYPED_MOVED_OWN_NOTE_PARTS = [
  *  moves into it). The scope typed by hand from the probe (`workingYearCostTypedBelowDoor(d, true)`). */
 const TYPED_MOVED_GATE_DOOR: GateDoorWords = {
   ...UPDATE_GATE_DOOR,
-  scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over; both lead to where you can.',
+  scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can.',
 }
 /** `note` — the gate's one note (its text, read as `innerText`; every arm draws exactly one since the walk-9 form
  *  council's call (1a): the typed-and-moved arms' line carries the moved clause, and the second note they once drew, the
@@ -9630,7 +9630,7 @@ async function assertTypedBelowParts(block: Locator, who: string, runShapes: rea
   )
   const closing = block.locator(':scope > p.note-parts__closing')
   await expect(closing, `${who}: the survivor part is its own paragraph after the list`).toHaveCount(1)
-  await expect(closing, `${who}: the survivor part opens on its condition`).toHaveText(/^In a working year with only one of you alive, /)
+  await expect(closing, `${who}: the survivor part opens on its condition`).toHaveText(/^In a working year with only one of you living, /)
   await expect(runs, `${who}: the survivor part is never one more run`).not.toContainText('only one of you alive')
   await expect(block.locator('dl, h1, h2, h3, h4, h5, h6, table'), `${who}: no description list, heading or table in the block`).toHaveCount(0)
   await expect(block.locator('.note-parts__door'), `${who}: the typed-below block carries no door part`).toHaveCount(0)
@@ -9710,7 +9710,7 @@ async function assertTypedBelowParts(block: Locator, who: string, runShapes: rea
  *  scoped lead, then each run's label and paragraphs, then the survivor part — in order, read as `innerText` (a block's
  *  `textContent` runs its parts together); its parts (`assertTypedBelowParts`: exactly the runs given, each label with
  *  its paragraph count, in the runs' ordered list, the survivor part's paragraph after it); the label type; and the
- *  Result's button ("Update your figure for a working year") still drawn wherever the tab can act, as the block's LAST
+ *  Result's button ("Update your figure") still drawn wherever the tab can act, as the block's LAST
  *  child and a block at least 44 px tall (`FuckOffDate` passes it whenever `onOpen` is set; before the rebuild a doorless
  *  block dropped it). */
 async function assertDoorlessStandingBlock(

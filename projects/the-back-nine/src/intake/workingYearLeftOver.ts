@@ -197,7 +197,7 @@ export function workingYearCostStaleNote(d: ScenarioDraft): string | null {
   return staleNoteOf(d, false)
 }
 
-/** The note, its `leftOverHigh` comparison scoped "you’re both alive" where `bothAlive` (U11 walk 8's W8-R12 (a)): only
+/** The note, its `leftOverHigh` comparison scoped "you’re both living" where `bothAlive` (U11 walk 8's W8-R12 (a)): only
  *  the LINE passes it, where the survivor part follows and sizes such a year; the W surfaces read the unscoped note
  *  (no survivor part beside it there: a scope never shows without its figure, the survivor build's R10). */
 function staleNoteOf(d: ScenarioDraft, bothAlive: boolean): string | null {

@@ -2148,7 +2148,7 @@ const dateSavedTypedNearLineWitness: ScenarioDraft = {
  * of `datesavedrisenlater` on a $105,000 budget, all of it housing (survivor-sticky), less the out-of-pocket medical the
  * compile adds back. Its quote confirmed, "All of it" answered at year 0's own $5,985, then $90,000 typed by the year. A
  * survivor's working year then costs the whole budget, so the closing part's ceiling is the whole $15,000 gap, its costs
- * named whole: "that year’s costs still count in full: your figure of $90,000 a year and your budget’s $105,000 a year." Built here, never
+ * named whole: "your figure of $90,000 a year still counts in full. So would your spending of $105,000 a year." Built here, never
  * by importing the test witness; `devSeeds.test.ts` pins it equal to `councilBudgetHousehold(1)`.
  */
 const dateSavedTypedStickyWitness: ScenarioDraft = ((): ScenarioDraft => {

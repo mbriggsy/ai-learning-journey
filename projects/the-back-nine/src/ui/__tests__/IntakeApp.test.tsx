@@ -295,14 +295,14 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
     'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
   /** R1's opening on the gate around the clause (call (1a)'s order): the counts sentence before it; the lean, the cap
    *  sentence and the scoped lead after it. */
-  const TYPED_COUNTS = 'Your answer counts a working year at your own figure of $84,000 a year. That’s below your spending of $105,000 a year.'
+  const TYPED_COUNTS = 'Your answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $105,000 a year.'
   const TYPED_AFTER_CLAUSE =
     'A working year almost always costs at least your spending of $105,000 a year. So your answer can look better than it really is. ' +
     'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year. ' +
-    'What each answer adds to your savings in each working year you’re both alive:'
+    'What each answer adds to your savings in each working year you’re both living:'
   /** The typed-below door's route under the buttons, the same on both scope forms. */
   const TYPED_ROUTE =
-    'After “Balances still about right — show my answer”, press “Update your figure for a working year” on your answer; “Something’s changed — update them” asks about it among its questions.'
+    'After “Balances still about right — show my answer”, press “Update your figure” on your answer. “Something’s changed — update them” asks about that figure among its questions.'
   const doorText = () => {
     const door = document.querySelector('.reentry-actions + section.reentry-door')
     return { heading: door?.querySelector('h3')?.textContent, scope: door?.querySelector('p')?.textContent }
@@ -338,14 +338,14 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
         '2033 through 2035, while you’re still working',
       ])
       expect(
-        notes[0]!.querySelector(':scope > p.note-parts__closing')?.textContent?.startsWith('In a working year with only one of you alive, that year’s costs count as $63,000 at your figure of $84,000 a year and $78,750 at your spending of $105,000 a year.'),
+        notes[0]!.querySelector(':scope > p.note-parts__closing')?.textContent?.startsWith('In a working year with only one of you living, your figure of $84,000 a year counts as $63,000. Your spending of $105,000 a year would count as $78,750.'),
         'the condition is the survivor part’s, after the list, never one more run',
       ).toBe(true)
-      expect(notes[0]!.querySelector('ol.note-parts__runs')?.textContent, 'and never inside the list').not.toContain('In a working year with only one of you alive')
+      expect(notes[0]!.querySelector('ol.note-parts__runs')?.textContent, 'and never inside the list').not.toContain('In a working year with only one of you living')
       // The moved note's door fact moved into the typed-below door's scope sentence, under the buttons (the tab can save).
       expect(doorText()).toEqual({
         heading: 'To update your $84,000 figure',
-        scope: `Neither button on this page updates your $84,000 figure or what you said about the money left over; both lead to where you can. ${TYPED_ROUTE}`,
+        scope: `Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can. ${TYPED_ROUTE}`,
       })
     } finally {
       h.model = current
@@ -363,7 +363,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
       expect(document.querySelector('.reentry-notes p.note-parts__opening')?.textContent).toBe(`${TYPED_COUNTS} ${TYPED_AFTER_CLAUSE}`)
       expect(doorText()).toEqual({
         heading: 'To update your $84,000 figure',
-        scope: `Neither button on this page updates your $84,000 figure; both lead to where you can. ${TYPED_ROUTE}`,
+        scope: `Neither button on this page updates your $84,000 figure. Both lead to where you can. ${TYPED_ROUTE}`,
       })
     } finally {
       h.model = current

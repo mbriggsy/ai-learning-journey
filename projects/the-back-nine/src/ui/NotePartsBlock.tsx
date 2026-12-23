@@ -13,7 +13,7 @@ import type { NoteParts } from './noteParts'
  *   `docs/plans/features/typed-below-walk8-form-build-spec.md`): an `<ol role="list">`, one `<li>` per run — its label
  *   as a `<p>` in the segment label's place and face, then each of its sentences its own `<p>` — and, after the list,
  *   the closing `<p>` where there is one: the survivor part, a condition over the runs and never one more of them (as a
- *   fourth item under "each working year you’re both alive" it failed WCAG 1.3.1). `role="list"` because WebKit drops
+ *   fourth item under "each working year you’re both living" it failed WCAG 1.3.1). `role="list"` because WebKit drops
  *   the list semantics of a list drawn with no markers. No table (a rider in a header is heard once), no motion, the
  *   same DOM at every width.
  * A block with NO door (the typed-below line's runs) still draws the host's `button`, last in the block, where the tab

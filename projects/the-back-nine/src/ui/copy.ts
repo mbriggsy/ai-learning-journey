@@ -5109,6 +5109,15 @@ export const copy = {
   // The verdict's last sentence where no priced state's clause carries the fact (`stateTaxDisclosure.ts`).
   careVerdictNone: 'B9 counts no long-term care cost.',
   careOnTopNote: 'B9 adds your long-term care cost in the last years of life.',
+  // Health Care's two bars (long-term care's extras, A): the plan with its care cost beside the plan without it.
+  careOddsTitle: 'Your odds with and without long-term care',
+  careOddsWith: 'With the care cost',
+  careOddsWithout: 'Without the care cost',
+  careOddsWithoutDetail: 'the same plan',
+  careOddsDescription: 'Each bar shows how many of 10 futures your money lasts in, with your care cost or without it.',
+  // Rare: the care draws can lift a low income to where the marketplace discount begins.
+  careOddsHigher: 'Paying for care can raise your income in a year. A higher income can bring a marketplace discount, so the first bar can be higher.',
+  careOddsFailed: 'B9 could not work out your odds without the care cost.',
   cashFlowsColCare: 'Long\u2060-\u2060term care, part\u00a0of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
   rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
@@ -12189,6 +12198,11 @@ export const slots = {
   /** The survey's prices are brought to the plan's first year (`typicalCareCostFor`); a plan no later than the survey keeps them. */
   careSurveyHelp: (surveyYear: number, planYear: number): string =>
     `The costs B9 fills in are national figures from CareScout’s ${surveyYear} survey.${planYear > surveyYear ? ` B9 raises them to ${planYear} prices.` : ''} Home care is 44 hours each week. The nursing home is a private room. Change the amount to fit where you live.`,
+  /** Under Health Care's bar for the plan: the plan, or the plan with its spending style left out. */
+  careOddsPlan: (plan: BaselinePlan): string => (plan === null ? 'your plan' : plan.track === 'floor' ? SPENDS.floor : `without ${plan.rule}`),
+  careOddsSame: (count: string): string => `Both bars show ${count} futures. The care cost can still change your odds.`,
+  careOddsSameAtFloor: (count: string): string => `Both bars show ${count} futures, so the care cost can’t show fewer.`,
+  careOddsStyle: (rule: string): string => `Both bars use your spending as entered, without ${rule}.`,
   careGrowthHelp: (percentFormatted: string): string =>
     `B9 grows the cost ${percentFormatted}% each year faster than prices. That is the rate Medicare’s trustees expect for wages in the long run. If care costs grow faster, your answer looks too good.`,
   /** Health Care's line where one of them has a care cost and the other has none (names as the tables print them). */

@@ -150,6 +150,8 @@ import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRow
 import { StressTest } from '../screens/retirement/StressTest'
 import { stressTrayView, stressView, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
 import { useStress } from '../workbench/useStress'
+import { useCareOdds } from '../workbench/useCareOdds'
+import { careOddsView, type CareOddsView } from '../screens/retirement/careOddsView'
 import { liveMixPath } from '@intake/mixPath'
 import { AllocationPath } from '../screens/investment/AllocationPath'
 import { allocationPathView } from '../screens/investment/allocationPathView'
@@ -1915,6 +1917,23 @@ export default function Shell({
   const stress = useStress({ snapshot, active: onStress, ...(stressOn !== undefined ? { on: stressOn } : {}) })
   const [stressTrayOpen, setStressTrayOpen] = useState(false)
   const stressAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
+  // Health Care's two bars (long-term care's extras, A): off the committed final answer, as Stress Test's bars are.
+  const careRun = useCareOdds({ snapshot, active: onHealth && run.kind !== 'withheld' })
+  const careOdds = ((): CareOddsView | null => {
+    if (!onHealth || stressAnswer === null || run.kind === 'withheld') return null
+    const last = lastStopperOf(stressAnswer.draft)
+    return careOddsView({
+      plan: planReadingFor(stressAnswer),
+      without: careRun,
+      startCalendarYear: stressAnswer.draft.startCalendarYear,
+      planClockYears: anchor.yearsSincePlanBuilt,
+      ...(last !== undefined ? { last } : {}),
+      noDate: run.kind === 'run' && run.meta.route === 'no-date',
+      enteredStop: enteredStopWords(run.kind === 'run' ? run.meta.enteredStop : null),
+      rule: planRuleName(stressAnswer.draft),
+      refiguring: snapshot.refiguring,
+    })
+  })()
   const stressPage = ((): StressPageView | null => {
     if (!onStress) return null
     if (stressAnswer === null || (stressOn === undefined && stress.offers === null)) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
@@ -2494,6 +2513,7 @@ export default function Shell({
             <HealthCare
               headingRef={headingRef}
               view={healthPage}
+              {...(careOdds !== null ? { careOdds } : {})}
               {...(healthTray !== undefined ? { tray: healthTray } : {})}
               trayOpen={healthTrayOpen}
               onTrayOpen={setHealthTrayOpen}

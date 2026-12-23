@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **376 open items** (540 entries, 164 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **377 open items** (541 entries, 164 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -3478,6 +3478,14 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **Related.** *Year 0 is the whole calendar year the plan was built in…*; *A plan built after the price index's anchor year mixes two years' dollars…*; *The balances' year moves to today on any account edit…*
 
 ## Tier 1 — the differentiator does not land
+
+### Long-term care lacks RightCapital's two boxes: stop retirement expenses when care begins, and sell the home
+
+`L` · **pilot** · filed 1× — `ltc-extras`
+
+- Briggsy asked for three extras on the Long-term care card (2026-12-23: "let's ensure it's on the list of features to add - this feels like a significant one"). The first, the odds with and without the care cost, is built: Retirement → Health Care draws both bars. The two boxes are left.
+- **Why it matters:** in a care home, room and meals are in the care cost, and today B9 goes on charging the whole of the retirement expenses beside it, so the answer reads low. RightCapital stops them from the last care need, and sells the main home there.
+- **The plan is written and read by three blind readers:** [`care-extras-build-spec.md`](plans/features/care-extras-build-spec.md). Both boxes start in the first year everyone still living is in assisted living or a nursing home, a year that differs by future. The cautious sides are chosen there: home care starts neither, and the smaller home-sale exclusion applies where care began 4 or more years before.
 
 ### The tool counts no Medicaid and none of Medicare's help for people with low incomes — a household under 65 below the poverty line pays the full marketplace premium, so a year after its money runs out can read lower than it would be
 

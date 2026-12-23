@@ -6221,6 +6221,12 @@ for (const size of RC12_SIZES) {
       expect((await oneTimeLayout(cfFrame(page).locator('thead'))).splits, `${who}: header words broken across two lines`).toEqual([])
       await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsCareNote)
       await noSidewaysScroll(page, who)
+      // Health Care draws the odds with that cost and without it: two bars, each named, each with its count.
+      await page.evaluate(() => (location.hash = '#/retirement/health-care'))
+      const odds = page.locator('[data-care-odds]')
+      await expect(odds.locator('.highcharts-data-label'), `${who}: a count on each bar`).toHaveCount(2, { timeout: FINAL_TIER_MS })
+      for (const name of [copy.careOddsWith, copy.careOddsWithout]) await expect(odds.locator('.highcharts-xaxis-labels')).toContainText(name)
+      await noSidewaysScroll(page, `${who}: Health Care`)
     })
   })
 }

@@ -27,6 +27,8 @@ import { MissingFactsWords } from '../MissingFactLines'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import { chartWords } from '../dashboard/snapshotView'
 import type { HealthChartsView, HealthCareView, HealthTrayView } from './healthCareView'
+import { CareOdds } from './CareOdds'
+import type { CareOddsView } from './careOddsView'
 import type { HealthPeopleView, HealthPersonColumn } from './healthPeopleView'
 
 const HealthPartChart = lazy(() => import('@viz/charts/HealthCharts').then((m) => ({ default: m.HealthPartChart })))
@@ -56,6 +58,8 @@ export interface HealthCareProps {
   readonly onDisplay?: () => void
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly view: HealthCareView
+  /** The odds with and without the care cost, on a plan that counts one. */
+  readonly careOdds?: CareOddsView
   /** The Action Items tray's view; absent where the page has no figure (no handle then). */
   readonly tray?: HealthTrayView
   readonly trayOpen: boolean
@@ -201,7 +205,7 @@ function People({ view, people }: { readonly view: HealthChartsView; readonly pe
   )
 }
 
-function Charts({ view, onOpenFact }: { readonly view: HealthChartsView; readonly onOpenFact: (door: DrawerTarget) => void }) {
+function Charts({ view, careOdds, onOpenFact }: { readonly view: HealthChartsView; readonly careOdds?: CareOddsView; readonly onOpenFact: (door: DrawerTarget) => void }) {
   const wide = useWide()
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-health-route={view.route}>
@@ -267,6 +271,7 @@ function Charts({ view, onOpenFact }: { readonly view: HealthChartsView; readonl
           </div>
         </div>
       </LoadingVeil>
+      {careOdds !== undefined ? <CareOdds view={careOdds} /> : null}
       {/* Under the veil's fade too while the answer is figured again (their figures are the old answer's); the veil's one
           spoken status line rides the charts above. */}
       <div aria-busy={view.updating || undefined} className={cn('transition-opacity duration-200 ease-settle', view.updating && 'opacity-40')}>
@@ -338,7 +343,7 @@ function TrayBody({ tray, onTryLever, onOpenFact }: { readonly tray: HealthTrayV
   )
 }
 
-export function HealthCare({ headingRef, view, tray, trayOpen, onTrayOpen, onTryLever, onOpenFact, onDisplay }: HealthCareProps) {
+export function HealthCare({ headingRef, view, careOdds, tray, trayOpen, onTrayOpen, onTryLever, onOpenFact, onDisplay }: HealthCareProps) {
   const charts = view.kind === 'charts'
   const [tab, setTab] = useState<HealthTab>('cost')
   const people = charts ? view.people : undefined
@@ -365,14 +370,17 @@ export function HealthCare({ headingRef, view, tray, trayOpen, onTrayOpen, onTry
           view.missing !== undefined ? (
             <MissingFactsWords view={view.missing} onOpen={onOpenFact} data-health-page="words" />
           ) : (
-            <p className="py-12 text-center text-body text-stone-900" data-health-page="words">
-              {view.words}
-            </p>
+            <>
+              <p className="py-12 text-center text-body text-stone-900" data-health-page="words">
+                {view.words}
+              </p>
+              {careOdds !== undefined ? <CareOdds view={careOdds} /> : null}
+            </>
           )
         ) : people !== undefined && tab === 'people' ? (
           <People view={view} people={people} />
         ) : (
-          <Charts view={view} onOpenFact={onOpenFact} />
+          <Charts view={view} {...(careOdds !== undefined ? { careOdds } : {})} onOpenFact={onOpenFact} />
         )}
       </PageFrame>
     </div>

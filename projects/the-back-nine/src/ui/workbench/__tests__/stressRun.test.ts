@@ -12,6 +12,7 @@ import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/mem
 import { DEV_SEEDS } from '../../devSeeds'
 import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor, stressSubject, type StressAsk, type StressedWhatIf, type StressRun } from '../stressRun'
 import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId, type StressSlotId } from '../useStress'
+import { useCareOdds } from '../useCareOdds'
 import { readingCount } from '../../readingCount'
 import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
 import { planReadingFor, whatIfRunFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
@@ -521,5 +522,36 @@ describe('stressing a what-if — the bundle first, then the stress, on one copy
     expect(result.current.bars.get('social-security')).toEqual({ kind: 'loading' })
     await act(settle)
     expect(result.current.bars.get('social-security')?.kind).toBe('ready')
+  })
+})
+
+describe('useCareOdds — Health Care’s one run beside the plan (long-term care’s extras, A)', () => {
+  afterEach(cleanup)
+  const care = { ...DEV_SEEDS.health, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] } as const
+  const snap = (draft: ScenarioDraft) => ({ answer: spine(draft), draft: { ...draft, seed: SEED } }) as unknown as MemoryModelSnapshot
+
+  it('asks once, while the page shows, for the same plan with no care cost', async () => {
+    const lane = controlledLane()
+    const snapshot = snap(care)
+    const { result, rerender } = renderHook((p: { active: boolean }) => useCareOdds({ snapshot, active: p.active, lanes: { many: lane.lane } }), { initialProps: { active: false } })
+    expect(lane.calls.length).toBe(0)
+    rerender({ active: true })
+    rerender({ active: true })
+    expect(lane.calls.length).toBe(1)
+    // The copy is the plan nobody gave a care cost, param for param.
+    const plain = buildTableBase(DEV_SEEDS.health, undefined, 'entered')
+    if (plain.kind !== 'run') throw new Error(plain.kind)
+    expect(JSON.parse(JSON.stringify(lane.calls[0]!.req.params))).toEqual(JSON.parse(JSON.stringify(plain.params)))
+    expect(result.current?.kind).toBe('loading')
+    await act(() => lane.settleAll())
+    expect(result.current?.kind).toBe('ready')
+  })
+
+  it('a plan with no care cost asks nothing and shows nothing', () => {
+    const lane = controlledLane()
+    const snapshot = snap(DEV_SEEDS.health)
+    const { result } = renderHook(() => useCareOdds({ snapshot, active: true, lanes: { many: lane.lane } }))
+    expect(lane.calls.length).toBe(0)
+    expect(result.current).toBeNull()
   })
 })

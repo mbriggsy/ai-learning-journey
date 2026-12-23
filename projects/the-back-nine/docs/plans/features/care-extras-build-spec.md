@@ -5,6 +5,23 @@ Lane `ltc-tidy`, Part 2. Three things RightCapital has and B9 lacks, on the Long
 sells the home when care begins. This file is a work plan: before the ready it becomes the feature's short record, with no
 line numbers. Short names: sim = `src/engine/simulate.ts`, rule = `src/engine/spendingRule.ts`, imap = `src/intake/intakeMap.ts`.
 
+## Where this stands (read first)
+
+**Built: A**, the odds with and without the care cost, on Health Care: `useCareOdds.ts`, `careOddsView.ts`, `CareOdds.tsx`,
+`withoutCare` in `src/intake/longTermCare.ts`. **Left: B, then C**, below, checked by three blind plan readers; their faults are
+already folded in. What a builder of B needs that the text assumes:
+
+- `withoutCare` must drop `careHomeChanges` too, and the bars then need two lines A does not have: with a box on, the first bar holds
+  the boxes too, so it can stand higher, for a reason `careOddsHigher` does not give.
+- Spending styles: `foldRuleFuture` pushes four things a year (ratio, run-out count, and the survivor's two). Skip all four for a
+  stopped year, or the counts stop fitting and `reduceRuleFacts` throws. Floor and Ceiling sets its two limit flags from the
+  bound alone, in `settleRuleYear`: gate both on `stoppedByCare`, never on "living above $0", which would move a plan whose
+  budget lines all end.
+- The sale's tax is in its year's need and its money lands at that year's end, so the sale itself can cause the run-out: count
+  those futures in the measurement.
+- A care-stopped year is still a year with income: money above the smaller need is not saved, as today, so B helps less than the
+  dollars it stops.
+
 **Must hold.** Both boxes blank and no care cost: today's answer to the byte, on every dev seed. A care cost with both boxes
 blank: today's answer to the byte. No pricing-ledger row, no solver number. One saved-shape step for both boxes (27 to 28, or
 main's number plus one at the rebase); the floor rises in its own commit after it.
@@ -32,15 +49,14 @@ or a short deflator list; `homeSale` without `taxEnabled` or beside a home sale 
 
 ## B. "Stop your retirement expenses when care begins"
 
-1. **`cashTermsForYear`** (sim:591). Right after `clamped` is known (sim:838) and before medical growth, loans and care join: if
+1. **`cashTermsForYear`** (sim). Right after `clamped` is known and before medical growth, loans and care join: if
    `stopLiving` is on, the year is not clamped and `t >= careHomeStart`, then `spending` and `essentialsSpending` each become the
    smaller of themselves and `heldMedicalReal`, and `ruleLiving` and `ruleCuttable` become 0. Medical growth, loans and care then
    add as today; premiums and tax are elsewhere and untouched. A clamped working year is untouched: its cost stays as entered.
    Lane E adds purchases on these same lines: they join after this block, so the box leaves them alone.
 2. **`heldMedicalReal`** is the entered yearly medical figure (`health.oopMedicalAnnual`), carried on the box's own param, because
    a plan with a budget and no spending style has no other param that holds it. It is flat; its growth is `medicalGrowthReal`.
-3. **The two helpers that use made-up deaths** drop `careHome`: `survivorSpendingBasis` (sim:1194) and `ruleSurvivorPlanByYear`
-   (sim:1236). The survivor's line on Probability stays the spending they start from; its care sentence gains the box's fact.
+3. **The two helpers that use made-up deaths** drop `careHome`: `survivorSpendingBasis` and `ruleSurvivorPlanByYear`. The survivor's line on Probability stays the spending they start from; its care sentence gains the box's fact.
 4. **Spending styles.** With nothing to act on, the style makes no cut and no raise (the code already handles living spending of
    $0, which a budget whose lines end gives it today). Two readings change, keyed on a new optional `stoppedByCare: true` on the
    year's terms: the yearly medians leave that future's year out (its ratio would read as "100% of plan", too rosy), with its

@@ -1,0 +1,69 @@
+/**
+ * src/ui/screens/retirement/careOddsView.ts: Health Care's two bars, the plan with its long-term care cost beside the plan
+ * without it (long-term care's extras, A; RightCapital draws the pair on its card). PURE: the plan's bar is its own reading
+ * (no run), the other the copy's (`useCareOdds`), both as entered and at one stop year, on Stress Test's chart. Where
+ * both print one count a line says the cost can still change the odds (insight 174: one count covers a range). A care cost
+ * nearly always lowers the count; the draws that pay it can lift a low income into the marketplace discount and raise it,
+ * and a line says that where the plan's bar is the higher one. Neither line prints while either count is an older answer's.
+ */
+import type { StressChartBar } from '@viz/charts/stressBarsOptions'
+import { copy, slots, type BaselinePlan, type EnteredStopWords } from '../../copy'
+import { ringFace, type LastStopper } from '../../ringReading'
+import type { WhatIfReading } from '../../workbench/whatIfRun'
+import type { StressBarRun } from '../../workbench/useStress'
+import { barOf } from './stressView'
+
+export interface CareOddsInput {
+  readonly plan: WhatIfReading | null
+  readonly without: StressBarRun | null
+  readonly startCalendarYear: number
+  readonly planClockYears?: number
+  readonly last?: LastStopper
+  readonly noDate: boolean
+  readonly enteredStop: EnteredStopWords | null
+  /** The plan's spending style by name, or null: both bars leave it out. */
+  readonly rule: string | null
+  readonly refiguring: boolean
+}
+
+export interface CareOddsView {
+  readonly bars: readonly StressChartBar[]
+  readonly lines: readonly string[]
+  readonly loading: boolean
+  readonly styled: boolean
+}
+
+export function careOddsView(input: CareOddsInput): CareOddsView | null {
+  const { plan, without, rule } = input
+  if (plan === null || without === null) return null
+  const withCare = barOf(plan, input.startCalendarYear)
+  if (withCare.height === null) return null
+  const named: BaselinePlan = rule === null ? null : { rule, track: plan.kind === 'offset' && plan.track === 'floor' ? 'floor' : 'full' }
+  const landed = without.kind === 'ready' ? barOf(without.reading, input.startCalendarYear) : null
+  const other = landed ?? { count: '', height: null }
+  const waiting = without.kind === 'loading'
+  const failed = !waiting && other.height === null
+  const lines: string[] = []
+  if (plan.kind === 'offset') {
+    const { caption, note } = ringFace(plan, 'as-entered', input.startCalendarYear, input.planClockYears, input.last)
+    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    if (note !== undefined) lines.push(note)
+  }
+  const loading = input.refiguring || waiting || (without.kind === 'ready' && without.updating)
+  if (failed) lines.push(copy.careOddsFailed)
+  else if (loading) {
+    // The two counts can be two answers': nothing is said of them together.
+  } else if (other.count === withCare.count) lines.push(withCare.height > 0 ? slots.careOddsSame(withCare.count) : slots.careOddsSameAtFloor(withCare.count))
+  else if (other.height !== null && withCare.height > other.height) lines.push(copy.careOddsHigher)
+  if (named !== null && named.track === 'full') lines.push(slots.careOddsStyle(named.rule))
+  const detail = slots.careOddsPlan(named)
+  return {
+    bars: [
+      { id: 'with-care', name: copy.careOddsWith, detail, ...withCare, role: 'baseline', colorIndex: 0, point: slots.stressBarPoint(copy.careOddsWith, detail, withCare.count) },
+      { id: 'without-care', name: copy.careOddsWithout, detail: copy.careOddsWithoutDetail, ...other, role: 'stress', colorIndex: 1, point: slots.stressBarPoint(copy.careOddsWithout, copy.careOddsWithoutDetail, waiting ? copy.stressRunsWaiting : failed ? copy.careOddsFailed : other.count) },
+    ],
+    lines,
+    loading,
+    styled: named !== null && named.track === 'full',
+  }
+}

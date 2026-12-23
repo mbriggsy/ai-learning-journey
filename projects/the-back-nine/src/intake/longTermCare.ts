@@ -22,6 +22,12 @@ export function planCountsCare(entries: readonly LongTermCareEntryV25[] | undefi
   return entries !== undefined && entries.some(hasCareCost)
 }
 
+/** The plan with its long-term care cost taken off, for the odds beside it on Health Care. */
+export function withoutCare<D extends { readonly longTermCareByPerson?: readonly LongTermCareEntryV25[] }>(draft: D): D {
+  const { longTermCareByPerson: _care, ...rest } = draft
+  return rest as D
+}
+
 /**
  * What a year of a kind of care costs, in the dollars of the plan's first year: the survey's figure, raised for each year
  * after the survey by the price path and by the growth the run gives care above prices (`longTermCareTrend`), the two

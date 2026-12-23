@@ -3562,9 +3562,9 @@ export const copy = {
   // what Income tax holds in the years after, when it is the whole tax. A map shows one year, so Maps says what its
   // Income tax holds in a line of its own, only where the map shows one (`mapsIncomeTaxNote`).
   workbenchPayCheckNoteFederal:
-    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw or move to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax shows only in a working year. It is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw, on money moved to Roth, and on what brokerage and bank accounts pay.',
   workbenchPayCheckNoteFederalState:
-    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw or move to Roth, and on what brokerage and bank accounts pay.',
+    'The pay check’s income tax shows only in a working year. It is the federal and state tax on your pay, Social Security and other income. It counts any investment income you entered too. In that year, “Income tax” is the rest of your income tax. In every other year, “Income tax” is all of it. It includes the tax on money you draw, on money moved to Roth, and on what brokerage and bank accounts pay.',
   workbenchPayCheckStateInW:
     'If your state taxes pay, that tax isn’t in the pay check’s income tax. Count it in “Expenses while you work”, which shows here as Spending.',
   workbenchPayCheckStatePayInW:
@@ -3824,7 +3824,7 @@ export const copy = {
   // After it, only on a map that shows an "Income tax" of its own: a working year with none shows the pay check's two taxes
   // alone. "It includes", never a closed list: in a working year with a home sale, Income tax holds the sale's tax too.
   mapsIncomeTaxNote:
-    '“Income tax” is the rest of your income tax. It includes the tax on money you draw or move to Roth, and on what brokerage and bank accounts pay.',
+    '“Income tax” is the rest of your income tax. It includes the tax on money you draw, on money moved to Roth, and on what brokerage and bank accounts pay.',
   mapsUpdating: 'Updating: these figures are from before your latest change.',
   mapsSourcesHeading: 'What each account group holds',
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;

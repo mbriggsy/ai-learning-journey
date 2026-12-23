@@ -1571,6 +1571,28 @@ describe('memoryModel — the dates run once more with the pick on the plan', ()
     expect(m.checks()).toHaveLength(1)
   })
 
+  it('a page’s own search beside the plan’s (`searchDateBeside`): on the epoch in use, writing nothing, and `stopped` when a newer run takes the engine', async () => {
+    const m = pickModel()
+    await m.land(5)
+    const cancels = cancelsOf(m.calls).length
+    const planEpoch = sweepsOf(m.calls)[0]!.args[3]
+    const before = m.model.getSnapshot()
+    const beside = { fake: true, beside: true } as unknown as DateSearchInput
+    const run = m.model.searchDateBeside(beside, PLAN_SEED)
+    expect(sweepsOf(m.calls).at(-1)!.args).toEqual([beside, PLAN_SEED, 'final', planEpoch])
+    m.datePending.at(-1)!(wire(dates(6)))
+    expect(await run).toEqual({ kind: 'dates', outcome: dates(6) })
+    expect(cancelsOf(m.calls).length).toBe(cancels)
+    expect(m.model.getSnapshot()).toBe(before)
+    const stopped = m.model.searchDateBeside(beside, PLAN_SEED)
+    m.datePending.at(-1)!({ kind: 'date-search', outcome: { kind: 'cancelled' } })
+    expect(await stopped).toEqual({ kind: 'stopped' })
+    // With no worker it would freeze the page: refused at once, nothing sent.
+    const main = pickModel({ runningInWorker: false })
+    expect(await main.model.searchDateBeside(beside, PLAN_SEED)).toEqual({ kind: 'failed' })
+    expect(sweepsOf(main.calls)).toHaveLength(0)
+  })
+
   it('no screen hears of the pick before its check is held', async () => {
     const m = pickModel()
     await m.land(5)

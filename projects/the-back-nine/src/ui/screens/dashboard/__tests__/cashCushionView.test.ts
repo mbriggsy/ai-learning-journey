@@ -4,6 +4,7 @@ import { workingYearCostFigure } from '@intake/workingYearQuote'
 import type { EnteredAccount, LoanRecord } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { cashReturnWords } from '../../../cashReturn'
 import { copy, slots } from '../../../copy'
 import { accountName } from '../../investment/investmentView'
 import { CUSHION_MONTHS, cashCushionView, clampCushionMonths, type CashCushionView } from '../cashCushionView'
@@ -100,7 +101,7 @@ describe('cashCushionView — Dashboard → Cash Cushion', () => {
       copy.snapshotInvestedAsEntered,
       copy.cushionRetiredNote,
       copy.cushionPlanNoAside,
-      copy.cushionPlanGrows,
+      slots.cashGrows(cashReturnWords()),
       slots.cushionTargetNote(3),
     ])
     expect(cushion(retired, 3, 2025).notes).toContain(slots.snapshotInvestedAsEnteredIn(2025))

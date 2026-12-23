@@ -32,8 +32,8 @@ and both ages. The card is Goals' "A mix that shifts with age"; the page opens t
   tray says so, before a mix is entered and after.
 - Calendar years, not "years to retirement": a stop year is B9's answer for a household still working, not an entry.
   RightCapital uses years to retirement, and allows several steps; B9 has one target.
-- Cash is one of the three parts everywhere but in the growth, where it still rides the bonds. "Cash that acts like cash"
-  waits on Briggsy. When it comes it adds a cash share by year off the same `mixIn`, and no second saved-shape step.
+- Cash rode the bonds' growth when this shipped. Since the cash build ([its record](cash-return.md)) each year's cash share,
+  off the same `mixPartIn`, earns its own fixed return.
 - B9 counts no tax or health cost on the sales that shift a mix. The card says so; the register's Tier 0 *The sales that
   shift a mix are untaxed…* has the build.
 

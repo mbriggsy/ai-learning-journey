@@ -456,9 +456,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     copy.stalenessPricingContributions,
     copy.stalenessPricingAca,
     copy.stalenessPricingSpending,
+    copy.stalenessPricingCash,
     copy.stalenessPricingMedicare,
   ] as const
-  /** Every word the named method line can print: each family alone, and all six, here a sentence each (the gate packs them
+  /** Every word the named method line can print: each family alone, and all seven, here a sentence each (the gate packs them
    *  tighter; `reentry.test.tsx` walks every set it can compose). */
   const METHOD_LINES = [
     ...PRICING_PHRASES.map((p) => slots.stalenessPricing([p], p === copy.stalenessPricingMedicare)),
@@ -1116,6 +1117,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // at render; the % strings arrive pre-formatted — the templates stay numeral-free).
     assumptionMarketStocks: slots.assumptionMarketStocks('5%', '18%'),
     assumptionMarketBonds: slots.assumptionMarketBonds('1%', '6%'),
+    assumptionMarketCash: slots.assumptionMarketCash('0.7%'),
     assumptionMarketInflation: slots.assumptionMarketInflation('3%'),
     // P3·U13 — the re-entry read-back + the date answer's wall-time framing.
     reentryBenefitMonthly: slots.reentryBenefitMonthly('2,000'),
@@ -1366,6 +1368,14 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRowNotKeptAskedWhere: slots.workbenchRowNotKeptAskedWhere(),
     savedRecordRankedAsEntered: [slots.savedRecordRankedAsEntered('Guardrails'), slots.savedRecordRankedAsEntered('Floor and Ceiling')].join(' '),
     savedPickRankedWithout: [slots.savedPickRankedWithout('Guardrails'), slots.savedPickRankedWithout('Floor and Ceiling')].join(' '),
+    cashGrows: slots.cashGrows('0.7%'),
+    cashBeforeSame: [slots.cashBeforeSame({ year: 2032 }), slots.cashBeforeSame({ year: 2032, last: { who: 'Sam', mid: 'Sam', year: 2034 } })].join(' '),
+    cashBeforeMoved: slots.cashBeforeMoved({ year: 2031 }, { year: 2032 }),
+    cashBeforeGained: slots.cashBeforeGained({ year: 2034 }),
+    cashBeforeLost: slots.cashBeforeLost({ year: 2032 }),
+    cashBeforeUnder: [slots.cashBeforeUnder('essentials', 2032, 2031), slots.cashBeforeUnder('full', null, 2033), slots.cashBeforeUnder('full', 2033, null), slots.cashBeforeUnder('essentials', 2031, 2031)].join(' '),
+    cashBeforeOddsSame: slots.cashBeforeOddsSame('9 of 10'),
+    cashBeforeOddsMoved: slots.cashBeforeOddsMoved('9 of 10', '8 of 10'),
     pickDatesSame: [slots.pickDatesSame({ year: 2032 }), slots.pickDatesSame({ year: 2032, last: { who: 'Sam', mid: 'Sam', year: 2034 } })].join(' '),
     pickDatesMoved: [slots.pickDatesMoved({ year: 2033 }, { year: 2032 }), slots.pickDatesMoved({ year: 2031, last: { who: 'Sam', mid: 'Sam', year: 2033 } }, { year: 2032, last: { who: 'Sam', mid: 'Sam', year: 2034 } })].join(' '),
     pickDatesGained: slots.pickDatesGained({ year: 2034 }),
@@ -2740,6 +2750,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressMeanAbout: slots.stressMeanAbout('4', false) + ' / ' + slots.stressMeanAbout('0.9', true),
     stressBaseInflation: slots.stressBaseInflation('1', 'about 5%', 'about 4%', 'about 1%', 'a loss of about 0.9%'),
     stressBaseOop: slots.stressBaseOop('4,000', '6,000', '2,000', false, false) + ' / ' + slots.stressBaseOop('4,005', '4,406', '401', true, true),
+    stressBaseCash: slots.stressBaseCash('about 0.7%', 'a loss of about 1.3%'),
     stressBaseReturns: slots.stressBaseReturns('about 5%', 'about 4%', 'about 1%', 'about 0%'),
     // Each line that speaks of Baseline's count, and Baseline's own name: with no style, with one, and on the essentials.
     stressAboveCoupleYears: BASELINES.map((plan) => slots.stressAboveCoupleYears(['Longer life'], plan)).join(' '),
@@ -2772,7 +2783,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressCombinedLowerAfterSame: slots.stressCombinedLowerAfterSame('3 of 10'),
     stressNotRun: slots.stressNotRun(['Out-of-pocket medical', 'Marketplace discount']),
     assetPct: slots.assetPct(62),
-    assetCentre: slots.assetCentre(62, 38),
+    assetCentre: slots.assetCentre(62, 28, 10),
     assetSlicePoint: slots.assetSlicePoint('Stocks', 62),
     assetShift: slots.assetShift(-12),
     assetShiftPoint: slots.assetShiftPoint('Bonds', '−12%'),

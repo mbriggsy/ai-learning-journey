@@ -30,7 +30,7 @@ import type { SimulationParams } from '@shared/model'
 import { ALL_CONSTANTS, isPricedState, marketplaceCountyPrices, marketplaceStateAgeCurves, marketplaceStateAverages } from '@engine/constants'
 import { isUnsourced, type ConstantEntry } from '@engine/constants/types'
 import { carriesHomeSale } from '@engine/homeSale'
-import { productionMarket, survivorSpendingRatio } from '../reference/methodology'
+import { cashRealReturn, productionMarket, survivorSpendingRatio } from '../reference/methodology'
 
 /** One consumed entry: the registry key (or `methodology.*` pseudo-key) + the entry itself. */
 export interface ConsumedConstant {
@@ -97,7 +97,8 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
  *    benefit sub-engine runs; the FRA tables resolve through every person's birth year).
  *  - `methodology.productionMarket` — consumed iff the run's market moments are byte-equal to
  *    the production default (a user override severs the constant from the run);
- *    `methodology.survivorSpendingRatio` — likewise on the ratio.
+ *    `methodology.survivorSpendingRatio` — likewise on the ratio; `methodology.cashRealReturn` — likewise on the
+ *    return a run's cash earns, so a run with no cash never reads it.
  */
 export function consumedConstantEntries(params: SimulationParams): readonly ConsumedConstant[] {
   const out: ConsumedConstant[] = []
@@ -189,6 +190,9 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
   }
   if (params.survivorSpendingRatio === survivorSpendingRatio.value) {
     out.push({ key: 'methodology.survivorSpendingRatio', entry: survivorSpendingRatio })
+  }
+  if (params.cash?.realReturn === cashRealReturn.value) {
+    out.push({ key: 'methodology.cashRealReturn', entry: cashRealReturn })
   }
 
   return out

@@ -3,8 +3,8 @@
  *
  * One row per issuer SHARE-CLASS FAMILY (VTI == VTSAX — one strategy, one row): the
  * {stock, bond, cash} allocation intake uses to collapse per-ticker holdings into
- * the single household blend feeding the engine's one `stockWeight` (cash folds into
- * the bond sleeve — the engine is 2-asset, v1; plan §5). Rows are DIRECTIONAL
+ * the single household blend feeding the engine's one `stockWeight` and, since
+ * the cash build, its one cash share (`householdMix.blendedMix`). Rows are DIRECTIONAL
  * issuer-cited snapshots; SEC EDGAR N-PORT is the independent re-derivation path at
  * the pin pass (DND/012). Target-date funds are STATIC snapshots (today's
  * allocation, held constant): the card "A mix that shifts with age" says B9 does not
@@ -1601,8 +1601,8 @@ export const findBlendRow = (ticker: string): TickerBlendRow | undefined =>
   TICKER_INDEX.get(ticker.trim().toUpperCase())
 
 /** Collapse a {stock, bond, cash} blend to the engine's single stock weight:
- *  `stock / (stock + bond + cash)` — the bond sleeve absorbs cash (v1, 2-asset
- *  engine; plan §5), and dividing by the ACTUAL sum distributes an issuer "other"
+ *  `stock / (stock + bond + cash)` — the rest is bonds and cash, and the run's cash
+ *  share rides beside it (`SimulationParams.cash`). Dividing by the ACTUAL sum distributes an issuer "other"
  *  sleeve pro-rata. Finiteness FIRST (insight 010): a NaN/negative component or a
  *  zero-sum blend is incomputable — throw, never a default (burned/062). */
 export const stockWeightForBlend = (blend: {

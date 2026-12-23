@@ -18,7 +18,11 @@ const dist = (o: SimOutput): Distribution => {
   if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
   return o.distribution
 }
-const seed = (key: keyof typeof DEV_SEEDS, paths: number): SimulationParams => ({ ...buildSpineParams(DEV_SEEDS[key])!, paths })
+/** With its cash taken off: these arms move the stock share alone (`cashShare.test.ts` has a path with cash on it). */
+const seed = (key: keyof typeof DEV_SEEDS, paths: number): SimulationParams => {
+  const { cash: _cash, ...params } = buildSpineParams(DEV_SEEDS[key])!
+  return { ...params, paths }
+}
 /** The share moving from the plan's own to `to` over `years`, then held. */
 const pathTo = (p: SimulationParams, to: number, years: number): number[] =>
   Array.from({ length: p.maxHorizonYears }, (_, t) => (t >= years ? to : p.stockWeight + ((to - p.stockWeight) * t) / years))

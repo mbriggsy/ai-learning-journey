@@ -118,6 +118,10 @@ export function blendedMix(accounts: readonly EnteredAccount[], classifications:
   return { mix: { stock: sums.stock / total, bond: sums.bond / total, cash: sums.cash / total }, total }
 }
 
+/** The least share of all the savings in cash that a page speaks of: under it, it is a fund's own fraction of a percent, which
+ *  the run still counts. */
+export const CASH_SHOWN_FROM = 0.01
+
 /** Cash the household can reach today, in one account: the account's place in the entered list and its cash in dollars. */
 export interface CashPosition {
   readonly accountIndex: number

@@ -26,6 +26,12 @@
  *     bracket-fill:0 there too;
  *   · the shipped selection (seed A ranks) crowns bracket-fill:0, and the ptf/bf inversion — the witness's subject —
  *     holds on both seeds.
+ *
+ * RE-MEASURED 2026-12-23 with cash earning its own return (ledger v29), still at $48,000. Seed A: the three plans all 15,988 again,
+ * and Tier 2 crowns bracket-fill:0. Seed B: the own plan 15,990, bracket-fill:0 15,989, pre-tax-first:0 15,988, so Tier 1 alone
+ * decides there, by one future. No spending from $46,000 to $48,700 ties seed B again (its own plan stays one to three futures ahead), so
+ * the crown is asked of the ranking seed alone, as this arm's name says. The inversion holds on both, and bracket-fill:0 is still the
+ * cheapest all-in of the four on both.
  */
 import { describe, expect, it } from 'vitest'
 import { buildSolveRequest } from '@intake/solveDispatch'
@@ -103,14 +109,15 @@ describe('the hl50 witness — a live ACA household where income tax and all-in 
       }
       const crown = [...top].sort((x, y) => meanAllIn(x) - meanAllIn(y))[0]!
       // Seed A (the RANKING seed-set): Tier 1 ties the own plan, pre-tax-first and bracket-fill, and Tier 2
-      // crowns bracket-fill. Seed B: Tier 1 ties the own plan and bracket-fill, and Tier 2 crowns bracket-fill again.
-      expect(crown.id, `seed ${seed}: the independent all-in crown`).toBe(BRACKET_FILL)
+      // crowns bracket-fill. On both seeds bracket-fill is the cheapest all-in of the four.
+      if (seed === seedA) expect(crown.id, `seed ${seed}: the independent all-in crown`).toBe(BRACKET_FILL)
+      expect([...runs].sort((x, y) => meanAllIn(x) - meanAllIn(y))[0]!.id, `seed ${seed}: the cheapest all-in`).toBe(BRACKET_FILL)
 
       const ptf = runs.find((r) => r.id === PRE_TAX_FIRST)!
       const bf = runs.find((r) => r.id === BRACKET_FILL)!
       // Tier 1 never favours pre-tax-first; on seed A (the RANKING seed-set) survival is EQUAL, so the
-      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-19:
-      // bf leads by two paths, 15,989 of 16,000 against ptf's 15,987.)
+      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-23:
+      // bf leads by one path, 15,989 of 16,000 against ptf's 15,988.)
       expect(bf.dist.survivalFraction, `seed ${seed}: bracket-fill survives at least as often`).toBeGreaterThanOrEqual(ptf.dist.survivalFraction)
       if (seed === seedA) expect(ptf.dist.survivalFraction, 'seed A: equal survival (Tier 2 decides)').toBe(bf.dist.survivalFraction)
       const allIn = paired(allInOf(ptf.dist), allInOf(bf.dist))

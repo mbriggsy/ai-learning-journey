@@ -25,7 +25,7 @@
  *    The gate reads today's ages, not the years a plan actually buys cover in: a plan whose years before 65 all sit on
  *    an employer plan still draws this bar, where it moves nothing.
  *
- *  - LOWER RETURNS (the engine-stresses plan's U2, R3, KTD2): stocks and bonds each earn X percentage points less on
+ *  - LOWER RETURNS (the engine-stresses plan's U2, R3, KTD2): stocks, bonds and cash each earn X percentage points less on
  *    average every year. RightCapital's words are "reduces variable investment returns by the percentage indicated across
  *    the board"; B9 reads "percentage" as points, as its inflation row's own example does ("higher by 1%"). The draft
  *    holds no market (`buildParams` writes `productionMarket.value` into every run), so this stress is a PARAMS EDIT on
@@ -110,6 +110,7 @@ import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
+import { CASH_SHOWN_FROM } from './householdMix'
 import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
@@ -185,6 +186,8 @@ export interface StressBases {
   readonly stockMean: number
   readonly bondMean: number
   readonly inflation: number
+  /** What the plan's cash earns a year after inflation; absent on a run that holds none a page speaks of (`CASH_SHOWN_FROM`). */
+  readonly cashReturn?: number
   /** Each statement figure the Social Security writer scales, AS STORED: a year's benefit at full retirement age (the
    *  intake asks the monthly figure and stores it times 12), those above $0, in the plan's order. */
   readonly statementFigures: readonly number[]
@@ -253,6 +256,7 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   stockMean: params.market.stock.mean,
   bondMean: params.market.bond.mean,
   inflation: params.market.inflation.mean,
+  ...(params.cash !== undefined && Math.max(params.cash.weight, ...(params.cash.weightByYear ?? [])) >= CASH_SHOWN_FROM ? { cashReturn: params.cash.realReturn } : {}),
   statementFigures: draft.people.flatMap((p) => (p.pia !== undefined && p.pia > 0 ? [p.pia] : [])),
   outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
   raisesWorkingYear: params.overlay?.accumulation?.workingYearCostReal !== undefined,
@@ -302,7 +306,7 @@ export const isSizedStress = (id: StressId): id is SizedStressId => id in STRESS
 
 /** One chosen stress and its size (the stocks held fall `size`% at the opening of its year; every tax charged is `size`%
  *  higher; Social Security pays `size`% less, from the start; everyone lives `size` years longer; prices rise `size`
- *  points faster every year; out-of-pocket medical costs run `size`% higher; stocks and bonds each earn `size` points less
+ *  points faster every year; out-of-pocket medical costs run `size`% higher; stocks, bonds and cash each earn `size` points less
  *  every year, on average), or a switch (the ACA subsidy rules to current law). */
 export type StressChoice = { readonly id: SizedStressId; readonly size: number } | { readonly id: SwitchStressId }
 
@@ -340,13 +344,17 @@ export type StressedDraft =
   | { readonly ok: false; readonly refusal: StressRefusal }
 
 /**
- * The params with a NEW market whose stock and bond means are each `f` of the plan's (KTD2; the plan's U6 reuses it for
+ * The params with a NEW market whose stock and bond means, and the return cash earns, are each `f` of the plan's (KTD2; the plan's U6 reuses it for
  * higher inflation's returns, KTD6.6): the spreads, the correlation and every other field as they were. The market the
  * params point at is the shared `productionMarket.value`, so it is copied, never written.
  */
 export function withMarketMeans(params: SimulationParams, f: (mean: number) => number): SimulationParams {
   const m = params.market
-  return { ...params, market: { ...m, stock: { ...m.stock, mean: f(m.stock.mean) }, bond: { ...m.bond, mean: f(m.bond.mean) } } }
+  return {
+    ...params,
+    market: { ...m, stock: { ...m.stock, mean: f(m.stock.mean) }, bond: { ...m.bond, mean: f(m.bond.mean) } },
+    ...(params.cash !== undefined ? { cash: { ...params.cash, realReturn: f(params.cash.realReturn) } } : {}),
+  }
 }
 
 /** A dollar figure snapped to the cent (the grain the engine reads a benefit at). */

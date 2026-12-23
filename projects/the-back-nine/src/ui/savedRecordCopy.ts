@@ -22,6 +22,7 @@ const SAVED_RECORD_COPY: SavedRecordCopy = {
     'solver-changed': copy.recommendRecordSupersededSolver,
     'rules-changed': copy.recommendRecordSupersededRules,
   },
+  inputsBesideMethod: copy.recommendRecordSupersededInputsMaybe,
   savedIn: slots.recommendRecordSavedIn,
   reopenLabel: copy.recommendRecordReopenCta,
   reopenCostLine: copy.recommendRecordReopenCost,
@@ -30,6 +31,7 @@ const SAVED_RECORD_COPY: SavedRecordCopy = {
 const SAVED_RECORD_COPY_WORKING: SavedRecordCopy = {
   ...SAVED_RECORD_COPY,
   causes: { ...SAVED_RECORD_COPY.causes, 'inputs-changed': copy.recommendRecordSupersededInputsWorking },
+  inputsBesideMethod: copy.recommendRecordSupersededInputsMaybeWorking,
 }
 
 /** The card's words for this plan: with someone still working, the year work stops can move with no number changed. */

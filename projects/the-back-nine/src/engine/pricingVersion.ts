@@ -79,8 +79,10 @@ import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
  *  per-year spend the engine funds — today the budgetless survivor-medical lean, read through the
  *  engine's `survivorMedicalLeanMoves` (budgetless ∧ couple ∧ sampled ∧ M > 0 ∧ S > 0 ∧ r ≠ 1 —
  *  r = 1 is unmoved up to one ulp when M carries cents; r > 1, refused when committed but still
- *  priced if a vault carries it, moves the spend the other way). */
-export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending'
+ *  priced if a vault carries it, moves the spend the other way).
+ *  `cash` (row 29, the cash build): what the savings held in cash earn. Reaches a run that carries a cash share
+ *  (`SimulationParams.cash`), a fund's own cash included. */
+export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending' | 'cash'
 
 /** A ROW-LEVEL qualifier narrowing WHICH households a row's families reach — each maps onto ONE
  *  producer's-output exposure read in `src/store/staleness.ts` (`PRICING_REACH_READS`, exhaustive by
@@ -391,6 +393,15 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 33,
     commits: ['(a couple’s pre-tax draw comes from each person’s required withdrawal first)'],
     what: 'A year’s pre-tax draw now comes out of each person’s own required withdrawal first, and only the rest is split by the balance left (`taxOverlay.splitPerPersonPretax`; the register’s *More could leave a couple’s pre-tax accounts than the year taxed…*). It was split by balance alone, while each person’s required withdrawal still left in full: where one person’s share of the draw fell short of their own required withdrawal and the other’s ran past theirs, more left pre-tax than the year taxed, and the extra reached the taxable account at full basis, never taxed. By hand, at 75 with $600,000 beside 65 with $1,200,000 and a need below the $24,390 required: $35,637 left and $24,390 was taxed. Now both read $24,390. Reach: a couple who both hold pre-tax money, in a year with a required withdrawal; one dev seed (`tablewidest`, mainly its two years with one spouse past the age; same dates, its odds lower by at most 0.02 points at 16,000 futures). Every other year keeps the old split bit for bit. Harsher in the main (rosy before): the money stays pre-tax and is taxed when it leaves, so federal tax, NC and PA tax, the marketplace discount and the Medicare surcharges move in later years, and all four families are declared. SCORED: SOLVER_CODE_VERSION 32 → 33. No reach qualifier. Plus the header’s stale-PWA residual (1).',
+  }),
+  row({
+    version: 29,
+    kind: 'reprice',
+    families: ['cash'],
+    shippedOn: '2026-12-23',
+    solverCodeVersion: 34,
+    commits: ['(money in cash earns a cash return, the cash build)'],
+    what: 'The savings held in cash earn one return after inflation, 0.68% a year (`methodology.cashRealReturn`), the same in every future with no swing. They were grown and swung as bonds: 1% a year on average, swings of about 6% (the register’s *Money the household says is in cash is grown and swung like bonds*). Either way: the lower return is harsher, the missing swing rosier, and at small shares both are fractions of a point. Every figure that reads later balances moves with them (taxes on draws, the Medicare surcharge), but no tax or health method changed, so `cash` is declared alone. Reach: a run that carries a cash share, a fund’s own cash included. SCORED: SOLVER_CODE_VERSION 33 → 34. Plus the header’s stale-PWA residual (1).',
   }),
 ])
 

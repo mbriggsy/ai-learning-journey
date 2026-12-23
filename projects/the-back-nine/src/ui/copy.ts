@@ -52,10 +52,10 @@ export const MEDICARE_PART_D_HOLD_CONSEQUENCE =
 
 /** The steady caption's head, the one future it draws: `copy.analysisSteadyWhat` closes it with "Never a forecast.", and
  *  where Comparisons' middle line joins it, "Neither is a forecast." closes both (`slots.analysisSteadyBesideMiddle`). */
-const STEADY_ONE = 'One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans.'
+const STEADY_ONE = 'One future: a steady market, with stocks, bonds and cash each at their middle return every year, and middle lifespans.'
 /** Cash Flows' steady view, in the Analysis tabs' words for the market ({@link STEADY_ONE}): "stocks and bonds each earn the
  *  same return every year" read as stocks earning what bonds earn (B28 of the U11 cold read). */
-const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks and bonds each at their own middle return every year.'
+const STEADY_MARKET_ONE = 'One future, in a steady market, with stocks, bonds and cash each at their own middle return every year.'
 /** What the account group named "Taxable" holds, said once on every page that shows the label (`copy.investBucketTaxableHolds`).
  *  One sentence for all of them, so no page's version can drift: a bank account is saved as a brokerage account that holds
  *  only cash (`isBankAccount`), so "Brokerage" alone would be false as the group's name. */
@@ -1830,7 +1830,10 @@ export const copy = {
     'Your heirs pay tax at this rate on the pre-tax accounts and HSAs they inherit, and none on a Roth. If this rate is too low, converting looks less worthwhile than it is.',
   assumptionMarketName: 'Market returns',
   assumptionMarketProvenance:
-    'B9 sets these returns below past ones, on purpose. They follow researchers Pfau and Kitces, who assume less when stocks are expensive.',
+    'B9 sets its stock and bond returns below past ones, on purpose. They follow researchers Pfau and Kitces, who assume less when stocks are expensive.',
+  /** Cash's own source (`methodology.cashRealReturn`), which is not the stock and bond returns'. */
+  assumptionMarketCashProvenance:
+    'The cash return is what Treasury bills pay, less inflation. B9 uses the lowest of the three forecasts in the federal budget.',
   // The STANDING market-floor line (F8's ratified fallback): a pure statement that the range
   // includes market randomness that cannot be removed — NEVER a "sharper inputs won't help /
   // stop refining" directive (council-killed; the insight-025 defect class).
@@ -2253,6 +2256,8 @@ export const copy = {
   // "the staleness phrase" — closed);
   // it borrows the survivor-ratio label's own calm frame ("if one of you is on your own").
   stalenessPricingSpending: 'your spending if one of you is on your own',
+  // The `cash` family (ledger v29): the savings held in cash earn a cash return.
+  stalenessPricingCash: 'what your cash earns',
   stalenessPricingMedicare: 'your Medicare costs',
   stalenessPricingMedicareLevels: 'This can include the income levels where Medicare’s income surcharge starts.',
   // The nameless twin — a method change the household may or may not have crossed (saved ON its ship
@@ -2407,6 +2412,9 @@ export const copy = {
   recommendRecordSupersededInputs: 'Your numbers have changed since then.',
   /** The same with someone still working: the run was made at the year work stops, and that year can move on its own. */
   recommendRecordSupersededInputsWorking: 'Your numbers, or the year work stops, have changed since then.',
+  /** The two beside "The way strategies are worked out has changed": that change alone can make the numbers read as moved. */
+  recommendRecordSupersededInputsMaybe: 'Your numbers may have changed too.',
+  recommendRecordSupersededInputsMaybeWorking: 'Your numbers, or the year work stops, may have changed too.',
   recommendRecordSupersededUnavailable:
     'It can’t be lined up against your plan right now.',
   recommendRecordSupersededSolver: 'The way strategies are worked out has changed since then.',
@@ -4511,7 +4519,7 @@ export const copy = {
   stressTrayOop: 'Out-of-pocket medical costs run higher than your figure',
   stressTrayAca: 'The marketplace discount drops back to current law',
   stressTrayAcaOn: 'Current law',
-  stressTrayReturns: 'Stocks and bonds each earn less on average every year than your plan assumes',
+  stressTrayReturns: 'Stocks, bonds and cash each earn less on average every year than your plan assumes',
   stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
   /** The same where one of them keeps working past it. The drop stays at the first stop: over twelve two-stop plans a 20% drop
@@ -4540,7 +4548,7 @@ export const copy = {
   stressEditNote: 'A stress turned off draws no bar. Combined runs every stress left on at once, and shows once two or more are on.',
   // --- Investment → Asset Allocation and Tax Allocation (Act 6 · RC12; `investmentView.ts`): the mix each account holds,
   // read as the run reads it, against the what-if open on Analysis; the savings by tax treatment. Percents are shares of
-  // the savings (never odds); the run grows cash as bonds, and the page says so wherever cash is drawn. ---
+  // the savings (never odds); the page says how the run grows cash where the plan holds some. ---
   shellModuleInvestment: 'Investment',
   shellPageAssetAllocation: 'Asset Allocation',
   // The mix that shifts (the shifting mix build): Investment → Allocation Path, Goals' card and its drawer.
@@ -4582,14 +4590,13 @@ export const copy = {
   assetWhatIfTitle: 'What-if mix',
   assetScopeLabel: 'Accounts shown',
   assetScopeAll: 'All accounts',
-  assetCentreWords: 'Stocks / bonds and cash',
+  assetCentreWords: 'Stocks / bonds / cash, in percent',
   assetStocks: 'Stocks',
   assetBonds: 'Bonds',
   assetCash: 'Cash',
   assetColCurrent: 'Current',
   assetColPart: 'Held as',
   assetColWhatIf: 'What-if',
-  assetColGrowsLike: 'Grows like',
   assetTableTitle: 'Stocks, bonds and cash',
   assetNoWhatIf: 'No what-if mix',
   assetNoWhatIfOpen: 'No what-if is open on Analysis.',
@@ -4597,7 +4604,20 @@ export const copy = {
   assetNoWhatIfFall: 'In the what-if open on Analysis, a stock falls. This page shows your mix before the fall.',
   assetTryMix: 'Try a mix',
   assetOneSplitNote: 'B9 counts everything in your accounts as stocks, bonds or cash.',
-  assetCashLine: 'B9 grows cash the way it grows bonds: the same return and the same ups and downs.',
+  // How the run grows cash (the cash build). The figure's sentence is `slots.cashGrows`; these two name what it leaves out and
+  // that the share holds, on every page that shows a mix with cash in it.
+  assetCashLimits: 'Your cash can earn less than this: in a year when prices jump, or at a bank that pays little.',
+  assetCashHeld: 'B9 keeps the same share of your savings in cash every year, unless you enter a mix that shifts.',
+  // The date before and after (`src/ui/workbench/cashBefore.ts`).
+  cashBeforeTitle: 'Your cash now earns its own return',
+  cashBeforeWaitingDate: 'B9 is working out your date with cash grown as bonds. It can take a few minutes.',
+  cashBeforeWaitingOdds: 'B9 is working out your odds with cash grown as bonds.',
+  cashBeforeWaitingAnswer: 'B9 is working out your plan. How your cash changed the answer comes next.',
+  cashBeforeFailedDate: 'B9 couldn’t work out your date with cash grown as bonds.',
+  cashBeforeFailedOdds: 'B9 couldn’t work out your odds with cash grown as bonds.',
+  cashBeforeNone: 'There is no date in the years B9 tries, with cash grown its own way or as bonds.',
+  cashBeforeSooner: 'The date is earlier because cash no longer goes up and down as bonds do.',
+  cashBeforeLater: 'On average, cash earns a little less than bonds.',
   assetDonutDescription: 'A ring split into stocks, bonds and cash: each part’s share of the accounts shown. The table shows each share.',
   assetWhatIfDescription: 'A ring split into stocks, bonds and cash: the what-if’s mix. The table shows each share.',
   assetShiftTitle: 'The what-if mix against the accounts shown',
@@ -4681,7 +4701,6 @@ export const copy = {
   cushionWorkingTaxOut: 'They leave out federal income tax and payroll tax.',
   cushionRetiredNote: 'Retirement expenses leave out federal income tax, and the Medicare and marketplace premiums B9 adds. Your costs in a real month are higher.',
   cushionPlanNoAside: 'This page is a check only. Your plan sets no cash aside.',
-  cushionPlanGrows: 'B9 grows cash the way it grows bonds.',
   // --- Profile → Family, Income, Savings and Net Worth (Act 6 · RC13a; `profileView.ts`, the drawers in
   // `src/ui/screens/profile/drawers/`): RightCapital's card grids and right drawers over B9's own facts. A drawer's fields
   // reuse the walk's labels and help (written once, above); these are the pages', the cards' and the drawer frame's own
@@ -5119,7 +5138,7 @@ export const copy = {
   /** What "a steady market" means, after each rule's help (U10's walk, A-W3): Settings' `settingsSpendRuleSteady` in
    *  fewer words. */
   spendStyleSteady:
-    'In a steady market, stocks and bonds each earn their middle return every year. B9 takes out what your plan draws, with no cuts or raises. It is a yardstick, not a forecast.',
+    'In a steady market, stocks, bonds and cash each earn their middle return every year. B9 takes out what your plan draws, with no cuts or raises. It is a yardstick, not a forecast.',
   spendStyleEssentialsBudget: 'A cut never takes your spending below your Essential lines.',
   spendStyleEssentialsHold: 'A cut never takes your spending below the part that can’t be cut, which you enter below.',
   spendStyleCutLegend: 'The cut',
@@ -8863,6 +8882,7 @@ export const slots = {
     `Stocks: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
   assumptionMarketBonds: (meanPct: string, swingPct: string): string =>
     `Bonds: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
+  assumptionMarketCash: (pct: string): string => `Cash: about ${pct} a year after inflation, the same every year.`,
   assumptionMarketInflation: (meanPct: string): string => `Inflation: ${meanPct} a year, for income that doesn’t rise with prices.`,
   // --- P3·U13 — the re-entry gate + the date answer's wall-time framing ------------------
   /** The SS fold-in row's figure ("are these still your benefit amounts?" — read back in the
@@ -9252,8 +9272,22 @@ export const slots = {
   /** Probability's Recommended half, on a plan that holds a spending style: its own line, under its reading with the rule.
    *  Its display run reads the household's style; only the ranking leaves it out. */
   savedPickRankedWithout: (rule: string): string => `B9 ranked this without ${rule}.`,
-  /** Beside Apply, where Recommended's printed count with the household's style is lower than your plan's with it: a pick
-   *  ranked first without the rule can read lower with it. `its` and `plan`: the two counts as their rings print them. */
+  /** The one sentence for how the run grows cash (`methodology.cashRealReturn`), wherever a page says it. */
+  cashGrows: (pct: string): string => `B9 grows cash about ${pct} a year after inflation, the same in every year and every future.`,
+  // The cash build's before and after: `now` is the plan's own date, `before` the same plan with its cash grown as bonds.
+  cashBeforeSame: (at: StopTimes): string => `Either way, ${stopsIn(at)}: with cash grown its own way or as bonds.`,
+  cashBeforeMoved: (now: StopTimes, before: StopTimes): string => `Now ${stopsIn(now)}. With cash grown as bonds, that year was ${before.year}.`,
+  cashBeforeGained: (now: StopTimes): string => `Now ${stopsIn(now)}. With cash grown as bonds, there was no date for your full spending.`,
+  cashBeforeLost: (before: StopTimes): string => `There is now no date for your full spending. With cash grown as bonds, that year was ${before.year}.`,
+  /** A date under the one the household reads. `same`: it is their only date, and it did not move. */
+  cashBeforeUnder: (which: 'full' | 'essentials', before: number | null, now: number | null): string => {
+    const name = which === 'full' ? 'your full spending' : 'the essentials alone'
+    if (now === null) return `There is now no date for ${name}. With cash grown as bonds, it was ${before}.`
+    if (before === null) return `The date for ${name} is ${now}. With cash grown as bonds, there was none.`
+    return before === now ? `The date for ${name} is ${now}, the same as with cash grown as bonds.` : `The date for ${name} is now ${now}. With cash grown as bonds, it was ${before}.`
+  },
+  cashBeforeOddsSame: (count: string): string => `Either way, your money lasts in ${count} futures: with cash grown its own way or as bonds.`,
+  cashBeforeOddsMoved: (now: string, before: string): string => `Your money now lasts in ${now} futures. With cash grown as bonds, it lasted in ${before}.`,
   pickDatesSame: (at: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${at.last === undefined ? 'work still stops' : 'the first of you still stops work'} in ${at.year}.`,
   pickDatesMoved: (pick: StopTimes, plan: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. In your plan today, ${stopsIn(plan)}.`,
   pickDatesGained: (pick: StopTimes, rule: string | null = null): string => `${withThePick(rule)}, ${stopsIn(pick)}. Your plan today has no date in its window.`,
@@ -9263,6 +9297,8 @@ export const slots = {
     const name = which === 'full' ? 'The date on your full budget' : 'The date for the essentials alone'
     return pick === null ? `${name} is lost: your plan today has ${plan}.` : plan === null ? `${name} is now found, in ${pick}.` : `${name} moves from ${plan} to ${pick}.`
   },
+  /** Beside Apply, where Recommended's printed count with the household's style is lower than your plan's with it: a pick
+   *  ranked first without the rule can read lower with it. `its` and `plan`: the two counts as their rings print them. */
   savedPickReadsLower: (rule: string, its: string, plan: string): string =>
     `With your ${rule}, this reads lower than your plan: ${its} against ${plan}. B9 ranked it without ${rule}.`,
   workbenchRowNotKeptAskedWhere: (): string => `“${copy.profileWorkingCostName}”, under Profile → Expenses, asks “${copy.workingLedgerLeftOverLegend}”`,
@@ -11665,6 +11701,8 @@ export const slots = {
     const about = approx ? 'about ' : ''
     return `Your figure of $${was} a year becomes ${about}$${now}, so your yearly spending rises by ${about}$${rise} at first${working ? ', and so does your figure for a working year' : ''}.`
   },
+  /** What either market stress does to the return cash earns, after its own line, on a plan that holds cash. */
+  stressBaseCash: (was: string, now: string): string => `Cash goes from ${was} a year to ${now}.`,
   /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
   stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
     `Your plan has stocks averaging ${stockWas} a year after inflation, and bonds ${bondWas}. Here stocks average ${stockNow} and bonds ${bondNow}.`,
@@ -11801,7 +11839,7 @@ export const slots = {
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,
-  assetCentre: (stockPct: number, restPct: number): string => `${stockPct}% / ${restPct}%`,
+  assetCentre: (stockPct: number, bondPct: number, cashPct: number): string => `${stockPct} / ${bondPct} / ${cashPct}`,
   assetSlicePoint: (part: string, pct: number): string => `${part}: ${pct}%`,
   /** What-if less current, in whole points: "+12%", "−5%" (a true minus), "0%". */
   assetShift: (points: number): string => (points > 0 ? `+${points}%` : points < 0 ? `−${-points}%` : '0%'),
@@ -12461,7 +12499,7 @@ export const slots = {
    *  "0" middle can be a few thousand dollars, so "at least half have no money left" could be false. */
   cmpSteadyMiddle: (year: number, fig: string, dir: 'more' | 'less'): string =>
     dir === 'more'
-      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig} (half above it, half below). Each middle return already counts what its swings cost. Stocks and bonds together lose less to swings than each alone.`
+      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig} (half above it, half below). Each middle return already counts what its swings cost. A mix loses less to swings than stocks alone.`
       : fig === '0'
         ? `In ${year}, the middle of your plan’s many futures has no money left, as spending after a market drop takes a bigger bite.`
         : `The middle of your plan’s many futures holds less in ${year}, ~$${fig} (half above it, half below). Spending after a market drop takes a bigger bite.`,

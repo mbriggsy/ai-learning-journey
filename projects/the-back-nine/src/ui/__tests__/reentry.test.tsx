@@ -776,6 +776,7 @@ describe('composeReentry — the engine-pricing lines', () => {
     contributions: copy.stalenessPricingContributions,
     aca: copy.stalenessPricingAca,
     spending: copy.stalenessPricingSpending,
+    cash: copy.stalenessPricingCash,
     medicare: copy.stalenessPricingMedicare,
   }
   const PRICING_LINES = new Set<string>([copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending])

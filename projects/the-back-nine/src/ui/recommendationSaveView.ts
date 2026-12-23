@@ -233,6 +233,8 @@ export interface SavedRecordCopy {
   readonly stillHolds: string
   /** One clause per supersession cause. EXHAUSTIVE by type — see the interface header. */
   readonly causes: Readonly<Record<SavedRecommendationSupersededCause, string>>
+  /** The numbers' sentence where the method moved too ({@link savedRecordCardView}). */
+  readonly inputsBesideMethod: string
   /** The mint-year slot (`slots.recommendRecordSavedIn`) — a slot, not a flat key, because
    *  copyGuard's free-numeral sweep is `/\d/` over the verdict surface and a year is a digit. */
   readonly savedIn: (year: number) => string
@@ -303,11 +305,17 @@ export function savedRecordCardView(
   const mintYear = epochDayToCalendarYear(record.mintedAt)
   const aged = epochDayToCalendarYear(todayEpochDay) - mintYear >= 1
 
-  // EVERY CAUSE THAT HOLDS, IN THE PRODUCER'S OWN DECLARATION ORDER — insight 101 is binding: a
+  // EVERY CAUSE THAT HOLDS, IN THE PRODUCER'S OWN DECLARATION ORDER BUT FOR THE ONE PAIR BELOW — insight 101 is binding: a
   // warning that names one cause when two hold describes its poster child, not the predicate's
-  // whole extension. `causes` is already stably ordered (inputs → solver → rules) and carries no
-  // priority meaning, so this maps and never sorts, filters or truncates.
-  const clauses = status.causes.map((cause) => text.causes[cause])
+  // whole extension. So this never filters or truncates. The store's order carries no
+  // priority; the words need one in ONE case. A change to how B9 works a run out can move the run's inputs with no number
+  // of the household's changed (the cash build gave every plan with cash a new one), and the record holds one opaque
+  // fingerprint, so nothing can say which it was. Where both causes stand, the method's sentence leads, the one known to be
+  // true, and the numbers' sentence says "may".
+  const methodToo = status.causes.includes('inputs-changed') && status.causes.includes('solver-changed')
+  const clauses = methodToo
+    ? [text.causes['solver-changed'], text.inputsBesideMethod, ...status.causes.filter((c) => c !== 'inputs-changed' && c !== 'solver-changed').map((c) => text.causes[c])]
+    : status.causes.map((cause) => text.causes[cause])
 
   // THE SPLIT NEEDS BOTH HALVES TO AGREE — fail-CLOSED, and the conjunction is not redundancy.
   // Under the producer's own contract the two are equivalent (`causes` is empty IFF `current`,

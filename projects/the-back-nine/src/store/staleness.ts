@@ -354,6 +354,9 @@ export interface StalenessExposure {
    *  nothing builds taxable money. An unbuildable draft reads `'unknown'` like every sibling. Read ONLY by the yield
    *  table's clock, which never names itself (the nameless aggregate, as the blend clock). */
   readonly yieldTable: ExposureRead
+  /** Does THIS run hold cash in some year (`cashInRunFor`: the built run's own `cash` key)? `'unpriced'` is a PROOF: a run
+   *  with no cash share grows as it always has, to the byte. */
+  readonly cash: ExposureRead
   /** The priced state code THIS run actually priced (`pricedStateForRun`'s built-overlay
    *  read), or `undefined` for a household whose run prices no state tax. Closes the state
    *  clock's former KNOWN QUIET LIMITATION — see the clock below. */
@@ -386,6 +389,7 @@ const PRICING_FAMILY_READS: Readonly<
   aca: (e) => e.aca,
   contributions: (e) => e.contributions,
   spending: (e) => e.spending,
+  cash: (e) => e.cash,
 }
 
 /**
@@ -408,7 +412,7 @@ const narrowerRead = (a: ExposureRead, b: ExposureRead): ExposureRead =>
 
 /** The ONE order the named families are spoken in — Medicare LAST (its phrase carries its own
  *  trailing clause). Exhaustive: every family appears exactly once (a shape test pins it). */
-export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'aca', 'spending', 'medicare']
+export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'aca', 'spending', 'cash', 'medicare']
 
 export interface ExpiredBudgetLine {
   /** Index into the persisted `budget` array (the re-confirm names the line). */

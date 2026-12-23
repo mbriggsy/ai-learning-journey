@@ -9,8 +9,7 @@
  * and from the end year on it is the target itself. The same year in both is one change, all at once. An end year at or before the first year is a change already made: nothing of it runs, and the
  * card says so.
  *
- * THREE PARTS, though the run reads one (stocks against the rest, `stockWeightForBlend`): the yield reads all three, the
- * page draws all three, and a build that gives cash its own return needs only a second share off the same mix.
+ * THREE PARTS: the run reads the stock share and the cash share by year, the yield reads all three, and so does the page.
  */
 import type { MixPath } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'

@@ -1556,6 +1556,8 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
       // The yield table (the yearly yield build's KTD12): its required withdrawals can move money into taxable, which
       // takes the estimate. The doctor never moves the table's as-of, so the read names no line here.
       yieldTable: 'priced',
+      // A tenth of its one account is in cash (ledger v29's `cash` family).
+      cash: 'priced',
       pricedState: undefined,
     })
 
@@ -1582,7 +1584,7 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
     // THE ENGINE-PRICING LINES (the ledger — the engine-domain council, 2026-09-27), from an
     // INDEPENDENT oracle over the ledger rows, never the reader's code: the plant saves ~760 days
     // back, so every `reprice` row shipped after that save and reaching a family this household
-    // prices (tax, Medicare — no state, no contributions, no marketplace) is spoken in ONE method
+    // prices (tax, cash, Medicare — no state, no contributions, no marketplace) is spoken in ONE method
     // line; the full doctor STRIPS the extras marker, so the Medicare-spending re-confirm always
     // asks. A row with a row-level `reach` (v12's 'working-years') is excluded: this household's reach
     // read is pinned `unpriced` above, and an unpriced reach silences every family on its row.
@@ -1594,10 +1596,11 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
     )
     const phrases = [
       ...(crossed.has('tax') ? [copy.stalenessPricingTax] : []),
+      ...(crossed.has('cash') ? [copy.stalenessPricingCash] : []),
       ...(crossed.has('medicare') ? [copy.stalenessPricingMedicare] : []),
     ]
-    const methodLine = phrases.length === 0 ? [] : [slots.stalenessPricing([phrases.join(' and ')], crossed.has('medicare'))]
-    expect(report.pricing.namedFamilies).toEqual([...(crossed.has('tax') ? ['tax'] : []), ...(crossed.has('medicare') ? ['medicare'] : [])])
+    const methodLine = phrases.length === 0 ? [] : [slots.stalenessPricing([[phrases.slice(0, -1).join(', '), ...phrases.slice(-1)].filter((p) => p !== '').join(' and ')], crossed.has('medicare'))]
+    expect(report.pricing.namedFamilies).toEqual([...(crossed.has('tax') ? ['tax'] : []), ...(crossed.has('cash') ? ['cash'] : []), ...(crossed.has('medicare') ? ['medicare'] : [])])
     expect(report.pricing.reconfirmMedicareSpending, 'the stripped extras marker always asks').toBe(true)
     expect(report.rulesMoved, 'the ledger never feeds the rules register — the echo rides the TWO vintage clocks only').toBe(true)
     // THE FIT ARM'S NUMBER, derived rather than decreed. `e2e/rc-screens.spec.ts`'s `?vault=stale` arm pins

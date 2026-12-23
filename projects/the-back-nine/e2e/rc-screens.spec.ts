@@ -32,6 +32,7 @@ import {
   stopBoxes,
   stopEveryoneIn,
 } from './reviewSurface'
+import { cashReturnWords } from '../src/ui/cashReturn'
 import { copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
 import { NAME_CEILING } from '../src/shared/nameBounds'
 import { headlineReserve, headlineWords, type HeadlineContext } from '../src/ui/headlineWords'
@@ -2915,7 +2916,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await expect(standing).toHaveAttribute('data-standing', 'superseded')
     await expect(standing).toContainText(copy.recommendRecordSuperseded)
     await expect(standing).not.toContainText(copy.recommendRecordHolds)
-    await expect(card.locator('[data-record-causes] li')).toHaveText([copy.recommendRecordSupersededInputs, copy.recommendRecordSupersededSolver])
+    await expect(card.locator('[data-record-causes] li')).toHaveText([copy.recommendRecordSupersededSolver, copy.recommendRecordSupersededInputsMaybe])
     await expect(card).not.toContainText(copy.recommendRecordSupersededRules)
     const savedIn = card.locator('[data-record-saved-in]')
     await expect(savedIn).toHaveCount(1)
@@ -5538,9 +5539,9 @@ for (const size of RC12_SIZES) {
         const cur = await printedMix(page, 'current')
         expect(cur.stock! + cur.bond! + cur.cash!, `${seed}: the printed parts sum to 100`).toBe(100)
         await assertRingShares(page, 'mix-current', cur, `${seed} current`)
-        await expect(page.locator('[data-asset-donut="mix-current"] [data-asset-centre]')).toHaveText(slots.assetCentre(cur.stock!, 100 - cur.stock!))
+        await expect(page.locator('[data-asset-donut="mix-current"] [data-asset-centre]')).toHaveText(slots.assetCentre(cur.stock!, cur.bond!, cur.cash!))
         await auditRings(page, `${seed} Summary`)
-        await expect(page.locator('[data-asset-note]').filter({ hasText: copy.assetCashLine })).toHaveCount(1)
+        await expect(page.locator('[data-asset-note]').filter({ hasText: slots.cashGrows(cashReturnWords()) })).toHaveCount(1)
         await expect(page.locator('[data-asset-none]')).toContainText(copy.assetNoWhatIfOpen)
         if (!size.phone) await assertOneFrame(page, `${seed} Summary`)
         await noSidewaysScroll(page, `${seed} Summary`)
@@ -5549,7 +5550,7 @@ for (const size of RC12_SIZES) {
         await expect(page.locator('[data-asset="detail"]')).toBeVisible()
         await settleLayout(page)
         await expect(page.locator('[data-asset-detail-row]')).toHaveCount(3)
-        await expect(page.locator('[data-asset-note]').filter({ hasText: copy.assetCashLine })).toHaveCount(1)
+        await expect(page.locator('[data-asset-note]').filter({ hasText: slots.cashGrows(cashReturnWords()) })).toHaveCount(1)
         await assertHeadingsOneLine(page, seed)
         if (!size.phone) await assertOneFrame(page, `${seed} Detail`)
         await noSidewaysScroll(page, `${seed} Detail`)
@@ -5581,7 +5582,7 @@ for (const size of RC12_SIZES) {
       const wi = await printedMix(page, 'whatif')
       expect(wi).toEqual({ stock: 40, bond: 45, cash: 15 })
       await assertRingShares(page, 'mix-what-if', wi, 'retired what-if')
-      await expect(page.locator('[data-asset-donut="mix-what-if"] [data-asset-centre]')).toHaveText(slots.assetCentre(40, 60))
+      await expect(page.locator('[data-asset-donut="mix-what-if"] [data-asset-centre]')).toHaveText(slots.assetCentre(40, 45, 15))
       await auditRings(page, 'retired with a what-if')
       if (!size.phone) await assertOneFrame(page, 'retired Summary with a what-if')
       await page.getByRole('tab', { name: copy.assetTabDetail }).click()

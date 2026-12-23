@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { SeriesAreaOptions } from 'highcharts/highcharts.src'
 import type { MixPath } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { cashReturnWords } from '../../../cashReturn'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { railOffers } from '../../../workbench/railChrome'
@@ -76,7 +77,7 @@ describe('the page', () => {
   it('draws the cash line and the door; a view-only tab has no door', () => {
     const { rerender } = render(<AllocationPath headingRef={{ current: null }} view={page(withPath(PATH))} onEdit={vi.fn()} />)
     expect(screen.getByRole('button', { name: copy.mixPathChange })).toBeInTheDocument()
-    expect(screen.getByText(copy.assetCashLine)).toBeInTheDocument()
+    expect(screen.getByText(slots.cashGrows(cashReturnWords()))).toBeInTheDocument()
     rerender(<AllocationPath headingRef={{ current: null }} view={page(withPath(PATH))} />)
     expect(screen.queryByRole('button', { name: copy.mixPathChange })).toBeNull()
   })

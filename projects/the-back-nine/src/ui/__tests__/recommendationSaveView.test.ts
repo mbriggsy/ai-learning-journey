@@ -431,6 +431,7 @@ const TEXT: SavedRecordCopy = {
     'solver-changed': 'CAUSE-SOLVER-CHANGED',
     'rules-changed': 'CAUSE-RULES-CHANGED',
   },
+  inputsBesideMethod: 'INPUTS-BESIDE-METHOD',
   savedIn: (year) => `SAVED-IN-${year}`,
   reopenLabel: 'REOPEN-LABEL',
   reopenCostLine: 'REOPEN-COST',
@@ -465,8 +466,9 @@ describe('savedRecordCardView — the minimal card', () => {
     const two = statusOf({ ...recordFor(ready.scenario), solverCodeVersion: SOLVER_CODE_VERSION + 1 }, 'a-different-run')
     expect(two.causes).toEqual(['inputs-changed', 'solver-changed'])
     expect(savedRecordCardView(two, record, TODAY, TEXT).standing.clauses).toEqual([
-      'CAUSE-INPUTS-CHANGED',
+      // The method's sentence leads, and the numbers' says "may": a new method can move the run's inputs by itself.
       'CAUSE-SOLVER-CHANGED',
+      'INPUTS-BESIDE-METHOD',
     ])
   })
 

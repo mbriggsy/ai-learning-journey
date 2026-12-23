@@ -222,6 +222,7 @@ export const INCOME_FACTS: Record<IncomeFactKey, FactDisposition> = {
   exclusionFraction: shown(...INCOME_DRAWERS),
   name: shown(...INCOME_DRAWERS),
   amountPeriod: shown(...INCOME_DRAWERS),
+  id: notAFact('A stable id the tool mints for an income a what-if adds, so it is never added twice; never something the household told it.'),
 }
 
 /** One-time money's facts, every kind's fields (gap 5's U4; the home sale's at U7, its drawer at U11): an inheritance or

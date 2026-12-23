@@ -2287,6 +2287,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   }
   const startCalendarYear = answer.draft.startCalendarYear
   const last = lastStopperOf(answer.draft)
+  /** Who stops last in a what-if's own copy: a later-stop lever moves it, so your plan's name never goes under its ring. */
+  const lastOfBundle = (bundle: readonly WhatIfLeverV6[]): LastStopper | undefined => {
+    const copied = copyOf(bundle)
+    return copied === null ? undefined : lastStopperOf(copied)
+  }
   const planClockYears = notes.planClock.yearsSincePlanBuilt
   // Your plan's main answer, read with the style it holds: the page's lead and your plan's ring.
   const headline = hostReadingFor(answer)
@@ -2586,7 +2591,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
           const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, planClockYears, leadRows, survivorLine) : seatRows(landed.pair.whatIf, landed.pair.survivor)
           return {
             ...base,
-            ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, last),
+            ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, lastOfBundle(landed.bundle)),
             loading: true,
             rows,
             ...(extras?.terminalMedianReal !== undefined ? { barMedian: extras.terminalMedianReal } : {}),
@@ -2603,7 +2608,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, planClockYears, leadRows, survivorLine) : seatRows(state.reading, state.survivor)
         return {
           ...base,
-          ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, last),
+          ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, lastOfBundle(bundleOf(side))),
           loading: state.updating,
           rows,
           ...(state.updating ? { status: copy.workbenchRailUpdating } : {}),

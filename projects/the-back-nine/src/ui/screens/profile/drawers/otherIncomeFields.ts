@@ -78,8 +78,12 @@ export function buildOtherIncome(
     return { ok: false, fields }
   }
   const next = [...d.incomeStreams]
-  if (index === 'new') next.push(built.stream)
-  else next[index] = built.stream
+  // The form rebuilds the stream from its fields, so an edit carries its id across by hand (as `buildAccount` does): without
+  // it, a kept what-if that added this income would add it a second time.
+  const id = index === 'new' ? undefined : d.incomeStreams[index]?.id
+  const stream = id === undefined ? built.stream : { id, ...built.stream }
+  if (index === 'new') next.push(stream)
+  else next[index] = stream
   return { ok: true, draft: { ...d, incomeStreams: next } }
 }
 

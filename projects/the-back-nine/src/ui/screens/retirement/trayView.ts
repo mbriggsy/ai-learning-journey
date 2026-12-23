@@ -26,12 +26,14 @@
  */
 import { applyBundle, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { nominalDeflator } from '@intake/priceFrame'
+import { bothWork, laterStopFor } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
-import type { WhatIfStockFall } from '@shared/model'
+import type { LaterStopV23, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall } from '@shared/model'
+import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
@@ -63,7 +65,8 @@ import {
   type PaceOffer,
   type RailOffers,
 } from '../../workbench/railChrome'
-import { draftStopTimes, tablePerson } from '../../workbench/tableRun'
+import { draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
+import { incomeCardName } from '../profile/profileView'
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { countWords, readingCount } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
@@ -75,11 +78,15 @@ import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 /** What a row's control is; the component switches on `kind`. */
 export type TrayControl =
   | { readonly kind: 'stop'; readonly value: number; readonly min: number; readonly max: number }
+  /** Where both people work: a stop year for each of them ({@link StopsForm}), your plan's beside it. */
+  | { readonly kind: 'stops'; readonly offer: StopsOffer; readonly value: StopsForm }
   | { readonly kind: 'deposit'; readonly offer: DepositOffer; readonly value: number }
   | { readonly kind: 'employer'; readonly offer: DepositOffer; readonly deposit: number; readonly value: number | undefined }
   | { readonly kind: 'total'; readonly plan: number | undefined; readonly value: number | undefined }
   | { readonly kind: 'line'; readonly line: WhatIfBudgetLineV6; readonly shown: WhatIfBudgetLineV6; readonly removed: boolean }
   | { readonly kind: 'added'; readonly line: WhatIfBudgetLineV6 }
+  | { readonly kind: 'added-income'; readonly stream: WhatIfIncomeStreamV24 }
+  | { readonly kind: 'added-account'; readonly account: WhatIfAccountV24 }
   | { readonly kind: 'claim'; readonly offer: ClaimOffer; readonly value: number; readonly min: number; readonly max: number }
   | { readonly kind: 'order'; readonly policy: DrawdownPolicy; readonly order: readonly DrawdownOrderKey[]; readonly offered: readonly DrawdownPolicy[] }
   /** The Roth row (gap 6's U7): the plan's, the held lever's, and the lines its picker offers (`offeredConversionLines`). */
@@ -141,7 +148,7 @@ export type StockFallChoice = 'none' | WhatIfStockFall
 export type StyleChoice = 'none' | SpendingStyleV15['style']
 
 export interface TraySectionView {
-  readonly id: 'goals' | 'savings' | 'expenses' | 'strategies' | 'one-time' | 'stocks'
+  readonly id: 'goals' | 'income' | 'savings' | 'expenses' | 'strategies' | 'one-time' | 'stocks'
   readonly title: string
   readonly rows: readonly TrayRowView[]
   /** Lines under the section's rows (what a deposit change means; why an old budget line can't be changed here). */
@@ -160,6 +167,8 @@ export interface TrayView {
   readonly editSections: readonly { readonly title: string; readonly items: readonly TrayEditItem[] }[]
   /** A budget household can add a spending line (the Edit drawer's "Add new items"). */
   readonly canAddLine: boolean
+  /** Someone works, so a new account has deposits to take. */
+  readonly canAddAccount: boolean
   /** The pending bundle differs from the committed one: Refresh has work to do. */
   readonly pendingDiffers: boolean
   /** The pending bundle's own refusal, by name (the writers' checks, `applyBundle`), shown before any Refresh. */
@@ -479,8 +488,29 @@ export function trayView(input: TrayInput): TrayView {
     const stop = offers.stop
     const lever = find(pending, 'stop-year')
     const year = lever?.kind === 'stop-year' ? lever.calendarYear : stop.planYear
-    goalItems.push({ id: 'stop-year', label: copy.workbenchRailStopLabel })
-    if (shows('stop-year')) {
+    const each = bothWork(draft) && stop.working.length >= 2
+    goalItems.push({ id: 'stop-year', label: each ? copy.trayStopsRow : copy.workbenchRailStopLabel })
+    if (shows('stop-year') && each) {
+      const later = find(pending, 'later-stop')
+      const copied = later === undefined ? null : applyBundle(draft, [later], balancesYear)
+      const run = copied?.ok === true ? copied.draft : draft
+      goals.push({
+        id: 'stop-year',
+        lever: 'stop-year',
+        label: copy.trayStopsRow,
+        compared: '',
+        changed: lever !== undefined || later !== undefined,
+        notes: [
+          stopWords(run, stop.working, year),
+          stop.lastYearWith === undefined ? copy.trayStopsNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, draftStopTimes(draft, stop.planYear - draft.startCalendarYear), stop.lastYearWith, false, 'tray'),
+        ],
+        control: {
+          kind: 'stops',
+          offer: { min: stop.years[0]!, max: stop.years[stop.years.length - 1]!, planYear: stop.planYear, planLater: laterStopFor(draft) === undefined ? undefined : draft.laterStop },
+          value: stopsFormFrom(year, run.laterStop),
+        },
+      })
+    } else if (shows('stop-year')) {
       goals.push({
         id: 'stop-year',
         lever: 'stop-year',
@@ -498,6 +528,24 @@ export function trayView(input: TrayInput): TrayView {
     }
   }
   if (goalItems.length > 0) edit.push({ title: copy.traySectionGoals, items: goalItems })
+
+  // ── Income: only what this what-if adds ──
+  const income = pending.flatMap((l): TrayRowView[] =>
+    l.kind !== 'new-income'
+      ? []
+      : [
+          {
+            id: leverTarget(l),
+            lever: 'new-income',
+            label: incomeCardName(draft, l.stream),
+            compared: copy.workbenchRailRothNone,
+            changed: true,
+            added: copy.workbenchRailLineNew,
+            notes: [],
+            control: { kind: 'added-income', stream: l.stream },
+          },
+        ],
+  )
 
   // ── Savings ──
   const savings: TrayRowView[] = []
@@ -532,6 +580,19 @@ export function trayView(input: TrayInput): TrayView {
         control: { kind: 'employer', offer, deposit, value: held },
       })
     }
+  }
+  for (const l of pending) {
+    if (l.kind !== 'new-account') continue
+    savings.push({
+      id: leverTarget(l),
+      lever: 'new-account',
+      label: enteredAccountName(draft, l.account),
+      compared: copy.workbenchRailRothNone,
+      changed: true,
+      added: copy.workbenchRailLineNew,
+      notes: [],
+      control: { kind: 'added-account', account: l.account },
+    })
   }
   if (savingItems.length > 0) edit.push({ title: copy.traySectionSavings, items: savingItems })
 
@@ -850,12 +911,13 @@ export function trayView(input: TrayInput): TrayView {
     rows.length > 0 ? [{ id, title, rows, notes }] : []
   return {
     left: [
-      ...section('goals', copy.traySectionGoals, goals), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
+      ...section('goals', copy.traySectionGoals, goals), ...section('income', copy.traySectionIncome, income), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
       ...section('expenses', copy.traySectionExpenses, expenses, spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []),
     ],
     right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime), ...section('stocks', copy.traySectionStocks, stocks, [copy.trayStockNote])],
     editSections: edit,
     canAddLine: spending.kind === 'lines',
+    canAddAccount: draft.people.some((p) => p.workStatus === 'working'),
     pendingDiffers: canonicalIdentityToken(pending) !== canonicalIdentityToken(committed),
     // A line plan with no year of its line is said on the Roth row (KTD12's wait words), never twice; here only while that
     // row is not drawn (no Roth offer, or the Edit drawer hid it), so the words are never lost.
@@ -961,6 +1023,94 @@ export function stockFallCommit(ticker: string, choice: StockFallChoice): WhatIf
 export function stopCommit(planYear: number, year: number): WhatIfLeverV6 | null {
   return year === planYear ? null : { kind: 'stop-year', calendarYear: year }
 }
+
+/** A stop year for each of two people who both work, as the tray's rows hold it. The job, its pay and its cover belong to
+ *  `who`, the one who stops later: they are kept while that person is the later one, and never handed to the other. */
+export interface StopsForm {
+  readonly years: readonly [number, number]
+  readonly who?: 0 | 1 | undefined
+  readonly job?: 'same' | 'smaller' | undefined
+  readonly pay?: number | undefined
+  readonly covers?: boolean | undefined
+}
+export interface StopsOffer {
+  /** The years the first of them may stop in. */
+  readonly min: number
+  readonly max: number
+  readonly planYear: number
+  /** Your plan's own later stop, or undefined: they stop together. */
+  readonly planLater: LaterStopV23 | undefined
+}
+
+/** The rows for a first stop in `first` and who works past it. */
+export function stopsFormFrom(first: number, later: LaterStopV23 | undefined): StopsForm {
+  if (later === undefined) return { years: [first, first] }
+  const last = first + later.years
+  return {
+    years: later.personIndex === 0 ? [last, first] : [first, last],
+    who: later.personIndex,
+    job: later.payReal === undefined ? 'same' : 'smaller',
+    pay: later.payReal,
+    covers: later.coversBoth,
+  }
+}
+
+/** Who stops later, or undefined: the same year. */
+export const stopsLater = ({ years: [a, b] }: Pick<StopsForm, 'years'>): 0 | 1 | undefined => (a === b ? undefined : a > b ? 0 : 1)
+
+/** One person's year moved. Where that makes the other one the later of the two, the job, pay and cover are asked again, or
+ *  read off your plan where it already says them of that person. */
+export function stopsMove(offer: StopsOffer, form: StopsForm, person: 0 | 1, year: number): StopsForm {
+  const years: readonly [number, number] = person === 0 ? [year, form.years[1]] : [form.years[0], year]
+  const who = stopsLater({ years })
+  if (who === undefined || who === form.who) return { ...form, years }
+  const plan = stopsFormFrom(offer.planYear, offer.planLater)
+  return plan.who === who ? { ...plan, years } : { years, who }
+}
+
+/** Your plan's own later stop, or another: how its pay is shown (`payPeriod`) is no difference. */
+const sameLaterStop = (a: LaterStopV23, b: LaterStopV23 | undefined): boolean =>
+  b !== undefined && a.personIndex === b.personIndex && a.years === b.years && a.payReal === b.payReal && a.coversBoth === b.coversBoth
+
+/** The two levers a stop year for each of them means: the first stop (none at your plan's year) and who works past it (none
+ *  where your plan already says it). Or the words for what is still to answer, and the row they belong under. The job and
+ *  the cover have no safe default: the same job at full pay, and cover for both, are each the rosy guess. */
+export function stopsCommit(
+  offer: StopsOffer,
+  form: StopsForm,
+):
+  | { readonly kind: 'levers'; readonly stop: WhatIfLeverV6 | null; readonly later: WhatIfLeverV6 | null }
+  | { readonly kind: 'wait'; readonly words: string; readonly on: 0 | 1 | 'job' | 'pay' | 'covers' } {
+  const who = stopsLater(form)
+  const first = Math.min(...form.years)
+  const years = Math.max(...form.years) - first
+  const wait = (words: string, on: 0 | 1 | 'job' | 'pay' | 'covers') => ({ kind: 'wait' as const, words, on })
+  if (first < offer.min || first > offer.max) return wait(slots.trayStopsWindow(offer.min, offer.max), who === 0 ? 1 : 0)
+  if (years > LATER_STOP_YEARS_MAX.value) return wait(slots.trayStopsGap(LATER_STOP_YEARS_MAX.value), who ?? 0)
+  const stop = stopCommit(offer.planYear, first)
+  if (who === undefined) return { kind: 'levers', stop, later: offer.planLater === undefined ? null : { kind: 'later-stop', choice: { kind: 'together' } } }
+  if (form.job === undefined) return wait(copy.laterStopJobNeeded, 'job')
+  if (form.job === 'smaller' && !(form.pay !== undefined && form.pay > 0)) return wait(copy.laterStopPayNeeded, 'pay')
+  if (form.covers === undefined) return wait(copy.trayStopsCoversNeeded, 'covers')
+  const monthly = offer.planLater?.payPeriod === 'month' && offer.planLater.personIndex === who
+  const laterStop: LaterStopV23 = {
+    personIndex: who,
+    years,
+    ...(form.job === 'smaller' ? { payReal: form.pay!, ...(monthly ? { payPeriod: 'month' as const } : {}) } : {}),
+    coversBoth: form.covers,
+  }
+  return { kind: 'levers', stop, later: sameLaterStop(laterStop, offer.planLater) ? null : { kind: 'later-stop', choice: { kind: 'later', laterStop } } }
+}
+
+/** An added income's words on its row: what it pays in a year, and from when. */
+export function addedIncomeWords(draft: ScenarioDraft, s: WhatIfIncomeStreamV24): string {
+  const age = draft.people[s.ownerIndex]?.currentAge
+  return slots.trayIncomePays(railMoney(s.annualRealToday), age !== undefined && s.startAge <= age ? null : s.startAge)
+}
+
+/** An added account's words on its row: everything that goes in each year, an employer's part included. */
+export const addedAccountWords = (a: WhatIfAccountV24): string =>
+  slots.trayAccountPutIn(railMoney((a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0)))
 
 /** The one-figure spending total; a blank goes back to the plan. */
 export function totalCommit(plan: number | undefined, v: number | undefined): WhatIfLeverV6 | null {
@@ -1229,6 +1379,8 @@ export function withoutHidden(bundle: readonly WhatIfLeverV6[], hidden: Readonly
     if (hidden.has(target)) return false
     if (l.kind === 'claim-age' && hidden.has('claim-age')) return false
     if (l.kind === 'inherited-pace' && hidden.has('inherited-pace')) return false
+    // Both levers are the stop rows' own, and one checklist item hides them.
+    if (l.kind === 'later-stop' && hidden.has('stop-year')) return false
     return true
   })
 }
@@ -1305,7 +1457,7 @@ export function trayApply(input: {
   // Beside an open Apply: what the pick does to the year work stops, that the pick reads lower than your plan with the household's style, the rules it puts the plan
   // on (the rules line group's (d)), the left-over note, the one-time leave-out's delete line (R7) and a move's line, each
   // where it stands.
-  const notes = [input.dateNote, input.readsLower, s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
+  const notes = [input.dateNote, input.readsLower, s.laterStopNote, s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
   return { kind: 'open', ...(notes.length > 0 ? { words: notes.join(' ') } : {}) }
 }
 

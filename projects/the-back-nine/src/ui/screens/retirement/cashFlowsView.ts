@@ -29,7 +29,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
-import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
@@ -978,9 +978,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       }),
     )
     const busy = input.plan.updating || other.updating
-    // One stop line over both runs where they stop in the same year; each run's, named, where they differ.
+    // One stop line over both runs where they stop alike, the last stop included; each run's, named, where they differ.
     const planMeta = input.plan.meta
-    const named = planMeta.stopYear !== other.meta.stopYear
+    const named = !stopsAlike(planMeta, other.meta)
     const planStop = stopLine(planMeta, copy.workbenchRailPlanLabel, named ? 'plan' : null)
     const stops = named ? [planStop, stopLine(other.meta, whatIfName, 'what-if')] : [planStop]
     // The file has no answer pinned over it, so your plan's own line there, where it names the year the answer gives with

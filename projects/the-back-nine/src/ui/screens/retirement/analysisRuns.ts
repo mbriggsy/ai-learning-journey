@@ -23,7 +23,7 @@
  */
 import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
-import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { formatDeltaDollar } from '../../money'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import { styleName } from '../../spendingStyleName'
@@ -462,7 +462,9 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, plac
     const plan = slots.cashFlowsRunStopsHeadline(atHeadline.title, stopTimesOf(atHeadline.meta)!, styleName(held!.style), route === 'dated', 'table')
     return sides.flatMap((s) => (s === atHeadline ? [plan] : lever(s)))
   }
-  const oneYear = new Set(sides.map((s) => s.meta.stopYear)).size === 1
+  // One line serves every side only where all of them stop alike, the last stop included: two sides can share the first stop
+  // and part at the second (a what-if where one of them works longer).
+  const oneYear = sides.every((s) => stopsAlike(s.meta, sides[0]!.meta))
   const stop = sides.map((s) => enteredStopWords(s.meta.enteredStop)).find((w) => w !== null)
   if (stop != null) {
     // Every side but a lever's stops in the plan's entered year, for the one reason.
@@ -470,7 +472,13 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, plac
     return sides.flatMap((s) => (s.meta.enteredStop === undefined ? lever(s) : [slots.enteredStopOfRun(s.title, s.plan === true, stopTimesOf(s.meta)!, stop)]))
   }
   const first = sides.find(noDate)
-  if (first === undefined) return sides.flatMap(lever)
+  // On a dated answer the intro names the plan's own stops, so a side is named only where its last stop is another.
+  const plan = sides.find((s) => s.plan === true)
+  const lastApart = (s: ReadySide): string[] =>
+    plan !== undefined && s.meta.stopFrom === 'answer' && s.meta.stopYear !== undefined && !stopsAlike(s.meta, plan.meta)
+      ? [slots.cashFlowsRunStopsDated(s.title, stopTimesOf(s.meta)!)]
+      : []
+  if (first === undefined) return sides.flatMap((s) => [...lever(s), ...lastApart(s)])
   if (oneYear) return [slots.healthNoDate(stopTimesOf(first.meta)!)]
   return sides.flatMap((s) => {
     if (noDate(s)) return [slots.cashFlowsRunStopsNoDate(s.title, stopTimesOf(s.meta)!)]

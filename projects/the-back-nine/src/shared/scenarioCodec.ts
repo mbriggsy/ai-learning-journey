@@ -100,8 +100,11 @@
  *     how pay, a smaller job's pay, outside interest and an income's amount are shown), LABEL ONLY: it refuses first a plan
  *     whose disk label is 3 to 22 and that carries any of them (a writer bug, named), then relabels to its LITERAL
  *     successor, 23, and reads version 22 forever.
+ *   · 23 → 24 (the what-if tray's new levers: an income's stable id, and the `later-stop`, `new-income` and `new-account`
+ *     levers in a kept what-if), LABEL ONLY: it refuses first a plan whose disk label is 3 to 23 and that carries any of
+ *     them (a writer bug, named), then relabels to its LITERAL successor, 24, and reads version 23 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 23 carry, plus the fields versions 5 to 23 added).
+ *     field GENERATION, which versions 4 to 24 carry, plus the fields versions 5 to 24 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -131,6 +134,7 @@ import {
   SPEND_ENTRY_PERIODS,
   STATE_ROSTER,
   TICKER_CLASSIFICATION_CHOICES,
+  WHAT_IF_LATER_STOP_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
   WHAT_IF_STOCK_FALLS,
@@ -958,9 +962,11 @@ function checkHealthIntakeV3(v: unknown, path: string): void {
  *  union is erased at restore (`JSON.parse + as`), so this re-validates the FULL arm: each `type`'s
  *  required scalars, and `colaPct` REQUIRED-and-finite under `fixed-pct` (absent ≠ 0 — DND-009, the
  *  optimistic-erosion direction). `ownerIndex` is bounded to people (the type's `0 | 1` reflects the
- *  married-couple precondition; bounding to `peopleCount` is the stricter dangling-reference guard). */
+ *  married-couple precondition; bounding to `peopleCount` is the stricter dangling-reference guard).
+ *  `id` (schema version 24, optional): a non-empty string, unique among the plan's streams (checked by the caller). */
 function checkIncomeStreamV3(v: unknown, peopleCount: number, path: string): void {
   needObject(v, path)
+  if (v.id !== undefined) needId(v, 'id', path)
   needInteger(v, 'ownerIndex', path)
   const owner = v.ownerIndex as number
   if (owner < 0 || owner >= peopleCount) {
@@ -1280,6 +1286,36 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     needVocab(v, 'to', WHAT_IF_STOCK_FALLS, p)
     return `ticker:${ticker}`
   },
+  // Schema version 24: who works past the first stop, checked as the plan's own answer is, or the explicit neither. One
+  // per plan. Never that both still work (a kept what-if may outlive it, §7.3: the apply arm refuses it by name).
+  'later-stop': (v, p, peopleCount) => {
+    const at = `${p}.choice`
+    needObject(v.choice, at)
+    needVocab(v.choice, 'kind', WHAT_IF_LATER_STOP_KINDS, at)
+    if (v.choice.kind === 'later') checkLaterStopV16(v.choice.laterStop, peopleCount, `${at}.laterStop`)
+    else refuseFields(v.choice, ['laterStop'], at, "only meaningful when kind is 'later'")
+    return 'household'
+  },
+  // Schema version 24: the plan's own stream check, and an id: Apply writes the stream into the plan under it.
+  'new-income': (v, p, peopleCount) => {
+    checkIncomeStreamV3(v.stream, peopleCount, `${p}.stream`)
+    needNonNegativeDollar(v.stream as Obj, 'annualRealToday', `${p}.stream`)
+    return `income:${needId(v.stream as Obj, 'id', `${p}.stream`)}`
+  },
+  // Schema version 24: the plan's own account check, an id, and the two things that keep it honest: it opens at $0 (an
+  // opening balance is money the household doesn't have), and its mix is the one typed.
+  'new-account': (v, p, peopleCount) => {
+    const at = `${p}.account`
+    checkEnteredAccount(v.account, peopleCount, at)
+    const a = v.account as Obj
+    if (a.kind === 'inherited-ira') throw new Corrupt(`${at}.kind: a what-if never adds an inherited IRA`)
+    if (a.valueToday !== 0) throw new Corrupt(`${at}.valueToday: an account a what-if adds opens at $0`)
+    // A brokerage account with no cost basis owes a fact, and the what-if would build no run.
+    if (a.basis !== (a.kind === 'brokerage' ? 0 : undefined)) throw new Corrupt(`${at}.basis: $0 on a brokerage account that opens at $0, and absent on any other`)
+    if (a.manualBlend === undefined) throw new Corrupt(`${at}.manualBlend: expected the mix as typed`)
+    refuseFields(a, ['ticker', 'holdings', 'yieldForm'], at, 'an account a what-if adds carries its typed mix alone')
+    return `account:${needId(a, 'id', at)}`
+  },
 }
 
 /** One kept what-if ({@link KeptWhatIfV6}): a non-empty id (returned, for the caller's uniqueness
@@ -1534,6 +1570,7 @@ function checkV3Fields(o: Obj): string[] {
   needInteger(o, 'seed', 'scenario')
   needArray(o.incomeStreams, 'scenario.incomeStreams')
   o.incomeStreams.forEach((s, i) => checkIncomeStreamV3(s, peopleCount, `incomeStreams[${i}]`))
+  needUniqueIds(o.incomeStreams, 'incomeStreams')
   // P3·U9 budget — ADDITIVE-OPTIONAL within v3 (the hsa/contributions tolerant-reader
   // precedent): a pre-U9 vault simply lacks the field and passes; a PRESENT field must
   // be a fully-valid line-item array (an unvalidated field passing the tolerant reader
@@ -2174,6 +2211,23 @@ function versionTwentyThreeFieldIn(o: Obj): string | undefined {
   return inList(o.people, 'people', ['payPeriod', 'workInvestPeriod']) ?? inList(o.incomeStreams, 'incomeStreams', ['name', 'amountPeriod'])
 }
 
+/** The path of the first field only version 24 writes (an income's id, or a kept what-if's later-stop, new-income or
+ *  new-account lever) — `undefined` when the plan carries none. Read by the 23 → 24 step BEFORE any field is checked, so
+ *  every access is guarded. */
+function versionTwentyFourFieldIn(o: Obj): string | undefined {
+  if (Array.isArray(o.incomeStreams)) {
+    const i = o.incomeStreams.findIndex((s: unknown) => isObj(s) && s.id !== undefined)
+    if (i !== -1) return `incomeStreams[${i}].id`
+  }
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l: unknown) => isObj(l) && (l.kind === 'later-stop' || l.kind === 'new-income' || l.kind === 'new-account'))
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2503,6 +2557,22 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 23
     version = 23
+  }
+  // 23 → 24, LABEL ONLY (the what-if tray's new levers): version 24 adds an income's stable id and three lever kinds to a
+  // kept what-if, so a version-23 plan is a version-24 plan holding none, and the step writes nothing into it (no id is
+  // minted: an income entered on the Income page carries none). Before the relabel, a plan whose DISK label is 3 to 23 and
+  // that carries one is refused: no build writing those labels writes it, a version-23 reader calls the unknown kinds
+  // damaged (§7.3's rule (b)), and its income drawer rebuilds the stream without the id (rule (c)), after which a kept
+  // what-if would pay that income twice. The LITERAL successor again. Read forever.
+  if (version === 23) {
+    const newer = versionTwentyFourFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 24
+    version = 24
   }
   return { version, stepDrops }
 }

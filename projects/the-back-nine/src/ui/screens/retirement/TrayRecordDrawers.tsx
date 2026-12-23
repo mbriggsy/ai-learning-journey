@@ -1,0 +1,245 @@
+/**
+ * src/ui/screens/retirement/TrayRecordDrawers.tsx: the Action Items tray's two record forms, an income and an account a
+ * what-if adds. The Profile drawers save into the plan; these save a LEVER into the pending bundle and touch no plan.
+ *
+ * The income form is Profile's own boxes and rule (`IncomeBoxes`, `buildOtherIncome`), checked as a Save there is
+ * (`checkEdit`) on a copy. The account form is small on purpose: an account a what-if adds opens at $0 and takes deposits
+ * only, so it never asks a balance, a cost basis or what it holds. Both keep the id the record was first given, so an edit
+ * replaces the same lever and Apply writes the record into the plan under it.
+ */
+import { useState } from 'react'
+import { ACCOUNT_KINDS, INCOME_TYPES, type AccountKind, type EnteredAccount, type TickerClassification, type WhatIfAccountV24, type WhatIfIncomeStreamV24, type WhatIfLeverV6 } from '@shared/model'
+import { freshStableId, idsInUse } from '@shared/stableIds'
+import { accountFormFrom, buildAccount, type AccountFormState } from '@intake/accountForm'
+import { kindLabel } from '@intake/accountKinds'
+import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
+import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
+import { fieldErrorText } from '@intake/fieldErrors'
+import { incomeFormFrom, type IncomeFormState } from '@intake/incomeForm'
+import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
+import { applyBundle } from '@intake/whatIf'
+import type { ScenarioDraft } from '@store/memoryModel'
+import { Drawer, DrawerFields, MoneyInput, Select, TextInput } from '../../kit'
+import { copy, slots } from '../../copy'
+import { refusalWords } from '../../workbench/railChrome'
+import { tablePerson } from '../../workbench/tableRun'
+import { checkEdit, refused, type FieldErrors } from '../profile/drawers/drawerSave'
+import { LegsFields } from '../profile/drawers/HoldingsFields'
+import { IncomeBoxes } from '../profile/drawers/IncomeBoxes'
+import { buildOtherIncome, ownOtherIncomeField, type OtherIncomeField } from '../profile/drawers/otherIncomeFields'
+import { PeriodChoice } from '../profile/drawers/PeriodChoice'
+import { useDrawerEdit } from '../profile/drawers/useDrawerBuffer'
+
+/** The ids a new record must avoid: the plan's, and the ones this what-if already adds. */
+const takenIds = (draft: ScenarioDraft, pending: readonly WhatIfLeverV6[]): Set<string> => idsInUse({ ...draft, keptWhatIfs: [...(draft.keptWhatIfs ?? []), { id: 'pending', name: '', levers: pending }] })
+
+/** Every kind but the annuity: it is bought with savings, and its income alone would be money from nowhere. */
+const TRAY_INCOME_TYPES = INCOME_TYPES.filter((t) => t !== 'annuity')
+
+export function TrayIncomeDrawer({
+  open,
+  editing,
+  draft,
+  pending,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  readonly open: boolean
+  readonly editing: WhatIfIncomeStreamV24 | undefined
+  readonly draft: ScenarioDraft
+  readonly pending: readonly WhatIfLeverV6[]
+  readonly onClose: () => void
+  readonly onSave: (stream: WhatIfIncomeStreamV24) => void
+  readonly onDelete: (stream: WhatIfIncomeStreamV24) => void
+}) {
+  const [seed] = useState<IncomeFormState>(() => ({ ...incomeFormFrom(editing, draft), type: editing?.type ?? 'pension' }))
+  const edit = useDrawerEdit<IncomeFormState, OtherIncomeField>(seed, open)
+  // An annuity a kept what-if already holds still opens as what it is.
+  const types = editing?.type === 'annuity' ? INCOME_TYPES : TRAY_INCOME_TYPES
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+      title={copy.trayIncomeTitle}
+      closeLabel={copy.trayClose}
+      cancelLabel={copy.trayCancel}
+      saveLabel={copy.traySave}
+      onSave={() => {
+        // Nothing edited, nothing rebuilt: a rebuild would start an income already paying at today's age.
+        if (editing === undefined || edit.isDirty()) {
+          const at = draft.incomeStreams.length
+          const built = buildOtherIncome(draft, 'new', seed, edit.read())
+          if (!built.ok) {
+            edit.setCheck({ fields: built.fields, elsewhere: [] })
+            return false
+          }
+          const check = checkEdit(draft, built.draft, ownOtherIncomeField(at))
+          if (refused(check)) {
+            edit.setCheck(check)
+            return false
+          }
+          onSave({ ...built.draft.incomeStreams[at]!, id: editing?.id ?? freshStableId(takenIds(draft, pending)) })
+        }
+        onClose()
+        return true
+      }}
+      {...(editing !== undefined ? { deleteLabel: copy.trayLineDelete, onDelete: () => onDelete(editing) } : {})}
+    >
+      <div className="flex flex-col gap-6" data-tray-income="">
+        {edit.check.elsewhere.map((words) => (
+          <p key={words} role="alert" className="text-body text-stone-900">
+            {words}
+          </p>
+        ))}
+        <IncomeBoxes edit={edit} opened={draft} readOnly={false} types={types} typeHelp={<p className="text-label text-stone-600 wide:col-span-2">{copy.trayIncomeNoAnnuity}</p>} />
+      </div>
+    </Drawer>
+  )
+}
+
+type AccountField = 'kind' | 'deposit' | 'match' | 'hsaEmployer' | 'mix'
+interface AccountForm extends Pick<AccountFormState, 'name' | 'ownerIndex' | 'kind' | 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'depositPeriod'> {
+  readonly legs: Legs
+}
+
+const KIND_ITEMS = ACCOUNT_KINDS.filter(takesDeposits).map((k) => ({ value: k, label: kindLabel(k) }))
+
+/** The account a filled form means, or each box's refusal. `id`: the record's own, kept across an edit. */
+export function buildTrayAccount(
+  draft: ScenarioDraft,
+  form: AccountForm,
+  id: string,
+  balancesYear: number,
+): { readonly ok: true; readonly account: WhatIfAccountV24 } | { readonly ok: false; readonly fields: FieldErrors<AccountField> } {
+  const fields: { -readonly [K in AccountField]?: string } = {}
+  const mix = classifyLegs(form.legs)
+  if (mix.kind !== 'valid') fields.mix = mix.kind === 'invalid' && mix.reason === 'range' ? copy.errClassifierNumber : copy.errAccountMixRequired
+  const blend: TickerClassification | undefined = mix.kind === 'valid' ? mix.blend : undefined
+  const state: AccountFormState = { ...accountFormFrom(undefined), ...form, valueToday: 0, basis: 0, manualBlend: blend }
+  const built = buildAccount(state, draft, undefined)
+  if (!built.ok) {
+    const b = built.block
+    if (b.kind === 'missing') fields.kind = copy[b.error]
+    else if (b.kind === 'ceiling') fields[b.messageKey === 'errAdditionsCeiling' ? 'match' : 'deposit'] = fieldErrorText({ messageKey: b.messageKey, params: b.params })
+    return { ok: false, fields }
+  }
+  const a: EnteredAccount = built.account
+  if (!((a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0) > 0)) fields.deposit = copy.trayAccountDepositNeeded
+  if (blend === undefined || Object.keys(fields).length > 0) return { ok: false, fields }
+  const account: WhatIfAccountV24 = { ...a, id, valueToday: 0, manualBlend: blend }
+  // The arm's own refusals, here where the box is: a second person's HSA, and one person's accounts over the limit together.
+  const tried = applyBundle(draft, [{ kind: 'new-account', account }], balancesYear)
+  if (!tried.ok) {
+    const words = refusalWords(tried.refusal, draft.startCalendarYear)
+    return { ok: false, fields: tried.refusal.kind === 'deposits-over-limit' ? { deposit: words } : { kind: words } }
+  }
+  return { ok: true, account }
+}
+
+export function TrayAccountDrawer({
+  open,
+  editing,
+  draft,
+  balancesYear,
+  pending,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  readonly open: boolean
+  readonly editing: WhatIfAccountV24 | undefined
+  readonly draft: ScenarioDraft
+  readonly balancesYear: number
+  readonly pending: readonly WhatIfLeverV6[]
+  readonly onClose: () => void
+  readonly onSave: (account: WhatIfAccountV24) => void
+  readonly onDelete: (account: WhatIfAccountV24) => void
+}) {
+  const working = ([0, 1] as const).filter((i) => draft.people[i]?.workStatus === 'working')
+  const [seed] = useState<AccountForm>(() => {
+    const f = accountFormFrom(editing)
+    return {
+      name: f.name,
+      ownerIndex: editing === undefined ? (working[0] ?? 0) : f.ownerIndex,
+      kind: f.kind,
+      annualContribution: f.annualContribution,
+      employerMatchAnnual: f.employerMatchAnnual,
+      hsaEmployerAnnual: f.hsaEmployerAnnual,
+      depositPeriod: f.depositPeriod,
+      legs: legsOf(f.manualBlend),
+    }
+  })
+  const edit = useDrawerEdit<AccountForm, AccountField>(seed, open)
+  const { form, check, set, patch } = edit
+  const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
+  const byMonth = form.depositPeriod === 'month'
+  const box = (key: 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual', field: AccountField, label: string) => (
+    <MoneyInput
+      label={label}
+      description={periodWords(form[key], form.depositPeriod)}
+      value={form[key] === undefined ? undefined : shownIn(form[key], form.depositPeriod)}
+      invalidMessage={copy.profileInvalidMoney}
+      {...err(field)}
+      onCommit={(v) => set(field, { [key]: v === undefined ? undefined : annualOf(v, edit.read().depositPeriod) })}
+    />
+  )
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+      title={copy.trayAccountTitle}
+      closeLabel={copy.trayClose}
+      cancelLabel={copy.trayCancel}
+      saveLabel={copy.traySave}
+      onSave={() => {
+        const built = buildTrayAccount(draft, edit.read(), editing?.id ?? freshStableId(takenIds(draft, pending)), balancesYear)
+        if (!built.ok) {
+          edit.setCheck({ fields: built.fields, elsewhere: [] })
+          return false
+        }
+        onSave(built.account)
+        onClose()
+        return true
+      }}
+      {...(editing !== undefined ? { deleteLabel: copy.trayLineDelete, onDelete: () => onDelete(editing) } : {})}
+    >
+      <div className="flex flex-col gap-6" data-tray-account="">
+        <p className="text-body text-stone-900">{copy.trayAccountOpens}</p>
+        <DrawerFields>
+          {working.length > 1 ? (
+            <Select<'0' | '1'>
+              label={copy.profileOwnerLabel}
+              items={working.map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(draft, i, 0, 0).label }))}
+              value={String(form.ownerIndex) as '0' | '1'}
+              onValueChange={(v) => patch({ ownerIndex: Number(v) as 0 | 1 })}
+            />
+          ) : null}
+          <Select<AccountKind> label={copy.profileKindLabel} items={KIND_ITEMS} value={form.kind ?? null} placeholder={copy.profileChoose} {...err('kind')} onValueChange={(kind) => set('kind', { kind })} />
+          <TextInput label={copy.accountNameLabel} value={form.name} maxLength={80} className="wide:col-span-2" onCommit={(name) => patch({ name })} />
+          <div className="wide:col-span-2">
+            <PeriodChoice
+              name="tray-account-period"
+              value={form.depositPeriod}
+              readOnly={false}
+              onPeriod={(to) => {
+                const now = edit.read()
+                if (to === now.depositPeriod) return
+                const again = (v: number | undefined) => rereadOrBlank(v, now.depositPeriod, to)
+                set('deposit', { depositPeriod: to, annualContribution: again(now.annualContribution), employerMatchAnnual: again(now.employerMatchAnnual), hsaEmployerAnnual: again(now.hsaEmployerAnnual) })
+              }}
+            />
+          </div>
+          {box('annualContribution', 'deposit', byMonth ? copy.accountContributionLabelMonth : copy.accountContributionLabel)}
+          {form.kind !== undefined && isEmployerPlanKind(form.kind) ? box('employerMatchAnnual', 'match', byMonth ? copy.accountMatchLabelMonth : copy.accountMatchLabel) : null}
+          {form.kind === 'hsa' ? box('hsaEmployerAnnual', 'hsaEmployer', byMonth ? copy.accountHsaEmployerLabelMonth : copy.accountHsaEmployerLabel) : null}
+          <LegsFields legs={form.legs} onLegs={(legs) => set('mix', { legs })} onEdit={() => set('mix', {})} readOnly={false} legend={copy.classifierLegend} help={copy.trayAccountMixNote} {...err('mix')} />
+        </DrawerFields>
+      </div>
+    </Drawer>
+  )
+}

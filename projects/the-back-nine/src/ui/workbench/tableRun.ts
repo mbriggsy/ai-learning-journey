@@ -81,6 +81,11 @@ export const stopTimesOf = (meta: Pick<TableMeta, 'stopYear' | 'lastStop' | 'peo
   return { year: meta.stopYear, last: { who: p.label, mid: p.mid, year: last.year } }
 }
 
+/** Do two runs stop work alike: the same first stop and, where one of them works on after it, the same person and year? Every
+ *  line that speaks once for both sides asks this, never the first stop alone (a what-if can move only who works longer). */
+export const stopsAlike = (a: Pick<TableMeta, 'stopYear' | 'lastStop'>, b: Pick<TableMeta, 'stopYear' | 'lastStop'>): boolean =>
+  a.stopYear === b.stopYear && a.lastStop?.year === b.lastStop?.year && a.lastStop?.person === b.lastStop?.person
+
 /** The same off a draft, for a reading with no run's meta beside it: the stop `offsetYears` after the plan's first year. */
 export function draftStopTimes(draft: ScenarioDraft, offsetYears: number): StopTimes {
   const year = draft.startCalendarYear + offsetYears

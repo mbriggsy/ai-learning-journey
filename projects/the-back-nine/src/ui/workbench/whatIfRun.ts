@@ -255,6 +255,13 @@ const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balan
   // The fall reads which tickers are single stocks and each line's own cost basis (U21). The plan's built inputs carry
   // neither: a stock re-marked as a fund that is all stocks, or a basis moved between two lines, leaves the key as it was.
   'stock-fall': 'draft',
+  // The years between the two stops read facts (each person's own investment income, whose cover ends) that a plan whose two
+  // stop together never uses. Asking again on any edit costs one run; an old copy would be a wrong answer.
+  'later-stop': 'draft',
+  // Both arms refuse an id the plan already holds, and no id ever reaches the built inputs (`stableIds.ts`); the
+  // account's arm also reads who owns each HSA.
+  'new-income': 'draft',
+  'new-account': 'draft',
 }
 
 /** The committed draft's identity token, once per draft object (a slot reads the key every render). */

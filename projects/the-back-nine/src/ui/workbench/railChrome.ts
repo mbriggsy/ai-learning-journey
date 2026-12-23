@@ -339,6 +339,9 @@ const LEVER_TARGET: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   // One per plan, as `applyBundle`'s target (the reacting-spending plan's KTD11); U6's tray row reads it.
   'spending-style': () => 'spending-style',
   'stock-fall': (l) => `stock-fall:${l.ticker}`,
+  'later-stop': () => 'later-stop',
+  'new-income': (l) => `new-income:${l.stream.id}`,
+  'new-account': (l) => `new-account:${l.account.id}`,
 }
 
 /** A lever's target inside a bundle (the rail holds at most one lever per target, as `applyBundle` requires). */
@@ -404,8 +407,10 @@ export type ApplyState =
    *  Income page's Delete does. `moveNote` while it moves one (U5's card): Apply writes the item's new year. All can stand at
    *  once; the tray shows each beside Apply. Only the left-over note says something still true after the press, so only
    *  it rides Apply's own words after the write (`useWhatIf.apply`). `rulesNote` while the bundle changes the marketplace
-   *  subsidy rules away from the plan's (the rules line group's (d)): which rules Apply puts the plan on. */
-  | { readonly kind: 'open'; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string; readonly rulesNote?: string }
+   *  subsidy rules away from the plan's (the rules line group's (d)): which rules Apply puts the plan on. `laterStopNote`
+   *  while it changes who works longer: Apply writes that, and B9 then finds the date again, so the plan afterwards may
+   *  stop in another year than the pair compared. */
+  | { readonly kind: 'open'; readonly laterStopNote?: string; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string; readonly rulesNote?: string }
 
 /** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
  *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
@@ -418,6 +423,8 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const falls = bundle.filter((l) => l.kind === 'stock-fall').length
   if (falls > 0) return { kind: 'withheld', words: slots.workbenchRailApplyWithheldFall(stop, mix, falls) }
   if (stop || mix) {
+    // Beside a later-stop lever two stop years are on screen, and only the first is held back.
+    if (stop && !mix && bundle.some((l) => l.kind === 'later-stop')) return { kind: 'withheld', words: copy.trayStopsApplyWithheld }
     return { kind: 'withheld', words: stop && mix ? copy.workbenchRailApplyWithheldBoth : stop ? copy.workbenchRailApplyWithheldStop : copy.workbenchRailApplyWithheldMix }
   }
   // A STYLE APPLY WOULD WRITE THAT BUILDS NO RULE (map gap 9, the reacting-spending plan's KTD14; its Minor faults, "U7,
@@ -441,6 +448,7 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
   return {
     kind: 'open',
+    ...(bundle.some((l) => l.kind === 'later-stop') ? { laterStopNote: copy.trayStopsApplyNote } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
@@ -562,6 +570,7 @@ export const PAIRED_COLUMNS = [
   'pay-0',
   'pay-1',
   'social-security',
+  'other-income',
   'other-inflows',
   'spending',
   'marketplace',
@@ -631,6 +640,13 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'spending-style': () => [],
   // None of its own: the fall comes off today's savings, and the year's end total already shows it (U21).
   'stock-fall': () => [],
+  // Who works longer moves one person's pay, and can end cover at work early.
+  'later-stop': () => ['pay-0', 'pay-1', 'marketplace'],
+  'new-income': () => ['other-income'],
+  'new-account': (l) => {
+    const bucket = KIND_TO_BUCKET[l.account.kind]
+    return bucket === 'inherited' ? [] : [PUT_IN[bucket]]
+  },
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,
@@ -688,6 +704,8 @@ const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
   'pay-0': { header: (m) => slots.workbenchPairPay(m.people[0]?.label ?? copy.personYou), read: (r) => r.payByPerson[0], enteredInYear0: () => true },
   'pay-1': { header: (m) => slots.workbenchPairPay(m.people[1]?.label ?? copy.personSpouse), read: (r) => r.payByPerson[1], enteredInYear0: () => true },
   'social-security': { header: () => copy.workbenchColSocialSecurity, read: (r) => r.socialSecurity },
+  // The year's pensions and other income, everyone's together.
+  'other-income': { header: () => copy.workbenchLineOther, read: (r) => r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0), enteredInYear0: () => true },
   // The year's one-time money in, the engine's own total (`oneTimeIn`), never an item's place: each run's list follows
   // its own copy, and a leave-out shifts the places (the one-time what-if plan's KTD7). Named by the kinds the plan holds,
   // as Cash Flows' Summary column is; an item's amount is the household's own, so year 0's prints exact.
@@ -852,6 +870,11 @@ const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefu
   'no-seed': 'workbenchRailRefusedNoSeed',
   'futures-differ': 'workbenchRailRefusedFutures',
   'one-time-gone': 'workbenchRailRefusedOneTimeGone',
+  'later-stop-one-works': 'trayRefusedLaterStop',
+  'income-already-there': 'trayRefusedIncomeThere',
+  'account-already-there': 'trayRefusedAccountThere',
+  'new-account-owner-not-working': 'trayRefusedAccountOwner',
+  'new-account-second-hsa': 'trayRefusedSecondHsa',
 }
 
 /** The unsettled item's words by its kind (exhaustive, insight 147): a gift's ask whether its money came, a sale's

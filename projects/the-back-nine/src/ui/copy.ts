@@ -3429,6 +3429,28 @@ export const copy = {
   trayCancel: 'Cancel',
   trayLineTitle: 'A spending line in this what-if',
   trayLineDelete: 'Take it out',
+  // --- The what-if tray's own later stop, new income and new account ---
+  trayStopsRow: 'The year each of you stops working',
+  trayStopsNote: 'B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.',
+  trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
+  // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
+  trayStopsApplyNote: 'Apply writes how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
+  trayStopsApplyWithheld: 'Apply waits. This what-if moves the year the first of you stops, and B9 works that year out itself. Put it back to your plan’s year to apply the rest.',
+  traySectionIncome: 'Income',
+  trayAddIncome: 'A pension or other income',
+  trayAddAccount: 'A new account',
+  trayIncomeTitle: 'An income in this what-if',
+  // An annuity is bought with savings; adding its income alone would be money from nowhere.
+  trayIncomeNoAnnuity: 'You can’t add an annuity here yet. B9 can’t take its price out of your savings.',
+  trayAccountTitle: 'A new account in this what-if',
+  trayAccountOpens: 'This account opens at $0. B9 moves nothing into it from your other accounts.',
+  trayAccountMixNote: 'B9 grows all your savings at one mix, set by today’s balances. This account starts at $0, so its mix doesn’t change that.',
+  trayAccountDepositNeeded: 'Enter a deposit above $0.',
+  trayRefusedLaterStop: 'This what-if changes who works longer. That needs both of you working, so it isn’t run.',
+  trayRefusedIncomeThere: 'An income this what-if adds is already in your plan, so it isn’t run.',
+  trayRefusedAccountThere: 'An account this what-if adds is already in your plan, so it isn’t run.',
+  trayRefusedAccountOwner: 'This what-if adds an account for someone who no longer works. It would take no deposits, so it isn’t run.',
+  trayRefusedSecondHsa: 'B9 can run an HSA for only one of you, so this what-if isn’t run.',
   // --- Act 6 · RC5, the plan list and kept what-ifs (`planListView.ts`, `PlanListDrawer.tsx`) and the two pickers ---
   /** The right picker's name (read by a screen reader; the picker sits over the right half). */
   probabilityComparedLabel: 'What to compare it with',
@@ -9107,6 +9129,12 @@ export const slots = {
   trayDollars: (amount: string): string => `$${amount}`,
   /** A repeating line's figure in the tray (gap 4's U9): the cost each time and how often, never "a year"; "every N years" held on one line (no-break spaces: free, the phone split "5" from "years"). */
   trayLineEvery: (amount: string, everyYears: number): string => `$${amount} every\u00a0${everyYears}\u00a0years`,
+  /** The what-if tray's own later stop, new income and new account. */
+  trayStopPerson: (mid: string, you: boolean): string => `The year ${mid} ${you ? 'stop' : 'stops'} working`,
+  trayStopsWindow: (min: number, max: number): string => `The first of you can stop from ${min} to ${max}. Enter a year in that range.`,
+  trayStopsGap: (years: number): string => `B9 can try up to ${years} years between your two stops. Enter a closer year.`,
+  trayIncomePays: (amount: string, fromAge: number | null): string => `$${amount} a year${fromAge === null ? '' : `, from age ${fromAge}`}`,
+  trayAccountPutIn: (amount: string): string => `$${amount} a year put in`,
   /** The tray's compared value for a claim age. */
   trayAge: (age: number): string => `Age ${age}`,
   /** The tray's compared value for the plan's stock share. */

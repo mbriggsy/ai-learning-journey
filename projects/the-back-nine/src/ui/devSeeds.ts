@@ -1468,9 +1468,9 @@ function widestNameAloneOnTypical(d: ScenarioDraft): Pick<ScenarioDraft, 'people
 /** One stream per person, paid until that person's death (`survivorPct` 0), so the income step-down at the first death
  *  is the stream itself, six characters (Social Security alone reaches six only with both benefit bases near the `pia-over-ceiling` cap,
  *  each claimed at 70: above about $96,700 a year if born 1960 or later, by 1.24, from about $90,900 if born 1943 to 1954, by 1.32). TAX-FREE (a non-qualified annuity whose whole
- *  payment is return of basis): a retired year's income above spending is dropped while its tax is paid from savings
- *  (the register's *A retired year's income above spending is dropped…*), so a taxable stream drains
- *  the portfolio of a household it more than covers, and neither plant below would reach its class. */
+ *  payment is return of basis): when these plants were built a retired year's income
+ *  above spending was dropped while its tax was paid from savings, so a taxable stream drained the portfolio of a
+ *  household it more than covered. Since 2026-12-23 that income pays its own tax first; untaxed keeps the plants as tuned. */
 const untaxedStreamEach = (annualRealToday: number): ScenarioDraft['incomeStreams'] =>
   ([0, 1] as const).map((ownerIndex) => ({
     ownerIndex,

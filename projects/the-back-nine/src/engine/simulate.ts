@@ -605,6 +605,10 @@ export function cashTermsForYear(
    *  invariant). Equals `net` when no budget construct is present (the degenerate);
    *  consumed only by the budget run's second decumulation pass. */
   readonly netFloor: number
+  /** In a year nobody works: the income above the year's spending, and above its essentials (0 elsewhere). It pays the
+   *  year's health premiums and income tax before savings do (`TaxYearInputs.incomeAboveSpending`). */
+  readonly incomeAbove: number
+  readonly incomeAboveFloor: number
   readonly ss: number
   readonly ongoingTaxableGrossUp: number
   readonly ongoingTaxableIrmaaOnly: number
@@ -827,7 +831,7 @@ export function cashTermsForYear(
   // The clamp single-sources the working-year regime (C2 §7): a living worker on the accumulation
   // construct lives on salary → net 0. The R40 taxable portion splits on the SAME clamp (KTD-9):
   //  - UNCLAMPED ⇒ `ongoingTaxableGrossUp` (the overlay grosses it up for tax AND nets it into the
-  //    withdrawal — the income is what funds the spend, the tax is funded by the portfolio).
+  //    withdrawal — the income funds the spend, then what is above the spend pays the tax, then the portfolio).
   //  - CLAMPED working year ⇒ `ongoingTaxableIrmaaOnly` (the wages fund the income's tax OUTSIDE
   //    the portfolio, so it must NOT mint a phantom gross-up withdrawal — but it STILL lifts
   //    IRMAA-MAGI, where the wages alone do not reach; the engine owns each modeled stream's
@@ -927,6 +931,8 @@ export function cashTermsForYear(
   return {
     net,
     netFloor,
+    incomeAbove: livingWorker ? 0 : Math.max(0, 0 - (spending - earned - sel.gross - ss)),
+    incomeAboveFloor: livingWorker ? 0 : Math.max(0, 0 - (essentialsSpending - earned - sel.gross - ss)),
     ss,
     ongoingTaxableGrossUp: clamped ? 0 : sel.taxable,
     ongoingTaxableIrmaaOnly: clamped ? sel.taxable : 0,
@@ -973,7 +979,7 @@ interface LedgerYearCash {
  * that set the year's net (insight 081). Spending is the recorded pass's, `trackSpend` (the floor's essentials on the
  * floor pass; on a spending rule's pass, the entered spending plus the dollars the rule moved it by, map gap 9's KTD8);
  * a clamped working year shows what it costs (W) where the household gave it. Income not
- * kept (R13): a retired year's income past its spending, or a working year's left over past its credit,
+ * kept (R13): a retired year's income past its spending, premiums and tax (the row's `incomeLeft`), or a working year's left over past its credit,
  * both on the printed grain where the credit is (insight 146).
  */
 function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: number): LedgerYearRow {
@@ -989,7 +995,7 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
       : workingSpending
     : trackSpend
   let incomeNotKept: number
-  if (!cash.clamped) incomeNotKept = Math.max(0, cash.nonPortfolio - trackSpend)
+  if (!cash.clamped) incomeNotKept = row.incomeLeft ?? Math.max(0, cash.nonPortfolio - trackSpend)
   else if (row.workingYear === undefined) incomeNotKept = 0
   else
     incomeNotKept = Math.max(
@@ -1062,8 +1068,8 @@ function ledgerYearsAfterRunOut(
 }
 
 /** One year of {@link ledgerYearsAfterRunOut}; `asked` is the recorded track's own spending, the medical and the loans in
- *  it. The run-out year's gap is the depletion test's shortfall less any income above its spending (the test held that
- *  year's need at 0, so the shortfall does not count that income). */
+ *  it. The run-out year's gap is the depletion test's shortfall less any income left (`incomeLeft`: the shortfall already
+ *  counts the income that paid the year's premiums and tax). */
 function ledgerYearAfterRunOut(lastRow: LedgerYearRow, entry: RunOutTailEntry, cash: LedgerYearCash, asked: number, alive: readonly boolean[]): LedgerYearAfterRunOut {
   const { t } = entry
   if (entry.kind !== 'run-out' && cash.clamped !== (entry.kind === 'working')) {
@@ -1075,7 +1081,7 @@ function ledgerYearAfterRunOut(lastRow: LedgerYearRow, entry: RunOutTailEntry, c
   // A year held to salary, the run-out year included: its income (no bill of it is priced once the money is gone).
   if (entry.kind === 'working' || cash.clamped) return { kind: 'working', t, alive, payByPerson: cash.income.pay, ...income, ...(entry.kind === 'run-out' ? { hsaLeft } : {}) }
   if (entry.kind === 'run-out') {
-    const gap = entry.shortfall - Math.max(0, cash.nonPortfolio - asked)
+    const gap = entry.shortfall - (entry.incomeLeft ?? 0)
     return { kind: 'run-out', t, alive, ...paidFromRunOutOn(asked, cash.loan, gap), hsaLeft }
   }
   // Pay in a year not held to salary (a run without the working-year construct; the app builds none) is in no figure here.
@@ -3033,6 +3039,9 @@ export function simulate(
     // P3·U9 — the floor track's per-year net-withdrawal vector, assembled beside the full
     // track's from the SAME cashTermsForYear call (the income terms are track-invariant).
     const withdrawalsFloor: number[] | undefined = floorDepletionYears ? [] : undefined
+    // Each track's income above its spending in the years nobody works, kept only where some year has any.
+    let aboveFull: number[] | undefined
+    let aboveFloor: number[] | undefined
     const ssBenefits: number[] = []
     const householdYears: HouseholdYear[] = []
     const contributionYears: YearContribution[] = []
@@ -3088,6 +3097,8 @@ export function simulate(
       }
       withdrawals.push(cash.net)
       if (withdrawalsFloor) withdrawalsFloor.push(cash.netFloor)
+      if (cash.incomeAbove > 0) (aboveFull ??= new Array<number>(horizon).fill(0))[t] = cash.incomeAbove
+      if (withdrawalsFloor && cash.incomeAboveFloor > 0) (aboveFloor ??= new Array<number>(horizon).fill(0))[t] = cash.incomeAboveFloor
       if (ruleTerms) ruleTerms.push(cash.spendingRuleTerms)
       if (overlay) {
         ssBenefits.push(cash.ss)
@@ -3269,7 +3280,9 @@ export function simulate(
       // One pass of this future run once more for the years after its run-out: the same inputs with the tail's sink and none
       // of that pass's other sinks, so the pass already recorded is untouched. Called only inside a catch of its own: a
       // throw while pricing a year after the run-out never reaches the entered answer.
-      const runAgainWithTail = (nets: readonly number[]): { readonly depletionYear: DepletionYear; readonly tail: RunOutTailEntry[] } => {
+      const above = (track: readonly number[] | undefined): { readonly incomeAboveSpending?: readonly number[] } =>
+        track === undefined || !overlay.taxEnabled ? {} : { incomeAboveSpending: track }
+      const runAgainWithTail = (nets: readonly number[], incomeAbove: readonly number[] | undefined): { readonly depletionYear: DepletionYear; readonly tail: RunOutTailEntry[] } => {
         const { _workingYearProbe: _probeNotCarried, ...again } = taxInputs
         const tail: RunOutTailEntry[] = []
         const { depletionYear } = runTaxAwareDecumulation(
@@ -3280,7 +3293,7 @@ export function simulate(
           params.stockWeight,
           params.drawdownPolicy,
           overlayConfig,
-          { ...again, runOutTailOut: tail },
+          { ...again, ...above(incomeAbove), runOutTailOut: tail },
           params.drawdownOrder,
         )
         return { depletionYear, tail }
@@ -3301,6 +3314,7 @@ export function simulate(
           // sink rides the FULL pass only (the user's intended spending).
           {
             ...taxInputs,
+            ...above(aboveFull),
             ...(fullSink ? { balancesOut: fullSink } : {}),
             ...(healthSink ? { healthOut: healthSink } : {}),
             ...(fullLedger ? { ledgerOut: fullLedger } : {}),
@@ -3323,7 +3337,7 @@ export function simulate(
             params.stockWeight,
             params.drawdownPolicy,
             overlayConfig,
-            { ...taxInputs, ...(floorSink ? { balancesOut: floorSink } : {}), ...(floorLedger ? { ledgerOut: floorLedger } : {}) },
+            { ...taxInputs, ...above(aboveFloor), ...(floorSink ? { balancesOut: floorSink } : {}), ...(floorLedger ? { ledgerOut: floorLedger } : {}) },
             params.drawdownOrder,
           )
         }
@@ -3361,7 +3375,7 @@ export function simulate(
           try {
             const nets = ledgerFloor ? withdrawalsFloor : withdrawals
             if (nets === undefined) throw new Error('[simulate] an essentials table with no essentials withdrawals — a defect')
-            const again = runAgainWithTail(nets)
+            const again = runAgainWithTail(nets, ledgerFloor ? aboveFloor : aboveFull)
             const plant = params._ledgerAfterRunOutPlant
             if (plant === 'throw') throw new Error('a fault planted in the table’s second run (test-only `_ledgerAfterRunOutPlant`)')
             const ranOutYear = plant === 'other-year' ? again.depletionYear + 1 : again.depletionYear
@@ -3447,6 +3461,7 @@ export function simulate(
             // with tax off); a tax-off pass takes the spine's convention below.
             {
               ...ruleTaxInputs,
+              ...above(aboveFull),
               spendingRule: { pass },
               ...(ruleLedger ? { ledgerOut: ruleLedger } : {}),
               ...(overlayConfig.taxEnabled && pass.runOutTail !== undefined ? { runOutTailOut: pass.runOutTail } : {}),
@@ -3464,7 +3479,7 @@ export function simulate(
         // with the tail's sink and nothing else. It is called only inside the rule's own catch below, never here: a throw
         // while pricing a year after the run-out reads the RULE unread (R6), and the entered pass above stays untouched.
         if (ruleLedger !== undefined && taxRes.depletionYear !== NEVER_DEPLETED) {
-          runEnteredTail = () => runAgainWithTail(withdrawals)
+          runEnteredTail = () => runAgainWithTail(withdrawals, aboveFull)
         }
       }
     } else {

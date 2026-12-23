@@ -867,7 +867,7 @@ describe('U10’s fix round, section B, on the seeds’ own rule rows', () => {
   it('datencguardrails’ rough future: each held cut names the cause its row records (income paid both years), with the taxes-and-premiums line', () => {
     const v = g('datencguardrails', 'rough')
     expect(v.checkNotes).toContain(
-      'Each year from 2035 to 2039 a cut was due but changed nothing. Your income already paid that year’s and the next year’s spending with Guardrails, so B9 held the cut back. Your savings still paid that year’s taxes and health premiums.',
+      'Each year from 2035 to 2039 a cut was due but changed nothing. Your income already paid that year’s and the next year’s spending with Guardrails, so B9 held the cut back. Your savings paid the part of that year’s taxes and health premiums that your income did not.',
     )
     expect(v.checkNotes.some((n) => /^(In|Each year).* a cut was due but changed nothing\.$/.test(n)), 'no held cut left without its cause').toBe(false)
   })

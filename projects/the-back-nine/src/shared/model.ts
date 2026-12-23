@@ -1286,9 +1286,13 @@ export interface LedgerLoopRow {
   /** Each inherited IRA's year, in `OverlayParams.inheritedIras`' order (the Act 5 plan's U12). PRESENT only when the
    *  run carries an inherited ledger, so a run without one keeps its row shape byte for byte. */
   readonly inherited?: readonly LedgerInheritedEntry[]
-  /** Income tax the portfolio paid in the year (federal and state as the overlay solves them). In a
+  /** Income tax paid in the year (federal and state as the overlay solves them), by the portfolio or, in a year nobody
+   *  works, by income above the spending first. In a
    *  working year this is only what the portfolio's own income adds; the tax on pay is in `workingYear`. */
   readonly taxPaid: number
+  /** The year's income above its spending that its tax and premiums did not take. PRESENT only in a year nobody works whose
+   *  income is above its spending (0 where the bills took it all), so every other row keeps its shape. */
+  readonly incomeLeft?: number
   /** The health premiums the year priced (0 where none): the ACA premium after its credit, the Medicare
    *  bill (base Part B plus the IRMAA surcharge, `irmaaSurcharge` of it the surcharge) and the entered
    *  Part D / Medigap / Medicare Advantage premiums. */
@@ -1363,8 +1367,11 @@ export interface RunOutYearEntry {
    *  whole total runs out, the gross withdrawal, the HSA spend and any inherited balance leaving the run over the total
    *  at the year's top after any market drop. Exact, not a bound: the draw is capped at what the accounts held, so the
    *  tax and premiums in it are on money really drawn. HSA money beyond the year's medical is left out. The entry carries
-   *  no tax or premiums of its own: that year paid tax on the whole pool drawn. */
+   *  no tax or premiums of its own: that year paid tax on the whole pool drawn. The year's income above its spending has
+   *  already paid what it could of the tax and premiums, so no reader takes it off again. */
   readonly shortfall: number
+  /** That income's part the bills did not take. PRESENT only above 0: a balance that left the run took the last dollar. */
+  readonly incomeLeft?: number
 }
 
 /** A clamped working year after the run-out (KTD2 step 3, the plan's U10, A4): a marker that prices nothing. The tail walks
@@ -1560,7 +1567,7 @@ export interface LedgerYearRow extends LedgerLoopRow {
    *  line ({@link LedgerWorkingYear.careCost}). Written only in a year care was charged. */
   readonly careCost?: number
   /** Income above spending that the tool does not keep (R13), 0 where none: a retired year's income
-   *  past its spending, or a working year's left over past its credit, on the printed grain (no saved
+   *  past its spending, health premiums and tax ({@link LedgerLoopRow.incomeLeft}), or a working year's left over past its credit, on the printed grain (no saved
    *  answer, the part above the credit's cap, any year after a death). */
   readonly incomeNotKept: number
 }

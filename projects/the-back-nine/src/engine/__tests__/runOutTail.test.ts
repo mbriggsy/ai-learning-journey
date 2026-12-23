@@ -651,21 +651,31 @@ describe('the run-out year’s living paid comes from the depletion test’s own
     expect(runOutEntry(sink).shortfall).toBeCloseTo(5_000, 9)
   })
 
-  it('income above the year’s spending (its net held at 0) is added back against a shortfall the premiums made', () => {
-    // A 2022 couple on $40,000 of Social Security alone, a $1,000 Roth, a net of 0 (income covers spending). Medicare on
-    // the seed: 2 × 12 × the premium ≈$4,869.60. No tax (Worksheet 1 line 7 $20,000 under line 8). The gross is the
-    // premium, over the $1,000: D = 0 on the whole-total branch, shortfall ≈$3,869.60.
-    const { result, sink } = tinyPoolRun(COUPLE_2022, 3, { ssBenefits: flat(3, 40_000), healthcareEnabled: true, irmaaMagiSeed: [100_000, 100_000] }, 0)
+  it('income above the year’s spending pays the premiums first, so the shortfall already counts it and no reader takes it off again', () => {
+    // A 2022 couple on $40,000 of Social Security alone, a $1,000 Roth. Medicare on the seed: 2 × 12 × the premium
+    // ≈$4,869.60. No tax (Worksheet 1 line 7 $20,000 under line 8). Spending $38,000 leaves $2,000 of income: it pays
+    // that much of the premium, the Roth's $1,000 pays the next part, and ≈$1,869.60 goes unpaid.
+    const income = { ssBenefits: flat(3, 40_000), healthcareEnabled: true, irmaaMagiSeed: [100_000, 100_000] }
+    const { result, sink } = tinyPoolRun(COUPLE_2022, 3, { ...income, incomeAboveSpending: flat(3, 2_000) }, 0)
     expect(result.depletionYear).toBe(0)
-    const shortfall = COUPLE_MEDICARE_SEED - 1_000
-    expect(runOutEntry(sink).shortfall).toBeCloseTo(shortfall, 9)
-    // Spending $35,000: income is $5,000 over it (need −$5,000), more than the shortfall: the year pays all $35,000.
-    const covered = runOutYearPaid({ entry: runOutEntry(sink), terms: terms(-5_000, 35_000), last: 1, runOutDelta: 0 })
-    expect(covered.living).toBe(35_000)
-    expect(covered.ratio).toBe(1)
-    // Spending $38,000: $2,000 over it, so $3,869.60 − $2,000 = $1,869.60 goes unpaid: $36,130.40.
+    const shortfall = COUPLE_MEDICARE_SEED - 2_000 - 1_000
+    expect(runOutEntry(sink)).toEqual({ t: 0, kind: 'run-out', shortfall: expect.closeTo(shortfall, 9) as number })
     const part = runOutYearPaid({ entry: runOutEntry(sink), terms: terms(-2_000, 38_000), last: 1, runOutDelta: 0 })
-    expect(part.living).toBeCloseTo(38_000 - (shortfall - 2_000), 6)
+    expect(part.living).toBeCloseTo(38_000 - shortfall, 6)
+    // Spending $35,000 leaves $5,000, more than the premium: nothing is drawn, and the money lasts.
+    expect(tinyPoolRun(COUPLE_2022, 3, { ...income, incomeAboveSpending: flat(3, 5_000) }, 0).result.depletionYear).toBe(NEVER_DEPLETED)
+  })
+
+  it('a household with no savings runs out in year 0 with income left, and the entry carries it', () => {
+    // The same couple with nothing saved: $5,000 above spending less the premium leaves ≈$130.40, and nothing goes unpaid.
+    const sink: RunOutTailEntry[] = []
+    runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 0 }, zeros(2), zeros(2), flat(2, 0), STOCK_W, 'proportional', TAX_ON(COUPLE_2022), {
+      ssBenefits: flat(2, 40_000), healthcareEnabled: true, irmaaMagiSeed: [100_000, 100_000], incomeAboveSpending: flat(2, 5_000), runOutTailOut: sink,
+    })
+    const entry = runOutEntry(sink)
+    expect(entry.shortfall).toBe(0)
+    expect(entry.incomeLeft).toBeCloseTo(5_000 - COUPLE_MEDICARE_SEED, 9)
+    expect(runOutYearPaid({ entry, terms: terms(-5_000, 35_000), last: 1, runOutDelta: 0 }).living).toBe(35_000)
   })
 
   it('never above the ask: a raise’s ask is the cap, and a cut’s recorded living is what the shortfall comes off', () => {
@@ -674,8 +684,8 @@ describe('the run-out year’s living paid comes from the depletion test’s own
     const raise = runOutYearPaid({ entry, terms: terms(20_000, 50_000, 10_000), last: 1.1, runOutDelta: 5_000 })
     expect(raise.living).toBe(54_000)
     expect(raise.ratio).toBeCloseTo(1.08, 12)
-    // The same with $8,000 of income over the ask (need −$13,000 at the raise): nothing goes unpaid, the ask exactly.
-    const flush = runOutYearPaid({ entry, terms: terms(-13_000, 50_000, 10_000), last: 1.1, runOutDelta: 5_000 })
+    // The same with $8,000 of income left once the bills are paid: nothing goes unpaid, the ask exactly.
+    const flush = runOutYearPaid({ entry: { ...entry, incomeLeft: 8_000 }, terms: terms(-13_000, 50_000, 10_000), last: 1.1, runOutDelta: 5_000 })
     expect(flush.living).toBe(55_000)
     expect(flush.ratio).toBe(1.1)
     // A cut recorded at −$5,000 (ratio 0.9, need $20,000): paid $45,000 − $1,000 = $44,000.

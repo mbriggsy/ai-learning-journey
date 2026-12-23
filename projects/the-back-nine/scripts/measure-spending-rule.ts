@@ -2502,7 +2502,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     if (tm !== undefined && yc !== undefined && L !== undefined && taken !== undefined) {
       const delta = recDelta
       const spendWant = yc.spendingReal + delta
-      const notKeptWant = Math.max(0, yc.nonPortfolio - spendWant)
+      const notKeptWant = r.incomeLeft ?? Math.max(0, yc.nonPortfolio - spendWant)
       acc.termsChecked = (acc.termsChecked ?? 0) + 1
       if (!(L === tm.living && taken === tm.living + delta && r.spending === spendWant && r.socialSecurity === yc.ss && r.incomeNotKept === notKeptWant)) {
         acc.termsExactMismatch = (acc.termsExactMismatch ?? 0) + 1

@@ -32,7 +32,7 @@
  *   (`drawnPastRunOut`): each year's income, with its shortage stacked on top.
  *
  * KEY METRICS: the share of income that is not a withdrawal (Social Security and other income, less the part past the
- * year's spending that the tool does not keep, `incomeNotKept`, over that plus the withdrawals), and the short years
+ * year's spending, premiums and tax that B9 does not keep, `incomeNotKept`, over that plus the withdrawals), and the short years
  * (the year the money runs out, if any). Every one names its market (one path, plan 4.0) and its years.
  *
  * THE RULE'S CHART (map gap 9's U8, R20 to R22): a side whose run carries a spending rule gets one more item after its

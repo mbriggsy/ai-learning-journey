@@ -928,6 +928,7 @@ describe('U2 overlay wired into simulate (M6a)', () => {
       const realStock: number[] = []
       const realBond: number[] = []
       const withdrawals: number[] = []
+      const incomeAboveSpending: number[] = []
       const ssBenefits: number[] = []
       const householdYears: HouseholdYear[] = []
       const sRow = draws.stockZ[0] ?? []
@@ -941,6 +942,7 @@ describe('U2 overlay wired into simulate (M6a)', () => {
         realBond.push(simpleReturnFromNormal(logBond, zb))
         const cash = cashTermsForYear(t, params, offsets, deathOffsets, higherClaimOffset)
         withdrawals.push(cash.net)
+        incomeAboveSpending.push(cash.incomeAbove)
         ssBenefits.push(cash.ss)
         const living: OverlayPerson[] = []
         for (let i = 0; i < overlayPeople.length; i++) {
@@ -961,7 +963,7 @@ describe('U2 overlay wired into simulate (M6a)', () => {
         params.stockWeight,
         'pre-tax-first',
         { taxEnabled: true, rmdEnabled: true, household: { startCalendarYear, filing: 'mfj', owner: overlayPeople[0]!, spouse: overlayPeople[1]! } },
-        { ssBenefits, conversions, householdYears },
+        { ssBenefits, incomeAboveSpending, conversions, householdYears },
       )
       const sim = dist(simulate(params, seed))
       expect(sim.terminalValuesReal[0]!).toBe(ref.terminalReal)

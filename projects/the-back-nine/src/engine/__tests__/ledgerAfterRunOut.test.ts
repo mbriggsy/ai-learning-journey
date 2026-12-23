@@ -308,18 +308,18 @@ const scoreDyingAt = (p: PersonInputs, offset: number): number => {
 const HIM = person('male', 68, 1950, 24_000, 66)
 const HER = person('female', 68, 1950, 18_000, 66)
 const coupleFuture = (horizon: number): NamedFuture => ({ stockZ: flat(horizon, 0), bondZ: flat(horizon, 0), longevityU: [scoreDyingAt(HIM, 4), 0] })
-const couple = (over: { readonly horizon?: number; readonly roth?: number; readonly budget?: boolean } = {}): SimulationParams => {
+const couple = (over: { readonly horizon?: number; readonly roth?: number; readonly budget?: boolean; readonly year0?: number } = {}): SimulationParams => {
   const horizon = over.horizon ?? 8
   const roth = over.roth ?? 0
   return {
     initialPortfolio: 150_000 + roth,
-    annualSpendingReal: 162_000,
+    annualSpendingReal: 162_000 + (over.year0 ?? 0),
     stockWeight: 1,
     people: [HIM, HER],
     survivorSpendingRatio: 0.75,
     ...(over.budget === false
       ? { survivorOopMedicalReal: 12_000 }
-      : { budget: { sticky: flat(horizon, 52_000), scalableEssentials: flat(horizon, 50_000), discretionary: flat(horizon, 60_000) } }),
+      : { budget: { sticky: flat(horizon, 52_000).map((x, t) => (t === 0 ? x + (over.year0 ?? 0) : x)), scalableEssentials: flat(horizon, 50_000), discretionary: flat(horizon, 60_000) } }),
     loanPaymentsReal: flat(horizon, 24_000),
     drawdownPolicy: 'proportional',
     market: ZERO_MARKET,
@@ -445,12 +445,13 @@ describe('the hand household: a couple on a budget with a pension, held medical 
     expect(ledgerCareShortage({ shortBy: 10_000 }, undefined)).toBeUndefined()
   })
 
-  it('AE5: the essentials table runs out in its own year 5 and asks for the essentials’ spending; that year’s income is above its spending, so nothing goes unpaid', () => {
-    // The essentials' years draw only their tax and premiums, since the income is above the spending ($138,000 over
-    // $126,000, then $120,000 over $113,500, and the run keeps none of it): $52,153.60, $18,917.60, $24,687.20,
-    // $18,917.60 and $20,561.80 leave $14,762.20 at the top of year 5, against $20,561.80: $5,799.60 unpaid. The $6,500
-    // of income above the spending pays it and leaves $700.40.
-    const d = table(couple(), coupleFuture(8), 'floor')
+  it('AE5: the essentials table runs out in its own year 5 and asks for the essentials’ spending; the income above its spending has paid what it could of the tax and premiums', () => {
+    // A one-time $57,000 of essentials in year 0, so the essentials run out. Year 0 spends $183,000 against $138,000 and
+    // draws $45,000 + $52,153.60 of bills = $97,153.60. From year 1 the income is above the spending ($138,000 over
+    // $126,000, then $120,000 over $113,500) and pays that much of the bills, so savings pay the rest: $18,917.60 and
+    // $24,687.20 and $18,917.60, each less $12,000, then $20,561.80 less $6,500. That leaves $12,262.20 at the top of year
+    // 5, against $14,061.80: $1,799.60 goes unpaid, and the $6,500 is never counted a second time.
+    const d = table(couple({ year0: 57_000 }), coupleFuture(8), 'floor')
     const tax = (y: number) => federalByHand(AGI_HER, 'single', 1, y)
     const draws = [
       federalByHand(AGI_Y0, 'mfj', 2, 2018) + 2 * PREMIUM + 3_000,
@@ -460,16 +461,16 @@ describe('the hand household: a couple on a budget with a pension, held medical 
       tax(2022) + PREMIUM + 1_800,
     ]
     expect(draws.map(cents)).toEqual([52_153.6, 18_917.6, 24_687.2, 18_917.6, 20_561.8])
-    const shortfall = tax(2023) + PREMIUM + 1_800 - (150_000 - draws.reduce((a, b) => a + b, 0))
-    expect(cents(shortfall)).toBe(5_799.6)
-    expect([lastRow(d).t, lastRow(d).ranOut, d.depletionYears[0]], '[test setup] the essentials run out in year 5, the full pass in year 1').toEqual([5, true, 1])
+    const fromIncome = [-45_000, 12_000, 12_000, 12_000, 6_500]
+    const shortfall = tax(2023) + PREMIUM + 1_800 - 6_500 - (150_000 - draws.reduce((a, b, t) => a + b - fromIncome[t]!, 0))
+    expect(cents(shortfall)).toBe(1_799.6)
+    expect([lastRow(d).t, lastRow(d).ranOut, d.depletionYears[0]], '[test setup] the essentials run out in year 5, the full pass in year 0').toEqual([5, true, 0])
     const years = yearsOf(d)
     expect(years.map((y) => [y.t, y.kind])).toEqual([[5, 'run-out'], [6, 'retired'], [7, 'retired']])
     expectYear(years[0], {
       kind: 'run-out', t: 5, alive: [false, true],
-      spendingAsked: 113_500, spendingPaid: 113_500, loanOwed: 24_000, loanPaid: 24_000, shortBy: 0, unpaidBills: 0, incomeLeft: 6_500 - shortfall, hsaLeft: 0,
+      spendingAsked: 113_500, spendingPaid: 113_500 - shortfall, loanOwed: 24_000, loanPaid: 24_000, shortBy: shortfall, unpaidBills: 0, incomeLeft: 0, hsaLeft: 0,
     }, 4, 'the run-out year')
-    expect(cents(6_500 - shortfall)).toBe(700.4)
     const late = PREMIUM + surchargeByHand(AGI_HER, 'single')
     const hand = [6, 7].map((t) => coupleYear(t, 113_500, 120_000, tax(2018 + t), late, surchargeByHand(AGI_HER, 'single'), 1_800))
     expect(hand.map((y) => [cents(y.spendingPaid), cents(y.shortBy)])).toEqual([[98_289.8, 15_210.2], [99_063.32, 14_436.68]])
@@ -477,7 +478,8 @@ describe('the hand household: a couple on a budget with a pension, held medical 
   })
 
   it('AE5: an essentials table whose full pass alone runs out carries no key, and neither does any table that lasts', () => {
-    // $50,000 more of Roth: the essentials' seven draws and the eighth come to $198,446.48 of $200,000, so they last; the
+    // $50,000 more of Roth: the essentials' eight draws, with the income above their spending paying first, come to
+    // $124,446.48 of $200,000, so they last; the
     // full pass, $48,000 a year deeper, runs out in year 2.
     const d = table(couple({ roth: 50_000 }), coupleFuture(8), 'floor')
     expect([d.depletionYears[0], lastRow(d).t, lastRow(d).ranOut], '[test setup] the full pass runs out, the essentials last').toEqual([2, 7, false])
@@ -959,9 +961,10 @@ describe('where the list rides', () => {
 
   it('the essentials table’s other figures are the run’s without the table (the full table’s are `ledgerRows.test.ts`’)', () => {
     const future = coupleFuture(8)
-    const d = table(couple(), future, 'floor')
+    const plan = couple({ year0: 57_000 })
+    const d = table(plan, future, 'floor')
     expect(yearsOf(d).length, '[test setup] it runs out').toBe(3)
-    expect(withoutTable(d)).toStrictEqual(resolved(couple(), 1, { namedFuture: future }))
+    expect(withoutTable(d)).toStrictEqual(resolved(plan, 1, { namedFuture: future }))
   })
 
   it('the second run hands a watching probe nothing: each year is still seen once', () => {

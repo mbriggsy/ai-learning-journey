@@ -1,0 +1,183 @@
+/**
+ * Income a retired year does not spend (lane G, `docs/plans/features/retired-income-left-build-spec.md`): in a year nobody
+ * works, income above the year's spending pays that year's health premiums and income tax before savings pay any.
+ *
+ * The oracle is a 2026 return worked by hand from the published figures, never the engine's own formula (DND 012):
+ *  - Rev. Proc. 2025-32, married filing jointly: 10% to $24,800, 12% to $100,800; standard deduction $32,200, plus $1,650
+ *    for each person 65 or over. P.L. 119-21 §70103: $6,000 more for each, whole up to $150,000 of income.
+ *  - CMS, 2026 Part B: $202.90 a month each, so $4,869.60 a year for two.
+ *  - Rev. Proc. 2025-25, 2026 marketplace share of income: 6.60% to 8.44% from 200% to 250% of the poverty line. HHS
+ *    2025 guidelines: $21,150 for two.
+ */
+import { describe, expect, it } from 'vitest'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { roughFuture } from '@engine/reference/roughSequence'
+import { simulate, steadyFuture } from '@engine/simulate'
+import { ledgerRowCashIn, ledgerRowCashOut, type AccountBuckets } from '@engine/sequencing'
+import { runTaxAwareDecumulation, type Household, type TaxOverlayConfig, type TaxYearInputs } from '@engine/taxOverlay'
+import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { DEV_SEEDS } from '@ui/devSeeds'
+import type { ScenarioDraft } from '@store/memoryModel'
+import type { IncomeStream, LedgerLoopRow, LedgerYearRow, SimulationParams } from '@shared/model'
+
+const BOTH_66: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1960 }, spouse: { birthYear: 1960 } }
+const BOTH_60: Household = { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1966 }, spouse: { birthYear: 1966 } }
+const config = (household: Household): TaxOverlayConfig => ({ taxEnabled: true, rmdEnabled: false, household })
+const PART_B_TWO = 4_869.6
+
+/** One year, no market: a taxable pension, `above` of it left after spending (or `net` still needed), and the year's row. */
+const year = (household: Household, buckets: AccountBuckets, pension: number, above: number, extra: TaxYearInputs = {}, net = 0): LedgerLoopRow => {
+  const rows: LedgerLoopRow[] = []
+  runTaxAwareDecumulation(buckets, [0], [0], [net], 0.6, 'pre-tax-first', config(household), {
+    ongoingTaxableGrossUp: [pension],
+    healthcareEnabled: true,
+    irmaaMagiSeed: [100_000, 100_000],
+    ...(above > 0 ? { incomeAboveSpending: [above] } : {}),
+    ledgerOut: rows,
+    ...extra,
+  })
+  return rows[0]!
+}
+const drawn = (r: LedgerLoopRow): number => r.draw.taxable + r.draw.pretax + r.draw.roth
+const PRETAX: AccountBuckets = { taxable: 0, pretax: 500_000, roth: 0 }
+
+describe('one retired year by hand (2026, a couple both 66)', () => {
+  it('income above every bill: savings pay nothing, and what is left is the income less the tax and Medicare', () => {
+    // $144,000 pension, $36,000 spent: $108,000 above. Deduction $32,200 + $3,300 + $12,000 = $47,500; taxed $96,500:
+    // $2,480 + 12% of $71,700 = $11,084. Left: $108,000 − $11,084 − $4,869.60 = $92,046.40.
+    const r = year(BOTH_66, PRETAX, 144_000, 108_000)
+    expect(r.taxPaid).toBeCloseTo(11_084, 2)
+    expect(r.premiums.medicare).toBeCloseTo(PART_B_TWO, 2)
+    expect(drawn(r)).toBe(0)
+    expect(r.incomeLeft).toBeCloseTo(92_046.4, 2)
+    expect(r.end.pretax).toBeCloseTo(500_000, 6)
+  })
+
+  it('income above the premiums but not the tax: savings pay the rest, and the tax on that draw', () => {
+    // $120,000 pension, $110,000 spent: $10,000 above. Taxed $72,500 before a draw: $2,480 + 12% of $47,700 = $8,204.
+    // Owed past the income: $8,204 + $4,869.60 − $10,000 = $3,073.60. Each pre-tax dollar drawn is taxed 12%: $3,073.60 ÷
+    // 0.88 = $3,492.73 drawn, and the tax is $8,204 + $419.13 = $8,623.13.
+    const r = year(BOTH_66, PRETAX, 120_000, 10_000)
+    expect(drawn(r)).toBeCloseTo(3_492.73, 2)
+    expect(r.taxPaid).toBeCloseTo(8_623.13, 2)
+    expect(r.incomeLeft).toBe(0)
+  })
+
+  it('income above spending but not above the premiums, and exactly none above: the year moves without a step', () => {
+    // $118,000 spent of $120,000: $2,000 above, so $11,073.60 is owed past it ÷ 0.88 = $12,583.64. At $120,000 spent,
+    // $13,073.60 ÷ 0.88 = $14,856.36, and the row carries no `incomeLeft`: it keeps today's shape.
+    expect(drawn(year(BOTH_66, PRETAX, 120_000, 2_000))).toBeCloseTo(12_583.64, 2)
+    const none = year(BOTH_66, PRETAX, 120_000, 0)
+    expect(drawn(none)).toBeCloseTo(14_856.36, 2)
+    expect('incomeLeft' in none).toBe(false)
+    expect(year(BOTH_66, PRETAX, 120_000, 0, { incomeAboveSpending: [0] })).toStrictEqual(none)
+  })
+
+  it('an HSA is savings: it pays only the Medicare the income does not', () => {
+    const hsa: AccountBuckets = { taxable: 0, pretax: 500_000, roth: 0, hsa: 50_000 }
+    expect(year(BOTH_66, hsa, 144_000, 108_000, { hsaOwnerIndex: 0 }).hsaSpend).toBe(0)
+    // $2,000 above: the HSA pays $4,869.60 − $2,000 = $2,869.60, and the $8,204 tax ÷ 0.88 = $9,322.73 is drawn.
+    const part = year(BOTH_66, hsa, 120_000, 2_000, { hsaOwnerIndex: 0 })
+    expect(part.hsaSpend).toBeCloseTo(2_869.6, 2)
+    expect(drawn(part)).toBeCloseTo(9_322.73, 2)
+  })
+
+  it('a marketplace year: the income pays the premium after its discount, and the discount reads that income alone', () => {
+    // Both 60, a $48,000 pension, $18,000 spent: $30,000 above. $48,000 ÷ $21,150 = 226.95% of the line: the share is
+    // 6.60% + 26.95 ÷ 50 × 1.84% = 7.592%, $3,644. Taxed $48,000 − $32,200 = $15,800 at 10%: $1,580.
+    const r = year(BOTH_60, PRETAX, 48_000, 30_000, { slcsp: [24_000], enrolledPremium: [24_000] })
+    expect(r.premiums.acaNet).toBeGreaterThan(3_640)
+    expect(r.premiums.acaNet).toBeLessThan(3_649)
+    expect(r.taxPaid).toBeCloseTo(1_580, 2)
+    expect(drawn(r)).toBe(0)
+    expect(r.incomeLeft).toBeCloseTo(30_000 - r.premiums.acaNet - 1_580, 4)
+  })
+
+  it('a conversion year: the income pays the conversion’s tax too, and the whole conversion reaches the Roth', () => {
+    // $100,000 pension, $20,000 spent: $80,000 above; $30,000 converted. Income $130,000 less $47,500 = $82,500 taxed:
+    // $2,480 + 12% of $57,700 = $9,404. Left: $80,000 − $9,404 − $4,869.60 = $65,726.40.
+    const r = year(BOTH_66, PRETAX, 100_000, 80_000, { conversions: [30_000] })
+    expect(r.taxPaid).toBeCloseTo(9_404, 2)
+    expect(drawn(r)).toBe(0)
+    expect(r.end).toMatchObject({ pretax: 470_000, roth: 30_000 })
+    expect(r.incomeLeft).toBeCloseTo(65_726.4, 2)
+  })
+
+  it('refuses a figure that is not one, and one beside a need', () => {
+    expect(() => year(BOTH_66, PRETAX, 120_000, 0, { incomeAboveSpending: [Number.NaN] })).toThrow(/incomeAboveSpending/)
+    expect(() => year(BOTH_66, PRETAX, 120_000, 0, { incomeAboveSpending: [-1] })).toThrow(/incomeAboveSpending/)
+    expect(() => year(BOTH_66, PRETAX, 120_000, 5, {}, 10)).toThrow(/incomeAboveSpending/)
+  })
+})
+
+describe('through a whole plan', () => {
+  const income = (amount: number, survivorPct: number): IncomeStream => ({ type: 'other', ownerIndex: 0, annualRealToday: amount, startAge: 65, colaMode: 'real-flat', survivorPct, taxableFraction: 1 })
+  const plan = (amount: number, survivorPct = 0, over: Partial<ScenarioDraft> = {}): SimulationParams => {
+    const base: ScenarioDraft = { ...DEV_SEEDS.datetwostops, ...over }
+    const draft = amount === 0 ? base : { ...base, incomeStreams: [...base.incomeStreams, income(amount, survivorPct)] }
+    return buildCandidateParams(buildDateInput(draft)!, 3, 1_000)
+  }
+  const lasting = (params: SimulationParams): number => {
+    const out = simulate(params, DEV_SEEDS.datetwostops.seed!)
+    if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+    return out.distribution.survivalFraction
+  }
+  const rowsOf = (params: SimulationParams): readonly LedgerYearRow[] => {
+    const out = simulate({ ...params, paths: 1 }, 1, { namedFuture: steadyFuture(params), ledgerRows: true })
+    if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+    return out.distribution.ledgerRows!
+  }
+
+  it('a larger new income never makes the money last in fewer futures: the five cases of the brief', { timeout: 60_000 }, () => {
+    const odds = [plan(0), plan(12_000), plan(60_000), plan(144_000), plan(144_000, 1)].map(lasting)
+    for (let i = 1; i < odds.length; i++) expect(odds[i], `case ${i}: ${odds.join(', ')}`).toBeGreaterThanOrEqual(odds[i - 1]!)
+    expect(odds[3]).toBeGreaterThan(odds[0]! + 0.05)
+  })
+
+  it('money in less money out is what is not kept, in every retired year, a loan and a care cost beside it', () => {
+    const plain = plan(144_000, 1)
+    const loaded: SimulationParams = { ...plain, loanPaymentsReal: Array.from({ length: plain.maxHorizonYears }, () => 9_000) }
+    for (const params of [plain, loaded]) {
+      const rows = rowsOf(params).filter((r) => r.workingYear === undefined && !r.ranOut)
+      expect(rows.some((r) => r.incomeNotKept > 1_000)).toBe(true)
+      for (const r of rows) expect(Math.abs(ledgerRowCashIn(r) - ledgerRowCashOut(r)! - r.incomeNotKept), `t=${r.t}`).toBeLessThan(0.02)
+    }
+    const at = (rows: readonly LedgerYearRow[]) => rows.find((r) => r.t === 12)!
+    expect(at(rowsOf(plain)).incomeNotKept - at(rowsOf(loaded)).incomeNotKept).toBeCloseTo(9_000, 2)
+  })
+
+  it('a working year, and a year between two stops, carries no income above spending', () => {
+    const rows = rowsOf(plan(144_000, 1)).filter((r) => r.workingYear !== undefined)
+    expect(rows).toHaveLength(6)
+    for (const r of rows) expect('incomeLeft' in r).toBe(false)
+  })
+
+  it('Floor and Ceiling: what a cut frees below the income pays the bills, though the plan as entered has no income above its spending', () => {
+    // The seed's couple with other income that leaves the plan as entered $1,000 to draw once both benefits are in. The rule
+    // cuts in the rough market, so its spending falls under the income: that part pays Medicare and tax, savings the rest.
+    const seed = DEV_SEEDS.floorceiling
+    const base = buildSpineParams(seed)!
+    const at = (p: SimulationParams, ledgerTrack: 'full' | 'rule') => {
+      const rough = roughFuture(p)
+      if (!rough.ok) throw new Error(rough.reason)
+      const out = simulate({ ...p, paths: 1 }, 1, { namedFuture: rough.future, ledgerRows: true, ledgerTrack })
+      if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+      return out.distribution.ledgerRows!
+    }
+    const benefits = Math.max(...at(base, 'full').map((r) => r.socialSecurity))
+    const amount = seed.annualSpendingReal! - benefits - 1_000
+    const params = buildSpineParams({ ...seed, incomeStreams: [{ ...income(amount, 1), startAge: seed.people[0].currentAge! }] })!
+    const entered = new Map(at(params, 'full').map((r) => [r.t, r]))
+    const freed = at(params, 'rule').filter((r) => {
+      const above = r.socialSecurity + r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) - r.spending!
+      return !r.ranOut && above > 100 && !('incomeLeft' in (entered.get(r.t) ?? { incomeLeft: 0 }))
+    })
+    expect(freed.length, '[test setup] the rule cuts below the income where the plan as entered draws').toBeGreaterThan(2)
+    for (const r of freed) {
+      const above = r.socialSecurity + r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) - r.spending!
+      const bills = r.taxPaid + r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras
+      expect(r.draw.taxable + r.draw.pretax + r.draw.roth + r.hsaSpend, `t=${r.t}`).toBeCloseTo(Math.max(0, bills - above), 2)
+      expect(r.incomeNotKept, `t=${r.t}`).toBeCloseTo(Math.max(0, above - bills), 2)
+    }
+  })
+})

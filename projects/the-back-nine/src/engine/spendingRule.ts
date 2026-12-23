@@ -239,15 +239,19 @@ export function ruleLivingRatio(m: number, terms: SpendingRuleYearTerms): number
  *     recorded = max(delta, min(0, −netUnclamped))   where delta = ruleDelta(m) is under 0
  *
  * A year income already covers at the plan (`netUnclamped ≤ 0`) records no cut. A year that draws records the cut only
- * as deep as its draw. The part of a cut past that lowers no draw (the year's net is held at 0 either way), so it would
- * only be income the engine drops; the record spends that income instead. A raise, a year with no cut and every Floor
+ * as deep as its draw. The part of a cut past that lowers no draw (the year's net is held at 0 either way), so the
+ * record spends that income instead. A raise, a year with no cut and every Floor
  * and Ceiling year read {@link ruleDelta} as it is.
  *
- * THE MONEY NEVER READS THIS. The year's net is `max(0, netUnclamped + ruleDelta)`, which is the same number with the
- * recorded figure in its place; the rails, R5n's gate and R5s's cap read `m` and {@link ruleDelta}. What reads it is the
- * record: the year's living spending and its ratio, the ledger row's spending and income not kept, the cut count's
- * comparison and the at-essentials flag. A stopgap while the engine drops retired income above spending (the
- * register's income-not-kept entry): that build re-reads R5n, R5s and R5t together.
+ * The year's net is `max(0, netUnclamped + ruleDelta)`, the same number with the recorded figure in its place; the rails,
+ * R5n's gate and R5s's cap read `m` and {@link ruleDelta}. The record reads this figure: the year's living spending and
+ * its ratio, the ledger row's spending and income not kept, the cut count's comparison and the at-essentials flag.
+ *
+ * ONE MONEY FIGURE READS IT TOO, since a retired year's income above its spending pays the year's premiums and tax
+ * (lane G, 2026-12-23): {@link ruleIncomeAboveSpending} takes that income from the spending recorded here. A dollar the
+ * record says was spent can't also pay a bill. So the give-back stays a choice, the cautious one: a cut past what the
+ * year draws is spent, not used on the bills. Letting it pay them would save 0 to 23 of 2,000 futures (measured on
+ * `budgetguardrails` with $25,000 to $80,000 a year added at several ages), and never cost one.
  *
  * `0 − netUnclamped`, never `−netUnclamped`: a need of exactly 0 records a plain 0. The caller has checked the terms
  * are finite.
@@ -290,7 +294,9 @@ const guardrailsAtEssentials = (m: number, terms: SpendingRuleYearTerms): boolea
 /**
  * Does income cover the year's spending at multiplier `m`, on the rule's own pass: is `netUnclamped + ruleDelta(m)`,
  * at the cent, 0 or less (the council, 2026-12-11, `docs/decisions/spending-rule-council-reopen.md`, Q1; the plan's
- * R5n)? Such a year draws nothing a cut could lower: a cut there buys nothing and only throws more income away. AT THE
+ * R5n)? Such a year draws nothing for its spending, and the give-back records a cut there as spent ({@link
+ * ruleRecordedDelta}), so a cut buys nothing. Its premiums and tax can still draw where income does not reach them: the
+ * gate asks about spending alone, as ruled. AT THE
  * CENT, because the multiplier's dollars are a float product, and a year that draws exactly its cut's dollars would
  * otherwise read as still drawing a ten-trillionth of a cent and take another cut (the header's note). The caller has
  * checked the terms are finite (a not-a-number would read as "not covered" in silence).
@@ -513,7 +519,7 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
       const raised = before * (1 + rule.raiseSize)
       // R5s (the third rails' council, 2026-12-11): a raise whose landing year income still covers at the full raised
       // multiplier stops at the plan. From under 1 it goes up to 1 at most; from 1 or over it does not happen; `m` is
-      // never pulled down. Such a raise would be spending above the plan paid for by income the engine drops, the
+      // never pulled down. Such a raise would be spending above the plan paid for by income the plan does not save, the
       // mirror of a cut that buys nothing.
       state.m = nextTerms !== undefined && ruleYearCovered(nextTerms, raised) ? Math.max(before, Math.min(raised, 1)) : raised
       events |= landingRose(before, state.m) ? RULE_EVENT.raise : RULE_EVENT.raiseWithheld
@@ -1197,6 +1203,19 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
 }
 
 /**
+ * Year `t`'s income above its spending on the rule's pass, after {@link rulePassNet} formed the year: from the start year
+ * on, from the spending the pass RECORDED ({@link ruleRecordedDelta}), so a dollar the record says was spent never pays a
+ * bill too; before it, the plan's own (`entered`).
+ */
+export function ruleIncomeAboveSpending(pass: RulePass, t: number, entered: number): number {
+  const terms = pass.terms[t]
+  const recorded = pass.tally.delta[t]
+  if (t < pass.facts.startYear) return entered
+  if (terms === undefined || recorded === undefined) throw new Error(`[spendingRule] ruleIncomeAboveSpending: year ${t} has no terms or no recorded spending — a defect (rulePassNet runs first)`)
+  return Math.max(0, 0 - (terms.netUnclamped + recorded))
+}
+
+/**
  * The year's blended real return for the skip (KTD5), on the rule's path only: the year's stock and bond returns at
  * the target weight (`stepYear` rebalances to it before the returns land). In a year a market drop lands (R5h) it is
  * the drop compounded with the year's growth: `dropRatio` is the year's total after the drop over its total before;
@@ -1719,11 +1738,10 @@ export interface RunOutYearPaid {
  * entry's kind:
  *
  *  1. THE RUN-OUT YEAR (KTD4): the rule's ask that year, `L + runOutDelta` (its recorded living), less what the depletion
- *     test found unpaid. Where income exceeded the year's spending at the recorded level the net was held at 0, and that
- *     income pays toward the shortfall first:
+ *     test found unpaid. Income above the year's recorded spending has already paid what it could of the year's premiums
+ *     and tax, so the shortfall counts it; only income still left (the entry's `incomeLeft`) comes off:
  *
- *         surplus = max(0, −(netUnclamped + runOutDelta))
- *         living  = clamp(ask − max(0, shortfall − surplus), 0, ask)
+ *         living  = clamp(ask − max(0, shortfall − incomeLeft), 0, ask)
  *
  *     exact (the draw is capped at what the accounts held, so the tax and premiums in the shortfall are on money really
  *     drawn); it can never sit above the ask and never disagrees with the verdict that the year ran out.
@@ -1756,8 +1774,7 @@ export function runOutYearPaid(read: RunOutYearRead): RunOutYearPaid {
       throw new Error(`[spendingRule] runOutYearPaid: year ${entry.t}'s shortfall is not a finite figure at least 0`)
     }
     const ask = L + runOutDelta
-    const surplus = Math.max(0, 0 - (terms.netUnclamped + runOutDelta))
-    const living = Math.min(ask, Math.max(0, ask - Math.max(0, entry.shortfall - surplus)))
+    const living = Math.min(ask, Math.max(0, ask - Math.max(0, entry.shortfall - (entry.incomeLeft ?? 0))))
     return { living, ratio: ratioOf(living) }
   }
   if (entry.kind === 'working') {

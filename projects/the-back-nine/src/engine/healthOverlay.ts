@@ -111,6 +111,9 @@ export interface MagiComponents {
  */
 export interface GrossUpSolution {
   readonly gross: number
+  /** Present only where the funding need was below 0 (a year nobody works whose income is above its spending): the part of
+   *  that income the need and its tax did not take, at least 0. `gross` is 0 wherever this is above 0. */
+  readonly incomeLeft?: number
   readonly components: MagiComponents
 }
 
@@ -170,6 +173,8 @@ export type FundNet = (netTotal: number) => GrossUpSolution
  *  the net premium actually paid (the presence companion + `totalNetPremiumReal`), the PTC, the
  *  converged ACA-MAGI + its components, and two disclosure flags. */
 export interface AcaSolution {
+  /** {@link GrossUpSolution.incomeLeft}, once the premium is paid too. */
+  readonly incomeLeft?: number
   /** The gross withdrawal that self-consistently funds baseNet + tax + the net health premium. */
   readonly gross: number
   /** The ACA net premium paid this year (enrolled − PTC, floored at 0). */
@@ -488,6 +493,10 @@ function applicablePctDiscontinuityFractions(table: AcaApplicablePercentageTable
   return out
 }
 
+const leftOf = (sol: GrossUpSolution): { readonly incomeLeft?: number } => (sol.incomeLeft === undefined ? {} : { incomeLeft: sol.incomeLeft })
+/** What the year needed, tax and premium in it: the gross drawn, or below 0 by the income left. */
+const needOf = (sol: GrossUpSolution): number => (sol.incomeLeft === undefined ? sol.gross : sol.gross - sol.incomeLeft)
+
 /**
  * Solve the self-consistent gross withdrawal that funds `baseNet` of spending PLUS the year's net
  * ACA premium, given the benchmark `slcsp`, the actual `enrolled` premium, the household's
@@ -535,7 +544,8 @@ export function solveAcaFundedGross(
   // (1) R19 backstop — finiteness FIRST (a NaN sails through every relational guard; insight 010).
   // validateParams shields `simulate`; this is the engine's own fail-loud backstop for a direct
   // caller (a future P3 control / P4 solver). Reject, never coerce (burned/062).
-  if (!Number.isFinite(baseNet) || baseNet < 0) throw new Error(`[healthOverlay] baseNet must be finite ≥ 0 (got ${baseNet})`)
+  // Below 0 is a year nobody works whose income is above its spending and Medicare: that income pays the premium first.
+  if (!Number.isFinite(baseNet)) throw new Error(`[healthOverlay] baseNet must be finite (got ${baseNet})`)
   if (!Number.isFinite(slcsp) || slcsp < 0) throw new Error(`[healthOverlay] slcsp must be finite ≥ 0 (got ${slcsp})`)
   if (!Number.isFinite(enrolled) || enrolled < 0) throw new Error(`[healthOverlay] enrolledPremium must be finite ≥ 0 (got ${enrolled})`)
   if (!Number.isFinite(fplDollar) || fplDollar <= 0) throw new Error(`[healthOverlay] fplDollar must be finite > 0 (got ${fplDollar})`)
@@ -559,7 +569,7 @@ export function solveAcaFundedGross(
     const sol = fundNet(baseNet + enrolled)
     const magi = marketplaceIncome(sol.components, outsideIncome)
     if (!Number.isFinite(magi)) throw new Error('[healthOverlay] non-finite ACA-MAGI (over-cliff solve, insight 010)')
-    return { gross: sol.gross, netPremium: enrolled, ptc: 0, magi, components: sol.components, belowFloor: false, overCliff }
+    return { gross: sol.gross, ...leftOf(sol), netPremium: enrolled, ptc: 0, magi, components: sol.components, belowFloor: false, overCliff }
   }
   const overCliffSolution = (): AcaSolution => fullPremiumSolution(true)
 
@@ -666,9 +676,10 @@ export function solveAcaFundedGross(
   // slidingScalePtc (conservative); surface the disclosure flag.
   const belowFloor = best.magi / fplDollar < table.eligibilityFloorFplFraction
   // A year whose income sits on the 100%-FPL line with no root: what the kept probe charges is not what it funds.
-  if (Math.abs(best.sol.gross - fundNet(baseNet + best.netPremium).gross) > ACA_ROOT_TOLERANCE) return fullPremiumSolution(false)
+  if (Math.abs(needOf(best.sol) - needOf(fundNet(baseNet + best.netPremium))) > ACA_ROOT_TOLERANCE) return fullPremiumSolution(false)
   return {
     gross: best.sol.gross,
+    ...leftOf(best.sol),
     netPremium: best.netPremium,
     ptc: best.ptc,
     magi: best.magi,

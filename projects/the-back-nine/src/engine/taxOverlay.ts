@@ -97,7 +97,7 @@ import {
   type BucketWithdrawals,
   type GeneralBucketKey,
 } from '@engine/sequencing'
-import { ruleLedgerYear, rulePassNet, rulePassSettle, ruleYearReturn, steadyGrowthAt, type RuleLoop, type SteadyGrowth } from '@engine/spendingRule'
+import { ruleIncomeAboveSpending, ruleLedgerYear, rulePassNet, rulePassSettle, ruleYearReturn, steadyGrowthAt, type RuleLoop, type SteadyGrowth } from '@engine/spendingRule'
 import {
   inheritedLastYear,
   inheritedMinimum,
@@ -308,6 +308,11 @@ export interface TaxAwareResult extends DecumulationResult {
 export interface TaxYearInputs {
   /** Per-year real Social-Security benefit (M4). Drives provisional-income SS taxation. */
   readonly ssBenefits?: readonly number[]
+  /** Per year nobody works, the household's income above its spending (real $, 0 elsewhere): it pays the year's health
+   *  premiums and income tax before savings pay any. What it does not pay is the ledger row's `incomeLeft`; no balance
+   *  takes it. The year's `netWithdrawals` entry is 0 wherever this is above 0. On a spending rule's pass the rule forms
+   *  its own from its start year on (`ruleIncomeAboveSpending`). Read only with tax on. ABSENT ⇒ 0 every year. */
+  readonly incomeAboveSpending?: readonly number[]
   /** Per-year requested Roth conversion (M5): pretax→roth relocation taxed as ordinary income.
    *  Clamped per year to `[0, priorYearEndPretax − RMD]` (RMD-first legality; the RMD is
    *  non-convertible). The conversion's principal is NOT spent — only its tax joins the gross-up.
@@ -1545,7 +1550,8 @@ interface GrossUpContext {
 interface YearBeforeSettle {
   readonly regime: OverlayYearContext
   readonly household: Household
-  /** The cash the year must fund (spending + Medicare + extras − the HSA spend + a pay-check shortfall). */
+  /** The cash the year must fund (spending + Medicare + extras − the HSA spend + a pay-check shortfall), less a retired
+   *  year's income above its spending ({@link TaxYearInputs.incomeAboveSpending}), so below 0 where that income is more. */
   readonly fundingNet: number
   /** Present exactly when the year is priced on the marketplace (the year loop's `acaPricedThisYear`). */
   readonly aca:
@@ -1567,6 +1573,8 @@ interface SettledYear {
   readonly drawPool: AccountBuckets
   readonly bracketFillCeiling: number
   readonly grossWithdrawal: number
+  /** The year's income above spending that its tax and premiums did not take; absent in a year with none. */
+  readonly incomeLeft?: number
   /** The gross-up's converged year; absent with tax off (gross = net). */
   readonly solved: SolvedYear | undefined
 }
@@ -2414,7 +2422,10 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
   // the literal pre-floor branch below, byte-identical.
   const floor = workingYear?.floor
-  let gross = net
+  // A need below 0 is a year nobody works whose income is above its spending: that income pays the tax first, savings the
+  // rest, so the gross never goes under 0 and what the tax does not take is left (`incomeLeft`).
+  const fromIncome = net < 0
+  let gross = fromIncome ? 0 : net
   for (let pass = 0; pass < GROSS_UP_MAX_PASSES; pass++) {
     // U12: with an inherited ledger the gross is funded paced-cash first, then the general allocation, then the
     // last source ({@link inheritedSplit}); the year's inherited income is the paced amount, the booked income
@@ -2547,12 +2558,15 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
         })
       }
     }
+    const incomeLeft = fromIncome ? Math.max(0, 0 - nextGross) : 0
+    if (fromIncome) nextGross = Math.max(0, nextGross)
     if (Math.abs(nextGross - gross) < GROSS_UP_EPSILON) {
       // Components key off THIS converging pass's gross (pre-update); the |nextGross − gross| < 1e-7
       // lag is sub-penny — far below the dollar grid the M3 cliff branch quantizes to. Do NOT
       // recompute at nextGross (an extra pass whose .gross could be returned by mistake — byte risk).
       return {
         gross: nextGross,
+        ...(fromIncome ? { incomeLeft } : {}),
         // U4 (KTD6 step 4): the components carry the taxable yield through `nonSSordinary` and `realizedGain`, as they
         // carry a sale's slice, and its tax-free interest by name (0 with none: each MAGI's `+ 0` keeps its bits).
         components: {
@@ -2587,6 +2601,8 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
 interface RunOutCapture {
   readonly outflow: number
   readonly available: number
+  /** The year's income its spending, tax and premiums left (0 in all but a balance leaving the run that takes the last dollar). */
+  readonly incomeLeft: number
 }
 
 /** What {@link priceRunOutTail} reads (the year after a run-out's KTD1): the year loop's own function-scope streams and
@@ -2650,7 +2666,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
   if (!(Number.isFinite(shortfall) && shortfall >= 0)) {
     throw new Error(`[taxOverlay] the run-out year's shortfall is not a finite figure at least 0 (${shortfall}) — a defect (the depletion test found the outflow over what the year had)`)
   }
-  const entries: RunOutTailEntry[] = [{ t: depletionYear, kind: 'run-out', shortfall }]
+  const entries: RunOutTailEntry[] = [{ t: depletionYear, kind: 'run-out', shortfall, ...(capture.incomeLeft > 0 ? { incomeLeft: capture.incomeLeft } : {}) }]
   const history = [...inputs.irmaaMagiHistory]
   for (let t = depletionYear + 1; t < horizon; t++) {
     const regime = overlayYearContext(household, householdYears, t, priceShift, medicareOnsetSimYear)
@@ -3067,6 +3083,7 @@ export function runTaxAwareDecumulation(
 ): TaxAwareResult {
   const {
     ssBenefits = [],
+    incomeAboveSpending = [],
     conversions = [],
     initialTaxableBasis,
     householdYears = [],
@@ -3423,6 +3440,12 @@ export function runTaxAwareDecumulation(
     throw new Error(
       '[taxOverlay] netWithdrawals entries must be finite and ≥ 0 — a negative draw would mint money into the portfolio (simulate clamps at 0 in cashTermsForYear; contributions are the accumulation plan’s explicit signed term, never a negative withdrawal)',
     )
+  }
+  for (let t = 0; t < incomeAboveSpending.length; t++) {
+    const above = incomeAboveSpending[t] ?? 0
+    if (!(Number.isFinite(above) && above >= 0) || (above > 0 && ((netWithdrawals[t] ?? 0) > 0 || workingYearOutsideIncome[t] !== undefined))) {
+      throw new Error(`[taxOverlay] incomeAboveSpending for year ${t} must be finite and at least 0, and above 0 only in a year nobody works that draws nothing for its spending`)
+    }
   }
   // Gap 6's U2 (KTD1, KTD6): a conversions entry that is not an amount must be a well-formed line target inside the
   // closed list — validateParams' twin for a direct caller. A line its year's rules lack is well-formed (it runs and
@@ -3791,6 +3814,9 @@ export function runTaxAwareDecumulation(
       rulePass === undefined
         ? netAsGiven
         : rulePassNet(rulePass, t, openingSavings(portfolioTotal(buckets, inheritedThisYear?.top), inheritedThisYear?.exit), netAsGiven)
+    // The year's income above its spending: on the rule's pass from the spending the rule recorded, so a dollar the record
+    // says was spent never pays a bill too.
+    const incomeAbove = !config.taxEnabled ? 0 : rulePass === undefined ? (incomeAboveSpending[t] ?? 0) : ruleIncomeAboveSpending(rulePass, t, incomeAboveSpending[t] ?? 0)
     // The entered pass records the year's inherited exit, the figure its own opening savings leave out (KTD9), so the
     // rule's steady path loses the same plan event (0 in a year nothing leaves, and in a run with no inherited ledger).
     if (ruleRecord !== undefined) ruleRecord.exits[t] = inheritedThisYear === undefined ? 0 : inheritedThisYear.exit
@@ -3941,7 +3967,10 @@ export function runTaxAwareDecumulation(
           ownerIs65Plus,
           // The TRUE funding need (incl. extras) — the clamp's job is "never overdraw beyond
           // the year's need"; the qualified set above still bounds WHAT the HSA may pay.
-          fundingNeed: net + medicareCostThisYear + medicareExtrasThisYear,
+          fundingNeed:
+            incomeAbove > 0
+              ? Math.max(0, medicareCostThisYear + medicareExtrasThisYear - incomeAbove)
+              : net + medicareCostThisYear + medicareExtrasThisYear,
         })
       }
       // AGE GATE (red-team blocker): ACA prices ONLY when ≥1 living member is pre-65. With every living
@@ -4079,7 +4108,9 @@ export function runTaxAwareDecumulation(
       const fundingNet =
         checkShortfallThisYear !== undefined && checkShortfallThisYear > 0
           ? fundingNetBeforeCheck + checkShortfallThisYear
-          : fundingNetBeforeCheck
+          : incomeAbove > 0
+            ? fundingNetBeforeCheck - incomeAbove
+            : fundingNetBeforeCheck
       fundingNetThisYear = fundingNet
 
       // Gap 6's KTD3: everything above runs once, before the conversion is settled; `settleYear` below reads
@@ -4163,6 +4194,7 @@ export function runTaxAwareDecumulation(
       if (before === undefined) return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal: net, solved: undefined }
 
       let grossWithdrawal: number
+      let incomeLeft: number | undefined
       // The inner tax gross-up as a closure the ACA solver probes at (fundingNet + a candidate premium).
       // The year-constant inputs are bundled into one NAMED context (no positional transposition risk).
       const grossUpCtx: GrossUpContext = {
@@ -4216,12 +4248,14 @@ export function runTaxAwareDecumulation(
         )
         solved = { grossUpCtx, components: aca.components, aca: { netPremium: aca.netPremium, overCliff: aca.overCliff } }
         grossWithdrawal = aca.gross
+        incomeLeft = aca.incomeLeft
       } else {
         const sol = fundNet(before.fundingNet)
         solved = { grossUpCtx, components: sol.components, aca: undefined }
         grossWithdrawal = sol.gross
+        incomeLeft = sol.incomeLeft
       }
-      return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal, solved }
+      return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal, solved, ...(incomeLeft !== undefined ? { incomeLeft } : {}) }
     }
 
     // The bracket-fill order's derived ceiling (M6a · U11), the year's max discretionary pre-tax draw, used by BOTH the
@@ -4499,6 +4533,7 @@ export function runTaxAwareDecumulation(
     const spendPool = spendable(drawPool, conversion)
     const bracketFillCeiling = settled.bracketFillCeiling
     const grossWithdrawal = settled.grossWithdrawal
+    const incomeLeftThisYear = settled.incomeLeft ?? 0
 
     // The year's tail (gap 6's KTD3), once, on the settled year: the health locals, the IRMAA history write and its
     // probe, and the year's tax. Tax on ⇔ `solved` is present.
@@ -4573,7 +4608,8 @@ export function runTaxAwareDecumulation(
       // household's whole return (the pay's own tax is funded outside the portfolio, the §7 law). Under
       // the pay check the payroll tax and the tax on the outside income ride INSIDE the shortfall, which
       // is part of `fundingNet`, so they never land here either (KTD7, by design).
-      taxPaidThisYear = grossWithdrawal - before.fundingNet - acaNetPremiumThisYear
+      // Where income above spending paid the bills, the year's need is the gross less what that income had left.
+      taxPaidThisYear = (incomeLeftThisYear > 0 ? grossWithdrawal - incomeLeftThisYear : grossWithdrawal) - before.fundingNet - acaNetPremiumThisYear
     }
 
     // Per-bucket ledger: which buckets fund this withdrawal (consumed by the tax math). Allocated
@@ -4698,6 +4734,7 @@ export function runTaxAwareDecumulation(
                 ? { inherited: inheritedRowEntries(ledgers, inheritedThisYear, inheritedSplitThisYear) }
                 : {}),
               taxPaid: taxPaidThisYear,
+              ...(incomeAbove > 0 ? { incomeLeft: incomeLeftThisYear } : {}),
               premiums: {
                 acaNet: acaNetPremiumThisYear,
                 medicare: medicareCostThisYear,
@@ -4767,6 +4804,7 @@ export function runTaxAwareDecumulation(
         runOutCapture = {
           outflow: grossWithdrawal,
           available: openDollars,
+          incomeLeft: incomeLeftThisYear,
         }
       }
       // What the hold kept shut, read before the pool empties (a conversion only moves money between the two pots).
@@ -4811,7 +4849,7 @@ export function runTaxAwareDecumulation(
     )
     // The year after a run-out (KTD4, the whole-total branch): the year's outflow against the total at its top after any
     // market drop, read before the line below overwrites it.
-    if (step.depleted && runOutTailOut !== undefined) runOutCapture = { outflow: yearOutflow, available: totalValue(state) }
+    if (step.depleted && runOutTailOut !== undefined) runOutCapture = { outflow: yearOutflow, available: totalValue(state), incomeLeft: incomeLeftThisYear }
     state = step.state
     // Band fan (U6/U7): observe the post-step total — $0 exactly on the depletion year. Pure
     // observation; never perturbs the result (the reduce-to-spine fan byte-identity guard).

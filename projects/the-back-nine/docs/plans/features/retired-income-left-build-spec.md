@@ -2,7 +2,7 @@
 
 The fault, measured (`datetwostops`, a new income from age 65, real-flat, fully taxable, 16,000 futures, stop year held):
 
-| New income a year | Today | Income pays its own bills first |
+| New income a year | Before | Income pays its own bills first |
 |---|---|---|
 | none | 86.6 of 100 | 86.6 |
 | $12,000 | 91.9 | 95.6 |
@@ -35,15 +35,22 @@ pay only the rest. What is still left is not kept, as today.
 5. **Never taken off twice.** The run-out year's shortfall now already counts that income. `ledgerYearAfterRunOut` and `runOutYearPaid`
    stop subtracting it. If a balance leaving the run takes the last dollar while income is left, the run-out entry carries `incomeLeft`
    and both read that. Years after the run-out are priced as before.
-6. **Guardrails (R5n, R5s, R5t): all three stay.** The rule's pass takes its income above spending from the spending it RECORDS
-   (`ruleIncomeAboveSpending`, from `tally.delta`), because the give-back says that income was spent. So in a year income covers the
-   plan, a cut still moves neither spending nor money, and holding it back (R5n) stays right; a raise there now uses up income that
-   pays bills, so the cap at the plan (R5s) matters more. Direction: gloomy, never rosy. **Floor and Ceiling takes no give-back:** its cut
-   now frees income that pays the bills, so the cut does something.
-7. Words: "Income not kept" means left after spending, taxes and premiums. Reread the seven keys in the brief; `rdRuleHeldWhy`'s last
-   sentence becomes one that is true when income paid part. No sentence says which way this moves the odds.
-8. One pricing-ledger row (main's plus one), the solver version (main's plus one), `record-dev-solve.mjs` alone and its diff read, then
-   the tests, then `verify:fit:rv`, and a timing of `simulate()` against the parent.
+6. **Guardrails (R5n, R5s, R5t): all three stay, as a choice.** The rule's pass takes its income above spending from the
+   spending it RECORDS (`ruleIncomeAboveSpending`, from `tally.delta`; from the rule's own terms, so it needs no array). The
+   give-back says a covered year's cut was spent, so that money can't also pay a bill. This is one money figure that now reads the
+   record, which the give-back was built never to do. Measured on `budgetguardrails` with income added (2,000 futures): letting the
+   cut pay the bills instead saves 0 to 23 futures and loses none. The kept way is the cautious one.
+   - **The check.** A year income pays in full draws nothing, so it has no check ("the spending you entered takes nothing from
+     savings then"), and a first year like that leaves a worked-out starting share of 0, so no raise comes until a first death.
+     Those rules are older than this repair; it only makes such years common. Not changed here.
+   - **Floor and Ceiling takes no give-back.** Its cut in a covered year now frees income that pays the bills.
+7. Words changed: `rdNotKeptNote`, `rdNotKeptShares`, `workbenchRowNotKeptRetired`, `rdRuleHeldWhy`'s last sentence,
+   `settingsSpendRuleCovered` and `settingsSpendRuleCoveredM`. `cashFlowsTotalsNote` and the column "Not counted as saved" were already
+   true. `stepDownLine` compares income before and after a death, and reads none of this. No sentence says which way it moves the odds.
+8. Pricing-ledger row 29 and solver 34 (28 and 33 went to the required-withdrawal fix).
+
+**Who moves (the sweep, every dev seed and future):** `surpluswidest`, `surpluswidestrelief`, `datefixed`, `failingwidest` (essentials
+only), and the plants on them, `yearsurpluswidest` and `yearfailingwidest`. No other seed has such a year.
 
 **What must not move:** a run with no such year (byte for byte), working years, years between two stops, the tax-off spine.
 

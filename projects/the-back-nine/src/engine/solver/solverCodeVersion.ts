@@ -346,5 +346,10 @@
  * pre-tax is what the year taxes (`taxOverlay.splitPerPersonPretax`). A SCORED pricing change for a couple who both hold
  * pre-tax money: a candidate moved untaxed dollars to the brokerage account in a year where one person's share of the draw fell short of
  * their required withdrawal and the other's ran past theirs. It appends `ENGINE_PRICING_LEDGER` row v28 recording this version.
+ *
+ * VERSION 34 (2026-12-23): in a year nobody works, income above the year's spending pays that year's premiums and tax before
+ * savings pay any (`TaxYearInputs.incomeAboveSpending`). A SCORED pricing change: on a plan with such years every candidate
+ * draws less in them, so what is left, the tax and the odds move. It appends `ENGINE_PRICING_LEDGER` row v29 recording
+ * this version.
  */
-export const SOLVER_CODE_VERSION = 33
+export const SOLVER_CODE_VERSION = 34

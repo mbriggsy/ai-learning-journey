@@ -108,6 +108,6 @@ export function allocationPathView(d: ScenarioDraft, timeAxis: TimeAxis): Alloca
     axisTitle,
     axisOffset: onAges ? offsetFromYear(timeAxis, { startYear: start, startAge: first }) : 0,
     pointWords: (at, part, pct) => slots.mixPathPoint(`${axisTitle} ${at}`, part, pct),
-    notes: [copy.assetCashLine, ...(path !== null ? [copy.mixPathSalesHelp] : []), copy.mixPathFundHelp],
+    notes: [copy.mixPathChartOrder, copy.assetCashLine, ...(path !== null ? [copy.mixPathSalesHelp] : []), copy.mixPathFundHelp],
   }
 }

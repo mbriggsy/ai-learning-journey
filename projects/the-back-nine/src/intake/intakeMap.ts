@@ -813,7 +813,7 @@ function buildPeople(d: ScenarioDraft): readonly PersonInputs[] {
   }))
 }
 
-export function horizonFor(d: ScenarioDraft): number {
+function horizonFor(d: ScenarioDraft): number {
   const youngest = Math.min(...d.people.map((p) => p.currentAge ?? 65))
   // Cover the longest-supported life (SSA table top 119), bounded by the
   // engine's domain gate.

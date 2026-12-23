@@ -2,13 +2,15 @@
 /** Investment → Allocation Path and its drawer (the shifting mix build): the page's years, the drawer's refusals, the tray. */
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MixPath } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { railOffers } from '../../../workbench/railChrome'
 import { goalsView } from '../../profile/profileView'
+import { profileStore } from '../../profile/__tests__/profileStore'
+import { DrawerFor } from '../../profile/drawerHost'
 import { buildMixPath, mixPathFormFrom, type MixPathForm } from '../../profile/drawers/mixPathFields'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 import { AllocationPath } from '../AllocationPath'
@@ -35,6 +37,7 @@ describe('the page', () => {
     expect(v.rows.at(-1)!.pcts).toEqual({ stock: '40%', bond: '45%', cash: '15%' })
     v.parts[0]!.points.forEach((p, i) => expect(v.parts.reduce((s, part) => s + part.points[i]!.pct, 0), String(p.year)).toBe(100))
     expect(v.notes).toContain(copy.mixPathSalesHelp)
+    expect(v.notes[0], 'which part is which, in words: colour is never the only signal').toBe(copy.mixPathChartOrder)
   })
 
   it('with no path, one row and the door to enter one; with one already over, it says so', () => {
@@ -80,6 +83,45 @@ describe('the drawer’s Save', () => {
     const s = mixPathFormFrom(d)
     expect(buildMixPath(d, s, s)).toEqual({ ok: true, draft: d })
     expect(buildMixPath(d, s, { ...s, moves: false })).toEqual({ ok: true, draft: base })
+  })
+})
+
+describe('the drawer', () => {
+  const open = () => {
+    render(<DrawerFor target={{ kind: 'mix-path' }} model={profileStore(base).model} open readOnly={false} onClose={vi.fn()} onClosed={vi.fn()} finalFocus={() => null} />)
+    act(() => fireEvent.click(screen.getByRole('radio', { name: copy.mixPathYes })))
+  }
+  const fill = (label: string, value: string) => {
+    const box = screen.getByRole('textbox', { name: label })
+    act(() => {
+      fireEvent.focus(box)
+      fireEvent.change(box, { target: { value } })
+      fireEvent.blur(box)
+    })
+  }
+
+  it('a Save refused on the mix scrolls to the mix’s own line, before a refused year under it', async () => {
+    const seen: string[] = []
+    const was = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.textContent ?? '') }
+    try {
+      open()
+      for (const [label, v] of [[copy.workbenchRailMixStocks, '60'], [copy.workbenchRailMixBonds, '30'], [copy.workbenchRailMixCash, '5'], [copy.mixPathByLabel, String(Y)]] as const) fill(label, v)
+      act(() => fireEvent.click(screen.getByRole('button', { name: copy.profileDrawerSave })))
+      await waitFor(() => expect(seen).toEqual([slots.workbenchRailMixSum('95')]))
+      expect(screen.getByRole('textbox', { name: copy.mixPathByLabel }), '[test setup] the year is refused too').toHaveAttribute('aria-invalid', 'true')
+    } finally {
+      HTMLElement.prototype.scrollIntoView = was
+    }
+  })
+
+  it('a part that is no whole number is told what a part can be; a year keeps the year’s example', () => {
+    open()
+    fill(copy.workbenchRailMixStocks, '62.5')
+    expect(screen.getByText(copy.mixPathPartInvalid)).toBeInTheDocument()
+    expect(screen.queryByText(copy.trayInvalidWhole)).toBeNull()
+    fill(copy.mixPathByLabel, 'soon')
+    expect(screen.getByText(copy.trayInvalidWhole)).toBeInTheDocument()
   })
 })
 

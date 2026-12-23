@@ -5595,6 +5595,79 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Investment → Allocation Path and its drawer's "Yes" face (the shifting mix build, 2026-12-23): on a couple, so the table
+// has its six columns. The page with no change entered; the drawer with all five boxes, which fits and scrolls nothing
+// sideways; a Save refused on the mix brings that line into view; then the saved change draws: the chart's words pass the
+// audit, the parts are named by place in words, and every column of the table is whole inside the page.
+const PATH_PAGE = { screen: 'allocation-path', module: copy.shellModuleInvestment, page: copy.shellPageAllocationPath } as const
+for (const size of RC12_SIZES) {
+  test.describe(`Allocation Path ${size.title}`, () => {
+    test.use(size.use)
+    test('?seed=retired: the page, the drawer with every box, a refused mix brought into view, and the saved change drawn whole', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `retired Allocation Path ${size.phone ? 'phone' : 'window'}`
+      await gotoSeedFinal(page, 'retired')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      if (size.phone) {
+        await page.getByRole('button', { name: copy.shellMenuOpen, exact: true }).click()
+        await page.getByRole('dialog', { name: copy.shellMenuTitle }).getByRole('link', { name: PATH_PAGE.page, exact: true }).click()
+        await expect(page.getByRole('dialog', { name: copy.shellMenuTitle })).toHaveCount(0)
+      } else await showPage(page, PATH_PAGE)
+      await expect(page.locator('[data-path-lead]')).toHaveText(copy.mixPathHeld)
+      await noSidewaysScroll(page, who)
+
+      await page.locator('[data-path-edit]').click()
+      await assertDrawerFits(page, who, size.phone)
+      const dialog = page.getByRole('dialog', { name: copy.mixPathName })
+      await dialog.getByText(copy.mixPathYes, { exact: true }).click()
+      const box = (name: string) => dialog.getByRole('textbox', { name })
+      const enter = async (name: string, v: number) => {
+        await box(name).fill(String(v))
+        await box(name).press('Tab')
+      }
+      const thisYear = await page.evaluate(() => Number(document.querySelector('[data-path-row]')!.getAttribute('data-path-row')))
+      await enter(copy.workbenchRailMixStocks, 40)
+      await enter(copy.workbenchRailMixBonds, 45)
+      await enter(copy.workbenchRailMixCash, 5)
+      await enter(copy.mixPathByLabel, thisYear + 10)
+      await enter(copy.mixPathFromLabel, thisYear + 5)
+      const sideways = () => dialog.locator('[data-profile-drawer-body]').evaluate((b) => b.parentElement!.scrollWidth - b.parentElement!.clientWidth)
+      expect(await sideways(), `${who}: the drawer with every box scrolls sideways`).toBeLessThanOrEqual(0)
+      await dialog.locator('[data-profile-drawer-body]').evaluate((b) => b.parentElement!.scrollTo(0, b.parentElement!.scrollHeight))
+      const save = dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true })
+      await save.click()
+      const refusal = dialog.locator('[data-mix-path-error]')
+      await expect(refusal).toHaveText(slots.workbenchRailMixSum('90'))
+      await expect(refusal, `${who}: a mix refusal is brought into view`).toBeInViewport({ ratio: 1 })
+      await enter(copy.workbenchRailMixCash, 15)
+      await save.click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+
+      await expect(page.locator('[data-path-lead]')).toHaveText(slots.mixPathMoves(thisYear + 5, thisYear + 10))
+      await expect(page.locator('[data-chart="mix-path"] .highcharts-series-group'), 'the chart never drew').toBeAttached({ timeout: 60_000 })
+      await page.waitForTimeout(400)
+      await settleLayout(page)
+      assertHcText(await hcAudit(page, '[data-chart="mix-path"]', '[role="group"]'), await hcFloorPx(page), { texts: [copy.assetStocks, copy.assetBonds, copy.assetCash], counts: { 'legend-item': 3, 'axis-label': 4 } }, who)
+      await expect(page.locator('[data-path-notes]').getByText(copy.mixPathChartOrder, { exact: true })).toBeVisible()
+      // Held, five years that move, then the mix it keeps.
+      await expect(page.locator('[data-path-row]')).toHaveCount(6 + 1)
+      await expect(page.locator('[data-path-table] thead th'), '[test setup] a couple: the year, two ages, three parts').toHaveCount(6)
+      const spills = await page.locator('[data-path-table]').evaluate((t) => {
+        const edge = document.documentElement.clientWidth
+        return [...t.querySelectorAll('th, td')].flatMap((c) => {
+          const range = document.createRange()
+          range.selectNodeContents(c)
+          const text = range.getBoundingClientRect()
+          const cell = c.getBoundingClientRect()
+          return text.right > cell.right + 0.5 || text.left < cell.left - 0.5 || cell.right > edge + 0.5 ? [(c.textContent ?? '').trim()] : []
+        })
+      })
+      expect(spills, `${who}: words past their column or the page`).toEqual([])
+      await noSidewaysScroll(page, who)
+    })
+  })
+}
+
 // ── RC13a · Profile → Net Worth, Income, Savings and Family (plan 6, RC13; its Fit decision, Verification and Test scenarios) ──
 // - scrolling pages: at his window the first frame holds the page's title, its sentence and its first row of cards (Net
 //   Worth: the band and the first account row); no page and no drawer scrolls sideways, at either size;

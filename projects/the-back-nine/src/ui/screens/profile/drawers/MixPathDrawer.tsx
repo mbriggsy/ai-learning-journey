@@ -80,7 +80,7 @@ export function MixPathDrawer({ model, open, readOnly, leaveAsk, onClose, onClos
                     key={p.key}
                     label={p.label}
                     value={form[p.key]}
-                    invalidMessage={copy.trayInvalidWhole}
+                    invalidMessage={copy.mixPathPartInvalid}
                     readOnly={readOnly}
                     {...(check.fields.mix !== undefined ? { describedByIds: mixErrorId } : {})}
                     onCommit={(v) => set('mix', { [p.key]: v })}

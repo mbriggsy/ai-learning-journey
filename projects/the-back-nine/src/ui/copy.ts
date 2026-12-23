@@ -3455,7 +3455,7 @@ export const copy = {
   trayIncomeNoAnnuity: 'You can’t add an annuity here yet. B9 can’t take its price out of your savings.',
   trayAccountTitle: 'A new account in this what-if',
   trayAccountOpens: 'This account opens at $0. B9 takes no money from your other accounts to open it.',
-  trayAccountMixNote: 'B9 grows all your savings at one mix, set by today’s balances. This account starts at $0, so its mix doesn’t change that.',
+  trayAccountMixNote: 'B9 grows all your savings at one mix, whichever account holds the money. This account starts at $0, so its own mix doesn’t change that.',
   trayAccountDepositNeeded: 'Enter a deposit above $0.',
   trayRefusedLaterStop: 'This what-if changes who works longer. That needs both of you working, so it isn’t run.',
   trayRefusedIncomeThere: 'An income this what-if adds is already in your plan, so it isn’t run.',
@@ -3846,7 +3846,7 @@ export const copy = {
   workbenchRailMixPartRange: 'Each part has to be from 0 to 100.',
   /** The note below on a plan whose mix shifts: the accounts' blend is only its first year. */
   trayMixNotePath:
-    'A mix can be tried here but not applied. Each account’s own mix is set on Profile’s Net Worth page. The change over time is set on its Goals page.',
+    'You can try a mix here, but you can’t apply it. Set each account’s own mix under Profile → Net Worth. Set the change over time under Profile → Goals.',
   workbenchRailMixNote:
     'A mix can be tried here but not applied. Each account’s own mix is set on Profile’s Net Worth page, and your plan runs on their blend.',
   // Roth conversions.
@@ -4400,19 +4400,23 @@ export const copy = {
   mixPathNo: 'No: it stays as it is today',
   mixPathYes: 'Yes: it moves to a new mix',
   mixPathNoHelp: 'B9 keeps today’s mix in every year of your plan.',
-  mixPathTargetHeading: 'The mix it moves to',
+  mixPathTargetHeading: 'The mix all your savings move to',
+  mixPathPartInvalid: 'Enter a whole number from 0 to 100.',
   mixPathByLabel: 'The year it reaches that mix',
   mixPathFromLabel: 'The first year it changes (optional)',
   mixPathStepHelp: 'B9 moves your mix by the same amount each year. For one change all at once, enter the same year in both boxes.',
   // Which way the missing costs lean, so the answer is never read as counting them (`mixPath.ts`; the register's entry).
   mixPathSalesHelp:
-    'Changing a mix means selling. In a brokerage account, a gain on a sale is taxed, and it can raise your health costs. B9 does not count those costs yet, so the answer can look too good.',
-  mixPathFundHelp: 'B9 does not move a target-date fund’s mix by itself. If you hold one, enter its later mix here.',
+    'Changing a mix means selling. In a brokerage account, a gain on a sale is taxed, and it can raise your health premiums. B9 does not count those costs yet, so the answer can look too good.',
+  // The boxes hold the mix of ALL the savings, never one fund's: a fund's own later mix would run the whole household on it.
+  mixPathFundHelp: 'B9 does not move a target-date fund’s mix by itself. If you hold one, enter the mix all your savings together will have later.',
   mixPathHeld: 'Your plan keeps today’s mix in every year.',
   mixPathEnter: 'Enter a mix to move to',
   mixPathChange: 'Change this',
   mixPathChartTitle: 'Your mix in each year',
-  mixPathChartDescription: 'Stacked areas over the years of your plan: stocks at the bottom, then bonds, then cash, adding up to 100%. The table beside it prints each year.',
+  mixPathChartDescription: 'Stacked areas over the years of your plan: stocks at the bottom, then bonds, then cash, adding up to 100%. The table beside it shows each year.',
+  // Said in words, because stocks and bonds are both plain fills: colour is never the only signal.
+  mixPathChartOrder: 'In the chart, stocks are at the bottom, bonds are in the middle and cash is at the top.',
   mixPathTableTitle: 'Your mix, year by year',
   mixPathColYear: 'Year',
   shellPageTaxAllocation: 'Tax Allocation',
@@ -7734,7 +7738,7 @@ export const slots = {
    *  three yields (M4, M5, M30); which way the estimate and the hold cut (M4, M31); what tax-exempt interest counts toward
    *  (M33). */
   assumptionYieldLine: (date: string, mix: YieldMixWords | null, rates: YieldMixWords, mixMovesBy?: number): string =>
-    `Each year the tool counts the interest and dividends your brokerage accounts pay. It taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together${mix === null ? ' (until every account’s mix is entered, it reads all of it as bonds)' : `, today about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}, not each account’s own mix. It uses what three funds paid in the year to ${date}: about ${rates.stock}% a year for a U.S. stock fund, ${rates.bond}% for a bond fund and ${rates.cash}% for a money-market fund. That estimate can be off either way. It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them. ${mixMovesBy === undefined ? 'It holds those funds’ yields and your mix where they are today for the whole plan.' : `It holds those funds’ yields where they are today for the whole plan. Your mix changes until ${mixMovesBy}, so the estimate changes with it. The rates from an account’s forms change by the same amount.`} Which way yields will go can’t be known. ${mixMovesBy === undefined ? 'An account’s forms are held too, as a share of its balance.' : 'An account’s forms are read as a share of its balance.'} So a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it still counts as income in three places. They’re the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.`,
+    `Each year the tool counts the interest and dividends your brokerage accounts pay. It taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together${mix === null ? ' (until every account’s mix is entered, it reads all of it as bonds)' : `, today about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}, not each account’s own mix. It uses what three funds paid in the year to ${date}: about ${rates.stock}% a year for a U.S. stock fund, ${rates.bond}% for a bond fund and ${rates.cash}% for a money-market fund. That estimate can be off either way. It reads low for an account holding foreign-stock funds, funds that pay out gains, or more bonds and cash than your other accounts. It reads high for one holding less of them. ${mixMovesBy === undefined ? 'It holds those funds’ yields and your mix where they are today for the whole plan.' : `It holds those funds’ yields where they are today for the whole plan. Your mix moves to a new one by ${mixMovesBy}, so the estimate changes with it. The rates from an account’s forms change by the same amount.`} Which way yields will go can’t be known. ${mixMovesBy === undefined ? 'An account’s forms are held too, as a share of its balance.' : 'An account’s forms are read as a share of its balance.'} So a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it still counts as income in three places. They’re the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.`,
   /** The account drawer's 1099 section (the yearly yield build's U5, R14): its heading and the December balance's label,
    *  each naming the forms' tax year (a choice of the two before the year the balances are entered). */
   yieldFormHeading: (year: number): string => `From your ${year} 1099 forms (optional)`,
@@ -9272,7 +9276,7 @@ export const slots = {
   trayMixPlanPath: (pct: string, then: string, year: number): string => `About ${pct}% stocks today, ${then}% from ${year}`,
   /** The tray's mix is one mix for life, so on a plan whose mix shifts it replaces the path: said before he enters one and
    *  after (the tower's condition on that fork; a silent switch would read calm and wrong). */
-  trayMixHoldsOne: (year: number): string => `Your plan’s mix changes until ${year}. A mix you enter here stays the same for life, in place of that change.`,
+  trayMixHoldsOne: (year: number): string => `Your plan’s mix moves to a new one by ${year}. A mix you enter here stays the same for life, in place of that change.`,
   /** An inherited IRA's pace in words (the tray's compared value, Settings' value): even amounts through a year. */
   trayPaceEven: (lastYear: number): string => `Even amounts through ${lastYear}`,
   /** A single stock's row (U21), by the ticker the household typed. */
@@ -11547,10 +11551,10 @@ export const slots = {
   /** Under a picker narrower than all accounts: the run grows every account at the household's one blend (one shared
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
   assetOneMixLinePath: (stockPct: number, thenPct: number, year: number): string =>
-    `Your plan grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks today and about ${thenPct}% stocks from ${year}.`,
+    `B9 grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks today and about ${thenPct}% stocks from ${year}.`,
   // The mix that shifts (the shifting mix build).
   /** After a line that quotes a brokerage account's yearly payout: with the mix moving, that figure holds for the first year. */
-  yieldMixMoves: (year: number): string => `Your mix changes until ${year}, so this amount changes too.`,
+  yieldMixMoves: (year: number): string => `Your mix moves to a new one by ${year}, so this amount changes too.`,
   mixPathValue: (stock: number, bond: number, cash: number, year: number): string => `${stock}% stocks, ${bond}% bonds and ${cash}% cash by ${year}`,
   mixPathToday: (stock: number, bond: number, cash: number): string => `Today your accounts together hold ${stock}% stocks, ${bond}% bonds and ${cash}% cash.`,
   mixPathFromHelp: (year: number): string => `If you leave this empty, it starts in ${year}.`,

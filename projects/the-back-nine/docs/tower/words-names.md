@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (b9-sitdown-7, words lead, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-15 since 5:25 PM; b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-7`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-15`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -268,6 +268,10 @@ All from the entry drawer's `spendStyle*` keys.
 - The ship lane's door: CONFIRMED by b9-155 against its own code, and fixed in its damaged-plan piece (it tells the tower in
   that "ready"). `newerVersionFailed`: "B9 could not get a newer version. Try again." `coldStartUnread`: "Your entries may
   still be in this browser, but B9 could not read them. Reload the page." Nothing left to do here.
+- Three more entry keys, from lane 1's care piece: `spendStyleTriggerTimes` ("draws about N% this year"),
+  `spendStyleRaiseTriggerHelp` and `spendStyleStartThisYear` ("The share you draw this year: about N%") print one figure as
+  if every future had it. On a plan with a long-term care cost that is the steady market's figure only (a care cost can start
+  in year 0 in some futures: `b9-165-words1/care-first-check.md`). The results pages say "in the steady market" since piece 2.
 - Pennsylvania only: `workbenchPayCheckNoteFederalState` / `mapsPayCheckNoteFederalState` say "federal and state tax on your pay"
   and the next line says the state's tax on pay isn't in it. Lane 2's second line now calls itself the exception; the clean fix is
   a third key.
@@ -328,6 +332,13 @@ All from the entry drawer's `spendStyle*` keys.
     a sentence of its own ("Tax, health premiums, medical costs, loan payments, long-term care and purchases come out first.").
   - A pointer is "under Profile → Goals", not "on Goals". Its old-words edits still say "out-of-pocket medical" and "money is
     gone": those go with the words lanes' sentences.
+
+- **22. A year's bills, from my read of `ready/cashflows-after-2`:**
+  - Tax and premiums are what a year **owed**; spending is what a year **needed**; either is set against what it **paid**. "Any tax
+    or premium shown here is what the year owed, not what it paid." Not "what is owed", "as billed", "asked for".
+  - A part of a Shortage "comes from" its cause: "About $133,400 of this year's Shortage comes from long-term care." In a label:
+    "Long-term care, part of Shortage". Never a second amount beside the Shortage.
+  - Years in a sentence go through `eachYearWords`: "in each year from 2041 to 2043". Never "in 2041 to 2043".
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

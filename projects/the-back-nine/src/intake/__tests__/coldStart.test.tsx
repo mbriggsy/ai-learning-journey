@@ -79,6 +79,16 @@ describe('ColdStart — a setup kept in this browser', () => {
     expect(buttons.indexOf(copy.newerVersionGet)).toBeLessThan(buttons.indexOf(copy.coldStartStartOver))
   })
 
+  it('a read that failed says so and offers a reload: no door to a newer version, and never a new plan over the entries', () => {
+    render(<ColdStart onBegin={() => {}} onRestore={() => {}} kept="unread" />)
+    expect(screen.getByText(copy.coldStartUnread)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: copy.coldStartStartOver })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.coldStartResume })).toBeNull()
+  })
+
   it('entries this version CAN open carry no such door', () => {
     render(<ColdStart onBegin={() => {}} onRestore={() => {}} kept="kept" />)
     expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull()

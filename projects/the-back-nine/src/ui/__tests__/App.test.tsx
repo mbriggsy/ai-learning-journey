@@ -283,7 +283,11 @@ describe('App — a setup kept in this browser', () => {
     probeVault.mockResolvedValue({ kind: 'no-vault' })
     keeper.probe.mockRejectedValue(new Error('read failed'))
     render(<App />)
-    expect(await screen.findByText(copy.coldStartUnreadable)).toBeInTheDocument()
+    // A failed read is not "this version can't open them": nothing was read. It gets its own words and a reload.
+    expect(await screen.findByText(copy.coldStartUnread)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+    expect(screen.queryByText(copy.coldStartUnreadable)).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull()
     expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
   })
 

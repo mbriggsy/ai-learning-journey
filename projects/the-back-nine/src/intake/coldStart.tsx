@@ -33,7 +33,8 @@ export function ColdStart({
 }: {
   onBegin: () => void
   onRestore: () => void
-  kept?: 'none' | 'kept' | 'unreadable'
+  /** `unreadable`: read, and this build cannot open them (a newer build's, or broken). `unread`: the read itself failed. */
+  kept?: 'none' | 'kept' | 'unreadable' | 'unread'
   onResume?: () => void
   /** Deletes the kept entries; resolves false where that failed. */
   onStartOver?: () => Promise<boolean>
@@ -100,13 +101,21 @@ export function ColdStart({
                 </div>
               ) : (
                 <>
-                  <p className="text-body text-stone-600">{kept === 'kept' ? entryCopy.coldStartResumeNote : entryCopy.coldStartUnreadable}</p>
+                  <p className="text-body text-stone-600">
+                    {kept === 'kept' ? entryCopy.coldStartResumeNote : kept === 'unread' ? entryCopy.coldStartUnread : entryCopy.coldStartUnreadable}
+                  </p>
                   {/* Entries this build cannot open: the way on is a newer build, and it comes before the button that deletes them. */}
                   {kept === 'unreadable' ? <NewerVersionDoor variant="primary" /> : null}
                   <div className="flex flex-wrap gap-3">
                     {kept === 'kept' ? (
                       <Button variant="primary" onClick={() => onResume?.()}>
                         {entryCopy.coldStartResume}
+                      </Button>
+                    ) : null}
+                    {/* A read that failed: the entries are on disk and nothing is typed here, so a reload loses nothing. */}
+                    {kept === 'unread' ? (
+                      <Button variant="primary" onClick={() => window.location.reload()}>
+                        {entryCopy.restoreRetry}
                       </Button>
                     ) : null}
                     <Button

@@ -56,6 +56,8 @@ export const entryCopy = {
   coldStartStartOverNo: 'Keep my entries',
   coldStartUnreadable:
     'Your entries are still in this browser, but this version of B9 can’t open them. A newer version of B9 may open them.',
+  // The read itself failed (2026-12-23): the entries may be whole, and a reload reads them again. Its button is `restoreRetry`.
+  coldStartUnread: 'Your entries are still in this browser, but B9 could not read them. Reload the page.',
   coldStartStartOverFailed: 'That didn’t work, and nothing was deleted. Try again.',
   // The quiet returning-user door on the brand-new user's first screen: a WIPED/evicted device
   // probes no-vault → ColdStart, so a saved backup is the only way back. Subordinate to Begin
@@ -84,13 +86,15 @@ export const entryCopy = {
     'That didn’t open it. Check for typos and look-alike letters — a one and an l, a zero and an O. If you’re sure it’s right, the saved data may be damaged, and your backup is the way in.',
   unlockDataDamaged:
     'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word are the way to restore it.',
-  unlockNewerVersion: 'A newer version of B9 saved this plan. Get the newer version, then open the plan.',
+  unlockNewerVersion: 'A newer version of B9 saved this plan. Get the newer version to open it.',
   // The door under that sentence, and under the cold start's `coldStartUnreadable` (`NewerVersionDoor.tsx`): its button,
-  // the button's words while it looks, and the two ends that leave the person on the page.
+  // the button's words while it looks, and the three ends that leave the person on the page. "Found none" is said only
+  // when B9 asked and got an answer; a server that did not answer, or an install that broke, gets the last line.
   newerVersionGet: 'Get the newer version',
   newerVersionLooking: 'Looking for the newer version…',
   newerVersionHeld: 'Save what you’re working on first. Then press “Get the newer version” again.',
-  newerVersionNone: 'B9 found no newer version here. Nothing was changed.',
+  newerVersionNone: 'B9 found no newer version here. B9 changed nothing.',
+  newerVersionFailed: 'B9 could not look for a newer version. Try again.',
   unlockNoVault: 'There’s no saved plan on this device yet.',
   unlockOpenElsewhere: 'Your plan is already open in another tab. Close it there, then try again.',
   // Read-only OPEN (the plan DID open; a second tab holds the writer). A calm standing

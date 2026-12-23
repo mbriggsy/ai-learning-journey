@@ -97,7 +97,7 @@ const RestoreFlow = lazy(() => loadRestoreFlow().then((m) => ({ default: m.Resto
 type Entry =
   | { readonly kind: 'probing' }
   | { readonly kind: 'planting' }
-  | { readonly kind: 'cold'; readonly kept?: 'kept' | 'unreadable' }
+  | { readonly kind: 'cold'; readonly kept?: 'kept' | 'unreadable' | 'unread' }
   | { readonly kind: 'restore-cold' }
   | { readonly kind: 'unlock' }
   | { readonly kind: 'recover' }
@@ -151,8 +151,9 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
         }
         // No plan is saved here: a setup kept before its first Save leads the cold start (2026-12-19).
         // A read that fails names them too: they may well be there.
-        const probe = await import('./setupKeeper').then((m) => m.setupKeeper.probe()).catch((): SetupProbe => ({ kind: 'unreadable' }))
-        if (!cancelled) setEntry(coldFor(probe))
+        // `unread`, never `unreadable`: nothing was read, so nothing says this build cannot open them.
+        const probe = await import('./setupKeeper').then((m) => m.setupKeeper.probe()).catch(() => null)
+        if (!cancelled) setEntry(probe === null ? { kind: 'cold', kept: 'unread' } : coldFor(probe))
       } catch {
         if (!cancelled) setEntry({ kind: 'cold' })
       }
@@ -209,7 +210,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
         const probe = await (await import('./setupKeeper')).setupKeeper.probe()
         setEntry(probe.kind === 'kept' ? { kind: 'began', hydrate: false, notice: null, resume: probe.kept } : coldFor(probe))
       } catch {
-        setEntry({ kind: 'cold', kept: 'unreadable' })
+        setEntry({ kind: 'cold', kept: 'unread' })
       }
     })()
   }

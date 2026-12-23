@@ -3,7 +3,7 @@
  * raised to 5 by build 2's U10 (`docs/plans/features/working-year-surplus-build-spec.md`, KTD6).
  *
  * A ONE-WAY DOOR, guarded from OUTSIDE the commit it guards. Once a real save carries a version, a build
- * whose ladder top is lower meets that save with "This plan was saved by a newer version of the app" —
+ * whose ladder top is lower meets that save with "A newer version of B9 saved this plan" —
  * and there is no newer version to update to. The vault and every backup cut after it stay intact but
  * unreachable until a forward fix.
  *

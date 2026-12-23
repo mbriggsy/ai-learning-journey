@@ -5,7 +5,8 @@ import { defineConfig } from '@playwright/test'
  * browser enforces the strict `vercel.json` CSP, distinct from `scripts/__tests__/csp-headers.test.ts`,
  * which is a vitest regex on the JSON string — but the `testIgnore` DENYLIST below is what actually
  * scopes the run, so the gate also carries `design-tokens.spec.ts` (the self-hosted fonts + the figure
- * law) and `vault.spec.ts` (the real-IndexedDB trust loop, on the no-CSP control origin). `webServer`
+ * law), `vault.spec.ts` (the real-IndexedDB trust loop, on the no-CSP control origin) and `vault-screens.spec.ts` (Save
+ * with a downloaded backup, the recovery word and the restore, pressed on the built app's own screens). `webServer`
  * owns the harness lifecycle (no orphan); the harness serves the EXISTING `dist/` (build first — CI
  * does; locally run `pnpm build` before `pnpm verify:csp`).
  *

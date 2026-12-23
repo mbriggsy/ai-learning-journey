@@ -153,8 +153,8 @@ export function assertHcText(a: HcAudit, floor: number, required: HcRequired, la
 export const FAN = ['[data-card="fan"] [data-chart="fan"]', '[data-card="fan"]'] as const
 
 /** The settled answer for a seed, which lands on Snapshot (the home since Act 6 · RC4), the fan drawn and settled. */
-export async function enterSnapshot(page: Page, seed: string): Promise<void> {
-  await gotoSeedFinal(page, seed)
+export async function enterSnapshot(page: Page, seed: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await gotoSeedFinal(page, seed, finalMs)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), 'the seed never landed on Snapshot').toBeAttached({ timeout: 30_000 })
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
   await settleFan(page)

@@ -302,8 +302,9 @@ test.describe(`RC3 · Snapshot at his window (${REAL.width}×${REAL.height} @ ${
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of RC3_SEEDS) {
     test(`?seed=${seed}: the first frame holds the title, the ring card and the stat rings; the fan's text passes the audit`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 90_000)
-      await enterSnapshot(page, seed)
+      const finalMs = seed === 'dip' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 90_000)
+      await enterSnapshot(page, seed, finalMs)
       await expect(page.locator('main.result'), 'exactly one main.result').toHaveCount(1)
       await expect(page.getByRole('heading', { level: 1, name: copy.shellPageSnapshot })).toBeVisible()
       await expect(page.locator('[data-ring-reading]'), `${seed}: the ring card shows no reading`).toBeVisible()
@@ -345,8 +346,9 @@ test.describe(`RC3 · Snapshot on the phone (${PHONE.width}×${PHONE.height} @ $
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of RC3_SEEDS) {
     test(`?seed=${seed}: one column in order, no sideways scroll; the fan's text passes the audit`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 90_000)
-      await enterSnapshot(page, seed)
+      const finalMs = seed === 'dip' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 90_000)
+      await enterSnapshot(page, seed, finalMs)
       await expect(page.locator('[data-invested-holds]'), `${seed}: “Taxable” says what it holds`).toHaveText(copy.investBucketTaxableHolds)
       const boxes = await page.evaluate(
         (order) =>
@@ -401,8 +403,8 @@ const RC4_FRAME_SEEDS = [
 
 /** A seed's settled answer, then Retirement → Analysis → Probability (the module word at a laptop, the menu on a
  *  phone), its charts drawn and settled. */
-async function enterProbability(page: Page, seed: string): Promise<void> {
-  await gotoSeedFinal(page, seed)
+async function enterProbability(page: Page, seed: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await gotoSeedFinal(page, seed, finalMs)
   await toProbability(page, seed)
 }
 
@@ -1373,9 +1375,9 @@ const ruleDateCaption = (year: number, rule: string, share: string): string =>
  *  top of the plan's, and `FINAL_TIER_MS` was sized for a plan with no style: on CI's slower runners `dateguardrails`
  *  missed it on both attempts, the retry beside cached pages only (suite runs 49022028861 and 49030297226, 2026-12-12:
  *  the provisional answer drawn, no error, the final still being worked out at 150 s; `datencguardrails`' whole arm took
- *  113 s on that runner against about 80 s on the green run before). Twice the unstyled budget, for this helper's wait
- *  alone: every other seed keeps `FINAL_TIER_MS`, and each test here sets its own timeout above this. The budget is
- *  `COLD_DATE_FINAL_MS` since 2026-12-21, when the aged date plants took it too. */
+ *  113 s on that runner against about 80 s on the green run before). Twice the unstyled budget, and each test
+ *  here sets its own timeout above this. The budget is `COLD_DATE_FINAL_MS` since 2026-12-21, when the aged date plants
+ *  took it too; its comment says who else waits this long. */
 const STYLED_DATE_FINAL_MS = COLD_DATE_FINAL_MS
 
 /** A styled date seed's Probability, its FINAL answer landed (the block untagged) and nothing busy. The landing time is
@@ -1727,8 +1729,8 @@ test.describe(`RC4 · Probability at a 20 px browser default (${REAL.width}×${R
 const tray = (page: Page) => page.locator('#b9-action-items')
 const trayHandle = (page: Page) => page.getByRole('button', { name: copy.trayHandle, exact: true })
 
-async function openTrayOn(page: Page, seed: string): Promise<void> {
-  await enterProbability(page, seed)
+async function openTrayOn(page: Page, seed: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await enterProbability(page, seed, finalMs)
   await trayHandle(page).click()
   await expect(tray(page), 'the tray never opened').toBeVisible()
   await page.waitForTimeout(400)
@@ -3334,8 +3336,9 @@ test.describe(`RC5 · the plan list at his window (${REAL.width}×${REAL.height}
 
   for (const seed of ['retiredkept', 'dipkept'] as const) {
     test(`?seed=${seed}: the pencil opens the plan list as a right drawer, pinned plan first, each kept what-if with its handle and its hover actions; closed, Probability still holds one frame`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 90_000)
-      await enterProbability(page, seed)
+      const finalMs = seed === 'dipkept' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 90_000)
+      await enterProbability(page, seed, finalMs)
       await openPlanList(page)
       const box = (await planList(page).boundingBox())!
       expect(box.x, 'a right drawer, not a full-width sheet').toBeGreaterThan(REAL.width * 0.3)
@@ -3385,8 +3388,8 @@ test.describe(`RC5 · the plan list at his window (${REAL.width}×${REAL.height}
   })
 
   test('?seed=dipkept: a kept what-if whose account is gone says so on its side and prints no count', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 90_000)
-    await enterProbability(page, 'dipkept')
+    test.setTimeout(COLD_DATE_FINAL_MS + 90_000)
+    await enterProbability(page, 'dipkept', COLD_DATE_FINAL_MS)
     await pickIn(page, copy.probabilityComparedLabel, 'Save into the old account')
     await expect(page.locator('[data-half="compared"] [data-half-status]')).toHaveText(copy.workbenchRailRefusedAccountGone)
     await expect(page.locator('[data-half="compared"] [data-ring-centre]')).toHaveCount(0)
@@ -3463,8 +3466,9 @@ test.describe(`RC5 · the plan list on the phone (${PHONE.width}×${PHONE.height
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   for (const seed of ['retiredkept', 'dipkept'] as const) {
     test(`?seed=${seed}: the plan list is a full-screen sheet; every row's actions shown without hover; Done reachable; no sideways scroll`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 90_000)
-      await enterProbability(page, seed)
+      const finalMs = seed === 'dipkept' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 90_000)
+      await enterProbability(page, seed, finalMs)
       await page.getByRole('button', { name: copy.planListOpenLabel }).scrollIntoViewIfNeeded()
       await page.getByRole('button', { name: copy.planListOpenLabel }).click()
       await expect(planList(page)).toBeVisible()
@@ -4093,8 +4097,8 @@ async function confidenceTab(page: Page, who: string): Promise<void> {
   await settleLayout(page)
 }
 
-async function enterConfidence(page: Page, seed: string): Promise<void> {
-  await gotoSeedFinal(page, seed)
+async function enterConfidence(page: Page, seed: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await gotoSeedFinal(page, seed, finalMs)
   await toConfidence(page, seed)
 }
 
@@ -4658,8 +4662,8 @@ test.describe(`RC9 · Social Security on the phone (${PHONE.width}×${PHONE.heig
 const HEALTH_PAGE = { screen: 'health-care', module: copy.shellModuleRetirement, page: copy.shellPageHealthCare } as const
 const HEALTH_PARTS = ['aca', 'medicare', 'irmaa', 'extras'] as const
 
-async function enterHealth(page: Page, seed: string, phone = false): Promise<void> {
-  await gotoSeedFinal(page, seed)
+async function enterHealth(page: Page, seed: string, phone = false, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await gotoSeedFinal(page, seed, finalMs)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), 'the seed never landed on Snapshot').toBeAttached({ timeout: 30_000 })
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
   if (phone) {
@@ -4771,8 +4775,9 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const { seed, route } of HEALTH_SEEDS) {
     test(`?seed=${seed}: the four charts, the column in the first frame; one scale; each legend; the text and marks audits; the tray`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 360_000)
-      await enterHealth(page, seed)
+      const finalMs = seed === 'datetwostops' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 360_000)
+      await enterHealth(page, seed, false, finalMs)
       await expect(page.getByRole('heading', { level: 1, name: copy.shellPageHealthCare })).toBeVisible()
       await expect(page.locator('[data-health-route]')).toHaveAttribute('data-health-route', route)
       // The frame: the charts, the key-metric column and the R13 caveat under them inside his window, the page unscrolled.
@@ -4902,8 +4907,8 @@ async function stressLanded(page: Page, who: string): Promise<void> {
   await settleLayout(page)
 }
 
-async function enterStress(page: Page, seed: string, phone = false): Promise<void> {
-  await gotoSeedFinal(page, seed)
+async function enterStress(page: Page, seed: string, phone = false, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await gotoSeedFinal(page, seed, finalMs)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), 'the seed never landed on Snapshot').toBeAttached({ timeout: 30_000 })
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
   // Every bar runs live when the page is first shown (the fit cache holds only the date search, `fitEngineCache.ts`), so
@@ -5205,8 +5210,9 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const seed of ['health', 'datesplit'] as const) {
     test(`?seed=${seed}: a slider moves no bar; Refresh fades the chart under "Loading…" with its counts kept, then lands at the new size; the wall time is logged`, async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 2 * STRESS_RUN_MS)
-      await enterStress(page, seed)
+      const finalMs = seed === 'datesplit' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+      test.setTimeout(finalMs + 2 * STRESS_RUN_MS)
+      await enterStress(page, seed, false, finalMs)
       const before = await stressBars(page)
       expect(await page.evaluate(() => window.scrollY), `${seed}: the shut page sits at the top`).toBe(0)
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
@@ -6113,8 +6119,8 @@ for (const size of RC12_SIZES) {
     })
 
     test('?seed=dateloan: the money picture’s "Loan payments" row reads inside the W drawer (U12’s row, measured)', async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 60_000)
-      await gotoSeedFinal(page, 'dateloan')
+      test.setTimeout(COLD_DATE_FINAL_MS + 60_000)
+      await gotoSeedFinal(page, 'dateloan', COLD_DATE_FINAL_MS)
       await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
       const dialog = await openWDrawer(page, size.phone)
       const row = dialog.locator('[data-money-picture] [data-ledger-row]').filter({ hasText: copy.workingLedgerLoanPayments })
@@ -6284,9 +6290,9 @@ for (const size of RC12_SIZES) {
   test.describe(`Gap 4 · U8 · the Living drawer's repeat and rate ${size.title}`, () => {
     test.use(size.use)
     test('?seed=datefixed: Home with its repeat, "Goes up by" and its box, the read-back and the date route\'s note; the drawer fits, every new line inside its row, no word broken', async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 90_000)
+      test.setTimeout(COLD_DATE_FINAL_MS + 90_000)
       const who = `datefixed U8 ${size.phone ? 'phone' : 'window'}`
-      await gotoSeedFinal(page, 'datefixed')
+      await gotoSeedFinal(page, 'datefixed', COLD_DATE_FINAL_MS)
       await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
       await toProfile(page, RC13B_PAGES.expenses, size.phone)
       await page.locator('main.result [data-profile-card="living"]').click()
@@ -6532,9 +6538,9 @@ for (const size of RC12_SIZES) {
   test.describe(`Gap 5 · U4 · an inheritance or gift on Income ${size.title}`, () => {
     test.use(size.use)
     test('?seed=dateinherit: the drawer with R17, whose it is, the still-comes question, the read-back and the estimate line fits, every line inside, no word broken; a second item from Add income lands its card, the page breaks no word', async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 120_000)
+      test.setTimeout(COLD_DATE_FINAL_MS + 120_000)
       const who = `dateinherit U4 ${size.phone ? 'phone' : 'window'}`
-      await gotoSeedFinal(page, 'dateinherit')
+      await gotoSeedFinal(page, 'dateinherit', COLD_DATE_FINAL_MS)
       await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
       await toProfile(page, PROFILE.income, size.phone)
       await page.locator('main.result [data-profile-card="one-time-0"]').click()
@@ -7032,9 +7038,9 @@ for (const size of RC12_SIZES) {
     })
 
     test('?seed=dateloan, Confidence: the track note ends with the car loan; the fan, the note and the metrics hold their frame', async ({ page }) => {
-      test.setTimeout(FINAL_TIER_MS + 90_000)
+      test.setTimeout(COLD_DATE_FINAL_MS + 90_000)
       const who = `dateloan confidence ${size.phone ? 'PHONE' : 'REAL'}`
-      await enterConfidence(page, 'dateloan')
+      await enterConfidence(page, 'dateloan', COLD_DATE_FINAL_MS)
       const note = page.locator('[data-confidence] [data-fan-track]')
       await expect(note).toHaveCount(1)
       await expect(note, `${who}: the loan sentence closes the note`).toContainText(slots.bandLoansOnTop(SEED_BUILD_YEAR + 4))
@@ -8077,8 +8083,8 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
   })
 
   test('?seed=dip: a stop-year what-if beside your plan; the two bars as retirement begins, each named with its own year, drawn in the ratio of their figures; each tab in one frame', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 240_000)
-    await openTrayOn(page, 'dip')
+    test.setTimeout(COLD_DATE_FINAL_MS + 240_000)
+    await openTrayOn(page, 'dip', COLD_DATE_FINAL_MS)
     const stop = stopBoxes(tray(page)).first()
     const year = Number(await stop.inputValue())
     await stopEveryoneIn(tray(page), year + 2)
@@ -8233,8 +8239,8 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone 
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
 
   test('?seed=dip: each tab with no sideways scroll, the text audit', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 180_000)
-    await gotoSeedFinal(page, 'dip')
+    test.setTimeout(COLD_DATE_FINAL_MS + 180_000)
+    await gotoSeedFinal(page, 'dip', COLD_DATE_FINAL_MS)
     for (const t of RC17_TABS) {
       await toAnalysisTab(page, 'dip', t)
       const who = `dip PHONE ${t.hash}`

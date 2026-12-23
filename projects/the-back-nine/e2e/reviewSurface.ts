@@ -223,13 +223,16 @@ export const SETTLED_RESULT = 'main.result[data-answer-tier="final"]:not([data-a
 
 /**
  * Drive a dev seed to its RESOLVED, FINAL-tier answer and settle layout. The seed flow fires
- * provisional → final (IntakeApp), so `SETTLED_RESULT` waits for the LAST commit.
+ * provisional → final (IntakeApp), so `SETTLED_RESULT` waits for the LAST commit. An arm that opens a slow date household
+ * cold passes `COLD_DATE_FINAL_MS`, and its landing time is logged.
  */
-export async function gotoSeedFinal(page: Page, seed: string): Promise<void> {
+export async function gotoSeedFinal(page: Page, seed: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  const opened = Date.now()
   await page.goto(`/?seed=${seed}`)
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({
-    timeout: FINAL_TIER_MS,
+    timeout: finalMs,
   })
+  if (finalMs > FINAL_TIER_MS) console.log(`[date-final] ${seed}: the final answer landed ${Math.round((Date.now() - opened) / 1000)} s after the page opened`)
   await settleLayout(page)
 }
 
@@ -252,9 +255,14 @@ export const FINAL_TIER_MS = 150_000
 /** How long a date household's first final answer may take when no sibling arm has worked it out (the harness's cache
  *  misses). A date arm grew from about 80 s to 110–130 s with the 12-18/19 engine work, and a slow CI runner is about
  *  1.45× slower again: fit-1 at 1bf4634f3 (run 50677123926) missed 150 s on `?vault=datestale`'s both tries, the
- *  provisional answer drawn and the final still being worked out, and `datearrived`'s cold final took 139 s there. The
- *  styled date seeds (since 2026-12-12) and the aged date plants wait this long and log their landing time; every other
- *  wait keeps `FINAL_TIER_MS`, so a real hang still reports at 150 s. */
+ *  provisional answer drawn and the final still being worked out, and `datearrived`'s cold final took 139 s there. On
+ *  2026-12-23 fit-3 took 34.8 minutes against its usual 18 to 24 at 30fc9b98a and a2a4e31a9 (runs 51448165209 and
+ *  51452133891), and on both `dateinherit`, `dateloan` and `dip`, each opened cold, missed 150 s; at 5a440cc9f, on a
+ *  faster runner, all three passed. Timed cold that day on a machine about as slow, two at a time: `dateinherit` 159 s,
+ *  `dip` 143 s, `dateloan` 138 s, `datefixed` 136 s, `dipkept` 131 s, `datesplit` 117 s, `datetwostops` 108 s; the
+ *  other unstyled date seeds timed took 84 s or less. So the styled date seeds (since 2026-12-12), the aged date plants, and the arms that
+ *  open one of those seven cold in their third of the suite wait this long and log their landing time; every other wait
+ *  keeps `FINAL_TIER_MS`, so a real hang still reports at 150 s. */
 export const COLD_DATE_FINAL_MS = 2 * FINAL_TIER_MS
 
 /** One reading of `main.result` by the re-figuring watch: whether the flag's attribute stood, the tier,

@@ -1732,7 +1732,7 @@ export const copy = {
   // tool leaves out") and say where the list is; his ruling on the pilot's re-word. Swap the string,
   // keep the composition (the healthnc fit arm and stateTaxDisclosure.test pin the CONSTANT, never
   // the lexeme). Since RC10 the list lives on the Health Care page, named so.
-  verdictStatePricedDoorTail: '. Health Care lists some costs B9 leaves out.',
+  verdictStatePricedDoorTail: '. Health Care lists what else B9 leaves out.',
   // The same tail on a plan that counts no long-term care cost (Build 1's follow-up): the largest cost left out is named
   // here, not only on the page it points to. "More", never "what else" (that page is no whole list) or "other costs": where everyone is 65 or older that page's
   // list holds no cost. Pennsylvania's clause has three lines on Comparisons, so a longer tail does not fit.

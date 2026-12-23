@@ -31,6 +31,12 @@ Neither is the spending a couple pays each year. On `?seed=health` ($4,000 insid
 share 0.75), the stress at its starting size of 50% (`STRESS_RANGES`), applied to the figure alone, would raise
 spending only after a first death, by $2,000 × 0.25 = $500 a year. Every year before that would stay the same.
 
+> **Out of date (corrected 2026-12-23):** "only two readers", and so "would stay the same". Since `452483bf7`
+> (2026-12-19) the run also charges how much faster than prices the figure rises, in every retired year. The current
+> readers live in `src/intake/intakeMap.ts` (`survivorOopMedicalReal`, `medicalGrowthReal`) and `cashTermsForYear` in
+> `src/engine/simulate.ts`. The help lines this section quotes were reworded too; the medical question's words are the
+> `oop…` keys in `src/ui/copy.ts`. The figure is still part of the one spending figure, so the lesson stands.
+
 The plan's own edit is no template here. The assumption panel's budgetless write (`AssumptionPanel.tsx`, the
 `health.oopMedicalAnnual` field) leaves `annualSpendingReal` alone on purpose: entering the figure says how much of the
 spending already given is medical. It does not say the spending went up. A stress means the costs rose, so it is a

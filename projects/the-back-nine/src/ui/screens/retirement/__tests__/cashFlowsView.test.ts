@@ -1056,6 +1056,11 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
       // The care sits on top of the spending the plain plan has that year, to the dollar.
       expect(r.spending! - (r.careCost ?? 0), `year ${r.t}`).toBeCloseTo(plain[k]!.spending!, 6)
     })
+    // The Summary's totals hold the care through Spending: in a care year, money in less money out is still the income not kept.
+    const summary = tableOf(cashFlowsView(input({ plan: ready(rows) })))
+    const paid = rows.flatMap((r, k) => (r.careCost !== undefined && !r.ranOut ? [{ r, cells: summary.rows[k]!.cells }] : []))
+    expect(paid.length, '[non-vacuity] a care year the money covers').toBeGreaterThan(0)
+    for (const { r, cells } of paid) expect(Math.abs(cells['total-in']!.value! - cells['total-out']!.value! - r.incomeNotKept), `year ${r.t}`).toBeLessThan(2)
     // A care cost is grown above prices, so no year prints it as an entered figure.
     for (const r of t.rows) if (r.cells['care']!.value !== null) expect(r.cells['care']!.text).toMatch(/^~/)
     expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).footnotes).toContain(copy.cashFlowsCareNote)

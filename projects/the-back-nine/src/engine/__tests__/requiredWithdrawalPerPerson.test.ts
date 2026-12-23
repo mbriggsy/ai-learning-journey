@@ -74,7 +74,7 @@ describe('a couple with unequal pre-tax balances: what leaves pre-tax is what is
   it('both past the required age, the need just below the two together: each takes exactly their own', () => {
     // Alex is 85 with $600,000, Sam 75 with $1,200,000.
     //   2026: 600,000 / 16.0 = 37,500.00 and 1,200,000 / 24.6 = 48,780.49, together 86,280.49
-    const rows = rowsOf([1941, 1951], [600_000, 1_200_000], 72_000)
+    const rows = rowsOf([1941, 1951], [600_000, 1_200_000], 74_000)
     let alex = 600_000
     let sam = 1_200_000
     for (const r of rows) {

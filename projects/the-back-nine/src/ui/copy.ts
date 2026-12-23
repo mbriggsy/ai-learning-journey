@@ -12833,9 +12833,10 @@ export const slots = {
   savMarketEven: (from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, growth comes to about $0 in all, in the ${steady ? 'steady' : 'rough'} market.`,
   savMarketGoodAndLosing: (good: string, losing: string): string => `Good years add about $${good} and losing years take about $${losing}.`,
-  savMoneyAdded: (fig: string): string => `Money added comes to about $${fig} over the same years.`,
-  savMoneyInAndOut: (goesIn: string, comesOut: string): string => `Over the same years, about $${goesIn} goes in and about $${comesOut} comes out.`,
-  savMoneyOut: (fig: string): string => `Over the same years, about $${fig} comes out of your savings.`,
+  savMoneyAdded: (fig: string, oneYear: boolean): string => `Money added comes to about $${fig} ${oneYear ? 'in the same year' : 'over the same years'}.`,
+  savMoneyInAndOut: (goesIn: string, comesOut: string, oneYear: boolean): string =>
+    `${oneYear ? 'In the same year' : 'Over the same years'}, about $${goesIn} goes in and about $${comesOut} comes out.`,
+  savMoneyOut: (fig: string, oneYear: boolean): string => `${oneYear ? 'In the same year' : 'Over the same years'}, about $${fig} comes out of your savings.`,
   /** What "Money added" holds, naming only the kinds these years hold. */
   savAddedNote: (has: { readonly deposits: boolean; readonly leftOver: boolean; readonly oneTime: boolean }): string => {
     const parts = [

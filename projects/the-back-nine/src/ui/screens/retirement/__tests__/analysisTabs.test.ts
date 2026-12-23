@@ -810,7 +810,7 @@ describe('Savings', () => {
     const noDraw = { taxable: 0, pretax: 0, roth: 0 }
     // No losing year and nothing out: $1,000,000 up 2% three times; $112,000 of money added less the $1,000 kept.
     const calm = of(() => ({ growthScale: 1.02, draw: noDraw, leftOverCredit: 0 }))
-    expect(calm.metrics).toEqual([slots.savMarketUp('60,000', START, START + 2, true), slots.savMoneyAdded(formatDeltaDollar(111_000))])
+    expect(calm.metrics).toEqual([slots.savMarketUp('60,000', START, START + 2, true), slots.savMoneyAdded(formatDeltaDollar(111_000), false)])
     expect(calm.notes).not.toContain(copy.savMarketLossNote)
     expect(calm.notes).toContain('Money added is your deposits and any employer match.')
     // Up 10%, down 10%, flat, on the same $950,000: nothing in all, with both halves said.
@@ -818,8 +818,19 @@ describe('Savings', () => {
     expect(even.metrics.slice(0, 2)).toEqual([slots.savMarketEven(START, START + 2, true), slots.savMarketGoodAndLosing('95,000', '95,000')])
     // Nothing added: what comes out is still said, over a chart and over the words that stand in for one.
     const none = { contribution: zero, leftOverCredit: 0 }
-    expect(of(() => none).metrics.at(-1)).toBe(slots.savMoneyOut('150,000'))
-    expect(of(() => ({ ...none, growthScale: 1 }))).toMatchObject({ kind: 'words', metrics: [slots.savMoneyOut('150,000')] })
+    expect(of(() => none).metrics.at(-1)).toBe(slots.savMoneyOut('150,000', false))
+    // (The words' own panel prints notes and no metrics.)
+    const flat = of(() => ({ ...none, growthScale: 1 }))
+    expect(flat).toMatchObject({ kind: 'words', metrics: [] })
+    expect(flat.notes[0]).toBe(slots.savMoneyOut('150,000', false))
+    // $920,000 up 20% ($184,000), $880,000 down 20% ($176,000), then flat: $8,000 in all, and the halves print fine enough
+    // to give it ($10,000 steps would print $180,000 beside $180,000).
+    const close = of((r) => ({ growthScale: [1.2, 0.8, 1][r.t]!, start: { ...zero, taxable: [920_000, 880_000, 880_000][r.t]! }, draw: noDraw }))
+    expect(close.metrics.slice(0, 2)).toEqual([slots.savMarketUp('8,000', START, START + 2, true), slots.savMarketGoodAndLosing('184,000', '176,000')])
+    // One working year before the money runs out: one year, named as one.
+    const one = sav('growth:compared', true, { compared: side('compared', ready(ranOutAt(rows, 1), WORKING_META)) })
+    if (one.kind !== 'years') throw new Error(one.kind)
+    expect(one.metrics).toEqual([slots.savMarketUp('38,000', START, START, true), `In the same year, about $${formatDeltaDollar(37_000)} goes in and about $50,000 comes out.`])
   })
 
   it('a run whose money runs out in its first year: every Savings chart says so, never a calm "nothing goes in"', () => {

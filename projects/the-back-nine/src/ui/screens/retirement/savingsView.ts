@@ -34,7 +34,7 @@ import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import type { LedgerBalances, LedgerWorkingYear, LedgerYearRow } from '@shared/model'
 import { ledgerRowDeposits, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut } from '@engine/sequencing'
 import { copy, slots } from '../../copy'
-import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
+import { formatDeltaDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { firstRetiredT, futureCaption, futureNotes, gateSides, pctWords, ranOutNote, workingPaidRows, yearOf, type AnalysisInput, type ReadySide, type SideId } from './analysisRuns'
@@ -213,16 +213,21 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const gain = (r: LedgerYearRow): number => Math.max(0, grown(r))
     const loss = (r: LedgerYearRow): number => Math.max(0, -grown(r))
     const net = sum(grown)
-    const [added, taken, gained, lost, netFig] = [sum(ledgerRowMoneyIn), sum(ledgerRowMoneyOut), sum(gain), sum(loss), net].map(formatDeltaDollar) as [string, string, string, string, string]
+    const [added, taken, gained, lost] = [sum(ledgerRowMoneyIn), sum(ledgerRowMoneyOut), sum(gain), sum(loss)].map(formatDeltaDollar) as [string, string, string, string]
+    // Where both halves print beside what they come to, the three share one grain, so his own subtraction holds.
+    const both = gained !== '0' && lost !== '0'
+    const fig = both ? subtractableDollarBlock(sum(gain), sum(loss)) : formatDeltaDollar
+    const netFig = fig(net)
+    const oneYear = from === through
     // The chart draws no money coming out, so the words always say it.
     const moneyLines =
-      taken === '0' ? (added === '0' ? [] : [slots.savMoneyAdded(added)]) : [added === '0' ? slots.savMoneyOut(taken) : slots.savMoneyInAndOut(added, taken)]
-    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: moneyLines, notes: [...outNotes, ...wordsTail] }
+      taken === '0' ? (added === '0' ? [] : [slots.savMoneyAdded(added, oneYear)]) : [added === '0' ? slots.savMoneyOut(taken, oneYear) : slots.savMoneyInAndOut(added, taken, oneYear)]
+    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: [], notes: [...moneyLines, ...outNotes, ...wordsTail] }
     // Each year's growth is a signed change to the same money, so their sum is what the market did: said first, since the
     // first line is also the chart's spoken description. (The left over and the short years below are never netted, for a
     // reason of their own: the engine credits only a year with money left.)
     const netLine = netFig === '0' ? slots.savMarketEven(from, through, steady) : net > 0 ? slots.savMarketUp(netFig, from, through, steady) : slots.savMarketDown(netFig, from, through, steady)
-    const holds = (f: (r: LedgerYearRow) => number): boolean => formatDeltaDollar(sum(f)) !== '0'
+    const holds = (f: (r: LedgerYearRow) => number): boolean => sum(f) > 0
     const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds((r) => r.leftOverCredit), oneTime: holds((r) => r.oneTimeIn ?? 0) })
     return {
       ...base,
@@ -235,7 +240,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
       percent: false,
       metrics: [
         netLine,
-        ...(gained === '0' || lost === '0' ? [] : [slots.savMarketGoodAndLosing(gained, lost)]),
+        ...(both ? [slots.savMarketGoodAndLosing(fig(sum(gain)), fig(sum(loss)))] : []),
         ...moneyLines,
       ],
       notes: [copy.marketGrowthNote, ...(lost === '0' ? [] : [copy.savMarketLossNote]), ...(added === '0' ? [] : [addedNote]), ...outNotes, ...tail],

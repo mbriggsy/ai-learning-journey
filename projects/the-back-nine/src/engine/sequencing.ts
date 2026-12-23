@@ -122,6 +122,46 @@ export const ledgerRowOpeningSavings = (r: Pick<LedgerLoopRow, 'start' | 'inheri
 export const ledgerRowWatchedDollars = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited'>): number =>
   watchedDollars(r.draw.taxable, r.draw.pretax, r.draw.roth, r.hsaSpend, r.inherited === undefined ? undefined : ledgerRowInheritedSpent(r))
 
+/** A sink row's DEPOSITS, every account's together: the household's and the employer's (`contribution` holds both).
+ *  Never the left-over credit or one-time money, which land beside them ({@link ledgerRowMoneyIn}). */
+export const ledgerRowDeposits = (r: Pick<LedgerLoopRow, 'contribution'>): number => totalAcrossBuckets(r.contribution)
+
+/** The inherited balances a sink row LEFT TO SOMEONE ELSE that year (an heir died), summed in ledger order: out of the
+ *  total, never spending, never anyone's income. Undefined with no inherited ledger on the row. */
+export const ledgerRowLeftTheRun = (r: Pick<LedgerLoopRow, 'inherited'>): number | undefined =>
+  r.inherited?.reduce((s, e) => s + e.leftTheRun, 0)
+
+/** What LEFT a sink row's invested total during the year, before growth: the watched dollars
+ *  ({@link ledgerRowWatchedDollars}) plus an inherited balance left to someone else that year. Never a conversion and
+ *  never a required withdrawal or inherited cash moved to the brokerage account: those stay inside the total. With no
+ *  inherited ledger on the row it is the watched dollars themselves (never `+ 0`). */
+export const ledgerRowMoneyOut = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited'>): number => {
+  const left = ledgerRowLeftTheRun(r)
+  return left === undefined ? ledgerRowWatchedDollars(r) : ledgerRowWatchedDollars(r) + left
+}
+
+/** What LANDED in a sink row's invested total at the year's end, after growth, at face value: the deposits to every
+ *  account ({@link ledgerRowDeposits}), the working year's left-over credit and one-time money. The year the money
+ *  runs out forfeits all three, so its row gives 0. */
+export const ledgerRowMoneyIn = (r: Pick<LedgerLoopRow, 'contribution' | 'leftOverCredit' | 'oneTimeIn'>): number => {
+  const landed = ledgerRowDeposits(r) + r.leftOverCredit
+  return r.oneTimeIn === undefined ? landed : landed + r.oneTimeIn
+}
+
+/** A sink row's MARKET GROWTH in dollars: what the year's one shared growth factor added to, or took from, the money
+ *  still in the accounts after the year's withdrawals (the loop's own order: withdrawals, then growth, then the
+ *  year-end deposits, which earn nothing in the year they land). In a funded year
+ *    {@link ledgerRowStartTotal} − {@link ledgerRowMoneyOut} + growth + {@link ledgerRowMoneyIn} = {@link ledgerRowEndTotal}
+ *  by the loop's arithmetic (`LedgerLoopRow`'s docblock). A row's dollars are today's dollars, so this is growth after
+ *  rising prices and can be below 0 in a year the market rose. UNDEFINED on the year the money runs out: that row does
+ *  not reconcile (its `growthScale` is 0 only because nothing set it), so it has no growth figure, never a false loss
+ *  of HSA or held money still there. 0 on a funded year whose `growthScale` is 0 (it closes on its inflows alone).
+ *  Never `end − start`: that also holds the year's deposits and withdrawals. */
+export const ledgerRowMarketGrowth = (
+  r: Pick<LedgerLoopRow, 'start' | 'draw' | 'hsaSpend' | 'inherited' | 'growthScale' | 'ranOut'>,
+): number | undefined =>
+  r.ranOut ? undefined : r.growthScale === 0 ? 0 : (ledgerRowStartTotal(r) - ledgerRowMoneyOut(r)) * (r.growthScale - 1)
+
 /** The GENERAL-drawable total (taxable + pretax + roth) — what a year's spending withdrawal can
  *  actually be funded from. The `hsa` bucket is excluded: it pays only the qualified-medical cap
  *  (U3 · M5), never general spending. */

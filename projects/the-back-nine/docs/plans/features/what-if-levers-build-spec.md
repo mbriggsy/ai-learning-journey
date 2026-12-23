@@ -12,9 +12,9 @@ cites no line numbers.
 - **A stop year for each of you.** Where both people work, the Action Items tray shows one row for each person. When one stops later
   than the other, the tray asks which job, its yearly pay if it is a smaller one, and whether its health plan covers both. Refresh and
   Apply wait until all of it is answered. With one worker the single stop row stays.
-- **A new income.** Edit, then *Add new items*, then *Income*: Profile's own boxes, saved in the what-if alone.
+- **A new income.** Edit, then *Add a row*, then *Income*: Profile's own boxes, saved in the what-if alone.
 - **A new account.** The same menu, under *Savings*, while someone works. It opens at $0 and takes deposits only.
-- **Loans.** Each loan in the plan has two boxes: a higher monthly payment, and an earlier year to pay it all off. *Add new items*,
+- **Loans.** Each loan in the plan has two boxes: a higher monthly payment, and an earlier year to pay it all off. *Add a row*,
   then *Loans*, adds a loan, its first payment next month or later ([its own record](loan-starts-later-build-spec.md)). The money borrowed is spent: B9 adds none of it to savings.
 - **Apply** writes them all. It keeps how many more years one person works, never the calendar year, because B9 then finds the date
   again. A moved first stop is still never applied.

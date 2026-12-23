@@ -412,6 +412,18 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
     )
   })
 
+  it('a mix that moves says so: the mix is today’s, the funds’ rates hold, the estimate and a form’s rates move with the mix (typed by hand)', () => {
+    const moving: ScenarioDraft = { ...RETIRED, mixPath: { stockPct: 40, bondPct: 50, cashPct: 10, byYear: 2036 } }
+    const lines = row(moving, 'taxable-yield').lines
+    expect(lines.length).toBe(3)
+    expect(lines[0]).toContain('it estimates from the mix of all your accounts: today about 60% stocks, 30% bonds and 10% cash.')
+    expect(lines[1]).toBe(
+      'Nobody can know how rates will move, so B9 keeps the three funds’ rates the same every year. Your mix moves to a new one by 2036, so the estimate changes with it. The rates from an account’s forms change by the same amount, but never below zero. So a one-time payout on your forms counts every year, and your tax can look too high.',
+    )
+    // Tax-exempt interest reads the same either way.
+    expect(lines[2]).toBe(row(RETIRED, 'taxable-yield').lines[2])
+  })
+
   it('the surtax row’s list names interest and dividends beside the gains', () => {
     expect(row(RETIRED, 'investment-income-tax').lines[0]).toContain(
       'Investment income is the interest, dividends, rent and gains in it, and the taxed part of a non-qualified annuity.',
@@ -1208,5 +1220,14 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
       expect(all).not.toContain('Medicaid')
       expect(all).not.toContain('a year after a future’s savings ran out')
     }
+  })
+})
+
+describe('the working-year row and the 59½ hold', () => {
+  it('says B9 leaves out the early-withdrawal penalty only while a working year can draw before 59½', () => {
+    const lines = (d: ScenarioDraft) => row(d, 'working-year-tax').lines
+    expect(lines(SAVED)).toContain(copy.assumptionWorkingYearCheckEarlyCharge)
+    const held = lines({ ...SAVED, retirementAccountsHeld: true })
+    expect(held, 'the hold takes that line alone').toEqual(lines(SAVED).filter((l) => l !== copy.assumptionWorkingYearCheckEarlyCharge))
   })
 })

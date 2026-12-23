@@ -98,7 +98,7 @@ export type KeptWriteOutcome =
   | { readonly kind: 'draft' }
   /** No vault yet and a Keep: the save ceremony opened (the shell unmounts). */
   | { readonly kind: 'ceremony' }
-  /** In the plan, but the save didn't finish (the lock menu has Try again). */
+  /** In the plan, but the save didn't finish (its words send him to the lock menu to finish it). */
   | { readonly kind: 'failed' }
   /** Nothing changed: the plan's save state refused it (the words of `listWrites`), or the list moved on before the press
    *  landed (`stale`), or the plan could not carry it (`invalid`). */

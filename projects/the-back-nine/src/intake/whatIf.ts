@@ -16,7 +16,7 @@
  *    is refused when that line's repeat has changed, gap 4's KTD13), then re-reconciles the copy's total ONCE through the plan's
  *    own budget writer (`commitBudgetPatch`, insight 058), so the order of a bundle's line levers never matters; or sets
  *    the one-figure total on a draft with no itemized budget. A bundle that would remove every line is refused: the
- *    budget writer's empty list is the builder's "back to a single number" escape, which keeps the old total (so the
+ *    budget writer's empty list is the builder's "One figure" switch, which keeps the old total (so the
  *    what-if would read as if nothing were removed), and on a floor-track plan `simulate` has no floor pass without
  *    the budget construct.
  *  - deposits: the yearly deposit on the account with that id, and the employer match or the employer's HSA dollar

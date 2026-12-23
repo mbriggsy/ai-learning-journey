@@ -781,7 +781,7 @@ describe('composeReentry — the engine-pricing lines', () => {
   const PRICING_LINES = new Set<string>([copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending])
   /** The method line's fixed lead-in, read off the shipped slot (render it around a sentinel, keep the
    *  text before it) — never a re-typed literal. */
-  const METHOD_LEAD = slots.stalenessPricing('\u0000').split('\u0000')[0]!
+  const METHOD_LEAD = slots.stalenessPricing(['\u0000'], false).split('\u0000')[0]!
   const isMethodLine = (l: string) => l.startsWith(METHOD_LEAD)
   /** A real, fully-quiet report (a fresh save by this build) with `pricing` overridden — every other clock
    *  is silent, so every rendered line is a pricing line. */
@@ -854,22 +854,21 @@ describe('composeReentry — the engine-pricing lines', () => {
       const { scenario, report } = withPricing({ namedFamilies, hedged: false, reconfirmMedicareSpending: false })
       return composeReentry(scenario, report, NO_SENTENCES).noteLines
     }
-    expect(lineFor(['tax'])).toEqual([slots.stalenessPricing(copy.stalenessPricingTax)])
-    expect(lineFor(['medicare'])).toEqual([slots.stalenessPricing(copy.stalenessPricingMedicare)])
+    expect(lineFor(['tax'])).toEqual([slots.stalenessPricing([copy.stalenessPricingTax], false)])
+    expect(lineFor(['medicare'])).toEqual([slots.stalenessPricing([copy.stalenessPricingMedicare], true)])
     expect(lineFor(['tax', 'medicare'])).toEqual([
-      slots.stalenessPricing(`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`),
+      slots.stalenessPricing([`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`], true),
     ])
     expect(lineFor(['tax', 'contributions', 'medicare'])).toEqual([
-      slots.stalenessPricing(`${copy.stalenessPricingTax}, ${copy.stalenessPricingContributions} and ${copy.stalenessPricingMedicare}`),
+      slots.stalenessPricing([`${copy.stalenessPricingTax}, ${copy.stalenessPricingContributions} and ${copy.stalenessPricingMedicare}`], true),
     ])
     expect(lineFor(['tax', 'stateTax', 'contributions', 'aca', 'spending', 'medicare'])).toEqual([
-      slots.stalenessPricing(
-        `${copy.stalenessPricingTax}, ${copy.stalenessPricingStateTax}, ${copy.stalenessPricingContributions}, ${copy.stalenessPricingAca}, ${copy.stalenessPricingSpending} and ${copy.stalenessPricingMedicare}`,
-      ),
+      // All six, typed out: a sentence never passes 20 words, so the families take three.
+      'After you saved, B9 changed how it works out your taxes, your state tax and your yearly deposit limits. It did the same for the cost of your marketplace cover. It did the same for your spending if one of you is on your own and your Medicare costs. This includes the income levels where Medicare’s income surcharge starts. B9 now uses the new method.',
     ])
   })
 
-  it('the method line names ONLY the named families — every non-empty subset, each phrase once, no stranger’s phrase, Medicare’s clause at the end', () => {
+  it('the method line names ONLY the named families — every non-empty subset, each phrase once, no stranger’s phrase, Medicare’s levels after them, no sentence over 20 words', () => {
     const families = PRICING_FAMILY_ORDER
     for (let mask = 1; mask < 1 << families.length; mask++) {
       const namedFamilies = families.filter((_, i) => (mask & (1 << i)) !== 0)
@@ -885,14 +884,21 @@ describe('composeReentry — the engine-pricing lines', () => {
         const at = line.indexOf(PHRASE.medicare)
         for (const f of namedFamilies) expect(line.indexOf(PHRASE[f]), `${f} before Medicare`).toBeLessThanOrEqual(at)
       }
-      // The joiner: "and" exactly once before the last phrase, commas only between earlier ones.
-      const joined = line.slice(line.indexOf(PHRASE[namedFamilies[0]!]), line.indexOf(PHRASE[namedFamilies[namedFamilies.length - 1]!]))
-      expect((joined.match(/ and $/g) ?? []).length, `${namedFamilies.join('+')}: the final "and"`).toBe(namedFamilies.length > 1 ? 1 : 0)
+      expect(line.includes(copy.stalenessPricingMedicareLevels), `${namedFamilies.join('+')}: the levels only with Medicare`).toBe(namedFamilies.includes('medicare'))
+      const sentences = line.split(/(?<=\.) /)
+      for (const s of sentences) expect(s.split(' ').length, s).toBeLessThanOrEqual(20)
+      // The joiner: "and" exactly once before a sentence's last family, commas only between earlier ones.
+      for (const s of sentences) {
+        const inIt = namedFamilies.filter((f) => s.includes(PHRASE[f]))
+        if (inIt.length === 0) continue
+        const joined = s.slice(s.indexOf(PHRASE[inIt[0]!]), s.indexOf(PHRASE[inIt[inIt.length - 1]!]))
+        expect((joined.match(/ and $/g) ?? []).length, `${s}: the final "and"`).toBe(inIt.length > 1 ? 1 : 0)
+      }
     }
   })
 
   it('the HEDGE and the RE-CONFIRM render exactly when their flags are set — in order: method line, hedge, re-confirm', () => {
-    const method = slots.stalenessPricing(copy.stalenessPricingTax)
+    const method = slots.stalenessPricing([copy.stalenessPricingTax], false)
     for (const named of [false, true]) {
       for (const hedged of [false, true]) {
         for (const reconfirmMedicareSpending of [false, true]) {
@@ -957,7 +963,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
    *  the ledger through v13 (`deriveStaleness`'s `ledger` seam), where the reach alone decides. */
   const DAY_BEFORE = V12.sinceEpochDay - 1
   const THROUGH_V13 = ENGINE_PRICING_LEDGER.filter((r) => r.version <= 13)
-  const TAX_LINE = slots.stalenessPricing(copy.stalenessPricingTax)
+  const TAX_LINE = slots.stalenessPricing([copy.stalenessPricingTax], false)
   const savedOnDay = (s: CurrentScenario, savedAt: number): CurrentScenario => ({ ...s, savedAt })
   const linesFor = (key: keyof typeof DEV_SEEDS | CurrentScenario, exposure: StalenessExposure, savedAt: number) => {
     const s = savedOnDay(typeof key === 'string' ? scenarioFor(key) : key, savedAt)
@@ -978,9 +984,9 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     const exposure = exposureForDraft(DEV_SEEDS.dip)
     expect(exposure.workingYearTax, 'premise: the floor reaches dip (its year-4 conversion on top of its pay)').toBe('priced')
     const lines = linesFor('dip', exposure, DAY_BEFORE)
-    expect(lines).toEqual([slots.stalenessPricing(copy.stalenessPricingTax)])
+    expect(lines).toEqual([slots.stalenessPricing([copy.stalenessPricingTax], false)])
     // The rendered words, typed out (the slot is the producer; this pins what the household reads).
-    expect(lines[0]).toBe('After you saved, B9 changed how it works out your taxes. It now uses the new method.')
+    expect(lines[0]).toBe('After you saved, B9 changed how it works out your taxes. B9 now uses the new method.')
   })
 
   it('a `datenc` vault adds "your state tax" — NC’s AGI-derived base takes the pay too', () => {
@@ -988,7 +994,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     expect(exposure.workingYearTax).toBe('priced')
     expect(exposure.pricedState).toBe('NC')
     expect(linesFor('datenc', exposure, DAY_BEFORE)).toEqual([
-      slots.stalenessPricing(`${copy.stalenessPricingTax} and ${copy.stalenessPricingStateTax}`),
+      slots.stalenessPricing([`${copy.stalenessPricingTax} and ${copy.stalenessPricingStateTax}`], false),
     ])
   })
 
@@ -1011,7 +1017,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
 
   it('GUARD: a retired vault saved before the ledger began STILL names "your taxes" — the reach gates v12 alone, never the rows before it', () => {
     const lines = linesFor('retired', RETIRED_EXPOSURE, ENGINE_PRICING_LEDGER[0]!.sinceEpochDay - 1)
-    const method = lines.filter((l) => l.startsWith(slots.stalenessPricing('\u0000').split('\u0000')[0]!))
+    const method = lines.filter((l) => l.startsWith(slots.stalenessPricing(['\u0000'], false).split('\u0000')[0]!))
     expect(method).toHaveLength(1)
     expect(method[0]).toContain(copy.stalenessPricingTax)
   })

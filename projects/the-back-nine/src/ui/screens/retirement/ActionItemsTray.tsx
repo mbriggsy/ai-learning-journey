@@ -1556,7 +1556,7 @@ function EditDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title={copy.trayEditTitle}
-      closeLabel={copy.trayClose}
+      closeLabel={copy.profileDrawerClose}
       cancelLabel={copy.trayCancel}
       saveLabel={copy.traySave}
       onSave={() => onSave(draftHidden)}
@@ -1640,7 +1640,7 @@ function LineDrawer({
         if (!o) onClose()
       }}
       title={copy.trayLineTitle}
-      closeLabel={copy.trayClose}
+      closeLabel={copy.profileDrawerClose}
       cancelLabel={copy.trayCancel}
       saveLabel={copy.traySave}
       onSave={() => {

@@ -458,10 +458,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     copy.stalenessPricingSpending,
     copy.stalenessPricingMedicare,
   ] as const
-  /** The named method line as it can render: each family alone, and all six joined ("a, b … and f"). */
+  /** The named method line as it can render: each family alone, and all six, a sentence each (`reentry.test.tsx` walks
+   *  every set the gate can compose). */
   const METHOD_LINES = [
-    ...PRICING_PHRASES.map((p) => slots.stalenessPricing(p)),
-    slots.stalenessPricing(`${PRICING_PHRASES.slice(0, -1).join(', ')} and ${PRICING_PHRASES[PRICING_PHRASES.length - 1]}`),
+    ...PRICING_PHRASES.map((p) => slots.stalenessPricing([p], p === copy.stalenessPricingMedicare)),
+    slots.stalenessPricing(PRICING_PHRASES, true),
   ]
   const ENGINE_METHOD_LINES = [...METHOD_LINES, copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending]
   const RULES_REGISTER = /\brules?\b/i
@@ -492,8 +493,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     for (const premium of ['Part B', 'Part D', 'Medigap', 'Medicare Advantage']) expect(reconfirm, premium).toContain(premium)
   })
 
-  it('the Medicare phrase names the surcharge’s income LEVELS (the lines themselves moved, not only a cost) — and each engine-method line is distinct from every other staleness line', () => {
-    expect(copy.stalenessPricingMedicare).toMatch(/income levels where the Medicare surcharge starts/)
+  it('a line that names Medicare names the surcharge’s income LEVELS (the lines themselves moved, not only a cost) — and each engine-method line is distinct from every other staleness line', () => {
+    expect(slots.stalenessPricing([copy.stalenessPricingMedicare], true)).toMatch(/income levels where Medicare’s income surcharge starts/)
     // Text-keyed notes (ReEntry.tsx keys each <p> by its text): no engine-method line may equal any other
     // staleness line, or two would collide on the React key.
     const others = entries
@@ -1114,7 +1115,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     reentryBenefitMonthly: slots.reentryBenefitMonthly('2,000'),
     reentryElapsedYears: slots.reentryElapsedYears(3),
     stalenessBudgetLine: slots.stalenessBudgetLine(2028),
-    stalenessPricing: slots.stalenessPricing(`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`),
+    stalenessPricing: slots.stalenessPricing([`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`], true),
     dateInYearsAnchored: slots.dateInYearsAnchored(7, 2033),
     dateInYearsPast: slots.dateInYearsPast(2031),
     dateInYearsNow: slots.dateInYearsNow(2026),

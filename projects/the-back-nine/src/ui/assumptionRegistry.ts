@@ -288,13 +288,18 @@ export function leftOverLineKey(leftOver: LeftOverShownState, waiting: LeftOverW
   return LEFT_OVER_KEY[leftOver][waiting]
 }
 
+/** Can a working year draw from a retirement account before 59½? `'held'`: the household told B9 to leave those accounts
+ *  alone until then (`retirementAccountsHeld`), so no such draw happens and the line on its missing penalty is not read. */
+export type EarlyDraws = 'free' | 'held'
+const EARLY_DRAW_KEY: CopyKey = 'assumptionWorkingYearCheckEarlyCharge'
+
 /** A methodology row's lines for an arm — the ONE selector Settings and the disclosure test both
  *  call, so the arm choice cannot drift between them (insight 086). A row without a W arm reads its
- *  `lineKeys` on both arms. Both readings are REQUIRED, so no caller can skip a family's choice: of the K7
+ *  `lineKeys` on both arms. Every reading is REQUIRED, so no caller can skip a family's choice: of the K7
  *  family in the list, only the draft's working-year state-tax reading's key reads (the W step's own,
  *  `workingYearStateTaxReading`); of build 2's left-over family, only the draft's shown state's key
  *  (`workingYearLeftOverShownState`, the one read — KTD11) in the draft's waiting words (`workingYearLeftOverWaitingWords`:
- *  the act, or B's no-"until" form; read on every draft, it decides only "waiting on W"'s words). Positional, and safe from a swap only because the vocabularies
+ *  the act, or B's no-"until" form; read on every draft, it decides only "waiting on W"'s words); and the early-withdrawal line only where such a draw can happen ({@link EarlyDraws}). Positional, and safe from a swap only because the vocabularies
  *  share no member and are typed apart. */
 export function methodologyLines(
   m: MethodologyDisclosure,
@@ -302,12 +307,14 @@ export function methodologyLines(
   stateReading: WorkingYearStateTaxReading,
   leftOver: LeftOverShownState,
   waiting: LeftOverWaitingWords,
+  earlyDraws: EarlyDraws,
 ): readonly CopyKey[] {
   const keys = arm === 'workingCost' && m.workingCostLineKeys !== undefined ? m.workingCostLineKeys : m.lineKeys
   return keys.filter(
     (k) =>
       (!WORK_STATE_FAMILY.has(k) || k === WORK_STATE_KEY[stateReading]) &&
-      (!LEFT_OVER_FAMILY.has(k) || k === leftOverLineKey(leftOver, waiting)),
+      (!LEFT_OVER_FAMILY.has(k) || k === leftOverLineKey(leftOver, waiting)) &&
+      (k !== EARLY_DRAW_KEY || earlyDraws === 'free'),
   )
 }
 

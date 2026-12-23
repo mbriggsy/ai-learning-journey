@@ -134,7 +134,8 @@ export type StatsView =
 
 export interface InvestedView {
   readonly title: string
-  readonly rows: readonly { readonly label: string; readonly value: string }[]
+  /** `holds`: what the group's name covers, under the row ("Taxable" alone needs it). */
+  readonly rows: readonly { readonly label: string; readonly value: string; readonly holds?: string }[]
   readonly total: { readonly label: string; readonly value: string }
   readonly asEntered: string
   /** The accounts the total leaves out because their balance is still owed, or null. */
@@ -365,7 +366,7 @@ function investedView(draft: MemoryModelSnapshot['draft'], agedBalancesYear: num
   const owed = balancesOwed(draft)
   return {
     title: copy.snapshotInvestedTitle,
-    rows: kinds.map((k) => ({ label: k.label, value: dollars(k.value) })),
+    rows: kinds.map((k) => ({ label: k.label, value: dollars(k.value), ...(k.id === 'taxable' ? { holds: copy.investBucketTaxableHolds } : {}) })),
     total: { label: copy.snapshotInvestedTotal, value: dollars(total) },
     asEntered: agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
     owed: owed.length > 0 ? slots.balancesOwedLine(owed) : null,

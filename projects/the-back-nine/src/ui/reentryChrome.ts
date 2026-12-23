@@ -33,10 +33,25 @@ const PRICING_FAMILY_PHRASE: Readonly<Record<PricingFamily, CopyKey>> = {
   medicare: 'stalenessPricingMedicare',
 }
 
-/** "a" · "a and b" · "a, b and c" — the families arrive in `PRICING_FAMILY_ORDER` (Medicare last). */
-function joinFamilies(families: readonly PricingFamily[]): string {
-  const phrases = families.map((f) => copy[PRICING_FAMILY_PHRASE[f]])
-  return phrases.length <= 1 ? (phrases[0] ?? '') : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
+/** "a" · "a and b" · "a, b and c". */
+const joinPhrases = (phrases: readonly string[]): string =>
+  phrases.length <= 1 ? (phrases[0] ?? '') : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
+
+/** The words a sentence of the method line has left for its families under the 20-word rule: the first opens on nine
+ *  words, each later one on five (`slots.stalenessPricing`). */
+const PRICING_ROOM = { first: 11, later: 15 } as const
+
+/** The families in as few sentences as the 20-word rule allows, in the order they arrive (`PRICING_FAMILY_ORDER`,
+ *  Medicare last). */
+function pricingGroups(families: readonly PricingFamily[]): readonly string[] {
+  const groups: string[][] = []
+  for (const phrase of families.map((f) => copy[PRICING_FAMILY_PHRASE[f]])) {
+    const last = groups.at(-1)
+    const room = groups.length <= 1 ? PRICING_ROOM.first : PRICING_ROOM.later
+    if (last !== undefined && joinPhrases([...last, phrase]).split(' ').length <= room) last.push(phrase)
+    else groups.push([phrase])
+  }
+  return groups.map(joinPhrases)
 }
 
 const formatDollar = (v: number): string => Math.round(v).toLocaleString('en-US')
@@ -291,7 +306,7 @@ export function composeReentry(
   // re-confirm. Each is pushed at most once and each text is distinct, so the text-keyed notes
   // (`ReEntry.tsx`) never collide. None of them rides `rulesMoved`.
   if (report.pricing.namedFamilies.length > 0) {
-    noteLines.push(slots.stalenessPricing(joinFamilies(report.pricing.namedFamilies)))
+    noteLines.push(slots.stalenessPricing(pricingGroups(report.pricing.namedFamilies), report.pricing.namedFamilies.includes('medicare')))
   }
   if (report.pricing.hedged) noteLines.push(copy.stalenessPricingHedged)
   if (report.pricing.reconfirmMedicareSpending) noteLines.push(copy.stalenessReconfirmMedicareSpending)

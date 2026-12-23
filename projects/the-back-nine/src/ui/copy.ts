@@ -2226,9 +2226,10 @@ export const copy = {
   // never the hero's "today's rules" echo, never the record card's "rules have moved". PILOT-DRAFTED
   // WORDS: what these lines may not say, above, is the law; the words themselves are open.
   //
-  // The named line composes the EXPOSED families' phrases (`slots.stalenessPricing`); Medicare's
-  // phrase names the income levels where the surcharge starts, because the method change moved those
-  // lines themselves (the conversion room a household may have planned against), not only a cost.
+  // The named line composes the EXPOSED families' phrases (`slots.stalenessPricing`), in sentences of 20
+  // words at most. With Medicare named, a sentence of its own (`stalenessPricingMedicareLevels`) names the
+  // income levels where the surcharge starts, because the method change moved those lines themselves (the
+  // conversion room a household may have planned against), not only a cost.
   stalenessPricingTax: 'your taxes',
   stalenessPricingStateTax: 'your state tax',
   stalenessPricingContributions: 'your yearly deposit limits',
@@ -2239,7 +2240,8 @@ export const copy = {
   // "the staleness phrase" — closed);
   // it borrows the survivor-ratio label's own calm frame ("if one of you is on your own").
   stalenessPricingSpending: 'your spending if one of you is on your own',
-  stalenessPricingMedicare: 'your Medicare costs, including the income levels where the Medicare surcharge starts',
+  stalenessPricingMedicare: 'your Medicare costs',
+  stalenessPricingMedicareLevels: 'This includes the income levels where Medicare’s income surcharge starts.',
   // The nameless twin — a method change the household may or may not have crossed (saved ON its ship
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
   // data moved (the aggregate's sentence would be false here) and never names a figure.
@@ -8784,10 +8786,15 @@ export const slots = {
   /** …and the same dated before that year. */
   stalenessSaleOpenBeforeLine: (name: string, kept: string, year: number, saveYear: number): string =>
     `“${name}” is a home sale in ${year} that leaves $${kept} to invest. Your account balances are from ${saveYear}. If the sale had closed by then, open it under Profile → Income and say so. B9 then counts its money once, and still counts its tax.`,
-  /** The engine-method line (see `copy.stalenessPricing*`): ONE sentence naming only the families
-   *  the household's run priced, Medicare last (its phrase carries its own trailing clause). */
-  stalenessPricing: (families: string): string =>
-    `After you saved, B9 changed how it works out ${families}. It now uses the new method.`,
+  /** The engine-method line (see `copy.stalenessPricing*`): ONE line naming only the families the household's run
+   *  priced, Medicare last. `groups`: one sentence each, already joined and short enough for the 20-word rule
+   *  (`pricingGroups` in `reentryChrome.ts`). `medicare`: it is named, so the surcharge's levels follow it. */
+  stalenessPricing: (groups: readonly string[], medicare: boolean): string =>
+    [
+      ...groups.map((g, i) => (i === 0 ? `After you saved, B9 changed how it works out ${g}.` : `It did the same for ${g}.`)),
+      ...(medicare ? [copy.stalenessPricingMedicareLevels] : []),
+      'B9 now uses the new method.',
+    ].join(' '),
   /** The date hero's ANCHORED framing (U13): the relative years re-derived against wall
    *  time + the wall-time-stable calendar label — the calendar year never decays, the "~N
    *  years" is always from TODAY (a re-opened old plan must not replay the count it carried on

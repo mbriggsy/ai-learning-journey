@@ -125,7 +125,7 @@ function EditDrawer({ open, onOpenChange, tray, pending, onSave }: { readonly op
     if (open) setDraft(pending.on)
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} title={copy.stressEditTitle} closeLabel={copy.trayClose} cancelLabel={copy.trayCancel} saveLabel={copy.traySave} onSave={() => onSave(draft)}>
+    <Drawer open={open} onOpenChange={onOpenChange} title={copy.stressEditTitle} closeLabel={copy.profileDrawerClose} cancelLabel={copy.trayCancel} saveLabel={copy.traySave} onSave={() => onSave(draft)}>
       <div className="flex flex-col gap-6" data-stress-edit="">
         <DrawerFields>
           <fieldset className="flex flex-col gap-2">

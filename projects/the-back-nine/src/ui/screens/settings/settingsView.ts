@@ -144,7 +144,8 @@ const disclosure = (id: MethodologyDisclosure['id']): MethodologyDisclosure => {
 }
 
 /** A methodology disclosure as a row: its name, its lines for this draft's arm (the working-year row reads the W arm
- *  where the run carries W, one state-tax line by the W answer's reading, one left-over line by the shown state). */
+ *  where the run carries W, one state-tax line by the W answer's reading, one left-over line by the shown state, and no
+ *  early-withdrawal line while the plan leaves retirement accounts alone before 59½). */
 /** One one-time item's line on Settings, in its card's words: a gift's amount and year; a sale's year and what it keeps,
  *  or, closed by the save (R17), only that it closed. Exhaustive over the kind (insight 147). */
 function settingsOneTimeValue(item: OneTimeInflow): string {
@@ -169,7 +170,7 @@ function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
-      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d))
+      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free')
   return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
 }
 

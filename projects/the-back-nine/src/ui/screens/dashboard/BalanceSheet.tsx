@@ -236,7 +236,7 @@ export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDeta
           ? {
               handle: { label: copy.balanceSheetHandle, open: detailsOpen, onOpenChange: onDetailsOpen, controls: TRAY_ID },
               tray: (
-                <Tray id={TRAY_ID} open={detailsOpen} onOpenChange={onDetailsOpen} title={copy.balanceSheetHandle} closeLabel={copy.trayClose}>
+                <Tray id={TRAY_ID} open={detailsOpen} onOpenChange={onDetailsOpen} title={copy.balanceSheetHandle} closeLabel={copy.profileDrawerClose}>
                   <Breakdown view={view} />
                 </Tray>
               ),

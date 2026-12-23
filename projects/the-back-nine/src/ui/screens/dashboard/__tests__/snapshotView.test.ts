@@ -134,6 +134,8 @@ describe('Snapshot: Invested accounts, never net worth', () => {
       copy.snapshotInvestedRoth,
       copy.snapshotInvestedHsa,
     ])
+    // "Taxable" says what it holds, under its own row; no other name needs it.
+    expect(view.invested.rows.map((r) => r.holds)).toEqual([copy.investBucketTaxableHolds, undefined, undefined, undefined])
     expect(view.invested.stopgap).toBe(copy.snapshotInvestedStopgap)
     expect(view.invested.asEntered).toBe(copy.snapshotInvestedAsEntered)
   })

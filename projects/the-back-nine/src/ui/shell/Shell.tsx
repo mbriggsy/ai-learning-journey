@@ -222,7 +222,7 @@ export interface ShellProps {
   /** The guided re-walk (the aged line's re-confirm door): back to the walk-through with every answer kept (IntakeApp
    *  asks first over anything the leave would drop). */
   readonly onReview?: () => void
-  /** P3·U13 — a staleness clock fired at unlock: the StaleBanner carries the "figured fresh under today's rules" note. */
+  /** P3·U13 — a staleness clock fired at unlock: the StaleBanner carries the "B9 used today’s rules" note. */
   readonly stalenessNote?: boolean
   /** Build 2's clause host (`composeReentry`, session-lifetime): a moved left over rides the rules note as a clause. */
   readonly leftOverClauseHost?: boolean
@@ -360,7 +360,7 @@ const WITHHELD_WORDS: Readonly<Record<Extract<TableRun, { kind: 'withheld' }>['r
 /** Your plan's rows in one future, from the store's answer and that future's newest result. Until the newest answer's
  *  rows land, the rows on screen stay, marked as updating (KTD9, KTD13). */
 function planRows(run: TableRun, result: ViewResult | undefined, refiguring: boolean): RunRows {
-  // The answer itself failed: never "your answer is untouched" (the table's own error words), and never rows from before.
+  // The answer itself failed: never "Your plan and your answer haven’t changed" (the table's own error words), and never rows from before.
   if (run.kind === 'answer-error') return { kind: 'withheld', words: copy.workbenchTableAnswerError }
   if (run.kind === 'withheld') return { kind: 'withheld', words: WITHHELD_WORDS[run.reason] }
   const current = run.kind === 'run' ? run.key : null
@@ -843,8 +843,8 @@ export default function Shell({
   const [pageAsk, setPageAsk] = useState<ShellLeaveAsk | null>(null)
   // A what-if holding a change the plan doesn't, or a tray edit not yet run, is unkept work: IntakeApp asks before a
   // leave drops it, and holds the browser's own leave dialog over it (insight 112: every way out holds). Told to
-  // IntakeApp, never put in the open entries' count: the entries' ask says "changes you finished stay in your plan",
-  // which a what-if is not. A lowered deposit waiting for the employer's figure is a tray edit too.
+  // IntakeApp, never put in the open entries' count: the entries' ask speaks of "changes … that aren’t in your plan yet",
+  // and a what-if is never part of it. A lowered deposit waiting for the employer's figure is a tray edit too.
   const whatIfHeld = whatIf.held || trayAwaiting.size > 0 || boxHeld
   useEffect(() => {
     onWhatIfHeld?.(whatIfHeld)
@@ -1614,7 +1614,7 @@ export default function Shell({
   // no answer to read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
   // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in
   // this page's words; an indeterminate answer (worked out, with no reading) prints the pinned words too (the ring's "Not
-  // enough to read yet"), never "fills in once … worked out"; else the page's own waiting words (an answer is being
+  // enough to count yet"), never "fills in once … worked out"; else the page's own waiting words (an answer is being
   // worked out). Where the pinned words name facts still owed, they come with each fact's door (`pinnedPageWords`), and
   // the page draws the facts in the words' place.
   const noAnswerWords = useCallback(
@@ -2070,7 +2070,7 @@ export default function Shell({
     else if (door.kind === 'tray') tryLever(door.lever)
     else {
       // The heirs' bracket is set on Tax Strategies' Strategies tab, and where a Winner card shows, its picker sits
-      // behind "Pick again": the door opens both, so it lands on the control it names. A goal picked there and never
+      // behind "Aim at a different goal": the door opens both, so it lands on the control it names. A goal picked there and never
       // found is let go, so the picker opens on the plan's own goal, the one the door's row reads (milestone 3's review,
       // round 3: a held "Pay less tax" drew no bracket control).
       setPickedGoal(undefined)
@@ -2195,7 +2195,7 @@ export default function Shell({
       })
     // With no saved plan yet, Keep opens the save steps and the shell unmounts for them: over an entry not yet added or a
     // deposit change still waiting for the employer's figure (neither is in the what-if being kept), ask first, as the
-    // lock menu's own save does (insight 112: every way out holds). Never the "isn't kept" words: this what-if is kept.
+    // lock menu's own save does (insight 112: every way out holds). Never the "haven’t kept" words: this what-if is kept.
     const buffers = unsavedBuffersHeld() > 0
     const awaiting = trayAwaiting.size > 0
     if (writes.kind === 'open' && writes.ceremony && (buffers || awaiting)) {

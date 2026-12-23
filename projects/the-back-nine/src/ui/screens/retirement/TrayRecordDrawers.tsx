@@ -69,7 +69,7 @@ export function TrayIncomeDrawer({
         if (!o) onClose()
       }}
       title={copy.trayIncomeTitle}
-      closeLabel={copy.trayClose}
+      closeLabel={copy.profileDrawerClose}
       cancelLabel={copy.trayCancel}
       saveLabel={copy.traySave}
       onSave={() => {
@@ -200,7 +200,7 @@ export function TrayAccountDrawer({
         if (!o) onClose()
       }}
       title={copy.trayAccountTitle}
-      closeLabel={copy.trayClose}
+      closeLabel={copy.profileDrawerClose}
       cancelLabel={copy.trayCancel}
       saveLabel={copy.traySave}
       onSave={() => {

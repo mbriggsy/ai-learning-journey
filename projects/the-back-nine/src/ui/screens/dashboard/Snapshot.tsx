@@ -216,9 +216,14 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
         <Card title={invested.title} action={<OpenLink door={doors.facts} words={copy.snapshotInvestedOpen} />} className="laptop:col-start-2 laptop:row-start-2" name="invested">
           <dl className="flex flex-col">
             {invested.rows.map((row) => (
-              <div key={row.label} className="flex justify-between gap-4 py-1.5 text-body text-stone-900">
+              <div key={row.label} className="flex flex-wrap justify-between gap-x-4 py-1.5 text-body text-stone-900">
                 <dt>{row.label}</dt>
                 <dd className="tabular-nums">{row.value}</dd>
+                {row.holds !== undefined ? (
+                  <dd className="w-full text-label text-stone-600" data-invested-holds="">
+                    {row.holds}
+                  </dd>
+                ) : null}
               </div>
             ))}
             <div className="mt-1 flex justify-between gap-4 border-t border-stone-300 pt-2 text-body font-semibold text-stone-900">

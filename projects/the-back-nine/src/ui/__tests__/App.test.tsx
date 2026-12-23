@@ -48,25 +48,37 @@ vi.mock('../IntakeApp', () => ({
 // the wiped-device survivor. A null-stub left it unpinned at every level: flipping it to
 // hydrate:false dropped the survivor into a blank fresh intake and survived the suite.
 vi.mock('../RecoveryFlow', () => ({
-  RecoveryFlow: ({ onRecovered }: { onRecovered: () => void }) => (
+  RecoveryFlow: ({ onRecovered, onRestoreBackup }: { onRecovered: () => void; onRestoreBackup?: () => void }) => (
     <div data-testid="recovery-flow">
       <button type="button" onClick={onRecovered}>
         recovery-recovered
+      </button>
+      <button type="button" onClick={onRestoreBackup}>
+        recovery-restore
       </button>
     </div>
   ),
 }))
 // A PROPS-ECHO stub (insight 066), not a swallowing null: it echoes whether App wired an `onBack`
 // (the cold-vs-damaged signal) into a data-attribute, and renders a Back button ONLY when onBack was
-// passed — so a test can drive the real App round trip (restore-cold → Back → cold) through it.
+// passed — so a test can drive the real App round trip (restore-cold → Back → cold) through it. The
+// same for `replaces` and `onCancel` (the mount over a plan proven damaged), and its `onRestored`.
 vi.mock('../RestoreFlow', () => ({
-  RestoreFlow: ({ onBack }: { onBack?: () => void }) => (
-    <div data-testid="restore-flow" data-has-onback={String(onBack !== undefined)}>
+  RestoreFlow: ({ onBack, replaces = false, onCancel, onRestored }: { onBack?: () => void; replaces?: boolean; onCancel?: () => void; onRestored: (notice: null) => void }) => (
+    <div data-testid="restore-flow" data-has-onback={String(onBack !== undefined)} data-replaces={String(replaces)}>
       {onBack && (
         <button type="button" onClick={onBack}>
           restore-back
         </button>
       )}
+      {onCancel && (
+        <button type="button" onClick={onCancel}>
+          restore-cancel
+        </button>
+      )}
+      <button type="button" onClick={() => onRestored(null)}>
+        restore-restored
+      </button>
     </div>
   ),
 }))
@@ -208,6 +220,8 @@ describe("App — ColdStart's restore door routes to the shared RestoreFlow and 
     render(<App />)
     const flow = await screen.findByTestId('restore-flow')
     expect(flow).toHaveAttribute('data-has-onback', 'false')
+    expect(flow).toHaveAttribute('data-replaces', 'false') // no ask: the store already takes a restore here
+    expect(screen.queryByRole('button', { name: 'restore-cancel' })).toBeNull()
     // No Back button, and no ColdStart to return to — the damaged mount stays byte-identical.
     expect(screen.queryByRole('button', { name: 'restore-back' })).toBeNull()
     expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
@@ -258,6 +272,44 @@ describe("App — ColdStart's restore door routes to the shared RestoreFlow and 
     expect(await screen.findByLabelText(copy.unlockLabel)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
     expect(screen.queryByTestId('restore-flow')).toBeNull()
+  })
+})
+
+describe('App — a plan proven damaged at the unlock opens the restore that may replace it', () => {
+  async function failTheUnlock() {
+    unlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: '' })
+    const field = await driveToUnlockScreen()
+    fireEvent.change(field, { target: { value: 'plinth otter vivid casket 92' } })
+    fireEvent.click(screen.getByRole('button', { name: copy.unlockButton }))
+    fireEvent.click(await screen.findByRole('button', { name: copy.coldStartRestoreAction }))
+    return screen.findByTestId('restore-flow')
+  }
+
+  it('from the unlock face: the mount asks (`replaces`), passes no onBack, and its cancel returns to the unlock', async () => {
+    const flow = await failTheUnlock()
+    expect(flow).toHaveAttribute('data-replaces', 'true')
+    expect(flow).toHaveAttribute('data-has-onback', 'false') // onBack would swap in the cold start's words
+    expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
+    expect(screen.queryByLabelText(copy.unlockLabel)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'restore-cancel' }))
+    expect(await screen.findByLabelText(copy.unlockLabel)).toBeInTheDocument()
+    expect(screen.queryByTestId('restore-flow')).toBeNull()
+  })
+
+  it('a finished restore opens the plan, hydrated and writable', async () => {
+    await failTheUnlock()
+    fireEvent.click(screen.getByRole('button', { name: 'restore-restored' }))
+    const stub = await screen.findByText('intake stub')
+    expect(stub).toHaveAttribute('data-hydrate', 'true')
+    expect(stub).toHaveAttribute('data-read-only', 'false')
+  })
+
+  it('from the recovery face: the same mount', async () => {
+    await driveToUnlockScreen()
+    fireEvent.click(screen.getByRole('button', { name: copy.unlockForgot }))
+    await screen.findByTestId('recovery-flow', undefined, { timeout: 5_000 })
+    fireEvent.click(screen.getByRole('button', { name: 'recovery-restore' }))
+    expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-replaces', 'true')
   })
 })
 

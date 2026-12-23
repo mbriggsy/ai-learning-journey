@@ -8,8 +8,9 @@ import { openNewerVersion, type NewerVersionOutcome } from './updateApply'
 const LOOK_LIMIT_MS = 30_000
 
 /**
- * The door on every face that says a newer version of B9 saved what this one cannot open: the unlock, recovery and
- * restore faces (`unlockNewerVersion`) and the cold start's kept setup (`coldStartUnreadable`). Before it, those faces
+ * The door on every face that says a newer version of B9 may open what this one cannot: the unlock, recovery and
+ * restore faces (`unlockNewerVersion`), the plan the unlock and recovery faces cannot decode (`unlockDataUnopenable`)
+ * and the cold start's kept setup (`coldStartUnreadable`). Before it, those faces
  * named an update and gave no way to it (insight 054: a face that names a remedy carries the control for it).
  *
  * It is drawn BESIDE the face's sentence, never inside its alert: the sentence is the refusal, the door is the way on.

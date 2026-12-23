@@ -81,7 +81,7 @@ describe('UnlockScreen — the returning-user door', () => {
   })
 
   it('maps the honesty-critical arms through the seam: data-damaged and newer-version get their OWN calm copy (never conflated)', async () => {
-    unlock.mockResolvedValue({ ok: false, reason: 'data-damaged', detail: 'model ciphertext failed authentication' })
+    unlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'model ciphertext failed authentication' })
     render(<UnlockScreen onUnlocked={vi.fn()} />)
     fireEvent.change(field(), { target: { value: 'x' } })
     fireEvent.click(openBtn())
@@ -100,6 +100,51 @@ describe('UnlockScreen — the returning-user door', () => {
     // Forgiven on re-edit, and the door goes with the sentence.
     fireEvent.change(field(), { target: { value: 'xy' } })
     expect(screen.queryByRole('button', { name: copy.newerVersionGet })).toBeNull()
+  })
+
+  describe('the restore door — on the proven-damaged face only', () => {
+    const restoreDoor = () => screen.queryByRole('button', { name: copy.coldStartRestoreAction })
+    const newerDoor = () => screen.queryByRole('button', { name: copy.newerVersionGet })
+    async function failWith(result: object, onRestoreBackup?: () => void) {
+      unlock.mockResolvedValue({ ok: false, ...result })
+      render(<UnlockScreen onUnlocked={vi.fn()} {...(onRestoreBackup ? { onRestoreBackup } : {})} />)
+      expect(restoreDoor(), 'no door before an attempt').toBeNull()
+      fireEvent.change(field(), { target: { value: 'x' } })
+      fireEvent.click(openBtn())
+      return screen.findByRole('alert')
+    }
+
+    it('a plan proven damaged carries it, beside the alert and never inside it; a re-edit takes it away', async () => {
+      const onRestoreBackup = vi.fn()
+      const alert = await failWith({ reason: 'data-damaged', remedy: 'restore', detail: '' }, onRestoreBackup)
+      expect(alert.textContent).toBe(copy.unlockDataDamaged)
+      const door = restoreDoor()!
+      expect(alert.contains(door)).toBe(false)
+      expect(newerDoor()).toBeNull()
+      fireEvent.click(door)
+      expect(onRestoreBackup).toHaveBeenCalledTimes(1)
+      fireEvent.change(field(), { target: { value: 'xy' } })
+      expect(restoreDoor()).toBeNull()
+    })
+
+    it('without its destination the door is not drawn (never a dead button)', async () => {
+      expect((await failWith({ reason: 'data-damaged', remedy: 'restore', detail: '' })).textContent).toBe(copy.unlockDataDamaged)
+      expect(restoreDoor()).toBeNull()
+    })
+
+    it('PLANTED-FAIL: a plan this build cannot decode gets the newer version’s door and NO restore', async () => {
+      const alert = await failWith({ reason: 'data-damaged', remedy: 'newer-version', detail: '' }, vi.fn())
+      expect(alert.textContent).toBe(copy.unlockDataUnopenable)
+      expect(newerDoor()).toBeInTheDocument()
+      expect(restoreDoor()).toBeNull()
+    })
+
+    it('PLANTED-FAIL: a refused passphrase gets neither door (it cannot tell a typo from damage)', async () => {
+      const alert = await failWith({ reason: 'wrong-passphrase' }, vi.fn())
+      expect(alert.textContent).toBe(copy.unlockWrongCredential)
+      expect(restoreDoor()).toBeNull()
+      expect(newerDoor()).toBeNull()
+    })
   })
 
   it('a THROWN unlock surfaces the calm generic — never "damaged" — and the remounted form regains heading focus', async () => {

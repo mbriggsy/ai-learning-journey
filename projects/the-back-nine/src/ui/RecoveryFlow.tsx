@@ -24,6 +24,10 @@
  *
  * Act 6 · RC19: a page before unlock in the login card's style (`src/ui/kit/VaultCard.tsx`); the steps, their guards and
  * their order are unchanged.
+ *
+ * A PLAN THE WORD OPENED AND B9 STILL CANNOT READ (2026-12-23) gets the same two doors as the unlock screen, by the same
+ * law (`UnlockScreen.tsx`): the restore on `unlockDataDamaged`, a newer version on `unlockDataUnopenable`, and none on a
+ * refused word.
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { copy } from './copy'
@@ -50,6 +54,7 @@ function remintErrorKey(reason: 'no-session-key' | 'open-in-another-tab' | 'op-i
 export function RecoveryFlow({
   onRecovered,
   onExit,
+  onRestoreBackup,
 }: {
   /** The re-mint committed and the session is unlocked (`currentModel()` is populated by the
    *  recovery decode); App transitions to IntakeApp with `hydrateFromVault`. */
@@ -58,6 +63,8 @@ export function RecoveryFlow({
    *  set-new step routes through {@link handleBail} so the recovery-unlocked session is LOCKED
    *  first (never a silently read-only session left behind). */
   readonly onExit: () => void
+  /** The restore that may replace a plan proven damaged. Drawn only on that face; omitted, no button. */
+  readonly onRestoreBackup?: () => void
 }) {
   const [step, setStep] = useState<Step>('word')
   const [word, setWord] = useState('')
@@ -199,7 +206,12 @@ export function RecoveryFlow({
                 onEnter={() => void handleWord()}
               >
                 {errorKey !== null && <FieldNote id={errId}>{copy[errorKey]}</FieldNote>}
-                {errorKey === 'unlockNewerVersion' && <NewerVersionDoor />}
+                {(errorKey === 'unlockNewerVersion' || errorKey === 'unlockDataUnopenable') && <NewerVersionDoor />}
+                {errorKey === 'unlockDataDamaged' && onRestoreBackup && (
+                  <Button variant="secondary" className="self-start" onClick={onRestoreBackup}>
+                    {copy.coldStartRestoreAction}
+                  </Button>
+                )}
               </PassphraseField>
 
               <div className={VAULT_ACTIONS}>

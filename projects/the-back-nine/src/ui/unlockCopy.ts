@@ -10,14 +10,17 @@
  * user-chosen passphrases — there is no longer a structurally-distinguishable phrase
  * error (the old BIP-39 bad-checksum / unknown-word / wrong-count class is gone), so a
  * wrong recovery credential hedges exactly like a wrong daily passphrase. `newer-version`
- * is its own calm class (update the app), never "damaged". This distinction is the whole
+ * is its own calm class (update the app), never "damaged". `data-damaged` splits on the
+ * store's own `remedy`: broken records are named as damage and may be replaced from a
+ * backup, and a plan that decrypts whole but this build cannot decode is not damage, so
+ * its words point at a newer version and never at a restore. This distinction is the whole
  * reason the seam exists — it is the planted-fail-tested decision; the screen is dumb
  * wiring that renders `copy[key]`.
  *
  * Holds NO strings: returns a copy KEY, so `copyGuard` stays the single enumerated
  * honesty surface.
  */
-import type { UnlockResult, RecoveryUnlockResult, SaveResult } from '@store/session'
+import type { DamageRemedy, UnlockResult, RecoveryUnlockResult, SaveResult } from '@store/session'
 import type { RestoreResult } from '@store/backup'
 
 /** The `{ ok: false }` arms of both decrypt-on-return paths (passphrase unlock + recovery
@@ -28,7 +31,8 @@ export type UnlockFailure = FailArm<UnlockResult> | FailArm<RecoveryUnlockResult
 
 export type UnlockCopyKey =
   | 'unlockWrongCredential' // GCM-ambiguous: typo-first, damage-second, never "corrupt"
-  | 'unlockDataDamaged' // distinguishable damage (credential already authenticated)
+  | 'unlockDataDamaged' // distinguishable damage (credential already authenticated) — a restore may replace it
+  | 'unlockDataUnopenable' // decrypted whole, refused by this build's decoder — a newer version may open it, NEVER "damaged"
   | 'unlockNewerVersion' // saved by a newer app version — NEVER "damaged"
   | 'unlockNoVault' // the vault is gone (evicted between load and unlock)
   | 'unlockOpenElsewhere' // open in another tab — close it there first
@@ -38,6 +42,20 @@ export type UnlockCopyKey =
 export type UnlockMessage =
   | { readonly kind: 'silent' } // user cancelled — show nothing
   | { readonly kind: 'plain'; readonly key: UnlockCopyKey }
+
+/** The two ends of `data-damaged`, exhaustive over the store's `remedy` so a new one fails to compile here. */
+function damagedKey(remedy: DamageRemedy): 'unlockDataDamaged' | 'unlockDataUnopenable' {
+  switch (remedy) {
+    case 'restore':
+      return 'unlockDataDamaged'
+    case 'newer-version':
+      return 'unlockDataUnopenable'
+    default: {
+      const _exhaustive: never = remedy
+      throw new Error(`describeUnlockFailure: unmapped remedy ${String(_exhaustive)}`)
+    }
+  }
+}
 
 /**
  * Map a decrypt-on-return failure to the calm message the screen should show. The
@@ -60,7 +78,7 @@ export function describeUnlockFailure(failure: UnlockFailure): UnlockMessage {
       return { kind: 'plain', key: 'unlockWrongCredential' }
 
     case 'data-damaged':
-      return { kind: 'plain', key: 'unlockDataDamaged' }
+      return { kind: 'plain', key: damagedKey(failure.remedy) }
     case 'newer-version':
       return { kind: 'plain', key: 'unlockNewerVersion' }
     case 'no-vault':
@@ -141,7 +159,8 @@ export type RestoreFailure = Extract<RestoreResult, { readonly ok: false }>
 export type RestoreCopyKey =
   | 'restoreFileDamaged' // the file failed the format gate, base64, or GCM under an authenticated word
   | 'restoreWrongCredential' // GCM-ambiguous: wrong word OR rotted wrap in THIS copy — steer to another copy
-  | 'restoreVaultExists' // an intact vault appeared between the probe and the write (TOCTOU refusal)
+  | 'restoreVaultExists' // what is stored is not the damaged plan this restore may replace (healthy, or since repaired)
+  | 'restoreOpenElsewhere' // a replace while another tab has the plan open — save it THERE first, it may be the last good copy
   | 'unlockNewerVersion' // file envelope (newer-format) or model (newer-version) from a newer app — NEVER "damaged"
   | 'recoverEqualsError' // the backend negative-pairing mirror bounced (the UI pre-check is the fast path)
   | 'saveErrorQuota'
@@ -156,7 +175,7 @@ export type RestoreMessage =
   | { readonly anchor: 'file'; readonly key: 'restoreFileDamaged' | 'unlockNewerVersion' }
   | { readonly anchor: 'word'; readonly key: 'restoreWrongCredential' }
   | { readonly anchor: 'setNew'; readonly key: 'recoverEqualsError' }
-  | { readonly anchor: 'operation'; readonly key: 'restoreVaultExists' | 'saveErrorQuota' | 'saveErrorFailed' }
+  | { readonly anchor: 'operation'; readonly key: 'restoreVaultExists' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed' }
 
 /**
  * Map a restore failure to its calm message + the step that can fix it. Exhaustive over
@@ -181,6 +200,9 @@ export function describeRestoreFailure(failure: RestoreFailure): RestoreMessage 
       return { key: 'recoverEqualsError', anchor: 'setNew' }
     case 'vault-exists':
       return { key: 'restoreVaultExists', anchor: 'operation' }
+    // Never `unlockOpenElsewhere`: its "Close it there" would throw away the copy that tab may hold.
+    case 'open-in-another-tab':
+      return { key: 'restoreOpenElsewhere', anchor: 'operation' }
     case 'quota':
       return { key: 'saveErrorQuota', anchor: 'operation' }
     case 'write-failed':

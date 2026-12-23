@@ -11,6 +11,13 @@
  * untouched. A pre-clear here would DESTROY it — the one data-loss path this surface must never
  * reintroduce.
  *
+ * REPLACING A PLAN PROVEN UNREADABLE (`replaces`, 2026-12-23): the unlock and recovery faces open this
+ * flow when the credential was right and the stored plan still failed. It is the same flow with one
+ * step more: `confirm` stands between the new passphrase and the restore call, asks once, and offers
+ * to keep the plan first. The ask is this screen's; the safety is the store's, which replaces only the
+ * exact bytes the session proved unreadable, only after the file and the word are proven, and never
+ * while another tab has the plan open (session.ts `restore`, backup.ts `restoreVault`).
+ *
  * FAILURE ROUTING LIVES IN THE SEAM (`describeRestoreFailure`): each failure lands back on the
  * step that can fix it — wrong word re-opens the WORD field, a damaged file re-opens the FILE
  * picker (steering to ANOTHER copy, never "gone"), the negative-pairing bounce lands on set-new.
@@ -38,15 +45,17 @@ import { PassphraseStep } from './PassphraseStep'
 import { NewerVersionDoor } from './NewerVersionDoor'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
-type Step = 'file' | 'word' | 'setNew' | 'restoring' | 'error'
+type Step = 'file' | 'word' | 'setNew' | 'confirm' | 'restoring' | 'error'
 
 type FileErrorKey = 'restoreFileReadError' | 'restoreFileDamaged' | 'unlockNewerVersion'
-type OpErrorKey = 'restoreVaultExists' | 'saveErrorQuota' | 'saveErrorFailed'
+type OpErrorKey = 'restoreVaultExists' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed'
 
 export function RestoreFlow({
   onRestored,
   onExitToUnlock,
   onBack,
+  replaces = false,
+  onCancel,
 }: {
   /** The restore committed AND the auto-unlock opened it (`currentModel()` is populated); App
    *  transitions to IntakeApp with `hydrateFromVault`. `notice` is the read-only-open caveat key
@@ -64,6 +73,11 @@ export function RestoreFlow({
    *  `damaged` mount, which stays byte-identical: no Back, the damaged intro. Only the file step —
    *  past it the in-flow Backs already navigate WITHIN the flow. */
   readonly onBack?: () => void
+  /** A plan is stored here and this session proved it unreadable: ask once before the restore replaces it. Never
+   *  `onBack`, whose presence means a device with NO plan and swaps in that intro. */
+  readonly replaces?: boolean
+  /** With `replaces`: the way out that keeps the stored plan (the file step's Back and the ask's first button). */
+  readonly onCancel?: () => void
 }) {
   const [step, setStep] = useState<Step>('file')
   const [fileName, setFileName] = useState<string | null>(null)
@@ -83,6 +97,11 @@ export function RestoreFlow({
   const fileErrId = useId()
   const wordId = useId()
   const wordErrId = useId()
+  const askId = useId()
+  const warnId = useId()
+
+  // The file step's way out: to the cold start, or back to the unlock screen with the stored plan untouched.
+  const leave = onBack ?? (replaces ? onCancel : undefined)
 
   // The ONE polite live region (the SaveFlow pattern) — a stable announcer (callback ref binds late).
   const announcer = useLiveAnnouncer()
@@ -116,6 +135,10 @@ export function RestoreFlow({
     }
     setPairError(null)
     newPassRef.current = checked
+    if (replaces) {
+      setStep('confirm')
+      return
+    }
     void runRestore()
   }
 
@@ -239,10 +262,10 @@ export function RestoreFlow({
               >
                 {copy.flowNext}
               </Button>
-              {/* Only on the cold-entry door: a change-of-mind returns to ColdStart. The damaged
-                  mount passes no onBack — its file step is the flow's first, with nowhere to go back to. */}
-              {onBack && (
-                <Button variant="neutral" onClick={onBack}>
+              {/* The cold-entry door returns to ColdStart, and a replace returns to the unlock screen. The
+                  `damaged` mount passes neither — its file step is the flow's first, with nowhere to go back to. */}
+              {leave && (
+                <Button variant="neutral" onClick={leave}>
                   {copy.flowBack}
                 </Button>
               )}
@@ -315,6 +338,30 @@ export function RestoreFlow({
             externalError={pairError}
             onFieldEdit={() => setPairError(null)}
           />
+        )}
+
+        {/* The one ask before a stored plan is replaced (the cold start's "Start over" ask, copied): the button that keeps
+            the plan comes first and holds the focus. */}
+        {step === 'confirm' && (
+          <section className="flex flex-col gap-6" data-restore-step="confirm">
+            <VaultHeading>{copy.restoreHeading}</VaultHeading>
+            <div role="alertdialog" aria-labelledby={askId} aria-describedby={warnId} className="flex flex-col gap-3">
+              <p id={askId} className="text-body font-semibold text-stone-900">
+                {copy.restoreReplaceAsk}
+              </p>
+              <p id={warnId} className="text-body text-stone-600">
+                {copy.restoreReplaceWarn}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="primary" autoFocus onClick={() => onCancel?.()}>
+                  {copy.restoreReplaceNo}
+                </Button>
+                <Button variant="secondary" onClick={() => void runRestore()}>
+                  {copy.restoreReplaceYes}
+                </Button>
+              </div>
+            </div>
+          </section>
         )}
 
         {step === 'restoring' && <VaultPending status={copy.securingStatus} />}

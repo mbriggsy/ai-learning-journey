@@ -104,6 +104,36 @@ describe('RecoveryFlow — the word step', () => {
     expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
   })
 
+  it.each([
+    { face: 'a plan proven damaged', result: { reason: 'data-damaged', remedy: 'restore', detail: '' }, says: copy.unlockDataDamaged, restore: true, newer: false },
+    { face: 'PLANTED-FAIL: a plan this build cannot decode', result: { reason: 'data-damaged', remedy: 'newer-version', detail: '' }, says: copy.unlockDataUnopenable, restore: false, newer: true },
+    { face: 'PLANTED-FAIL: a refused word', result: { reason: 'wrong-recovery-passphrase' }, says: copy.unlockWrongCredential, restore: false, newer: false },
+  ])('$face: the restore door is drawn $restore, the newer version’s $newer', async ({ result, says, restore, newer }) => {
+    recoveryUnlock.mockResolvedValue({ ok: false, ...result })
+    const onRestoreBackup = vi.fn()
+    render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} onRestoreBackup={onRestoreBackup} />)
+    fireEvent.change(wordField(), { target: { value: WORD } })
+    fireEvent.click(openBtn())
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(says)
+    expect(screen.queryByRole('button', { name: copy.newerVersionGet }) !== null).toBe(newer)
+    const door = screen.queryByRole('button', { name: copy.coldStartRestoreAction })
+    expect(door !== null).toBe(restore)
+    if (door === null) return
+    expect(alert.contains(door)).toBe(false)
+    fireEvent.click(door)
+    expect(onRestoreBackup).toHaveBeenCalledTimes(1)
+  })
+
+  it('without its destination the restore door is not drawn (never a dead button)', async () => {
+    recoveryUnlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: '' })
+    render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} />)
+    fireEvent.change(wordField(), { target: { value: WORD } })
+    fireEvent.click(openBtn())
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockDataDamaged)
+    expect(screen.queryByRole('button', { name: copy.coldStartRestoreAction })).toBeNull()
+  })
+
   it('a THROWN recoveryUnlock (programming error / offline chunk miss) surfaces the calm generic — NEVER "damaged"', async () => {
     // The throw bypasses describeUnlockFailure entirely (session rethrows non-CipherAuthError on
     // purpose), so this catch is the SOLE realization of the never-mislabel law on this path —

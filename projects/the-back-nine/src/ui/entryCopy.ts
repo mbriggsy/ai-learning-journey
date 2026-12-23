@@ -85,9 +85,12 @@ export const entryCopy = {
   unlockWrongCredential:
     'That didn’t open it. Check for typos and look-alikes: a one and an l, a zero and an O. If your passphrase and your recovery word both fail here, the saved plan may be damaged. Then use your backup file in another browser.',
   unlockDataDamaged:
-    'The saved plan on this device couldn’t be read — it looks damaged. Your backup file and recovery word are the way to restore it.',
+    'B9 can’t read the plan saved in this browser. It looks damaged. Your backup file and your recovery word can bring it back.',
+  // The plan decrypted whole and this build could not decode it (2026-12-23): not damage, so it never says so, and its
+  // face carries the door to a newer version and never a restore.
+  unlockDataUnopenable: 'This version of B9 can’t open the plan saved in this browser. A newer version of B9 may open it.',
   unlockNewerVersion: 'A newer version of B9 saved this plan. Get the newer version to open it.',
-  // The door under that sentence, and under the cold start's `coldStartUnreadable` (`NewerVersionDoor.tsx`): its button,
+  // The door under that sentence, `unlockDataUnopenable` and the cold start's `coldStartUnreadable` (`NewerVersionDoor.tsx`): its button,
   // the button's words while it looks, and the three ends that leave the person on the page. "Found none" is said only
   // when B9 asked and got an answer; a server that did not answer, or an install that broke, gets the last line.
   newerVersionGet: 'Get the newer version',

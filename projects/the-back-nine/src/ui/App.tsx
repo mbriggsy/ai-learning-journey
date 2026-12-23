@@ -93,12 +93,15 @@ const RestoreFlow = lazy(() => loadRestoreFlow().then((m) => ({ default: m.Resto
  *  construction). `planting` is the DEV `?vault` step that writes a vault before the unlock screen.
  *  `restore-cold` is ColdStart's quiet restore door: a WIPED/evicted device probes no-vault → cold,
  *  and its whisper routes here to the SAME RestoreFlow the `damaged` branch mounts (backup file +
- *  recovery word → a fresh passphrase → auto-unlock), only with a Back that returns to `cold`. */
+ *  recovery word → a fresh passphrase → auto-unlock), only with a Back that returns to `cold`.
+ *  `restore-damaged` (2026-12-23) is the same flow over a plan the unlock or recovery face found
+ *  unreadable: it asks once before it replaces that plan, and its way back is `unlock`. */
 type Entry =
   | { readonly kind: 'probing' }
   | { readonly kind: 'planting' }
   | { readonly kind: 'cold'; readonly kept?: 'kept' | 'unreadable' | 'unread' }
   | { readonly kind: 'restore-cold' }
+  | { readonly kind: 'restore-damaged' }
   | { readonly kind: 'unlock' }
   | { readonly kind: 'recover' }
   | { readonly kind: 'damaged' }
@@ -127,11 +130,12 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
   }, [])
 
   // Warm each flow chunk once its launching surface is up — the forgot link's destination, and the
-  // restore surface behind BOTH its doors: the damaged branch AND ColdStart's quiet restore whisper
-  // (warm on `cold` so the wiped user's tap into restore-cold never visibly waits).
+  // restore surface behind ALL its doors: the damaged branch, ColdStart's quiet restore whisper
+  // (warm on `cold` so the wiped user's tap into restore-cold never visibly waits), and the unlock
+  // screen, whose damaged face (and the recovery flow's, reached from it) opens `restore-damaged`.
   useEffect(() => {
     if (entry.kind === 'unlock') void loadRecoveryFlow()
-    if (entry.kind === 'damaged' || entry.kind === 'cold') void loadRestoreFlow()
+    if (entry.kind === 'damaged' || entry.kind === 'cold' || entry.kind === 'unlock') void loadRestoreFlow()
   }, [entry.kind])
 
   // The startup vault probe (skipped when a dev seed/vault drives the mount). Dynamic import keeps the
@@ -233,6 +237,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
     entry.kind === 'recover' ||
     entry.kind === 'damaged' ||
     entry.kind === 'restore-cold' ||
+    entry.kind === 'restore-damaged' ||
     entry.kind === 'began'
 
   return (
@@ -267,6 +272,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
           initialPassphrase={devPrefill}
           onUnlocked={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
           onForgot={() => setEntry({ kind: 'recover' })}
+          onRestoreBackup={() => setEntry({ kind: 'restore-damaged' })}
         />
       )}
       {entry.kind === 'recover' && (
@@ -276,6 +282,18 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
             // holding the writer makes recoveryUnlock REFUSE, never open read-only) — no notice.
             onRecovered={() => setEntry({ kind: 'began', hydrate: true, notice: null })}
             onExit={() => setEntry({ kind: 'unlock' })}
+            onRestoreBackup={() => setEntry({ kind: 'restore-damaged' })}
+          />
+        </Suspense>
+      )}
+      {entry.kind === 'restore-damaged' && (
+        <Suspense fallback={null}>
+          {/* A plan is stored here and it was proven unreadable: the flow asks once before it replaces it. */}
+          <RestoreFlow
+            replaces
+            onRestored={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
+            onExitToUnlock={() => setEntry({ kind: 'unlock' })}
+            onCancel={() => setEntry({ kind: 'unlock' })}
           />
         </Suspense>
       )}

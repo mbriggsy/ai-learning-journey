@@ -48,9 +48,16 @@ describe('describeUnlockFailure — the honesty-critical error mapping', () => {
   })
 
   it('genuinely-distinguishable damage (credential already authenticated) is named plainly', () => {
-    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', detail: 'gcm' })).toEqual({
+    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'gcm' })).toEqual({
       kind: 'plain',
       key: 'unlockDataDamaged',
+    })
+  })
+
+  it('a plan that decrypted whole and would not decode is NEVER reported as damaged: it points at a newer version', () => {
+    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: 'codec' })).toEqual({
+      kind: 'plain',
+      key: 'unlockDataUnopenable',
     })
   })
 
@@ -72,7 +79,8 @@ describe('describeUnlockFailure — the honesty-critical error mapping', () => {
       { ok: false, reason: 'cancelled' },
       { ok: false, reason: 'wrong-passphrase' },
       { ok: false, reason: 'wrong-recovery-passphrase' },
-      { ok: false, reason: 'data-damaged', detail: '' },
+      { ok: false, reason: 'data-damaged', remedy: 'restore', detail: '' },
+      { ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: '' },
       { ok: false, reason: 'newer-version', got: 9 },
       { ok: false, reason: 'no-vault' },
       { ok: false, reason: 'open-in-another-tab' },
@@ -117,6 +125,12 @@ describe('the copy CONTENT law — keys are routed above; these pin the WORDS (u
     // The routing tests prove newer → unlockNewerVersion; this proves the STRING itself can never
     // drift into "damaged"/"corrupt" while the key stays green (the tautological toBe(copy.X) trap).
     expect(copy.unlockNewerVersion).not.toMatch(/damag|corrupt/i)
+    expect(copy.unlockDataUnopenable).not.toMatch(/damag|corrupt/i)
+  })
+
+  it('the other-tab refusal of a replace says to SAVE there, never to close it (that tab may hold the last good copy)', () => {
+    expect(copy.restoreOpenElsewhere).toMatch(/save it there/i)
+    expect(copy.restoreOpenElsewhere).not.toMatch(/close/i)
   })
 
   it('the GCM-ambiguous credential copy HEDGES — damage may be mentioned only as a maybe, never asserted', () => {
@@ -161,6 +175,10 @@ describe('describeRestoreFailure — the Fork A failure routing (copy + the step
       key: 'restoreVaultExists',
       anchor: 'operation',
     })
+    expect(describeRestoreFailure({ ok: false, reason: 'open-in-another-tab' })).toEqual({
+      key: 'restoreOpenElsewhere',
+      anchor: 'operation',
+    })
     expect(describeRestoreFailure({ ok: false, reason: 'quota' })).toEqual({
       key: 'saveErrorQuota',
       anchor: 'operation',
@@ -174,6 +192,7 @@ describe('describeRestoreFailure — the Fork A failure routing (copy + the step
   it('every backend fail reason maps, and every emitted key has real catalog copy', () => {
     const allReasons: RestoreFailure[] = [
       { ok: false, reason: 'vault-exists' },
+      { ok: false, reason: 'open-in-another-tab' },
       { ok: false, reason: 'file-damaged' },
       { ok: false, reason: 'newer-format' },
       { ok: false, reason: 'wrong-recovery-passphrase' },

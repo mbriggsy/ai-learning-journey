@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { RestoreFlow } from '../RestoreFlow'
 import { copy } from '../copy'
 
@@ -241,5 +241,76 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     submitNewPassphrase(NEW_PASS)
     await waitFor(() => expect(onExitToUnlock).toHaveBeenCalledTimes(1))
     expect(screen.queryByText(copy.saveErrorFailed)).toBeNull()
+  })
+})
+
+describe('RestoreFlow — over a plan found damaged (`replaces`): one ask before anything is replaced', () => {
+  const ask = () => screen.queryByRole('alertdialog', { name: copy.restoreReplaceAsk })
+  const keep = () => screen.getByRole('button', { name: copy.restoreReplaceNo })
+  const replace = () => screen.getByRole('button', { name: copy.restoreReplaceYes })
+
+  async function reachAsk(onCancel = vi.fn(), onRestored = vi.fn()) {
+    render(<RestoreFlow replaces onRestored={onRestored} onExitToUnlock={vi.fn()} onCancel={onCancel} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    await screen.findByRole('alertdialog')
+  }
+
+  it('the file step keeps the damaged intro and its Back leaves by onCancel', () => {
+    const onCancel = vi.fn()
+    render(<RestoreFlow replaces onRestored={vi.fn()} onExitToUnlock={vi.fn()} onCancel={onCancel} />)
+    expect(screen.getByText(copy.restoreIntro)).toBeInTheDocument()
+    expect(screen.queryByText(copy.restoreColdIntro)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: copy.flowBack }))
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('PLANTED-FAIL: the ask stands before any restore call; it says what goes, and the button that keeps the plan comes first and holds the focus', async () => {
+    await reachAsk()
+    expect(restore).not.toHaveBeenCalled()
+    expect(ask()).toHaveAccessibleDescription(copy.restoreReplaceWarn)
+    expect(within(ask()!).getAllByRole('button')).toEqual([keep(), replace()])
+    expect(keep()).toHaveFocus()
+  })
+
+  it('PLANTED-FAIL: "Keep the saved plan" leaves by onCancel and restore is NEVER called', async () => {
+    const onCancel = vi.fn()
+    await reachAsk(onCancel)
+    fireEvent.click(keep())
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(restore).not.toHaveBeenCalled()
+  })
+
+  it('"Replace the saved plan" calls restore ONCE with the held inputs, then opens the plan', async () => {
+    restore.mockResolvedValue({ ok: true })
+    unlock.mockResolvedValue({ ok: true, readOnly: false })
+    const onRestored = vi.fn()
+    await reachAsk(vi.fn(), onRestored)
+    fireEvent.click(replace())
+    await waitFor(() => expect(onRestored).toHaveBeenCalledTimes(1))
+    expect(restore).toHaveBeenCalledTimes(1)
+    expect(restore).toHaveBeenCalledWith(FILE_TEXT, WORD, expect.objectContaining({ value: NEW_PASS }))
+  })
+
+  it('open in another tab: its own words (save THERE first), and Try again re-runs the held inputs', async () => {
+    restore.mockResolvedValueOnce({ ok: false, reason: 'open-in-another-tab' })
+    restore.mockResolvedValueOnce({ ok: false, reason: 'vault-exists' }) // that tab saved: the plan is whole again
+    await reachAsk()
+    fireEvent.click(replace())
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreOpenElsewhere)
+    fireEvent.click(screen.getByRole('button', { name: copy.exportRetry }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(copy.restoreVaultExists))
+    expect(restore).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+  })
+
+  it('WITHOUT `replaces` there is no ask: the new passphrase goes straight to the restore', async () => {
+    restore.mockResolvedValue({ ok: false, reason: 'quota' })
+    render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    await screen.findByRole('alert')
+    expect(ask()).toBeNull()
+    expect(restore).toHaveBeenCalledTimes(1)
   })
 })

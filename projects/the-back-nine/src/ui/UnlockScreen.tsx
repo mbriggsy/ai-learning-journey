@@ -6,10 +6,15 @@
  * wordmark, the passphrase field, the blue Open button and the link to the recovery flow. The same calm contracts as the
  * first-Save ceremony (the ONE polite live region, focus-to-heading, the `aria-pressed` show/hide toggle). It is a
  * RAW-STRING single field (no confirm, no floor gate — unlock derives whatever is typed; the floor only guards a SET
- * path, kdf.ts), distinct from the reused `PassphraseStep`. No "restore from a backup file" link here: a restore over a
- * healthy vault is refused by the store (`restoreVault`'s `vault-exists`), so the link would end in a refusal after the
- * file, the word and a new passphrase (insight 054: a remedy that cannot work is never drawn). The restore door lives
- * where it can work: the cold start (a wiped device) and the damaged-vault notice.
+ * path, kdf.ts), distinct from the reused `PassphraseStep`.
+ *
+ * THE RESTORE DOOR, ON ONE FACE ONLY (2026-12-23). `unlockDataDamaged` names the backup, so it carries the button to the
+ * restore (`onRestoreBackup`), beside the alert and never inside it. It can work there and nowhere else on this screen:
+ * the passphrase opened the wrap and the plan still failed, and that proof is what lets the store replace it
+ * (`restoreVault`'s `replacing`). A refused passphrase gets no door: it cannot tell a typo from damage, and a restore
+ * over a healthy plan is refused by the store after the file, the word and a new passphrase (insight 054: a remedy that
+ * cannot work is never drawn). A plan this build cannot decode (`unlockDataUnopenable`) is whole, so it gets the door to
+ * a newer version instead.
  *
  * CRYPTO STAYS OUT OF THE ENTRY BUNDLE. `vaultSession` statically pulls the crypto/KDF/backup graph;
  * App imports THIS component into the entry chunk, so `getVaultSession` is loaded via a DYNAMIC
@@ -39,6 +44,7 @@ import { NewerVersionDoor } from './NewerVersionDoor'
 export function UnlockScreen({
   onUnlocked,
   onForgot,
+  onRestoreBackup,
   initialPassphrase,
 }: {
   /** Called once the vault is open (the session's `currentModel()` is populated); App transitions to
@@ -47,6 +53,8 @@ export function UnlockScreen({
   readonly onUnlocked: (notice: UnlockCopyKey | null) => void
   /** The forgot-passphrase → recovery route (surface 3). Omitted until built — no dead link. */
   readonly onForgot?: () => void
+  /** The restore that may replace a plan proven damaged. Drawn only on that face; omitted, no button. */
+  readonly onRestoreBackup?: () => void
   /** DEV-only: pre-fill the field (the `?vault` plant passes the known dev passphrase so opening a
    *  planted vault is one click). Undefined in prod — the field starts empty. */
   readonly initialPassphrase?: string
@@ -135,7 +143,12 @@ export function UnlockScreen({
               onEnter={() => void handleUnlock()}
             >
               {errorKey !== null && <FieldNote id={errId}>{entryCopy[errorKey]}</FieldNote>}
-              {errorKey === 'unlockNewerVersion' && <NewerVersionDoor />}
+              {(errorKey === 'unlockNewerVersion' || errorKey === 'unlockDataUnopenable') && <NewerVersionDoor />}
+              {errorKey === 'unlockDataDamaged' && onRestoreBackup && (
+                <Button variant="secondary" className="self-start" onClick={onRestoreBackup}>
+                  {entryCopy.coldStartRestoreAction}
+                </Button>
+              )}
             </PassphraseField>
 
             <div className="flex flex-col gap-2">

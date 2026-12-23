@@ -3567,6 +3567,15 @@ for (const size of [
         await cfLanded(page)
         expect(await selectBoxes(page), 'the switch moved a select').toEqual(at)
         await noSidewaysScroll(page, `${seed} Rough`)
+        // Invested assets: the year's growth in its own column, in both markets, Year and Age held.
+        await page.getByRole('tab', { name: copy.cashFlowsTabInvested }).click()
+        await cfLanded(page)
+        await expect(page.locator('[data-cash-flows-title]')).toHaveText(copy.cashFlowsTabInvested)
+        await expect(cfFrame(page).getByRole('columnheader', { name: copy.cashFlowsColMarketGrowth, exact: true })).toBeAttached()
+        await expect(cfFrame(page).locator('tbody'), 'the rough market has a losing year').toContainText('(~')
+        const inv = await frameReading(page)
+        if (inv.scrolled > 0) expect(inv.atEnd, 'Invested assets: Year and Age stay held').toEqual(inv.atStart)
+        await noSidewaysScroll(page, `${seed} Invested assets`)
         // The Accounts tab: its table switcher, and still no sideways page scroll.
         await page.getByRole('tab', { name: copy.cashFlowsTabAccounts }).click()
         await cfLanded(page)
@@ -7859,6 +7868,11 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     expect((await rc17Metrics(page))[0]).toMatch(/working years that run short draw ~\$[\d,]+ from your savings in all, in the steady market\.$/)
     await pickRc17Chart(page, slots.savPerYearOf(copy.probabilityPlanTitle))
     await auditRc17Text(page, 'dateshort per year', { 'axis-label': 4 })
+    // Growth from the market beside the money added.
+    await pickRc17Chart(page, slots.savGrowthOf(copy.probabilityPlanTitle))
+    await assertRc17Frame(page, 'dateshort growth')
+    await auditRc17Text(page, 'dateshort growth', { 'axis-label': 4, 'legend-item': 2 })
+    expect((await rc17Metrics(page))[0]).toMatch(/growth adds ~\$[\d,]+ to your savings in all, in the steady market\.$/)
     await toAnalysisTab(page, 'dateshort', RC17_TABS[2])
     await assertRc17Frame(page, 'dateshort income')
     await auditRc17Text(page, 'dateshort income', { 'axis-label': 4, 'legend-item': 2 })

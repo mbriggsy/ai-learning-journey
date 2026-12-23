@@ -11,8 +11,9 @@
  * - deposits as a share of pay: each working year's own deposits over its gross pay, in percent;
  * - left over in working years: each working year's money in less money out (`workingYear.leftOver`), a short year
  *   drawn under the zero line, cross-hatched, as what it draws from savings.
- * A RETIRED household sees one chart, this year's deposits (plan RC17), and a line saying why. The portfolio-return
- * chart waits for return dollars as a ledger field (plan section 6).
+ * - growth from the market in working years: each working year's growth in dollars (`ledgerRowMarketGrowth`) over the money
+ *   added (`ledgerRowMoneyIn`), a losing year drawn under the zero line, cross-hatched.
+ * A RETIRED household sees one chart, this year's deposits (plan RC17), and a line saying why.
  *
  * THE PAY CHECK'S ROWS: a working row carries `workingYear` only in a year the run checks pay against what a working year
  * costs (W). Every date answer's run carries W (on the date route W is a missing fact until it carries, council
@@ -30,6 +31,7 @@ import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import type { LedgerBalances, LedgerWorkingYear, LedgerYearRow } from '@shared/model'
+import { ledgerRowMarketGrowth, ledgerRowMoneyIn } from '@engine/sequencing'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
@@ -37,7 +39,7 @@ import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { firstRetiredT, futureCaption, futureNotes, gateSides, pctWords, ranOutNote, workingPaidRows, yearOf, type AnalysisInput, type ReadySide, type SideId } from './analysisRuns'
 import { cmpFigure } from './comparisonsView'
 
-export type SavingsKind = 'this-year' | 'per-year' | 'share' | 'left-over'
+export type SavingsKind = 'this-year' | 'per-year' | 'share' | 'left-over' | 'growth'
 export type SavingsChart = `${SavingsKind}:${SideId}`
 
 /** The four kinds of account in Balance Sheet's look (taxable solid blue, pre-tax hatched orange, Roth dotted green,
@@ -90,16 +92,17 @@ const KIND_LABEL: Readonly<Record<SavingsKind, (title: string) => string>> = {
   'per-year': slots.savPerYearOf,
   share: slots.savShareOf,
   'left-over': slots.savLeftOverOf,
+  growth: slots.savGrowthOf,
 }
 
-/** The menu: a retired household's one chart (this year's deposits, on your plan's side), a working household's four
+/** The menu: a retired household's one chart (this year's deposits, on your plan's side), a working household's five
  *  per side. */
 export function savingsMenu(sides: readonly { readonly id: SideId; readonly title: string }[], working: boolean): SavingsMenuItem[] {
   if (!working) {
     const plan = sides.find((s) => s.id === 'compared') ?? sides[0]!
     return [{ id: 'this-year:compared', label: KIND_LABEL['this-year'](plan.title) }]
   }
-  const kinds: readonly SavingsKind[] = ['this-year', 'per-year', 'share', 'left-over']
+  const kinds: readonly SavingsKind[] = ['this-year', 'per-year', 'share', 'left-over', 'growth']
   return kinds.flatMap((k) => sides.map((s) => ({ id: `${k}:${s.id}` as const, label: KIND_LABEL[k](s.title) })))
 }
 
@@ -201,6 +204,34 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     }
   }
 
+  if (kind === 'growth') {
+    const at = (r: LedgerYearRow, value: number) => ({ year: yearOf(side.meta, r), value })
+    // `workingPaidRows` leaves out the run-out row, the one row with no growth figure.
+    const grown = (r: LedgerYearRow): number => ledgerRowMarketGrowth(r) ?? 0
+    const sum = (f: (r: LedgerYearRow) => number): number => rows.reduce((s, r) => s + f(r), 0)
+    const gain = (r: LedgerYearRow): number => Math.max(0, grown(r))
+    const loss = (r: LedgerYearRow): number => Math.max(0, -grown(r))
+    // Up years and down years stated apart, never netted, as the left over and the short years are.
+    const [added, gained, lost] = [sum(ledgerRowMoneyIn), sum(gain), sum(loss)].map(formatDeltaDollar) as [string, string, string]
+    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: [], notes: [...outNotes, ...wordsTail] }
+    return {
+      ...base,
+      sources: [
+        { id: 'added', name: copy.savAddedName, colorIndex: 0, pattern: 'solid', points: rows.map((r) => at(r, ledgerRowMoneyIn(r))) },
+        { id: 'market-up', name: copy.savMarketUpName, colorIndex: 3, pattern: 'vlines', points: rows.map((r) => at(r, gain(r))) },
+        { id: 'market-down', name: copy.savMarketDownName, colorIndex: 5, pattern: 'cross', points: rows.map((r) => at(r, -loss(r))) },
+      ].filter((s) => s.points.some((p) => p.value !== 0)) as YearSource[],
+      ticks: signedTicks(Math.max(...rows.map((r) => ledgerRowMoneyIn(r) + gain(r))), Math.max(...rows.map(loss))),
+      percent: false,
+      metrics: [
+        ...(gained === '0' ? [] : [slots.savMarketUp(gained, from, through, steady)]),
+        ...(lost === '0' ? [] : [slots.savMarketDown(lost, from, through, steady)]),
+        ...(added === '0' ? [] : [slots.savMoneyAdded(added)]),
+      ],
+      notes: [copy.marketGrowthNote, ...(added === '0' ? [] : [copy.savAddedNote]), ...outNotes, ...tail],
+    }
+  }
+
   // The pay check's two charts read the working rows that carry it (the header: every one, in a year a worker is alive).
   const paid = rows.filter((r): r is PaidRow => r.workingYear !== undefined)
   const paidFirst = paid[0]
@@ -234,15 +265,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const short = paid.map((r) => ({ year: yearOf(side.meta, r), value: -Math.max(0, r.workingYear.shortfall) }))
   const up = Math.max(0, ...left.map((p) => p.value))
   const down = Math.max(0, ...short.map((p) => -p.value))
-  const lattice = niceLattice(Math.max(1_000, up, down))
-  const above = up > 0 ? Math.max(1, Math.ceil(up / lattice.step - 1e-9)) : 0
-  const below = down > 0 ? Math.max(1, Math.ceil(down / lattice.step - 1e-9)) : 0
-  const fmt = mmAxisFormatterFor(lattice.step * Math.max(above, below, 1))
-  const ticks: { value: number; label: string }[] = []
-  for (let k = -below; k <= Math.max(above, below === 0 ? 1 : 0); k++) {
-    const v = k * lattice.step
-    ticks.push({ value: v, label: v < 0 ? `(${fmt(-v)})` : fmt(v) })
-  }
+  const ticks = signedTicks(up, down)
   // The left over and the short years stated apart, never netted: the engine credits only a year with money left
   // (`workingYearCredit`), so a net would set a kept figure beside a smaller "in all" and under-state what was drawn.
   const leftSum = paid.reduce((s, r) => s + leftOf(r), 0)
@@ -272,6 +295,21 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     metrics: lines,
     notes: [copy.savLeftOverNote, ...outNotes, ...tail],
   }
+}
+
+/** The ticks of a chart that can go below $0: whole steps from its lowest column to its highest, a figure below $0 in
+ *  parentheses. */
+function signedTicks(up: number, down: number): { value: number; label: string }[] {
+  const lattice = niceLattice(Math.max(1_000, up, down))
+  const above = up > 0 ? Math.max(1, Math.ceil(up / lattice.step - 1e-9)) : 0
+  const below = down > 0 ? Math.max(1, Math.ceil(down / lattice.step - 1e-9)) : 0
+  const fmt = mmAxisFormatterFor(lattice.step * Math.max(above, below, 1))
+  const ticks: { value: number; label: string }[] = []
+  for (let k = -below; k <= Math.max(above, below === 0 ? 1 : 0); k++) {
+    const v = k * lattice.step
+    ticks.push({ value: v, label: v < 0 ? `(${fmt(-v)})` : fmt(v) })
+  }
+  return ticks
 }
 
 /** The run's money ran out before its first retired year: its working rows end there. */

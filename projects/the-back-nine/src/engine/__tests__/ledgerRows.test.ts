@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LedgerYearRow, NamedFuture, PersonInputs, SimulationParams } from '@shared/model'
 import { simulate, steadyFuture } from '@engine/simulate'
+import { ledgerRowDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut, ledgerRowStartTotal } from '@engine/sequencing'
 import { runEngine } from '@engine/engineProtocol'
 import { fromWire } from '@engine/engineWire'
 import { buildCandidateParams } from '@engine/dateSearch'
@@ -170,6 +171,33 @@ describe('the ledger sink', () => {
     expect(rows.filter((r) => r.t !== 2).every((r) => r.oneTimeIn === 0)).toBe(true)
     for (const r of rows) if (!r.ranOut) expectReconciles(r)
     for (let k = 1; k < rows.length; k++) expect(rows[k]!.start).toStrictEqual(rows[k - 1]!.end)
+  })
+
+  it('gives a year’s market growth in dollars, and the year’s money adds up to its close: retired, saved left over, one-time money', () => {
+    const base = world()
+    const oneTime: SimulationParams = { ...base, overlay: { ...base.overlay!, oneTimeInflows: [{ year: 2028, cashReal: 75_000 }] } }
+    const runs = { retired: rowsOf(base), 'left over': dateRows('datesaved', undefined, 9), 'one-time': rowsOf(oneTime) }
+    expect(runs['left over'].some((r) => r.leftOverCredit > 0 && ledgerRowDeposits(r) > 0), 'a year with a deposit and a credit').toBe(true)
+    expect(runs['one-time'].some((r) => (r.oneTimeIn ?? 0) > 0)).toBe(true)
+    for (const [name, rows] of Object.entries(runs)) {
+      const funded = rows.filter((r) => !r.ranOut)
+      expect(funded.length, name).toBeGreaterThan(5)
+      for (const r of funded) {
+        const growth = ledgerRowMarketGrowth(r)!
+        expect(Math.abs(growth), `${name} t=${r.t}: the market moved the money`).toBeGreaterThan(1)
+        expect(Math.abs(ledgerRowStartTotal(r) - ledgerRowMoneyOut(r) + growth + ledgerRowMoneyIn(r) - ledgerRowEndTotal(r)), `${name} t=${r.t}`).toBeLessThan(GRAIN)
+      }
+    }
+  })
+
+  it('gives no growth on the year the money runs out, HSA money left or not', () => {
+    // The HSA pays only medical, so the other accounts empty first and it is still holding money that year.
+    const last = rowsOf(world({ hsa: 400_000 })).at(-1)!
+    expect(last.ranOut).toBe(true)
+    expect(last.start.hsa - last.hsaSpend, 'the HSA still holds money').toBeGreaterThan(100_000)
+    expect(ledgerRowMarketGrowth(last)).toBeUndefined()
+    expect(ledgerRowMoneyIn(last)).toBe(0)
+    expect(ledgerRowLeftTheRun(last)).toBeUndefined()
   })
 
   it('chains each row’s close into the next row’s opening, ledger by ledger', () => {

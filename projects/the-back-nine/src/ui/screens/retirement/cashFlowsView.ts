@@ -23,7 +23,7 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
-import { ledgerRowEndTotal } from '@engine/sequencing'
+import { ledgerRowDeposits, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowStartTotal, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
@@ -35,7 +35,7 @@ import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './maps
 import { premiumsOf, roughCaption, withdrawn, type RoughYears } from './analysisRuns'
 
 /** Maps first, as RightCapital orders them (RC20); the Summary stays the page's first view (the builder's call, RC20). */
-export type CashFlowsTab = 'maps' | 'summary' | 'accounts'
+export type CashFlowsTab = 'maps' | 'summary' | 'invested' | 'accounts'
 /** The Summary's drills: RightCapital's underlined headers B9 can break down. Income tax is never one (gap 10). `other`
  *  is Other inflows (gap 5's U5): each inheritance or gift by name. */
 export type SummaryDrill = 'income' | 'distribution' | 'other' | 'expenses' | 'saving'
@@ -505,6 +505,41 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
   }
 }
 
+/** The Invested assets tab (the growth-in-dollars build; ref 2.16's Invested Asset): how the year's money went from its
+ *  opening balance to its closing one, every account together. Each figure is one row field or one reader of the engine's
+ *  (`@engine/sequencing`), never worked out here; in a funded year they add up by the loop's own arithmetic
+ *  (`ledgerRowMarketGrowth`'s docblock). */
+function investedFields(meta: TableMeta): FieldSpec[] {
+  return [
+    // The first year opens on the household's own balances, exact as entered.
+    { id: 'start-total', header: copy.cashFlowsColStartingBalance, read: (r) => ledgerRowStartTotal(r), balance: true, always: true, entered: () => true },
+    { id: 'deposits-all', header: copy.cashFlowsColDepositsAll, read: (r) => ledgerRowDeposits(r) },
+    { id: 'left-over-kept', header: copy.cashFlowsColLeftOverKept, read: (r) => r.leftOverCredit },
+    { id: 'one-time-taxable', header: oneTimeWords(meta).taxable, read: (r) => r.oneTimeIn, entered: oneTimeEntered },
+    { id: 'withdrawals-all', header: copy.cashFlowsColWithdrawalsAll, read: (r) => ledgerRowWatchedDollars(r) },
+    { id: 'left-to-others', header: copy.cashFlowsColLeftToOthers, read: (r) => ledgerRowLeftTheRun(r) },
+    { id: 'market-growth', header: copy.cashFlowsColMarketGrowth, read: (r) => ledgerRowMarketGrowth(r), sign: 'signed', always: true },
+    { id: 'end-total', header: copy.cashFlowsColEndingBalance, read: (r) => ledgerRowEndTotal(r), balance: true, always: true },
+  ]
+}
+
+/** The Invested assets table's own notes, each only where the rows hold what it explains. */
+function investedNotes(rows: readonly LedgerYearRow[]): string[] {
+  const moved = (r: LedgerYearRow): boolean => r.conversion > 0 || r.rmdToTaxable > 0 || (r.inherited ?? []).some((e) => e.movedToTaxable > 0)
+  const lost = (r: LedgerYearRow): boolean => tableFigure(ledgerRowMarketGrowth(r), { sign: 'signed', entered: false, t: r.t })?.sign === '−'
+  return [
+    copy.cashFlowsInvestedOrderNote,
+    copy.marketGrowthNote,
+    ...(rows.some(lost) ? [copy.cashFlowsGrowthLossNote] : []),
+    ...(rows.some(moved) ? [copy.cashFlowsWithdrawalsMovedNote] : []),
+  ]
+}
+
+/** Why the year the money runs out does not add up here: it has no growth, and an HSA's money left is no longer counted
+ *  (money still shut until 59½ has its own sentence among the year's notes, `stillHeldAtRunOut`). */
+const investedRunOutNote = (r: LedgerYearRow): string =>
+  r.start.hsa - r.hsaSpend >= 1 ? `${copy.cashFlowsRunOutNoGrowth} ${copy.cashFlowsRunOutHsaLeft}` : copy.cashFlowsRunOutNoGrowth
+
 // ---------------------------------------------------------------------------
 // The columns
 // ---------------------------------------------------------------------------
@@ -849,6 +884,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       items: [
         { id: 'maps' as const, label: copy.cashFlowsTabMaps },
         { id: 'summary' as const, label: copy.cashFlowsTabSummary },
+        { id: 'invested' as const, label: copy.cashFlowsTabInvested },
         { id: 'accounts' as const, label: copy.cashFlowsTabAccounts },
       ],
       value: tab,
@@ -877,6 +913,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     // The paired form is one table on either tab (it has no Accounts tables and no drills): its title names it.
     paired
       ? [{ label: copy.cashFlowsPickPaired, drill: null }]
+      : tab === 'invested'
+      ? [{ label: copy.cashFlowsTabInvested, drill: null }]
       : tab !== 'summary'
       ? null
       : drill !== null && valid
@@ -1041,7 +1079,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   } else {
     fields = []
     columns = [YEAR, AGE]
-    for (const m of accountsFields(input.accounts, meta, rows)) {
+    for (const m of tab === 'invested' ? investedFields(meta) : accountsFields(input.accounts, meta, rows)) {
       if (!isGroupSpec(m)) {
         if (holds(m, rows)) {
           fields.push(m)
@@ -1066,6 +1104,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
     ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
+    ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ])
   const showsTotal = tab === 'accounts' && input.accounts === 'end'
   const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
@@ -1075,7 +1114,12 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const yieldNote = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
   const tableNotes = [...(premiums !== null ? [premiums.page] : []), ...yieldNote]
   const fileTableNotes = [...(premiums !== null ? [premiums.file] : []), ...yieldNote]
-  const footnotes = [...singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal), ...(input.recommendedHeirs === true && showsTotal ? [copy.recommendedBeforeHeirsTax] : [])]
+  const putInShown = (tab === 'accounts' && input.accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
+  const footnotes = [
+    ...singleFootnotes(columns, meta, putInShown, showsTotal),
+    ...(tab === 'invested' ? investedNotes(rows) : []),
+    ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
+  ]
   return {
     ...base,
     breadcrumb: crumbs(validDrill),

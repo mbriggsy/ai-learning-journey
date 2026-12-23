@@ -451,6 +451,51 @@ describe('cashFlowsView — Accounts', () => {
   })
 })
 
+describe('cashFlowsView — Invested assets: how the year’s money went from one balance to the next', () => {
+  /** $100,000 opens; $10,000 out; the $90,000 left grows 2% ($1,800); $6,000 of deposits and $500 kept land: $98,300. */
+  const zero = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }
+  const year = (t: number, over: Partial<LedgerYearRow> = {}) =>
+    distinctRow(t, {
+      start: { ...zero, taxable: 100_000 },
+      draw: { taxable: 10_000, pretax: 0, roth: 0 },
+      hsaSpend: 0,
+      conversion: 0,
+      rmdToTaxable: 0,
+      growthScale: 1.02,
+      contribution: { ...zero, pretax: 4_000, roth: 2_000 },
+      leftOverCredit: 500,
+      end: { ...zero, taxable: 98_300 },
+      ...over,
+    })
+  const invested = (rows: readonly LedgerYearRow[], over: Partial<CashFlowsInput> = {}) => cashFlowsView(input({ tab: 'invested', plan: ready(rows), ...over }))
+  const values = (v: CashFlowsView, k: number) => Object.fromEntries(leafIds(tableOf(v).columns).slice(2).map((id) => [id, tableOf(v).rows[k]!.cells[id]!.text]))
+
+  it('prints the year’s parts, a loss in parentheses with its note, and only the notes its rows need', () => {
+    const v = invested([year(0), year(1, { growthScale: 0.9, end: { ...zero, taxable: 87_500 } })])
+    expect(values(v, 0)).toEqual({ 'start-total': '100,000', 'deposits-all': '~6,000', 'left-over-kept': '~500', 'withdrawals-all': '~10,000', 'market-growth': '~1,800', 'end-total': '~98,300' })
+    // 10% off the same $90,000.
+    expect(values(v, 1)['market-growth']).toBe('(~9,000)')
+    expect(v.breadcrumb).toEqual([{ label: copy.cashFlowsTabInvested, drill: null }])
+    expect(v.accountsSelect).toBeNull()
+    expect(v.csvName).toBe('cash-flows-invested-your-plan-steady.csv')
+    for (const n of [copy.cashFlowsInvestedOrderNote, copy.marketGrowthNote, copy.cashFlowsGrowthLossNote, copy.workbenchMatchNote]) expect(v.footnotes).toContain(n)
+    expect(v.footnotes).not.toContain(copy.cashFlowsWithdrawalsMovedNote)
+    const calm = invested([year(0), year(1, { conversion: 5_000 })])
+    expect(calm.footnotes).not.toContain(copy.cashFlowsGrowthLossNote)
+    expect(calm.footnotes).toContain(copy.cashFlowsWithdrawalsMovedNote)
+    expect(invested([year(0)], { recommendedHeirs: true }).footnotes).toContain(copy.recommendedBeforeHeirsTax)
+  })
+
+  it('the year the money runs out shows no growth and says so, naming HSA money B9 stops counting', () => {
+    const out = (over: Partial<LedgerYearRow>) => year(1, { ranOut: true, growthScale: 0, contribution: zero, leftOverCredit: 0, end: zero, ...over })
+    const v = invested([year(0), out({})])
+    expect(values(v, 1)).toEqual({ 'start-total': '~100,000', 'deposits-all': '', 'left-over-kept': '', 'withdrawals-all': '~10,000', 'market-growth': '', 'end-total': '~0' })
+    expect(v.yearNotes).toContain(slots.cashFlowsYearNote(2027, copy.cashFlowsRunOutNoGrowth))
+    const hsa = invested([year(0), out({ start: { ...zero, taxable: 10_000, hsa: 8_000 } })])
+    expect(hsa.yearNotes).toContain(slots.cashFlowsYearNote(2027, `${copy.cashFlowsRunOutNoGrowth} ${copy.cashFlowsRunOutHsaLeft}`))
+  })
+})
+
 describe('cashFlowsView — the plan select and the paired form', () => {
   const whatIfRows = [distinctRow(0, { taxPaid: 1 }), distinctRow(1, { taxPaid: 2 })]
   const offers = { working: copy.probabilityPickNew, kept: [{ id: 'k1', name: 'Work to 63' }], recommended: true, paired: copy.probabilityPickNew }

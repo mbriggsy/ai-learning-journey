@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **387 open items** (538 entries, 151 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **386 open items** (538 entries, 152 closed and kept as records; three entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5738,7 +5738,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Prescription.** Decide what the floor track shows, and whether a run at the crowned date with those outputs needs engine work, before building; each screen's stopgap goes in the same commit as its figure (D7).
 - **Rider (2026-12-18, b9-127; U11's fix round part D, `f1c4432b3`, row D22): the stopgaps say the build is missing, not the household's future.** "The survivor reading shows once everyone has stopped working." is now "The survivor reading isn’t built yet for a plan with someone still working."; likewise Confidence's run-out stopgap, Tax Strategies' and Snapshot's working-route line ("B9 doesn’t yet work out a withdrawal and Roth strategy for a plan with someone still working; that build comes next.") and Health Care's spread line. Measured old against new on ten working seeds at both sizes: no line added. The readings themselves stay unbuilt here.
 
-### Portfolio-return dollars per year are not a ledger field — no Invested Assets tab on Cash Flows, no portfolio-return chart on Savings
+### ✅ CLOSED 2026-12-23 — Portfolio-return dollars per year are not a ledger field — no Invested Assets tab on Cash Flows, no portfolio-return chart on Savings
+
+**✅ CLOSED 2026-12-23: built as an engine reader, in place of the field the prescription asks for.** `ledgerRowMarketGrowth` (`src/engine/sequencing.ts`) works a year's growth out from fields the row already holds, by the loop's own arithmetic, so no row changed shape and no answer moved. Cash Flows has an Invested assets tab and Savings a growth chart. The year the money runs out has no growth figure: that row does not reconcile.
 
 `S` · **pilot** · filed 2026-11-24 (b9-4) by Act 6 · RC3 (plan §6)
 

@@ -12,7 +12,7 @@ import {
   type OverlayPerson,
   type TaxYearInputs,
 } from '@engine/taxOverlay'
-import { ledgerRowEndTotal, ledgerRowStartTotal, totalAcrossBuckets, type AccountBuckets } from '@engine/sequencing'
+import { ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowMoneyOut, ledgerRowStartTotal, totalAcrossBuckets, type AccountBuckets } from '@engine/sequencing'
 import { committedIncomeForYear, deriveConversionAnchor } from '@engine/solver/solveAnchor'
 import { acaCliffFillHeadroom } from '@engine/magiLandscape'
 import { anchoredConversionAmounts } from '@engine/solver/candidates'
@@ -177,6 +177,41 @@ describe('the sink: each inherited ledger’s year, row by row (KTD22)', () => {
     const out = rows[rows.length - 1]!
     expect(out.ranOut).toBe(true)
     expect(out.inherited![0]!.end).toBe(0)
+  })
+})
+
+describe('a year’s market growth in dollars (`ledgerRowMarketGrowth`)', () => {
+  const roth = { taxable: 0, pretax: 0, roth: 500_000 }
+
+  it('is the year’s return on what is left after the withdrawal, never the change in the balance (worked by hand)', () => {
+    // $500,000 less $40,000 is $460,000; 5% of it is $23,000, so year 2 opens on $483,000: less $40,000, 5% of $443,000.
+    const up = run({ years: 2, net: 40_000, rs: 0.05, rb: 0.05, buckets: roth, ledgers: [] }).rows
+    expect(up.map((r) => ledgerRowMarketGrowth(r)!)).toEqual([expect.closeTo(23_000, 6), expect.closeTo(22_150, 6)])
+    // A 10% fall on the same $460,000.
+    expect(ledgerRowMarketGrowth(run({ years: 1, net: 40_000, rs: -0.1, rb: -0.1, buckets: roth, ledgers: [] }).rows[0]!)).toBeCloseTo(-46_000, 6)
+    // A flat market: the balance fell by $40,000 and none of it was the market.
+    expect(ledgerRowMarketGrowth(run({ years: 1, net: 40_000, buckets: roth, ledgers: [] }).rows[0]!)).toBeCloseTo(0, 9)
+  })
+
+  it('counts an inherited IRA’s growth, and an account left to someone else as money out, never as a loss', () => {
+    // $100,000 inherited beside $500,000 Roth, $3,496.50 out of one and $36,503.50 out of the other: 5% of $560,000.
+    expect(ledgerRowMarketGrowth(run({ years: 1, net: 40_000, rs: 0.05, rb: 0.05, buckets: roth, ledgers: [ae5()] }).rows[0]!)).toBeCloseTo(28_000, 6)
+    const heir = person(1968)
+    const spouse = person(1970)
+    const householdYears: HouseholdYear[] = Array.from({ length: 5 }, (_, t) => ({ living: t < 4 ? [heir, spouse] : [spouse] }))
+    const { rows } = run({
+      years: 5,
+      net: 30_000,
+      household: { startCalendarYear: START, filing: 'mfj', owner: heir, spouse },
+      buckets: roth,
+      ledgers: [ae5({ leftTo: 'someone-else' })],
+      inputs: { householdYears },
+    })
+    const row = rows[4]!
+    const left = ae5Schedule().top[4]!
+    expect(ledgerRowLeftTheRun(row)).toBeCloseTo(left, 6)
+    expect(ledgerRowMoneyOut(row)).toBeCloseTo(30_000 + left, 6)
+    expect(ledgerRowMarketGrowth(row)).toBeCloseTo(0, 6)
   })
 })
 

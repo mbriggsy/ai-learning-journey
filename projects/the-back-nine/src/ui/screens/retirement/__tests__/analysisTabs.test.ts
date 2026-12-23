@@ -773,10 +773,37 @@ describe('Savings', () => {
     expect(left.ticks.some((t) => t.value < 0), 'a short year runs below the zero line').toBe(true)
   })
 
+  it('growth from the market: each working year’s growth over the money added, a losing year below the line, up and down never netted', () => {
+    // $1,000,000 opens and $50,000 comes out, so $950,000 is in the market: up 4% ($38,000), down 10% ($95,000), up 2%
+    // ($19,000). $36,000, $37,000 and $38,000 of deposits go in, and $1,000 of left over is kept in the first year.
+    const zero = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }
+    const scales = [1.04, 0.9, 1.02]
+    const rows = withPay().map((r) => {
+      const { inherited: _i, oneTimeIn: _o, ...rest } = r
+      return r.t >= STOP_T
+        ? r
+        : { ...rest, start: { ...zero, taxable: 1_000_000 }, draw: { taxable: 50_000, pretax: 0, roth: 0 }, hsaSpend: 0, growthScale: scales[r.t]!, contribution: { ...zero, pretax: 36_000 + r.t * 1_000 }, leftOverCredit: r.t === 0 ? 1_000 : 0 }
+    })
+    const g = sav('growth:compared', true, { compared: side('compared', ready(rows, WORKING_META)) })
+    if (g.kind !== 'years') throw new Error(g.kind)
+    const points = (id: string) => g.sources.find((s) => s.id === id)!.points.map((p) => p.value)
+    expect(points('added')).toEqual([37_000, 37_000, 38_000])
+    points('market-up').forEach((v, k) => expect(v).toBeCloseTo([38_000, 0, 19_000][k]!, 4))
+    points('market-down').forEach((v, k) => expect(v).toBeCloseTo([0, -95_000, 0][k]!, 4))
+    expect(g.metrics).toEqual([
+      slots.savMarketUp(formatDeltaDollar(57_000), START, START + 2, true),
+      slots.savMarketDown(formatDeltaDollar(95_000), START, START + 2, true),
+      slots.savMoneyAdded(formatDeltaDollar(112_000)),
+    ])
+    expect(new Set(g.sources.map((s) => `${s.colorIndex}/${s.pattern}`)).size, 'colour and pattern both tell the parts apart').toBe(3)
+    expect(Math.min(...g.ticks.map((t) => t.value))).toBeLessThanOrEqual(-95_000)
+    expect(Math.max(...g.ticks.map((t) => t.value))).toBeGreaterThanOrEqual(75_000)
+  })
+
   it('a run whose money runs out in its first year: every Savings chart says so, never a calm "nothing goes in"', () => {
     const o = { compared: side('compared', ready(ranOutAt(withPay(), 0), WORKING_META)) }
     const words = `In the steady market the money runs out in ${START} on your plan. The years shown stop there. ${PLAN_RUNS_TO}.`
-    for (const chart of ['this-year:compared', 'per-year:compared', 'share:compared', 'left-over:compared'] as const) {
+    for (const chart of ['this-year:compared', 'per-year:compared', 'share:compared', 'left-over:compared', 'growth:compared'] as const) {
       expect(sav(chart, true, o), chart).toMatchObject({ kind: 'words', words })
     }
     expect(sav('this-year:compared', false, { compared: side('compared', ready(ranOutAt(RETIRED.rows, 0))) })).toMatchObject({ kind: 'words', words })

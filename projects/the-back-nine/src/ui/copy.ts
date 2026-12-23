@@ -3330,6 +3330,10 @@ export const copy = {
   savLeftOverName: 'Left over',
   savShortName: 'Short, drawn from savings',
   savLeftOverNote: 'A working year that runs short draws the difference from your savings.',
+  savAddedName: 'Money added',
+  savMarketUpName: 'Growth from the market',
+  savMarketDownName: 'Loss from the market',
+  savAddedNote: 'Money added is deposits, any employer match, what is left over and kept, and one-time money.',
   // --- Act 6 · RC18, the Display drawer's choices as the charts read them (`displaySettings.ts`) ---
   // A time axis on the calendar year ("Show years instead of ages").
   chartAxisYear: 'Year',
@@ -3681,6 +3685,26 @@ export const copy = {
   cashFlowsYieldTaxedNote:
     'Interest and dividends kept in the account are what the money in Taxable pays in the year: any brokerage account you entered, and money the plan moves there, such as required withdrawals you don’t spend. They count as that year’s income, so their tax is inside Income tax, but the tool doesn’t count them as money coming in: it keeps them in the account, as if reinvested, so they’re already part of its growth. Tax-exempt interest isn’t in this figure.',
   cashFlowsPairedNote: 'Each year shows your plan’s row over the what-if’s, each named. The what-if is the one open on Analysis.',
+  // --- Retirement → Cash Flows → Invested assets (the growth-in-dollars build): RightCapital's Invested Asset tab. Every
+  // figure is an engine reader over the year's row (`ledgerRowMarketGrowth` and its neighbours in `@engine/sequencing`). ---
+  cashFlowsTabInvested: 'Invested assets',
+  cashFlowsColStartingBalance: 'Starting balance',
+  cashFlowsColDepositsAll: 'Deposits',
+  cashFlowsColLeftOverKept: 'Left over, kept in taxable',
+  cashFlowsColWithdrawalsAll: 'Withdrawals',
+  cashFlowsColLeftToOthers: 'Left to someone else',
+  cashFlowsColMarketGrowth: 'Growth from the market',
+  cashFlowsColEndingBalance: 'Ending balance',
+  /** The loop's own order (`stepYear`: withdrawals, then growth, then deposits), so he can follow a row across. */
+  cashFlowsInvestedOrderNote:
+    'B9 takes a year’s withdrawals out at its start and puts deposits in at its end. Growth is on the money in between. Each figure is rounded on its own, so a row can miss by a few dollars.',
+  /** Both growth figures (this table's and Savings' chart): the rows are in today's dollars, and the yield is reinvested. */
+  marketGrowthNote: 'Growth from the market is after rising prices. It includes interest and dividends.',
+  cashFlowsGrowthLossNote: 'Growth in parentheses is a loss: the money grew less than prices did, or it fell.',
+  cashFlowsWithdrawalsMovedNote: 'Withdrawals here leave out money that only moves from one of your accounts to another.',
+  /** The run-out year's row: no growth is worked out (`ledgerRowMarketGrowth` is undefined there). */
+  cashFlowsRunOutNoGrowth: 'B9 works out no growth for the year the money runs out.',
+  cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
   /** Where the premiums line sends the reader, by channel (U10's small read, O-W1 with R-H2, fork (a)): on the page, the
    *  Expenses header over Spending is the drill that opens their columns; the downloaded file has no column for them (its
    *  Expenses band is Spending alone), so its form says so and where the page shows them. One fact in two forms
@@ -12783,6 +12807,7 @@ export const slots = {
   savPerYearOf: (title: string): string => `Deposits each year until work stops: ${title}`,
   savShareOf: (title: string): string => `Deposits as a share of pay: ${title}`,
   savLeftOverOf: (title: string): string => `Left over in working years: ${title}`,
+  savGrowthOf: (title: string): string => `Growth from the market in working years: ${title}`,
   savThisYear: (fig: string, year: number): string => `~$${fig} goes into your accounts in ${year}.`,
   /** `pay` arrives printed as Cash Flows prints it (`tableFigure`: year 0's entered pay exact, `$110,000`). */
   savOwnShare: (own: string, share: string, pay: string): string => `Your own deposits, ~$${own}, are about ${share}% of your pay of ${pay}.`,
@@ -12796,6 +12821,13 @@ export const slots = {
     `${fromThrough(from, through)}, the money left over in working years adds up to ~$${fig}, in the ${steady ? 'steady' : 'rough'} market.`,
   savShortDrawn: (fig: string, from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, working years that run short draw ~$${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savMarketUp: (fig: string, from: number, through: number, steady: boolean): string =>
+    `${fromThrough(from, through)}, growth adds ~$${fig} to your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savMarketDown: (fig: string, from: number, through: number, steady: boolean): string =>
+    `${fromThrough(from, through)}, losing years take ~$${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savMoneyAdded: (fig: string): string => `Money added comes to ~$${fig} over the same years.`,
+  savNoGrowthYears: (from: number, through: number, steady: boolean): string =>
+    `${fromThrough(from, through)}, no money is added to your savings and the market adds none, in the ${steady ? 'steady' : 'rough'} market.`,
   savEven: (from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, your working years come out about even, in the ${steady ? 'steady' : 'rough'} market.`,
   /** `name` is the side's in-sentence name (milestone 4's review, X3: each chart credits its own side). */

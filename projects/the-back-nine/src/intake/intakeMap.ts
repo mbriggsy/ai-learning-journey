@@ -75,7 +75,8 @@ import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingI
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
-import { taxableYieldProfile } from './taxableYield'
+import { liveMixPath, mixPartIn, mixPathShare } from './mixPath'
+import { taxableYieldProfile, yieldChangeBetween } from './taxableYield'
 import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
 import { stopYearsOf, type StopYearWhich } from './stopYears'
 // One way only (build 2's KTD2): `workingYearQuote` imports nothing from this module, and the shown-state
@@ -812,7 +813,7 @@ function buildPeople(d: ScenarioDraft): readonly PersonInputs[] {
   }))
 }
 
-function horizonFor(d: ScenarioDraft): number {
+export function horizonFor(d: ScenarioDraft): number {
   const youngest = Math.min(...d.people.map((p) => p.currentAge ?? 65))
   // Cover the longest-supported life (SSA table top 119), bounded by the
   // engine's domain gate.
@@ -933,6 +934,12 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // excess, deposits, the left-over credit, one-time money), and that money carries the estimate. The accounts the
   // producer lists on the estimate never ride the params. Carried since U3; charged from U4.
   const { pool, built } = taxableYieldProfile(d)
+  // The mix that shifts: the yield moves with it, by the change in the estimate between today's mix and the target's.
+  const path = liveMixPath(d)
+  const shift =
+    path === null
+      ? undefined
+      : { change: yieldChangeBetween(path.today, path.target), share: Array.from({ length: horizonYears }, (_, t) => mixPathShare(path, d.startCalendarYear + t)) }
   // The 59½ rule (the separate-stops build's D6): PRESENCE-keyed, so a plan without it builds the run it always did. It
   // names who has a Roth account; the engine adds whoever a conversion moves pre-tax money for.
   const hold =
@@ -990,7 +997,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     // Gap 5's KTD2: PRESENCE-keyed, in the draft's order (the row's `oneTimeInByItem` is index-aligned with it). A plan
     // with none writes no field: the engine refuses an empty list (one OFF shape).
     ...(oneTimeInflows.length > 0 ? { oneTimeInflows } : {}),
-    taxableYield: { pool, built },
+    taxableYield: { pool, built, ...(shift !== undefined ? { shift } : {}) },
   }
 }
 
@@ -1006,6 +1013,7 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
   // Every balance is in: an owed one is a missing fact, and the gate above returned.
   const portfolio = d.enteredAccounts.reduce((s, a) => s + (a.valueToday ?? 0), 0)
   const overlay = buildOverlay(d, horizonYears, priceShift)
+  const path = liveMixPath(d)
   const ruleBuild = spendingRuleBuild(d, overlay)
   return {
     initialPortfolio: portfolio,
@@ -1018,6 +1026,11 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     // nothing, never an in-range default standing in for a real blend
     // (burned/062).
     stockWeight: stockWeight ?? 0,
+    // The mix that shifts, PRESENCE-KEYED: no key for a plan that holds today's mix for life, and none where there is no
+    // mix to move from. Year 0 is `householdStockWeight`'s own figure, the scalar above, to the bit.
+    ...(path !== null && stockWeight !== null
+      ? { stockWeightByYear: Array.from({ length: horizonYears }, (_, t) => (t === 0 ? stockWeight : mixPartIn(path, 'stock', d.startCalendarYear + t))) }
+      : {}),
     people: buildPeople(d),
     survivorSpendingRatio: d.survivorSpendingRatio,
     drawdownPolicy: d.drawdownPolicy,
@@ -1404,7 +1417,8 @@ export function workingYearTaxForRun(d: ScenarioDraft): ExposureRead {
  *   · `'unknown'` — no run can be built (the missing-facts residual).
  *   · `'unpriced'` — the run carries no tax-on profile (the yield is priced nowhere), or every entered brokerage account
  *     with dollars is typed AND nothing the run does can build taxable money: no figure of the table is ever multiplied.
- *   · `'priced'` — the profile producer lists an entered account resting on the estimate, or the built overlay carries a
+ *   · `'priced'` — the profile producer lists an entered account resting on the estimate, a mix that shifts moves the
+ *     entered taxable money's rates by the table's figures, or the built overlay carries a
  *     source that can build taxable money, which always takes the estimate (R7): required withdrawals on with pre-tax
  *     money (entered, or deposited by a deferral or a match), a taxable deposit stream, a saved left over (the construct's,
  *     or the date route's input), one-time money, or an inherited IRA. Over-including only over-discloses (an RMD excess
@@ -1415,6 +1429,8 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
   const overlay = params.overlay
   if (overlay === undefined || overlay.taxEnabled !== true || overlay.taxableYield === undefined) return 'unpriced'
   if (taxableYieldProfile(d).estimatedAccounts.length > 0) return 'priced'
+  // The mix that shifts moves even a typed account's rates, by the change in the table's estimate.
+  if (overlay.taxableYield.shift !== undefined && overlay.buckets.taxable > 0) return 'priced'
   const streams = overlay.accumulation?.contributionsByPerson ?? []
   const positive = (s: readonly number[] | undefined): boolean => s !== undefined && s.some((x) => x > 0)
   const pretaxHeld = overlay.buckets.pretax > 0 || streams.some((s) => positive(s.pretax) || positive(s.employerMatch))

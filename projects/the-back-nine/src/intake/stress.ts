@@ -130,10 +130,23 @@ export type DropStressId = 'drop-now' | 'drop-at-retirement'
  *  run prices (undefined where it prices none: higher taxes' reach). */
 export interface StressPlanFacts {
   readonly stockWeight: number
+  /** Present only on a plan whose mix shifts and that has a stop year after its first: the stock share the savings hold as
+   *  that year opens, the share of the year before it (a drop falls on what is held, before the year's own re-split). */
+  readonly stockWeightAtStop?: number
+  /** Present only where the plan holds no stocks today and its mix adds some later. */
+  readonly stocksLater?: true
   readonly stopOffsetYears: number | undefined
   /** Present only where one of them keeps working past that stop: the first year nobody works, in years from the plan's first. */
   readonly lastStopOffsetYears?: number
   readonly pricedState: PricedState | undefined
+}
+
+/** Does the run hold stocks in any year (a mix that shifts can add some to a plan that holds none today)? */
+export const holdsStocksEver = (params: SimulationParams): boolean => params.stockWeight > 0 || (params.stockWeightByYear?.some((w) => w > 0) ?? false)
+
+const stockWeightAtStop = (params: SimulationParams, stopOffsetYears: number | undefined): { readonly stockWeightAtStop?: number } => {
+  const share = stopOffsetYears !== undefined && stopOffsetYears > 0 ? params.stockWeightByYear?.[stopOffsetYears - 1] : undefined
+  return share === undefined ? {} : { stockWeightAtStop: share }
 }
 
 /** The facts from the plan's own table base: its built params and the stop offset it was built at (the one derivation the
@@ -142,7 +155,8 @@ export interface StressPlanFacts {
 export const planFacts = (params: SimulationParams, stopOffsetYears: number | undefined): StressPlanFacts => {
   const state = params.overlay?.retirementState
   const last = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
-  return { stockWeight: params.stockWeight, stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined }
+  const stocksLater = !(params.stockWeight > 0) && holdsStocksEver(params)
+  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined }
 }
 
 /** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
@@ -165,6 +179,8 @@ export interface StressBases {
    *  sum to it, `validateParams`). */
   readonly savings: number
   readonly stockWeight: number
+  /** The share a drop at retirement falls on, on a plan whose mix shifts ({@link StressPlanFacts.stockWeightAtStop}). */
+  readonly stockWeightAtStop?: number
   /** The market's average yearly returns after inflation, and its inflation figure, as fractions. */
   readonly stockMean: number
   readonly bondMean: number
@@ -230,9 +246,10 @@ export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear
   return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached }
 }
 
-export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stopYearSavings?: number): StressBases => ({
+export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stopYearSavings?: number, stopOffsetYears?: number): StressBases => ({
   savings: params.initialPortfolio,
   stockWeight: params.stockWeight,
+  ...stockWeightAtStop(params, stopOffsetYears),
   stockMean: params.market.stock.mean,
   bondMean: params.market.bond.mean,
   inflation: params.market.inflation.mean,
@@ -301,6 +318,10 @@ export type StressRefusal =
   | { readonly kind: 'already-current-law' }
   /** A drop on a run holding no stocks (its id, so each drop's line names its own bar). */
   | { readonly kind: 'no-stocks'; readonly id: DropStressId }
+  /** A drop now on a plan holding no stocks yet, whose mix adds some later. */
+  | { readonly kind: 'no-stocks-yet'; readonly id: DropStressId }
+  /** A drop at retirement on a plan whose mix holds no stocks as its stop year opens. */
+  | { readonly kind: 'no-stocks-at-stop' }
   /** "At retirement" where nobody still works: the plan has no stop year. */
   | { readonly kind: 'no-work-years' }
   /** "At retirement" where the stop year is the plan's first: it would be Market drop now again. */
@@ -361,15 +382,22 @@ const inRange = (id: SizedStressId, size: number): boolean => {
   return Number.isInteger(size) && size >= r.min && size <= r.max
 }
 
+const noStocks = (facts: StressPlanFacts, id: DropStressId): StressRefusal => ({ kind: facts.stocksLater === true ? 'no-stocks-yet' : 'no-stocks', id })
+
 /** Whether a stress can run on this plan, or why not: the draft for the stresses it can judge, the plan's compiled facts
  *  for the ones it can't (the module header). One case per id (a new id fails typecheck here until it has one). */
 export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPlanFacts): StressRefusal | null {
   switch (id) {
     case 'drop-now':
-      return facts.stockWeight > 0 ? null : { kind: 'no-stocks', id }
+      return facts.stockWeight > 0 ? null : noStocks(facts, id)
     case 'drop-at-retirement':
       // No stocks first: with nothing to drop, "now" is refused too, so this line never points there.
-      if (!(facts.stockWeight > 0)) return { kind: 'no-stocks', id }
+      // A mix that shifts is judged on the share it holds as the stop year opens, whatever it holds today.
+      if (facts.stockWeightAtStop !== undefined) {
+        if (facts.stockWeightAtStop > 0) return null
+        return facts.stockWeight > 0 ? { kind: 'no-stocks-at-stop' } : noStocks(facts, id)
+      }
+      if (!(facts.stockWeight > 0)) return noStocks(facts, id)
       if (facts.stopOffsetYears === undefined) return { kind: 'no-work-years' }
       return facts.stopOffsetYears > 0 ? null : { kind: 'stops-this-year' }
     case 'social-security':

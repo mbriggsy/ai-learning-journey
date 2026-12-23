@@ -514,6 +514,18 @@
   .b9-mix {
     --b9-ink-dots: var(--highcharts-color-2);
   }
+  /* Investment → Allocation Path (the shifting mix build, `mixPathOptions.ts`): Asset Allocation's hues stacked by year,
+     cash dotted, a line in the page's white along each part's top edge so the parts part without colour. */
+  .b9-mixpath {
+    --b9-ink-dots: var(--highcharts-color-2);
+  }
+  .b9-mixpath .highcharts-area {
+    fill-opacity: 1;
+  }
+  .b9-mixpath .highcharts-graph {
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
   .b9-taxalloc {
     --b9-ink-hatch: var(--highcharts-color-2);
     --b9-ink-dots: var(--highcharts-color-1);

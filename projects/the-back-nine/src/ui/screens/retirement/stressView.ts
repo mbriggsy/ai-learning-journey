@@ -140,6 +140,10 @@ export function offerWords(refusal: StressRefusal, answersYear = true): string {
       return copy.stressRefusedCurrentLaw
     case 'no-stocks':
       return slots.stressRefusedNoStocks(barName(refusal.id))
+    case 'no-stocks-yet':
+      return slots.stressRefusedNoStocksYet(barName(refusal.id))
+    case 'no-stocks-at-stop':
+      return slots.stressRefusedNoStocksAtStop(barName('drop-at-retirement'))
     case 'no-work-years':
       return slots.stressRefusedNoWorkYears(barName('drop-at-retirement'), barName('drop-now'))
     case 'stops-this-year':
@@ -536,11 +540,14 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
     case 'drop-at-retirement': {
       // The plan's own middle-future savings for the stop year where the answer drew one (the stock share is the plan's
       // one mix, "about": a year's returns move it a hair between rebalances); else today's stocks, said as that.
+      // On a mix that shifts, the share held as that year opens (`stockWeightAtStop`). The line below it stays on the
+      // plan's opening stocks, which is what it says it reads.
       const middle = bases.stopYearSavings
-      if (middle !== undefined && bases.stockWeight * middle > 0) {
-        const falls = stockDropDollars(middle, bases.stockWeight, size)
-        const about = deltaDollarBlock(bases.stockWeight * middle, falls)
-        return slots.stressBaseDropAtRetirementMiddle(about(bases.stockWeight * middle), size, about(falls))
+      const share = bases.stockWeightAtStop ?? bases.stockWeight
+      if (middle !== undefined && share * middle > 0) {
+        const falls = stockDropDollars(middle, share, size)
+        const about = deltaDollarBlock(share * middle, falls)
+        return slots.stressBaseDropAtRetirementMiddle(about(share * middle), size, about(falls))
       }
       const stocks = bases.stockWeight * bases.savings
       if (!(stocks > 0)) return null

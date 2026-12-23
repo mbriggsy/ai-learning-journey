@@ -92,6 +92,15 @@
 
 ## Tier 0 — calm-but-wrong (shipped code can answer WRONG)
 
+### The sales that shift a mix are untaxed: a brokerage account that moves toward bonds pays no gain, and no health cost rises with it
+
+`M` · **pilot** · filed 2026-12-23 by the shifting mix build · **Tier 0** (the ladder's step 3: rosy for a household with a brokerage gain and a mix that shifts)
+
+- **The gap (read).** `stepYear` (`src/engine/decumulation.ts`) re-splits the savings at the year's share and books nothing, so no gain reaches the tax, the marketplace discount or the Medicare surcharge. The yearly rebalance of a held mix has always worked this way; a path makes the sales larger, and names them.
+- **Direction.** Rosy where a brokerage account holds a gain. A household can shift inside its retirement accounts first and owe nothing, which the engine does not know either.
+- **Until then.** The card and Investment → Allocation Path say B9 does not count those costs, and that the answer can look too good.
+- **Prescription.** Measure first: price the year's turnover in the brokerage account at its own gain share, on a plan with a path. Build only if it moves the count. Never a per-account mix or a second return draw.
+
 ### A household that chose a spending rule reads Stress Test, the Social Security comparison and the Winner card with spending as entered — the rule's own reading is on none of them, and one line stands in for the build
 
 `L` · **pilot** (`/council` on how a count under a rule shows without its four facts, before any build) · filed 2026-12-13 (b9-99) by gap 9's U10 (the reacting-spending plan's Deferred to Follow-Up Work) · **Tier 0** (the ladder's step 3: rosy for some household, below)
@@ -5244,7 +5253,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Prescription.** Build: on a sampled death while the policy is in force, with the surviving spouse as beneficiary, credit the benefit to the taxable bucket at full basis (proceeds are generally income-tax-free under §101(a); outside knowledge, re-read before building). It is deterministic arithmetic on the death the path already samples, so no new draw. Presence-keyed: nothing entered means byte-identical. Red-first against a hand-worked survivor year.
 - ⚑ NEGATIVE: never credit a benefit paid to someone outside the household; never a new random draw for the payout (CRN).
 
-### The investment mix is frozen at today's blend for life — a planned shift toward bonds, or a target-date fund's glide, isn't asked
+### ✅ CLOSED 2026-12-23 — The investment mix is frozen at today's blend for life — a planned shift toward bonds, or a target-date fund's glide, isn't asked
+
+**✅ CLOSED 2026-12-23 (the shifting mix build): Goals' card "A mix that shifts with age" asks the mix the savings move to and the year they get there, and the plan runs each year on that year's mix, the brokerage yield with it.** The record is `docs/plans/features/shifting-mix.md`. A target-date fund's own mix is still held as today's: the card says so and asks him to enter its later mix there. Measured (2,000 futures): `retired`, 60% stocks today, reads 85.9 in 100 held and 85.1 moving to 40/50/10 over ten years; `date`, 98% stocks, reads lower on early stops (61.5 to 56.3 at four years) and higher on late ones (87.1 to 90.6 at ten).
 
 `M`–`L` · **pilot** (build) · **briggsy** (the question's words; the per-account half waits on his per-account-mix ruling) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, the inputs and engine sweeps)
 
@@ -5796,7 +5807,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **A rough future that starts at retirement (filed 2026-12-14, b9-102, by the rough market's council, `wf_fda96909-e52`, item 5).** The one rough future replays history from 1966 on the plan's first row, so a still-working plan meets 1966 to 1974 while it works and retires into a later history year (`docs/decisions/workbench-one-future.md` §1, §4). A second named future that places 1966 at the first retired year is new scope, filed here and not built. The arms the council read (two seats, outside the repo: `b9-101-u10-read\m1-rough-start\`), on `dateguardrails` stopping in 2035: **A**, today's future (as entered it runs out in 2058; savings at retirement $753,223); **B**, the working years steady and 1966 at retirement (lasts with $69,283; $1,366,225 at retirement); **Bh**, B with history's own 1957 to 1965 in the working years (lasts with $378,466; $1,626,716 at retirement); **C**, the working years steady and the retirement meeting history's 1975 to 1995 as today (lasts with $1,439,656, where the steady future ends with $963,965). **The anchor question a build answers first:** what the working years run on before the window (steady, as B, or history's own years before 1966, as Bh), since "1966 at retirement" is not one number without it.
 - ⚑ NEGATIVE (the same council, the Honesty Hawk's veto honoured): never re-anchor the ONE rough future at retirement. It would read rosier: as entered, `dateguardrails` would go from running out in 2058 to lasting with $69,283, and Comparisons' rough savings-at-retirement bar would equal the steady one's $1,366,225. A retirement-start future can only be a second named future beside it.
 
-### Allocation Path — a mix that changes over time — has no engine construct
+### ✅ CLOSED 2026-12-23 — Allocation Path — a mix that changes over time — has no engine construct
+
+**✅ CLOSED 2026-12-23 (the shifting mix build):** `SimulationParams.stockWeightByYear` and Investment → Allocation Path (`docs/plans/features/shifting-mix.md`).
 
 `M` · **pilot** · filed 2026-11-24 (b9-4) by Act 6 · RC3 (plan §6; map §7)
 

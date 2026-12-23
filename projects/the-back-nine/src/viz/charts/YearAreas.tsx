@@ -7,6 +7,7 @@
 import { useRef } from 'react'
 import type { Options } from 'highcharts/highcharts.src'
 import { Chart } from './Chart'
+import { mixPathOptions, type MixPathInput } from './mixPathOptions'
 import { pairAreasOptions, stackedAreasOptions, type PairAreasInput, type StackedAreasInput } from './stackedAreasOptions'
 import { calibrationOptions, type CalibrationChartInput } from './calibrationOptions'
 
@@ -37,4 +38,12 @@ export function CalibrationAreas(props: CalibrationChartInput & { readonly chart
   const key = JSON.stringify([input.areas, input.lines, input.lattice, input.words, input.height, input.axisTitle, input.axisOffset, input.chosenYear])
   const options = useHeld<Options>(key, () => calibrationOptions(input))
   return <Chart key={key} options={options} chartId={chartId} className="b9-pair b9-cal" />
+}
+
+/** Investment → Allocation Path's chart (the shifting mix build, `mixPathOptions.ts`), keyed on its picture like its siblings. */
+export function MixPathAreas(props: MixPathInput & { readonly chartId: string }) {
+  const { chartId, ...input } = props
+  const key = JSON.stringify([input.parts, input.words, input.height, input.axisTitle, input.axisOffset])
+  const options = useHeld<Options>(key, () => mixPathOptions(input))
+  return <Chart key={key} options={options} chartId={chartId} className="b9-mixpath" />
 }

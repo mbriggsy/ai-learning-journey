@@ -517,8 +517,10 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
   },
   mix: (w, l) => {
     const manualBlend = { kind: 'exact', stockPct: l.stockPct, bondPct: l.bondPct, cashPct: l.cashPct } as const
+    // One mix for life: a plan whose mix shifts drops its path on the copy (the tray says so, `trayMixHoldsOne`).
+    const { mixPath: _path, ...held } = w.draft
     w.draft = {
-      ...w.draft,
+      ...held,
       enteredAccounts: w.draft.enteredAccounts.map((a) => {
         const { ticker: _ticker, holdings: _holdings, yieldForm: _form, ...rest } = a
         return { ...rest, manualBlend }

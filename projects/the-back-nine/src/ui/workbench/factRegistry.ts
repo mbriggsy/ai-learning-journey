@@ -126,6 +126,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // Build 1: Goals' Long-term care card.
   longTermCareByPerson: shown('long-term-care'),
   retirementAccountsHeld: shown('retirement-hold'),
+  // The shifting mix build: Goals' card, opened from Investment → Allocation Path too.
+  mixPath: shown('mix-path'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

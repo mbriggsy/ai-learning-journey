@@ -146,6 +146,9 @@ import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRow
 import { StressTest } from '../screens/retirement/StressTest'
 import { stressTrayView, stressView, type StressPageView } from '../screens/retirement/stressView'
 import { useStress } from '../workbench/useStress'
+import { liveMixPath } from '@intake/mixPath'
+import { AllocationPath } from '../screens/investment/AllocationPath'
+import { allocationPathView } from '../screens/investment/allocationPathView'
 import { AssetAllocation } from '../screens/investment/AssetAllocation'
 import { TaxAllocation } from '../screens/investment/TaxAllocation'
 import { SingleStocks } from '../screens/investment/SingleStocks'
@@ -1654,6 +1657,7 @@ export default function Shell({
         trayRoth,
         answerKey: runKey,
         yieldSource: yieldSourceOf(committedAnswer.draft),
+        mixMoves: liveMixPath(committedAnswer.draft) !== null,
         ruleClause: planRuleScope(committedAnswer),
       })}
       chart={calChart}
@@ -1943,6 +1947,8 @@ export default function Shell({
     () => (screen === 'single-stocks' ? singleStocksView(draft, stockLimit, agedBalancesYear) : null),
     [screen, draft, stockLimit, agedBalancesYear],
   )
+  // Allocation Path (the shifting mix build): the live draft's mix, year by year.
+  const pathPage = useMemo(() => (screen === 'allocation-path' ? allocationPathView(draft, display.timeAxis) : null), [screen, draft, display.timeAxis])
   // Investment → Holdings: one table of every holding, from the live draft.
   const holdingsPage = useMemo(() => (screen === 'holdings' ? holdingsView(draft, agedBalancesYear) : null), [screen, draft, agedBalancesYear])
 
@@ -1988,6 +1994,7 @@ export default function Shell({
     screen === 'asset-allocation' ||
     screen === 'single-stocks' ||
     screen === 'tax-allocation' ||
+    screen === 'allocation-path' ||
     screen === 'holdings' ||
     screen === 'profile-net-worth' ||
     screen === 'profile-blueprint'
@@ -2435,6 +2442,11 @@ export default function Shell({
           <>
             {leave}
             <TaxAllocation headingRef={headingRef} view={taxAllocPage} onPick={setTaxPick} />
+          </>
+        ) : pathPage !== null ? (
+          <>
+            {leave}
+            <AllocationPath headingRef={headingRef} view={pathPage} {...(readOnly ? {} : { onEdit: () => openLiveDoor({ kind: 'mix-path' }) })} />
           </>
         ) : healthPage !== null ? (
           <>

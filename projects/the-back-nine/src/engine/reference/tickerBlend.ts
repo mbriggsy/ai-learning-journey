@@ -6,9 +6,9 @@
  * the single household blend feeding the engine's one `stockWeight` (cash folds into
  * the bond sleeve — the engine is 2-asset, v1; plan §5). Rows are DIRECTIONAL
  * issuer-cited snapshots; SEC EDGAR N-PORT is the independent re-derivation path at
- * the pin pass (DND/012). Target-date funds are STATIC snapshots ("today's
- * allocation, held constant" — the user-facing disclosure string is owned by D1;
- * the years-to-target glide curve is the named correctness upgrade).
+ * the pin pass (DND/012). Target-date funds are STATIC snapshots (today's
+ * allocation, held constant): the card "A mix that shifts with age" says B9 does not
+ * move one by itself (`copy.mixPathFundHelp`), and a path entered there does.
  *
  * Allocations are the issuer's OWN figures, never renormalized: a balanced/TDF row
  * may sum to ~97–101 (the issuer's "other" sleeve — preferreds/convertibles — plus

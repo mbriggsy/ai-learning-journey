@@ -9,6 +9,7 @@ import {
   BriefcaseBusiness,
   Building2,
   ChartColumnBig,
+  ChartPie,
   CircleDollarSign,
   Gift,
   HandCoins,
@@ -61,6 +62,8 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
       return <ShoppingBasket {...props} />
     case 'working-cost':
       return <BriefcaseBusiness {...props} />
+    case 'mix-path':
+      return <ChartPie {...props} />
     case 'retirement':
       return <Sunrise {...props} />
     case 'health':

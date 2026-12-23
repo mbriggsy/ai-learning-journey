@@ -38,6 +38,7 @@ import {
 } from '@intake/intakeMap'
 import { anyUnder60, bothWork, laterStopFor } from '@intake/laterStop'
 import { hasCareCost, planCountsCare } from '@intake/longTermCare'
+import { mixPathPassed } from '@intake/mixPath'
 import { marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
@@ -122,6 +123,8 @@ export type DrawerTarget =
   | { readonly kind: 'retirement-hold' }
   /** Build 1: each person's long-term care cost (Goals). */
   | { readonly kind: 'long-term-care' }
+  /** The shifting mix build: the mix the savings move to (Goals; Investment → Allocation Path opens it too). */
+  | { readonly kind: 'mix-path' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -142,6 +145,7 @@ export type CardIcon =
   | 'one-time'
   | 'home-sale'
   | 'loan'
+  | 'mix-path'
 
 export interface CardView {
   /** Stamped on the card (`data-profile-card`): focus comes back to it when its drawer closes. */
@@ -814,6 +818,20 @@ function careCard(d: ScenarioDraft): CardView {
   }
 }
 
+/** Goals' card for the mix that shifts (the shifting mix build). */
+function mixPathCard(d: ScenarioDraft): CardView {
+  const p = d.mixPath
+  return {
+    id: 'mix-path',
+    kind: copy.mixPathKind,
+    icon: 'mix-path',
+    name: copy.mixPathName,
+    rows: [{ label: copy.mixPathRow, value: p === undefined ? copy.mixPathStays : slots.mixPathValue(p.stockPct, p.bondPct, p.cashPct, p.byYear) }],
+    ...(mixPathPassed(d) ? { note: slots.mixPathPassed(p!.byYear, d.startCalendarYear) } : {}),
+    target: { kind: 'mix-path' },
+  }
+}
+
 /** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day. */
 export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpochDay()): CardsPageView {
   const steps = intakeStepIds(d)
@@ -841,6 +859,8 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
       target: { kind: 'retirement-hold' },
     })
   }
+  // The mix that shifts, once there are savings to mix; a saved one stays in view.
+  if (d.enteredAccounts.length > 0 || d.mixPath !== undefined) cards.push(mixPathCard(d))
   // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`).
   if (anyPre65OrUnknown(d)) {
     const v = d.health.employerPlanCoversRetiredMember
@@ -1044,6 +1064,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'later-stop':
     case 'retirement-hold':
     case 'long-term-care':
+    case 'mix-path':
       return target.kind
   }
 }

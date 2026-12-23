@@ -125,6 +125,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   stopTogether: { kind: 'profile', why: 'That neither of them works longer than the other, an answer on the same card: Profile → Income.' },
   retirementAccountsHeld: { kind: 'profile', why: 'Whether retirement accounts stay shut before 59½: Profile → Goals.' },
   longTermCareByPerson: { kind: 'profile', why: 'What a long-term care need would cost each of them, and for how many years: Profile → Goals.' },
+  mixPath: { kind: 'profile', why: 'The mix the savings move to, and by which year: Profile → Goals.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',

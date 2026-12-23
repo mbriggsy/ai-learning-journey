@@ -330,4 +330,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(25, withCare)).toStrictEqual({ kind: 'kept', kept: { draft: withCare, step: 'goals', completed: false } })
     for (const label of [23, 24]) expect(read(label, withCare).kind, String(label)).toBe('unreadable')
   })
+
+  // The shifting mix build: a setup kept at 23, 24 or 25 crosses with every entry as typed; the new field opens only under 26.
+  it('a half-typed setup kept at version 23, 24 or 25 opens as typed; a mix that shifts opens only under version 26', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const withCare = { ...half, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] }
+    for (const [label, draft] of [[23, half], [24, half], [25, half], [25, withCare]] as const) {
+      expect(read(label, draft), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+    }
+    const shifting = { ...half, mixPath: { stockPct: 40, bondPct: 45, cashPct: 15, byYear: 2041 } }
+    expect(read(26, shifting)).toStrictEqual({ kind: 'kept', kept: { draft: shifting, step: 'income', completed: false } })
+    for (const label of [23, 24, 25]) expect(read(label, shifting).kind, String(label)).toBe('unreadable')
+  })
 })

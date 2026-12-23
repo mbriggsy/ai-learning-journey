@@ -23,6 +23,7 @@
  */
 import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
 import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
+import { liveMixPath } from '@intake/mixPath'
 import { formatMoney } from '@intake/moneyFormat'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import { countedBalance, owesBalance } from '@shared/model'
@@ -284,7 +285,15 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
   // The run grows every account at ONE blend (`decumulation.ts` `stepYear`'s one stock weight; one shared market draw,
   // `taxOverlay.ts`), so a person's or a bucket's mix is never what those accounts grow at: say the household's.
   const household = scope === 'all' ? null : blendedMix(d.enteredAccounts, d.tickerClassifications)
-  const oneMix = household === null ? [] : [slots.assetOneMixLine(mixPercents(household.mix).stock)]
+  const path = liveMixPath(d)
+  const oneMix =
+    household === null
+      ? []
+      : [
+          path === null
+            ? slots.assetOneMixLine(mixPercents(household.mix).stock)
+            : slots.assetOneMixLinePath(mixPercents(household.mix).stock, mixPercents(path.target).stock, path.byYear),
+        ]
   return {
     kind: 'mix',
     scopes,

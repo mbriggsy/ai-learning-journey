@@ -312,7 +312,7 @@ export function TrayLoanDrawer({
         if (!o) onClose()
       }}
       title={copy.trayLoanTitle}
-      closeLabel={copy.trayClose}
+      closeLabel={copy.profileDrawerClose}
       cancelLabel={copy.trayCancel}
       saveLabel={copy.traySave}
       onSave={() => {

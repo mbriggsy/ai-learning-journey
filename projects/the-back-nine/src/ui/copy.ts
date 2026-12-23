@@ -12696,7 +12696,7 @@ export const slots = {
     leftOut === undefined
       ? `In the ${steady ? 'steady' : 'rough'} market, the two sides share no year to compare, so B9 shows no income tax total.`
       : from === undefined
-        ? `In the ${steady ? 'steady' : 'rough'} market, B9 can’t compare the two sides on income tax, so it shows no total. The years they share are ${leftOut}.`
+        ? `In the ${steady ? 'steady' : 'rough'} market, B9 can’t compare the two sides on income tax, so it shows no total. They share only ${leftOut}.`
         : `In the ${steady ? 'steady' : 'rough'} market, B9 can’t compare the two sides on income tax from ${from} on. Those years are ${leftOut}. So B9 shows no total.`,
   /** Why the window starts where it does: the years before it that can't be compared, with their reasons. "After" them, never
    *  "it leaves out" them: comparable years before them are out too. `from` isn't printed: the metric opens on it. */

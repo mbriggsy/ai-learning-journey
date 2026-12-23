@@ -2646,8 +2646,9 @@ async function affirmToEchoedHome(
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(page.locator('.cs-staleness-note'), `?vault=${key}: the staleness note`).toHaveCount(staleness ? 1 : 0)
   if (staleness) await expect(page.locator('.cs-staleness-note')).toBeVisible()
-  const banners = (await page.locator('[data-stale-banner]').count()) > 0
   await toProbability(page, key)
+  // Read there, not on the home: the cash build's line stands above Snapshot alone.
+  const banners = (await page.locator('[data-stale-banner]').count()) > 0
   await page.evaluate(() => window.scrollTo(0, 0))
   if (banners) await assertAgedReturnOrder(page, `?vault=${key} Probability`)
 }

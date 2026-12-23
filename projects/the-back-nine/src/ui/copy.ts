@@ -2629,6 +2629,11 @@ export const copy = {
   // premiums), so the direction now covers every figure the page shows; and "discount returns" read as investment
   // returns. "Can": a household too high-income for either discount reads the same under both rules.
   staleRetirementHold: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60. If your other money can’t cover your expenses until then, B9 counts that future as run out.',
+  // The cash build's one line above Snapshot, for a while after it ships: the answer moved and nobody changed a number.
+  staleCashDate: 'B9 now grows your cash at its own return, not as bonds. Your date can move with no number of yours changed.',
+  staleCashOdds: 'B9 now grows your cash at its own return, not as bonds. Your odds can move with no number of yours changed.',
+  staleCashDoorDate: 'See your date both ways',
+  staleCashDoorOdds: 'See your odds both ways',
   staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back. That isn’t current law. Under current law, these figures can be worse.',
   /** Its door names what its landing shows. Until b9-cloud-30 it named its place ("Open the discount rules in the action
    *  items"), because "Try current law" promised current law's answer and the landing (the tray at the subsidy row,

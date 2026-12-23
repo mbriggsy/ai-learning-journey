@@ -9,7 +9,7 @@ import { composeAnswerNotes, type AnswerNotes } from '../../answerNotes'
 import { copy, slots, workingCostExtras } from '@ui/copy'
 import { DEV_SEEDS } from '../../devSeeds'
 import { DATE_FIXTURES, DATE_WINDOW_TOP } from '../../preview/dateFixtures'
-import { composeStaleLines } from '../staleLines'
+import { cashLine, composeStaleLines } from '../staleLines'
 import { STANDING_DOOR_CLASSES, StaleBannerStack } from '../StaleBannerStack'
 import { useDrawerHost } from '../../screens/profile/drawerHost'
 import { accountName } from '../../screens/investment/investmentView'
@@ -820,5 +820,18 @@ describe('the plan’s two rules a page cannot be read without (the separate-sto
   it('draws both above the page', () => {
     const { container } = render(<StaleBannerStack lines={linesOf({ ...DEV_SEEDS.dip, laterStop: later, retirementAccountsHeld: true })} onOpenSeat={() => {}} />)
     expect([...container.querySelectorAll('.cs-plan-rule-note')].map((p) => p.textContent)).toEqual([slots.staleLaterStop('Sam', 4, '20,000'), copy.staleRetirementHold])
+  })
+})
+
+describe('the cash build’s line above Snapshot', () => {
+  it('speaks to a plan with cash, in its own answer’s word, and its door opens the page that shows both', () => {
+    expect(cashLine(DEV_SEEDS.dip), 'only a fund’s own fraction of a percent').toEqual([])
+    expect(cashLine(DEV_SEEDS.dateborder)).toEqual([{ kind: 'cash', text: copy.staleCashDate, door: { label: copy.staleCashDoorDate } }])
+    const onCashBefore = vi.fn()
+    const onReconfirm = vi.fn()
+    render(<StaleBannerStack lines={cashLine(DEV_SEEDS.retired)} onOpenSeat={() => {}} onReconfirm={onReconfirm} onCashBefore={onCashBefore} />)
+    expect(screen.getByText(copy.staleCashOdds)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: copy.staleCashDoorOdds }))
+    expect([onCashBefore.mock.calls.length, onReconfirm.mock.calls.length]).toEqual([1, 0])
   })
 })

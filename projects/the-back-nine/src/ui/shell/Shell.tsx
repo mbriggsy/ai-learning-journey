@@ -211,7 +211,7 @@ import { Settings } from '../screens/settings/Settings'
 import { DisplayDrawer } from '../screens/settings/DisplayDrawer'
 import { settingsView, type SettingsDoor, type SettingsTab } from '../screens/settings/settingsView'
 import { composeLockMenu, type LockMenuAction } from './lockMenu'
-import { composeStaleLines } from './staleLines'
+import { composeStaleLines, cashLine } from './staleLines'
 import { StaleBannerStack } from './StaleBannerStack'
 import { navModules, routeEquals, routeHash, routeOfScreen, rowFor, ROUTE_ROWS, type Route, type ScreenId } from './routes'
 import { TopBar } from './TopBar'
@@ -2291,7 +2291,10 @@ export default function Shell({
   const staleLines = useMemo(
     () =>
       figured || screen === 'profile-blueprint' || screen === 'summary'
-        ? composeStaleLines(notes, !readOnly, rulesWhatIf ? { door: !readOnly } : undefined, committedAnswer?.draft, todayEpochDay)
+        ? [
+            ...composeStaleLines(notes, !readOnly, rulesWhatIf ? { door: !readOnly } : undefined, committedAnswer?.draft, todayEpochDay),
+            ...(screen === 'snapshot' && committedAnswer !== null ? cashLine(committedAnswer.draft) : []),
+          ]
         : [],
     [figured, screen, notes, readOnly, rulesWhatIf, committedAnswer, todayEpochDay],
   )
@@ -2509,6 +2512,7 @@ export default function Shell({
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
       {...(!readOnly ? { onReconfirm: openBalances } : {})}
       {...(!readOnly ? { onTryRules: tryCurrentLaw } : {})}
+      onCashBefore={doorTo('asset-allocation').onOpen}
       inPanel={inPanel}
     />
   )

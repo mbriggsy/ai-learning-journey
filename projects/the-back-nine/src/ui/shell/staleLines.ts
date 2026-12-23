@@ -34,6 +34,7 @@ import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { oldBalancesOf } from '../resultSave'
 import { accountName } from '../screens/investment/investmentView'
+import { showsCashBefore } from '../workbench/cashBefore'
 import { tablePerson } from '../workbench/tableRun'
 
 /** Each cause's lead and door label, exhaustive (insight 147): W's line never borrows the left over's words, nor the
@@ -53,6 +54,7 @@ export type StaleLine =
   | { readonly kind: 'hold'; readonly text: string }
   | { readonly kind: 'prices'; readonly text: string }
   | { readonly kind: 'aged'; readonly text: string; readonly door?: { readonly label: string } }
+  | { readonly kind: 'cash'; readonly text: string; readonly door: { readonly label: string } }
   | {
       readonly kind: 'standing'
       readonly cause: StandingNoteCause
@@ -75,6 +77,14 @@ function agedWords(year: number, plan: ScenarioDraft | undefined, todayEpochDay:
   if (old.length === dated && old.every((o) => o.year === old[0]!.year)) return slots.staleAgedBalances(old[0]!.year)
   if (old.length > NAMED_AT_MOST) return slots.staleAgedBalancesCount(old.length)
   return slots.staleAgedBalancesNamed(old.map((o) => ({ name: accountName(plan, plan.enteredAccounts[o.index]!), year: o.year })))
+}
+
+/** The cash build's line, above Snapshot alone and last: a plan that is shown its answer both ways (`showsCashBefore`), with
+ *  the door to the page that shows it. It leaves with its own commit once the change is old news. */
+export function cashLine(plan: ScenarioDraft): readonly StaleLine[] {
+  if (!showsCashBefore(plan)) return []
+  const working = plan.people.some((p) => p.workStatus === 'working')
+  return [{ kind: 'cash', text: working ? copy.staleCashDate : copy.staleCashOdds, door: { label: working ? copy.staleCashDoorDate : copy.staleCashDoorOdds } }]
 }
 
 /** The StaleBanner's lines for the shown answer, in order. `canReconfirm`: the tab can write, so the aged line carries

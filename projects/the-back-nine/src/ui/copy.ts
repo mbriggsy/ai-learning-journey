@@ -3908,7 +3908,7 @@ export const copy = {
   taxEstimateChartGains: 'Long-term gains rate',
   taxEstimateTitleRate: 'Your taxes as a share of your income',
   taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
-  taxEstimateTitleGains: 'The long-term gains rate your next dollar of gains falls in',
+  taxEstimateTitleGains: 'The long-term gains rate for your next dollar of gains',
   taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
   taxEstimateNoRate: 'You have no income for tax in any year, so there is no tax rate to chart.',
   // Every federal tax but payroll tax, so never the table's "Federal income tax", which is one of them.

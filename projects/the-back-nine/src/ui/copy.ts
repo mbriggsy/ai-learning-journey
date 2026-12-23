@@ -3622,7 +3622,8 @@ export const copy = {
   workbenchWithheldNoLedger:
     'Your plan has no savings, no pension or other income, and no health premium entered, so there’s no year-by-year table to follow.',
   // --- Retirement → Cash Flows (Act 6 · RC6): RightCapital's year table, its folder tabs, its selects and its drills.
-  // Every figure is one field of the run's row or one reader of the engine's (its totals too); the page adds nothing. ---
+  // Every figure is one field of the run's row or one reader of the engine's (its totals too), and Loan balances are
+  // intake's own schedule (`src/intake/loanBalances.ts`); the page adds nothing. ---
   cashFlowsTabsLabel: 'Cash flow tables',
   cashFlowsTabSummary: 'Summary',
   cashFlowsTabAccounts: 'Accounts',
@@ -3756,7 +3757,7 @@ export const copy = {
   cashFlowsTotalsNote:
     'Total spent and saved counts spending, health premiums, taxes and the money you put into savings. Income not kept is what is left after that. B9 does not carry it into the next year.',
   cashFlowsTotalsRoundingNote: CASH_FLOWS_ROUNDED,
-  cashFlowsEmployerPartNote: 'Money from an employer goes straight into the accounts, so neither total counts it.',
+  cashFlowsEmployerPartNote: 'An employer’s deposits go straight into the accounts, so neither total counts them.',
   cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank. Spending and health premiums here are what the year needed, not what it paid.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */

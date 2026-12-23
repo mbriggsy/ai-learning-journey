@@ -509,9 +509,13 @@ describe('cashFlowsView — Loan balances', () => {
       expect(w.csv).toContain(copy.cashFlowsLoanBalancesWhat)
       expect(w.csv).not.toContain(copy.workbenchSteadyWhatFile)
     }
-    // Opened in a later year, the note names the dollars every other table does; two loans of one name are numbered.
+    // The notes by year keep the first death and the run-out alone; Ending balance's list on the same rows has more.
+    const last = [distinctRow(0), distinctRow(1, { alive: [false, true], rolledOver: true, rmdToTaxable: 5_000, ranOut: true, heldAtRunOut: 3_000 })]
+    const notesOn = (accounts: AccountsTable) => cashFlowsView(input({ tab: 'accounts', accounts, loans: [loan], plan: ready(last) })).yearNotes
+    expect(notesOn('loans')).toEqual([slots.workbenchRowSurvivor(META.people[1]!.mid, META.people[1]!.you), copy.workbenchRowRanOut].map((n) => slots.cashFlowsYearNote(2027, n)))
+    expect(notesOn('end').length).toBeGreaterThan(2)
+    // Opened in a later year, the lines name the year the plan starts in; two loans of one name are numbered.
     const aged = cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan, { ...loan, id: 'loan-car-2' }], wallCalendarYear: 2028 }))
-    expect(aged.footnotes[1]).toBe(copy.cashFlowsLoanBalancesNote)
     expect(aged.lines).toContain(slots.workbenchAged(2026))
     expect(leavesOf(tableOf(aged).columns).slice(2).map((l) => l.header)).toEqual(['Car loan (1)', 'Car loan (2)'])
     const none = cashFlowsView(input({ tab: 'accounts', accounts: 'loans' }))

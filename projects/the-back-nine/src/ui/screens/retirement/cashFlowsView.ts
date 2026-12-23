@@ -15,12 +15,14 @@
  *    itself, never only in a drill. The other named exceptions: the engine's own year-end total
  *    (`ledgerRowEndTotal`, the four buckets plus each inherited IRA, the Act 5 plan's KTD22) in the Accounts
  *    ending-balance Total, said so under the table, and in the paired form's year-end total (U15's `composePaired`);
- *    the Invested assets tab, each figure an engine reader over every account together, said so under the table; and the
+ *    the Invested assets tab, each figure an engine reader over every account together, said so under the table; the Loan
+ *    balances table, each figure intake's own loan schedule (`@intake/loanBalances`), never a row's; and the
  *    Income drill's yield line (`yieldTaxed`, the yearly yield build's R23), the sum of ONE row field's own taxed parts
  *    (`taxableYield`'s ordinary part, qualified dividends and capital-gain distributions; its tax-free part left out, as
  *    its note says), never a figure from two fields.
  *  - A column with nothing in any year of the run is left out, never zero-filled (critique 13), except spending and
- *    income tax (a blank year is a fact) and a bucket's balance where the household holds that bucket.
+ *    income tax (a blank year is a fact), the two totals and Income not kept, each loan, and a bucket's balance where the
+ *    household holds that bucket.
  *  - Income tax is `taxPaid` alone and never a drill (its federal, state and payroll split is gap 10); the pay check's
  *    taxes sit in their own columns on working rows, payroll tax never folded into Income tax.
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
@@ -786,9 +788,9 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     shown.has('start-total') ? copy.cashFlowsInvestedApproxNote : copy.workbenchApproxNote,
     // One Deposits column has no "each account" to speak of.
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
-    // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
     ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
+    // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
@@ -1116,7 +1118,12 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const whileWorking = medicareWhileWorking(meta, rows)
   // The first year pay's left over covers a bill the 59½ hold keeps savings from paying (U7).
   const payCovers = rows.find((r) => r.workingYear?.paidFromLeftOver !== undefined)
-  const yearNotes = composed.rows.flatMap((r) => [
+  const showsLoans = tab === 'accounts' && accounts === 'loans'
+  // Beside Loan balances only what the table itself shows: why it ends, and the first death its Age column marks.
+  const survivorNotes = new Set(meta.people.map((p) => slots.workbenchRowSurvivor(p.mid, p.you)))
+  const loanYearNotes = (r: (typeof composed.rows)[number]): string[] =>
+    r.notes.flatMap((n) => (n.startsWith(copy.workbenchRowRanOut) ? [copy.workbenchRowRanOut] : survivorNotes.has(n) ? [n] : [])).map((n) => slots.cashFlowsYearNote(r.year, n))
+  const yearNotes = composed.rows.flatMap((r) => showsLoans ? loanYearNotes(r) : [
     ...(r.steadyFrom !== undefined ? [slots.cashFlowsYearNote(r.year, r.steadyFrom)] : []),
     ...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
@@ -1125,7 +1132,6 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(tab === 'summary' && !validDrill && r.t === rows.find((row) => row.ranOut)?.t ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutTotalsBlank)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ])
-  const showsLoans = tab === 'accounts' && accounts === 'loans'
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []

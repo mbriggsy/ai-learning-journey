@@ -2715,7 +2715,7 @@ for (const size of SIZES) {
 // ── Gap 9's U10 fix round 2, section D (b9-102): the other pages and the older reads, each changed state at both sizes.
 //    Snapshot on six seeds (the ring card's rule line with its costs named, D-W3; the close-to-the-line clause, D-H5; the
 //    working tax tile's label, D-W7), each frame read as drawn and again with the old words put back in the page (the
-//    "before"); the tray's spending-style row on four seeds (D-H1); Cash Flows' lines (the premiums line, D-H2; a working
+//    "before"); the tray's spending-style row on four seeds (D-H1); Cash Flows' lines (the totals' note; a working
 //    year's Medicare, D-W8; the unanswered left over, D-W11; the lifespans, D-W13); the saved-recommendation household
 //    (Probability's bars, D-H4; Comparisons' end labels and low line, D-W5 and D-H3; Cash Flows' balances on Recommended,
 //    D-H4; the record card's width for D-W4); Stress Test's taxes row (D-H6, D-W10); Settings → Methodology's tilt (row 4).
@@ -3391,8 +3391,8 @@ test.describe(`${UNIT} look, R3b's frames at 1440x731`, () => {
 
 // ── Gap 9's U10 fix round 3, section D3 (b9-103): Cash Flows and the home after the small read. R23's line with its one
 //    pointer (O-W5) on the frame-law pages that print it (Snapshot, Stress Test, Social Security), each frame read as drawn
-//    (round 2's "before" left in U11 round 1, D9); Cash Flows' premiums line by channel, the page's
-//    and the downloaded file's, with the year they are highest (O-W1 with R-H2); the pair's
+//    (round 2's "before" left in U11 round 1, D9); Cash Flows' totals note, on the page
+//    and in the downloaded file; the pair's
 //    state-tax note beside a stop-year what-if (R-W3, `dipkept`). Filter: `-g "section D3's words"`; run with
 //    `RC_UNIT=u10-fix3/D3`. ──────────────────────────────────────────────────────────────────────────────────────────
 import { readFileSync } from 'node:fs'

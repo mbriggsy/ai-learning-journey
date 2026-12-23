@@ -15,7 +15,7 @@ Each item lands by itself, as its own commit (or short run of commits), in this 
 1. **Investment growth in dollars** (build menu, Build 4). Each year he sees how much of the change in his savings came from
    the market. Cash Flows gets a new tab, "Invested assets": savings at the start of the year, deposits, withdrawals, growth
    from the market, savings at the end. Savings gets a chart of the market's part beside the money added.
-2. **Yearly totals in Cash Flows** (Build 4). The Summary prints total in, total out and the difference, each year, and the
+2. **Yearly totals in Cash Flows** (Build 4). The Summary prints total in, total out and what is left (Income not kept), each year, and the
    health premiums move onto the Summary so the totals have every part in view.
 3. **Loan balances by year** (Build 5). Each loan's balance at the end of each year.
 4. **The years after the money runs out** (Build 5). The income chart keeps going after the run-out year and marks the
@@ -67,16 +67,16 @@ What RightCapital does and what B9 does today (the 2026-12-21 audit, about the c
   `incomeLeft − shortBy` from the row's own fields, and Appendix B recommends carrying the engine's after-run-out list to
   the screens first (its step A1, half a unit) so total out can be what was PAID with "Short by" beside it. Either is
   honest; blank-with-words is the smaller one.
-- **Item 2's open fork (take one, say so in the ready message):** in a funded year, total in less total out is "Income not
-  kept" to within $2, so a Difference column mostly repeats that column. And "Total inflows" / "Total outflows" are
+- **Item 2's fork, settled:** in a funded year, total in less total out is "Income not kept" to within $2, so there is no
+  Difference column: one figure, one name. And "Total inflows" / "Total outflows" are
   already Maps' printed names, where the out side INCLUDES income not kept. One name must mean one number. Appendix A's
   pick: "Total inflows" as on Maps; the Summary's out total headed differently ("Total spent and saved"), leaving income
-  not kept out, with Difference beside it.
+  not kept out, in its own column beside it.
 - **The other session on these pages.** A plain-words session (`b9-157`, branch `wt-words2`) is rewording the existing
   sentences on Cash Flows, Savings and Maps. I proposed: it keeps every existing word and key; this lane only ADDS keys,
   columns, tabs and chart series, and never rewords, reorders or reformats an existing one; this lane tells it before
   each landing. **It had not answered when this lane parked.** Two things break the add-only rule and need its yes or a
-  hand-over of the edit: item 2 removes the premiums note (`cashFlowsPremiumsNote`, and the two "where" sentences
+  hand-over of the edit: item 2 removed the premiums note (`cashFlowsPremiumsNote`, and the two "where" sentences
   `cashFlowsPremiumsWherePage` and `cashFlowsPremiumsWhereFile`, which say premiums sit only under Expenses and that the
   file has no column for them); item 4 makes about ten existing sentences false (Appendix B, "Words that turn false").
   The other way through: add a new key and point the view at it, leaving the old key for that session to delete.
@@ -356,7 +356,7 @@ Short names: CFV = `src/ui/screens/retirement/cashFlowsView.ts`, RDV = `src/ui/s
 **Words that turn false** (new keys, or b9-157)
 - When the income chart draws on: `rdShortRanOut` ("drawn hatched, with no figure, and the chart ends there"). The rate and spending charts still need it, so add a second key.
 - When the run-out row prints paid: `mapsRanOut` (`copy.ts`), `workbenchApproxNote` (its lines, only when the first year runs out).
-- When later rows print: `cashFlowsPremiumsNote` "their highest", `cashFlowsLoanNote` "until the loan is paid off", `claimsRanOut`, `healthRanOut`, `taxStratRanOut`, `taxStratDetailsRanOut`, `snapshotStatNoTaxRetired` and `…Working`.
+- When later rows print: `cashFlowsLoanNote` "until the loan is paid off", `claimsRanOut`, `healthRanOut`, `taxStratRanOut`, `taxStratDetailsRanOut`, `snapshotStatNoTaxRetired` and `…Working`.
 
 ## Traps
 

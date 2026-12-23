@@ -59,8 +59,9 @@ describe('routes — the hash', () => {
   it('an unknown page or tab lands on its module’s first page; a known page with no tab on its first tab', () => {
     expect(parseHash('#/retirement/savings')).toEqual({ module: 'retirement', page: 'analysis', tab: 'probability' })
     expect(parseHash('#/retirement/stress-test')).toEqual({ module: 'retirement', page: 'stress-test' })
-    // Allocation Path has no screen yet (plan section 6): its address lands on Asset Allocation.
-    expect(parseHash('#/investment/allocation-path')).toEqual({ module: 'investment', page: 'asset-allocation' })
+    // RightCapital's Risk page has no screen here: its address lands on Asset Allocation. Allocation Path's own opens it.
+    expect(parseHash('#/investment/risk')).toEqual({ module: 'investment', page: 'asset-allocation' })
+    expect(parseHash('#/investment/allocation-path')).toEqual({ module: 'investment', page: 'allocation-path' })
     expect(parseHash('#/retirement/analysis')).toEqual({ module: 'retirement', page: 'analysis', tab: 'probability' })
     // Confidence is its own tab since RC7; an unknown tab on the page still lands on Probability.
     expect(parseHash('#/retirement/analysis/confidence')).toEqual({ module: 'retirement', page: 'analysis', tab: 'confidence' })

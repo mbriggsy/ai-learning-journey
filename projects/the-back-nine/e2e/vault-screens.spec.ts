@@ -55,6 +55,11 @@ async function setNewPassphrase(page: Page, passphrase: string): Promise<void> {
 test('a saved plan comes back three ways on screen: the passphrase, the recovery word, and the backup file on a wiped device', async ({ page, context }) => {
   test.setTimeout(480_000)
 
+  // A built copy has no dev door: a `?vault=` or `?seed=` link plants nothing, so the page is the plain cold start (U24).
+  await page.goto('/?vault=yearrec&seed=surplus')
+  await expect(page.getByRole('button', { name: copy.coldStartBegin }), 'a dev link did something on a built copy').toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: copy.unlockHeading }), 'a dev link planted a saved plan on a built copy').toHaveCount(0)
+
   // A plan, complete, on its home.
   await driveIntakeToResult(page)
   await expect(home(page)).toBeVisible({ timeout: 120_000 })

@@ -28,7 +28,7 @@ Sizes are full-speed days, the pilot's guesses. A step that reaches double its s
 | 6 | **The readings a working couple is missing.** How the survivor would fare, how many futures run out at each age, and the range of health costs. Retired couples have all three. | 1 to 3 days | **done 2026-12-18** |
 | 7 | **The withdrawal strategy for a working couple**, below. | about step 5's size, which took 4.5 hours | **done 2026-12-19** (his go 2026-12-18, the quarter-point rule included): [its plan](features/working-strategy-build-spec.md) |
 | 8 | **The must-fix list**, below. | 2 to 4 days | **done 2026-12-19** |
-| 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | |
+| 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | the home built 2026-12-19, the door and the save walk 2026-12-23; his real save comes after step 4 |
 
 **Where each step's detail lives.** Step 1: `TODO.md`'s START HERE. Step 4: `TODO.md`'s *Dated* table. Step 5:
 [separate-stops-build-spec.md](features/separate-stops-build-spec.md), which closes the register's *Two working spouses always

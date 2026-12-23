@@ -323,7 +323,7 @@ Bets this plan made where the brief left room. Each is the pilot's, and each can
 - A what-if holding a stop year can be kept and compared but not applied, because the plan's stop year is the product's answer. When it also moves other levers, Apply is withheld for those too: applying part of it would put in a mix nobody compared (U15).
 - A working household's what-if reads odds at a stop year, as today's sheets do, and shows no date, since dates are searched only after Apply (KTD12; OQ6, decided 2026-11-23).
 - One stop year moves every working member (KTD15).
-- No real plan had been saved as of 2026-11-20 (Briggsy that day: none before New Year), and nothing is deployed. Version 6's slim step leans on both (KTD16). U9 checks before it lands. (Amended 2026-11-23: was "as of 2026-11-09".)
+- No real plan had been saved as of 2026-11-20 (Briggsy that day: none before New Year), and nothing is deployed. Version 6's slim step leans on both (KTD16). U9 checks before it lands. (Amended 2026-11-23: was "as of 2026-11-09".) (Since 2026-12-19 his home runs a finished build, U24's first step; there is still no real save.)
 
 ### Sequencing
 
@@ -387,6 +387,8 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 #### U24. His real plan's home
 
 > **Its first step is built, 2026-12-19** (Briggsy's sit-down, note 7, pulled forward from the finish plan's step 9): `http://localhost:9009/`, the folder `the-back-nine` under his user folder, `scripts/promote-home.ts` and one sign-in entry. Where it differs from the text below: the address is `localhost`, the server sends every other Host there, and the home holds the built files rather than the whole tree. The second step (the "saved by a newer version" door, the dev tab's title) stays with step 9.
+>
+> **Its second step is built, 2026-12-23** (b9-155): the door (`src/ui/NewerVersionDoor.tsx` over `src/ui/updateApply.ts`; the register's closed entry says where it differs from the prescription), the dev tab's title (`src/main.tsx`), and the recovery and restore screens driven in a browser on every push (`e2e/vault-screens.spec.ts`). Of the doc lines the text below asks for, the architecture line, the port and the commands were written with the first step; the register's lines that said nothing was deployed are amended with this one. What is left of U24 is the promotion he first saves on, after the finish plan's step 4.
 
 - **Goal.** His real plan lives on a finished build at its own fixed address on his laptop, where no dev link exists and nothing in the working tree can touch it, before his first real save.
 - **Requirements.** None of R1 to R32; it carries Briggsy's ruling on where his real plan lives (Key Decisions).

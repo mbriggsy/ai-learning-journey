@@ -96,10 +96,14 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     exclude: ['highcharts', '@highcharts/react'],
   },
+  // A server started past Vite 8.4's one-server lock (`--bypass-lock`: the harnesses) keeps its own dependency cache. The
+  // lock is a plugin, plugin names are in the cache's key, and a server that finds another key deletes the cache, under
+  // the open `pnpm dev` that is using it.
+  cacheDir: process.argv.includes('--bypass-lock') ? 'node_modules/.vite-bypass' : 'node_modules/.vite',
   // The dev server and `pnpm preview` listen on this machine alone, except in mode 'phone' (`pnpm dev:phone`), the one
   // command that opens the port to the network: a dev server anyone on the network can reach hands them this project's
-  // files, and before Vite 8.1.7 it ran their code (GHSA-p4f5-76q4-ffq7). '127.0.0.1' and not Vite's default
-  // 'localhost', which can resolve to ::1 alone: the test harnesses probe http://127.0.0.1.
+  // files, and before the fix (Vite 8.1.7, 8.2.5, 8.3.7) it ran their code (GHSA-p4f5-76q4-ffq7). '127.0.0.1'
+  // and not Vite's default 'localhost', which can resolve to ::1 alone: the test harnesses probe http://127.0.0.1.
   server: {
     host: mode === 'phone' ? true : '127.0.0.1',
     // `temp/` (gitignored) holds the screenshot walks, tens of thousands of files: watching them holds up a fresh server's

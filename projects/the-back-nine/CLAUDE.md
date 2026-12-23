@@ -30,7 +30,7 @@ Precedence on conflict: the **roadmap's You-Are-Here table** wins on build statu
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Vite dev server, on this machine only (`http://127.0.0.1:5173`; PWA disabled in dev). Vite 8.4 refuses a second one on the same project: pass `--bypass-lock`, as the fit and caddie harnesses do |
-| `pnpm dev:phone` | Vite dev (mode `phone`, port 5174) over self-signed HTTPS — use this for a LAN phone (`https://<LAN-IP>:5174`, accept the certificate warning). The only command that opens the dev server to the network, so stop it when you are done: anyone on the network can reach it (GHSA-p4f5-76q4-ffq7 ran code through one below Vite 8.1.7). HTTPS because a phone on plain HTTP has no secure context: WebCrypto is absent and the `?vault=` plant/unlock renders footer-only. Never the default (the fit/caddie/CSP harnesses probe `http://127.0.0.1`) |
+| `pnpm dev:phone` | Vite dev (mode `phone`, port 5174) over self-signed HTTPS — use this for a LAN phone (`https://<LAN-IP>:5174`, accept the certificate warning). The only command that opens the dev server to the network, so stop it when you are done: anyone on the network can reach it (GHSA-p4f5-76q4-ffq7 ran code through one, on Vite 8.3.6 and older). HTTPS because a phone on plain HTTP has no secure context: WebCrypto is absent and the `?vault=` plant/unlock renders footer-only. Never the default (the fit/caddie/CSP harnesses probe `http://127.0.0.1`) |
 | `pnpm build` | Typecheck + production build |
 | `pnpm preview` | `vite preview` of `dist/`, on this machine only (`http://127.0.0.1:4173`) — does NOT apply `vercel.json`'s CSP headers (use `verify:csp` for enforcement) |
 | `pnpm typecheck` | `tsc --noEmit` |

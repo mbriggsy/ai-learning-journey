@@ -1554,6 +1554,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     balancesMoveSave: slots.balancesMoveSave(2027),
     balancesMoveIntro: slots.balancesMoveIntro(2026, 2027),
     balancesMoveCheck: slots.balancesMoveCheck(2027),
+    balancesMoveCheckMix: slots.balancesMoveCheckMix(2027),
     balancesMovePassed: slots.balancesMovePassed(['New roof', 'Travel'], 2027),
     accountBalanceNeedsMove: slots.accountBalanceNeedsMove(2026),
     balancesMoveCheckPrices: slots.balancesMoveCheckPrices(2026, 2027),

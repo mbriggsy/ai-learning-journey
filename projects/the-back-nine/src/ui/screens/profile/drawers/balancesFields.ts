@@ -122,6 +122,8 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const prices = carriedPrices(moved)
   return [
     ...(prices !== null && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(prices.from, year)] : []),
+    // A mix that shifts over the years starts from the accounts' own mix, which a move leaves as he last entered it.
+    ...(d.mixPath !== undefined ? [slots.balancesMoveCheckMix(year)] : []),
     ...problemsBroughtIn(d, moved).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
 }

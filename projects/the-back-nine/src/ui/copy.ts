@@ -9868,7 +9868,9 @@ export const slots = {
     `You entered your marketplace prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals after the move.`,
   /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. */
   balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
-  balancesMoveCheck: (year: number): string => `Your pay, spending and deposits stay as you entered them. Check them for ${year}.`,
+  balancesMoveCheck: (year: number): string => `Each dollar figure stays as you entered it. Check your pay, spending and deposits for ${year}.`,
+  /** A plan whose mix changes over the years (`mixPath`): the shift starts from the mix on its accounts, and this drawer asks none. */
+  balancesMoveCheckMix: (year: number): string => `Your mix changes over the years. Check each account’s mix for ${year}.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
     `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. Delete ${names.length === 1 ? 'it if it is' : 'each one that is'} done.`,

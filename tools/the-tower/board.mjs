@@ -157,15 +157,23 @@ function follow(sid) {
 // quoted words taken out, a question mark in the last 400 characters fired 56 times and every one was a question to
 // him. It misses an ask that carries no question mark ("say go"), and it cannot tell "stuck until you answer" from
 // "want me to also...?", so the page's words cover both.
-function asks(text) {
-  const words = text
+function wordsOf(text) {
+  return text
     .replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(^[ \t]*\1[ \t]*$|$(?![\s\S]))/gm, '')
     .replace(/`[^`\n]*`/g, 'CODE')
     .replace(/https?:\/\/[^\s)>\]]+/g, 'URL')
     .replace(/"[^"\n]{1,300}"/g, 'QUOTE')
     .replace(/“[^”\n]{1,300}”/g, 'QUOTE')
-  return words.trim().slice(-400).includes('?')
 }
+const asks = (text) => wordsOf(text).trim().slice(-400).includes('?')
+
+// Does a message from one session to another ask for an answer? These are shaped differently: the question sits in the
+// first line or a numbered list, with the context after it. Measured on 540 real messages (2026-12-23): a question
+// mark that ends a word, anywhere, once code, links and quoted words are out, or the sender saying it waits for the
+// other's "land" (how a builder asks its quarterback for the go). It fired 35 times and each was a question; it found
+// 28 of the 50 messages that needed an answer, since most asks between sessions carry no question mark at all.
+const WAITS_FOR_LAND = /\bwait(ing)? for (your |the )?["“]land["”]|\bsend ["“]land["”]/i
+const asksPeer = (text) => WAITS_FOR_LAND.test(text) || /\?(?![\w=&$])/.test(wordsOf(text))
 
 // The end of a turn is an assistant line marked end_turn that holds text (a thinking line with the same mark lands
 // just before it). Only the yes or no is kept, with its time: never the words. A line he typed, a message from another
@@ -225,7 +233,7 @@ function note(id, patch) {
 
 function arrived(f, origin, timestamp) {
   if (typeof origin.msg_id !== 'string') return // a helper's report has no msg_id: not a message between sessions
-  note(origin.msg_id, { toSid: f.sid, fromName: str(origin.name), fromPipe: str(origin.from), deliveredAt: Date.parse(timestamp) })
+  note(origin.msg_id, { toSid: f.sid, fromName: str(origin.name), fromPipe: str(origin.from), deliveredAt: Date.parse(timestamp), arrivedSeq: f.n })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -293,9 +301,6 @@ function sawCloud(f, r, at) {
     // (measured 2026-12-23). It does say when the run last did anything, which is the most the board can pass on.
     e.stopped = e.state === 'idle' ? Date.parse(run.last_event_at) || undefined : undefined
     e.run = bare(run.id)
-    // closing words the lookout read before the board last started, if this is still the stop they were read for
-    const kept = keptWords.get(js.trigger_id)
-    if (!e.words && kept && kept.at === e.stopped) e.words = kept
   }
 }
 
@@ -416,26 +421,38 @@ function lookout() {
     }
     lookFailed = !seen
     if (seen) lookedAt = at
+    if (seen) keepLooks()
     readWords(ids)
   })
   return true
 }
 
-// The verdicts are kept in one small file, so a board that starts again does not pay to read the same words twice.
-// It is the one file the board writes: a verdict, whom, one sentence and two times for each task, for two days.
-const WORDS_FILE = path.join(HOME, 'the-tower-lookout.json')
-const keptWords = new Map()
-try {
-  for (const [id, w] of Object.entries(JSON.parse(fs.readFileSync(WORDS_FILE, 'utf8')))) if (w && typeof w === 'object' && w.read > Date.now() - 2 * 86400000) keptWords.set(id, w)
-} catch {
-  // none kept yet
-}
-function keepWords(id, w) {
-  keptWords.set(id, w)
+// What the lookout learned is kept in one small file, the one file the board writes: for each task its state, when
+// it stopped, its run, when that was seen, and the verdict on its closing words. A board that starts again reads the
+// transcripts first and then takes from this file whatever is newer, so its cloud lamps do not fall back to what a
+// session saw hours ago, and it does not pay to read the same closing words twice.
+const LOOKS_FILE = path.join(HOME, 'the-tower-lookout.json')
+function keepLooks() {
+  const out = {}
+  for (const [id, e] of tasks) if (e.state && isToday(e)) out[id] = { at: e.at, state: e.state, stopped: e.stopped, run: e.run, words: e.words?.verdict === 'unread' ? undefined : e.words }
   try {
-    fs.writeFileSync(WORDS_FILE, JSON.stringify(Object.fromEntries(keptWords)))
+    fs.writeFileSync(LOOKS_FILE, JSON.stringify(out))
   } catch (e) {
-    console.error('the lookout could not keep its verdicts:', e.message)
+    console.error('the lookout could not keep what it learned:', e.message)
+  }
+}
+function takeKeptLooks() {
+  let kept
+  try {
+    kept = JSON.parse(fs.readFileSync(LOOKS_FILE, 'utf8'))
+  } catch {
+    return // none kept yet
+  }
+  for (const [id, k] of Object.entries(kept ?? {})) {
+    const e = tasks.get(id) // only a task today's transcripts know: its name and who started it come from there
+    if (!e || !k || typeof k !== 'object' || !(k.at > (e.at ?? 0)) || (k.state !== 'running' && k.state !== 'idle')) continue
+    lookedAt = Math.max(lookedAt, k.at) // so the page can still say when the cloud was last asked
+    Object.assign(e, { at: k.at, state: k.state, stopped: k.state === 'idle' ? k.stopped : undefined, run: str(k.run) ?? e.run, words: k.words && typeof k.words === 'object' ? k.words : undefined })
   }
 }
 
@@ -468,7 +485,7 @@ Read the END of the log, its newest lines. Then reply with one JSON object and n
     const verdict = VERDICTS.has(j?.verdict) ? j.verdict : 'unread'
     const gist = typeof j?.gist === 'string' ? str(j.gist.replace(/\s+/g, ' ').trim().slice(0, 200)) : undefined
     e.words = { at, read: Date.now(), verdict, whom: verdict === 'asked' && (j.whom === 'you' || j.whom === 'tower') ? j.whom : undefined, gist }
-    if (verdict !== 'unread') keepWords(id, e.words) // one that could not be read is tried again after a restart
+    keepLooks()
     readWords(ids)
   })
 }
@@ -504,6 +521,7 @@ function ingest(f, line) {
     return
   }
   closing(f, j)
+  f.n = (f.n ?? 0) + 1 // this line's place in the transcript, among the lines read: see "openAsk" in build()
   if (j.type === 'custom-title' && typeof j.customTitle === 'string') f.title = j.customTitle
   else if (typeof j.aiTitle === 'string') f.aiTitle = j.aiTitle
   else if (j.type === 'assistant') {
@@ -512,7 +530,8 @@ function ingest(f, line) {
     for (const b of parts) {
       if (b?.type !== 'tool_use' || b.name !== 'SendMessage' || !b.input || typeof b.id !== 'string') continue
       if (f.pending.size > 200) f.pending.clear()
-      f.pending.set(b.id, { to: str(b.input.to) ?? str(b.input.recipient), summary: str(b.input.summary) })
+      // of the message's body, one yes or no is kept: does it ask the other session something
+      f.pending.set(b.id, { to: str(b.input.to) ?? str(b.input.recipient), summary: str(b.input.summary), q: typeof b.input.message === 'string' && asksPeer(b.input.message) })
     }
   } else if (j.type === 'user') {
     const r = j.toolUseResult
@@ -523,7 +542,7 @@ function ingest(f, line) {
       const sent = f.pending.get(call)
       f.pending.delete(call)
       if (r.success === false) return
-      note(id, { fromSid: f.sid, toRaw: sent?.to, summary: sent?.summary, sentAt: Date.parse(j.timestamp), ...cloudEnd(r, sent?.to) })
+      note(id, { fromSid: f.sid, toRaw: sent?.to, summary: sent?.summary, sentAt: Date.parse(j.timestamp), q: sent?.q || undefined, sentSeq: f.n, ...cloudEnd(r, sent?.to) })
     } else if (j.origin?.kind === 'peer') arrived(f, j.origin, j.timestamp)
     else if (r && typeof r === 'object') sawCloud(f, r, Date.parse(j.timestamp))
   } else if (j.type === 'attachment') {
@@ -908,6 +927,23 @@ function build() {
   }
   today.sort((x, y) => y.at - x.at)
 
+  // A question one session put to another is open until the one asked writes back to the asker, or either of them
+  // closes. "Back" is counted by line order in the answerer's own transcript, a message it sent after the question's
+  // arrival line, never by the clock: an arrival line carries the time of sending, so by the clock an unrelated
+  // message that crossed the question would pass for its answer (measured 2026-12-23: 5 of 97 crossed, and the first
+  // message back by line order was the answer to 49 of 50).
+  const openAsk = new Map()
+  for (const t of today) {
+    if (!t.m.q || !t.to || !registry.has(t.from) || !registry.has(t.to)) continue
+    const seen = t.m.arrivedSeq
+    if (seen !== undefined && today.some((r) => r.from === t.to && r.to === t.from && r.m.sentSeq > seen)) continue
+    openAsk.set(t.id, t)
+  }
+  const asksOf = (sid, mine, other, key) => {
+    const list = [...openAsk.values()].filter((t) => t[mine] === sid).map((t) => ({ [key]: nameOf(t[other]), at: t.at }))
+    return list.length ? list : undefined
+  }
+
   let hub = null
   for (const by of ['recent', 'today']) {
     for (const sid of registry.keys()) {
@@ -948,6 +984,8 @@ function build() {
         ready: j.status === 'idle' && !f?.hasTurn && !c && !tied.has(j.sessionId),
         talked: Boolean(c) || tied.has(j.sessionId),
         unread: c?.unread || undefined,
+        asking: asksOf(j.sessionId, 'from', 'to', 'of'), // questions it put to another session, not answered yet
+        owes: asksOf(j.sessionId, 'to', 'from', 'by'), // questions put to it, not answered yet
         crew: crewNow.get(j.sessionId),
       }
     })
@@ -959,7 +997,7 @@ function build() {
     pairs: [...pairs.values()],
     total: today.length,
     // a message to the cloud goes out as read: nothing on this disk can ever say it was not
-    feed: today.slice(0, FEED).map(({ id, at, from, to, toName, m }) => ({ id, at, from: nameOf(from), to: toName ?? nameOf(to), summary: m.summary, read: Boolean(m.deliveredAt || m.cloud) })),
+    feed: today.slice(0, FEED).map(({ id, at, from, to, toName, m }) => ({ id, at, from: nameOf(from), to: toName ?? nameOf(to), summary: m.summary, read: Boolean(m.deliveredAt || m.cloud), asks: m.q && to ? (openAsk.has(id) ? 'open' : 'answered') : undefined })),
     cloud: [...sky.values()].sort((x, y) => natural.compare(x.name, y.name)),
     ties: [...ties.values()],
     week: week ?? undefined,
@@ -1044,6 +1082,11 @@ try {
   tick()
 } catch (e) {
   console.error('first read failed:', e.message)
+}
+try {
+  takeKeptLooks()
+} catch (e) {
+  console.error('the lookout could not take what it kept:', e.message)
 }
 booted = true
 setInterval(() => {

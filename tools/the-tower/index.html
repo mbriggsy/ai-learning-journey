@@ -226,6 +226,9 @@
   .name { display: block; font-size: var(--t-1); font-weight: 600; font-stretch: 88%; overflow-wrap: anywhere; }
   .node[data-hub] .name { font-size: var(--t-2); }
   .state, .win { display: block; color: var(--steel); font-size: var(--t-0); font-stretch: 88%; }
+  /* a question to another session that has waited five minutes: an outlined plate, where "Needs you" is a filled one */
+  .held { display: inline-block; margin-top: 0.2em; padding: 0.05em 0.5em; border: 1px solid var(--chrome); border-radius: 0.25em; color: var(--chrome); font-size: var(--t-0); font-stretch: 88%; white-space: nowrap; }
+  .held:empty { display: none; }
   /* a session's label is its name. Its state is the lamp's shape, and the words for it are in the blow-up; they are
      printed under the lamp only when it needs you. A cloud lamp keeps its words: they say how old its state is. */
   .node:not([data-cloud]):not([data-state="waiting"]) .state { display: none; }
@@ -453,7 +456,7 @@ function makeNode() {
   const pct = el('span', 'pct', lamp)
   const pip = el('span', 'pip', lamp)
   const tag = el('div', 'tag', inner)
-  return { root, inner, lamp, pip, pct, orbit, name: el('span', 'name', tag), state: el('span', 'state', tag), crew: el('span', 'crew', tag), win: el('span', 'win', tag) }
+  return { root, inner, lamp, pip, pct, orbit, name: el('span', 'name', tag), state: el('span', 'state', tag), crew: el('span', 'crew', tag), win: el('span', 'win', tag), held: el('span', 'held', tag) }
 }
 
 function howLong(since) {
@@ -470,6 +473,13 @@ function stateWords(s) {
   if (look === 'busy') return 'Working, ' + howLong(s.since)
   if (look === 'idle') return 'Idle, ' + howLong(s.since)
   return s.status
+}
+// A question to another session that nobody has answered for five minutes. Measured 2026-12-23: no question from a
+// builder to its quarterback waited four, so one that reaches five is a stall, and it is printed under the lamp.
+const STALL_MS = 5 * 60000
+function heldWords(s) {
+  const a = (s.asking ?? []).filter((x) => Date.now() - x.at >= STALL_MS).sort((x, y) => x.at - y.at)[0]
+  return a ? 'Waiting on ' + a.of : '' // how long is in the strip: under a lamp the line has to stay short
 }
 // What a session's helpers are doing, one line each: its workflows, then its plain helpers.
 function crewLines(s) {
@@ -508,10 +518,11 @@ function paint(n, s) {
   // the window's figure is in the lamp; the words under it come only when it is time to wrap
   n.pct.textContent = typeof s.pct === 'number' ? Math.round(s.pct) + '%' : ''
   n.win.textContent = s.pct >= 60 ? 'Time to wrap' : ''
+  n.held.textContent = heldWords(s)
   n.root.toggleAttribute('data-wrap', s.pct >= 60)
   paintCrew(n, s)
   n.pip.textContent = s.unread ? String(s.unread) : ''
-  n.root.setAttribute('aria-label', [s.name, stateWords(s), ...crewLines(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
+  n.root.setAttribute('aria-label', [s.name, stateWords(s), heldWords(s), ...crewLines(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
   const home = s.talked ? nodesEl : benchEl
   if (n.root.parentNode !== home) {
     n.root.style.transform = ''
@@ -563,7 +574,7 @@ function place(glide = true) {
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
   const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 58 // room under the lowest lamps for a name and one more line ("Needs you", "Time to wrap")
+  const padBottom = lampPx * 0.5 + 80 // room under the lowest lamps for a name and two more lines ("Needs you", "Time to wrap", "Waiting on ...")
   const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
   const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
 
@@ -693,8 +704,9 @@ function feed() {
     const what = li.lastChild
     what.textContent = ''
     if (!m.read) el('span', 'unread', what).textContent = 'Not read yet. '
+    if (m.asks === 'open') el('span', 'unread', what).textContent = 'A question, not answered yet. '
     what.append(m.summary || '')
-    what.hidden = m.read && !m.summary
+    what.hidden = m.read && !m.summary && m.asks !== 'open'
   }
   $('nofeed').hidden = snap.feed.length > 0
 }
@@ -785,6 +797,9 @@ function sessionCard(box, s) {
   pairRow(dl, 'Open for', s.started ? howLong(s.started) : '')
   pairRow(dl, 'Folder', s.folder)
   pairRow(dl, 'Messages', s.said ? s.said + ' today' + (s.unread ? ', ' + s.unread + ' not read yet' : '') : 'None today')
+  // questions between sessions that are still open: the ones it asked, and the ones it has not answered
+  if (s.asking) pairRow(dl, 'Asked', s.asking.map((a) => a.of + ', ' + howLong(a.at) + ' ago, no answer yet'))
+  if (s.owes) pairRow(dl, 'Asked by', s.owes.map((a) => a.by + ', ' + howLong(a.at) + ' ago, not answered yet'))
   const talks = snap.pairs.filter((p) => p.a === s.id || p.b === s.id).sort((x, y) => y.n - x.n)
   const most = talks.slice(0, 4).map((p) => nameOf(p.a === s.id ? p.b : p.a) + ', ' + p.n)
   if (talks.length > 4) most.push('and ' + (talks.length - 4) + ' more')
@@ -1079,7 +1094,7 @@ try { if (localStorage.getItem('tower-feed') === 'closed') setFeed(false) } catc
 
 new ResizeObserver(() => place(false)).observe(board)
 setInterval(() => {
-  for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) n.state.textContent = stateWords(s) }
+  for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) { n.state.textContent = stateWords(s); n.held.textContent = heldWords(s) } }
   for (const c of snap.cloud ?? []) { const n = nodes.get(c.id); if (n) paintCloud(n, c) }
   paintWeek()
   paintLook()
@@ -1101,9 +1116,9 @@ function demo() {
   const now = Date.now(), min = 60000
   const s = (id, name, status, ago, extra) => Object.assign({ id, name, status, since: now - ago * min, started: now - (ago + 62) * min, folder: 'the-project', said: 3 + id.charCodeAt(1) % 9, talked: true, pct: 20 + ((id.charCodeAt(1) * 7) % 45) }, extra)
   const crew = [
-    s('t1', 'tower-1', 'idle', 2),
+    s('t1', 'tower-1', 'idle', 2, { owes: [{ by: 'build-2', at: now - 7 * min }] }),
     s('b1', 'build-1', 'busy', 14, { crew: { helpers: [], flows: [{ name: 'review-changes', working: ['review:bugs', 'review:speed', 'verify:bugs'], done: 2 }] } }),
-    s('b2', 'build-2', 'busy', 3, { crew: { helpers: ['Read the plan and map the files'], flows: [] } }), s('b3', 'build-3', 'waiting', 9, { waitingFor: 'it asked a question', asked: true, pct: 31 }),
+    s('b2', 'build-2', 'busy', 3, { crew: { helpers: ['Read the plan and map the files'], flows: [] }, asking: [{ of: 'tower-1', at: now - 7 * min }] }), s('b3', 'build-3', 'waiting', 9, { waitingFor: 'it asked a question', asked: true, pct: 31 }),
     s('b4', 'build-4', 'waiting', 1, { waitingFor: 'permission prompt' }), s('b5', 'build-5', 'busy', 31, { pct: 61.2 }), s('b6', 'build-6', 'idle', 44),
     s('n1', 'notes', 'idle', 95, { talked: false }), s('b7', 'build-7', 'idle', 0, { talked: false, ready: true, pct: undefined }),
     s('b8', 'build-8', 'idle', 0, { talked: false, ready: true, pct: undefined }),

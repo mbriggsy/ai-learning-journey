@@ -253,7 +253,8 @@ check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'look: nothing of the
 await post({ Origin: 'http://localhost:' + PORT }, '/look')
 await sleep(3000)
 check(asked().join() === 'states,words,states', `look: words already read for that stop are not read again (got ${asked()})`)
-check(JSON.parse(fs.readFileSync(path.join(home, 'the-tower-lookout.json'), 'utf8')).trig_sim1?.verdict === 'asked', 'look: the verdict is kept in a file, for a board that starts again')
+const keptLook = JSON.parse(fs.readFileSync(path.join(home, 'the-tower-lookout.json'), 'utf8')).trig_sim1
+check(keptLook?.state === 'idle' && keptLook.words?.verdict === 'asked' && keptLook.run === 'SIMRUN', `look: what it learned is kept in a file, for a board that starts again (got ${JSON.stringify(keptLook)})`)
 
 add(A, toolLine(A, listing([cloudRow('sim-cloud-old', 'idle'), cloudRow('sim-cloud-quiet', 'idle')])))
 await sleep(1500)
@@ -284,6 +285,25 @@ fs.appendFileSync(folder(A, 'subagents', 'workflows', 'wf_0', 'journal.jsonl'), 
 await sleep(11500) // what looked over is looked at again every ten seconds
 check(JSON.stringify(crewOf(B)?.helpers) === '["helper h4"]', `a helper that writes again is back at work (got ${JSON.stringify(crewOf(B)?.helpers)})`)
 check(JSON.stringify(crewOf(A)?.flows?.[0]?.working) === '["old:b"]', `a finished workflow that is resumed shows again (got ${JSON.stringify(crewOf(A)?.flows)})`)
+
+// a question between sessions: b asks a, a's unrelated message crosses it, then a answers
+const ask = (sid, id, to, message) => add(sid, { type: 'assistant', timestamp: now(), sessionId: sid, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'SendMessage', input: { to, summary: 'summary of ' + id, message } }] } })
+const open = (sid) => last().sessions.find((x) => x.id === sid)
+const row = (id) => last().feed.find((m) => m.id === id)
+ask(B, 'toolu_q1', 'sim-a', 'Which one do you want, A or B?\n\nPRIVATE BODY, and the context for it.'); add(B, result(B, 'toolu_q1', 'msg-q1'))
+call(A, 'toolu_x1', 'sim-b'); add(A, result(A, 'toolu_x1', 'msg-x1')) // sent before a has read the question
+add(A, { type: 'user', isMeta: true, timestamp: now(), sessionId: A, message: { role: 'user', content: 'x' }, origin: origin(B, 'sim-b', 'msg-q1') })
+await sleep(1500)
+check(open(B)?.asking?.[0]?.of === 'sim-a' && open(A)?.owes?.[0]?.by === 'sim-b' && row('msg-q1')?.asks === 'open', `a question from b to a is open, though a message from a crossed it (got ${JSON.stringify([open(B)?.asking, open(A)?.owes, row('msg-q1')?.asks])})`)
+check(row('msg-x1') && row('msg-x1').asks === undefined, 'a message with no question in it is not marked')
+call(A, 'toolu_x2', 'sim-b'); add(A, result(A, 'toolu_x2', 'msg-x2'))
+await sleep(1500)
+check(!open(B)?.asking && !open(A)?.owes && row('msg-q1')?.asks === 'answered', `a message back, after the question arrived, answers it (got ${JSON.stringify([open(B)?.asking, open(A)?.owes, row('msg-q1')?.asks])})`)
+ask(B, 'toolu_q2', 'sim-a', 'PRIVATE BODY: ready sent. I wait for your "land".'); add(B, result(B, 'toolu_q2', 'msg-q2'))
+ask(B, 'toolu_q3', 'sim-a', 'PRIVATE BODY: the page "Am I done?" is at http://localhost:9010/?demo and `?vault=1` is queued.'); add(B, result(B, 'toolu_q3', 'msg-q3'))
+await sleep(1500)
+check(row('msg-q2')?.asks === 'open' && row('msg-q3')?.asks === undefined, `waiting for the other's "land" is a question; a question mark in quoted words, a link or code is not (got ${row('msg-q2')?.asks}, ${row('msg-q3')?.asks})`)
+check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'questions: no message body reached the page')
 
 // a session closes: its status file goes away
 fs.rmSync(path.join(home, 'sessions', '2.json'))

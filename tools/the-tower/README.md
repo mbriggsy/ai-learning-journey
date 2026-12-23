@@ -40,9 +40,15 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   it again since. It goes out when you type in that session, or when a message or a finished task starts its next
   turn. It also shows while the session's helpers are still out, with their beads still circling. The board cannot
   tell "stuck until you answer" from "want me to also...?": both light the lamp.
+- **`Waiting on b9-sitdown-11`**, in an outlined plate under a lamp, means that session put a question to another
+  session five minutes ago or more and has had no message back. Before five minutes the open question shows only in
+  the strip (`Asked`, and `Asked by` on the session that owes the answer) and in the list on the right
+  (`A question, not answered yet.`). Measured on three days of messages (2026-12-23): a builder's question to its
+  quarterback was answered in half a minute as a rule and never took four, so one that reaches five is a stall,
+  most often because the session asked is itself waiting on you.
 - **Under a lamp: its name.** Its state is the lamp's shape, and the words for it (the `Says` column above) are in the
-  strip that opens when you rest the pointer on it. Two things are still printed under a lamp, because they ask for
-  you: `Needs you: ...`, and `Time to wrap` once its window passes 60%. A cloud lamp keeps its words, since they say
+  strip that opens when you rest the pointer on it. Three things are still printed under a lamp, because they ask for
+  you: `Needs you: ...`, `Time to wrap` once its window passes 60%, and `Waiting on ...` (above). A cloud lamp keeps its words, since they say
   how old its state is.
 - **The figure in a lamp**, like `48%`, is how full that session's context window is.
 - **Beads circling a lamp are that session's helpers at work.** A solid bead is one agent of a workflow; a hollow bead
@@ -103,7 +109,8 @@ For its picture the board only reads. Both sources are written by Claude Code it
   same `msg_id`, one in the sender's transcript and one in the receiver's. The board reads only what was added since
   its last look. It also reads the last line of each turn, to see whether the closing words asked a question, and
   keeps only the yes or no and the time. For a transcript last written before today it reads that from the last
-  megabyte, once.
+  megabyte, once. Of a message between sessions it keeps the short summary the sender wrote, and one yes or no:
+  does the message ask the other session something.
 
 - The folder beside each transcript, `<session id>/`. `subagents/agent-<x>.meta.json` is one helper the session
   started: its short description, and `finished` once it has handed back. `subagents/workflows/wf_<y>/journal.jsonl`
@@ -149,8 +156,10 @@ keeps no transcript, and the status file it writes while it runs is not shown as
   (`done`, `asked` and whom, `paused`, `stuck`, or `working` when the newest line is not the end of a turn) and one
   sentence. Measured: 5 to 10 seconds and 31,000 to 36,000 tokens in. The cloud says `idle` for all of these, and a
   session stops several times on its way (one run that day ended four turns, three of them pauses), so the words are
-  read once for each stop and never again for the same one. The verdicts are kept in `~/.claude/the-tower-lookout.json`
-  (the one file the board writes), so a board that starts again does not read them twice.
+  read once for each stop and never again for the same one. What the lookout learned (each task's state, when it stopped, and the verdict) is kept
+  in `~/.claude/the-tower-lookout.json`, the one file the board writes. A board that starts again reads the
+  transcripts first and then takes whatever is newer from that file, so its cloud lamps do not fall back to an old
+  look and it does not read the same words twice.
 - **A timer is built and off.** `LOOK_EVERY_MS` in `board.mjs` is `0`. Set to five minutes it would look while cloud
   work is live (a task working, due and not seen started, paused, or written to since its words were read) and not
   otherwise. It spends tokens on a schedule, so turning it on is Briggsy's call.
@@ -177,6 +186,11 @@ window. A session whose tab was renamed by hand is not found.
   rule is a question mark in the last 400 characters of the closing words, with code, links and quoted words taken
   out. Measured on 644 real turn endings (2026-12-23): it fired 56 times, each one a question to you, and missed 13
   of the 43 endings that needed your answer.
+- **A question between sessions that carries no question mark.** The rule is a question mark that ends a word,
+  anywhere in the message once code, links and quoted words are out, or the sender saying it waits for the other's
+  "land". On 540 real messages it fired 35 times, each one a question, and found 28 of the 50 that needed an answer.
+  "Answered" means the session asked sent the asker any message after the question reached it (by line order in its
+  own transcript): that first message was the answer 49 times in 50.
 - **A question that a later turn buried.** If a message or a finished task starts the session again and that turn
   ends with no question, the lamp goes dark though you never answered.
 - **A helper that died without writing an ending looks like one still at work**, for up to 20 minutes, while its
@@ -214,5 +228,5 @@ node tools/the-tower/check.mjs
 
 It starts a second board on port 9011 against a made-up `~/.claude` in the temp folder, writes messages into made-up
 transcripts while it runs, and checks the pulses, the unread count, a turn that ends on a question (and what puts that
-lamp out), helpers and a workflow coming and going, the cloud lamps, the lookout against a stand-in for Claude Code,
+lamp out), a question between two sessions (and what answers it), helpers and a workflow coming and going, the cloud lamps, the lookout against a stand-in for Claude Code,
 a session closing, and that no message body or address reaches the page.

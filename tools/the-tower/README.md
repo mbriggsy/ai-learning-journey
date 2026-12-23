@@ -56,7 +56,7 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   | State | Looks like | Says |
   |---|---|---|
   | Working | lit lamp, dashes that march round the cloud | `Working, checked 4 min ago` |
-  | Idle | dark lamp, a plain cloud | `Idle, checked 12 min ago` |
+  | Idle | dark lamp, a plain cloud | `Stopped 11:43 AM, checked 12 min ago` |
   | Not started | empty lamp, a dotted cloud | `Starts 10:35 AM, not checked yet`, then `Was due 10:35 AM, ...` |
 
   **`checked 4 min ago` is how old that state is.** The board cannot ask the cloud anything. It reads a cloud
@@ -141,6 +141,9 @@ window. A session whose tab was renamed by hand is not found.
   time.
 - **A cloud session nobody here started, checked or wrote to today**, unless the newest list of sessions shows it
   working. One started from the phone or the web shows up only that way.
+- **Whether a stopped cloud session finished or is waiting on you.** The cloud says `idle` for both, and for a run
+  between two steps (measured 2026-12-23: a run that had ended its turn on a question read `active` and `idle`). The
+  lamp gives the time it stopped. Double-click it to open it and see.
 - **Whether a cloud session read a message.** Its transcript is not on this disk.
 - **A cloud session started another way** (`claude --cloud`, a helper inside a workflow) is not read as a start. It
   appears once a session lists it working or writes to it.

@@ -504,7 +504,7 @@ const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minut
 function cloudWords(c) {
   const checked = c.at ? 'checked ' + howLong(c.at) + ' ago' : 'not checked yet'
   if (c.state === 'running') return 'Working, ' + checked
-  if (c.state === 'idle') return 'Idle, ' + checked
+  if (c.state === 'idle') return (c.stopped ? 'Stopped ' + clock(c.stopped) : 'Idle') + ', ' + checked
   if (c.state === 'due' && c.due) return (c.due > Date.now() ? 'Starts ' : 'Was due ') + clock(c.due) + ', ' + checked
   return 'State not known, ' + checked
 }
@@ -779,7 +779,7 @@ function cloudCard(box, c) {
   el('h3', '', box).textContent = c.name
   el('p', 'lead', box).textContent =
     c.state === 'running' ? 'A cloud session. Working when last checked.'
-    : c.state === 'idle' ? 'A cloud session. Idle when last checked.'
+    : c.state === 'idle' ? (c.stopped ? 'A cloud session. It stopped at ' + clock(c.stopped) + '. It finished, or it is waiting on you: the cloud does not say which.' : 'A cloud session. Idle when last checked.')
     : c.state === 'due' && c.due ? (c.due > Date.now() ? 'A cloud task. It starts at ' : 'A cloud task. It was due to start at ') + clock(c.due) + '.'
     : 'A cloud session. Nothing here has checked its state today.'
   const dl = el('dl', '', box)

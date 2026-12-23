@@ -219,6 +219,9 @@ function sawCloud(f, r, at) {
     if (at <= (e.at ?? 0)) return
     e.at = at
     e.state = run.worker_status === 'running' ? 'running' : 'idle'
+    // The cloud says "idle" for a run that finished, for one waiting on its owner, and for one between two steps
+    // (measured 2026-12-23). It does say when the run last did anything, which is the most the board can pass on.
+    e.stopped = e.state === 'idle' ? Date.parse(run.last_event_at) || undefined : undefined
     e.run = bare(run.id)
   }
 }
@@ -602,7 +605,7 @@ function build() {
     }
     // its page at claude.ai: the run's own once one is known, the task's until then
     const link = e.run ? linkOf('session_' + e.run) : /^trig_[\w-]+$/.test(id) ? 'https://claude.ai/code/routines/' + id : undefined
-    sky.set(id, { id: 'c:' + id, name: e.name ?? 'cloud task', state: e.state ?? 'due', at: e.at, due: e.state ? undefined : e.due, link })
+    sky.set(id, { id: 'c:' + id, name: e.name ?? 'cloud task', state: e.state ?? 'due', at: e.at, due: e.state ? undefined : e.due, stopped: e.stopped, link })
     if (e.name) named.set(e.name, id)
     tie(e.by, id, e.made ?? e.at, 0, e.maker)
   }
@@ -610,7 +613,7 @@ function build() {
   for (const [name, state] of listed) {
     const lamp = sky.get(named.get(name) ?? named.get(plainTitle(name)))
     if (lamp) {
-      if (roster.at > (lamp.at ?? 0)) Object.assign(lamp, { state, at: roster.at, due: undefined })
+      if (roster.at > (lamp.at ?? 0)) Object.assign(lamp, { state, at: roster.at, due: undefined, stopped: undefined })
     } else if (state === 'running') {
       sky.set('n:' + name, { id: 'c:n:' + name, name, state, at: roster.at })
       named.set(name, 'n:' + name)

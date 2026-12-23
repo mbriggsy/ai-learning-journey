@@ -37,11 +37,12 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   | Ready | an empty dotted outline | `Ready` (open, and never given a turn) |
 
 - **`Needs you: it asked a question`** means the session's last words to you held a question, and nothing has started
-  it again since. It goes out when you type in that session, or when a message or a finished task starts its next
-  turn. It also shows while the session's helpers are still out, with their beads still circling. The board cannot
+  it again since. It goes out when you type in that session, when a message or a finished task starts its next
+  turn, or as soon as the session does any work after those words. It also shows while the session's helpers are still out, with their beads still circling. The board cannot
   tell "stuck until you answer" from "want me to also...?": both light the lamp.
 - **`Waiting on b9-sitdown-11`**, in an outlined plate under a lamp, means that session put a question to another
-  session five minutes ago or more and has had no message back. Before five minutes the open question shows only in
+  session five minutes ago or more and has had no message back. It stays until the answer comes, either session
+  closes, or the message is a day old. Before five minutes the open question shows only in
   the strip (`Asked`, and `Asked by` on the session that owes the answer) and in the list on the right
   (`A question, not answered yet.`). Measured on three days of messages (2026-12-23): a builder's question to its
   quarterback was answered in half a minute as a rule and never took four, so one that reaches five is a stall,
@@ -156,19 +157,21 @@ keeps no transcript, and the status file it writes while it runs is not shown as
   (`done`, `asked` and whom, `paused`, `stuck`, or `working` when the newest line is not the end of a turn) and one
   sentence. Measured: 5 to 10 seconds and 31,000 to 36,000 tokens in. The cloud says `idle` for all of these, and a
   session stops several times on its way (one run that day ended four turns, three of them pauses), so the words are
-  read once for each stop and never again for the same one. What the lookout learned (each task's state, when it stopped, and the verdict) is kept
+  read once for each stop and never again for the same one. A read that failed, or that caught the run between
+  two steps, settles nothing: the next look reads that stop again, once. What the lookout learned (each task's state, when it stopped, and the verdict) is kept
   in `~/.claude/the-tower-lookout.json`, the one file the board writes. A board that starts again reads the
   transcripts first and then takes whatever is newer from that file, so its cloud lamps do not fall back to an old
   look and it does not read the same words twice.
 - **A timer is built and off.** `LOOK_EVERY_MS` in `board.mjs` is `0`. Set to five minutes it would look while cloud
-  work is live (a task working, due and not seen started, paused, or written to since its words were read) and not
+  work is live: a task working; one due in the last three hours and not seen started; or one that stopped in the
+  last three hours and is paused, not read yet, or written to since its words were read. It would not look
   otherwise. It spends tokens on a schedule, so turning it on is Briggsy's call.
 - A cloud session that is not a scheduled task (the `n:` lamps: one listed or written to by name) has no task id, so
   the lookout cannot ask about it.
 
 ## The two things it does
 
-Everything else is reading, over `GET`. `POST /look` starts the lookout above; it changes nothing anywhere, and is a
+Everything else is reading, over `GET`. `POST /look` starts the lookout above; it changes nothing in the cloud (the board writes its one small file), and is a
 `POST` only so that no other page can spend tokens by asking. The other action is `POST /go?id=<session id>`, which
 the page sends on a double-click. The server refuses it unless the request names the board's own page as its origin and the id is a
 session open right now. It then runs `go.ps1` with the session's name and process id as arguments. The script walks

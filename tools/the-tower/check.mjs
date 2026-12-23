@@ -93,7 +93,13 @@ process.stdin.on('data', (d) => (prompt += d))
 process.stdin.on('end', async () => {
   fs.writeFileSync(path.join(home, 'sessions', process.pid + '.json'), JSON.stringify({ pid: process.pid, sessionId: 'eeeeeeee-0000-4000-8000-00000000000' + (process.pid % 10), name: 'the-lookout-run', status: 'busy', startedAt: Date.now(), updatedAt: Date.now() }))
   const out = (j) => console.log(JSON.stringify(j))
-  fs.appendFileSync(path.join(home, 'asked.txt'), (prompt.includes('get_run_log') ? 'words' : 'states') + '\\n')
+  // is the guard really attached to this run, wrapped so that its failure refuses the call, with nothing pre-approved
+  let hook = ''
+  try {
+    hook = JSON.parse(process.argv[process.argv.indexOf('--settings') + 1]).hooks.PreToolUse[0].hooks[0].command
+  } catch {}
+  const guarded = hook.endsWith('lookout-guard.mjs" || exit 2') && !process.argv.includes('--allowedTools') && process.argv[process.argv.indexOf('--tools') + 1] === 'RemoteTrigger'
+  fs.appendFileSync(path.join(home, 'asked.txt'), (prompt.includes('get_run_log') ? 'words' : 'states') + (guarded ? '' : ':UNGUARDED') + '\\n')
   if (prompt.includes('get_run_log')) {
     out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'PRIVATE BODY' }] }, tool_use_result: { status: 200, json: '{"session_id":"cse_SIMRUN"}', summary: 'PRIVATE BODY' } })
     out({ type: 'result', result: 'Here it is: ' + JSON.stringify({ verdict: 'asked', whom: 'tower', gist: 'It asks which of two wordings to keep.', extra: 'PRIVATE BODY' }) })
@@ -200,6 +206,13 @@ check(stateOf(A) === 'waiting: it asked a question', `a question asked while hel
 add(A, { type: 'user', timestamp: now(), sessionId: A, message: { role: 'user', content: 'PRIVATE BODY' }, origin: { kind: 'task-notification' } })
 await sleep(1500)
 check(stateOf(A) === 'busy', `a finished task starts it again, and the lamp reads working (got ${stateOf(A)})`)
+// a named helper's note wakes a session with a line that carries no mark: the first tool call after it is the sign
+ends(A, 'PRIVATE BODY. Again: A or B?')
+await sleep(1500)
+add(A, { type: 'user', timestamp: now(), sessionId: A, message: { role: 'user', content: 'Another Claude session sent a message:\n<teammate-message teammate_id="h">PRIVATE BODY</teammate-message>' } })
+add(A, { type: 'assistant', timestamp: now(), sessionId: A, message: { role: 'assistant', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_w1', name: 'Read', input: { file_path: 'PRIVATE BODY' } }] } })
+await sleep(1500)
+check(stateOf(A) === 'busy', `any work after the question puts the lamp out, whatever woke the session (got ${stateOf(A)})`)
 // d is answered by a slash command, which writes no typed line: the status going busy after the question is the sign
 await sleep(1000)
 session('4.json', D, 'sim-old', 'busy', 'd', Date.now())
@@ -302,6 +315,9 @@ check(!open(B)?.asking && !open(A)?.owes && row('msg-q1')?.asks === 'answered', 
 ask(B, 'toolu_q2', 'sim-a', 'PRIVATE BODY: ready sent. I wait for your "land".'); add(B, result(B, 'toolu_q2', 'msg-q2'))
 ask(B, 'toolu_q3', 'sim-a', 'PRIVATE BODY: the page "Am I done?" is at http://localhost:9010/?demo and `?vault=1` is queued.'); add(B, result(B, 'toolu_q3', 'msg-q3'))
 await sleep(1500)
+ask(B, 'toolu_q4', 'sim-a', 'PRIVATE BODY: three rulings passed on.\n2. **Count from the start? "Yes, from the start."**\nNo reply needed.'); add(B, result(B, 'toolu_q4', 'msg-q4'))
+await sleep(1500)
+check(row('msg-q4') && row('msg-q4').asks === undefined, `a question passed on with its answer in quotes is not a question to the reader (got ${row('msg-q4')?.asks})`)
 check(row('msg-q2')?.asks === 'open' && row('msg-q3')?.asks === undefined, `waiting for the other's "land" is a question; a question mark in quoted words, a link or code is not (got ${row('msg-q2')?.asks}, ${row('msg-q3')?.asks})`)
 check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'questions: no message body reached the page')
 

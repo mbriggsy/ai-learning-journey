@@ -345,6 +345,7 @@
     #benchWrap { padding: var(--s-3); }
     #skyWrap { padding: var(--s-3) var(--s-3) var(--s-1); }
     #look { min-height: 2.25rem; padding: 0.2em 0.9em; }
+    .held { white-space: normal; } /* a long name breaks inside the label, never past the edge of the screen */
     header { display: block; }
     #week { margin-top: var(--s-2); }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
@@ -574,7 +575,7 @@ function place(glide = true) {
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
   const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 80 // room under the lowest lamps for a name and two more lines ("Needs you", "Time to wrap", "Waiting on ...")
+  const padBottom = lampPx * 0.5 + 104 // room under the lowest lamps for a name and three more lines ("Needs you", "Time to wrap", "Waiting on ...")
   const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
   const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
 
@@ -798,8 +799,9 @@ function sessionCard(box, s) {
   pairRow(dl, 'Folder', s.folder)
   pairRow(dl, 'Messages', s.said ? s.said + ' today' + (s.unread ? ', ' + s.unread + ' not read yet' : '') : 'None today')
   // questions between sessions that are still open: the ones it asked, and the ones it has not answered
-  if (s.asking) pairRow(dl, 'Asked', s.asking.map((a) => a.of + ', ' + howLong(a.at) + ' ago, no answer yet'))
-  if (s.owes) pairRow(dl, 'Asked by', s.owes.map((a) => a.by + ', ' + howLong(a.at) + ' ago, not answered yet'))
+  const few = (list) => (list.length > 3 ? [...list.slice(0, 3), 'and ' + (list.length - 3) + ' more'] : list) // the strip must fit the window
+  if (s.asking) pairRow(dl, 'Asked', few(s.asking.map((a) => a.of + ', ' + howLong(a.at) + ' ago, no answer yet')))
+  if (s.owes) pairRow(dl, 'Asked by', few(s.owes.map((a) => a.by + ', ' + howLong(a.at) + ' ago, not answered yet')))
   const talks = snap.pairs.filter((p) => p.a === s.id || p.b === s.id).sort((x, y) => y.n - x.n)
   const most = talks.slice(0, 4).map((p) => nameOf(p.a === s.id ? p.b : p.a) + ', ' + p.n)
   if (talks.length > 4) most.push('and ' + (talks.length - 4) + ' more')
@@ -849,6 +851,7 @@ function paintLook() {
   b.textContent = k.busy ? 'Asking the cloud' : 'Check now'
   $('lookSaid').textContent = b.hidden ? ''
     : k.busy ? 'A stopped session’s closing words take about ten seconds each to read.'
+    : k.failed === 'guard' ? 'Nothing was asked: the lookout’s guard did not pass its own check.'
     : k.failed ? 'The cloud did not answer the last look.'
     : k.at ? 'The board asked the cloud ' + howLong(k.at) + ' ago.'
     : 'The board has not asked the cloud yet.'
@@ -858,10 +861,12 @@ $('look').addEventListener('click', async () => {
   $('look').disabled = true
   try {
     const r = await (await fetch('/look', { method: 'POST' })).json()
-    if (!r.ok && r.why) say(r.why)
+    if (r.ok) return // the next picture says "Asking the cloud"
+    if (r.why) say(r.why)
   } catch {
     say('The board did not answer.')
   }
+  paintLook() // nothing started: the button is his again
 })
 
 function cloudCard(box, c) {
@@ -879,7 +884,10 @@ function cloudCard(box, c) {
   if (c.state === 'idle' && c.read) pairRow(dl, 'Words read', howLong(c.read) + ' ago')
   pairRow(dl, 'Started by', mine.filter((t) => t.made).map((t) => nameOf(t.a)))
   pairRow(dl, 'Written to by', mine.filter((t) => t.n).map((t) => nameOf(t.a) + ', ' + plural(t.n, 'message', 'messages')))
-  el('p', 'cap', box).textContent = snap.look?.every
+  el('p', 'cap', box).textContent = c.id.startsWith('c:n:')
+    ? 'This one is not a scheduled task, so Check now cannot ask the cloud about it. The lamp shows what a session on this laptop last saw.'
+    : c.state === 'due' && c.due > Date.now() ? 'It has not started, so there is nothing to ask the cloud yet.'
+    : snap.look?.every
     ? 'This is what the cloud said the last time it was asked. The board asks every ' + Math.round(snap.look.every / 60000) + ' min while cloud work is live, and when you press Check now.'
     : 'This is what the cloud said the last time it was asked, so this lamp can be behind. Press Check now, above the cloud lamps, to ask again.'
   if (c.link) el('p', 'cap', box).textContent = 'Double-click the lamp to open its page in Claude.'

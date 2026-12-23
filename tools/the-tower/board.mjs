@@ -12,7 +12,7 @@
 // A cloud session has neither on this disk: see "Cloud sessions" below for what stands in for them.
 // The `<pid>.<hash>.key` files beside the status files are never opened. Message BODIES are never read into memory past
 // the line they sit on, and never sent to the page: the page gets names, states, times and each message's short summary.
-// The server answers on this laptop only (loopback, Host checked), GET only.
+// The server answers on this laptop only (loopback, Host checked): GET, and the two POSTs above.
 
 import { execFile, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -45,7 +45,7 @@ const UUID_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 // judged by its own `type` and keys after parsing.
 const WORTH_PARSING = /"msg_id"|"name":"SendMessage"|"customTitle"|"aiTitle"|"listing"|trigger_id|CREATE_TRIGGER_OUTCOME|"stop_reason":"end_turn"|"kind":"(?:human|task-notification)"/
 // The same, for the one thing read out of a transcript that was last written before today: its closing words.
-const CLOSING = /"stop_reason":"end_turn"|"kind":"(?:human|peer|task-notification)"/
+const CLOSING = /"stop_reason":"(?:end_turn|tool_use)"|"kind":"(?:human|peer|task-notification)"/
 const SEED = 1 << 20
 
 // "Today" starts at midnight, but never less than three hours back: someone working past midnight keeps the
@@ -173,15 +173,19 @@ const asks = (text) => wordsOf(text).trim().slice(-400).includes('?')
 // other's "land" (how a builder asks its quarterback for the go). It fired 35 times and each was a question; it found
 // 28 of the 50 messages that needed an answer, since most asks between sessions carry no question mark at all.
 const WAITS_FOR_LAND = /\bwait(ing)? for (your |the )?["“]land["”]|\bsend ["“]land["”]/i
-const asksPeer = (text) => WAITS_FOR_LAND.test(text) || /\?(?![\w=&$])/.test(wordsOf(text))
+// A question mark followed at once by quoted words is a question passed on WITH its answer, not one put to the reader.
+const asksPeer = (text) => WAITS_FOR_LAND.test(text) || /\?(?![\w=&$])(?!\**\s*QUOTE)/.test(wordsOf(text))
 
 // The end of a turn is an assistant line marked end_turn that holds text (a thinking line with the same mark lands
 // just before it). Only the yes or no is kept, with its time: never the words. A line he typed, a message from another
-// session or a finished task starts the next turn, so the last words stop counting there.
+// session or a finished task starts the next turn, so the last words stop counting there. So does any work the session
+// does after them: a named helper's note and a cross-session notice wake it with a line that carries no mark of its
+// own (measured 2026-12-23: 108 such lines in three days), and the first tool call that follows is the sign.
 const WAKES = new Set(['human', 'peer', 'task-notification'])
 function closing(f, j) {
   if (j.type === 'assistant') {
     const parts = j.message?.content
+    if (j.message?.stop_reason === 'tool_use') return void (f.asked = false)
     if (j.message?.stop_reason !== 'end_turn' || !Array.isArray(parts)) return
     const said = parts.find((b) => b?.type === 'text' && typeof b.text === 'string')
     if (!said) return
@@ -288,12 +292,16 @@ function sawCloud(f, r, at) {
     const run = js.data[0] // the run that was active last
     if (!run || typeof run.id !== 'string') {
       const known = tasks.get(js.trigger_id) // looked at, and the cloud has no run for it: it has not started
+      if (known && f !== LOOKOUT && at > (known.seen ?? 0)) known.seen = at
       if (known && !known.state && at > (known.at ?? 0)) known.at = at
       return
     }
     const e = tasks.get(js.trigger_id) ?? tasks.set(js.trigger_id, {}).get(js.trigger_id)
     e.by ??= f.sid
     e.name ??= plainTitle(run.title)
+    // a look by a session here keeps a task among today's; the lookout's own look must not, or asking would keep
+    // yesterday's tasks on the board for ever
+    if (f !== LOOKOUT && at > (e.seen ?? 0)) e.seen = at
     if (at <= (e.at ?? 0)) return
     e.at = at
     e.state = run.worker_status === 'running' ? 'running' : 'idle'
@@ -325,7 +333,8 @@ function cloudEnd(r, to) {
 //           come back on the run's output in the shape a transcript holds them, and go through sawCloud above.
 //   words   get_run_log for one task that has stopped. The cloud says "idle" for finished, for waiting on an answer
 //           and for a pause between two steps, and only the run's closing words tell them apart. The run that reads
-//           the log judges them and hands back one verdict and one sentence; the log itself never reaches the board.
+//           the log judges them and hands back one verdict and one sentence. The log passes through that run's
+//           output and is dropped: the board keeps the verdict and the sentence, nothing else of it.
 // Measured 2026-12-23: a states look of one task took 4 seconds and about 7,400 tokens in; a words look took 5 to 10
 // seconds and 31,000 to 36,000 tokens in. So the words are read once for each time a run stops, never on every look.
 // A look starts when the page asks (POST /look), and every LOOK_EVERY_MS while cloud work is live if that is set.
@@ -341,9 +350,14 @@ const lookoutPids = new Set() // a run of the lookout writes a status file like 
 const LOOKOUT = { sid: undefined }
 let looking = false
 let lookedAt = 0
-let lookFailed = false
+let lookFailed = false // true: the cloud did not answer; 'guard': the guard did not pass its own check
 
 function oneShot(prompt, effort, done) {
+  if (!guardHolds()) {
+    console.error('the lookout: its guard did not pass its own check, so nothing was asked')
+    lookFailed = 'guard'
+    return done([])
+  }
   // "|| exit 2": a guard that is missing or crashes must refuse the call too. Any other failure of a hook does not block.
   const hook = `"${process.execPath.replace(/\\/g, '/')}" "${GUARD}" || exit 2`
   const args = [
@@ -379,25 +393,32 @@ function oneShot(prompt, effort, done) {
   child.stdin?.end(prompt)
 }
 
-// Before each look: the guard, run here against one call it must refuse and one it must let through. No look starts
-// unless it answers both rightly, so a guard that was moved, broken or emptied stops the lookout instead of opening it.
+// Before each run of the lookout: the guard, run here against one call it must refuse and one it must let through. No
+// run starts unless it answers both rightly, so a guard that was moved, broken or emptied stops the lookout instead of
+// opening it.
 function guardHolds() {
   const answer = (action) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ tool_name: 'RemoteTrigger', tool_input: { action } }), timeout: 5000, windowsHide: true }).status
   return answer('create') === 2 && answer('list_runs') === 0
 }
 
-const isToday = (e) => Math.max(e.made ?? 0, e.at ?? 0, e.due ?? 0) >= midnight()
+const isToday = (e) => Math.max(e.made ?? 0, e.seen ?? 0, e.due ?? 0) >= midnight()
 // The tasks a look asks about: each of today's that is a real cloud task and is due to have started.
 const lookable = () => [...tasks].filter(([id, e]) => /^trig_[\w-]+$/.test(id) && isToday(e) && (e.state || !(e.due > Date.now()))).map(([id]) => id)
-// A run's closing words are read once for each time it stops.
-const unread = (e) => e.state === 'idle' && e.run && e.stopped && e.words?.at !== e.stopped
-// Cloud work is live while a task is working, is due and not seen started, or has stopped in a way that can start again
-// by itself. One that is done, stuck or waiting on an answer is settled, until a session here writes to it.
+// A run's closing words are read once for each time it stops. A read that failed ("unread"), or that caught the run
+// between two steps ("working"), settles nothing: the next look reads that stop again.
+const unread = (e) => e.state === 'idle' && e.run && e.stopped && (e.words?.at !== e.stopped || e.words.verdict === 'unread' || e.words.verdict === 'working')
+// Cloud work is live, for the timer, while a task is working, is due and not seen started, or stopped not long ago in
+// a way that can start again by itself. One that is done, stuck or waiting on an answer is settled, until a session
+// here writes to it; and one that stopped three hours ago is not going on by itself, whatever it said.
+const LIVE_MS = 3 * 60 * 60 * 1000
 const live = () =>
   lookable().some((id) => {
     const e = tasks.get(id)
-    if (e.state !== 'idle' || unread(e)) return true
-    return e.words?.verdict === 'paused' || e.words?.verdict === 'unread' || (e.wroteTo ?? 0) > (e.words?.read ?? 0)
+    const now = Date.now()
+    if (!e.state) return now - (e.due ?? 0) < LIVE_MS
+    if (e.state === 'running') return true
+    if (now - (e.stopped ?? 0) > LIVE_MS) return false
+    return unread(e) || e.words?.verdict === 'paused' || (e.wroteTo ?? 0) > (e.words?.read ?? 0)
   })
 
 function lookout() {
@@ -406,7 +427,7 @@ function lookout() {
   if (!ids.length) return false
   if (!guardHolds()) {
     console.error('the lookout: its guard did not pass its own check, so nothing was asked')
-    lookFailed = true
+    lookFailed = 'guard'
     return false
   }
   looking = true
@@ -415,13 +436,19 @@ function lookout() {
     const at = Date.now()
     let seen = 0
     for (const ev of events) {
-      if (ev.type !== 'user' || !ev.tool_use_result || typeof ev.tool_use_result !== 'object') continue
-      sawCloud(LOOKOUT, ev.tool_use_result, at)
+      const r = ev.type === 'user' ? ev.tool_use_result : null
+      if (!r || typeof r !== 'object' || r.status !== 200) continue // an answer, not an error
+      sawCloud(LOOKOUT, r, at)
       seen++
     }
-    lookFailed = !seen
-    if (seen) lookedAt = at
-    if (seen) keepLooks()
+    // no answer at all (offline, a spent limit, the guard): nothing more is started
+    if (!seen) {
+      if (lookFailed !== 'guard') lookFailed = true
+      return void (looking = false)
+    }
+    lookFailed = false
+    lookedAt = at
+    keepLooks()
     readWords(ids)
   })
   return true
@@ -434,7 +461,8 @@ function lookout() {
 const LOOKS_FILE = path.join(HOME, 'the-tower-lookout.json')
 function keepLooks() {
   const out = {}
-  for (const [id, e] of tasks) if (e.state && isToday(e)) out[id] = { at: e.at, state: e.state, stopped: e.stopped, run: e.run, words: e.words?.verdict === 'unread' ? undefined : e.words }
+  const settled = (w) => (w && w.verdict !== 'unread' && w.verdict !== 'working' ? w : undefined)
+  for (const [id, e] of tasks) if (e.state && isToday(e)) out[id] = { at: e.at, state: e.state, stopped: e.stopped, run: e.run, words: settled(e.words) }
   try {
     fs.writeFileSync(LOOKS_FILE, JSON.stringify(out))
   } catch (e) {
@@ -450,9 +478,14 @@ function takeKeptLooks() {
   }
   for (const [id, k] of Object.entries(kept ?? {})) {
     const e = tasks.get(id) // only a task today's transcripts know: its name and who started it come from there
-    if (!e || !k || typeof k !== 'object' || !(k.at > (e.at ?? 0)) || (k.state !== 'running' && k.state !== 'idle')) continue
-    lookedAt = Math.max(lookedAt, k.at) // so the page can still say when the cloud was last asked
-    Object.assign(e, { at: k.at, state: k.state, stopped: k.state === 'idle' ? k.stopped : undefined, run: str(k.run) ?? e.run, words: k.words && typeof k.words === 'object' ? k.words : undefined })
+    if (!e || !k || typeof k !== 'object') continue
+    if (k.at > (e.at ?? 0) && (k.state === 'running' || k.state === 'idle')) {
+      lookedAt = Math.max(lookedAt, k.at) // so the page can still say when the cloud was last asked
+      Object.assign(e, { at: k.at, state: k.state, stopped: k.state === 'idle' ? k.stopped : undefined, run: str(k.run) ?? e.run })
+    }
+    // the verdict is taken on its own: a session that looked at the task after the lookout did has a newer state, but
+    // the words are still the words of that stop
+    if (e.state === 'idle' && e.stopped && k.words && typeof k.words === 'object' && k.words.at === e.stopped) e.words ??= k.words
   }
 }
 
@@ -486,7 +519,10 @@ Read the END of the log, its newest lines. Then reply with one JSON object and n
     const gist = typeof j?.gist === 'string' ? str(j.gist.replace(/\s+/g, ' ').trim().slice(0, 200)) : undefined
     e.words = { at, read: Date.now(), verdict, whom: verdict === 'asked' && (j.whom === 'you' || j.whom === 'tower') ? j.whom : undefined, gist }
     keepLooks()
-    readWords(ids)
+    // each task is tried once in a look, so a read that keeps failing cannot start run after run; and when a run
+    // came back with nothing at all, the rest are left for the next look
+    if (!events.length) return void (looking = false)
+    readWords(ids.slice(ids.indexOf(id) + 1))
   })
 }
 
@@ -508,6 +544,16 @@ function followHelpers() {
 }
 
 function ingest(f, line) {
+  // only while a question to him stands: has the session gone back to work (see closing)
+  if (f.asked && !f.side && line.includes('"stop_reason":"tool_use"') && !WORTH_PARSING.test(line)) {
+    try {
+      const j = JSON.parse(line)
+      if (j?.type === 'assistant') closing(f, j)
+    } catch {
+      // not a whole line
+    }
+    return
+  }
   if (!WORTH_PARSING.test(line)) return
   let j
   try {
@@ -854,7 +900,7 @@ function build() {
     if (made) t.made = true // this session scheduled it; without the mark it only checked it or wrote to it
   }
   for (const [id, e] of tasks) {
-    const newest = Math.max(e.made ?? 0, e.at ?? 0, e.due ?? 0)
+    const newest = Math.max(e.made ?? 0, e.seen ?? 0, e.due ?? 0)
     if (!(newest >= since)) {
       if (newest < since - 86400000) tasks.delete(id)
       continue
@@ -875,7 +921,10 @@ function build() {
   for (const [name, state] of listed) {
     const lamp = sky.get(named.get(name) ?? named.get(plainTitle(name)))
     if (lamp) {
-      if (roster.at > (lamp.at ?? 0)) Object.assign(lamp, { state, at: roster.at, due: undefined, stopped: undefined })
+      // A newer list of sessions overrides the lamp, with one exception: a list that only says "idle" tells nothing
+      // new about a lamp that carries a verdict, so that lamp keeps its own state, stop time and "checked" age. A list
+      // that says "working" does override it, and the verdict goes: those words are no longer its last.
+      if (roster.at > (lamp.at ?? 0) && !(state === 'idle' && lamp.verdict)) Object.assign(lamp, { state, at: roster.at, due: undefined, stopped: undefined, verdict: undefined, whom: undefined, gist: undefined, read: undefined, by: undefined })
     } else if (state === 'running') {
       sky.set('n:' + name, { id: 'c:n:' + name, name, state, at: roster.at })
       named.set(name, 'n:' + name)
@@ -931,12 +980,20 @@ function build() {
   // closes. "Back" is counted by line order in the answerer's own transcript, a message it sent after the question's
   // arrival line, never by the clock: an arrival line carries the time of sending, so by the clock an unrelated
   // message that crossed the question would pass for its answer (measured 2026-12-23: 5 of 97 crossed, and the first
-  // message back by line order was the answer to 49 of 50).
+  // message back by line order was the answer to 49 of 50). It is read from every message held, not only today's, so
+  // a question still open at midnight is still shown in the morning; a message is held for a day after its own day.
+  const lastBack = new Map() // "sender|receiver" -> the place, in the sender's transcript, of its newest message to that session
+  const asked = []
+  for (const [id, m] of msgs) {
+    if (m.cloud || (!m.q && m.sentSeq === undefined)) continue
+    const { from, to } = ends(m)
+    if (!from || !to || from === to) continue
+    if (m.sentSeq !== undefined && m.sentSeq > (lastBack.get(from + '|' + to) ?? -1)) lastBack.set(from + '|' + to, m.sentSeq)
+    if (m.q && registry.has(from) && registry.has(to)) asked.push({ id, at: m.sentAt ?? m.deliveredAt, from, to, m })
+  }
   const openAsk = new Map()
-  for (const t of today) {
-    if (!t.m.q || !t.to || !registry.has(t.from) || !registry.has(t.to)) continue
-    const seen = t.m.arrivedSeq
-    if (seen !== undefined && today.some((r) => r.from === t.to && r.to === t.from && r.m.sentSeq > seen)) continue
+  for (const t of asked) {
+    if (t.m.arrivedSeq !== undefined && (lastBack.get(t.to + '|' + t.from) ?? -1) > t.m.arrivedSeq) continue
     openAsk.set(t.id, t)
   }
   const asksOf = (sid, mine, other, key) => {
@@ -1155,7 +1212,7 @@ function handle(req, res) {
       return go(new URL(req.url, 'http://localhost').searchParams.get('id'), res)
     }
     // The other thing it does: POST /look has the lookout ask the cloud about today's cloud tasks. It changes nothing
-    // anywhere; it is a POST because each look spends tokens, so only the board's own page may start one.
+    // in the cloud; it is a POST because each look spends tokens, so only the board's own page may start one.
     if (url === '/look' && req.method === 'POST') {
       if (!origin) return plain(res, 403, 'Only the board’s own page can ask for this.')
       const started = lookout()

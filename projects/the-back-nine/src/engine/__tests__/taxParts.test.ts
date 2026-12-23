@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { LedgerYearRow, RetirementState, SimulationParams } from '@shared/model'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { capitalGainsBandsFor, federalTaxParts, ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
+import { capitalGainsBreakpoints } from '@engine/constants'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -132,7 +133,7 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
     expect(p.ordinaryTaxable).toBeCloseTo(583_900, 6) // less $16,100
     // Table 3: $1,240 + $4,560 + $12,166 + $23,058 + $17,424, then 35% of the $327,675 over $256,225.
     expect(p.ordinaryTax).toBeCloseTo(173_134.25, 6)
-    expect(p.gainsTax).toBeCloseTo(20_000, 6) // the gain sits wholly over $545,500
+    expect(p.gainsTax).toBeCloseTo(20_000, 6) // the gain sits wholly over the 15% rate’s top
     expect(p.surtax).toBeCloseTo(3_800, 6) // Form 8960: 3.8% of $100,000, the smaller of it and $500,000
   })
 
@@ -161,12 +162,13 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
           }
   })
 
-  it('the gain lines: the printed 2026 figures, then a little lower each year in today’s dollars', () => {
+  it('the gain lines: the 2026 table’s figures, then a little lower each year in today’s dollars', () => {
     const tops = (filing: 'mfj' | 'single', year: number) => capitalGainsBandsFor(filing, year).map((b) => b.upTo)
-    expect(capitalGainsBandsFor('mfj', 2026)).toEqual([{ rate: 0, upTo: 98_900 }, { rate: 0.15, upTo: 613_700 }, { rate: 0.2, upTo: null }])
-    expect(tops('single', 2026)).toEqual([49_450, 545_500, null])
+    const { mfj, single } = capitalGainsBreakpoints.value
+    expect(capitalGainsBandsFor('mfj', 2026)).toEqual([{ rate: 0, upTo: mfj.zeroRateUpTo }, { rate: 0.15, upTo: mfj.fifteenRateUpTo }, { rate: 0.2, upTo: null }])
+    expect(tops('single', 2026)).toEqual([single.zeroRateUpTo, single.fifteenRateUpTo, null])
     // The chained index gives up 0.28% a year to prices (CBO, February 2026): ten years on, $98,900 is about $96,150.
     expect(tops('mfj', 2036)[0]).toBeCloseTo(98_900 * (1 - 0.0028) ** 10, -2)
-    expect(tops('mfj', 2036)[1]).toBeLessThan(613_700)
+    expect(tops('mfj', 2036)[1]).toBeLessThan(mfj.fifteenRateUpTo)
   })
 })

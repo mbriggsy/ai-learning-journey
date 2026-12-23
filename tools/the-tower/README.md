@@ -136,8 +136,11 @@ this laptop only.
 Nothing on this disk says what a cloud session is doing now, so for `Check now` the board starts a one-shot
 `claude -p` run (Opus) whose only tool is `RemoteTrigger`. `lookout-guard.mjs` is given to that run as a hook that
 Claude Code runs before each tool call, and it refuses every action but `list_runs` and `get_run_log`: the tool can
-also create and start cloud tasks, and a log can quote anything a cloud session read. The run keeps no transcript,
-and the status file it writes while it runs is not shown as a session.
+also create and start cloud tasks, and a log can quote anything a cloud session read. The guard fails closed: the
+hook is given as `node guard || exit 2`, so a guard that is missing or crashes refuses the call (measured
+2026-12-23: without that, a missing guard let the call through), and before each look the board runs the guard
+against one call it must refuse and one it must pass, and starts nothing unless both answers are right. The run
+keeps no transcript, and the status file it writes while it runs is not shown as a session.
 
 - **A states look** asks `list_runs` for each of today's cloud tasks in one run. The answers come back in the shape a
   transcript holds them and are read the same way. Measured 2026-12-23: 4 seconds and about 7,400 tokens in for one
@@ -146,7 +149,8 @@ and the status file it writes while it runs is not shown as a session.
   (`done`, `asked` and whom, `paused`, `stuck`, or `working` when the newest line is not the end of a turn) and one
   sentence. Measured: 5 to 10 seconds and 31,000 to 36,000 tokens in. The cloud says `idle` for all of these, and a
   session stops several times on its way (one run that day ended four turns, three of them pauses), so the words are
-  read once for each stop and never again for the same one.
+  read once for each stop and never again for the same one. The verdicts are kept in `~/.claude/the-tower-lookout.json`
+  (the one file the board writes), so a board that starts again does not read them twice.
 - **A timer is built and off.** `LOOK_EVERY_MS` in `board.mjs` is `0`. Set to five minutes it would look while cloud
   work is live (a task working, due and not seen started, paused, or written to since its words were read) and not
   otherwise. It spends tokens on a schedule, so turning it on is Briggsy's call.

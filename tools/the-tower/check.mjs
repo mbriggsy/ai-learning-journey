@@ -1,7 +1,7 @@
 // End-to-end check of the board against made-up sessions:   node tools/the-tower/check.mjs
 // It builds a made-up ~/.claude in the temp folder, starts a second board on port 9011 against it, writes messages into
 // the made-up transcripts while that board runs, and reads what the page would be sent.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
@@ -229,6 +229,13 @@ const post = (headers, where = '/go?id=nobody') => new Promise((resolve) => { co
 check((await post({})) === 403, 'go: refused with no asking page named')
 check((await post({ Origin: 'http://evil.example' })) === 403, 'go: refused from another site')
 check((await post({ Origin: 'http://localhost:' + PORT })) === 404, 'go: a session that is not open is not found')
+// the lookout's guard, asked directly: it is the one thing between a cloud run's log and a tool that can start cloud tasks
+const guardFile = fileURLToPath(new URL('./lookout-guard.mjs', import.meta.url))
+const guard = (input) => spawnSync(process.execPath, [guardFile], { input }).status
+const callOf = (action, tool = 'RemoteTrigger') => JSON.stringify({ tool_name: tool, tool_input: { action } })
+check(guard(callOf('list_runs')) === 0 && guard(callOf('get_run_log')) === 0, 'guard: the two actions that only read go through')
+check(['create', 'update', 'run', 'get', 'list', 'create_webhook_trigger', undefined].every((a) => guard(callOf(a)) === 2) && guard(callOf('list_runs', 'Bash')) === 2 && guard('not json') === 2 && guard('') === 2, 'guard: every other action, another tool, and a call it cannot read are refused')
+
 // the lookout: the page asks, and the board itself asks the cloud (here, the stand-in) about today's cloud tasks
 const asked = () => fs.readFileSync(path.join(home, 'asked.txt'), 'utf8').trim().split('\n')
 check((await post({}, '/look')) === 403, 'look: refused with no asking page named')
@@ -246,6 +253,7 @@ check(!events.some((e) => e.raw.includes('PRIVATE BODY')), 'look: nothing of the
 await post({ Origin: 'http://localhost:' + PORT }, '/look')
 await sleep(3000)
 check(asked().join() === 'states,words,states', `look: words already read for that stop are not read again (got ${asked()})`)
+check(JSON.parse(fs.readFileSync(path.join(home, 'the-tower-lookout.json'), 'utf8')).trig_sim1?.verdict === 'asked', 'look: the verdict is kept in a file, for a board that starts again')
 
 add(A, toolLine(A, listing([cloudRow('sim-cloud-old', 'idle'), cloudRow('sim-cloud-quiet', 'idle')])))
 await sleep(1500)

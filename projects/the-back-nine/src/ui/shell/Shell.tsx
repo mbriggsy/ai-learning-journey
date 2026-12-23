@@ -1931,7 +1931,10 @@ export default function Shell({
   const stressBundle = bundleOfPick(stressPlans.value)
   const stressKeptOn = stressBundle.length > 0 ? canonicalIdentityToken(stressBundle) : null
   const stressOn = useMemo(() => (stressKeptOn === null ? undefined : { bundle: stressBundle, balancesYear: balancesAsOf }), [stressKeptOn, balancesAsOf])
-  const stress = useStress({ snapshot, active: onStress, ...(stressOn !== undefined ? { on: stressOn } : {}) })
+  // A plan just moved to a later year: a what-if's levers have moved with it, and this page reads the answer's plan, which
+  // follows. Until the moved plan's first answer, a what-if is not run (`answerBeforeMove`, as the tray's).
+  const stressHeld = stressOn !== undefined && answerBeforeMove(snapshot)
+  const stress = useStress({ snapshot, active: onStress && !stressHeld, ...(stressOn !== undefined ? { on: stressOn } : {}) })
   const [stressTrayOpen, setStressTrayOpen] = useState(false)
   const stressAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
   // Health Care's two bars (long-term care's extras, A): off the committed final answer, as Stress Test's bars are.
@@ -1953,7 +1956,7 @@ export default function Shell({
   })()
   const stressPage = ((): StressPageView | null => {
     if (!onStress) return null
-    if (stressAnswer === null || (stressOn === undefined && stress.offers === null)) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
+    if (stressAnswer === null || stressHeld || (stressOn === undefined && stress.offers === null)) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
     // A committed answer whose plan run is withheld (no yearly ledger, no run behind the date): every stress slot would
     // be withheld too and word it as "couldn't run on the same futures": this page's words say the real reason (as Social
     // Security does).

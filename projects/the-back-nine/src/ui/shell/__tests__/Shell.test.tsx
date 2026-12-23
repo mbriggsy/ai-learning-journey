@@ -21,6 +21,7 @@ import { workingPrice } from '../../headlineWords'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { Route } from '../routes'
 import { copy, slots } from '../../copy'
+import { movedToYear } from '../../planMove'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import type { DateSearchOutcome, DateTrackOutcome, KeptWhatIfV6, SimulationResult } from '@shared/model'
@@ -977,6 +978,31 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
     expect(tableRunFor(answer), '[test setup] no ledger').toEqual({ kind: 'withheld', reason: 'no-ledger' })
     render(<RoutedShell save={{ kind: 'none' }} snapshot={{ ...snapshotWith(answer), draft: ssOnly }} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={STRESS} />)
     expect(pageWords('stress-test')).toHaveTextContent(copy.pageWordsWithheldNoLedger)
+  })
+
+  // The balances drawer moves the plan and its kept what-ifs at once; the answer follows a few seconds later (as the tray's
+  // own arm, `ActionItemsTray.test.tsx`).
+  it('Stress Test on a kept what-if, the plan just moved to a later year: it waits for the moved plan’s answer, never the moved levers on last year’s plan', async () => {
+    const user = userEvent.setup()
+    const kept: KeptWhatIfV6 = { id: 'k', name: 'Convert', levers: [{ kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 2, years: 3 } } }] }
+    const plan: ScenarioDraft = { ...DRAFT, keptWhatIfs: [kept] }
+    const moved = movedToYear(plan, BUILD_YEAR + 1, 'drawer')
+    const shell = (draft: ScenarioDraft, inputKey: string) => (
+      <RoutedShell
+        save={{ kind: 'none' }}
+        snapshot={{ ...snapshotWith({ ...(finalAnswer(inputKey) as object), draft } as unknown as ModelAnswer), draft: moved }}
+        lanes={heldLanes().lanes}
+        wallCalendarYear={BUILD_YEAR + 1}
+        initialRoute={STRESS}
+      />
+    )
+    const view = render(shell(plan, 'before'))
+    await user.click(screen.getByRole('combobox', { name: copy.stressPlanLabel }))
+    await user.click(await screen.findByRole('option', { name: 'Convert' }))
+    expect(pageWords('stress-test')).toHaveTextContent(copy.stressWaiting)
+    view.rerender(shell(moved, 'after'))
+    expect(document.querySelector('[data-stress-page]'), '[non-vacuity] the page is still drawn').not.toBeNull()
+    expect(pageWords('stress-test')?.textContent ?? '', 'the moved plan’s answer: the what-if runs').not.toContain(copy.stressWaiting)
   })
 
   it('the StaleBanner rides Social Security, Stress Test, Tax Strategies and Health Care, which print figures run from the saved balances; one in-frame R13 caveat still', () => {

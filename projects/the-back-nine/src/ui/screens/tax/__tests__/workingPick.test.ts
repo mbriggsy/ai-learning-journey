@@ -48,13 +48,17 @@ describe('the rule, in counts', () => {
     expect(viewOf(workingRec({ bestOdds: { middleReal: 411_000 } })).workingNotes!.card).toMatch(/Another strategy lasts in 13,631 futures here\.$/)
   })
 
-  it('a grade read on the odds alone claims the odds alone, and never that the ranking is sure', () => {
-    const v = viewOf(workingRec({}, { gradeStatistic: 'survival' }))
-    expect([v.grade.word, v.grade.signalState]).toEqual(['B9 is fairly sure the recommended strategy’s odds beat the runner-up’s. It didn’t check how close the dollars are.', 'ungraded'])
-    // Read on the goal's dollars (nearly every future lasts), or with everyone stopped working, the word stays whole.
-    expect(viewOf(workingRec()).grade).toMatchObject({ word: copy.recommendGradeConfident, signalState: 'confident' })
-    expect(viewOf(payLessRec({ gradeStatistic: 'survival' })).grade.word).toBe(copy.recommendGradeConfident)
-    expect(viewOf(workingRec({}, { gradeStatistic: 'survival', grade: grade('coin-flip') })).grade.signalState).toBe('coin-flip')
+  it('a confident grade says what was checked and what was not, never that the ranking is sure', () => {
+    const odds = { gradeStatistic: 'survival' } as const
+    expect(viewOf(workingRec({}, odds)).grade).toMatchObject({ word: 'B9 checked the odds against the runner-up’s. It didn’t check whether the dollar gap holds in other futures.', signalState: 'ungraded' })
+    // Nearly every future lasts: the grade read averages, and the pick was chosen on the middle future.
+    expect(viewOf(workingRec()).grade).toMatchObject({ word: 'B9 checked the average dollars against the runner-up’s. It didn’t check whether the gap in the middle future holds in other futures.', signalState: 'ungraded' })
+    // The no-dollar card names no strategy and shows no dollars.
+    const none = viewOf(workingRec({ pick: { middleReal: 523_000, lasting: 13_503 } }, odds))
+    expect([none.mode, none.grade.word, none.grade.signalState]).toEqual(['no-change', undefined, 'ungraded'])
+    // A close call, and everyone stopped working, keep their words.
+    expect(viewOf(workingRec({}, { ...odds, grade: grade('coin-flip') })).grade.signalState).toBe('coin-flip')
+    expect(viewOf(payLessRec(odds)).grade).toMatchObject({ word: copy.recommendGradeConfident, signalState: 'confident' })
   })
 
   it('a close call with no cause to name says who it is close with', () => {

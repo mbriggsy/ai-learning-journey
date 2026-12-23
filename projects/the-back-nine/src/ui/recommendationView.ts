@@ -165,12 +165,13 @@ export function disclosuresFor(
 // ---- the grade lockup (Q1: grade word + delta figure + shape note + coin-flip hinge) --------------
 
 export interface RecommendationGradeView {
-  /** The humane grade WORD ("B9 is fairly sure which strategy ranks first" / "A close call"; with someone still working
-   *  and the grade read on the odds, what was tested and what was not) — `undefined` when the grade could
-   *  not be computed (a one-arm set, or the B-floor unmet); the caveat then rides `ungradedNote`. */
+  /** The humane grade WORD ("B9 is fairly sure which strategy ranks first" / "A close call"; with someone still working, what
+   *  was checked and what was not) — `undefined` when the grade could
+   *  not be computed (a one-arm set, or the B-floor unmet; the caveat then rides `ungradedNote`), and on a no-dollar card with
+   *  someone still working. */
   readonly word: string | undefined
   /** The non-color GRADE SIGNAL state (the {@link GradeSignal} glyph pick) — `confident` / `coin-flip`
-   *  from the grade id, `ungraded` when the grade is undefined or read the odds alone where dollars chose the pick. The surface reads THIS, never re-deriving
+   *  from the grade id, `ungraded` when the grade is undefined or checked only part of what chose the pick. The surface reads THIS, never re-deriving
    *  the glyph from the humane word (word + distinct shape + aria — never color alone). */
   readonly signalState: GradeSignalState
   /** The lockup's hero line: the delta-as-hero comparative (active) OR the no-dollar compose
@@ -757,13 +758,15 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     hinge === undefined &&
     payload.runnerUp !== undefined &&
     payload.grade.memberMargins.some((m) => !m.beyondBand)
-  // With someone still working the pick is the best on the goal's middle figure among strategies close on the odds
-  // (`select.ts`), while the grade read the odds alone: sure of those, it has said nothing of the dollars that chose it.
-  const oddsOnly = payload.oddsTrade !== undefined && payload.grade?.grade === 'just-do-it' && payload.gradeStatistic === 'survival'
+  // With someone still working the pick is the best on the middle future's dollars among strategies close on the odds
+  // (`select.ts`), and no grade reads that gap: it reads the odds, or the average dollars where nearly every future lasts.
+  // So a confident one says what was checked. The no-dollar card shows no strategy and no dollars for it to speak of.
+  const checkedPart = payload.oddsTrade !== undefined && payload.grade?.grade === 'just-do-it'
+  const checkedWord = noDollar ? undefined : payload.gradeStatistic === 'survival' ? copy.recommendGradeOddsOnly : copy.recommendGradeAverageOnly
   const grade: RecommendationGradeView = {
-    word: closeWithRunnerUp ? copy.recommendGradeCoinFlipRunnerUp : oddsOnly ? copy.recommendGradeConfidentOdds : gradeWord(payload.grade?.grade),
+    word: closeWithRunnerUp ? copy.recommendGradeCoinFlipRunnerUp : checkedPart ? checkedWord : gradeWord(payload.grade?.grade),
     // The confident silhouette speaks for the ranking, which was not checked whole.
-    signalState: oddsOnly ? 'ungraded' : gradeSignalState(payload.grade?.grade),
+    signalState: checkedPart ? 'ungraded' : gradeSignalState(payload.grade?.grade),
     heroLine,
     deltaFigure,
     deltaQualifier: deltaQualifierFor(payload, deltaFigure),
@@ -985,6 +988,6 @@ function withheldConversionView(
 // Moved out of `GradeSignal.tsx` by Act 6's RC0, unchanged.
 
 /** The three grade signal states. `confident`/`coin-flip` are the two engine grades; `ungraded` is the
- *  honest could-not-grade state (a one-arm set / the B-floor unmet), and a grade that read the odds alone where dollars
- *  chose the pick — its own distinct silhouette. */
+ *  honest could-not-grade state (a one-arm set / the B-floor unmet), and a grade that checked only part of what chose
+ *  the pick — its own distinct silhouette. */
 export type GradeSignalState = 'confident' | 'coin-flip' | 'ungraded'

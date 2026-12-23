@@ -228,7 +228,22 @@
     border-left: 1px solid var(--rule);
     background: linear-gradient(180deg, rgba(5, 9, 21, 0.25), rgba(5, 9, 21, 0.6));
   }
-  aside h2 { margin: 0; padding: var(--s-3) var(--s-3) var(--s-2); font-size: var(--t-2); font-weight: 600; font-stretch: 88%; }
+  aside h2 { margin: 0; font-size: var(--t-2); font-weight: 600; font-stretch: 88%; }
+  /* the heading is the handle: press it and the list folds to a narrow rail at the edge, and the board takes the room */
+  #feedToggle {
+    all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
+    width: 100%; padding: var(--s-3) var(--s-3) var(--s-2); cursor: pointer; transition: transform 160ms var(--ease-out);
+  }
+  #feedToggle:active { transform: scale(0.98); }
+  #feedToggle:focus-visible { outline: 2px solid var(--chrome); outline-offset: -5px; border-radius: 0.5rem; }
+  #feedToggle i { flex: none; width: 0.55rem; height: 0.55rem; margin: 0 0.2rem; border-right: 2px solid var(--steel); border-bottom: 2px solid var(--steel); transform: rotate(-45deg); transition: transform 160ms var(--ease-out); }
+  #feedBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.feed-closed { grid-template-columns: minmax(0, 1fr) 3.25rem; }
+  body.feed-closed #feedBody { display: none; }
+  body.feed-closed aside h2 { flex: 1; min-height: 0; }
+  body.feed-closed #feedToggle { flex-direction: column; justify-content: flex-start; height: 100%; padding: var(--s-3) 0; }
+  body.feed-closed #feedToggle i { order: -1; margin: 0.2rem 0; transform: rotate(135deg); }
+  body.feed-closed #feedHead { writing-mode: vertical-rl; }
   #feed { list-style: none; margin: 0; padding: 0 0 var(--s-3); overflow-y: auto; }
   #feed li {
     padding: var(--s-2) var(--s-3); border-top: 1px solid var(--rule);
@@ -305,6 +320,11 @@
     header { display: block; }
     #week { margin-top: var(--s-2); }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
+    /* on a phone the list is under the board: folded, its heading stays as one row */
+    #feedToggle i { transform: rotate(45deg); }
+    body.feed-closed #feedToggle { flex-direction: row; justify-content: space-between; height: auto; padding: var(--s-3); }
+    body.feed-closed #feedToggle i { order: 0; margin: 0 0.2rem; transform: rotate(-45deg); }
+    body.feed-closed #feedHead { writing-mode: horizontal-tb; }
     #feed { overflow: visible; padding-bottom: max(var(--s-4), env(safe-area-inset-bottom)); }
   }
 
@@ -349,9 +369,11 @@
 </section>
 
 <aside>
-  <h2 id="feedHead">Messages today</h2>
-  <p id="nofeed">None yet.</p>
-  <ol id="feed"></ol>
+  <h2><button id="feedToggle" type="button" aria-expanded="true" aria-controls="feedBody"><span id="feedHead">Messages today</span><i aria-hidden="true"></i></button></h2>
+  <div id="feedBody">
+    <p id="nofeed">None yet.</p>
+    <ol id="feed"></ol>
+  </div>
 </aside>
 
 <div id="card" aria-hidden="true"></div>
@@ -922,6 +944,16 @@ setInterval(() => {
   // a message to a session that just joined the board waits a moment for its spot
   for (let i = waiting.length - 1; i >= 0; i--) if (fly(waiting[i].m) || ++waiting[i].tries > 12) waiting.splice(i, 1)
 }, 250)
+
+// The messages fold away, and the page remembers which way it was left.
+const feedToggle = $('feedToggle')
+function setFeed(open) {
+  document.body.classList.toggle('feed-closed', !open)
+  feedToggle.setAttribute('aria-expanded', String(open))
+  try { localStorage.setItem('tower-feed', open ? 'open' : 'closed') } catch { /* private mode: it just will not be remembered */ }
+}
+feedToggle.addEventListener('click', () => setFeed(document.body.classList.contains('feed-closed')))
+try { if (localStorage.getItem('tower-feed') === 'closed') setFeed(false) } catch { /* as above */ }
 
 new ResizeObserver(() => place(false)).observe(board)
 setInterval(() => {

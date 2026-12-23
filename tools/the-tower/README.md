@@ -63,6 +63,8 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   it, and a message to it is a streak from that session up to the lamp.
 - **Standing by**, along the bottom, holds open sessions that have not messaged anyone today.
 - **The list on the right** is the latest twelve messages: who to whom, when, and the short summary the sender wrote.
+  Press its heading and the list folds to a narrow rail at the edge, and the board takes the room. Press the rail to
+  bring it back. The page remembers which way you left it.
 - **Weekly limit**, at the top right, is the weekly figure from Claude Code's status bar: a bar that fills with the
   share used, and the date it resets. The mark on the bar is the share of the week that has gone, so a fill past the
   mark is spending faster than the week passes, and it is striped then. Under it, once the board has watched for five

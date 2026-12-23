@@ -172,10 +172,14 @@ keeps no transcript, and the status file it writes while it runs is not shown as
   in `~/.claude/the-tower-lookout.json`, the one file the board writes. A board that starts again reads the
   transcripts first and then takes whatever is newer from that file, so its cloud lamps do not fall back to an old
   look and it does not read the same words twice.
-- **A timer is built and off.** `LOOK_EVERY_MS` in `board.mjs` is `0`. Set to five minutes it would look while cloud
-  work is live: a task working; one due in the last three hours and not seen started; or one that stopped in the
-  last three hours and is paused, not read yet, or written to since its words were read. It would not look
-  otherwise. It spends tokens on a schedule, so turning it on is Briggsy's call.
+- **A timer looks every ten minutes while cloud work is live** (`LOOK_EVERY_MS` in `board.mjs`; on since
+  2026-12-23, and the figure is Briggsy's call, since it spends tokens on a schedule; `0` turns it off). Cloud work
+  is live while a task is working; or was due in the last three hours and is not seen started; or stopped in the
+  last three hours and is paused, not read yet, or written to since its words were read. It does not look
+  otherwise: with every task done, stuck or waiting on an answer, the timer spends nothing. A task that says it is
+  working but whose last sign of life, by the cloud's own clock, is three hours old does not keep it going. A
+  task leaves the timer at midnight unless a session here has looked at it since. At most that is six states looks
+  an hour, plus one words read for each time a session stops.
 - A cloud session that is not a scheduled task (the `n:` lamps: one listed or written to by name) has no task id, so
   the lookout cannot ask about it.
 

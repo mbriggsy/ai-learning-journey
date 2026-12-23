@@ -308,6 +308,7 @@ function sawCloud(f, r, at) {
     // The cloud says "idle" for a run that finished, for one waiting on its owner, and for one between two steps
     // (measured 2026-12-23). It does say when the run last did anything, which is the most the board can pass on.
     e.stopped = e.state === 'idle' ? Date.parse(run.last_event_at) || undefined : undefined
+    e.last = Date.parse(run.last_event_at) || undefined // for the timer: a run that says it works but has done nothing for hours
     e.run = bare(run.id)
   }
 }
@@ -339,7 +340,9 @@ function cloudEnd(r, to) {
 // seconds and 31,000 to 36,000 tokens in. So the words are read once for each time a run stops, never on every look.
 // A look starts when the page asks (POST /look), and every LOOK_EVERY_MS while cloud work is live if that is set.
 
-const LOOK_EVERY_MS = 0 // 0: only when the page asks
+// Ten minutes: Briggsy's call, 2026-12-23 ("Let's make it a 10 minute timer. Cleared."). It spends tokens on a
+// schedule, so this figure is his to change. 0: only when the page asks.
+const LOOK_EVERY_MS = 10 * 60 * 1000
 const GUARD = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lookout-guard.mjs').replace(/\\/g, '/')
 // --claude names a program to run in place of Claude Code (check.mjs passes a stand-in).
 const claudeAt = process.argv.indexOf('--claude')
@@ -416,7 +419,9 @@ const live = () =>
     const e = tasks.get(id)
     const now = Date.now()
     if (!e.state) return now - (e.due ?? 0) < LIVE_MS
-    if (e.state === 'running') return true
+    // working keeps the timer going, unless the cloud's own clock says the run has done nothing for three hours: a
+    // run stuck on "working" must not have the board ask about it every ten minutes until midnight
+    if (e.state === 'running') return !e.last || now - e.last < LIVE_MS
     if (now - (e.stopped ?? 0) > LIVE_MS) return false
     return unread(e) || e.words?.verdict === 'paused' || (e.wroteTo ?? 0) > (e.words?.read ?? 0)
   })

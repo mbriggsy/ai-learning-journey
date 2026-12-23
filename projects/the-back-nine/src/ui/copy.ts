@@ -2312,20 +2312,20 @@ export const copy = {
   // so the CONTROL says both, rather than letting a confirmation explain what already happened.
   // Two sentences by design; step 14 measures the fold, and content is never trimmed to fit layout.
   recommendSaveHintCeremony:
-    'This saves everything you’ve entered, and this recommendation, on this device. You’ll set a passphrase and a recovery word, and save a backup.',
+    'This saves everything you’ve entered, and this recommendation, in this browser. You’ll set a passphrase and a recovery word, and save a backup file.',
   // R2 alone — the vault already exists, but the write is still the whole plan, not a note.
   recommendSaveHintUpdate: 'This saves everything you’ve entered, and this recommendation.',
   recommendSavePending: 'Saving your plan and this recommendation…',
-  recommendSaveSavedBadge: 'Saved to this device: your plan and this recommendation',
+  recommendSaveSavedBadge: 'Saved in this browser: your plan and this recommendation',
   // THE REFUSALS. None carries a retry control: the mint is deterministic, so a retry re-fails
   // identically, and an affordance that cannot succeed is the lying-remedy shape
   // (SaveSlot.tsx:44-62). Each says what did NOT happen, in the reader's frame.
   recommendSaveRefusalRecordInvalidHeading: 'B9 couldn’t save this recommendation',
   recommendSaveRefusalRecordInvalidBody:
-    'Nothing reached this device. Your plan is as you left it.',
-  recommendSaveRefusalWriteHeading: 'B9 couldn’t save to this device',
+    'B9 saved nothing in this browser this time. Your plan is as you left it.',
+  recommendSaveRefusalWriteHeading: 'B9 couldn’t save in this browser',
   recommendSaveRefusalWriteBody:
-    'The save didn’t go through, so nothing changed on this device. Your plan is as you left it.',
+    'The save didn’t go through, so nothing changed in this browser. Your plan is as you left it.',
   // The recovery-unlocked state: the passphrase wrap is not current, so no write can land at all.
   // Names the state and the way out — never a dead control with no explanation.
   recommendSaveRefusalRecoveryLockedHeading: 'You opened this plan with your recovery word',
@@ -6388,7 +6388,7 @@ const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
     case 'after-last-bill':
       return `Medicare sets the last bill in your plan, in ${reason.billYear}, from ${reason.incomeYear}’s income. So ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
     case 'ran-out':
-      return `In the steady market your money runs out in ${reason.year}, so there’s nothing left to convert after that.`
+      return `In the steady market the money ran out in ${reason.year}, so there’s nothing left to convert after that.`
     case 'ended':
       return `Your plan runs through ${reason.lastYear}, so ${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in it.`
     case 'outlived': {
@@ -7985,12 +7985,12 @@ export const slots = {
   yieldEstimateLine: (whose: string, holding: string | null, amount: string | null, name?: string): string =>
     amount === null
       ? `This counts B9’s estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends each year. Its 1099 forms would give the real figures.`
-      : `This counts B9’s estimate that ${yieldAccount(whose, holding, name)} pays about $${amount} a year in interest and dividends at today’s balance. Its 1099 forms would give the real figures.`,
+      : `This counts B9’s estimate of what ${yieldAccount(whose, holding, name)} pays in interest and dividends. That’s about $${amount} a year at today’s balance. The account’s 1099 forms would give the real figures.`,
   /** The source line once an account's forms are saved (M10), in the estimate line's place, beside its link
    *  (`copy.yieldTypedChange`): the forms' tax year and the drawer's own figure at today's balance (null where it rounds
    *  to $0); `whose` and `holding` as the estimate line's. */
   yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null, name?: string): string =>
-    `This counts the ${year} 1099 forms of ${yieldAccount(whose, holding, name)}${amount === null ? '.' : `: about $${amount} a year in interest and dividends at today’s balance.`}`,
+    `This counts the ${year} 1099 forms of ${yieldAccount(whose, holding, name)}.${amount === null ? '' : ` That’s about $${amount} a year in interest and dividends at today’s balance.`}`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -8333,7 +8333,7 @@ export const slots = {
   rothPlanReplacesLine: (line: string, years: readonly number[] | null): string => {
     if (years === null) return `That would replace your plan’s conversions. Your plan converts as much as can fit under ${line} in each year it applies.`
     if (years.length === 0) {
-      return `That would replace your plan’s setting to convert as much as can fit under ${line}. In the steady market, that setting converts nothing in any year.`
+      return `That would replace your plan’s conversion setting: as much as can fit under ${line}. In the steady market, that setting converts nothing in any year.`
     }
     return `That would replace your plan’s conversions. Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}.`
   },
@@ -11362,7 +11362,7 @@ export const slots = {
       m.ends !== null
         ? ` In the ${name} market, they take your income over the limit ${m.ends} only${m.shrinks === null ? '' : `. There, they shrink the discount ${m.shrinks}`}.`
         : m.shrinks !== null
-          ? ` In the ${name} market, they take no year’s income over the limit, but they shrink the discount ${m.shrinks}.`
+          ? ` In the ${name} market, they take no year’s income over the limit. But they shrink the discount ${m.shrinks}.`
           : ''
     const markets =
       steady.ends !== null && rough.ends !== null && steady.ends === rough.ends
@@ -11385,7 +11385,7 @@ export const slots = {
     const f = figures
     const taxName = f.federalOnly ? 'federal income tax' : 'income tax'
     const lost = ` In the ${f.market} market, ${f.span}, your plan’s conversions would lose about $${f.discount} of discount${f.one ? '' : ' in all'}.`
-    const tax = f.tax === null ? '' : ` They would also add about $${f.tax} of ${taxName}, though the converted money won’t be taxed again when it comes out.`
+    const tax = f.tax === null ? '' : ` They would also add about $${f.tax} of ${taxName}. But the converted money won’t be taxed again when it comes out.`
     const outside =
       f.outside === null
         ? ''
@@ -11442,7 +11442,7 @@ export const slots = {
    *  lifespans", false for the survivor (the steady future gives them the couple's last-survivor middle year). */
   calibrationOnTheirOwnMiddle: (gone: { possessive: string; mid: string; you: boolean }, halfwayYear: number, age: number): string => {
     const whose = gone.possessive.charAt(0).toUpperCase() + gone.possessive.slice(1)
-    return `${whose} year here is the middle of ${gone.possessive} own lifespan. One of you usually passes sooner: by ${halfwayYear}, when ${gone.mid} ${gone.you ? 'are' : 'is'} ${age}, in more than half of the many futures.`
+    return `${whose} year here is the middle of ${gone.possessive} own lifespan. One of you usually passes sooner: by ${halfwayYear}, when ${gone.mid} ${gone.you ? 'are' : 'is'} ${age}, in more than half of the futures.`
   },
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
@@ -11496,12 +11496,12 @@ export const slots = {
    *  fill AT the line (council `wf_db3f07a5-428`; the register's *The solver fills Roth conversions to the exact forecast
    *  Medicare surcharge line…*, closed by this). */
   taxStratIrmaaLineNote: (pinnedYear: number, couple: string, single: string): string =>
-    `Medicare’s income surcharge starts above a line that rises with prices. In ${pinnedYear} the line is $${couple} for a couple and $${single} for one person. B9 compares each year’s income with the line for the bill it sets two years later, in today’s dollars. That line is a forecast, so a strategy that fills up to it stops about a year’s price rise short. The year then stays under its line unless prices fall. For years further out, a filled year could land a little over if prices barely rise.`,
+    `Medicare’s income surcharge starts above a line that rises with prices. In ${pinnedYear} the line is $${couple} for a couple and $${single} for one person. B9 compares each year’s income with the line for the bill it sets two years later, in today’s dollars. That line is a forecast, so a strategy that fills up to it stops about a year’s price rise short. The year then stays under its line unless prices fall or the law changes. For years further out, a filled year could land a little over if prices barely rise.`,
   // --- Retirement → Social Security (Act 6 · RC9). `mid` is the person as the table speaks of them, capitalized by the
   // composer where it opens a sentence; `you` makes the verb agree with "You". Figures arrive in the delta dialect. ---
   claimsCoincideOne: (mid: string, phrases: string, age: number, n: number): string =>
     `For ${mid}, ${phrases} ${n === 2 ? 'both' : 'all'} mean ${age}. So B9 shows them once.`,
-  claimsCoincideMany: (phrases: string, who: string): string => `${phrases} mean the same ages: ${who}. So B9 shows them once.`,
+  claimsCoincideMany: (phrases: string, who: string): string => `${phrases} mean the same ages. That’s ${who}. So B9 shows them once.`,
   claimsPersonAt: (mid: string, age: number): string => `${mid} at ${age}`,
   claimsFixed: (mid: string, you: boolean, possessive: string, fig: string): string =>
     `${mid} ${you ? 'have' : 'has'} already started Social Security, with a benefit of about $${fig} a year. So ${possessive} age is the same in every choice.`,
@@ -11547,6 +11547,8 @@ export const slots = {
     const of = partial ? 'the choices with a lifetime total here' : 'these choices'
     return `of lifetime Social Security from ${phrases}, ${n === 1 ? `the most of ${of}` : `tied for the most of ${of}`}, in the steady market`
   },
+  /** A count inside the two sentences below, with its noun; a reading with no count comes to them in its own words. */
+  claimsOddsCounted: (count: string): string => `${count} futures`,
   claimsSummaryOdds: (topOdds: string, planOdds: string, rule: string | null = null): string =>
     openedWithout(rule, `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`),
   claimsSummaryOddsPlan: (planOdds: string, rule: string | null = null): string => openedWithout(rule, `Your plan’s odds with its own ages: ${planOdds}.`),
@@ -11557,7 +11559,7 @@ export const slots = {
   // Filed, but paid nothing yet: no benefit of their own, the spousal part waiting on the other's filing (`claimsFixedSpousalPending`).
   claimsStepSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
     `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
-  claimsAsOfBuild: (year: number): string => `This page uses your ages in ${year}, the year your plan starts. So some ages and years here may have passed already.`,
+  claimsAsOfBuild: (year: number): string => `Ages here are for ${year}, the year your plan starts. Some may have passed.`,
   // --- Retirement → Health Care (Act 6 · RC10). Figures arrive in the delta dialect; the cliff count rides the sheet's
   // own adverse phrase (`acaCostCliff`'s: "about 2 of 10", the "more than 9 of 10" ceiling, never "10 of 10"). ---
   healthInSteady: (title: string): string => `${title}, in the steady market`,
@@ -11581,7 +11583,7 @@ export const slots = {
       .map((r) => `${r.from === r.to ? r.from : `${r.from} to ${r.to}`}: ${r.label}`)
       .join('. ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
-    `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: ${adverseOddsPhrase(ofTen)} futures that buy marketplace cover that year go over the income limit and lose the whole discount.`,
+    `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: ${adverseOddsPhrase(ofTen)} futures that buy marketplace cover go over the income limit. They lose that year’s whole discount.`,
   /** Each of you: a person's lifetime figure, by what it was read from. */
   healthPersonLifetime: (possessive: string, basis: 'middle' | 'steady' | 'essentials'): string =>
     `in health premiums over ${possessive} lifetime, ${basis === 'middle' ? 'in the middle future' : basis === 'steady' ? 'in the steady market' : 'in the steady market, on the essentials alone'}`,
@@ -11791,7 +11793,7 @@ export const slots = {
   /** The same, after the same-count line, which already says each stress can still lower the odds (U7's fix read, moved
    *  into that line by round 2 of the whole-file review). U7's first words, "less than one future in 10", were false at the
    *  top of a count: the spine's "9 of 10" runs from 85% to 97% (`xOfTenClamp` under the ceiling's 98%). */
-  stressCombinedLowerAfterSame: (count: string): string => `Together the stresses make each other worse: Combined shows ${count} futures.`,
+  stressCombinedLowerAfterSame: (count: string): string => `Together the stresses hit harder: Combined shows ${count} futures.`,
   /** How likely "all at once" is (the 2026-12-09 Caddie leftovers, (d)), for the `n` stresses Combined holds. No run holds
    *  the odds of the stresses arriving together, so the line says the one thing true by logic alone (all of them together
    *  can be no likelier than any one of them) and names no size (insight 174). The fresh read's words (2026-12-10): the

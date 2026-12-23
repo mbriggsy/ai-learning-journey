@@ -677,7 +677,7 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
     const halfway = plan.meta.firstDeathHalfway!
     expect(halfway, 'the halfway year comes before the first year alone here').toBeLessThan(alexLast + 1)
     const middle = slots.calibrationOnTheirOwnMiddle(alex!, halfway, alex!.currentAge + (halfway - plan.meta.startCalendarYear))
-    expect(middle).toBe(`Alex’s year here is the middle of Alex’s own lifespan. One of you usually passes sooner: by ${halfway}, when Alex is ${alex!.currentAge + (halfway - plan.meta.startCalendarYear)}, in more than half of the many futures.`)
+    expect(middle).toBe(`Alex’s year here is the middle of Alex’s own lifespan. One of you usually passes sooner: by ${halfway}, when Alex is ${alex!.currentAge + (halfway - plan.meta.startCalendarYear)}, in more than half of the futures.`)
     expect(notes.indexOf(middle), 'right after the lead').toBe(notes.findIndex((n) => n.startsWith(lead)) + 1)
     // The witness, off the many futures' own sampled paths (the health readout, another engine surface): Health Care's
     // one-left year counts the LIVING futures on Medicare, so it can only fall at or after the halfway year (exactly one

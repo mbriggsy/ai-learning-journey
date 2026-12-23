@@ -51,7 +51,7 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
   it('one untyped brokerage account with dollars: one line naming its owner and the estimate’s figure, and a link to that account at its form', () => {
     const d = withAccounts([roth, brokerage({})])
     expect(yieldEstimateFlags(d, false)).toEqual([{ source: 'estimate', line: slots.yieldEstimateLine('Sam’s', null, ESTIMATE), add: { link: copy.yieldEstimateAdd, door: DOOR } }])
-    expect(slots.yieldEstimateLine('your', null, ESTIMATE)).toContain('that your brokerage account pays about $5,500 a year in interest and dividends at today’s balance')
+    expect(slots.yieldEstimateLine('your', null, ESTIMATE)).toContain('what your brokerage account pays in interest and dividends. That’s about $5,500 a year at today’s balance.')
   })
 
   it('a named account’s line says its name, with no balance beside it even where the owner has two', () => {
@@ -88,7 +88,7 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
       { source: 'typed', line: slots.yieldTypedLine('Sam’s', null, 2025, TYPED), add: { link: copy.yieldTypedChange, door: DOOR } },
     ])
     expect(slots.yieldTypedLine('Sam’s', null, 2025, TYPED)).toBe(
-      'This counts the 2025 1099 forms of Sam’s brokerage account: about $8,200 a year in interest and dividends at today’s balance.',
+      'This counts the 2025 1099 forms of Sam’s brokerage account. That’s about $8,200 a year in interest and dividends at today’s balance.',
     )
     expect(yieldEstimateFlags(withAccounts([roth]), false)).toEqual([])
     expect(yieldEstimateFlags(withAccounts([roth, brokerage({ valueToday: 0 })]), false)).toEqual([])
@@ -102,8 +102,8 @@ describe('which readouts get a line: the producer’s accounts, on the estimate 
       ['estimate', { kind: 'account', index: 1, facet: 'holdings', section: 'yield-form' }],
       ['typed', { kind: 'account', index: 0, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' }],
     ])
-    expect(flags[0]!.line).toMatch(/^This counts B9’s estimate that Alex’s brokerage account pays about \$[\d,]+ a year/)
-    expect(flags[1]!.line).toMatch(/^This counts the 2025 1099 forms of Sam’s brokerage account: about \$[\d,]+ a year/)
+    expect(flags[0]!.line).toMatch(/^This counts B9’s estimate of what Alex’s brokerage account pays in interest and dividends\. That’s about \$[\d,]+ a year/)
+    expect(flags[1]!.line).toMatch(/^This counts the 2025 1099 forms of Sam’s brokerage account\. That’s about \$[\d,]+ a year/)
   })
 
   it('two of one owner’s brokerage accounts: each line names its balance, so the two never read alike', () => {

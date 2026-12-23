@@ -276,6 +276,11 @@ export function oddsWords(reading: WhatIfReading, startCalendarYear: number): st
   const face = ringFace(reading, 'as-entered', startCalendarYear)
   return face.centre ?? face.caption
 }
+/** The same inside a sentence: a count carries its noun there, and a reading with no count keeps its own words. */
+const oddsSaid = (reading: WhatIfReading, startCalendarYear: number): string => {
+  const words = oddsWords(reading, startCalendarYear)
+  return ringFace(reading, 'as-entered', startCalendarYear).centre === undefined ? words : slots.claimsOddsCounted(words)
+}
 
 // ── The page's inputs ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -572,6 +577,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
   const leaders = top === null ? [] : bars.filter((b) => b.total === top)
   const planBar = bars.find((b) => b.id === 'plan')
   const leadPhrase = listWords(leaders.map((b) => strategies.find((s) => s.id === b.id)!.phrase))
+  const said = (b: ClaimBar) => oddsSaid((input.readings[b.id] as Extract<ReadingState, { kind: 'ready' }>).reading, meta.startCalendarYear)
   return {
     kind: 'bars',
     title: slots.claimsInSteady(copy.claimsSummaryTitle),
@@ -583,9 +589,9 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
     heroLine: top === null ? '' : slots.claimsSummaryLine(leadPhrase, leaders.length, totals.length < bars.length),
     oddsLine:
       leaders.length === 1 && leaders[0]!.id !== 'plan' && planBar !== undefined
-        ? slots.claimsSummaryOdds(leaders[0]!.odds, planBar.odds, rule)
+        ? slots.claimsSummaryOdds(said(leaders[0]!), said(planBar), rule)
         : planBar !== undefined
-          ? slots.claimsSummaryOddsPlan(planBar.odds, rule)
+          ? slots.claimsSummaryOddsPlan(said(planBar), rule)
           : '',
     description: copy.claimsBarsDescription,
     side: [rule === null ? copy.claimsOddsNote : slots.claimsOddsNoteWithout(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : []), ...fixedNotes],

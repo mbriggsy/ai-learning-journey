@@ -580,7 +580,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // the positive sentence "we saved your plan", which pinned a FALSEHOOD.
     // ⚠️ THIS REGEX USED TO MISS THE ONLY STRING IN THE CATALOG THAT ACTUALLY CLAIMS A SAVE.
     // It was `/\b(is|was|we|we’ve|we've)\s+\S*\s*(saved|kept|stored)\b/i` — auxiliary-led only —
-    // and the permitted key reads "Saved to this device — …", a PARTICIPIAL lead with no
+    // and the permitted key reads "Saved in this browser: …", a PARTICIPIAL lead with no
     // auxiliary. So it matched 0 of 20 keys: the loop below was a filter over an empty set, and
     // the `continue` exclusion protected a string that would have passed anyway. Widened to
     // cover the participial lead (at the start or after terminal punctuation) plus the perfect
@@ -605,8 +605,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // And the record-invalid refusal positively carries the nothing-was-written clause.
     expect(
       copy.recommendSaveRefusalRecordInvalidBody,
-      'the refusal states outright that nothing reached the device',
-    ).toMatch(/nothing reached this device/i)
+      'the refusal states outright that nothing was written',
+    ).toMatch(/saved nothing in this browser/i)
   })
 
   it('U17 §S5: the CTA hints carry R1 and R2 by CONTENT — the whole-plan truth, and the vault escalation', () => {
@@ -2681,8 +2681,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     claimsOddsNoteWithout: slots.claimsOddsNoteWithout('Guardrails'),
     claimsYearPoint: slots.claimsYearPoint('Alex’s age', 72, 'Age 70', '45,000'),
     claimsSummaryLine: [slots.claimsSummaryLine('starting at 70', 1), slots.claimsSummaryLine('starting at 70', 1, true), slots.claimsSummaryLine('starting at 70 and starting at full retirement age', 2, true)].join(' '),
-    claimsSummaryOdds: [slots.claimsSummaryOdds('7 of 10', '8 of 10'), slots.claimsSummaryOdds('7 of 10', '8 of 10', 'Guardrails')].join(' '),
-    claimsSummaryOddsPlan: [slots.claimsSummaryOddsPlan('8 of 10'), slots.claimsSummaryOddsPlan('8 of 10', 'Guardrails')].join(' '),
+    claimsOddsCounted: slots.claimsOddsCounted('7 of 10'),
+    claimsSummaryOdds: [slots.claimsSummaryOdds('7 of 10 futures', '8 of 10 futures'), slots.claimsSummaryOdds('7 of 10 futures', '8 of 10 futures', 'Guardrails')].join(' '),
+    claimsSummaryOddsPlan: [slots.claimsSummaryOddsPlan('8 of 10 futures'), slots.claimsSummaryOddsPlan('8 of 10 futures', 'Guardrails')].join(' '),
     claimsStepsHeading: slots.claimsStepsHeading('Age 70'),
     claimsStepFiles: slots.claimsStepFiles('Alex', false, 70, 2030),
     claimsStepClaimed: slots.claimsStepClaimed('You', true),

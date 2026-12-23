@@ -191,7 +191,7 @@ describe('stressView — the bars', () => {
     const heaviestFirst = [copy.stressDropNow, copy.stressHigherInflation, copy.stressLowerReturns, copy.stressSocialSecurity, copy.stressLongerLife, copy.stressOutOfPocket, copy.stressHigherTaxes]
     expect(names(health)).toBe(`${slots.stressSameCount(heaviestFirst, slots.xOfTen(9), true)} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(3))}`)
     expect(names(health)).toBe(
-      'These keep your plan at 9 of 10 futures, roughly worst first: Market drop now, Higher inflation, Lower returns, Social Security, Longer life, Medical costs and Higher taxes. Each can still lower your odds. Together the stresses make each other worse: Combined shows 3 of 10 futures.',
+      'These keep your plan at 9 of 10 futures, roughly worst first: Market drop now, Higher inflation, Lower returns, Social Security, Longer life, Medical costs and Higher taxes. Each can still lower your odds. Together the stresses hit harder: Combined shows 3 of 10 futures.',
     )
     // The chart keeps the table's order: only the line's names move.
     expect(health.bars.map((b) => b.id)).toEqual(['baseline', 'drop-now', 'higher-taxes', 'social-security', 'longer-life', 'higher-inflation', 'out-of-pocket', 'lower-returns', 'combined'])
@@ -330,7 +330,7 @@ describe('stressView — the bars', () => {
     // The same-count line already says each stress can still lower the odds (U7's fix read, moved there by round 2 of the
     // whole-file review), so Combined's line after it says only that they compound.
     expect(v.notes[0]).toBe(
-      'These keep your plan at 9 of 10 futures: Social Security and Medical costs. Each can still lower your odds. Together the stresses make each other worse: Combined shows 3 of 10 futures.',
+      'These keep your plan at 9 of 10 futures: Social Security and Medical costs. Each can still lower your odds. Together the stresses hit harder: Combined shows 3 of 10 futures.',
     )
     const one = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(7))], ['combined', ready(headline(2))]]))
     expect(one.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity], slots.xOfTen(9), false)} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(2))}`)
@@ -523,7 +523,7 @@ describe('stressView — the bars', () => {
 
   it('R9.1 (the whole-file review): "lower than any stress on its own" waits for every asked stress’s count', () => {
     const failedSingle = barsOf(view(headline(8), [['social-security', ready(headline(7))], ['higher-taxes', ready(headline(0, 'indeterminate'))], ['combined', ready(headline(6))]]))
-    expect(failedSingle.notes.some((n) => n.includes('lower than any stress') || n.includes('make each other worse'))).toBe(false)
+    expect(failedSingle.notes.some((n) => n.includes('lower than any stress') || n.includes('stresses hit harder'))).toBe(false)
     const allCounted = barsOf(view(headline(8), [['social-security', ready(headline(7))], ['higher-taxes', ready(headline(7))], ['combined', ready(headline(6))]]))
     expect(allCounted.notes).toContain(slots.stressCombinedLower(slots.xOfTen(6)))
   })
@@ -593,7 +593,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(v.bars[0]).toMatchObject({ detail: 'the essentials alone', point: 'Your plan, the essentials alone: 7 of 10' })
     expect(v.intro.endsWith('so you can compare each one with your plan on the essentials alone.')).toBe(true)
     expect(v.description).toContain('Your plan on the essentials alone comes first, as an outlined bar. Combined comes last, as a cross-hatched bar.')
-    expect(v.notes[0]).toBe('Higher taxes keeps your plan on the essentials alone at 7 of 10 futures. It can still lower your odds. Together the stresses make each other worse: Combined shows 4 of 10 futures.')
+    expect(v.notes[0]).toBe('Higher taxes keeps your plan on the essentials alone at 7 of 10 futures. It can still lower your odds. Together the stresses hit harder: Combined shows 4 of 10 futures.')
     expect(v.notes).toContain(
       'Longer life shows better odds than your plan on the essentials alone. When you both live longer, you have more years together, with two Social Security benefits and joint tax brackets. Those years can cost your savings less than years on your own.',
     )

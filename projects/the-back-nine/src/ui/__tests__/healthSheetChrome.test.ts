@@ -1290,7 +1290,7 @@ describe('the estimate line on the readouts that measure the room to a line (KTD
   it('a household whose brokerage account is typed keeps a source line in the same facts (M10), naming its forms; one with none gets no line', () => {
     const typedFlags = yieldEstimateFlags(typed, false)
     expect(typedFlags.map((f) => [f.source, f.add?.link])).toEqual([['typed', copy.yieldTypedChange]])
-    expect(typedFlags[0]!.line).toMatch(/^This counts the 2025 1099 forms of \S+ brokerage account: about \$[\d,]+ a year in interest and dividends at today’s balance\.$/)
+    expect(typedFlags[0]!.line).toMatch(/^This counts the 2025 1099 forms of \S+ brokerage account\. That’s about \$[\d,]+ a year in interest and dividends at today’s balance\.$/)
     for (const [readout, ages, id] of [[room, [60, 60], 'discount'], [over, [60, 60], 'discount'], [step, [66, 66], 'step']] as const) {
       const sheet = composeHealthSheet(readout, draft({ ages }), FRESH, undefined)
       expect(factOf(withYieldEstimate(sheet, typedFlags), id)).toEqual({ ...factOf(sheet, id), estimate: typedFlags })

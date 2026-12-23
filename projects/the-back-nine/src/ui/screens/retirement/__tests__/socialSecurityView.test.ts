@@ -479,6 +479,17 @@ describe('the lifetime totals and the Summary', () => {
     expect(v.updating).toBe(true)
   })
 
+  it('the sentence of the odds says a count with its noun, and a reading with no count in its own words, never “… futures”', () => {
+    const line = (plan: ReadingState) => {
+      const v = claimsSummaryView({ notes: NOTES(c), rows, readings: { ...readings, plan } })
+      if (v.kind !== 'bars') throw new Error(v.kind)
+      return v.oddsLine
+    }
+    expect(line(reading(6))).toMatch(/^Your plan’s odds with those ages: \d of 10 futures\. With its own ages: 6 of 10 futures\.$/)
+    const none = { kind: 'ready', updating: false, reading: { kind: 'headline', headline: { outcomeState: 'indeterminate', xOfTen: { value: 0, marginToEdge: 0.1 }, stateMarginToEdge: 0.1 } } as unknown as WhatIfReading } as const
+    expect(line(none)).toMatch(new RegExp(`With its own ages: ${copy.snapshotRingNoReading}\\.$`))
+  })
+
   it('the page’s state clause prints under both views; the working route names the year work stops (a dated plan and a no-date one)', () => {
     const summary = claimsSummaryView({ notes: NOTES(c, 'STATE'), rows, readings })
     if (summary.kind !== 'bars') throw new Error(summary.kind)
@@ -546,7 +557,7 @@ describe('the lifetime totals and the Summary', () => {
     expect(v.notes, 'nothing else moves').toEqual(plain.notes)
     // Your plan's own ages pay the most: the one sentence of its own odds.
     const own = claimsSummaryView({ notes: { ...NOTES(c), rule: 'Floor and Ceiling' }, rows: { ...rows, earliest: handRun([1], 10, true), seventy: handRun([1], 10, true) }, readings })
-    expect(own.kind === 'bars' && own.oddsLine).toMatch(/^Without Floor and Ceiling, your plan’s odds with its own ages: (better than 9 of 10|\d of 10)\.$/)
+    expect(own.kind === 'bars' && own.oddsLine).toMatch(/^Without Floor and Ceiling, your plan’s odds with its own ages: (better than 9 in 10|\d of 10) futures\.$/)
   })
 
   it('where the plan’s spending style puts its date elsewhere: the year every strategy stops in by what it is, and the essentials’ line credits no date', () => {

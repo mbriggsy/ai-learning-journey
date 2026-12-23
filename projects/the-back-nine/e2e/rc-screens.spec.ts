@@ -4982,12 +4982,12 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
-      if (seed !== 'surplus') expect(same ?? '', `${seed}: Combined's line where it reads below every stress alone`).toMatch(/lower than any stress on its own|make each other worse/)
+      if (seed !== 'surplus') expect(same ?? '', `${seed}: Combined's line where it reads below every stress alone`).toMatch(/lower than any stress on its own|stresses hit harder/)
       if (same !== null) {
         const note = page.locator('[data-stress-note]').first()
         await expect(note).toHaveText(same)
         expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can show fewer|lower than any stress|make each other worse/ })).toHaveCount(0)
+      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can show fewer|lower than any stress|stresses hit harder/ })).toHaveCount(0)
       // Each stress lands its own reading (the register's *No real-browser arm shows a stress landing its own reading*,
       // closed by the engine-stresses plan's U7): every stressed bar the page drew sits at or below Baseline, or a note
       // under the chart names it (R9's above-Baseline line, or Combined's). On `retired` the start sizes move counts:
@@ -10252,7 +10252,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
         }
         if (stop.name === 'Social Security') {
           await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
-          await expect(page.locator('[data-claims-odds-line]'), `${seed}: its odds leave the style out`).toHaveText(/^Without Floor and Ceiling, your plan’s odds [^.]*: 9 of 10\./, { timeout: 60_000 })
+          await expect(page.locator('[data-claims-odds-line]'), `${seed}: its odds leave the style out`).toHaveText(/^Without Floor and Ceiling, your plan’s odds [^.]*: 9 of 10 futures\./, { timeout: 60_000 })
         }
         if (stop.why === 'table') {
           const price = page.locator('[data-cash-flows-intro] [data-pinned-price]')

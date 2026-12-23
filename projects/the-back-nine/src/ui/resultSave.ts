@@ -18,7 +18,8 @@
  * An edit that changes nothing, or is edited back, reads clean — the badge tells the truth
  * about the DISK, not about mouse activity. That law holds from the 'save-failed' state
  * too: editing back to the on-disk answer clears the failure alert (nothing is unfinished
- * once the disk matches — alarm-when-fine is a lie in the safe direction, still a lie).
+ * once the disk matches — alarm-when-fine is a lie in the safe direction, still a lie). One
+ * refusal is never cleared that way: after `saveErrorPlanChanged` the disk holds ANOTHER plan.
  *
  * THE COMPARE IS KEY-ORDER-INSENSITIVE (U17·S3, correcting this header's own old claim). It
  * used to read `JSON.stringify(scenarioIdentity(a)) === JSON.stringify(scenarioIdentity(b))`,
@@ -85,12 +86,16 @@ export function unsavedWorkPending(
   switch (persist.kind) {
     case 'unsaved':
       return draftMovedFromBaseline
-    case 'saving':
     case 'save-failed':
+      // After `saveErrorPlanChanged` another plan is stored here, and this tab holds the only copy of
+      // its own: a reload always drops it, so the leave guard stays up whatever the draft reads.
+      if (persist.errorKey === 'saveErrorPlanChanged') return true
+      return !ready.ready || !sameScenario(ready.scenario, persist.scenario)
+    case 'saving':
     case 'saved':
-      // All three carry the LAST COMMITTED model: during an in-flight re-save the disk still
-      // holds the previous commit (so the guard stays up until the write lands), and after a
-      // refused one it never moved. An edit back to the disk reads clean in every arm.
+      // These, and every other refused save, carry the LAST COMMITTED model: during an in-flight
+      // re-save the disk still holds the previous commit (so the guard stays up until the write
+      // lands), and after a refused one it never moved. An edit back to the disk reads clean.
       return !ready.ready || !sameScenario(ready.scenario, persist.scenario)
     default: {
       const _exhaustive: never = persist
@@ -122,7 +127,8 @@ export function deriveResultSave(persist: PersistState, ready: SaveReady, readOn
       // answer has nothing unfinished to report — keeping the alert would be alarm-when-fine
       // (ultramode 2026-07-02). A STILL-different draft stays 'failed': its retry IS the CTA,
       // so surfacing 'dirty' there would just duplicate the affordance under a vaguer label.
-      return sameScenario(ready.scenario, persist.scenario)
+      // After `saveErrorPlanChanged` the disk holds another plan, so no edit makes "Saved" true again.
+      return persist.errorKey !== 'saveErrorPlanChanged' && sameScenario(ready.scenario, persist.scenario)
         ? { kind: 'clean' }
         : { kind: 'failed', errorKey: persist.errorKey }
     case 'saved':

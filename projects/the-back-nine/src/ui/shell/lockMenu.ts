@@ -12,7 +12,8 @@
  * - unsaved changes: Save your changes;
  * - saving: nothing (the write is in flight);
  * - save failed: the failure's sentence, as an alert, and Try again (or Reload, where the refusal says only a reload
- *   can save here: a retry would re-refuse, insight 054);
+ *   can save here: a retry would re-refuse, insight 054). Where another plan is stored here now
+ *   (`saveErrorPlanChanged`) it is Back up, then Reload: the reload drops this tab's plan, so the file comes first;
  * - read-only (a second tab holds the plan): the reason, and no Save, no Back up (plan 4.0's read-only rule);
  * - not saveable (an answer missing facts): the reason, and no Save.
  * Lock itself is left out: the app has no in-session lock today, and a dead control is never drawn. Since RC4 the menu is
@@ -71,14 +72,19 @@ export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = fal
       return { state: 'dirty', word: copy.lockWordUnsaved, sentence: offered(copy.resaveHint), alert: false, items: [{ action: 'save', label: copy.resaveCta }, ...backup] }
     case 'saving':
       return { state: 'saving', word: copy.lockWordSaving, sentence: copy.resavePending, alert: false, items: [] }
-    case 'failed':
+    case 'failed': {
+      const reload: LockMenuItem = { action: 'reload', label: copy.restoreRetry }
       return {
         state: 'failed',
         word: copy.lockWordNotSaved,
         sentence: copy[save.errorKey],
         alert: true,
-        items: [save.errorKey === 'saveErrorReadOnly' ? { action: 'reload', label: copy.restoreRetry } : { action: 'retry', label: copy.exportRetry }],
+        items:
+          save.errorKey === 'saveErrorPlanChanged'
+            ? [...backup, reload]
+            : [save.errorKey === 'saveErrorReadOnly' ? reload : { action: 'retry', label: copy.exportRetry }],
       }
+    }
     default: {
       const _exhaustive: never = save
       throw new Error(`composeLockMenu: unmapped save view ${String(_exhaustive)}`)

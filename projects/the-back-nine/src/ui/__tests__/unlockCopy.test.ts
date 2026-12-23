@@ -26,6 +26,14 @@ describe('describeSaveFailure — the edit-and-re-save refusal mapping', () => {
   })
 })
 
+describe('describeSaveFailure — another plan is stored here now', () => {
+  it('plan-changed names the backup BEFORE the reload that drops this tab’s plan, and never a retry', () => {
+    expect(describeSaveFailure({ ok: false, reason: 'plan-changed' })).toBe('saveErrorPlanChanged')
+    expect(copy.saveErrorPlanChanged).toMatch(/save a backup file.*a reload deletes/i)
+    expect(copy.saveErrorPlanChanged).not.toMatch(/try again/i)
+  })
+})
+
 describe('describeUnlockFailure — the honesty-critical error mapping', () => {
   it('cancellation shows nothing (not an error)', () => {
     expect(describeUnlockFailure({ ok: false, reason: 'cancelled' })).toEqual({ kind: 'silent' })
@@ -126,6 +134,8 @@ describe('the copy CONTENT law — keys are routed above; these pin the WORDS (u
     // drift into "damaged"/"corrupt" while the key stays green (the tautological toBe(copy.X) trap).
     expect(copy.unlockNewerVersion).not.toMatch(/damag|corrupt/i)
     expect(copy.unlockDataUnopenable).not.toMatch(/damag|corrupt/i)
+    expect(copy.restoreFileUnopenable).not.toMatch(/damag|corrupt/i)
+    expect(copy.restoreStoredUnopenable).not.toMatch(/damag|corrupt/i)
   })
 
   it('the other-tab refusal of a replace says to CHANGE and SAVE there, never to close it (that tab may hold the last good copy)', () => {
@@ -164,6 +174,14 @@ describe('describeRestoreFailure — the Fork A failure routing (copy + the step
     expect(version).toEqual({ key: 'unlockNewerVersion', anchor: 'file' })
   })
 
+  it('a file, or a stored plan, that opened whole and will not decode is NEVER reported as damaged', () => {
+    expect(describeRestoreFailure({ ok: false, reason: 'file-unopenable' })).toEqual({ key: 'restoreFileUnopenable', anchor: 'file' })
+    expect(describeRestoreFailure({ ok: false, reason: 'stored-plan-unopenable' })).toEqual({
+      key: 'restoreStoredUnopenable',
+      anchor: 'operation',
+    })
+  })
+
   it('the backend negative-pairing mirror routes back to the set-new step', () => {
     expect(describeRestoreFailure({ ok: false, reason: 'recovery-equals-passphrase' })).toEqual({
       key: 'recoverEqualsError',
@@ -200,6 +218,8 @@ describe('describeRestoreFailure — the Fork A failure routing (copy + the step
       { ok: false, reason: 'vault-exists' },
       { ok: false, reason: 'open-in-another-tab' },
       { ok: false, reason: 'file-damaged' },
+      { ok: false, reason: 'file-unopenable' },
+      { ok: false, reason: 'stored-plan-unopenable' },
       { ok: false, reason: 'newer-format' },
       { ok: false, reason: 'wrong-recovery-passphrase' },
       { ok: false, reason: 'recovery-equals-passphrase' },

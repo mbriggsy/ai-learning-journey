@@ -9,12 +9,12 @@
  *   - `probeVault()` — the startup has-vault check (App entry: vault → Unlock, else ColdStart).
  *   - `getVaultSession()` — `firstSave` (the ceremony) / `unlock` / `recoveryUnlock` /
  *     `setNewPassphrase` (decrypt-on-return).
- *   - `exportVaultFile()` — the mandatory backup, reading the COMMITTED vault (so it runs
+ *   - `exportVaultFile()` — the mandatory backup: the plan the session holds, as last saved (so it runs
  *     AFTER `firstSave`, per the as-built ordering reconciled in the U8 plan).
  */
 import { openVaultDb, loadVault, type VaultDb, type VaultLoad } from '@store/db'
 import { createSession, type VaultSession } from '@store/session'
-import { exportVault, type ExportResult } from '@store/backup'
+import type { ExportResult } from '@store/backup'
 
 let dbPromise: Promise<VaultDb> | undefined
 let sessionPromise: Promise<VaultSession> | undefined
@@ -47,9 +47,12 @@ export async function probeVault(): Promise<VaultLoad> {
   return loadVault(await getVaultDb())
 }
 
-/** Produce the encrypted backup file (a string) from the committed vault. */
+/** Produce the encrypted backup file (a string) of the plan the session holds. It takes the CURRENT connection: the
+ *  session keeps the one it was made with, which the browser may since have closed. Where none can be opened, the session
+ *  still makes the file from what it holds: this tab may be the last place that plan is. */
 export async function exportVaultFile(): Promise<ExportResult> {
-  return exportVault(await getVaultDb())
+  const session = await getVaultSession()
+  return session.exportBackup(await getVaultDb().catch(() => undefined))
 }
 
 /** Fire-and-forget: record that a backup file was saved from this device (the re-offer sentinel).

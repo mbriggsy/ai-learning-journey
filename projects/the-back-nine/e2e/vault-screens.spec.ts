@@ -160,6 +160,19 @@ test('a saved plan comes back four ways on screen: the passphrase, the recovery 
   await unlockWith(page, SECOND_PASSPHRASE)
   await reachHome(page)
 
+  // A backup taken from an open plan whose saved copy has just gone bad: the file must hold the plan on the screen, never
+  // the bad copy. Leg 4 proves it on a device that holds nothing else.
+  await damageTheSavedPlan(page)
+  await page.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }).click()
+  await page.getByRole('menuitem', { name: copy.backupDoorCta, exact: true }).click()
+  await expect(page.getByRole('heading', { name: copy.exportHeading, exact: true }), 'the backup step never opened').toBeVisible({ timeout: 30_000 })
+  const [laterDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: copy.exportDownload, exact: true }).click()])
+  const laterBackupFile = await laterDownload.path()
+  expect(laterBackupFile, 'the later backup never arrived as a file').toBeTruthy()
+  await expect(page.locator('[data-export-confirm]')).toHaveText(copy.exportDownloaded)
+  await page.getByRole('button', { name: copy.exportFinish, exact: true }).click()
+  await expect(home(page), 'the backup step never went back to the home').toBeVisible({ timeout: 30_000 })
+
   // 3. The backup file, over a saved plan that went bad on the disk: the right passphrase proves it, the unlock card
   //    offers the restore, and the restore asks once before it replaces the plan.
   await damageTheSavedPlan(page)
@@ -187,7 +200,7 @@ test('a saved plan comes back four ways on screen: the passphrase, the recovery 
   await page.goto('/')
   await expect(page.getByRole('button', { name: copy.coldStartBegin }), '[non-vacuity] the wipe left a saved plan behind').toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: copy.coldStartRestoreAction, exact: true }).click()
-  await giveTheBackup(page, backupFile, FOURTH_PASSPHRASE)
+  await giveTheBackup(page, laterBackupFile, FOURTH_PASSPHRASE)
   await reachHome(page)
   await expectThePlan(page)
 

@@ -24,7 +24,7 @@ import { clearVault, loadVault, markBackupMade, openVaultDb, type VaultDb } from
 // a THROWING note write can neither reject recordBackupMade nor fail a committed restore.
 vi.mock('../db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../db')>()
-  return { ...actual, markBackupMade: vi.fn(actual.markBackupMade) }
+  return { ...actual, markBackupMade: vi.fn(actual.markBackupMade), openVaultDb: vi.fn(actual.openVaultDb) }
 })
 import { exportVault } from '../backup'
 import { createSession as createSessionUnderTest, type VaultSession } from '../session'
@@ -593,6 +593,285 @@ describe('restore over a plan this session PROVED unreadable', () => {
       ok: false,
       reason: 'vault-exists',
     })
+  })
+})
+
+/** Another first Save's plan, as a backup file. Made FIRST and its store dropped: `firstSave` asks the shared channel for
+ *  an open tab, so this vault cannot be made while a test's own tab is open. */
+const FOREIGN = { ...MODEL, annualSpendingReal: 33_000 }
+async function foreignBackup(): Promise<string> {
+  const db = await openVaultDb()
+  const session = createSession(db)
+  const saved = await session.firstSave(FOREIGN, await floorPass(PASSPHRASE), await floorPass(RECOVERY_PASSPHRASE))
+  if (!saved.ok) throw new Error(`firstSave failed: ${JSON.stringify(saved)}`)
+  const exported = await exportVault(db)
+  if (!exported.ok) throw new Error('export failed')
+  await session.lock()
+  globalThis.indexedDB = new IDBFactory()
+  return exported.file
+}
+
+/** Another tab restores `file` over a store that lost its passphrase wrap (a whole vault would refuse it). */
+async function restoredElsewhere(db: VaultDb, file: string): Promise<VaultSession> {
+  await deleteRecord(db, 'passphraseWrap')
+  const other = createSession(db)
+  expect((await other.restore(file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).ok, '[non-vacuity] the restore landed').toBe(true)
+  return other
+}
+
+/** Rot one byte of the stored recovery wrap: still whole in shape, and no word opens it. */
+async function rotRecoveryWrap(db: VaultDb): Promise<void> {
+  const loaded = await loadVault(db)
+  if (loaded.kind !== 'vault') throw new Error('expected vault')
+  const wrappedDataKey = new Uint8Array(loaded.recoveryWrap.wrappedDataKey)
+  wrappedDataKey[0] = wrappedDataKey[0]! ^ 0xff
+  await db.put(VAULT_STORE_NAME, { ...loaded.recoveryWrap, wrappedDataKey }, 'recoveryWrap')
+}
+
+describe('a tab never writes under a key the stored wraps cannot open', () => {
+  const EDITED = { ...MODEL, annualSpendingReal: 54_000 }
+
+  it('PLANTED-FAIL: another first Save’s backup was restored under this tab → its Save is refused `plan-changed`, and nothing is written', async () => {
+    const file = await foreignBackup()
+    const { db, session: tabA } = await vaultedSession()
+    expect((await tabA.save(EDITED)).ok, '[non-vacuity] the same Save lands before that restore').toBe(true)
+    const other = await restoredElsewhere(db, file)
+    const before = await rawStore(db)
+    expect(await tabA.save(EDITED)).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await rawStore(db)).toEqual(before)
+    expect(tabA.currentModel(), 'this tab still holds its own plan').toEqual(EDITED)
+    // The plan stored here is whole and opens with the passphrase set at that restore.
+    expect((await other.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+    expect(other.currentModel()).toEqual(FOREIGN)
+  })
+
+  it.each(['unlocked', 'recovery-unlocked'] as const)('PLANTED-FAIL: the same for a new passphrase set in a tab that is %s; the refusal leaves the session as it was', async (status) => {
+    const file = await foreignBackup()
+    const { db, session: tabA } = await vaultedSession()
+    if (status === 'recovery-unlocked') {
+      await tabA.lock()
+      expect((await tabA.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+    }
+    await restoredElsewhere(db, file)
+    const before = await rawStore(db)
+    expect(await tabA.setNewPassphrase(await floorPass('zephyr quilt marble 33 onset'))).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await rawStore(db)).toEqual(before)
+    expect(tabA.status()).toBe(status)
+  })
+
+  it('the twin: the plan’s OWN older backup was restored under this tab → its Save goes through, and the new passphrase opens what it saved', async () => {
+    const { db, session: tabA } = await vaultedSession()
+    const older = await exportVault(db)
+    if (!older.ok) throw new Error('export failed')
+    expect((await tabA.save(EDITED)).ok).toBe(true)
+    const other = await restoredElsewhere(db, older.file)
+    expect(await other.hasBackupRecord(), 'he has just used a backup file, whichever plan was kept').toBe(true)
+    const later = { ...MODEL, annualSpendingReal: 57_500 }
+    expect((await tabA.save(later)).ok).toBe(true)
+    await tabA.lock()
+    expect((await other.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+    expect(other.currentModel()).toEqual(later)
+  })
+
+  it.each([
+    { what: 'rotted', harm: rotRecoveryWrap },
+    { what: 'deleted', harm: (db: VaultDb) => deleteRecord(db, 'recoveryWrap') },
+  ])('PLANTED-FAIL: the stored recovery wrap $what under an open tab → the Save lands and puts it back: the recovery word opens the plan', async ({ harm }) => {
+    const { db, session } = await vaultedSession()
+    const before = await loadVault(db)
+    if (before.kind !== 'vault') throw new Error('expected vault')
+    await harm(db)
+    expect((await session.save(EDITED)).ok).toBe(true)
+    const after = await loadVault(db)
+    if (after.kind !== 'vault') throw new Error('expected vault')
+    expect(after.recoveryWrap).toEqual(before.recoveryWrap)
+    await session.lock()
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+    expect(session.currentModel()).toEqual(EDITED)
+  })
+
+  it('PLANTED-FAIL: the recovery wrap rots between the recovery word and the new passphrase → the passphrase is set, and the word still opens the plan', async () => {
+    const { db, session } = await vaultedSession()
+    await session.lock()
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+    await rotRecoveryWrap(db)
+    expect((await session.setNewPassphrase(await floorPass(NEW_PASSPHRASE))).ok).toBe(true)
+    await session.lock()
+    expect((await session.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+    await session.lock()
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+  })
+
+  it('a passphrase changed in this tab is the one it knows: a recovery wrap rotted after the change is still put back', async () => {
+    const { db, session } = await vaultedSession()
+    expect((await session.setNewPassphrase(await floorPass(NEW_PASSPHRASE))).ok).toBe(true)
+    await rotRecoveryWrap(db)
+    expect((await session.save(EDITED)).ok).toBe(true)
+    await session.lock()
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+  })
+})
+
+describe('exportBackup — the file always holds the plan this tab has open', () => {
+  const SAVED = { ...MODEL, annualSpendingReal: 54_000 }
+
+  /** An open tab whose last Save is `SAVED`. */
+  async function openTab(): Promise<{ db: VaultDb; session: VaultSession }> {
+    const opened = await vaultedSession()
+    expect((await opened.session.save(SAVED)).ok).toBe(true)
+    return opened
+  }
+  async function fileFrom(session: VaultSession, db: VaultDb): Promise<string> {
+    const exported = await session.exportBackup(db)
+    if (!exported.ok) throw new Error(`exportBackup refused: ${exported.reason}`)
+    return exported.file
+  }
+  /** What `file` and the recovery word bring back on a device that holds nothing. */
+  async function planIn(file: string): Promise<AnyScenario | null> {
+    globalThis.indexedDB = new IDBFactory()
+    const db = await openVaultDb()
+    const session = createSession(db)
+    expect(await session.restore(file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+    expect((await session.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+    return session.currentModel()
+  }
+
+  it.each(['firstSave', 'unlock', 'recoveryUnlock', 'save'] as const)('a healthy disk after %s: the file is exportVault’s, byte for byte, and nothing is written', async (via) => {
+    const { db, session } = await vaultedSession()
+    if (via === 'save') expect((await session.save(SAVED)).ok).toBe(true)
+    if (via === 'unlock' || via === 'recoveryUnlock') {
+      await session.lock()
+      expect((await session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)).ok).toBe(true)
+    }
+    const before = await rawStore(db)
+    expect(await session.exportBackup(db)).toEqual(await exportVault(db))
+    expect(await rawStore(db)).toEqual(before)
+  })
+
+  it('with no plan open it answers as exportVault does', async () => {
+    const { db, session } = await vaultedSession()
+    await session.lock()
+    expect(await session.exportBackup(db)).toEqual(await exportVault(db))
+    await clearVault(db)
+    expect(await session.exportBackup(db)).toEqual({ ok: false, reason: 'no-vault' })
+  })
+
+  it.each([
+    { what: 'rotted', harm: rotModel },
+    { what: 'deleted', harm: (db: VaultDb) => deleteRecord(db, 'model') },
+  ])('PLANTED-FAIL: the stored model $what → the file restores this tab’s plan, and the disk is repaired', async ({ harm }) => {
+    const { db, session } = await openTab()
+    await harm(db)
+    const file = await fileFrom(session, db)
+    expect(await session.exportBackup(db), 'the repaired disk and the file agree').toEqual(await exportVault(db))
+    await session.lock()
+    expect((await session.unlock(PASSPHRASE)).ok).toBe(true)
+    expect(session.currentModel()).toEqual(SAVED)
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it('the repair is refused (no passphrase wrap to save beside): the file restores this tab’s plan, and nothing is written', async () => {
+    const { db, session } = await openTab()
+    await rotModel(db)
+    await deleteRecord(db, 'passphraseWrap')
+    const before = await rawStore(db)
+    const file = await fileFrom(session, db)
+    expect(await rawStore(db)).toEqual(before)
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it('the store was cleared under the tab: the file restores its plan', async () => {
+    const { db, session } = await openTab()
+    await clearVault(db)
+    const file = await fileFrom(session, db)
+    expect(await loadVault(db)).toEqual({ kind: 'no-vault' })
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it('PLANTED-FAIL: the stored recovery wrap rotted: the file carries the one this tab opened with, so the word opens it', async () => {
+    const { db, session } = await openTab()
+    await rotRecoveryWrap(db)
+    expect(await planIn(await fileFrom(session, db))).toEqual(SAVED)
+  })
+
+  it('PLANTED-FAIL: another first Save’s plan is stored here now: the file holds THIS tab’s plan, and the stored one is untouched', async () => {
+    const foreign = await foreignBackup()
+    const { db, session } = await openTab()
+    await restoredElsewhere(db, foreign)
+    const before = await rawStore(db)
+    const file = await fileFrom(session, db)
+    expect(await rawStore(db)).toEqual(before)
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it('PLANTED-FAIL: another record under the SAME key is stored (this plan’s older backup, restored elsewhere): the file holds this tab’s plan, and the stored record is not overwritten', async () => {
+    const { db, session } = await vaultedSession()
+    const older = await exportVault(db)
+    if (!older.ok) throw new Error('export failed')
+    expect((await session.save(SAVED)).ok).toBe(true)
+    await clearVault(db)
+    await restoredElsewhere(db, older.file)
+    const before = await rawStore(db)
+    const file = await fileFrom(session, db)
+    expect(await rawStore(db)).toEqual(before)
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it('a view-only tab over a rotted model: a good file, and nothing written', async () => {
+    const { db } = await openTab()
+    const tabB = createSession(db)
+    expect(await tabB.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: true })
+    await rotModel(db)
+    const before = await rawStore(db)
+    const file = await fileFrom(tabB, db)
+    expect(await rawStore(db)).toEqual(before)
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it('PLANTED-FAIL: the browser closed the session’s own connection: a fresh one passed in gives the file and the repair', async () => {
+    const { db, session } = await openTab()
+    db.close()
+    expect((await session.save(SAVED)).ok, '[non-vacuity] the session’s own connection is dead').toBe(false)
+    const fresh = await openVaultDb()
+    await rotModel(fresh)
+    const file = await fileFrom(session, fresh)
+    const reader = createSession(fresh)
+    expect((await reader.unlock(PASSPHRASE)).ok, 'the disk was repaired on the connection passed in').toBe(true)
+    expect(reader.currentModel()).toEqual(SAVED)
+    expect(await planIn(file)).toEqual(SAVED)
+  })
+
+  it.each([
+    { what: 'a new one opens', reopens: true },
+    { what: 'PLANTED-FAIL: no new one can be opened', reopens: false },
+  ])('through the app’s own door, after the browser closed the connection and $what: still this tab’s plan', async ({ reopens }) => {
+    vi.resetModules() // the app holds one session for its life: a fresh one for each case
+    const { exportVaultFile, getVaultDb, getVaultSession } = await import('@ui/vaultSession')
+    const { openVaultDb: opener } = await import('../db')
+    const session = await getVaultSession()
+    openSessions.push(session)
+    const { checkPassphraseFloor: check } = await import('../../crypto/kdf')
+    const [pass, word] = [await check(PASSPHRASE), await check(RECOVERY_PASSPHRASE)]
+    if (!pass.ok || !word.ok) throw new Error('below the floor')
+    expect((await session.firstSave(SAVED, pass.passphrase, word.passphrase)).ok).toBe(true)
+    const db = await getVaultDb()
+    db.close()
+    vi.mocked(opener).mock.calls.at(-1)![0]!() // what the browser calls when it closes the connection itself
+    if (!reopens) vi.mocked(opener).mockRejectedValueOnce(new Error('the database would not open'))
+    const exported = await exportVaultFile()
+    if (!exported.ok) throw new Error(exported.reason)
+    expect(await planIn(exported.file)).toEqual(SAVED)
+  })
+
+  it('a Save queued ahead of the repair is never undone: the file and the disk hold that Save', async () => {
+    const { db, session } = await openTab()
+    await rotModel(db)
+    const later = { ...MODEL, annualSpendingReal: 57_500 }
+    const [saved, file] = await Promise.all([session.save(later), fileFrom(session, db)])
+    expect(saved.ok).toBe(true)
+    expect(await exportVault(db)).toEqual({ ok: true, file })
+    expect(session.currentModel()).toEqual(later)
+    expect(await planIn(file)).toEqual(later)
   })
 })
 

@@ -72,6 +72,18 @@ describe('lockMenu — each save state', () => {
     expect(actions({ kind: 'failed', errorKey: 'saveErrorReadOnly' })).toEqual(['reload'])
   })
 
+  it('another plan is stored here now: Save a backup file, THEN Reload (the reload drops this tab’s plan), and never a retry', () => {
+    const failed: ResultSaveView = { kind: 'failed', errorKey: 'saveErrorPlanChanged' }
+    const view = composeLockMenu({ save: failed, readOnly: false, canBackUp: true })
+    expect(view.alert).toBe(true)
+    expect(view.sentence).toBe(copy.saveErrorPlanChanged)
+    expect(view.items).toEqual([
+      { action: 'backup', label: copy.backupDoorCta },
+      { action: 'reload', label: copy.restoreRetry },
+    ])
+    expect(actions(failed)).toEqual(['reload'])
+  })
+
   it('read-only gives no Save and no Back up, in every state, and says why', () => {
     for (const save of VIEWS) {
       const view = composeLockMenu({ save, readOnly: true, canBackUp: true })

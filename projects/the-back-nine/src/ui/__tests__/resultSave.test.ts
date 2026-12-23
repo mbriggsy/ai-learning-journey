@@ -136,6 +136,12 @@ describe('deriveResultSave — the edit-and-re-save machine', () => {
     expect(deriveResultSave(persist, borderline)).toEqual({ kind: 'failed', errorKey: 'saveErrorFailed' })
   })
 
+  it('PLANTED-FAIL: an edit back never clears `saveErrorPlanChanged` — another plan is on the disk, so "Saved in this browser." would be false', () => {
+    const persist: PersistState = { kind: 'save-failed', scenario: retired.scenario, errorKey: 'saveErrorPlanChanged' }
+    expect(deriveResultSave(persist, retired)).toEqual({ kind: 'failed', errorKey: 'saveErrorPlanChanged' })
+    expect(deriveResultSave(persist, borderline)).toEqual({ kind: 'failed', errorKey: 'saveErrorPlanChanged' })
+  })
+
   it('clean is STRUCTURAL equality, never reference identity — distinct-but-equal instances read clean (kills the reference-equality mutant)', () => {
     // Production never compares the same instance: persist.scenario is captured at save/hydrate
     // while ready.scenario is freshly re-derived each render. A mutant downgrading the JSON
@@ -413,6 +419,12 @@ describe('unsavedWorkPending — the beforeunload guard’s one decision (would 
   it('save-failed + an answer edited back to the disk → nothing to lose (alarm-when-fine is a lie in the safe direction)', () => {
     expect(unsavedWorkPending(failed, retired, false)).toBe(false)
     expect(unsavedWorkPending(failed, borderline, false)).toBe(true)
+  })
+
+  it('PLANTED-FAIL: after `saveErrorPlanChanged` the guard stays up even with the draft edited back: another plan is stored, so a reload always drops this tab’s copy', () => {
+    const planChanged: PersistState = { kind: 'save-failed', scenario: retired.scenario, errorKey: 'saveErrorPlanChanged' }
+    expect(unsavedWorkPending(planChanged, retired, false)).toBe(true)
+    expect(unsavedWorkPending(planChanged, borderline, false)).toBe(true)
   })
 
   it('an in-flight re-save still holds the PREVIOUS commit on disk → armed until the write lands; the same answer → clean', () => {

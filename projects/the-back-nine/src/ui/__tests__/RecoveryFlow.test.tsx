@@ -213,6 +213,16 @@ describe('RecoveryFlow — the set-new step and the negative-pairing gate', () =
     expect(screen.getByLabelText(copy.passphraseLabel)).toBeInTheDocument()
   })
 
+  it('another plan is stored here now: its own words, and Reload in place of a retry that would be refused again', async () => {
+    setNewPassphrase.mockResolvedValue({ ok: false, reason: 'plan-changed' })
+    render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.recoverPlanChanged)
+    expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.exportRetry })).toBeNull()
+  })
+
   it('a cancelled re-mint (a lock landed mid-op) exits silently to the unlock screen', async () => {
     setNewPassphrase.mockResolvedValue({ ok: false, reason: 'cancelled' })
     const onExit = vi.fn()

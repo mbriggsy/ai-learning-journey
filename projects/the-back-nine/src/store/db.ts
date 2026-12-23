@@ -9,7 +9,7 @@
  * passphrase wrap but not the recovery wrap would strand the survivor, discovered
  * only at recovery time). A save reports success ONLY after `tx.done` resolves.
  * `rewriteModel` is the single-record degenerate case — the model re-written under
- * the EXISTING in-memory DK with a fresh IV, wraps untouched — so the U8 v2→v3 vault
+ * the EXISTING in-memory DK with a fresh IV, wraps untouched (but for a rotted recovery wrap, healed) — so the U8 v2→v3 vault
  * upgrade (never built) and any later model-only schema upgrade inherit this atomicity instead
  * of re-implementing it. No version bump since (4 on: `CURRENT_SCHEMA_VERSION`'s docblock lists
  * them) has needed one: an older plan is relabeled at decode; the disk changes at the next Save.
@@ -125,6 +125,16 @@ function isRecordShape(value: unknown, fields: readonly string[]): boolean {
   if (Object.keys(record).length !== fields.length) return false
   return fields.every((f) => record[f] instanceof Uint8Array)
 }
+const isModelRecord = (value: unknown): value is ModelRecord => isRecordShape(value, MODEL_RECORD_FIELDS)
+const isWrapRecord = (value: unknown): value is WrapRecord => isRecordShape(value, WRAP_RECORD_FIELDS)
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i])
+
+/** Byte for byte the same record. Both arguments must already have passed the shape test: a missing field throws. */
+export const sameModel = (a: ModelRecord, b: ModelRecord): boolean =>
+  sameBytes(a.iv, b.iv) && sameBytes(a.ciphertext, b.ciphertext)
+const sameWrap = (a: WrapRecord, b: WrapRecord): boolean =>
+  sameBytes(a.salt, b.salt) && sameBytes(a.iv, b.iv) && sameBytes(a.wrappedDataKey, b.wrappedDataKey)
 
 /** The backup-note's shape gate (its field is a NUMBER, not bytes — so it needs its own check,
  *  not isRecordShape). A note whose count is missing/non-finite (a torn structured-clone null/NaN,
@@ -165,19 +175,17 @@ export async function loadVault(db: VaultDb): Promise<VaultLoad> {
   if (present === 0) return { kind: 'no-vault' }
   if (present < 3) return { kind: 'damaged', detail: `vault holds ${present} of 3 records` }
 
-  if (!isRecordShape(model, MODEL_RECORD_FIELDS)) return { kind: 'damaged', detail: 'model record is malformed' }
-  if (!isRecordShape(passphraseWrap, WRAP_RECORD_FIELDS)) {
-    return { kind: 'damaged', detail: 'passphraseWrap record is malformed' }
-  }
-  if (!isRecordShape(recoveryWrap, WRAP_RECORD_FIELDS)) {
-    return { kind: 'damaged', detail: 'recoveryWrap record is malformed' }
-  }
-  return {
-    kind: 'vault',
-    model: model as ModelRecord,
-    passphraseWrap: passphraseWrap as WrapRecord,
-    recoveryWrap: recoveryWrap as WrapRecord,
-  }
+  if (!isModelRecord(model)) return { kind: 'damaged', detail: 'model record is malformed' }
+  if (!isWrapRecord(passphraseWrap)) return { kind: 'damaged', detail: 'passphraseWrap record is malformed' }
+  if (!isWrapRecord(recoveryWrap)) return { kind: 'damaged', detail: 'recoveryWrap record is malformed' }
+  return { kind: 'vault', model, passphraseWrap, recoveryWrap }
+}
+
+/** The stored model alone, or null where it is missing or malformed. `loadVault` hands over no records at all when it
+ *  says `damaged`, and a plan whose WRAP is gone may still have a whole model. */
+export async function readStoredModel(db: VaultDb): Promise<ModelRecord | null> {
+  const model: unknown = await db.get(VAULT_STORE_NAME, 'model')
+  return isModelRecord(model) ? model : null
 }
 
 type WritableVaultStore = IDBPObjectStore<
@@ -238,27 +246,76 @@ export async function writeVault(db: VaultDb, records: VaultRecords): Promise<Va
   })
 }
 
-/** The model-only re-encrypt entry point: a fresh box under the EXISTING DK, wraps
- *  untouched. Refuses against a vault that isn't fully present — a model record
- *  without its wraps is a stranded vault, not a save. */
-export async function rewriteModel(db: VaultDb, model: ModelRecord): Promise<VaultWrite> {
-  return inWriteTransaction(db, async (store) => {
-    const [pw, rw] = await Promise.all([store.get('passphraseWrap'), store.get('recoveryWrap')])
-    if (pw === undefined || rw === undefined) return { ok: false, reason: 'no-vault' }
-    void store.put(model, 'model').catch(() => undefined)
+/** The two wraps as the caller's session last read or wrote them: its proof that the plan stored now is still its own. */
+export type KnownWraps = Pick<VaultRecords, 'passphraseWrap' | 'recoveryWrap'>
+
+/** The stored wraps are not the caller's: a restore put a plan from another first Save here (or both wraps went bad at
+ *  once). The caller's data key cannot be the one they open, so its write would leave a plan nothing can open. */
+export type PlanChangedRefusal = { readonly ok: false; readonly reason: 'plan-changed' }
+
+/**
+ * Whether a write under the caller's data key belongs beside the stored wraps. Judged INSIDE the write's own
+ * transaction, so a tab that was frozen or never answered a probe is caught too.
+ *
+ * The recovery wrap names the data key: only `writeVault` writes it, and it never changes for the life of a key. A stored
+ * one that differs has two causes, and the PASSPHRASE wrap tells them apart. Every restore mints a new passphrase wrap,
+ * so beside the caller's own passphrase wrap it is rot, never a restore: `heal` puts the good copy back in the same
+ * transaction (refused, he would reload and take the rotted one as his own). Anything else is another plan.
+ */
+function judgeWraps(
+  stored: { readonly model: unknown; readonly passphraseWrap: unknown; readonly recoveryWrap: unknown },
+  known: KnownWraps,
+): 'same' | 'heal' | 'no-vault' | 'plan-changed' {
+  if (isWrapRecord(stored.recoveryWrap) && sameWrap(stored.recoveryWrap, known.recoveryWrap)) return 'same'
+  if (isWrapRecord(stored.passphraseWrap) && sameWrap(stored.passphraseWrap, known.passphraseWrap)) return 'heal'
+  const empty = stored.model === undefined && stored.passphraseWrap === undefined && stored.recoveryWrap === undefined
+  return empty ? 'no-vault' : 'plan-changed'
+}
+
+/** The one body of both in-place writers: judge the stored wraps, heal a rotted recovery wrap, put `record` at `key`.
+ *  Refuses `no-vault` where the record it leaves in place (`beside`) is gone: that would strand a half vault. */
+async function rewriteBeside(
+  db: VaultDb,
+  key: 'model' | 'passphraseWrap',
+  record: ModelRecord | WrapRecord,
+  beside: 'model' | 'passphraseWrap',
+  known: KnownWraps,
+): Promise<VaultWrite | PlanChangedRefusal> {
+  return inWriteTransaction<PlanChangedRefusal>(db, async (store) => {
+    const [model, passphraseWrap, recoveryWrap] = await Promise.all([
+      store.get('model'),
+      store.get('passphraseWrap'),
+      store.get('recoveryWrap'),
+    ])
+    const stored = { model, passphraseWrap, recoveryWrap }
+    const verdict = judgeWraps(stored, known)
+    if (verdict === 'no-vault' || verdict === 'plan-changed') return { ok: false, reason: verdict }
+    if (stored[beside] === undefined) return { ok: false, reason: 'no-vault' }
+    if (verdict === 'heal') void store.put(known.recoveryWrap, 'recoveryWrap').catch(() => undefined)
+    void store.put(record, key).catch(() => undefined)
     return null
   })
 }
 
-/** The passphrase-change record op: swap ONLY the passphrase wrap (same key, one put —
- *  the new wrap replaces the old in the same transaction). Recovery wrap untouched. */
-export async function replacePassphraseWrap(db: VaultDb, wrap: WrapRecord): Promise<VaultWrite> {
-  return inWriteTransaction(db, async (store) => {
-    const [model, rw] = await Promise.all([store.get('model'), store.get('recoveryWrap')])
-    if (model === undefined || rw === undefined) return { ok: false, reason: 'no-vault' }
-    void store.put(wrap, 'passphraseWrap').catch(() => undefined)
-    return null
-  })
+/** The model-only re-encrypt entry point: a fresh box under the EXISTING DK, the passphrase wrap
+ *  untouched and the recovery wrap touched only to heal it ({@link judgeWraps}). Refuses against a vault that isn't
+ *  fully present — a model record without its wraps is a stranded vault, not a save. */
+export function rewriteModel(
+  db: VaultDb,
+  model: ModelRecord,
+  known: KnownWraps,
+): Promise<VaultWrite | PlanChangedRefusal> {
+  return rewriteBeside(db, 'model', model, 'passphraseWrap', known)
+}
+
+/** The passphrase-change record op: swap the passphrase wrap (same key, one put —
+ *  the new wrap replaces the old in the same transaction). The recovery wrap as in {@link rewriteModel}. */
+export function replacePassphraseWrap(
+  db: VaultDb,
+  wrap: WrapRecord,
+  known: KnownWraps,
+): Promise<VaultWrite | PlanChangedRefusal> {
+  return rewriteBeside(db, 'passphraseWrap', wrap, 'model', known)
 }
 
 /** Read the sibling backup-note's export count. Returns 0 for ABSENT or MALFORMED — the safe

@@ -40,14 +40,17 @@ import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'word' | 'setNew' | 'securing' | 'error'
 
-type RemintErrorKey = 'saveErrorQuota' | 'saveErrorBusy' | 'saveErrorFailed'
+type RemintErrorKey = 'saveErrorQuota' | 'saveErrorBusy' | 'saveErrorFailed' | 'recoverPlanChanged'
 
 /** Map a `setNewPassphrase` failure to the ceremony's calm operational-error copy (the SaveFlow
  *  mapping, minus the arms this flow routes elsewhere — `cancelled` exits silently: a lock landed
  *  mid-op, the session is locked again, and the unlock screen is the only honest destination). */
-function remintErrorKey(reason: 'no-session-key' | 'open-in-another-tab' | 'op-in-flight' | 'quota' | 'write-failed'): RemintErrorKey {
+function remintErrorKey(
+  reason: 'no-session-key' | 'open-in-another-tab' | 'op-in-flight' | 'quota' | 'plan-changed' | 'write-failed',
+): RemintErrorKey {
   if (reason === 'quota') return 'saveErrorQuota'
   if (reason === 'open-in-another-tab') return 'saveErrorBusy'
+  if (reason === 'plan-changed') return 'recoverPlanChanged'
   return 'saveErrorFailed'
 }
 
@@ -250,9 +253,16 @@ export function RecoveryFlow({
             <VaultHeading ref={errPanelHeadingRef}>{copy.recoverNewPassHeading}</VaultHeading>
             <FieldNote>{copy[remintError]}</FieldNote>
             <div className={VAULT_ACTIONS}>
-              <Button variant="primary" onClick={() => setStep('setNew')}>
-                {copy.exportRetry}
-              </Button>
+              {remintError === 'recoverPlanChanged' ? (
+                // Another plan is stored here now, so a retry would be refused again: the button is the sentence's own way on.
+                <Button variant="primary" onClick={() => window.location.reload()}>
+                  {copy.restoreRetry}
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={() => setStep('setNew')}>
+                  {copy.exportRetry}
+                </Button>
+              )}
               <Button variant="neutral" onClick={() => void handleBail()}>
                 {copy.flowBack}
               </Button>

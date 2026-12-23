@@ -1281,6 +1281,10 @@ export const copy = {
   saveErrorBusy: 'Your plan is open in another tab. Close it there, then try again.',
   saveErrorFailed: 'Saving didn’t finish. Try again.',
   saveErrorSetupMoved: 'B9 saved nothing, because another tab changed this plan. Reload the page to get that tab’s version, then save it.',
+  // The store's `plan-changed`: a plan from another first Save is stored here now. The backup comes before the reload,
+  // since this tab may hold the last copy of its plan (the lock menu draws the two in that order).
+  saveErrorPlanChanged:
+    'B9 saved nothing, because the plan saved in this browser changed outside this tab. This tab still holds your plan as you last saved it here. To keep it, save a backup file. A reload deletes this tab’s plan and its unsaved changes.',
 
   // --- decrypt-on-return: the unlock screen — the entry chunk renders it, so its words live in `entryCopy.ts` ---
 
@@ -1298,6 +1302,9 @@ export const copy = {
   // insight 049's documented residual), so this flow's own check is the sole gate.
   recoverEqualsError:
     'Your new passphrase can’t be your recovery word too. Anyone who guessed your passphrase could then open your backup file too.',
+  // The store's `plan-changed` on this path: what was not saved is the passphrase, never a change of his.
+  recoverPlanChanged:
+    'B9 didn’t save your new passphrase, because the plan saved in this browser changed outside this tab. Reload the page.',
   // Fork C(i) — the standing both-credentials-lost line on the recovery surface (council
   // 2026-06-30: no-backdoor truth + steer to the export file, never "it's gone"; there is no
   // attempt counter, so the no-lockout reassurance is honest). Wording ⚑ Briggsy's cold-read.
@@ -1311,7 +1318,7 @@ export const copy = {
   // ANOTHER copy of the export — never "it's gone", never a bare "corrupt".
   restoreHeading: 'Restore from your backup',
   restoreIntro:
-    'B9 can’t read the plan saved in this browser. It looks damaged. To get it back, you need your backup file and your recovery word. Your plan comes back as it was when you made that file.',
+    'B9 can’t read the plan saved in this browser. It looks damaged. To get it back, you need your backup file and your recovery word. If they still open the saved plan, B9 keeps it. If not, your plan comes back as it was when you made your backup file.',
   // The cold-entry intro variant: opened from ColdStart, the restore door serves a wiped/evicted
   // NO-vault device — there is no damaged plan on disk, so the damaged-framed restoreIntro above
   // would misread ("the plan saved in this browser… looks damaged" when there is none). Same steps,
@@ -1322,6 +1329,8 @@ export const copy = {
   restoreFileReadError: 'B9 couldn’t open that file. Choose the backup file you saved.',
   restoreFileDamaged:
     'This isn’t a B9 backup file, or it’s damaged. If you have another copy of your backup file, that one may open.',
+  // The file's plan opened whole and this build could not read it: never "damaged", and the door to a newer version beside it.
+  restoreFileUnopenable: 'This version of B9 can’t open this backup file. A newer version of B9 may open it.',
   restoreWrongCredential:
     'That recovery word didn’t open this backup file. Check for typos and look-alikes: a one and an l, a zero and an O. If you’re sure it’s right, this copy of the file may be damaged. Another copy may open.',
   restoreVaultExists: 'This browser already has a saved plan. Reload the page, then open it with your passphrase.',
@@ -1331,12 +1340,20 @@ export const copy = {
   // saved it since). A device that started empty had no plan to change and asked for no replace, so it keeps the other.
   restoreReplaceAsk: 'Replace the saved plan with your backup?',
   restoreReplaceWarn:
-    'B9 checks your backup file and your recovery word first. If they don’t open the backup, B9 changes nothing. If they do, B9 deletes the damaged plan and saves the plan from your backup. Changes you made after that backup are gone.',
+    'B9 checks your backup file and your recovery word first. If they don’t open the backup file, B9 changes nothing. If they also open the plan saved in this browser, B9 replaces nothing. If they open only the backup file, B9 replaces the saved plan with the one in it. Changes you made after you saved that backup file are then gone.',
   restoreReplaceYes: 'Replace the saved plan',
   restoreReplaceNo: 'Keep the saved plan',
   restoreReplaceChanged: 'The saved plan has changed, so B9 replaced nothing. Reload the page to open it.',
   restoreOpenElsewhere:
     'Your plan is open in another tab. That tab may hold a copy B9 can read. Change an entry there and save the change. Then try again here.',
+  // The restore whose own key opens the stored plan too (2026-12-23, `backup.ts`, "KEPT"): which plan he got, and the way
+  // to the other. B9 can't tell which is newer, so it claims neither. The last is that stored plan opened whole and
+  // unreadable by this build: B9 wrote nothing.
+  restoreKeptHeading: 'B9 kept the plan in this browser',
+  restoreKeptStored:
+    'Your backup file and your recovery word also opened the plan saved in this browser. B9 kept that plan, not the one in your backup file. Your new passphrase opens it from now on. To open the one in your backup file, use that file in another browser.',
+  restoreStoredUnopenable:
+    'B9 changed nothing. This version of B9 can’t open the plan saved in this browser. A newer version of B9 may open it. You can also use your backup file in another browser.',
   restoreWordIntro: 'Enter the recovery word that opens your backup file. You’ll set a new passphrase next.',
   restoreNewPassIntro: 'Your new passphrase will open your plan in this browser. When you save it, B9 tries your recovery word on your backup file.',
   // The restore surface's standing C(i) line (⚑ wording = Briggsy's cold-read, like recoverBothLostNote).

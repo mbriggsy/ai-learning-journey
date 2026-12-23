@@ -66,6 +66,9 @@ const MODEL: Scenario = {
   seed: 42,
 }
 
+/** A plan this build's decoder refuses as `corrupt`. A Save encodes it as given and never decodes it. */
+const UNDECODABLE = { ...MODEL, people: 'a shape this build does not know' } as unknown as Scenario
+
 async function floorPass(passphrase: string): Promise<FloorCheckedPassphrase> {
   const result = await checkPassphraseFloor(passphrase)
   if (!result.ok) throw new Error('test passphrase unexpectedly below floor')
@@ -286,8 +289,9 @@ describe('REPLACE a plan proven unreadable (three whole-shaped records, a model 
     const newPass = await floorPass(NEW_PASSPHRASE)
     expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, other(stored))).toEqual({ ok: false, reason: 'vault-exists' })
     expect(await rawStore(db)).toEqual(before)
-    // [non-vacuity] The stored record itself, named, goes through: the byte match alone refused the call above.
-    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, stored)).toEqual({ ok: true })
+    // [non-vacuity] The stored record itself, named, goes through: the byte match alone refused the call above. The
+    // file's own key opens that record, so the plan it holds is the one kept.
+    expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, stored)).toEqual({ ok: true, kept: 'stored' })
   })
 
   it('PLANTED-FAIL: a plan repaired DURING the restore is not replaced (the byte match is judged again inside the write)', async () => {
@@ -326,6 +330,76 @@ describe('REPLACE a plan proven unreadable (three whole-shaped records, a model 
     expect(await rawStore(db)).toEqual(before)
     // [non-vacuity] The right word and the whole file replace that same plan.
     expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, newPass, damaged)).toEqual({ ok: true })
+  })
+
+  // A lost wrap beside a whole model: the file's own key may open what is stored.
+  describe('a stored plan that the file’s own key opens is KEPT', () => {
+    const LATER = { ...MODEL, annualSpendingReal: 51_000 } // what `backedUpThenChanged` saved after the backup
+
+    it.each(['passphraseWrap', 'recoveryWrap'] as const)('PLANTED-FAIL: %s lost, the stored plan whole → the STORED plan stays, under the new passphrase and the recovery word', async (lost) => {
+      const { db, file } = await backedUpThenChanged()
+      const model = await storedModel(db)
+      await deleteRecord(db, lost)
+      expect((await loadVault(db)).kind).toBe('damaged')
+      expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true, kept: 'stored' })
+      expect(await storedModel(db)).toEqual(model)
+      const byPassphrase = createSession(db)
+      expect((await byPassphrase.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+      expect(byPassphrase.currentModel()).toEqual(LATER)
+      await byPassphrase.lock()
+      const byWord = createSession(db)
+      expect((await byWord.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+      expect(byWord.currentModel()).toEqual(LATER)
+    })
+
+    it('the stored plan IS the file’s → a plain ok, with no `kept`', async () => {
+      const { db, session } = await vaulted()
+      const exported = await exportVault(db)
+      if (!exported.ok) throw new Error('export failed')
+      await session.lock()
+      await deleteRecord(db, 'passphraseWrap')
+      expect(await restoreVault(db, exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+    })
+
+    it('a stored plan the file’s key does NOT open (rotted) → the file’s plan', async () => {
+      const { db, file } = await rotted()
+      await deleteRecord(db, 'passphraseWrap')
+      expect(await restoreVault(db, file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+      const reopened = createSession(db)
+      expect((await reopened.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+      expect(reopened.currentModel()).toEqual(MODEL)
+    })
+
+    it('a stored plan from a DIFFERENT first Save → the file’s plan', async () => {
+      const { file } = await backedUpThenChanged()
+      globalThis.indexedDB = new IDBFactory()
+      const other = await vaulted()
+      expect((await other.session.save({ ...MODEL, annualSpendingReal: 77_000 })).ok).toBe(true)
+      await other.session.lock()
+      await deleteRecord(other.db, 'passphraseWrap')
+      expect(await restoreVault(other.db, file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+      const reopened = createSession(other.db)
+      expect((await reopened.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+      expect(reopened.currentModel()).toEqual(MODEL)
+    })
+
+    it.each([
+      { what: 'no shape it knows', model: UNDECODABLE },
+      { what: 'a later version’s label', model: { ...MODEL, schemaVersion: CURRENT_SCHEMA_VERSION + 1 } as unknown as Scenario },
+    ])('PLANTED-FAIL: a stored plan that decrypts and this build cannot decode ($what) is whole → refused, and nothing is written', async ({ model }) => {
+      const { db, session } = await vaulted()
+      const exported = await exportVault(db)
+      if (!exported.ok) throw new Error('export failed')
+      expect((await session.save(model)).ok).toBe(true)
+      await session.lock()
+      await deleteRecord(db, 'passphraseWrap')
+      const before = await rawStore(db)
+      expect(await restoreVault(db, exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+        ok: false,
+        reason: 'stored-plan-unopenable',
+      })
+      expect(await rawStore(db)).toEqual(before)
+    })
   })
 })
 
@@ -445,6 +519,22 @@ describe('the U4 boundary-review folds', () => {
 
     const result = await restoreVault(db, exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))
     expect(result).toEqual({ ok: false, reason: 'newer-version', got: newer })
+    expect(await loadVault(db)).toEqual({ kind: 'no-vault' }) // nothing landed
+  })
+
+  it('PLANTED-FAIL: a backup whose model decrypts whole and will not decode is `file-unopenable`, never "file-damaged"', async () => {
+    const db = await openVaultDb()
+    const session = createSession(db)
+    const saved = await session.firstSave(UNDECODABLE, await floorPass(PASSPHRASE), await floorPass(RECOVERY_PASSPHRASE))
+    if (!saved.ok) throw new Error('firstSave failed')
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await session.lock()
+    await clearVault(db)
+    expect(await restoreVault(db, exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+      ok: false,
+      reason: 'file-unopenable',
+    })
     expect(await loadVault(db)).toEqual({ kind: 'no-vault' }) // nothing landed
   })
 

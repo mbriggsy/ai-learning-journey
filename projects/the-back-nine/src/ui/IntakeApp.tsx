@@ -647,7 +647,7 @@ export default function IntakeApp({
   // rail's behaviour is byte-identical to the `resave` this replaces.
   const saveNow = useCallback(async (): Promise<
     | { readonly ok: true }
-    | { readonly ok: false; readonly reason: 'not-ready' | 'not-writable' | 'quota' | 'write-failed' }
+    | { readonly ok: false; readonly reason: 'not-ready' | 'not-writable' | 'quota' | 'plan-changed' | 'write-failed' }
   > => {
     const ready = scenarioFromDraft(appModel.getSnapshot().draft)
     if (!ready.ready) return { ok: false, reason: 'not-ready' }

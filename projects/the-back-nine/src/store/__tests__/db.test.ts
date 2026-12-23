@@ -31,9 +31,11 @@ import {
   markBackupMade,
   openVaultDb,
   readBackupNote,
+  readStoredModel,
   replacePassphraseWrap,
   rewriteModel,
   writeVault,
+  type VaultDb,
 } from '../db'
 
 const bytes = (...vals: number[]): Uint8Array<ArrayBuffer> => new Uint8Array(vals)
@@ -183,7 +185,7 @@ describe('rewriteModel (the model-only re-encrypt entry point — the P3/P4 vaul
     const v = fixtureVault()
     await writeVault(db, v)
     const newModel: ModelRecord = { iv: bytes(40, 41, 42), ciphertext: bytes(50, 51) }
-    expect((await rewriteModel(db, newModel)).ok).toBe(true)
+    expect((await rewriteModel(db, newModel, v)).ok).toBe(true)
     const loaded = await loadVault(db)
     expect(loaded.kind).toBe('vault')
     if (loaded.kind === 'vault') {
@@ -195,8 +197,8 @@ describe('rewriteModel (the model-only re-encrypt entry point — the P3/P4 vaul
 
   it('refuses to write into a vault that does not exist (a model without wraps is a stranded vault)', async () => {
     const db = await openVaultDb()
-    const result = await rewriteModel(db, { iv: bytes(1), ciphertext: bytes(2) })
-    expect(result.ok).toBe(false)
+    const result = await rewriteModel(db, { iv: bytes(1), ciphertext: bytes(2) }, fixtureVault())
+    expect(result).toEqual({ ok: false, reason: 'no-vault' })
     expect(await loadVault(db)).toEqual({ kind: 'no-vault' })
   })
 })
@@ -207,7 +209,7 @@ describe('replacePassphraseWrap (the passphrase-change record op)', () => {
     const v = fixtureVault()
     await writeVault(db, v)
     const newWrap: WrapRecord = { salt: bytes(61), iv: bytes(62), wrappedDataKey: bytes(63, 64) }
-    expect((await replacePassphraseWrap(db, newWrap)).ok).toBe(true)
+    expect((await replacePassphraseWrap(db, newWrap, v)).ok).toBe(true)
     const loaded = await loadVault(db)
     expect(loaded.kind).toBe('vault')
     if (loaded.kind === 'vault') {
@@ -219,8 +221,84 @@ describe('replacePassphraseWrap (the passphrase-change record op)', () => {
 
   it('refuses against a missing vault (nothing to re-key)', async () => {
     const db = await openVaultDb()
-    const result = await replacePassphraseWrap(db, { salt: bytes(1), iv: bytes(2), wrappedDataKey: bytes(3) })
-    expect(result.ok).toBe(false)
+    const result = await replacePassphraseWrap(db, { salt: bytes(1), iv: bytes(2), wrappedDataKey: bytes(3) }, fixtureVault())
+    expect(result).toEqual({ ok: false, reason: 'no-vault' })
+  })
+})
+
+describe('both in-place writers judge the stored wraps inside their own transaction', () => {
+  const NEW_MODEL: ModelRecord = { iv: bytes(40), ciphertext: bytes(41, 42) }
+  const NEW_WRAP: WrapRecord = { salt: bytes(61), iv: bytes(62), wrappedDataKey: bytes(63, 64) }
+  const WRITERS = [
+    { writer: 'rewriteModel', write: (db: VaultDb) => rewriteModel(db, NEW_MODEL, fixtureVault()), landed: { model: NEW_MODEL }, beside: 'passphraseWrap' },
+    { writer: 'replacePassphraseWrap', write: (db: VaultDb) => replacePassphraseWrap(db, NEW_WRAP, fixtureVault()), landed: { passphraseWrap: NEW_WRAP }, beside: 'model' },
+  ] as const
+
+  /** The fixture vault with the given records put over it (`undefined` deletes one). */
+  async function stored(over: Record<string, unknown>): Promise<VaultDb> {
+    const db = await openVaultDb()
+    await writeVault(db, fixtureVault())
+    for (const [key, value] of Object.entries(over)) {
+      if (value === undefined) await db.delete(VAULT_STORE_NAME, key)
+      else await db.put(VAULT_STORE_NAME, value, key)
+    }
+    return db
+  }
+  async function rawStore(db: VaultDb): Promise<Record<string, unknown>> {
+    const keys = await db.getAllKeys(VAULT_STORE_NAME)
+    const values: unknown[] = await db.getAll(VAULT_STORE_NAME)
+    return Object.fromEntries(keys.map((k, i) => [String(k), values[i]]))
+  }
+
+  const good = fixtureVault().recoveryWrap
+  const OTHER_WRAP: WrapRecord = { salt: bytes(71, 72), iv: bytes(73, 74), wrappedDataKey: bytes(75, 76, 77) }
+  const RECOVERY_WRAPS = [
+    { what: 'another salt', recoveryWrap: { ...good, salt: bytes(31, 99) } },
+    { what: 'another iv', recoveryWrap: { ...good, iv: bytes(33, 99) } },
+    { what: 'another wrapped key', recoveryWrap: { ...good, wrappedDataKey: bytes(35, 36, 99) } },
+    { what: 'a missing field', recoveryWrap: { salt: good.salt, iv: good.iv } },
+    { what: 'no record at all', recoveryWrap: undefined },
+  ]
+
+  describe.each(WRITERS)('$writer', ({ write, landed, beside }) => {
+    it.each(RECOVERY_WRAPS)('a stored recovery wrap with $what beside the caller’s own passphrase wrap is rot: the good one goes back, byte for byte, and the write lands', async ({ recoveryWrap }) => {
+      const db = await stored({ recoveryWrap })
+      expect(await write(db)).toMatchObject({ ok: true })
+      expect(await rawStore(db)).toEqual({ ...fixtureVault(), ...landed })
+    })
+
+    it.each(RECOVERY_WRAPS)('PLANTED-FAIL: a stored recovery wrap with $what beside ANOTHER passphrase wrap is another plan: refused, and nothing is written', async ({ recoveryWrap }) => {
+      const db = await stored({ recoveryWrap, passphraseWrap: OTHER_WRAP })
+      const before = await rawStore(db)
+      expect(await write(db)).toEqual({ ok: false, reason: 'plan-changed' })
+      expect(await rawStore(db)).toEqual(before)
+    })
+
+    it('the caller’s own recovery wrap beside another passphrase wrap goes on (a restore of the plan’s own backup)', async () => {
+      const db = await stored({ passphraseWrap: OTHER_WRAP })
+      expect(await write(db)).toMatchObject({ ok: true })
+      expect(await rawStore(db)).toEqual({ ...fixtureVault(), passphraseWrap: OTHER_WRAP, ...landed })
+    })
+
+    it('the record it would leave in place is gone → no-vault, as ever: nothing is written', async () => {
+      const db = await stored({ [beside]: undefined })
+      const before = await rawStore(db)
+      expect(await write(db)).toEqual({ ok: false, reason: 'no-vault' })
+      expect(await rawStore(db)).toEqual(before)
+    })
+  })
+})
+
+describe('readStoredModel (the model alone, where loadVault hands over nothing)', () => {
+  it('gives the stored model of a damaged vault, and null for a missing or malformed one', async () => {
+    const db = await openVaultDb()
+    expect(await readStoredModel(db)).toBeNull()
+    await writeVault(db, fixtureVault())
+    await db.delete(VAULT_STORE_NAME, 'passphraseWrap')
+    expect((await loadVault(db)).kind).toBe('damaged')
+    expect(await readStoredModel(db)).toEqual(fixtureVault().model)
+    await db.put(VAULT_STORE_NAME, { iv: bytes(1) }, 'model')
+    expect(await readStoredModel(db)).toBeNull()
   })
 })
 
@@ -291,7 +369,7 @@ describe('the backup-made sentinel (U8-tail — a plaintext sibling note, OUTSID
     const db = await openVaultDb()
     await writeVault(db, fixtureVault())
     await markBackupMade(db)
-    expect((await replacePassphraseWrap(db, fixtureVault().passphraseWrap)).ok).toBe(true)
+    expect((await replacePassphraseWrap(db, fixtureVault().passphraseWrap, fixtureVault())).ok).toBe(true)
     expect(await readBackupNote(db)).toBe(1)
   })
 
@@ -299,7 +377,7 @@ describe('the backup-made sentinel (U8-tail — a plaintext sibling note, OUTSID
     const db = await openVaultDb()
     await writeVault(db, fixtureVault())
     await markBackupMade(db)
-    expect((await rewriteModel(db, fixtureVault().model)).ok).toBe(true)
+    expect((await rewriteModel(db, fixtureVault().model, fixtureVault())).ok).toBe(true)
     expect(await readBackupNote(db)).toBe(1)
   })
 })

@@ -15,9 +15,14 @@
  * flow when the credential was right and the stored plan still failed. It is the same flow with one
  * step more: `confirm` stands between the new passphrase and the restore call, asks once, and offers
  * to keep the plan first. The ask is this screen's; the safety is the store's, which replaces only the
- * exact bytes the session proved unreadable, only after the file and the word are proven, and never
- * while another tab answers as the plan's writer, when the session proved the stored model unreadable
- * (session.ts `restore`, backup.ts `restoreVault`).
+ * exact bytes the session proved unreadable, and only after the file and the word are proven (session.ts
+ * `restore`, backup.ts `restoreVault`). It asks for another open tab before THAT replace alone; a tab that
+ * did not answer, a frozen one included, is stopped later, when its own Save finds another plan's wraps
+ * stored here and is refused inside the write (db.ts `judgeWraps`).
+ *
+ * THE KEPT PLAN (2026-12-23): where the file's key also opens the plan stored here, the store keeps that
+ * plan. The `kept` step says so before the plan opens, so he knows which of the two he got. It stands
+ * here, never on `onRestored`'s notice: a notice makes the opened plan view-only.
  *
  * FAILURE ROUTING LIVES IN THE SEAM (`describeRestoreFailure`): each failure lands back on the
  * step that can fix it — wrong word re-opens the WORD field, a damaged file re-opens the FILE
@@ -46,10 +51,16 @@ import { PassphraseStep } from './PassphraseStep'
 import { NewerVersionDoor } from './NewerVersionDoor'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
-type Step = 'file' | 'word' | 'setNew' | 'confirm' | 'restoring' | 'error'
+type Step = 'file' | 'word' | 'setNew' | 'confirm' | 'restoring' | 'kept' | 'opening' | 'error'
 
-type FileErrorKey = 'restoreFileReadError' | 'restoreFileDamaged' | 'unlockNewerVersion'
-type OpErrorKey = 'restoreVaultExists' | 'restoreReplaceChanged' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed'
+type FileErrorKey = 'restoreFileReadError' | 'restoreFileDamaged' | 'restoreFileUnopenable' | 'unlockNewerVersion'
+type OpErrorKey =
+  | 'restoreVaultExists'
+  | 'restoreReplaceChanged'
+  | 'restoreOpenElsewhere'
+  | 'restoreStoredUnopenable'
+  | 'saveErrorQuota'
+  | 'saveErrorFailed'
 
 export function RestoreFlow({
   onRestored,
@@ -110,7 +121,7 @@ export function RestoreFlow({
   // Focus-to-heading on every panel this flow owns (PassphraseStep owns its own) — including the
   // routed-back-with-error returns, where the fresh heading focus re-orients the user.
   useEffect(() => {
-    if (step === 'file' || step === 'word' || step === 'error') focusHeading(headingRef.current)
+    if (step === 'file' || step === 'word' || step === 'kept' || step === 'error') focusHeading(headingRef.current)
   }, [step])
 
   async function handleFilePick(file: File | null) {
@@ -143,6 +154,27 @@ export function RestoreFlow({
     void runRestore()
   }
 
+  /** The restore is COMMITTED ON DISK: open the plan through the one unlock path and hand it over. No path out of here
+   *  may read "didn't finish" (a committed durable write mis-reported as unfinished is the calm-but-wrong sin; ultramode
+   *  review 2026-07-02), so every failure ends at the unlock door, where the passphrase he just set opens the plan. */
+  async function openRestored() {
+    const newPass = newPassRef.current
+    announcer.announce(copy.restoringStatus)
+    try {
+      const { getVaultSession } = await import('./vaultSession')
+      const session = await getVaultSession()
+      const opened = newPass === null ? null : await session.unlock(newPass.value)
+      if (opened?.ok) {
+        onRestored(describeUnlockReadOnly(opened))
+        return
+      }
+    } catch {
+      // A THROWN post-commit unlock (rethrown programming error / transient read) is the same
+      // situation as a refused one: the vault is healthy — fall through to the unlock door.
+    }
+    onExitToUnlock()
+  }
+
   async function runRestore() {
     const fileText = fileTextRef.current
     const newPass = newPassRef.current
@@ -159,21 +191,13 @@ export function RestoreFlow({
       const session = await getVaultSession()
       const result = await session.restore(fileText, word, newPass)
       if (result.ok) {
-        // COMMITTED ON DISK — past this line no path may read "didn't finish" (a committed durable
-        // write mis-reported as unfinished is the calm-but-wrong sin; ultramode review 2026-07-02).
-        // Re-enter through the one unlock path; the pending panel bridges (UnlockScreen pattern).
-        announcer.announce(copy.restoringStatus)
-        try {
-          const opened = await session.unlock(newPass.value)
-          if (opened.ok) {
-            onRestored(describeUnlockReadOnly(opened))
-            return
-          }
-        } catch {
-          // A THROWN post-commit unlock (rethrown programming error / transient read) is the same
-          // situation as a refused one: the vault is healthy — fall through to the unlock door.
+        if (result.kept === 'stored') {
+          announcer.announce(copy.restoreKeptStored)
+          setStep('kept')
+          return
         }
-        onExitToUnlock()
+        // The pending panel bridges into the opened plan (UnlockScreen pattern).
+        await openRestored()
         return
       }
       const message = describeRestoreFailure(result, replaces)
@@ -221,7 +245,7 @@ export function RestoreFlow({
   return (
     <VaultPage>
       <div ref={announcer.ref} className="sr-only" role="status" aria-live="polite" aria-atomic="true" />
-      <VaultCard wordmark={{ mark: copy.shellMark, title: copy.appTitle }} busy={step === 'restoring'}>
+      <VaultCard wordmark={{ mark: copy.shellMark, title: copy.appTitle }} busy={step === 'restoring' || step === 'opening'}>
         {step === 'file' && (
           <section className="flex flex-col gap-6" data-restore-step="file">
             <div className="flex flex-col gap-2">
@@ -250,7 +274,7 @@ export function RestoreFlow({
               />
               {fileName !== null && fileError === null && <p className="text-label break-all text-stone-600">{fileName}</p>}
               {fileError !== null && <FieldNote id={fileErrId}>{copy[fileError]}</FieldNote>}
-              {fileError === 'unlockNewerVersion' && <NewerVersionDoor />}
+              {(fileError === 'unlockNewerVersion' || fileError === 'restoreFileUnopenable') && <NewerVersionDoor />}
             </div>
 
             <div className={VAULT_ACTIONS}>
@@ -367,10 +391,35 @@ export function RestoreFlow({
 
         {step === 'restoring' && <VaultPending status={copy.securingStatus} />}
 
+        {/* A restore that worked, and kept the other plan: news, never a refusal, so no alert. */}
+        {step === 'kept' && (
+          <section className="flex flex-col gap-6" data-restore-step="kept">
+            <div className="flex flex-col gap-2">
+              <VaultHeading ref={headingRef}>{copy.restoreKeptHeading}</VaultHeading>
+              <p className="text-body text-stone-600">{copy.restoreKeptStored}</p>
+            </div>
+            <div className={VAULT_ACTIONS}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setStep('opening')
+                  void openRestored()
+                }}
+              >
+                {copy.flowNext}
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {step === 'opening' && <VaultPending status={copy.restoringStatus} />}
+
         {step === 'error' && (
           <section className="flex flex-col gap-6" data-restore-step="error">
             <VaultHeading ref={headingRef}>{copy.restoreHeading}</VaultHeading>
             <FieldNote>{copy[opError]}</FieldNote>
+            {/* No retry can change this one: only a newer version may open the plan stored here. */}
+            {opError === 'restoreStoredUnopenable' && <NewerVersionDoor variant="primary" />}
             <div className={VAULT_ACTIONS}>
               {opError === 'restoreVaultExists' || opError === 'restoreReplaceChanged' ? (
                 // vault-exists is NOT transient — a retry deterministically re-refuses (backup.ts:194),
@@ -379,7 +428,7 @@ export function RestoreFlow({
                 <Button variant="primary" onClick={() => window.location.reload()}>
                   {copy.restoreRetry}
                 </Button>
-              ) : (
+              ) : opError === 'restoreStoredUnopenable' ? null : (
                 <Button variant="primary" onClick={() => void runRestore()}>
                   {copy.exportRetry}
                 </Button>

@@ -183,6 +183,29 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument() // the door to that newer build
   })
 
+  it('a file whose plan this build cannot read routes BACK TO THE FILE STEP in its own words, with the door to a newer version', async () => {
+    restore.mockResolvedValue({ ok: false, reason: 'file-unopenable' })
+    render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreFileUnopenable)
+    expect(fileInput()).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
+  })
+
+  it('a STORED plan this build cannot read: the panel says nothing changed, with the newer version’s door, Back, and no Try again', async () => {
+    restore.mockResolvedValue({ ok: false, reason: 'stored-plan-unopenable' })
+    render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreStoredUnopenable)
+    expect(screen.getByRole('button', { name: copy.newerVersionGet })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.exportRetry })).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.restoreRetry })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: copy.flowBack }))
+    expect(fileInput()).toBeInTheDocument()
+  })
+
   it('an operational failure lands on the error panel; Try again RE-ATTEMPTS with the held inputs', async () => {
     restore.mockResolvedValueOnce({ ok: false, reason: 'quota' })
     restore.mockResolvedValueOnce({ ok: true })
@@ -239,6 +262,54 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={onExitToUnlock} />)
     await reachSetNew()
     submitNewPassphrase(NEW_PASS)
+    await waitFor(() => expect(onExitToUnlock).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(copy.saveErrorFailed)).toBeNull()
+  })
+})
+
+describe('RestoreFlow — the store kept the plan already saved here (`kept`): he is told before it opens', () => {
+  async function reachKept(onRestored = vi.fn(), onExitToUnlock = vi.fn()) {
+    restore.mockResolvedValue({ ok: true, kept: 'stored' })
+    render(<RestoreFlow onRestored={onRestored} onExitToUnlock={onExitToUnlock} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    await screen.findByRole('heading', { name: copy.restoreKeptHeading })
+  }
+
+  it('PLANTED-FAIL: the sentence stands with the focus on its heading, as news and not an alert, and the plan is NOT opened yet', async () => {
+    const onRestored = vi.fn()
+    await reachKept(onRestored)
+    expect(screen.getByRole('heading', { name: copy.restoreKeptHeading })).toHaveFocus()
+    // Drawn on the card, and spoken by the live region.
+    expect(screen.getAllByText(copy.restoreKeptStored).length).toBeGreaterThan(0)
+    expect(document.querySelector('[data-restore-step="kept"]')).toHaveTextContent(copy.restoreKeptStored)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(unlock).not.toHaveBeenCalled()
+    expect(onRestored).not.toHaveBeenCalled()
+  })
+
+  it('the press opens the plan ONCE, under "Opening your plan…", and hands it over with no notice (a notice makes it view-only)', async () => {
+    let open = (_: unknown): void => undefined
+    unlock.mockReturnValue(new Promise((resolve) => (open = resolve)))
+    const onRestored = vi.fn()
+    await reachKept(onRestored)
+    fireEvent.click(nextBtn())
+    await waitFor(() => expect(unlock).toHaveBeenCalledTimes(1))
+    expect(unlock).toHaveBeenCalledWith(NEW_PASS)
+    expect(screen.queryByRole('button', { name: copy.flowNext }), 'no second press while it opens').toBeNull()
+    expect(screen.getAllByText(copy.restoringStatus).length).toBeGreaterThan(0)
+    expect(screen.queryByText(copy.securingStatus)).toBeNull()
+    open({ ok: true, readOnly: false })
+    await waitFor(() => expect(onRestored).toHaveBeenCalledTimes(1))
+    expect(onRestored).toHaveBeenCalledWith(null)
+    expect(restore).toHaveBeenCalledTimes(1)
+  })
+
+  it('an open that throws ends at the unlock screen, never "Saving didn’t finish"', async () => {
+    unlock.mockRejectedValue(new Error('transient read'))
+    const onExitToUnlock = vi.fn()
+    await reachKept(vi.fn(), onExitToUnlock)
+    fireEvent.click(nextBtn())
     await waitFor(() => expect(onExitToUnlock).toHaveBeenCalledTimes(1))
     expect(screen.queryByText(copy.saveErrorFailed)).toBeNull()
   })

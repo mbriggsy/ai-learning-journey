@@ -63,8 +63,14 @@
  * stored plan only while those bytes are still the ones on disk. Nothing else may ask
  * for a replace: a wrong credential proves nothing, and a model that decrypts whole but
  * this build cannot decode is not damage (a later build may read it).
+ *
+ * WHAT THIS SESSION OPENED (2026-12-23): an open session remembers the two wraps and the encrypted model record as it
+ * last read or wrote them. The wraps go down with every in-place write, which refuses `plan-changed` where the stored
+ * ones are another first Save's (db.ts, `judgeWraps`): this session's key could never be the one they open. The record
+ * and the recovery wrap together are a whole backup file, so `exportBackup` always answers with this tab's plan,
+ * whatever has become of the disk.
  */
-import { type AnyScenario, type ModelRecord } from '@shared/model'
+import { type AnyScenario, type ModelRecord, type WrapRecord } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 
 import {
@@ -86,15 +92,19 @@ import {
   loadVault,
   markBackupMade,
   readBackupNote,
+  readStoredModel,
   replacePassphraseWrap,
   rewriteModel,
+  sameModel,
   serializeVaultWrite,
   writeVault,
+  type KnownWraps,
+  type PlanChangedRefusal,
   type VaultDb,
   type VaultWrite,
   readSetupToken,
 } from './db'
-import { refusesRestore, restoreVault, type RestoreResult } from './backup'
+import { backupFileOf, exportVault, refusesRestore, restoreVault, type ExportResult, type RestoreResult } from './backup'
 
 export type SessionStatus = 'locked' | 'unlocking' | 'securing' | 'unlocked' | 'recovery-unlocked'
 
@@ -146,16 +156,18 @@ export type RecoveryUnlockResult =
   | { readonly ok: false; readonly reason: 'newer-version'; readonly got: number }
   | DataDamaged
 
+/** `plan-changed` on either in-place write: the wraps stored here are no longer this session's, so another tab restored
+ *  a plan from a different first Save. Nothing was written, and this session still holds its own plan. */
 export type SaveResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly reason: 'not-writable' | 'quota' }
+  | { readonly ok: false; readonly reason: 'not-writable' | 'quota' | 'plan-changed' }
   | { readonly ok: false; readonly reason: 'write-failed'; readonly detail: string }
 
 export type SetPassphraseResult =
   | { readonly ok: true }
   | {
       readonly ok: false
-      readonly reason: 'no-session-key' | 'open-in-another-tab' | 'op-in-flight' | 'cancelled' | 'quota'
+      readonly reason: 'no-session-key' | 'open-in-another-tab' | 'op-in-flight' | 'cancelled' | 'quota' | 'plan-changed'
     }
   | { readonly ok: false; readonly reason: 'write-failed'; readonly detail: string }
 
@@ -187,6 +199,12 @@ export interface VaultSession {
   recoveryUnlock(recoveryPassphrase: string): Promise<RecoveryUnlockResult>
   setNewPassphrase(passphrase: FloorCheckedPassphrase): Promise<SetPassphraseResult>
   save(scenario: AnyScenario): Promise<SaveResult>
+  /** A backup file of the plan THIS session holds, as last saved. With the plan open it always succeeds: the file is
+   *  built from the session's own record and recovery wrap, never from the disk. First it repairs the stored model where
+   *  that is missing or unreadable, as a best effort whose failure changes nothing. With no plan open it is
+   *  `exportVault`. `target` is a live connection, since the session's own may be one the browser has closed. Left out
+   *  (no connection could be opened), the repair fails on that dead one and the file still comes. */
+  exportBackup(target?: VaultDb): Promise<ExportResult>
   /** Restore a backup file over a no-vault OR damaged vault, minting a fresh passphrase —
    *  the device-wiped survivor's door. A THIN wrapper over backup.restoreVault: it
    *  brackets the op in the write-in-flight accounting so the PWA update defers skipWaiting
@@ -240,6 +258,13 @@ export function createSession(db: VaultDb): VaultSession {
   let credentialKey: CryptoKey | null = null
   let credentialWrap: GcmBox | null = null
   let model: AnyScenario | null = null
+  // --- what this session opened: ciphertext, never a secret. Set at every install, dropped with the keys. ---
+  /** As read from the store, or as firstSave minted it. It never changes for the life of the data key. */
+  let recoveryWrap: WrapRecord | null = null
+  /** As read, as minted, or as `setNewPassphrase` last wrote it. */
+  let passphraseWrap: WrapRecord | null = null
+  /** The encrypted record of `model`: the one last opened or last written. */
+  let modelRecord: ModelRecord | null = null
   let passphraseWrapCurrent = false
   let secondTab = false
 
@@ -344,8 +369,55 @@ export function createSession(db: VaultDb): VaultSession {
     credentialKey = null
     credentialWrap = null
     model = null
+    recoveryWrap = null
+    passphraseWrap = null
+    modelRecord = null
     passphraseWrapCurrent = false
     secondTab = false
+  }
+
+  /** The one model write, for `save` and for `exportBackup`'s repair. Call it INSIDE an `enqueueWrite` step, so the next
+   *  step sees the record it leaves. A lock queued behind this write owns the model field once it drains — never
+   *  repopulate after the drop (the write itself committed pre-lock, which is the documented queue-then-drop
+   *  semantics). */
+  async function writeModel(
+    target: VaultDb,
+    scenario: AnyScenario,
+    dk: CryptoKey,
+    known: KnownWraps,
+    gen: number,
+  ): Promise<VaultWrite | PlanChangedRefusal> {
+    const box = await encrypt(dk, encodeScenario(scenario))
+    const record: ModelRecord = { iv: box.iv, ciphertext: box.ciphertext }
+    const written = await rewriteModel(target, record, known)
+    if (written.ok && epoch === gen) {
+      model = scenario
+      modelRecord = record
+    }
+    return written
+  }
+
+  /** `exportBackup`'s best effort at the disk, inside its own `enqueueWrite` step. It writes only over a model that is
+   *  missing, malformed or will not decrypt: a different record this key OPENS may be newer than this tab's. What it
+   *  writes is the plan held at this moment, so a Save queued ahead of it is never undone. */
+  async function repairStoredModel(target: VaultDb): Promise<void> {
+    if (!writable() || dataKey === null || model === null || modelRecord === null) return
+    if (recoveryWrap === null || passphraseWrap === null) return
+    const stored = await readStoredModel(target)
+    if (stored !== null) {
+      if (sameModel(stored, modelRecord)) return
+      try {
+        await decrypt(dataKey, {
+          iv: stored.iv as Uint8Array<ArrayBuffer>,
+          ciphertext: stored.ciphertext as Uint8Array<ArrayBuffer>,
+        })
+        return
+      } catch (e) {
+        if (!(e instanceof CipherAuthError)) throw e
+      }
+    }
+    if (!writable()) return
+    await writeModel(target, model, dataKey, { recoveryWrap, passphraseWrap }, epoch)
   }
 
   return {
@@ -382,6 +454,19 @@ export function createSession(db: VaultDb): VaultSession {
         const recKey = await deriveNewPassphraseKey(recoveryPassphrase, recoverySalt)
         const minted = await mintWrappedDataKey(passKey, recKey)
         const modelBox = await encrypt(minted.dataKey, encodeScenario(scenario))
+        const records = {
+          model: { iv: modelBox.iv, ciphertext: modelBox.ciphertext },
+          passphraseWrap: {
+            salt: passphraseSalt,
+            iv: minted.passphraseWrap.iv,
+            wrappedDataKey: minted.passphraseWrap.ciphertext,
+          },
+          recoveryWrap: {
+            salt: recoverySalt,
+            iv: minted.recoveryWrap.iv,
+            wrappedDataKey: minted.recoveryWrap.ciphertext,
+          },
+        }
 
         // A lock that landed during the derive cancels BEFORE anything reaches disk.
         if (epoch !== gen) return { ok: false, reason: 'cancelled' }
@@ -392,19 +477,7 @@ export function createSession(db: VaultDb): VaultSession {
             const check = await loadVault(db)
             if (check.kind !== 'no-vault') return 'vault-exists' as const
             if (keptToken !== undefined && (await readSetupToken(db)) !== keptToken()) return 'setup-moved' as const
-            return writeVault(db, {
-              model: { iv: modelBox.iv, ciphertext: modelBox.ciphertext },
-              passphraseWrap: {
-                salt: passphraseSalt,
-                iv: minted.passphraseWrap.iv,
-                wrappedDataKey: minted.passphraseWrap.ciphertext,
-              },
-              recoveryWrap: {
-                salt: recoverySalt,
-                iv: minted.recoveryWrap.iv,
-                wrappedDataKey: minted.recoveryWrap.ciphertext,
-              },
-            })
+            return writeVault(db, records)
           })
         } catch (e) {
           return asWriteFailed(e)
@@ -422,6 +495,9 @@ export function createSession(db: VaultDb): VaultSession {
           credentialKey = passKey
           credentialWrap = minted.passphraseWrap
           model = scenario
+          recoveryWrap = records.recoveryWrap
+          passphraseWrap = records.passphraseWrap
+          modelRecord = records.model
           passphraseWrapCurrent = true
           secondTab = false
           claimWriter()
@@ -500,6 +576,9 @@ export function createSession(db: VaultDb): VaultSession {
           ciphertext: vault.passphraseWrap.wrappedDataKey as Uint8Array<ArrayBuffer>,
         }
         model = decoded.scenario
+        recoveryWrap = vault.recoveryWrap
+        passphraseWrap = vault.passphraseWrap
+        modelRecord = vault.model
         unreadable = null
         passphraseWrapCurrent = true
         secondTab = otherTabActive
@@ -574,6 +653,9 @@ export function createSession(db: VaultDb): VaultSession {
           ciphertext: vault.recoveryWrap.wrappedDataKey as Uint8Array<ArrayBuffer>,
         }
         model = decoded.scenario
+        recoveryWrap = vault.recoveryWrap
+        passphraseWrap = vault.passphraseWrap
+        modelRecord = vault.model
         unreadable = null
         // THE MANDATORY BLOCKING GATE: the on-disk passphraseWrap encodes a forgotten
         // passphrase — no write until setNewPassphrase re-mints it. Writer-hood is
@@ -593,6 +675,7 @@ export function createSession(db: VaultDb): VaultSession {
       if (dataKey === null || credentialKey === null || credentialWrap === null) {
         return { ok: false, reason: 'no-session-key' }
       }
+      if (recoveryWrap === null || passphraseWrap === null) return { ok: false, reason: 'no-session-key' }
       if (secondTab) return { ok: false, reason: 'open-in-another-tab' }
       // Reentrancy guard: a double-submit must not race two re-mints (the second
       // failing call would otherwise wedge 'securing' over the first's result).
@@ -604,6 +687,7 @@ export function createSession(db: VaultDb): VaultSession {
       // surfacing as a bogus crypto error.
       const credKey = credentialKey
       const credWrap = credentialWrap
+      const known: KnownWraps = { recoveryWrap, passphraseWrap }
       status = 'securing'
       try {
         const salt = freshSalt()
@@ -615,18 +699,18 @@ export function createSession(db: VaultDb): VaultSession {
         // …and one more checkpoint before the wrap reaches disk.
         if (epoch !== gen) return { ok: false, reason: 'cancelled' }
 
-        const written = await enqueueWrite(() =>
-          replacePassphraseWrap(db, { salt, iv: newWrap.iv, wrappedDataKey: newWrap.ciphertext }),
-        )
+        const newRecord: WrapRecord = { salt, iv: newWrap.iv, wrappedDataKey: newWrap.ciphertext }
+        const written = await enqueueWrite(() => replacePassphraseWrap(db, newRecord, known))
         if (!written.ok) {
           if (epoch === gen) status = priorStatus
-          return mapWriteFailure(written)
+          return written.reason === 'plan-changed' ? { ok: false, reason: 'plan-changed' } : mapWriteFailure(written)
         }
         // The wrap re-mint COMMITTED — report ok even if a lock landed during the
         // write (the passphrase DID change); only the in-memory installs are gated.
         if (epoch === gen) {
           credentialKey = newKey
           credentialWrap = newWrap
+          passphraseWrap = newRecord
           passphraseWrapCurrent = true
           status = 'unlocked'
         }
@@ -641,21 +725,29 @@ export function createSession(db: VaultDb): VaultSession {
       if (!writable()) return { ok: false, reason: 'not-writable' }
       const gen = epoch
       const dk = dataKey!
-      let result: VaultWrite
+      const known: KnownWraps = { recoveryWrap: recoveryWrap!, passphraseWrap: passphraseWrap! }
+      let result: VaultWrite | PlanChangedRefusal
       try {
-        result = await enqueueWrite(async () => {
-          const box = await encrypt(dk, encodeScenario(scenario))
-          return rewriteModel(db, { iv: box.iv, ciphertext: box.ciphertext })
-        })
+        result = await enqueueWrite(() => writeModel(db, scenario, dk, known, gen))
       } catch (e) {
         return asWriteFailed(e)
       }
-      if (!result.ok) return mapWriteFailure(result)
-      // A lock queued behind this write owns the model field once it drains —
-      // never repopulate after the drop (the write itself committed pre-lock,
-      // which is the documented queue-then-drop semantics).
-      if (epoch === gen) model = scenario
-      return { ok: true }
+      if (result.ok) return { ok: true }
+      return result.reason === 'plan-changed' ? { ok: false, reason: 'plan-changed' } : mapWriteFailure(result)
+    },
+
+    async exportBackup(target = db) {
+      if (modelRecord === null || recoveryWrap === null) return exportVault(target)
+      const gen = epoch
+      const held = { model: modelRecord, recoveryWrap }
+      try {
+        await enqueueWrite(() => repairStoredModel(target))
+      } catch {
+        // The repair is a best effort. The file below needs nothing from the disk.
+      }
+      // The repair, or a Save queued ahead of it, may have left a newer record. A lock may have dropped it.
+      const latest = epoch === gen && modelRecord !== null ? modelRecord : held.model
+      return { ok: true, file: backupFileOf({ ...held, model: latest }) }
     },
 
     restore(fileText, recoveryPassphrase, newPassphrase) {
@@ -665,9 +757,9 @@ export function createSession(db: VaultDb): VaultSession {
       // would deadlock. Session secrets are untouched; unlock(newPassphrase) hydrates after.
       return trackWrite<RestoreResult>(async () => {
         // A REPLACE is being asked for. A tab that opened this plan before the damage still holds a good copy, and its
-        // next Save repairs the plan. Replaced under it by a backup from another first Save, that Save would put its
-        // model beside wraps that cannot open it. That tab answers for as long as it is open, saved or not, so the disk
-        // says which it is: bytes that no longer match are its Save, and the plan is there to open.
+        // next Save repairs the plan. Replaced under it by a backup from another first Save, that Save is refused
+        // `plan-changed` and the good copy lives only in that tab. That tab answers for as long as it is open, saved or
+        // not, so the disk says which it is: bytes that no longer match are its Save, and the plan is there to open.
         const replacing = unreadable
         if (replacing !== null) {
           try {

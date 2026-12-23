@@ -125,7 +125,7 @@ export function describeUnlockReadOnly(success: Extract<UnlockResult, { readonly
 /** The `{ ok: false }` arms of the edit-and-re-save `session.save()` update path. */
 export type SaveFailure = Extract<SaveResult, { readonly ok: false }>
 
-export type ResaveCopyKey = 'saveErrorQuota' | 'saveErrorReadOnly' | 'saveErrorFailed'
+export type ResaveCopyKey = 'saveErrorQuota' | 'saveErrorReadOnly' | 'saveErrorPlanChanged' | 'saveErrorFailed'
 
 /**
  * Map a re-save refusal to its calm copy. The honesty decision here: `not-writable` on the
@@ -133,7 +133,8 @@ export type ResaveCopyKey = 'saveErrorQuota' | 'saveErrorReadOnly' | 'saveErrorF
  * the writer at unlock; `secondTab` is captured ONCE, session.ts:505) — and the ONLY remedy
  * is a RELOAD. It must never map to `saveErrorBusy`, whose "Close it there, then try again"
  * is a retry that cannot succeed in a read-only session (the same lying-dead-end shape the
- * edit-and-re-save fix exists to retire). Exhaustive with the house `never`-default.
+ * edit-and-re-save fix exists to retire). `plan-changed` is the other refusal no retry can cure: another plan is stored
+ * here now, and this tab may hold the last copy of its own. Exhaustive with the house `never`-default.
  */
 export function describeSaveFailure(failure: SaveFailure): ResaveCopyKey {
   const reason = failure.reason
@@ -142,6 +143,8 @@ export function describeSaveFailure(failure: SaveFailure): ResaveCopyKey {
       return 'saveErrorQuota'
     case 'not-writable':
       return 'saveErrorReadOnly'
+    case 'plan-changed':
+      return 'saveErrorPlanChanged'
     case 'write-failed':
       return 'saveErrorFailed'
     default: {
@@ -158,10 +161,12 @@ export type RestoreFailure = Extract<RestoreResult, { readonly ok: false }>
 
 export type RestoreCopyKey =
   | 'restoreFileDamaged' // the file failed the format gate, base64, or GCM under an authenticated word
+  | 'restoreFileUnopenable' // the file's plan decrypted whole and this build's decoder refused it — NEVER "damaged"
   | 'restoreWrongCredential' // GCM-ambiguous: wrong word OR rotted wrap in THIS copy — steer to another copy
   | 'restoreVaultExists' // a plan is stored here, and this restore was never asked to replace one
   | 'restoreReplaceChanged' // the same refusal of a replace: the stored plan is no longer the damaged one (since repaired)
   | 'restoreOpenElsewhere' // a replace while another tab has the plan open — save a change THERE first, it may be the last good copy
+  | 'restoreStoredUnopenable' // the same of the plan stored HERE, under the file's own key: nothing was written
   | 'unlockNewerVersion' // file envelope (newer-format) or model (newer-version) from a newer app — NEVER "damaged"
   | 'recoverEqualsError' // the backend negative-pairing mirror bounced (the UI pre-check is the fast path)
   | 'saveErrorQuota'
@@ -173,12 +178,18 @@ export type RestoreCopyKey =
  *  and the screen stays dumb wiring. A DISCRIMINATED union — the anchor narrows the key set, so
  *  the screen's per-step error state can't be handed a key that step has no field for. */
 export type RestoreMessage =
-  | { readonly anchor: 'file'; readonly key: 'restoreFileDamaged' | 'unlockNewerVersion' }
+  | { readonly anchor: 'file'; readonly key: 'restoreFileDamaged' | 'restoreFileUnopenable' | 'unlockNewerVersion' }
   | { readonly anchor: 'word'; readonly key: 'restoreWrongCredential' }
   | { readonly anchor: 'setNew'; readonly key: 'recoverEqualsError' }
   | {
       readonly anchor: 'operation'
-      readonly key: 'restoreVaultExists' | 'restoreReplaceChanged' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed'
+      readonly key:
+        | 'restoreVaultExists'
+        | 'restoreReplaceChanged'
+        | 'restoreOpenElsewhere'
+        | 'restoreStoredUnopenable'
+        | 'saveErrorQuota'
+        | 'saveErrorFailed'
     }
 
 /**
@@ -192,6 +203,8 @@ export function describeRestoreFailure(failure: RestoreFailure, replaces = false
   switch (reason) {
     case 'file-damaged':
       return { key: 'restoreFileDamaged', anchor: 'file' }
+    case 'file-unopenable':
+      return { key: 'restoreFileUnopenable', anchor: 'file' }
 
     // Both "newer" arms — the envelope (newer-format) and the model (newer-version) — are intact
     // data written by a newer app: one honest message (update the app), never "damaged".
@@ -208,6 +221,8 @@ export function describeRestoreFailure(failure: RestoreFailure, replaces = false
     // Never `unlockOpenElsewhere`: its "Close it there" would throw away the copy that tab may hold.
     case 'open-in-another-tab':
       return { key: 'restoreOpenElsewhere', anchor: 'operation' }
+    case 'stored-plan-unopenable':
+      return { key: 'restoreStoredUnopenable', anchor: 'operation' }
     case 'quota':
       return { key: 'saveErrorQuota', anchor: 'operation' }
     case 'write-failed':

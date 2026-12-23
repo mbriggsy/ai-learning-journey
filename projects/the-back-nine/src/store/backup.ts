@@ -28,6 +28,12 @@
  * There is no clear before the proof: the file and the word are proven first, and the
  * damaged plan goes only in the one write that puts the restored one in.
  *
+ * A STORED PLAN THE FILE'S OWN KEY OPENS IS KEPT (2026-12-23). A store that reads as `damaged` may still hold a whole
+ * model beside a lost wrap. One data key lives from the first Save on, so where the file's key opens that model, the
+ * write puts it back under the new wraps instead of the file's own. B9 cannot tell which of the two is newer (a second
+ * browser may hold later work), and keeping the stored one destroys nothing: the file still holds the other. A stored
+ * model that opens and that this build cannot decode is whole too, so the restore writes nothing at all.
+ *
  * The raw DK bytes never surface here: the new wrap is minted via
  * `rewrapDataKey(recoveryKey, fileWrap, newPassphraseKey)` (function-scoped bytes,
  * cipher.ts), and the model plaintext is decrypted only to VALIDATE it (codec)
@@ -44,7 +50,16 @@ import { decodeScenario } from '@shared/scenarioCodec'
 
 import { CipherAuthError, decrypt, rewrapDataKey, unwrapDataKey } from '../crypto/cipher'
 import { SALT_BYTES, deriveNewPassphraseKey, derivePassphraseKey, type FloorCheckedPassphrase } from '../crypto/kdf'
-import { loadVault, serializeVaultWrite, writeVault, type VaultDb, type VaultLoad } from './db'
+import {
+  loadVault,
+  readStoredModel,
+  sameModel,
+  serializeVaultWrite,
+  writeVault,
+  type VaultDb,
+  type VaultLoad,
+  type VaultRecords,
+} from './db'
 
 export type ExportResult =
   | { readonly ok: true; readonly file: string }
@@ -52,7 +67,9 @@ export type ExportResult =
   | { readonly ok: false; readonly reason: 'damaged'; readonly detail: string }
 
 export type RestoreResult =
-  | { readonly ok: true }
+  /** `kept`: the file's key also opened the plan stored here, and that plan is the one kept (the header). Present ONLY
+   *  then. */
+  | { readonly ok: true; readonly kept?: 'stored' }
   | {
       readonly ok: false
       /** `wrong-recovery-passphrase` is GCM-ambiguous BY NATURE: a bit-rotted recoveryWrap
@@ -65,11 +82,16 @@ export type RestoreResult =
        *  negative pairing — the exact collision firstSave hard-blocks.
        *  `open-in-another-tab` is returned by `session.restore`, never here: a replace was
        *  asked for while another tab holds the plan open, and that tab may hold its last
-       *  good copy. */
+       *  good copy.
+       *  `file-unopenable`: the file's model DECRYPTED whole and this build's decoder refused it, so it is not
+       *  damaged and a later build may read it.
+       *  `stored-plan-unopenable`: the same of the plan stored HERE, under the file's own key. Nothing was written. */
       readonly reason:
         | 'vault-exists'
         | 'open-in-another-tab'
         | 'file-damaged'
+        | 'file-unopenable'
+        | 'stored-plan-unopenable'
         | 'newer-format'
         | 'wrong-recovery-passphrase'
         | 'recovery-equals-passphrase'
@@ -90,23 +112,28 @@ const toB64 = (bytes: Uint8Array): string => {
 
 const fromB64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
-/** Serialize the vault to the BackupFileV1 JSON string (the caller owns the download). */
+/** The BackupFileV1 JSON string of a model record and the recovery wrap whose data key opens it. */
+export function backupFileOf({ model, recoveryWrap }: Pick<VaultRecords, 'model' | 'recoveryWrap'>): string {
+  const file: BackupFileV1 = {
+    format: BACKUP_FORMAT,
+    formatVersion: BACKUP_FORMAT_VERSION,
+    model: { iv: toB64(model.iv), ciphertext: toB64(model.ciphertext) },
+    recoveryWrap: {
+      salt: toB64(recoveryWrap.salt),
+      iv: toB64(recoveryWrap.iv),
+      wrappedDataKey: toB64(recoveryWrap.wrappedDataKey),
+    },
+  }
+  return JSON.stringify(file)
+}
+
+/** Serialize the STORED vault to a backup file (the caller owns the download). It checks shapes only: a session that
+ *  holds the plan open answers through `session.exportBackup`, which never trusts the disk. */
 export async function exportVault(db: VaultDb): Promise<ExportResult> {
   const vault = await loadVault(db)
   if (vault.kind === 'no-vault') return { ok: false, reason: 'no-vault' }
   if (vault.kind === 'damaged') return { ok: false, reason: 'damaged', detail: vault.detail }
-
-  const file: BackupFileV1 = {
-    format: BACKUP_FORMAT,
-    formatVersion: BACKUP_FORMAT_VERSION,
-    model: { iv: toB64(vault.model.iv), ciphertext: toB64(vault.model.ciphertext) },
-    recoveryWrap: {
-      salt: toB64(vault.recoveryWrap.salt),
-      iv: toB64(vault.recoveryWrap.iv),
-      wrappedDataKey: toB64(vault.recoveryWrap.wrappedDataKey),
-    },
-  }
-  return { ok: true, file: JSON.stringify(file) }
+  return { ok: true, file: backupFileOf(vault) }
 }
 
 /** Parse + format-gate the file BEFORE any cryptography. Returns null on damage. */
@@ -132,18 +159,32 @@ function parseBackupFile(text: string): BackupFileV1 | 'damaged' | 'newer-format
   return obj as unknown as BackupFileV1
 }
 
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i])
-
 /** Whether what is stored stops a restore: a whole vault does, unless its model is still, byte for byte, the
  *  record the caller proved unreadable. `no-vault` and `damaged` never do. `session.restore` asks it too, to tell a
  *  plan another tab has since repaired from one it has not. */
 export const refusesRestore = (stored: VaultLoad, replacing: ModelRecord | undefined): boolean =>
-  stored.kind === 'vault' &&
-  !(
-    replacing !== undefined &&
-    sameBytes(stored.model.iv, replacing.iv) &&
-    sameBytes(stored.model.ciphertext, replacing.ciphertext)
-  )
+  stored.kind === 'vault' && !(replacing !== undefined && sameModel(stored.model, replacing))
+
+/** What a restore owes the model already stored, judged with the file's own data key (the header's KEPT rule).
+ *  `replace`: that key does not open it. `keep`: it opens and decodes. `unopenable`: it opens, and this build's decoder
+ *  refuses it or throws on it; the bytes are whole, so nothing may take their place. */
+async function judgeStoredModel(dataKey: CryptoKey, stored: ModelRecord): Promise<'replace' | 'keep' | 'unopenable'> {
+  let plaintext: Uint8Array
+  try {
+    plaintext = await decrypt(dataKey, {
+      iv: stored.iv as Uint8Array<ArrayBuffer>,
+      ciphertext: stored.ciphertext as Uint8Array<ArrayBuffer>,
+    })
+  } catch (e) {
+    if (e instanceof CipherAuthError) return 'replace'
+    throw e
+  }
+  try {
+    return decodeScenario(plaintext).ok ? 'keep' : 'unopenable'
+  } catch {
+    return 'unopenable'
+  }
+}
 
 /**
  * Restore a backup file with the recovery phrase, setting a NEW (floor-checked)
@@ -206,15 +247,14 @@ export async function restoreVault(
     throw e
   }
 
-  // The phrase OPENED the wrap — a GCM failure on the model is file damage; a
-  // structurally invalid plaintext is equally a damaged backup; but an intact model
-  // written by a NEWER app is its own honest state, never "damaged".
+  // The phrase OPENED the wrap — a GCM failure on the model is file damage. A model that DECRYPTS is
+  // exactly what some build of the app wrote: refused by this build's decoder, it is never "damaged".
   try {
     const plaintext = await decrypt(dk, { iv: modelIv, ciphertext: modelCiphertext })
     const decoded = decodeScenario(plaintext)
     if (!decoded.ok) {
       if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
-      return { ok: false, reason: 'file-damaged' }
+      return { ok: false, reason: 'file-unopenable' }
     }
     // `decoded.droppedAtoms` DELIBERATELY IGNORED — the third READ-side site, same ruling as both
     // session.ts unlock paths: a restore must not be refused because the backup's recommendation
@@ -233,17 +273,26 @@ export async function restoreVault(
   const newPassKey = await deriveNewPassphraseKey(newPassphrase, newSalt)
   const newWrapBox = await rewrapDataKey(recoveryKey, fileWrap, newPassKey)
   const passphraseWrap: WrapRecord = { salt: newSalt, iv: newWrapBox.iv, wrappedDataKey: newWrapBox.ciphertext }
+  const fileModel: ModelRecord = { iv: modelIv, ciphertext: modelCiphertext }
 
   const written = await serializeVaultWrite(async () => {
     const check = await loadVault(db)
     if (refusesRestore(check, replacing)) return 'vault-exists' as const
-    return writeVault(db, {
-      model: { iv: modelIv, ciphertext: modelCiphertext },
+    // Its own read: `check` carries no records when it says `damaged`. Judged in this step, so no other write lands
+    // between the look and the write.
+    const stored = await readStoredModel(db)
+    const verdict = stored === null || sameModel(stored, fileModel) ? 'replace' : await judgeStoredModel(dk, stored)
+    if (verdict === 'unopenable') return 'stored-plan-unopenable' as const
+    const kept = verdict === 'keep' ? stored : null
+    const result = await writeVault(db, {
+      model: kept ?? fileModel,
       passphraseWrap,
       recoveryWrap: { salt: recoverySalt, iv: recoveryIv, wrappedDataKey: recoveryWrapped },
     })
+    return result.ok && kept !== null ? ('kept' as const) : result
   })
-  if (written === 'vault-exists') return { ok: false, reason: 'vault-exists' }
+  if (written === 'kept') return { ok: true, kept: 'stored' }
+  if (written === 'vault-exists' || written === 'stored-plan-unopenable') return { ok: false, reason: written }
   if (!written.ok) {
     if (written.reason === 'quota') return { ok: false, reason: 'quota' }
     return { ok: false, reason: 'write-failed', detail: written.reason === 'no-vault' ? 'vault missing' : written.detail }

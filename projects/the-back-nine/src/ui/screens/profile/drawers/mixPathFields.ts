@@ -1,7 +1,7 @@
 /**
  * src/ui/screens/profile/drawers/mixPathFields.ts: the pure half of "A mix that shifts with age" (the shifting mix build).
  * A half-entered or impossible change is refused on Save, field by field, so a saved one is always whole: three parts that
- * add up to 100, an end inside the plan's years, and a start before it.
+ * add up to 100, an end inside the plan's years, and a start at or before it.
  */
 import type { MixPath } from '@shared/model'
 import { oneTimeYearRange } from '@intake/intakeMap'
@@ -15,7 +15,7 @@ export interface MixPathForm {
   readonly bond: number | undefined
   readonly cash: number | undefined
   readonly byYear: number | undefined
-  /** Blank: it starts in the plan's first year. */
+  /** The first year that differs from today's mix. Blank: the plan's second year. */
   readonly fromYear: number | undefined
 }
 export type MixPathField = 'moves' | 'mix' | 'byYear' | 'fromYear'
@@ -49,8 +49,8 @@ export function buildMixPath(
   const years = mixPathYears(d)
   const byOk = byYear !== undefined && byYear >= years.first && byYear <= years.last
   if (!byOk) fields.byYear = slots.mixPathByRange(years.first, years.last)
-  if (fromYear !== undefined && (fromYear < years.first - 1 || fromYear >= (byOk ? byYear : years.last))) {
-    fields.fromYear = slots.mixPathFromRange(years.first - 1, (byOk ? byYear : years.last) - 1)
+  if (fromYear !== undefined && (fromYear < years.first || fromYear > (byOk ? byYear : years.last))) {
+    fields.fromYear = slots.mixPathFromRange(years.first, byOk ? byYear : years.last)
   }
   if (Object.keys(fields).length > 0) return { ok: false, fields }
   const mixPath: MixPath = { stockPct: stock!, bondPct: bond!, cashPct: cash!, byYear: byYear!, ...(fromYear !== undefined ? { fromYear } : {}) }

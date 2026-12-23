@@ -330,7 +330,7 @@ describe('the other levers’ commits', () => {
     const by = dip.startCalendarYear + 12
     const shifting = { ...dip, mixPath: { stockPct: 40, bondPct: 50, cashPct: 10, byYear: by } }
     for (const pending of [[], [{ kind: 'mix', stockPct: 60, bondPct: 30, cashPct: 10 }]] as const) {
-      expect(row(trayView(input(shifting, { pending })), 'mix')!.notes[0]).toBe(slots.trayMixHoldsOne(by))
+      expect(row(trayView(input(shifting, { pending })), 'mix')!.notes).toEqual([slots.trayMixHoldsOne(by), copy.trayMixNotePath])
     }
     expect(row(trayView(input(shifting)), 'mix')!.compared).toContain(`40% from ${by}`)
     expect(row(trayView(input(dip)), 'mix')!.notes).toEqual([copy.workbenchRailMixNote])

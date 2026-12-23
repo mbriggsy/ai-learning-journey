@@ -36,6 +36,7 @@
  * A Save with nothing changed writes nothing.
  */
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
+import { liveMixPath } from '@intake/mixPath'
 import { isBankAccount } from '@intake/accountKinds'
 import { isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
@@ -703,7 +704,7 @@ export function ownAccountField(index: number): (field: FieldPath) => AccountFie
  * yet, a draft this Save would refuse, a household mix that does not resolve (the producer then falls back to all bonds,
  * which would print an all-bond figure while a mix is still unanswered), or a yield that rounds to $0.
  */
-export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', seed: AccountDrawerForm, form: AccountDrawerForm): string | null {
+function accountYieldWords(d: ScenarioDraft, index: number | 'new', seed: AccountDrawerForm, form: AccountDrawerForm): string | null {
   const today = accountBalanceOf(form)
   if (!takesYieldForm(form.kind) || today === undefined || !(today > 0)) return null
   const read = readYieldForm(form.yieldForm)
@@ -728,4 +729,11 @@ export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', se
   if (!built.ok || est === null || est.amount === null) return null
   if (form.bank === true) return slots.accountYieldEstimateBank(est.amount)
   return slots.accountYieldEstimate({ amount: est.amount, mix: mixWords(est.mix) })
+}
+
+/** {@link accountYieldWords}, and on a plan whose mix shifts, that its figure changes with the mix. */
+export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', seed: AccountDrawerForm, form: AccountDrawerForm): string | null {
+  const words = accountYieldWords(d, index, seed, form)
+  const path = liveMixPath(d)
+  return words === null || path === null ? words : `${words} ${slots.yieldMixMoves(path.byYear)}`
 }

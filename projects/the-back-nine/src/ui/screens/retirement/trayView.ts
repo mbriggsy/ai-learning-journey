@@ -805,7 +805,7 @@ export function trayView(input: TrayInput): TrayView {
             ? slots.trayMixPlan(String(Math.round(share * 100)))
             : slots.trayMixPlanPath(String(Math.round(share * 100)), String(Math.round(path.stockShare * 100)), path.byYear),
       changed: lever !== undefined,
-      notes: [...(path !== undefined ? [slots.trayMixHoldsOne(path.byYear)] : []), copy.workbenchRailMixNote],
+      notes: path !== undefined ? [slots.trayMixHoldsOne(path.byYear), copy.trayMixNotePath] : [copy.workbenchRailMixNote],
       control: { kind: 'mix', held: lever?.kind === 'mix' ? { stock: lever.stockPct, bond: lever.bondPct, cash: lever.cashPct } : undefined },
     })
   }

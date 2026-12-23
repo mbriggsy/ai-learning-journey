@@ -11,7 +11,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput, buildSpineParams, buildTableBase, yieldTableReadForRun } from '../intakeMap'
 import { liveMixPath, mixIn, mixPathPassed, mixPathShare } from '../mixPath'
 import { buildSolveRequest } from '../solveDispatch'
-import { applyStress, planFacts, stressBases, stressOffer } from '../stress'
+import { applyStress, dropAtStopHasStocks, planFacts, stressBases, stressOffer } from '../stress'
 import { yieldChangeBetween, type YieldTable } from '../taxableYield'
 import { applyBundle } from '../whatIf'
 
@@ -39,16 +39,16 @@ describe('the rule', () => {
     expect(mixIn(p, Y + 40)).toEqual({ stock: 0.4, bond: 0.4, cash: 0.2 })
   })
 
-  it('a start year holds today’s mix through it; a start the year before the end is one step', () => {
-    const later = liveMixPath(at(DEV_SEEDS.retired, [80, 20, 0], { ...TO_40, fromYear: Y + 6 }))!
+  it('a start year is the first that differs from today’s mix; the same year at both ends is one step', () => {
+    const later = liveMixPath(at(DEV_SEEDS.retired, [80, 20, 0], { ...TO_40, fromYear: Y + 7 }))!
     expect([0, 6, 7, 10].map((t) => mixPathShare(later, Y + t))).toEqual([0, 0, 0.25, 1])
-    const step = liveMixPath(at(DEV_SEEDS.retired, [80, 20, 0], { ...TO_40, fromYear: Y + 9 }))!
+    const step = liveMixPath(at(DEV_SEEDS.retired, [80, 20, 0], { ...TO_40, fromYear: Y + 10 }))!
     expect([8, 9, 10].map((t) => mixPathShare(step, Y + t))).toEqual([0, 0, 1])
   })
 
   it('a start before the plan’s first year starts there, and the years are the plan’s, never the clock’s', () => {
     const p = liveMixPath(at(DEV_SEEDS.retired, [80, 20, 0], { ...TO_40, fromYear: Y - 3 }))!
-    expect(p.fromYear).toBe(Y)
+    expect(p.heldTo).toBe(Y)
     expect(mixPathShare(p, Y + 1)).toBeCloseTo(0.1, 12)
   })
 
@@ -165,6 +165,10 @@ describe('Stress Test’s market drops on a mix that shifts', () => {
     const later = facts([0, 100, 0], { ...TO_40, byYear: S + 10 }, 5)
     expect(stressOffer(later.d, 'drop-now', later.facts)).toEqual({ kind: 'no-stocks-yet', id: 'drop-now' })
     expect(stressOffer(later.d, 'drop-at-retirement', later.facts)).toBeNull()
+    // Stocks only after the stop year: the stop year is the reason, never today.
+    const after = facts([0, 100, 0], { ...TO_40, byYear: S + 10, fromYear: S + 8 }, 5)
+    expect(stressOffer(after.d, 'drop-at-retirement', after.facts)).toEqual({ kind: 'no-stocks-at-stop' })
+    expect([gone, later, after].map((x) => dropAtStopHasStocks(x.facts))).toEqual([false, true, false])
     const never = facts([0, 100, 0], { stockPct: 0, bondPct: 50, cashPct: 50, byYear: S + 10 }, 5)
     for (const id of ['drop-now', 'drop-at-retirement'] as const) expect(stressOffer(never.d, id, never.facts)).toEqual({ kind: 'no-stocks', id })
   })

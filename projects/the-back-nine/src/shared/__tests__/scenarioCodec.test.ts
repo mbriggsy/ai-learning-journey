@@ -1008,7 +1008,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  it('a mix that shifts: three parts that add up to 100, whole years, the start before the end; an end already past is legal', () => {
+  it('a mix that shifts: three parts that add up to 100, whole years, the start at or before the end; an end already past is legal', () => {
     const withPath = (edit: Obj) => mutated(WITH_V26, (o) => { o.mixPath = { ...(o.mixPath as Obj), ...edit } })
     for (const [edit, field] of [
       [{ stockPct: 41 }, 'must sum to 100'],
@@ -1016,13 +1016,14 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
       [{ cashPct: 'x' }, 'scenario.mixPath.cashPct'],
       [{ byYear: 2040.5 }, 'scenario.mixPath.byYear'],
       [{ byYear: undefined }, 'scenario.mixPath.byYear'],
-      [{ fromYear: 2041 }, 'scenario.mixPath.fromYear'],
+      [{ fromYear: 2042 }, 'scenario.mixPath.fromYear'],
       [{ fromYear: 'soon' }, 'scenario.mixPath.fromYear'],
     ] as const) {
       expect(refusalOf(withPath(edit)), JSON.stringify(edit)).toContain(field)
     }
     expect(refusalOf(mutated(WITH_V26, (o) => { o.mixPath = 60 }))).toContain('scenario.mixPath: expected an object')
     expect(decodeScenario(withPath({ byYear: 2001, fromYear: undefined })).ok, 'a change already over still opens').toBe(true)
+    expect(decodeScenario(withPath({ fromYear: 2041 })).ok, 'one change, all at once').toBe(true)
   })
 
   // The schema-v25 bump's own literal (Build 1, long-term care).

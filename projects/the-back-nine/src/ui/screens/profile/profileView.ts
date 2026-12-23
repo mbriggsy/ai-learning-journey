@@ -922,7 +922,7 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
   })
   cards.push(careCard(d))
   if (isDateRoute(d)) cards.push(moneyPictureCard(d))
-  return { intro: copy.profileGoalsIntro, cards, add: null, lines: [] }
+  return { intro: cards.some((c) => c.id === 'mix-path') ? copy.profileGoalsIntroMix : copy.profileGoalsIntro, cards, add: null, lines: [] }
 }
 
 // ── Net Worth ────────────────────────────────────────────────────────────────────────────────────────────────────────

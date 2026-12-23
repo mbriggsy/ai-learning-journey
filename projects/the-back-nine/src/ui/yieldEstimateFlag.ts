@@ -31,6 +31,7 @@
 import type { ScenarioDraft } from '@store/memoryModel'
 import { KIND_TO_BUCKET } from '@intake/intakeMap'
 import { formatMoney } from '@intake/moneyFormat'
+import { liveMixPath } from '@intake/mixPath'
 import { taxableYieldProfile, type EstimatedAccount } from '@intake/taxableYield'
 import { copy, slots } from './copy'
 import type { DrawerTarget } from './screens/profile/profileView'
@@ -53,6 +54,7 @@ export interface YieldEstimateFlag {
 export function yieldEstimateFlags(draft: ScenarioDraft, readOnly: boolean): readonly YieldEstimateFlag[] {
   const withDollars = draft.enteredAccounts.filter((a) => KIND_TO_BUCKET[a.kind] === 'taxable' && (a.valueToday ?? 0) > 0)
   const reading = taxableYieldProfile(draft)
+  const path = liveMixPath(draft)
   const flag = (source: YieldEstimateFlag['source'], { index, id }: EstimatedAccount): YieldEstimateFlag => {
     const account = draft.enteredAccounts[index]!
     // Only an account with dollars is flagged (`taxableYieldProfile`), so its balance is in.
@@ -68,7 +70,7 @@ export function yieldEstimateFlags(draft: ScenarioDraft, readOnly: boolean): rea
         ? slots.yieldTypedLine(whose, holding, form.taxYear, formDollars(form, balance), account.name)
         : slots.yieldEstimateLine(whose, holding, estimateDollars(draft, balance)?.amount ?? null, account.name)
     const link = source === 'typed' ? copy.yieldTypedChange : copy.yieldEstimateAdd
-    return { source, line, ...(readOnly ? {} : { add: { link, door } }) }
+    return { source, line: path === null ? line : `${line} ${slots.yieldMixMoves(path.byYear)}`, ...(readOnly ? {} : { add: { link, door } }) }
   }
   return [...reading.estimatedAccounts.map((a) => flag('estimate', a)), ...reading.typedAccounts.map((a) => flag('typed', a))]
 }

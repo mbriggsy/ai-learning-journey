@@ -5,8 +5,8 @@
  *
  * THE RULE. Year 0 is the plan's own first year (`startCalendarYear`, the engine's sim year 0), never the clock: a plan
  * built in 2026 and reopened in 2031 still runs from 2026. That year holds today's mix exactly, the blend of the accounts.
- * From the later of the start entered and the first year, each part moves by the same amount a year, and from the end year
- * on it is the target itself. An end year at or before the first year is a change already made: nothing of it runs, and the
+ * From the first year it changes (the one entered, else the plan's second year) each part moves by the same amount a year,
+ * and from the end year on it is the target itself. The same year in both is one change, all at once. An end year at or before the first year is a change already made: nothing of it runs, and the
  * card says so.
  *
  * THREE PARTS, though the run reads one (stocks against the rest, `stockWeightForBlend`): the yield reads all three, the
@@ -23,7 +23,7 @@ export interface LiveMixPath {
   readonly today: Mix
   readonly target: Mix
   /** The last year that holds today's mix. */
-  readonly fromYear: number
+  readonly heldTo: number
   /** The first year that holds the target. */
   readonly byYear: number
 }
@@ -44,14 +44,14 @@ export function liveMixPath(d: PathDraft): LiveMixPath | null {
   if (path === undefined || mixPathPassed(d)) return null
   const today = blendedMix(d.enteredAccounts, d.tickerClassifications)?.mix
   if (today === undefined) return null
-  return { today, target: targetMix(path), fromYear: Math.max(path.fromYear ?? d.startCalendarYear, d.startCalendarYear), byYear: path.byYear }
+  return { today, target: targetMix(path), heldTo: Math.max((path.fromYear ?? d.startCalendarYear + 1) - 1, d.startCalendarYear), byYear: path.byYear }
 }
 
 /** How far along the path a calendar year stands: 0 through the start, 1 from the end. */
 export function mixPathShare(path: LiveMixPath, year: number): number {
-  if (year <= path.fromYear) return 0
+  if (year <= path.heldTo) return 0
   if (year >= path.byYear) return 1
-  return (year - path.fromYear) / (path.byYear - path.fromYear)
+  return (year - path.heldTo) / (path.byYear - path.heldTo)
 }
 
 /** One part in a calendar year. Today's figure and the target's come back as they are; between them, today's plus its

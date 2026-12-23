@@ -10,6 +10,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { railOffers } from '../../../workbench/railChrome'
 import { goalsView } from '../../profile/profileView'
 import { buildMixPath, mixPathFormFrom, type MixPathForm } from '../../profile/drawers/mixPathFields'
+import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 import { AllocationPath } from '../AllocationPath'
 import { allocationPathView } from '../allocationPathView'
 import { assetAllocationView, mixScopes } from '../investmentView'
@@ -18,7 +19,7 @@ afterEach(cleanup)
 
 const base = DEV_SEEDS.retired
 const Y = base.startCalendarYear
-const PATH: MixPath = { stockPct: 40, bondPct: 45, cashPct: 15, byYear: Y + 10, fromYear: Y + 4 }
+const PATH: MixPath = { stockPct: 40, bondPct: 45, cashPct: 15, byYear: Y + 10, fromYear: Y + 5 }
 const withPath = (mixPath: MixPath): ScenarioDraft => ({ ...base, mixPath })
 const page = (d: ScenarioDraft) => {
   const v = allocationPathView(d, 'ages')
@@ -29,7 +30,7 @@ const page = (d: ScenarioDraft) => {
 describe('the page', () => {
   it('folds the years the mix holds and prints each year it moves; every year adds up to 100', () => {
     const v = page(withPath(PATH))
-    expect(v.lead).toBe(slots.mixPathMoves(Y + 4, Y + 10))
+    expect(v.lead).toBe(slots.mixPathMoves(Y + 5, Y + 10))
     expect(v.rows.map((r) => r.years)).toEqual([slots.mixPathHeldYears(Y, Y + 4), ...[5, 6, 7, 8, 9].map((t) => String(Y + t)), slots.mixPathAndAfter(Y + 10)])
     expect(v.rows.at(-1)!.pcts).toEqual({ stock: '40%', bond: '45%', cash: '15%' })
     v.parts[0]!.points.forEach((p, i) => expect(v.parts.reduce((s, part) => s + part.points[i]!.pct, 0), String(p.year)).toBe(100))
@@ -58,7 +59,7 @@ describe('the drawer’s Save', () => {
 
   it('saves a whole change, with and without a start', () => {
     expect(build({})).toEqual({ ok: true, draft: { ...base, mixPath: { stockPct: 40, bondPct: 45, cashPct: 15, byYear: Y + 10 } } })
-    expect(build({ fromYear: Y + 4 })).toEqual({ ok: true, draft: withPath(PATH) })
+    expect(build({ fromYear: Y + 5 })).toEqual({ ok: true, draft: withPath(PATH) })
   })
 
   it('refuses a missing part, a sum off 100, and years outside the plan or out of order, each by its own words', () => {
@@ -70,8 +71,8 @@ describe('the drawer’s Save', () => {
     expect(fields({ cash: 10 })).toEqual({ mix: slots.workbenchRailMixSum('95') })
     expect(Object.keys(fields({ byYear: Y }))).toEqual(['byYear'])
     expect(Object.keys(fields({ byYear: 20_300 }))).toEqual(['byYear'])
-    expect(fields({ fromYear: Y + 10 })).toEqual({ fromYear: slots.mixPathFromRange(Y, Y + 9) })
-    expect(Object.keys(fields({ fromYear: Y - 1 }))).toEqual(['fromYear'])
+    expect(fields({ fromYear: Y + 11 })).toEqual({ fromYear: slots.mixPathFromRange(Y + 1, Y + 10) })
+    expect(Object.keys(fields({ fromYear: Y }))).toEqual(['fromYear'])
   })
 
   it('“it stays as it is” drops the saved change, and an untouched Save moves nothing', () => {
@@ -90,6 +91,14 @@ describe('where else it shows', () => {
     if (v.kind !== 'mix' || v.scope === 'all') throw new Error('[test setup] a narrower picker')
     // The accounts' blend is 97.17% stocks (the run's own share, read off the built params).
     expect(v.notes[0]).toBe(slots.assetOneMixLinePath(97, 40, by))
+  })
+
+  it('a line quoting a brokerage account’s payout says the figure changes with the mix, on a live path only', () => {
+    const lines = (d: ScenarioDraft) => yieldEstimateFlags(d, true).map((f) => f.line)
+    const health = DEV_SEEDS.health
+    expect(lines(health).length, '[test setup] a brokerage account with dollars').toBeGreaterThan(0)
+    const by = health.startCalendarYear + 5
+    expect(lines({ ...health, mixPath: { stockPct: 20, bondPct: 70, cashPct: 10, byYear: by } })).toEqual(lines(health).map((l) => `${l} ${slots.yieldMixMoves(by)}`))
   })
 
   it('Goals’ card names the mix and the year; a plan with none says it stays', () => {

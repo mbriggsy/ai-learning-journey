@@ -224,16 +224,16 @@ describe('a later year owes every balance before the plan moves', () => {
       if (!moved.ok) throw new Error('[test setup] the plan moves')
       const box = mine[0]!.boxes[0]!.id
       for (const [today, first] of [[NEXT_YEAR + 40, 2027], [day(2028, 1, 9), 2028]] as const) {
-        const again = buildBalancesEdit(moved.draft, first === 2027 ? { [box]: 171_000 } : { ...everyBox(moved.draft, 0), [box]: 171_000 }, today)
+        const again = buildBalancesEdit(moved.draft, first === 2027 ? { [box]: 173_000 } : { ...everyBox(moved.draft, 0), [box]: 173_000 }, today)
         expect(again.ok, JSON.stringify(again)).toBe(true)
         if (!again.ok) return
         expect(again.draft.startCalendarYear).toBe(first)
-        expect(again.draft.enteredAccounts[mine[0]!.index]).toMatchObject({ valueToday: 171_000, balanceAsOf: today, inherited: d.enteredAccounts[mine[0]!.index]!.inherited })
+        expect(again.draft.enteredAccounts[mine[0]!.index]).toMatchObject({ valueToday: 173_000, balanceAsOf: today, inherited: d.enteredAccounts[mine[0]!.index]!.inherited })
         expect(owed(again.draft)).toContainEqual([mine[0]!.index, 'inheritedFigureLabel'])
       }
       // The account's own drawer still asks them: a balance there never saves past a blank question.
       const own = accountFormFromDraft(moved.draft, { index: mine[0]!.index })
-      expect(buildAccountSave(moved.draft, mine[0]!.index, own, { ...own, valueToday: 171_000 }, NEXT_YEAR + 40, { saved: true }).ok).toBe(false)
+      expect(buildAccountSave(moved.draft, mine[0]!.index, own, { ...own, valueToday: 173_000 }, NEXT_YEAR + 40, { saved: true }).ok).toBe(false)
     })
   })
 
@@ -261,8 +261,8 @@ describe('a later year owes every balance before the plan moves', () => {
 
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {
     // 63 in 2026, depositing that age's limit; at 64 the limit is lower.
-    const at63 = contributionCeilingFor('401k', 63)!
-    expect(contributionCeilingFor('401k', 64)!, '[non-vacuity] the limit falls at 64').toBeLessThan(at63)
+    const at63 = contributionCeilingFor('401k', 63, 2026)!
+    expect(contributionCeilingFor('401k', 64, 2027)!, '[non-vacuity] the limit falls at 64').toBeLessThan(at63)
     const i = working.enteredAccounts.findIndex((a) => a.kind === '401k')
     expect(i, '[non-vacuity] the seed holds a 401(k)').toBeGreaterThanOrEqual(0)
     const owner = working.enteredAccounts[i]!.ownerIndex

@@ -212,7 +212,7 @@ describe('restore OVER a damaged vault (the survivor device-rot path — was unc
   })
 })
 
-describe('REPLACE a plan proven unreadable (three whole-shaped records, a model no credential opens)', () => {
+describe('REPLACE a plan proven unreadable (three whole-shaped records, a model that fails authentication)', () => {
   /** Every record in the store, byte for byte. */
   async function rawStore(db: VaultDb): Promise<Record<string, unknown>> {
     const tx = db.transaction(VAULT_STORE_NAME)
@@ -277,7 +277,8 @@ describe('REPLACE a plan proven unreadable (three whole-shaped records, a model 
   it.each([
     { what: 'its ciphertext', other: (m: ModelRecord): ModelRecord => ({ iv: m.iv, ciphertext: flipped(m.ciphertext) }) },
     { what: 'its iv', other: (m: ModelRecord): ModelRecord => ({ iv: flipped(m.iv), ciphertext: m.ciphertext }) },
-    { what: 'its length', other: (m: ModelRecord): ModelRecord => ({ iv: m.iv, ciphertext: m.ciphertext.slice(0, -1) }) },
+    // Every stored byte matches and the named record runs one byte longer: only the length can refuse it.
+    { what: 'its length', other: (m: ModelRecord): ModelRecord => ({ iv: m.iv, ciphertext: new Uint8Array([...m.ciphertext, 0]) }) },
   ])('PLANTED-FAIL: a named record that differs from the stored one in $what replaces nothing (a healthy plan survives whole)', async ({ other }) => {
     const { db, file } = await backedUpThenChanged()
     const stored = await storedModel(db)

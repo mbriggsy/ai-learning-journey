@@ -19,7 +19,7 @@
  * mechanism must never do.
  *
  * REPLACE, AFTER PROOF (2026-12-23). A stored plan whose three records are whole in
- * shape but whose model no credential can open reads as a `vault` here, so it was
+ * shape but whose model fails authentication reads as a `vault` here, so it was
  * refused like a healthy one. `replacing` is the one way past that refusal: the exact
  * model record the session proved unreadable (session.ts, a credential that OPENED the
  * wrap and a model that still failed authentication). It is honoured only while the
@@ -135,8 +135,9 @@ function parseBackupFile(text: string): BackupFileV1 | 'damaged' | 'newer-format
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i])
 
 /** Whether what is stored stops a restore: a whole vault does, unless its model is still, byte for byte, the
- *  record the caller proved unreadable. `no-vault` and `damaged` never do. */
-const refusesRestore = (stored: VaultLoad, replacing: ModelRecord | undefined): boolean =>
+ *  record the caller proved unreadable. `no-vault` and `damaged` never do. `session.restore` asks it too, to tell a
+ *  plan another tab has since repaired from one it has not. */
+export const refusesRestore = (stored: VaultLoad, replacing: ModelRecord | undefined): boolean =>
   stored.kind === 'vault' &&
   !(
     replacing !== undefined &&

@@ -47,7 +47,7 @@
  * remain serialized and untorn via Web Locks, and the check-inside-critical-section
  * pattern below keeps firstSave/restore from ever splicing a mixed vault.) A
  * recovery unlock CLAIMS writer-hood immediately (its only exit is the re-mint
- * write) and is refused outright if another tab is active.
+ * write) and, for a plan the word opens, is refused outright if another tab is active.
  *
  * WRITE FAILURE CONTRACT: the three write ops (firstSave / setNewPassphrase / save)
  * return typed results for EVERY failure — an unexpected crypto/locks throw maps to
@@ -94,7 +94,7 @@ import {
   type VaultWrite,
   readSetupToken,
 } from './db'
-import { restoreVault, type RestoreResult } from './backup'
+import { refusesRestore, restoreVault, type RestoreResult } from './backup'
 
 export type SessionStatus = 'locked' | 'unlocking' | 'securing' | 'unlocked' | 'recovery-unlocked'
 
@@ -192,9 +192,10 @@ export interface VaultSession {
    *  brackets the op in the write-in-flight accounting so the PWA update defers skipWaiting
    *  across the WHOLE restore (a mid-restore reload must never drop the survivor's recovery).
    *  After an unlock or recovery unlock that proved the stored model unreadable it may also
-   *  REPLACE that plan: it refuses `open-in-another-tab` while another tab is the active writer
-   *  (that tab may hold the last good copy), and otherwise names the unreadable record to
-   *  restoreVault, which matches it byte for byte against the disk.
+   *  REPLACE that plan: while another tab is the active writer it refuses, `open-in-another-tab`
+   *  (that tab may hold the last good copy) or `vault-exists` once that tab's Save has changed the
+   *  stored plan. Otherwise it names the unreadable record to restoreVault, which matches it byte
+   *  for byte against the disk.
    *  It installs NO session state — the caller re-enters via unlock(newPassphrase). */
   restore(
     fileText: string,
@@ -520,10 +521,6 @@ export function createSession(db: VaultDb): VaultSession {
         if (vault.kind === 'no-vault') return { ok: false, reason: 'no-vault' }
         if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: vault.detail }
 
-        // A recovery-unlocked session's ONLY exit is the re-mint WRITE — if another
-        // tab is the active writer, refuse up front rather than open a dead end.
-        if (await probeActiveWriter()) return { ok: false, reason: 'open-in-another-tab' }
-
         // The recovery credential is a user-chosen passphrase: derive it via the UNLOCK
         // path (raw string, NOT floor-gated — a future zxcvbn re-score must never brick a
         // real vault), over the recoveryWrap's own salt.
@@ -562,7 +559,13 @@ export function createSession(db: VaultDb): VaultSession {
         // and it binds harder here: recovery is the LAST door. Refusing to open a vault over a
         // dropped recommendation memory on the recovery path would strand the household entirely.
 
+        // A recovery-unlocked session's ONLY exit is the re-mint WRITE — if another tab is the
+        // active writer, refuse rather than open a dead end. Asked only HERE, below the decode (as
+        // `unlock` asks it): the refusal's words say to close that tab, and over a damaged plan
+        // that tab may hold the last good copy.
+        const otherTabActive = await probeActiveWriter()
         if (epoch !== gen) return { ok: false, reason: 'cancelled' }
+        if (otherTabActive) return { ok: false, reason: 'open-in-another-tab' }
 
         dataKey = dk
         credentialKey = recKey
@@ -662,11 +665,15 @@ export function createSession(db: VaultDb): VaultSession {
       // would deadlock. Session secrets are untouched; unlock(newPassphrase) hydrates after.
       return trackWrite<RestoreResult>(async () => {
         // A REPLACE is being asked for. A tab that opened this plan before the damage still holds a good copy, and its
-        // next Save repairs the plan: replaced under it, that Save would put its model beside wraps that cannot open it.
+        // next Save repairs the plan. Replaced under it by a backup from another first Save, that Save would put its
+        // model beside wraps that cannot open it. That tab answers for as long as it is open, saved or not, so the disk
+        // says which it is: bytes that no longer match are its Save, and the plan is there to open.
         const replacing = unreadable
         if (replacing !== null) {
           try {
-            if (await probeActiveWriter()) return { ok: false, reason: 'open-in-another-tab' }
+            if (await probeActiveWriter()) {
+              return { ok: false, reason: refusesRestore(await loadVault(db), replacing) ? 'vault-exists' : 'open-in-another-tab' }
+            }
           } finally {
             releaseChannelIfUnclaimed()
           }

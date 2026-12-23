@@ -292,16 +292,24 @@ describe('RestoreFlow — over a plan found damaged (`replaces`): one ask before
     expect(restore).toHaveBeenCalledWith(FILE_TEXT, WORD, expect.objectContaining({ value: NEW_PASS }))
   })
 
-  it('open in another tab: its own words (save THERE first), and Try again re-runs the held inputs', async () => {
+  it('open in another tab: its own words (save a change THERE), and Try again re-runs the held inputs until that Save lands', async () => {
+    // The store's own order (session.test.ts, "while another tab has the plan open"): that tab stays open throughout, so
+    // it is asked about first every time, and the answer changes only once its Save has changed the stored plan.
     restore.mockResolvedValueOnce({ ok: false, reason: 'open-in-another-tab' })
-    restore.mockResolvedValueOnce({ ok: false, reason: 'vault-exists' }) // that tab saved: the plan is whole again
+    restore.mockResolvedValueOnce({ ok: false, reason: 'open-in-another-tab' }) // tried again with nothing saved there
+    restore.mockResolvedValueOnce({ ok: false, reason: 'vault-exists' }) // saved there, and that tab is still open
     await reachAsk()
     fireEvent.click(replace())
     expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreOpenElsewhere)
     fireEvent.click(screen.getByRole('button', { name: copy.exportRetry }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(copy.restoreVaultExists))
-    expect(restore).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(2))
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreOpenElsewhere)
+    fireEvent.click(screen.getByRole('button', { name: copy.exportRetry }))
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(3))
+    // The plan is there to open: this flow's own words for it, and a reload in place of a retry that would refuse again.
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreReplaceChanged)
     expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.exportRetry })).toBeNull()
   })
 
   it('WITHOUT `replaces` there is no ask: the new passphrase goes straight to the restore', async () => {

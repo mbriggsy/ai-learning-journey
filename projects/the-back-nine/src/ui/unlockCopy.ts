@@ -159,8 +159,9 @@ export type RestoreFailure = Extract<RestoreResult, { readonly ok: false }>
 export type RestoreCopyKey =
   | 'restoreFileDamaged' // the file failed the format gate, base64, or GCM under an authenticated word
   | 'restoreWrongCredential' // GCM-ambiguous: wrong word OR rotted wrap in THIS copy — steer to another copy
-  | 'restoreVaultExists' // what is stored is not the damaged plan this restore may replace (healthy, or since repaired)
-  | 'restoreOpenElsewhere' // a replace while another tab has the plan open — save it THERE first, it may be the last good copy
+  | 'restoreVaultExists' // a plan is stored here, and this restore was never asked to replace one
+  | 'restoreReplaceChanged' // the same refusal of a replace: the stored plan is no longer the damaged one (since repaired)
+  | 'restoreOpenElsewhere' // a replace while another tab has the plan open — save a change THERE first, it may be the last good copy
   | 'unlockNewerVersion' // file envelope (newer-format) or model (newer-version) from a newer app — NEVER "damaged"
   | 'recoverEqualsError' // the backend negative-pairing mirror bounced (the UI pre-check is the fast path)
   | 'saveErrorQuota'
@@ -175,14 +176,18 @@ export type RestoreMessage =
   | { readonly anchor: 'file'; readonly key: 'restoreFileDamaged' | 'unlockNewerVersion' }
   | { readonly anchor: 'word'; readonly key: 'restoreWrongCredential' }
   | { readonly anchor: 'setNew'; readonly key: 'recoverEqualsError' }
-  | { readonly anchor: 'operation'; readonly key: 'restoreVaultExists' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed' }
+  | {
+      readonly anchor: 'operation'
+      readonly key: 'restoreVaultExists' | 'restoreReplaceChanged' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed'
+    }
 
 /**
  * Map a restore failure to its calm message + the step that can fix it. Exhaustive over
  * `RestoreResult`'s fail arms — the never-default is the compile-time guard, exactly as
- * {@link describeUnlockFailure}.
+ * {@link describeUnlockFailure}. `replaces` is the screen's own prop: only a restore that asked to replace a plan can
+ * be told that the plan has changed.
  */
-export function describeRestoreFailure(failure: RestoreFailure): RestoreMessage {
+export function describeRestoreFailure(failure: RestoreFailure, replaces = false): RestoreMessage {
   const reason = failure.reason
   switch (reason) {
     case 'file-damaged':
@@ -199,7 +204,7 @@ export function describeRestoreFailure(failure: RestoreFailure): RestoreMessage 
     case 'recovery-equals-passphrase':
       return { key: 'recoverEqualsError', anchor: 'setNew' }
     case 'vault-exists':
-      return { key: 'restoreVaultExists', anchor: 'operation' }
+      return { key: replaces ? 'restoreReplaceChanged' : 'restoreVaultExists', anchor: 'operation' }
     // Never `unlockOpenElsewhere`: its "Close it there" would throw away the copy that tab may hold.
     case 'open-in-another-tab':
       return { key: 'restoreOpenElsewhere', anchor: 'operation' }

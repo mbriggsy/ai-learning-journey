@@ -13,8 +13,8 @@ import type { UnlockCopyKey } from './unlockCopy'
  * intake (with the provisional answer strip co-existing above the questions, cross-cutting #6).
  *
  * THE THREE-WAY ENTRY (U8 decrypt-on-return). On mount (when there is no dev `?seed`/`?vault`)
- * `probeVault()` reads IndexedDB: `vault` → the Unlock screen; `damaged` → the interim damaged notice
- * (restore-from-file is surface 4); `no-vault` (fresh or evicted) → ColdStart. A brief neutral hold
+ * `probeVault()` reads IndexedDB: `vault` → the Unlock screen; `damaged` → the restore flow, whose file
+ * step says what happened; `no-vault` (fresh or evicted) → ColdStart. A brief neutral hold
  * covers the probe so a returning user never flashes "brand new?" and a fresh user never flashes
  * "welcome back". The probe is a DYNAMIC import so `vaultSession`'s crypto/KDF/backup graph stays out
  * of the entry chunk (it warms off the first-paint path here, ready by the time Unlock's submit needs it).

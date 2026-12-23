@@ -5,9 +5,9 @@
  * pointer-only dropzone as the sole path) → recovery word (raw-string) → new passphrase (the
  * reused floor-gated `PassphraseStep`) → ONE `session.restore` call → auto-unlock → hydrate.
  *
- * NO pre-`clearVault`, NO refuse-over-damaged — council-killed: `restoreVault` validates and
- * decrypts BEFORE any write (backup.ts:124-173) and `writeVault` clears in-transaction
- * (db.ts:233), so a bad file / wrong word attempt leaves a still-recoverable damaged vault
+ * NO pre-`clearVault`, NO refuse-over-damaged — council-killed: `restoreVault` (backup.ts) validates
+ * the file, opens its wrap and decrypts and decodes its model BEFORE any write, and `writeVault` clears
+ * in-transaction (db.ts:233), so a bad file / wrong word attempt leaves a still-recoverable damaged vault
  * untouched. A pre-clear here would DESTROY it — the one data-loss path this surface must never
  * reintroduce.
  *
@@ -16,7 +16,8 @@
  * step more: `confirm` stands between the new passphrase and the restore call, asks once, and offers
  * to keep the plan first. The ask is this screen's; the safety is the store's, which replaces only the
  * exact bytes the session proved unreadable, only after the file and the word are proven, and never
- * while another tab has the plan open (session.ts `restore`, backup.ts `restoreVault`).
+ * while another tab answers as the plan's writer, when the session proved the stored model unreadable
+ * (session.ts `restore`, backup.ts `restoreVault`).
  *
  * FAILURE ROUTING LIVES IN THE SEAM (`describeRestoreFailure`): each failure lands back on the
  * step that can fix it — wrong word re-opens the WORD field, a damaged file re-opens the FILE
@@ -48,7 +49,7 @@ import type { FloorCheckedPassphrase } from '@crypto/kdf'
 type Step = 'file' | 'word' | 'setNew' | 'confirm' | 'restoring' | 'error'
 
 type FileErrorKey = 'restoreFileReadError' | 'restoreFileDamaged' | 'unlockNewerVersion'
-type OpErrorKey = 'restoreVaultExists' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed'
+type OpErrorKey = 'restoreVaultExists' | 'restoreReplaceChanged' | 'restoreOpenElsewhere' | 'saveErrorQuota' | 'saveErrorFailed'
 
 export function RestoreFlow({
   onRestored,
@@ -175,7 +176,7 @@ export function RestoreFlow({
         onExitToUnlock()
         return
       }
-      const message = describeRestoreFailure(result)
+      const message = describeRestoreFailure(result, replaces)
       switch (message.anchor) {
         case 'file':
           setFileError(message.key)
@@ -371,8 +372,8 @@ export function RestoreFlow({
             <VaultHeading ref={headingRef}>{copy.restoreHeading}</VaultHeading>
             <FieldNote>{copy[opError]}</FieldNote>
             <div className={VAULT_ACTIONS}>
-              {opError === 'restoreVaultExists' ? (
-                // vault-exists is NOT transient — a retry deterministically re-refuses (backup.ts:135),
+              {opError === 'restoreVaultExists' || opError === 'restoreReplaceChanged' ? (
+                // vault-exists is NOT transient — a retry deterministically re-refuses (backup.ts:164),
                 // so the primary action matches the copy's own instruction: reload (re-probes fresh,
                 // and the healthy vault routes to the unlock screen). Ultramode review 2026-07-02.
                 <Button variant="primary" onClick={() => window.location.reload()}>

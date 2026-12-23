@@ -99,7 +99,7 @@ async function deleteRecord(db: VaultDb, key: 'model' | 'passphraseWrap' | 'reco
   await tx.done
 }
 
-/** Rot one byte of the stored model's ciphertext: three whole-shaped records, and a model no credential opens.
+/** Rot one byte of the stored model's ciphertext: three whole-shaped records, and a model that fails authentication.
  *  Returns the damaged record now on disk. */
 async function rotModel(db: VaultDb): Promise<ModelRecord> {
   const loaded = await loadVault(db)
@@ -556,11 +556,18 @@ describe('restore over a plan this session PROVED unreadable', () => {
     expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'open-in-another-tab' })
     expect(await rawStore(db)).toEqual(before)
 
-    // The good copy lands from that tab. The restore asked for against the damaged bytes is refused from then on.
+    // The good copy lands from that tab, which stays OPEN and goes on answering the probe. The next ask must read the
+    // disk and say the plan changed: told again to save there, he could never get past a thing he has already done.
     const kept = { ...MODEL, annualSpendingReal: 54_000 }
     expect((await otherTab.save(kept)).ok).toBe(true)
+    const repaired = await rawStore(db)
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(otherTab.status(), '[non-vacuity] that tab was open when the restore asked').toBe('unlocked')
+
+    // …and with that tab gone the restore asked for against the damaged bytes is still refused.
     await otherTab.lock()
     expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, newPass)).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await rawStore(db)).toEqual(repaired)
     expect(await session.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: false })
     expect(session.currentModel()).toEqual(kept)
   })
@@ -806,6 +813,22 @@ describe('single-active-writer (BroadcastChannel second-tab detection)', () => {
     const result = await tabB.recoveryUnlock(RECOVERY_PASSPHRASE)
     expect(result).toEqual({ ok: false, reason: 'open-in-another-tab' })
     await tabA.lock()
+  })
+
+  it('PLANTED-FAIL: a DAMAGED plan open in another tab is named damaged on the recovery route, never "open elsewhere" (those words say to close the tab that may hold the last good copy)', async () => {
+    const { db } = await vaultedSession() // the writer, still open and holding the good copy
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await rotModel(db)
+    const before = await rawStore(db)
+    const tabB = createSession(db)
+    expect(await tabB.recoveryUnlock(RECOVERY_PASSPHRASE)).toMatchObject({ reason: 'data-damaged', remedy: 'restore' })
+    // [non-vacuity] The other tab is still answering: the restore this face offers is refused for it and writes nothing.
+    expect(await tabB.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+      ok: false,
+      reason: 'open-in-another-tab',
+    })
+    expect(await rawStore(db)).toEqual(before)
   })
 
   it('a read-only second tab is refused setNewPassphrase (it must not hijack the wrap from under the writer)', async () => {

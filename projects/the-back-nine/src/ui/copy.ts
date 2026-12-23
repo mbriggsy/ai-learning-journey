@@ -1327,12 +1327,16 @@ export const copy = {
   restoreVaultExists: 'This browser already has a saved plan. Reload the page, then open it with your passphrase.',
   // The restore that REPLACES a damaged plan (2026-12-23): the one ask before it, and the refusal while another tab has
   // the plan open. The warning's order is the store's own (`backup.ts`): the file and the word are proven, then one write.
+  // `restoreReplaceChanged` is `restoreVaultExists` on this flow, where a plan was here before the ask (another tab has
+  // saved it since). A device that started empty had no plan to change and asked for no replace, so it keeps the other.
   restoreReplaceAsk: 'Replace the saved plan with your backup?',
   restoreReplaceWarn:
     'B9 checks your backup file and your recovery word first. If they don’t open the backup, B9 changes nothing. If they do, B9 deletes the damaged plan and saves the plan from your backup. Changes you made after that backup are gone.',
   restoreReplaceYes: 'Replace the saved plan',
   restoreReplaceNo: 'Keep the saved plan',
-  restoreOpenElsewhere: 'Your plan is open in another tab. Save it there first. That tab may hold a copy B9 can read.',
+  restoreReplaceChanged: 'The saved plan has changed, so B9 replaced nothing. Reload the page to open it.',
+  restoreOpenElsewhere:
+    'Your plan is open in another tab. That tab may hold a copy B9 can read. Change an entry there and save the change. Then try again here.',
   restoreWordIntro: 'Enter the recovery word that opens your backup file. You’ll set a new passphrase next.',
   restoreNewPassIntro: 'Your new passphrase will open your plan in this browser. When you save it, B9 tries your recovery word on your backup file.',
   // The restore surface's standing C(i) line (⚑ wording = Briggsy's cold-read, like recoverBothLostNote).

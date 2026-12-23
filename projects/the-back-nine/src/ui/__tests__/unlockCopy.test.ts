@@ -128,8 +128,9 @@ describe('the copy CONTENT law — keys are routed above; these pin the WORDS (u
     expect(copy.unlockDataUnopenable).not.toMatch(/damag|corrupt/i)
   })
 
-  it('the other-tab refusal of a replace says to SAVE there, never to close it (that tab may hold the last good copy)', () => {
-    expect(copy.restoreOpenElsewhere).toMatch(/save it there/i)
+  it('the other-tab refusal of a replace says to CHANGE and SAVE there, never to close it (that tab may hold the last good copy)', () => {
+    // A tab with no unsaved change offers no Save, so the change comes first or the advice cannot be followed.
+    expect(copy.restoreOpenElsewhere).toMatch(/change an entry there and save the change/i)
     expect(copy.restoreOpenElsewhere).not.toMatch(/close/i)
   })
 
@@ -175,6 +176,11 @@ describe('describeRestoreFailure — the Fork A failure routing (copy + the step
       key: 'restoreVaultExists',
       anchor: 'operation',
     })
+    // The same refusal of a REPLACE: only there was a plan on the disk to change, and a replace to turn down.
+    expect(describeRestoreFailure({ ok: false, reason: 'vault-exists' }, true)).toEqual({
+      key: 'restoreReplaceChanged',
+      anchor: 'operation',
+    })
     expect(describeRestoreFailure({ ok: false, reason: 'open-in-another-tab' })).toEqual({
       key: 'restoreOpenElsewhere',
       anchor: 'operation',
@@ -202,8 +208,10 @@ describe('describeRestoreFailure — the Fork A failure routing (copy + the step
       { ok: false, reason: 'write-failed', detail: '' },
     ]
     for (const f of allReasons) {
-      const m = describeRestoreFailure(f) // throws (never default) if a reason is ever left unmapped
-      expect(copy[m.key].length).toBeGreaterThan(0)
+      for (const replaces of [false, true]) {
+        const m = describeRestoreFailure(f, replaces) // throws (never default) if a reason is ever left unmapped
+        expect(copy[m.key].length).toBeGreaterThan(0)
+      }
     }
   })
 })

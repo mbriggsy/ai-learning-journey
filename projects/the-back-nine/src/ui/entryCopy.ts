@@ -85,7 +85,7 @@ export const entryCopy = {
   unlockWrongCredential:
     'That didn’t open it. Check for typos and look-alikes: a one and an l, a zero and an O. If your passphrase and your recovery word both fail here, the saved plan may be damaged. Then use your backup file in another browser.',
   unlockDataDamaged:
-    'B9 can’t read the plan saved in this browser. It looks damaged. Your backup file and your recovery word can bring it back.',
+    'B9 can’t read the plan saved in this browser. It looks damaged. Your backup file and your recovery word can bring back the plan in your backup.',
   // The plan decrypted whole and this build could not decode it (2026-12-23): not damage, so it never says so, and its
   // face carries the door to a newer version and never a restore.
   unlockDataUnopenable: 'This version of B9 can’t open the plan saved in this browser. A newer version of B9 may open it.',

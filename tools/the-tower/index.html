@@ -473,6 +473,9 @@ const SVG = 'http://www.w3.org/2000/svg'
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const KNOWN = new Set(['busy', 'idle', 'waiting'])
 const DEMO = new URLSearchParams(location.search).has('demo')
+// Opened from another device, through the door (door.mjs): this page can look, and nothing else. The board's two
+// actions answer at the laptop only, so the button and the hints for them are not offered here.
+const AWAY = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 
 let snap = { sessions: [], hub: null, pairs: [], total: 0, feed: [], cloud: [], ties: [] }
 const nodes = new Map() // session id, or a cloud lamp's id -> { root, inner, lamp, name, state, win, pip }
@@ -935,7 +938,7 @@ function sessionCard(box, s) {
     }
     if (mine.length > 8) item(ul, 'more', 'and ' + (mine.length - 8) + ' more')
   }
-  el('p', 'cap', box).textContent = 'Double-click the lamp to go to its terminal tab.'
+  if (!AWAY) el('p', 'cap', box).textContent = 'Double-click the lamp to go to its terminal tab.'
 }
 
 function cloudLead(c) {
@@ -949,16 +952,16 @@ function cloudLead(c) {
 
 // The board's own look at the cloud. The button shows while there is a cloud task to ask about.
 function paintLook() {
-  const k = snap.look ?? {}, b = $('look')
-  b.hidden = !k.any && !k.busy
+  const k = snap.look ?? {}, b = $('look'), none = !k.any && !k.busy
+  b.hidden = none || AWAY
   b.disabled = Boolean(k.busy)
   b.textContent = k.busy ? 'Asking the cloud' : 'Check now'
-  $('lookSaid').textContent = b.hidden ? ''
-    : k.busy ? 'A stopped session’s closing words take about ten seconds each to read.'
+  $('lookSaid').textContent = none ? '' : (
+    k.busy ? 'A stopped session’s closing words take about ten seconds each to read.'
     : k.failed === 'guard' ? 'Nothing was asked: the lookout’s guard did not pass its own check.'
     : k.failed ? 'The cloud did not answer the last look.'
     : k.at ? 'The board asked the cloud ' + howLong(k.at) + ' ago.'
-    : 'The board has not asked the cloud yet.'
+    : 'The board has not asked the cloud yet.') + (AWAY ? ' Check now works at the laptop only.' : '')
 }
 $('look').addEventListener('click', async () => {
   if (DEMO) return say('This is the demo. Nothing was asked.')
@@ -993,7 +996,7 @@ function cloudCard(box, c) {
     : c.state === 'due' && c.due > Date.now() ? 'It has not started, so there is nothing to ask the cloud yet.'
     : snap.look?.every
     ? 'This is what the cloud said the last time it was asked. The board asks every ' + Math.round(snap.look.every / 60000) + ' min while cloud work is live, and when you press Check now.'
-    : 'This is what the cloud said the last time it was asked, so this lamp can be behind. Press Check now, above the cloud lamps, to ask again.'
+    : 'This is what the cloud said the last time it was asked, so this lamp can be behind. ' + (AWAY ? 'Check now works at the laptop only.' : 'Press Check now, above the cloud lamps, to ask again.')
   if (c.link) el('p', 'cap', box).textContent = 'Double-click the lamp to open its page in Claude.'
 }
 
@@ -1159,6 +1162,7 @@ async function go(id) {
     else say('The board knows no page for ' + c.name + ' yet.')
     return
   }
+  if (AWAY) return say('A session’s terminal tab comes forward at the laptop only.')
   try {
     const r = await (await fetch('/go?id=' + encodeURIComponent(id), { method: 'POST' })).json()
     if (r.ok) return

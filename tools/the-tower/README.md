@@ -190,6 +190,50 @@ up from the session's process to its Windows Terminal, finds the tab whose title
 behind, the script taps Alt once and tries again, which is the usual way a background program is allowed to raise a
 window. A session whose tab was renamed by hand is not found.
 
+## The door: looking from another device
+
+`door.mjs` is a second small server: a read-only way in to the board for its owner, from a private network
+(Tailscale Serve). **It is built and checked, and it is not switched on.** Nothing starts it, no private network is
+installed, and the board still answers on this laptop only.
+
+- **It listens on `127.0.0.1` only** (port 9012), so nothing on the home network or the internet can connect to it.
+  The private network's own program on this laptop is the one meant to.
+- **It passes on two requests and no others:** `GET /` and `GET /events`. Every other method and path is refused at
+  the door and never reaches the board, so `POST /go` and `POST /look` cannot be used through it.
+- **It makes its own request to the board.** Nothing the visitor sent is passed on: no header, no query, no body.
+- **It opens for one login.** The private network puts the signed-in person's login in `Tailscale-User-Login` and
+  strips any copy a visitor sends. The door compares it with the one login in its settings. A request marked as
+  coming from the public internet (`Tailscale-Funnel-Request`) is refused whatever else it carries, so a mistaken
+  `funnel` command cannot publish the board. A tagged device carries no login, so the door refuses it: do not tag
+  the phone.
+- **It never takes "this laptop" from what a request says about itself.** Over HTTPS a visitor through Serve
+  chooses the `Host` that reaches the door (Tailscale's `serve.go` picks the route by the TLS name and passes the
+  visitor's own `Host` on). A door that let `Host: localhost` in without a login would let in anyone on the private
+  network; an earlier draft did, and a second session's review caught it on 2026-12-23. `--local` adds the laptop's
+  own names for the check, refuses any request that carries a header a proxy adds, and is never part of the command
+  that starts the door for real.
+- **Its settings are outside the repo**, in `~/.claude/the-tower-door.json`: `{ "hosts": ["<device>.<network>.ts.net"],
+  "owner": "<login>" }`. The repo is public; the login and the device name are not. With no file, or no owner in it,
+  the door answers nobody.
+- **The page knows it is away.** Opened at any name but the laptop's own, it hides `Check now`, says so beside it,
+  and a double-click on a session's lamp says that a terminal tab comes forward at the laptop only. A cloud lamp's
+  page at claude.ai still opens.
+- **It does not defend against a program on this laptop.** That program can already read the board directly.
+
+```
+node tools/the-tower/door-check.mjs
+```
+
+runs the door against a stand-in board that writes down every request that reaches it: 81 checks of who and what is
+refused, and that the board only ever sees the two requests. With the old `Host: localhost` bypass put back, 10 of
+them fail.
+
+**To switch it on** (each step is Briggsy's yes; none is done): install Tailscale on the laptop (a Windows
+administrator click at the laptop) and on the phone, and sign both in to one account; write the settings file; add a
+start-at-sign-in entry for `door.mjs` beside the board's; run `tailscale serve --bg http://127.0.0.1:9012`, never
+`funnel`; confirm `tailscale serve status` says `tailnet only`; then, from the phone, confirm the page opens with
+Tailscale on and does not with it off.
+
 ## What it cannot tell
 
 - **Working and stuck look the same on the lamp.** `Working for 2 hr 40 min` is the length of one turn, not of one

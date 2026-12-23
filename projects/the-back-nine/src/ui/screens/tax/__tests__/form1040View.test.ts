@@ -100,8 +100,8 @@ describe('form1040View', () => {
       workingYear: { ...r.workingYear!, payrollTax: 12_345 },
       taxParts: {
         taxFreeInterest: 3_100, interest: 2_300, qualifiedDividends: 4_200, gain: 15_200, pretaxTaxed: 21_000, inheritedTaxed: 5_900,
-        socialSecurityTaxed: 29_700, enteredInvestment: 1_700, agi: 254_600, deduction: 47_300, seniorBonus: 11_800, ordinaryTaxable: 192_100,
-        gainTaxable: 15_200, ordinaryTax: 33_333, gainsTax: 2_222, surtax: 741, additionalMedicare: 96, unknownKindTax: 615, stateTax: 9_400,
+        socialSecurityTaxed: 29_700, enteredInvestment: 1_700, agi: 254_600, deduction: 47_300, seniorBonus: 11_800, ordinaryTaxable: 193_200,
+        gainTaxable: 14_100, ordinaryTax: 33_333, gainsTax: 2_222, surtax: 741, additionalMedicare: 96, unknownKindTax: 615, stateTax: 9_400,
       },
     }
     const { all } = linesOf({ ...plan, meta: { ...plan.meta, statePriced: true }, rows: [row] })
@@ -154,6 +154,12 @@ describe('form1040View', () => {
     const retired = formOf(pa, yearOf(false), state).notes
     expect(retired).toContain(state)
     for (const n of [copy.taxYearWorking, copy.taxYearStateOnPay]) expect(retired).not.toContain(n)
+  })
+
+  it('the credits line speaks of the marketplace discount only in a year on the marketplace', () => {
+    const plan = rowsOf(DEV_SEEDS.healthnc)
+    const why = (on: boolean) => linesOf(plan, plan.meta.startCalendarYear + plan.rows.find((r) => (r.acaIncome !== undefined) === on)!.t).of('19, 20').why
+    expect([why(true), why(false)]).toEqual([copy.form1040CreditsWhy, copy.form1040NoCredits])
   })
 
   it('line 10 talks of deposits only in a year with pay, and line 15 of gains only where some are taxed', () => {

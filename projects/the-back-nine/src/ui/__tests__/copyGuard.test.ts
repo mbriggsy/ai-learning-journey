@@ -2571,6 +2571,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     calibrationGainsTop: slots.calibrationGainsTop(15),
     calibrationGainsIncome: slots.calibrationGainsIncome(2027, '195,000'),
     calibrationPiecesYear: slots.calibrationPiecesYear(2027),
+    calibrationPiecesRunsOut: slots.calibrationPiecesRunsOut(2049),
+    calibrationGainsUnused: slots.calibrationGainsUnused('98,900'),
     calibrationIncomeBrackets: slots.calibrationIncomeBrackets(2027, '195,000'),
     calibrationIncomeMedicare: slots.calibrationIncomeMedicare(2027, '212,000', 2029),
     calibrationIncomeMarketplace: slots.calibrationIncomeMarketplace(2027, '86,000'),

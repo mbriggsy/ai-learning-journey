@@ -774,7 +774,8 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(modest.lines.map((l) => l.id)).toEqual(['gains-0'])
     expect(modest.lattice.ceiling).toBeLessThanOrEqual(150_000)
     const none = at(rowsOf(seed('failing')), 'gains')
-    expect(none.kind === 'chart' && none.charts.map((c) => c.id)).not.toContain('gains')
+    if (none.kind !== 'chart') throw new Error(none.kind)
+    expect(none.charts.map((c) => c.id)).not.toContain('gains')
   })
 
   const notesOf = (v: CalibrationView): readonly string[] => {
@@ -798,14 +799,43 @@ describe('tax by year: what makes up the income, and the income against the gain
     }
   })
 
-  it('the income chart speaks of pay only for a plan with pay, and of HSA deposits only where the household makes them', () => {
+  it('the income chart speaks of pay only where a pre-tax deposit comes off it, and of HSA deposits only where the household makes them', () => {
     const widest = seed('tablewidest')
     const working = notesOf(at(rowsOf(widest, 4), 'pieces', null, makesHsaDeposits(widest)))
     expect(working).toEqual(expect.arrayContaining([copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]))
     const date = seed('date')
     expect(notesOf(at(rowsOf(date, 4), 'pieces', null, makesHsaDeposits(date)))).not.toContain(copy.taxEstimateHsaNote)
+    const noDeposits = rowsOf(seed('datemixed'), 4)
+    expect(noDeposits.rows[0]!.payByPerson.some((x) => x > 0)).toBe(true)
+    expect(notesOf(at(noDeposits, 'pieces'))).not.toContain(copy.calibrationPiecesPayNote)
     const retired = notesOf(at(rowsOf(seed('healthnc')), 'pieces'))
     for (const n of [copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]) expect(retired).not.toContain(n)
+  })
+
+  it('investment income entered for a working year: the income chart says which piece holds it', () => {
+    const plan = rowsOf(seed('datenc'), 4)
+    const entered: Ready = { ...plan, rows: plan.rows.map((r, i) => (i === 0 ? { ...r, taxParts: { ...r.taxParts!, enteredInvestment: 20_000, interest: 1_500 } } : r)) }
+    const v = pieces(entered)
+    expect(v.chartNotes).toContain(copy.calibrationPiecesEntered)
+    expect(v.pieces.find((p) => p.id === 'investment')!.amount).toBe('$21,500')
+    expect(pieces(rowsOf(seed('healthnc'))).chartNotes).not.toContain(copy.calibrationPiecesEntered)
+  })
+
+  it('a plan that runs out: its last year says the withdrawals are only what was left, other years don’t', () => {
+    const plan = rowsOf({ ...seed('failing'), enteredAccounts: seed('failing').enteredAccounts!.map((a) => ({ ...a, valueToday: a.valueToday! * 8 })) })
+    const last = plan.meta.startCalendarYear + plan.rows.at(-1)!.t
+    expect(plan.rows.at(-1)!.ranOut).toBe(true)
+    expect(pieces(plan, last).chartNotes).toEqual(expect.arrayContaining([copy.calibrationPiecesRanOut, slots.calibrationPiecesRunsOut(last)]))
+    expect(pieces(plan).chartNotes).not.toContain(copy.calibrationPiecesRanOut)
+    expect(pieces(plan).chartNotes).toContain(slots.calibrationPiecesRunsOut(last))
+  })
+
+  it('a year with no taxable income uses none of the 0% gains rate: its top is said once', () => {
+    const plan = rowsOf(seed('healthnc'))
+    const zero: Ready = { ...plan, rows: plan.rows.map((r, i) => (i === 0 ? { ...r, taxParts: { ...r.taxParts!, ordinaryTaxable: 0, gainTaxable: 0 } } : r)) }
+    const v = at(zero, 'gains')
+    if (v.kind !== 'chart') throw new Error(v.kind)
+    expect(v.readout.lines.map((l) => l.words)).toEqual([slots.calibrationGainsUnused('98,900')])
   })
 
   it('the gains chart names the 3.8% tax where some year of the plan owes it, and not elsewhere', () => {

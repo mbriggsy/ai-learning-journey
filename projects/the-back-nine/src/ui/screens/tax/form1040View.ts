@@ -121,7 +121,7 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
         line('16', copy.form1040IncomeTax, tax),
         ...part(copy.form1040GainsTax, p.gainsTax),
         blank('17', copy.form1040Amt, copy.form1040AmtWhy),
-        blank('19, 20', copy.form1040Credits, copy.form1040CreditsWhy),
+        blank('19, 20', copy.form1040Credits, r.acaIncome !== undefined ? copy.form1040CreditsWhy : copy.form1040NoCredits),
         line('23', copy.form1040Other, extra, r.earlyPretaxDraw ? { why: copy.taxYearEarlyDraw } : {}),
         ...part(copy.taxEstimatePartSurtax, p.surtax),
         ...part(copy.form1040AdditionalMedicare, p.additionalMedicare),

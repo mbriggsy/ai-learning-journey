@@ -221,12 +221,15 @@ export function yearTaxNotes(row: SplitRow, stateReading: string): string[] {
 export const stateClauseIn = (row: SplitRow, stateReading: string, clause: string | null): string[] =>
   clause === null || (row.workingYear !== undefined && stateReading === 'class-based') ? [] : [clause]
 
+/** Whether some working year takes a pre-tax deposit off its pay. */
+export const makesPretaxDeposits = (rows: readonly SplitRow[]): boolean =>
+  rows.some((r) => r.workingYear !== undefined && dollars(r.payByPerson.reduce((a, b) => a + b, 0) - r.payTaxableByPerson.reduce((a, b) => a + b, 0)) > 0)
+
 /** What the page's income leaves out, or can't, in the plan's working years: read off the rows, so never said of a plan
  *  that makes no such deposit. */
 function depositNotes(rows: readonly SplitRow[], ownHsaDeposits: boolean): string[] {
-  const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
   return [
-    ...(rows.some((r) => r.workingYear !== undefined && dollars(sum(r.payByPerson) - sum(r.payTaxableByPerson)) > 0) ? [copy.taxEstimateDepositsNote] : []),
+    ...(makesPretaxDeposits(rows) ? [copy.taxEstimateDepositsNote] : []),
     ...(ownHsaDeposits && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
   ]
 }

@@ -4023,7 +4023,7 @@ export const copy = {
   taxEstimateChartGains: 'Long-term gains rate',
   taxEstimateTitleRate: 'Your taxes as a share of your income',
   taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
-  taxEstimateTitleGains: 'The federal rate for your next dollar of long-term gains',
+  taxEstimateTitleGains: 'The federal long-term gains rate for your next dollar of gains',
   taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
   taxEstimateNoRate: 'You have no income for tax in any year, so there is no tax rate to chart.',
   // Every federal tax but payroll tax, so never the table's "Federal income tax", which is one of them.
@@ -4111,13 +4111,14 @@ export const copy = {
   form1040Amt: 'Alternative minimum tax',
   form1040AmtWhy: 'B9 doesn’t work this out.',
   form1040Credits: 'Credits',
+  form1040NoCredits: 'B9 counts no credits.',
   form1040CreditsWhy: 'B9 takes the marketplace discount off your premiums, not here. It counts no other credit.',
   form1040Other: 'Other taxes',
   form1040AdditionalMedicare: '0.9% Medicare tax on high pay',
   form1040TotalTax: 'Total tax',
   form1040Payroll: 'Social Security and Medicare tax on your pay',
   form1040AllTaxes: 'All the taxes B9 counts this year',
-  form1040PaymentsNote: 'The form’s later lines are left out. They cover the tax already withheld and what you still owe.',
+  form1040PaymentsNote: 'B9 leaves out the form’s later lines. They cover the tax already withheld and what you still owe.',
   taxYearNoSplit: 'B9 can show your tax by year once you enter your expenses while you work.',
   taxYearSomeNoSplit: 'The years you work aren’t shown. B9 needs your expenses while you work to figure their tax.',
   // --- Tax → Tax Strategies (Act 6 · RC8; `strategiesView.ts`, `summaryView.ts`, `taxRunsView.ts`): the solve's page.
@@ -4143,7 +4144,7 @@ export const copy = {
   calibrationGainsNote:
     'Taxable income here is everything left after deductions, long-term gains included. Your gains sit on top. The federal rate on the part under the 0% top is 0%. Above it the rate is 15%, then 20% above the 15% top.',
   // Where some year of the plan owes it: the note speaks for every year, so it names no year.
-  calibrationGainsSurtax: 'A year with high income also owes the 3.8% tax on investment income, on top of that rate.',
+  calibrationGainsSurtax: 'In some years you also owe the 3.8% tax on investment income, on top of that rate.',
   calibrationPiecesChart: 'What makes up your income',
   calibrationPiecesTitle: 'What makes up your income for tax, before deductions',
   calibrationPiecesPay: 'Pay',
@@ -4156,8 +4157,9 @@ export const copy = {
   calibrationPiecesDeduction: 'Deductions used',
   calibrationPiecesTaxable: 'Taxable income, gains included',
   calibrationPiecesNote:
-    'These are the taxed parts of your income. Roth withdrawals, tax-free interest and the untaxed part of Social Security aren’t in them. A sale from a brokerage account counts only its gain.',
+    'These are the parts of your income that count for tax, before deductions. Roth withdrawals, tax-free interest and the untaxed part of Social Security aren’t in them. A sale from a brokerage account counts only its gain.',
   calibrationPiecesPayNote: 'Pay is what is left after your pre-tax deposits to a 401(k) or an IRA.',
+  calibrationPiecesRanOut: 'Your money runs out this year. The withdrawals here are only what you could still draw.',
   calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
   calibrationTitleBrackets: 'Taxable income against the tax bracket tops',
   calibrationTitleMedicare: 'Income for Medicare against the surcharge lines',
@@ -11145,6 +11147,9 @@ export const slots = {
   calibrationGainsTop: (percent: number): string => `the top of the ${percent}% gains rate`,
   calibrationGainsIncome: (year: number, fig: string): string => `Taxable income in ${year}, long-term gains included: $${fig}.`,
   calibrationPiecesYear: (year: number): string => `Your income for tax in ${year}`,
+  calibrationPiecesRunsOut: (year: number): string => `In the steady market your money runs out in ${year}. B9 shows no income after that year.`,
+  /** A year whose taxable income prints $0: its gap would be the top itself, one figure said twice. */
+  calibrationGainsUnused: (value: string): string => `None of the 0% gains rate is used (its top is $${value}).`,
   calibrationIncomeBrackets: (year: number, fig: string): string => `Taxable income in ${year}: $${fig}.`,
   /** A Medicare income year names the bill it sets (R12: a Medicare room names the year its bill lands). */
   calibrationIncomeMedicare: (year: number, fig: string, billYear: number): string => `Income for Medicare in ${year}: $${fig}. It sets the ${billYear} bill.`,

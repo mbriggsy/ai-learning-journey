@@ -203,14 +203,14 @@ export const RC_PAIRS: readonly RcPair[] = [
   {
     a: 'lightGreen',
     b: 'sand',
-    where: 'series slots 3 and 10',
-    verdict: { kind: 'cue', cue: 'a printed name on each segment; never side by side unlabelled' },
+    where: 'series slots 3 and 10; what makes up your income: other income over pay',
+    verdict: { kind: 'cue', cue: 'a printed name on each segment, or other income’s vertical lines against solid pay, each named in the legend and the table' },
   },
   {
     a: 'sand',
     b: 'orange',
-    where: 'a sand fill beside an orange one',
-    verdict: { kind: 'cue', cue: 'a dash pattern of its own and an end label on each line' },
+    where: 'a sand fill beside an orange one; what makes up your income: pre-tax withdrawals over pay',
+    verdict: { kind: 'cue', cue: 'a dash pattern of its own and an end label on each line, or the withdrawals’ hatch against solid pay, each named in the legend and the table' },
   },
   {
     a: 'blue',

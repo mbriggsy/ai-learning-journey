@@ -35,7 +35,8 @@ Gain rates for a screen come from `capitalGainsBandsFor`, beside `bracketsFor`, 
 8. **What a year leaves out is said in that year**: Pennsylvania's tax on pay, the 10% tax on an early withdrawal. The state line is every figured
    page's, held back in a Pennsylvania working year, where it would say all the state's tax is counted. The early-withdrawal line says "may owe":
    the flag is a whole age of 59 or less, and can't see 59½ or a former employer's plan drawn from 55.
-9. **A plan dated on the essentials alone says so** (`meta.track`): its rows spend the essentials alone once work stops.
+9. **A plan dated on the essentials alone says so** (`meta.track`): its rows spend the essentials alone once work stops. Both tabs and every
+   Calibration chart say it in one sentence, `taxEstimateFloorTrack`.
 10. **The gains chart is the next dollar's rate**, true in a year with no gain. The table marks the row the last dollar sits in.
 11. **A year with no income has no rate**: an empty slot on the rate chart, never a 0% column.
 
@@ -52,7 +53,7 @@ Gain rates for a screen come from `capitalGainsBandsFor`, beside `bracketsFor`, 
 
 | Line | From | Blank, and why |
 |---|---|---|
-| 1a wages | `payTaxableByPerson` | |
+| 1a wages | `payTaxableByPerson`: pay less the pre-tax deposits (Roth and HSA deposits stay in it) | |
 | 2a tax-free interest, 3a qualified dividends | `taxFreeInterest`, `qualifiedDividends` | |
 | 2b and 3b together | `interest` + `qualifiedDividends` | B9 keeps interest and dividends as one figure |
 | 4b and 5b together | `pretaxTaxed` + `conversion` + `inheritedTaxed` | IRA and 401(k) money is one pool |
@@ -62,9 +63,9 @@ Gain rates for a screen come from `capitalGainsBandsFor`, beside `bracketsFor`, 
 | 9 total income | the sum | |
 | 10 adjustments | | not worked out |
 | 11a adjusted gross income | `agi` | |
-| 12e standard deduction | `deduction` − `seniorBonus` | B9 never itemizes |
+| 12e standard deduction | `deduction` − `seniorBonus`, the usual extra at 65 included | B9 never itemizes |
 | 12f, 13b | | not worked out |
-| 13a Schedule 1-A | `seniorBonus` | |
+| 13a Schedule 1-A | `seniorBonus`, the temporary deduction, through 2028 | |
 | 14, 15 taxable income | the sums | |
 | 16 tax | `ordinaryTax` + `gainsTax` | |
 | 17 | | no alternative minimum tax |

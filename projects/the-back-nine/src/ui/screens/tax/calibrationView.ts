@@ -57,9 +57,10 @@ import { marketplaceCrossing } from '../../marketplaceCrossing'
 import { sentenceDollars } from '../../yieldDollars'
 import { taxableYieldProfile } from '@intake/taxableYield'
 import type { TableMeta } from '../../workbench/tableRun'
+import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, isSplit, printed, type SplitRow } from './taxEstimateView'
+import { chosenYear, dollars, isSplit, makesPretaxDeposits, printed, type SplitRow } from './taxEstimateView'
 import { comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
 export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
@@ -399,6 +400,7 @@ function readGainLine(line: GainLine, income: number, frame: LineFrame): Calibra
   const name = slots.calibrationGainsTop(GAIN_LINE_PERCENT[line])
   if (cents(income) > cents(value)) return { id: line, state: 'over', words: slots.calibrationOver(printedApart(printed, shown), name, lineDollar(printed)) }
   if (readsAt((cents(value) - cents(income)) / 100, false)) return { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(printed)) }
+  if (shown === 0 && line === 'gains-0') return { id: line, state: 'under', words: slots.calibrationGainsUnused(lineDollar(printed)) }
   return { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, printed), name, lineDollar(printed)) }
 }
 
@@ -585,7 +587,7 @@ const PIECES: readonly { readonly id: string; readonly name: string; readonly co
   { id: 'social-security', name: copy.calibrationPiecesSocialSecurity, colorIndex: 9, pattern: 'solid', read: (r) => [r.taxParts.socialSecurityTaxed] },
   { id: 'pretax', name: copy.calibrationPiecesPretax, colorIndex: 2, pattern: 'hatch', read: (r) => [r.taxParts.pretaxTaxed] },
   { id: 'conversion', name: copy.calibrationPiecesConversion, colorIndex: 1, pattern: 'dots', read: (r) => [r.conversion] },
-  { id: 'inherited', name: copy.rdSourceInherited, colorIndex: INHERITED_COLOR_INDEX, pattern: 'zigzag', read: (r) => [r.taxParts.inheritedTaxed] },
+  { id: 'inherited', name: copy.form1040RetirementInherited, colorIndex: INHERITED_COLOR_INDEX, pattern: 'zigzag', read: (r) => [r.taxParts.inheritedTaxed] },
   { id: 'investment', name: copy.calibrationPiecesInvestment, colorIndex: 4, pattern: 'lines', read: (r) => [r.taxParts.interest, r.taxParts.enteredInvestment] },
   { id: 'gains', name: copy.calibrationPiecesGains, colorIndex: 0, pattern: 'solid', read: (r) => [r.taxParts.gain] },
 ]
@@ -632,10 +634,11 @@ function piecesView(
     chartNotes: [
       ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
-      ...(rows.some((r) => pieceOf(r.payByPerson) > 0) ? [copy.calibrationPiecesPayNote] : []),
+      ...(makesPretaxDeposits(rows) ? [copy.calibrationPiecesPayNote] : []),
       ...(input.ownHsaDeposits === true && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
       ...(rows.some((r) => r.taxParts.enteredInvestment >= 1) ? [copy.calibrationPiecesEntered] : []),
-      ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),
+      ...(row.ranOut ? [`${copy.calibrationPiecesRanOut}${stillHeld(row)}`] : []),
+      ...(last.ranOut ? [slots.calibrationPiecesRunsOut(start + last.t)] : []),
     ],
     notes: [...notes, ...(input.ruleClause != null ? [input.ruleClause] : [])],
     updating: plan.updating,

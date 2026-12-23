@@ -1048,7 +1048,7 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
     <>
       {([0, 1] as const).map((i) => {
         const p = tablePerson(draft, i, 0, 0)
-        const label = slots.trayStopPerson(p.mid, p.you)
+        const label = slots.trayStopPerson(p.label, p.you)
         const moved = form.years[i] !== plan.years[i]
         const move = (y: number | undefined) => send(stopsMove(offer, form, i, y ?? plan.years[i]))
         return (
@@ -1099,12 +1099,12 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
               rowId="stop-year:pay"
               {...mine}
               indent
-              label={copy.laterStopPayLabel}
+              label={copy.trayStopsPay}
               compared={planOwn?.pay === undefined ? '' : slots.trayDollars(formatMoney(planOwn.pay))}
               {...error('pay')}
               control={
                 <MoneyInput
-                  label={copy.laterStopPayLabel}
+                  label={copy.trayStopsPay}
                   hideLabel
                   value={form.pay}
                   changed={form.pay !== undefined && form.pay !== planOwn?.pay}
@@ -1119,13 +1119,13 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
             rowId="stop-year:covers"
             {...mine}
             indent
-            label={copy.laterStopCoversLegend}
+            label={copy.laterStopRowCovers}
             compared={planOwn === undefined ? '' : labelOf(coverItems, yesNo(planOwn.covers))}
-            {...planBack(copy.laterStopCoversLegend, form.covers !== planOwn?.covers, { ...form, covers: planOwn?.covers })}
+            {...planBack(copy.laterStopRowCovers, form.covers !== planOwn?.covers, { ...form, covers: planOwn?.covers })}
             {...error('covers')}
             control={
               <Select<'yes' | 'no'>
-                label={copy.laterStopCoversLegend}
+                label={copy.laterStopRowCovers}
                 hideLabel
                 items={coverItems}
                 value={yesNo(form.covers) ?? null}

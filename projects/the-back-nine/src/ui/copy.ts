@@ -3432,6 +3432,7 @@ export const copy = {
   // --- The what-if tray's own later stop, new income and new account ---
   trayStopsRow: 'The year each of you stops working',
   trayStopsNote: 'B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.',
+  trayStopsPay: 'Yearly pay, before tax',
   trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
   // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
   trayStopsApplyNote: 'Apply writes how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
@@ -9130,7 +9131,7 @@ export const slots = {
   /** A repeating line's figure in the tray (gap 4's U9): the cost each time and how often, never "a year"; "every N years" held on one line (no-break spaces: free, the phone split "5" from "years"). */
   trayLineEvery: (amount: string, everyYears: number): string => `$${amount} every\u00a0${everyYears}\u00a0years`,
   /** The what-if tray's own later stop, new income and new account. */
-  trayStopPerson: (mid: string, you: boolean): string => `The year ${mid} ${you ? 'stop' : 'stops'} working`,
+  trayStopPerson: (who: string, you: boolean): string => `${who} ${you ? 'stop' : 'stops'} working`,
   trayStopsWindow: (min: number, max: number): string => `The first of you can stop from ${min} to ${max}. Enter a year in that range.`,
   trayStopsGap: (years: number): string => `B9 can try up to ${years} years between your two stops. Enter a closer year.`,
   trayIncomePays: (amount: string, fromAge: number | null): string => `$${amount} a year${fromAge === null ? '' : `, from age ${fromAge}`}`,

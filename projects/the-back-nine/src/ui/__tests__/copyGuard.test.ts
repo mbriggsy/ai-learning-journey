@@ -1430,7 +1430,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxStratHeirDefault: slots.taxStratHeirDefault('24'),
     // The lever rail (Act 5, U15).
     workbenchRailEven: [slots.workbenchRailEven('about 7 of 10 odds'), slots.workbenchRailEven('7 of 10', 'full'), slots.workbenchRailEven('7 of 10', 'floor')].join(' '),
-    trayStopPerson: [slots.trayStopPerson('Sam', false), slots.trayStopPerson('you', true)].join(' '),
+    trayStopPerson: [slots.trayStopPerson('Sam', false), slots.trayStopPerson('You', true)].join(' '),
     trayStopsWindow: slots.trayStopsWindow(2026, 2036),
     trayStopsGap: slots.trayStopsGap(20),
     trayIncomePays: [slots.trayIncomePays('24,000', 65), slots.trayIncomePays('24,000', null)].join(' '),

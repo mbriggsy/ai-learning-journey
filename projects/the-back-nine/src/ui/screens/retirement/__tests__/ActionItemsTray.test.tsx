@@ -49,7 +49,7 @@ beforeEach(() => {
 /** One person's own stop box, by its words. */
 const stopLabel = (d: ScenarioDraft, i: number): string => {
   const p = tablePerson(d, i, 0, 0)
-  return slots.trayStopPerson(p.mid, p.you)
+  return slots.trayStopPerson(p.label, p.you)
 }
 const SEED = 0xbada55
 
@@ -1152,7 +1152,7 @@ describe('who works longer, an income and an account in the tray (schema version
     expect(l.many.request, 'no run of half an answer').not.toHaveBeenCalled()
     await pick(copy.laterStopJobLegend, copy.laterStopJobSame)
     expect(within(tray()).getByText(copy.trayStopsCoversNeeded)).toHaveAttribute('role', 'alert')
-    await pick(copy.laterStopCoversLegend, copy.laterStopCoversYes)
+    await pick(copy.laterStopRowCovers, copy.laterStopCoversYes)
     fireEvent.click(refresh())
     expect(l.many.request).toHaveBeenCalledTimes(1)
     await l.settleWhatIf()

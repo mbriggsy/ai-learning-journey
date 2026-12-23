@@ -14,6 +14,7 @@ import { copy, slots } from '../../../copy'
 import { formatActionableDollar, formatCeilingDollar } from '../../../money'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
+import { makesHsaDeposits } from '../taxEstimateView'
 import { calibrationView, yieldSourceOf, type CalibrationChart, type CalibrationInput, type CalibrationView } from '../calibrationView'
 
 /**
@@ -28,11 +29,11 @@ type Ready = Extract<RunRows, { kind: 'ready' }>
 
 /** `offsetYears`: a working household's rows at that stop year, as the date route's crowned answer reads them (the stub
  *  `tableRun.test.ts` uses: the band's offset is all the table base reads of the outcome). */
-function rowsOf(draft: ScenarioDraft, offsetYears?: number): Ready {
+function rowsOf(draft: ScenarioDraft, offsetYears?: number, track: 'lifestyle' | 'floor' = 'lifestyle'): Ready {
   const answer =
     offsetYears === undefined
       ? { kind: 'headline', tier: 'final', draft, inputKey: 'k' }
-      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
+      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track } } as unknown as DateSearchOutcome }
   const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run') throw new Error(`no run: ${run.kind}`)
   const ask = run.views.steady
@@ -731,8 +732,8 @@ describe('calibrationView: a year with no taxable income (the U11 cold read, B27
 })
 
 describe('tax by year: what makes up the income, and the income against the gains rates', () => {
-  const at = (plan: Ready, chart: CalibrationChart, year: number | null = null) =>
-    calibrationView({ chart, year, plan, without: null, rothPlan: undefined, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false })
+  const at = (plan: Ready, chart: CalibrationChart, year: number | null = null, ownHsaDeposits = false) =>
+    calibrationView({ chart, year, plan, without: null, rothPlan: undefined, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false, ownHsaDeposits })
   const pieces = (plan: Ready, year: number | null = null) => {
     const v = at(plan, 'pieces', year)
     if (v.kind !== 'pieces') throw new Error(v.kind)
@@ -774,5 +775,44 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(modest.lattice.ceiling).toBeLessThanOrEqual(150_000)
     const none = at(rowsOf(seed('failing')), 'gains')
     expect(none.kind === 'chart' && none.charts.map((c) => c.id)).not.toContain('gains')
+  })
+
+  const notesOf = (v: CalibrationView): readonly string[] => {
+    if (v.kind !== 'chart' && v.kind !== 'pieces') throw new Error(v.kind)
+    return v.chartNotes
+  }
+
+  it('a plan dated on the essentials alone says so first on every chart it draws; a plan on its full budget on none', () => {
+    const floor = rowsOf(seed('datemixed'), 10, 'floor')
+    expect(floor.meta.track).toBe('floor')
+    const full = rowsOf(seed('healthnc'))
+    for (const [plan, says] of [[floor, true], [full, false]] as const) {
+      const first = at(plan, 'brackets')
+      if (first.kind !== 'chart') throw new Error(first.kind)
+      expect(first.charts.length).toBeGreaterThan(2)
+      for (const { id } of first.charts) {
+        const v = at(plan, id)
+        expect((v.kind === 'chart' || v.kind === 'pieces') && v.chart).toBe(id)
+        expect(notesOf(v)[0] === copy.taxEstimateFloorTrack, id).toBe(says)
+      }
+    }
+  })
+
+  it('the income chart speaks of pay only for a plan with pay, and of HSA deposits only where the household makes them', () => {
+    const widest = seed('tablewidest')
+    const working = notesOf(at(rowsOf(widest, 4), 'pieces', null, makesHsaDeposits(widest)))
+    expect(working).toEqual(expect.arrayContaining([copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]))
+    const date = seed('date')
+    expect(notesOf(at(rowsOf(date, 4), 'pieces', null, makesHsaDeposits(date)))).not.toContain(copy.taxEstimateHsaNote)
+    const retired = notesOf(at(rowsOf(seed('healthnc')), 'pieces'))
+    for (const n of [copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]) expect(retired).not.toContain(n)
+  })
+
+  it('the gains chart names the 3.8% tax where some year of the plan owes it, and not elsewhere', () => {
+    const plan = rowsOf(seed('healthnc'))
+    const withSurtax = (surtax: number): Ready => ({ ...plan, rows: plan.rows.map((r, i) => ({ ...r, taxParts: { ...r.taxParts!, surtax: i === 3 ? surtax : 0 } })) })
+    expect(notesOf(at(withSurtax(500), 'gains'))).toContain(copy.calibrationGainsSurtax)
+    expect(notesOf(at(withSurtax(0), 'gains'))).not.toContain(copy.calibrationGainsSurtax)
+    expect(notesOf(at(withSurtax(500), 'brackets'))).not.toContain(copy.calibrationGainsSurtax)
   })
 })

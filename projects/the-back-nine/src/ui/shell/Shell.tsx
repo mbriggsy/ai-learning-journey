@@ -1664,6 +1664,7 @@ export default function Shell({
         answerKey: runKey,
         yieldSource: yieldSourceOf(committedAnswer.draft),
         mixMoves: liveMixPath(committedAnswer.draft) !== null,
+        ownHsaDeposits: makesHsaDeposits(committedAnswer.draft),
         ruleClause: planRuleScope(committedAnswer),
       })}
       chart={calChart}

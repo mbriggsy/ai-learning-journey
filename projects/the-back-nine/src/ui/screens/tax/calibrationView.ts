@@ -227,6 +227,8 @@ export interface CalibrationInput {
   readonly yieldSource?: YieldSource
   /** The plan's mix shifts, so its brokerage rates move from the forms' or today's estimate (the shifting mix build). */
   readonly mixMoves?: boolean
+  /** `makesHsaDeposits` of the committed draft: the income chart says B9 leaves those deposits in the pay. */
+  readonly ownHsaDeposits?: boolean
   /** R23's line (gap 9's U9), where the plan holds a spending style: both areas are your plan with spending as entered
    *  (a rule moves pre-tax draws and so the room under a line). The notes' last line on the figured view; null or absent
    *  with none. */
@@ -591,6 +593,9 @@ const PIECES: readonly { readonly id: string; readonly name: string; readonly co
 /** A piece as it prints: its parts each to the dollar, as `printedIncomeOf` sums them. */
 const pieceOf = (parts: readonly number[]): number => parts.reduce((s, x) => s + dollars(x), 0)
 
+/** Said on every chart of a plan dated on the essentials alone: its rows spend the essentials once work stops. */
+const floorTrackNote = (plan: Extract<RunRows, { kind: 'ready' }>): string[] => (plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : [])
+
 function piecesView(
   input: CalibrationInput,
   plan: Extract<RunRows, { kind: 'ready' }>,
@@ -625,7 +630,10 @@ function piecesView(
     taxable: printed(total - deduction),
     crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false) : null,
     chartNotes: [
+      ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
+      ...(rows.some((r) => pieceOf(r.payByPerson) > 0) ? [copy.calibrationPiecesPayNote] : []),
+      ...(input.ownHsaDeposits === true && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
       ...(rows.some((r) => r.taxParts.enteredInvestment >= 1) ? [copy.calibrationPiecesEntered] : []),
       ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),
     ],
@@ -774,8 +782,10 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   })()
 
   const chartNotes = [
+    ...floorTrackNote(plan),
     ...(chart === 'brackets' ? [copy.calibrationBracketsNote] : []),
     ...(chart === 'gains' ? [copy.calibrationGainsNote] : []),
+    ...(chart === 'gains' && shown.some((x) => dollars(x.taxParts?.surtax ?? 0) > 0) ? [copy.calibrationGainsSurtax] : []),
     // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
     ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),

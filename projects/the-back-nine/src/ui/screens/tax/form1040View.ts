@@ -12,7 +12,7 @@
 import { copy, slots } from '../../copy'
 import type { RunRows } from '../retirement/cashFlowsView'
 import type { MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, printed, yearTaxNotes, type SplitRow } from './taxEstimateView'
+import { chosenYear, dollars, printed, stateClauseIn, yearTaxNotes, type SplitRow } from './taxEstimateView'
 
 export interface FormLine {
   /** The form's own line number, or two that share a row; empty for a part of the row above and for lines off the form. */
@@ -98,7 +98,7 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
         line('7a', copy.form1040Gain, gain),
         line('8', copy.form1040Additional, additional, additionalWhy.length > 0 ? { why: additionalWhy.join(' ') } : {}),
         line('9', copy.form1040TotalIncome, total, { role: 'total' }),
-        blank('10', copy.form1040Adjustments, copy.form1040AdjustmentsWhy),
+        blank('10', copy.form1040Adjustments, sum(r.payByPerson) > 0 ? copy.form1040AdjustmentsWhy : copy.form1040NotCounted),
         line('11a', copy.form1040Agi, total, { role: 'total' }),
       ],
     },
@@ -111,7 +111,7 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
         line('13a', copy.form1040Senior, bonus),
         blank('13b', copy.form1040Business, copy.form1040NotCounted),
         line('14', copy.form1040DeductionTotal, standard + bonus, { role: 'total' }),
-        line('15', copy.form1040Taxable, total - standard - bonus, { role: 'total' }),
+        line('15', copy.form1040Taxable, total - standard - bonus, { role: 'total', ...(dollars(p.gainTaxable) > 0 ? { why: copy.form1040TaxableWhy } : {}) }),
       ],
     },
     {
@@ -122,7 +122,7 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
         ...part(copy.form1040GainsTax, p.gainsTax),
         blank('17', copy.form1040Amt, copy.form1040AmtWhy),
         blank('19, 20', copy.form1040Credits, copy.form1040CreditsWhy),
-        line('23', copy.form1040Other, extra, r.earlyPretaxDraw ? { why: copy.form1040EarlyWhy } : {}),
+        line('23', copy.form1040Other, extra, r.earlyPretaxDraw ? { why: copy.taxYearEarlyDraw } : {}),
         ...part(copy.taxEstimatePartSurtax, p.surtax),
         ...part(copy.form1040AdditionalMedicare, p.additionalMedicare),
         line('24a', copy.form1040TotalTax, tax + extra, { role: 'total' }),
@@ -158,9 +158,11 @@ export function form1040View(input: Form1040Input): Form1040View {
     heading: scrubber.years[scrubber.index]!.text,
     sections: formSections(row, plan.meta.statePriced),
     notes: [
+      ...(plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
+      ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []),
       ...yearTaxNotes({ ...row, earlyPretaxDraw: false }, plan.meta.stateTaxReading), // line 23 says the early draw's
       copy.form1040PaymentsNote,
-      ...(input.stateClause !== null ? [input.stateClause] : []),
+      ...stateClauseIn(row, plan.meta.stateTaxReading, input.stateClause),
       ...(dollars(row.taxParts.unknownKindTax) > 0 ? [copy.taxYearUnknownKind] : []),
       ...(last.ranOut ? [slots.taxYearRunsOut(plan.meta.startCalendarYear + last.t)] : []),
       ...(rows.length < plan.rows.length ? [copy.taxYearSomeNoSplit] : []),

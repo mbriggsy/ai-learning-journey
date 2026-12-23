@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { simulate } from '@engine/simulate'
-import type { DateSearchOutcome } from '@shared/model'
+import type { DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy } from '../../../copy'
@@ -10,11 +10,11 @@ import { form1040View, type FormLine } from '../form1040View'
 import { taxEstimateView } from '../taxEstimateView'
 
 /** The 1040 on real seed rows: the form's own arithmetic, line against line, and the Estimate tab's total at its foot. */
-function rowsOf(draft: ScenarioDraft, offsetYears?: number): Extract<RunRows, { kind: 'ready' }> {
+function rowsOf(draft: ScenarioDraft, offsetYears?: number, track: 'lifestyle' | 'floor' = 'lifestyle'): Extract<RunRows, { kind: 'ready' }> {
   const answer =
     offsetYears === undefined
       ? { kind: 'headline', tier: 'final', draft, inputKey: 'k' }
-      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
+      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track } } as unknown as DateSearchOutcome }
   const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('no steady run')
   const { params, seed, options } = run.views.steady.request
@@ -22,8 +22,8 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number): Extract<RunRows, { 
   const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
   return { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: 'k' }
 }
-const formOf = (plan: RunRows, year: number | null = null) => {
-  const v = form1040View({ year, plan, stateClause: null })
+const formOf = (plan: RunRows, year: number | null = null, stateClause: string | null = null) => {
+  const v = form1040View({ year, plan, stateClause })
   if (v.kind !== 'form') throw new Error(v.words)
   return v
 }
@@ -48,7 +48,7 @@ describe('form1040View', () => {
         expect(n('15')).toBe(Math.max(0, n('11a') - n('14')))
         expect(n('24a')).toBe(n('16') + n('23'))
         expect(Math.abs(n('24a') - (p.ordinaryTax + p.gainsTax + p.surtax + p.additionalMedicare)), `${year} line 24a`).toBeLessThan(3)
-        const e = taxEstimateView({ chart: 'rate', year, plan, timeAxis: 'ages', stateClause: null })
+        const e = taxEstimateView({ chart: 'rate', year, plan, timeAxis: 'ages', stateClause: null, ownHsaDeposits: false })
         if (e.kind !== 'chart') throw new Error(e.words)
         expect(all.at(-1)!.amount, `${year}: the two tabs end on one total`).toBe(e.total.amount)
         expect(e.income).toContain(all.find((l) => l.line === '9')!.amount)
@@ -79,11 +79,89 @@ describe('form1040View', () => {
     for (const b of blanks) expect((b.why ?? '').length, b.line).toBeGreaterThan(0)
   })
 
-  it('line 8 says only what the household has: a pension’s real line, or the investment income entered', () => {
+  it('line 8 gives a reason only for income the household has, and names a pension or an annuity only as an if', () => {
     const plan = rowsOf(DEV_SEEDS.tablewidest, 4)
     expect(linesOf(plan).of('8').why).toBe(copy.form1040AdditionalWhy)
     const r = plan.rows[0]!
     const entered = { ...r, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, enteredInvestment: 10_000 } }
     expect(linesOf({ ...plan, rows: [entered] }).of('8').why).toBe(copy.form1040EnteredWhy)
+    expect(linesOf(rowsOf(DEV_SEEDS.healthnc)).of('8').why).toBeUndefined()
+  })
+
+  it('each figure sits on its own line: a row whose fields all differ, every line typed by hand', () => {
+    const plan = rowsOf(DEV_SEEDS.tablewidest, 4)
+    const r = plan.rows[0]!
+    const row: LedgerYearRow = {
+      ...r,
+      payTaxableByPerson: [101_000, 52_000],
+      otherIncomeByPerson: [{ ...r.otherIncomeByPerson[0]!, taxable: 8_800 }],
+      conversion: 17_000,
+      socialSecurity: 38_000,
+      workingYear: { ...r.workingYear!, payrollTax: 12_345 },
+      taxParts: {
+        taxFreeInterest: 3_100, interest: 2_300, qualifiedDividends: 4_200, gain: 15_200, pretaxTaxed: 21_000, inheritedTaxed: 5_900,
+        socialSecurityTaxed: 29_700, enteredInvestment: 1_700, agi: 254_600, deduction: 47_300, seniorBonus: 11_800, ordinaryTaxable: 192_100,
+        gainTaxable: 15_200, ordinaryTax: 33_333, gainsTax: 2_222, surtax: 741, additionalMedicare: 96, unknownKindTax: 615, stateTax: 9_400,
+      },
+    }
+    const { all } = linesOf({ ...plan, meta: { ...plan.meta, statePriced: true }, rows: [row] })
+    const numbered = Object.fromEntries(all.filter((l) => l.line !== '' && l.amount !== null).map((l) => [l.line, l.amount]))
+    expect(numbered).toEqual({
+      '1a': '$153,000', '2a': '$3,100', '3a': '$4,200', '2b, 3b': '$6,500', '4b, 5b': '$43,900', '6a': '$38,000', '6b': '$29,700', '7a': '$11,000',
+      '8': '$10,500', '9': '$254,600', '11a': '$254,600', '12e': '$35,500', '13a': '$11,800', '14': '$47,300', '15': '$207,300', '16': '$35,555',
+      '23': '$837', '24a': '$36,392',
+    })
+    expect(all.filter((l) => l.line === '').map((l) => [l.label, l.amount])).toEqual([
+      [copy.form1040RetirementDraw, '$21,000'],
+      [copy.form1040RetirementConversion, '$17,000'],
+      [copy.form1040RetirementInherited, '$5,900'],
+      [copy.form1040GainsTax, '$2,222'],
+      [copy.taxEstimatePartSurtax, '$741'],
+      [copy.form1040AdditionalMedicare, '$96'],
+      [copy.taxEstimatePartUnknown, '$615'],
+      [copy.taxEstimatePartState, '$9,400'],
+      [copy.form1040Payroll, '$12,249'],
+      [copy.form1040AllTaxes, '$58,656'],
+    ])
+  })
+
+  it('line 1a is pay less the pre-tax deposits, worked from the household: $262,000 − $22,000 + $188,000 − $19,000', () => {
+    expect(linesOf(rowsOf(DEV_SEEDS.tablewidest, 4)).of('1a').amount).toBe('$409,000')
+  })
+
+  it('a plan dated on the essentials alone says so first; a plan on its full budget does not', () => {
+    const floor = rowsOf(DEV_SEEDS.datemixed, 10, 'floor')
+    expect(floor.meta.track).toBe('floor')
+    expect(formOf(floor, 2040).notes[0]).toBe(copy.taxEstimateFloorTrack)
+    expect(formOf(rowsOf(DEV_SEEDS.healthnc)).notes).not.toContain(copy.taxEstimateFloorTrack)
+  })
+
+  it('an early draw: line 23 says the Estimate tab’s one sentence, and the notes don’t repeat it', () => {
+    const plan = rowsOf(DEV_SEEDS.healthnc)
+    const early = { ...plan, rows: [{ ...plan.rows[0]!, earlyPretaxDraw: true }] }
+    expect(linesOf(early).of('23').why).toBe(copy.taxYearEarlyDraw)
+    expect(formOf(early).notes).not.toContain(copy.taxYearEarlyDraw)
+    expect(linesOf(plan).of('23').why).toBeUndefined()
+  })
+
+  it('a working year in Pennsylvania never says its state tax is all counted, and links the last line to Cash Flows', () => {
+    const state = 'the state’s tax is all counted'
+    const pa = rowsOf({ ...DEV_SEEDS.datenc, retirementState: 'PA' }, 4)
+    const yearOf = (working: boolean) => pa.meta.startCalendarYear + pa.rows.find((r) => (r.workingYear !== undefined) === working)!.t
+    const work = formOf(pa, yearOf(true), state).notes
+    expect(work).toEqual(expect.arrayContaining([copy.taxYearWorking, copy.taxYearStateOnPay]))
+    expect(work).not.toContain(state)
+    const retired = formOf(pa, yearOf(false), state).notes
+    expect(retired).toContain(state)
+    for (const n of [copy.taxYearWorking, copy.taxYearStateOnPay]) expect(retired).not.toContain(n)
+  })
+
+  it('line 10 talks of deposits only in a year with pay, and line 15 of gains only where some are taxed', () => {
+    expect(linesOf(rowsOf(DEV_SEEDS.tablewidest, 4)).of('10').why).toBe(copy.form1040AdjustmentsWhy)
+    const plan = rowsOf(DEV_SEEDS.healthnc)
+    expect(linesOf(plan).of('10').why).toBe(copy.form1040NotCounted)
+    const gains = (gainTaxable: number) => linesOf({ ...plan, rows: [{ ...plan.rows[0]!, taxParts: { ...plan.rows[0]!.taxParts!, gainTaxable } }] }).of('15').why
+    expect(gains(100_000)).toBe(copy.form1040TaxableWhy)
+    expect(gains(0)).toBeUndefined()
   })
 })

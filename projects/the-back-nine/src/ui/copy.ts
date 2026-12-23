@@ -4856,9 +4856,9 @@ export const copy = {
   careMedicare: 'Medicare does not pay for long-term care.',
   careNoDoubleCount: 'If your expenses already hold a long-term care cost, take it out there. B9 adds this one on top.',
   // Only where one of them still works: a future can put care years before the stop, and the run keeps the pay there.
-  careWorkingNote: 'In some futures, care starts before work stops. B9 keeps the pay in those years, so your answer can look too good.',
+  careWorkingNote: 'In some futures, care starts before you stop working. B9 keeps the pay in those years, so your answer can look too good.',
   // The same fact on the Health Care page, so its list of costs left out stays complete: blank, and entered.
-  careHealthNoteBlank: 'B9 counts no long-term care cost in your plan. To add one, go to Profile, then Goals.',
+  careHealthNoteBlank: 'B9 counts no long-term care cost in your plan. To add one, go to Profile → Goals.',
   careHealthNoteEntered: 'Long-term care is in your plan. Its cost is part of Spending on Cash Flows, not of these premiums.',
   cashFlowsColCare: 'Long-term care, part of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.

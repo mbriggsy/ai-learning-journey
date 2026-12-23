@@ -25,6 +25,10 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
 
 - **Each open session is a lamp with its name under it.** The session that has talked the most in the last three hours
   sits in the middle, with a double ring. Every session it has messaged with today stands on the oval around it.
+  On a phone the oval stands tall, the lamps in two files down its sides, and the board grows down the page until
+  each lamp and label has its own room (`standTall` in `index.html` measures the labels as drawn). Measured
+  2026-12-23 at 390 px wide with 15 sessions: 7 lamps or labels sat on another session's before, none after, and
+  none with made-up crews of 1 to 28 at 320 to 700 px wide.
 - **A message is a streak of light** that leaves the sender and lands on the receiver. The line between two sessions gets
   thicker the more they have talked today, and fades the longer they have been quiet.
 - **Each state has its own shape and its own words**, so nothing depends on telling two colours apart:

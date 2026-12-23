@@ -1,0 +1,51 @@
+# Rules for a cloud build session (The Back Nine, the tower's branch `tower/rules`, 2026-12-23)
+
+You are a build session for The Back Nine (`projects/the-back-nine` in the `ai-learning-journey` repo), one of many working in parallel under
+a control tower, a session on the owner's laptop. The owner, Briggsy, said on 2026-12-23 that usage is free until the Christmas Day reset, to
+build as hard and fast as we can, and that the builds from his menu of RightCapital features go ahead now. You have your own machine: run
+tests, typechecks, builds and a browser freely. **You are one-way: the tower cannot message you and cannot read your chat. Everything you need
+to tell it goes through git, as below.**
+
+## Start
+1. `cd ai-learning-journey && git fetch origin`, then check out the branch your prompt names. Read the files your prompt names, whole.
+2. Read `projects/the-back-nine/TODO.md` (its landmines bite) and `projects/the-back-nine/docs/app-words.md`. The project `CLAUDE.md` is your
+   rule book. A document that names `PARALLEL.md`, `menu-map.md` or a record folder means files you cannot read; work from what is in the repo.
+
+## Rules
+- Work only on your branch. Never push to `main`, never force-push, never delete a remote branch. Push your branch after every unit.
+- A household that leaves your new fields blank gets today's answer to the byte (presence-keyed, `docs/architecture.md`). If your build would
+  move an existing answer, stop and say so in your report.
+- Engine or `intakeMap` code: each such commit message carries `engine identity: predicts none`, or names the keys or arms it means to move.
+- Saved shape, pricing-ledger version, solver version: several lanes move these today, in landing order. Build yours as main's number plus one,
+  keep the number in as few places as the step's file list allows (TODO.md names the list at `bcccff464`), write down every place you typed it,
+  and renumber when you rebase over a lane that landed first. One saved-shape step per lane; the floor rises in its own commit after it.
+- Shared files (`copy.ts`, `copyGuard.test.ts`, `model.ts`, `profileView.ts`, `routes.ts`, `Shell.tsx`, the engine's yearly loop): add your own
+  keys and blocks; never rename, move, sort or reformat. Other sessions are rewording every EXISTING sentence on the results pages today:
+  leave existing keys alone unless your build changes what a sentence means, and then that sentence is yours; list each one in your report.
+- New sentences follow `docs/app-words.md`. Words never wait on Briggsy, and no sentence is his ruling.
+- Nothing about Briggsy's household goes in the repo: no figures, family facts or holdings. Made-up figures in tests and pictures.
+- Sizable work that changes the engine or the saved plan: before building, run the three blind plan readers on your plan or spec
+  (`playbook/plan-readers.workflow.js`; `playbook/README.md` line 28 explains them), check each fault against the code, fix the real ones.
+- **Before EVERY ready, ONE fresh reader reviews what that ready holds** (a helper that never saw your planning, reading the diff cold for:
+  can an existing answer move; do the figures add up in every kind of year; does a screen compute what the engine did not give it; is every
+  sentence true and in the word rules; is colour ever the only signal). Fix what it confirms. No second round. No councils or reader panels.
+- Fixtures for any math come from an outside source worked by an independent path, never from the engine's own formula (DND 012).
+- Look at every page you change at 1440x731 (device scale 2) and 390x844 with made-up figures, in your own `chromium.launch()` against your own
+  `pnpm dev`; open the pictures and look at them. Chromium is preinstalled (`PLAYWRIGHT_BROWSERS_PATH`).
+- No push notifications, no email, nothing outside this repo and your branch. Do not run the squeaky-clean skill, edit `TODO.md`, or create
+  other sessions.
+- A spec or handoff that cites code by line: before a ready, rewrite it as the feature's short record with no line citations, or delete it.
+
+## Ready (for each item that lands by itself, and at the end)
+1. `git fetch origin && git rebase origin/main` (renumber a shape, ledger or solver step if main's moved).
+2. Run your test files, `pnpm typecheck`, `pnpm lint`, the e2e typecheck (TODO.md says how), `pnpm build`. If you changed `copy.ts` or another
+   file the docs cite by line: `pnpm doc:reanchor <origin/main's sha>` previews and `--apply` writes; commit the docs; then `pnpm verify:doc-stats`.
+3. **Write the ready report as the message of one EMPTY commit on top** (`git commit --allow-empty -m "ready(<lane>-<n>): report" -m "<report>"`).
+   The report: what he gets; engine, saved shape, ledger, solver and shared copy touched, with the identity prediction lines; tests and checks
+   run with counts and pass or fail; what the plan readers and the fresh reader found and what you changed; what you saw in the pictures at
+   both sizes; forks you took; every existing sentence you changed; anything the tower or Briggsy must decide (one plain sentence each, with
+   your pick); lessons worth keeping, one line each.
+4. Push your branch, then push that same commit as a new branch `ready/<lane>-<n>`. That branch is the signal the tower watches. Then carry on
+   with the next item on top; do not wait.
+5. If your context passes about 60%: push, write what is left at the top of your spec or record file, commit and push it, write a report
+   commit that says FULL and what is left, push it as `ready/<lane>-full`, and end.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { validateParams } from '@engine/simulate'
 import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
 import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
@@ -6,10 +7,11 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import type { EnteredAccount } from '@shared/model'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
+import { movedToYear } from '../../../../planMove'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
 import { profileStore } from '../../__tests__/profileStore'
 import { accountFormFromDraft } from '../accountFields'
-import { balanceRows, balancesNotes, buildAccountSave, buildBalancesEdit, moveChecks, movedToYear, movesToYear, type BalanceBoxId, type BalancesForm } from '../balancesFields'
+import { balanceRows, balancesNotes, buildAccountSave, buildBalancesEdit, moveChecks, movesToYear, type BalanceBoxId, type BalancesForm } from '../balancesFields'
 import { saveEdit } from '../drawerSave'
 import { buildSocialSecurity, ownSocialSecurityField, socialSecurityFormFrom } from '../incomeFields'
 
@@ -95,10 +97,12 @@ describe('a plan saved in one year and updated the next gives the same answer as
         { ...lines[0]!, startYear: 0, endYear: 0 }, // 2026 alone: ended, kept in the new first year
         { ...lines[1]!, startYear: 2, endYear: 6 }, // 2028 to 2032
         { ...lines[2]!, startYear: 1, everyYears: 3 }, // 2027, 2030, 2033…
-        ...lines.slice(3),
+        ...lines.slice(3), // $27,200 a year, for life
       ],
+      annualSpendingReal: 51_200, // 2026's: $18,000 + $27,200, and $6,000 of medical costs
       rothConversion: { annualAmountReal: 10_000, startYearOffset: 2, years: 3 }, // 2028 to 2030
     }
+    expect(validateParams(buildSpineParams(d)!), '[test setup] the engine takes the plan before the move').toBeNull()
     const built = buildBalancesEdit(d, everyBox(d, 5_000), NEXT_YEAR)
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -112,11 +116,13 @@ describe('a plan saved in one year and updated the next gives the same answer as
         { ...lines[2]!, startYear: 0, everyYears: 3 },
         ...lines.slice(3),
       ],
+      annualSpendingReal: 60_800, // 2027's: the groceries line ($9,600) is due that year
       rothConversion: { annualAmountReal: 10_000, startYearOffset: 1, years: 3 },
     }
     const moved = buildSpineParams(withLookBack(built.draft))
     expect(moved, `the moved plan runs: ${JSON.stringify(missingRequiredFacts(withLookBack(built.draft)))}`).not.toBeNull()
     expect(moved).toEqual(buildSpineParams(withLookBack(byHand)))
+    expect(validateParams(moved!), 'the engine takes the moved plan: its spending is its lines’ first-year total').toBeNull()
     expect(moved, '[non-vacuity] the lines and the Roth plan reach the run').not.toEqual(buildSpineParams(withLookBack({ ...byHand, budget: fresh.budget!, rothConversion: d.rothConversion! })))
   })
 
@@ -129,7 +135,7 @@ describe('a plan saved in one year and updated the next gives the same answer as
     expect(built.draft.health.irmaaMagiSeed).toBeUndefined()
     expect(scenarioFromDraft(built.draft).ready, 'a plan that can’t be saved would lose the balances to a closed tab').toBe(true)
     expect(missingRequiredFacts(built.draft).map((m) => m.labelKey)).toContain('qIrmaaSeedHeading')
-    expect(movedToYear(retired, 2026), 'no move, no change').toBe(retired)
+    expect(movedToYear(retired, 2026, 'drawer'), 'no move, no change').toBe(retired)
   })
 })
 
@@ -244,6 +250,24 @@ describe('an account’s own drawer', () => {
   it('a balance on a SAVED plan behind the calendar is refused, with where to go: one balance never moves a plan', () => {
     const built = buildAccountSave(working, 0, seed, { ...seed, valueToday: 777_000 }, NEXT_YEAR, { saved: true })
     expect(built).toEqual({ ok: false, fields: { value: slots.accountBalanceNeedsMove(2026) } })
+  })
+
+  it('a ticker corrected in an account’s list enters no balance: the date stays, and a saved plan behind the calendar takes it', () => {
+    const { manualBlend: _mix, ticker: _fund, ...bare } = working.enteredAccounts[0]!
+    const account: EnteredAccount = { ...bare, valueToday: 65_000, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }, { kind: 'cash', valueToday: 5_000 }] }
+    const d: ScenarioDraft = { ...working, enteredAccounts: [account, ...working.enteredAccounts.slice(1)] }
+    const form = accountFormFromDraft(d, { index: 0 })
+    const saveLines = (lines: typeof form.lines, today: number) => buildAccountSave(d, 0, form, { ...form, lines }, today, { saved: true })
+    for (const today of [SAVED + 3, NEXT_YEAR]) {
+      const corrected = saveLines([{ ...form.lines[0]!, ticker: 'VOO' }], today)
+      expect(corrected.ok, JSON.stringify(corrected)).toBe(true)
+      if (!corrected.ok) return
+      expect(corrected.draft.enteredAccounts[0]).toMatchObject({ balanceAsOf: SAVED, holdings: [{ ticker: 'VOO', valueToday: 60_000 }, { valueToday: 5_000 }] })
+      expect([corrected.draft.enteredAccounts[0]!.pastBalances, corrected.draft.startCalendarYear]).toEqual([undefined, 2026])
+    }
+    // A line's own dollars are a balance, even where the total is the same.
+    const split = saveLines([{ ...form.lines[0]!, valueToday: 45_000 }, { ...form.lines[0]!, key: '1', ticker: 'BND', valueToday: 15_000 }], SAVED + 3)
+    expect(split.ok && split.draft.enteredAccounts[0]!.balanceAsOf).toBe(SAVED + 3)
   })
 
   it('on a plan never saved (a setup left open over New Year) it moves the plan, as the pick-up of a kept setup does', () => {

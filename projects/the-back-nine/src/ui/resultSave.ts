@@ -183,9 +183,9 @@ export function persistSeedFor(normalized: CurrentScenario, diskSavedAt: number 
  *
  * NEVER `startCalendarYear`: the plan's first year is not when a balance was entered. A balance with no date SUPPRESSES
  * rather than fabricates: a save from before `savedAt` existed, which `draftFromScenario` has nothing to date it by, and
- * a balance entered in a setup before schema version 29. A plan never saved is read the same way as a saved one: a setup
- * kept in the browser and picked up in a later year is moved to that year (`asOfYear`) with last year's balances in it,
- * and this line is what says so. The same year (today's year less the oldest's is under 1) is not aged and stays quiet.
+ * a balance entered in a setup before schema version 29 and picked up in that setup's own year. A plan never saved is read
+ * the same way as a saved one: a setup kept in the browser and picked up in a later year is moved to that year with last
+ * year's balances in it, each dated in the year it was entered (`movedToYear`, `planMove.ts`), and this line says so. The same year (today's year less the oldest's is under 1) is not aged and stays quiet.
  */
 export function agedBalancesYearFor(draft: Pick<CurrentScenario, 'enteredAccounts'>, todayEpochDay: number): number | undefined {
   const oldest = oldestBalanceDay(draft.enteredAccounts)

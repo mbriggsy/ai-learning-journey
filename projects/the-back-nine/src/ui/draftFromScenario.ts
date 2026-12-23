@@ -45,7 +45,7 @@
  * What it does hold is its own `savedAt`, so an account with a balance and no day gets that day ({@link withBalanceDays}),
  * and a plan with no `savedAt` stays undated: never today, never a guess. Here for the ids' reason: the live draft and the
  * persist seed both come from this output, so the plan still opens "Saved". Never in the codec (a kept setup climbs the
- * same steps and has no save day) and never in `scenarioFromDraft` (a stamp per encode reads as unsaved for ever, insight
+ * same steps and has no save day: one picked up in a later year is dated as it moves, `planMove.ts`) and never in `scenarioFromDraft` (a stamp per encode reads as unsaved for ever, insight
  * 073). No params builder reads the day.
  */
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'

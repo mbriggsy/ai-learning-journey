@@ -1108,6 +1108,31 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     expect(document.querySelector('[data-plan-moved]')).toBeNull()
   })
 
+  // The review's findings 1 and 4: the pick-up moves the plan as the drawers do, its budget's total with it, and a balance
+  // entered before balances had days is dated in the year it was entered.
+  it('…and it is moved whole: a budget’s total is its new first year’s, and a balance with no day gets last December’s', async () => {
+    const year = new Date().getFullYear()
+    const [ira] = DEV_SEEDS.retired.enteredAccounts
+    const living = { id: 'living', category: 'other', label: 'Living', annualAmountReal: 60_000, tier: 'essentials', startYear: 0 } as const
+    const draft = {
+      ...DEV_SEEDS.retired,
+      startCalendarYear: year - 1,
+      budget: [living, { ...living, id: 'trip', annualAmountReal: 9_000, startYear: 1 }],
+      health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 6_000 },
+      annualSpendingReal: 66_000,
+    }
+    expect('balanceAsOf' in ira!, '[non-vacuity] kept with no day').toBe(false)
+    render(<IntakeApp resume={{ draft, step: 'family', completed: true }} />)
+    await screen.findByText('result stub')
+    const moved = appModel.getSnapshot().draft
+    expect([moved.startCalendarYear, moved.annualSpendingReal]).toEqual([year, 75_000])
+    expect(moved.enteredAccounts.map((a) => a.balanceAsOf)).toEqual([Date.UTC(year - 1, 11, 31) / 86_400_000])
+    cleanup()
+    render(<IntakeApp resume={{ draft: { ...draft, startCalendarYear: year }, step: 'family', completed: true }} />)
+    await screen.findByText('result stub')
+    expect('balanceAsOf' in appModel.getSnapshot().draft.enteredAccounts[0]!, 'picked up in its own year, no day is made up').toBe(false)
+  })
+
   it('…and over the stepper for a setup still half typed, where his pay and spending are entered', () => {
     const year = new Date().getFullYear()
     const kept = (y: number) => ({ draft: { ...DEV_SEEDS.retired, startCalendarYear: y }, step: 'savings', completed: false })

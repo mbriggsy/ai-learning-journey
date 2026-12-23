@@ -3,8 +3,10 @@
  * 2026-12-23). Pure.
  *
  * ONLY ENTERING A BALANCE MOVES ITS DATE. Before this, the one date was the plan's `savedAt`, which every save stamps: a
- * save of any other card made old balances look new. `balanceAsOf` is written here and nowhere else, by the two doors a
- * balance is entered through (the balances drawer and an account's own drawer).
+ * save of any other card made old balances look new. A day is written here for the two doors a balance is entered through
+ * (the balances drawer and an account's own drawer). A balance from before days existed gets one in two places, never
+ * today's: a saved plan's as it opens, from its own save day (`draftFromScenario`), and a kept setup's as it is picked up
+ * in a later year ({@link withUndatedFrom}, through `src/ui/planMove.ts`).
  *
  * THE OLD FIGURE IS KEPT. A balance a newer one replaces goes on the account's `pastBalances`, with the day it had been
  * entered, for a later net worth history. A correction on the same day replaces the figure and adds no point.
@@ -32,13 +34,15 @@ export function oldestBalanceDay(accounts: readonly Dated[] | undefined): number
   return all.length === 0 ? undefined : Math.min(...all)
 }
 
-const lineDollars = (a: EnteredAccount): string => JSON.stringify((a.holdings ?? []).map((h) => [h.kind, h.kind === 'fund' ? h.ticker : '', h.valueToday]))
+/** What an account's lines hold, in dollars alone: no ticker, and in no order. A ticker corrected, or the same lines listed
+ *  in another order, enters no balance. A line added or taken off does: the figures entered are not the same ones. */
+const lineDollars = (a: EnteredAccount): string => JSON.stringify((a.holdings ?? []).map((h) => h.valueToday).sort((x, y) => x - y))
 
 /** Whether an edit entered a balance: the account's figure moved, or, on an account that lists what it holds before and
- *  after, the dollars on one of its lines did. A new account with a balance counts. A name, a deposit or a mix does not,
- *  and neither does a change in HOW the same balance is held (a list in place of a mix by hand, a bank account made
- *  another kind): with the total unchanged no figure was entered, and dating it today would make an old balance read as
- *  new, the rosy side. */
+ *  after, the dollars on its lines did ({@link lineDollars}). A new account with a balance counts. A name, a deposit, a
+ *  ticker or a mix does not, and neither does a change in HOW the same balance is held (a list in place of a mix by hand,
+ *  a bank account made another kind): with the total unchanged no figure was entered, and dating it today would make an old
+ *  balance read as new, the rosy side. */
 export function balanceFigureMoved(was: EnteredAccount | undefined, now: EnteredAccount): boolean {
   if (now.valueToday === undefined) return false
   if (was === undefined || was.valueToday !== now.valueToday) return true
@@ -54,4 +58,13 @@ export function withBalanceEntered(was: EnteredAccount | undefined, now: Entered
   const past = replaced === undefined ? was?.pastBalances : [...(was?.pastBalances ?? []), replaced]
   const { pastBalances: _carried, ...rest } = now
   return { ...rest, balanceAsOf: today, ...(past !== undefined ? { pastBalances: past } : {}) }
+}
+
+/** The accounts of a setup begun in `year`, each balance with no day on it dated that year's last day: it was entered in that
+ *  year, before balances had days. The SAME list where every balance has its day. An account still owing its balance has
+ *  none to date. */
+export function withUndatedFrom(accounts: readonly EnteredAccount[], year: number): readonly EnteredAccount[] {
+  const undated = (a: EnteredAccount): boolean => a.valueToday !== undefined && a.balanceAsOf === undefined
+  const lastDay = Date.UTC(year, 11, 31) / 86_400_000
+  return accounts.some(undated) ? accounts.map((a) => (undated(a) ? { ...a, balanceAsOf: lastDay } : a)) : accounts
 }

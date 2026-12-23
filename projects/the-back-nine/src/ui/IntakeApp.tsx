@@ -22,7 +22,7 @@ import { draftIdentityKey, firstDateComing, type ScenarioDraft } from '@store/me
 import { deriveSavedRecommendationStatus, type SavedRecommendationStatus } from '@store/savedRecommendation'
 import { mintSavedRecommendation } from '@store/savedRecommendationMint'
 import { CURRENT_SCHEMA_VERSION, type SavedRecommendationV3 } from '@shared/model'
-import { asOfYear, type KeptSetup } from '@store/setupDraft'
+import type { KeptSetup } from '@store/setupDraft'
 import { appModel } from './appModel'
 import { setupKeeper } from './setupKeeper'
 import { scenarioFromDraft, currentEpochDay } from './scenarioFromDraft'
@@ -41,6 +41,7 @@ import type { ResultSaveProp } from './saveAnnouncer'
 import { ShellSlot } from './shell/ShellSlot'
 import { Stepper } from './screens/setup/Stepper'
 import { SETUP_STEPS } from './screens/setup/stepperView'
+import { movedToYear } from './planMove'
 import { movesToYear } from './screens/profile/drawers/balancesFields'
 import type { KeptEdit, KeptWriteOutcome } from './screens/retirement/planListView'
 import { LANDING, parseHash, routeEquals, routeHash, routeOfScreen, type Route } from './shell/routes'
@@ -887,7 +888,7 @@ export default function IntakeApp({
     if (!resuming || resume === undefined) return
     // A recommendation on a plan never saved is one whose Save was backed out of: it doesn't ride a later one.
     const { savedRecommendation: _unsaved, ...kept } = resume.draft
-    const draft = asOfYear(kept, new Date().getFullYear())
+    const draft = movedToYear(kept, new Date().getFullYear(), 'pick-up')
     firstYearSeen.current = draft.startCalendarYear
     appModel.update(() => draft)
     baselineRef.current = draft

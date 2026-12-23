@@ -82,7 +82,8 @@ export function linesPassedBy(draft: ScenarioDraft, year: number): readonly Budg
 }
 
 /** The plan as of `year`: a setup begun in December and picked up in January starts this year, and so does a saved plan
- *  he updates in a later year (the balances drawer, `movedToYear` in `balancesFields.ts`). Everything stored as a
+ *  he updates in a later year (the balances drawer). Both go through `movedToYear` (`src/ui/planMove.ts`), which writes the
+ *  spending total a moved budget needs: nothing else in the app calls this. Everything stored as a
  *  count from the plan's first year keeps the calendar year he typed:
  *  - each age, worked out again from the birth year;
  *  - a Roth plan's first year (its years already past come off; none left, no plan), in the plan and in a kept what-if;

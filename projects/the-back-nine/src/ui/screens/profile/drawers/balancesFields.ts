@@ -13,7 +13,7 @@
  * wrong: a plan moved with an old balance left in it reads last year's money as this year's, and for a retired couple
  * that skips a year of withdrawals, the rosy side (the plan readers' find, 2026-12-23). So:
  *  - in the plan's own year, a box left blank keeps its balance and its date;
- *  - in a later year, this drawer's Save owes every box, then moves the plan (`asOfYear`). The same figure entered again
+ *  - in a later year, this drawer's Save owes every box, then moves the plan (`movedToYear`). The same figure entered again
  *    is an entry: he looked. An inherited IRA has no box here: its yearly figures have their own questions, the plan
  *    asks for them again after the move, and no answer runs until they are in;
  *  - an account's own drawer never takes a balance into a saved plan that is behind the calendar. It says where to go
@@ -29,10 +29,10 @@ import { canonicalIdentityToken } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
 import { anyPre65OrUnknown } from '@intake/intakeMap'
 import { carriedPrices } from '@intake/marketplaceFigures'
-import { asOfYear } from '@store/setupDraft'
 import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
 import { epochDayToCalendarYear } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { movedToYear } from '../../../planMove'
 import type { BalancesYear } from '../../../resultSave'
 import { copy, slots } from '../../../copy'
 import { accountName } from '../../investment/investmentView'
@@ -97,20 +97,6 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
 }
 
 /**
- * The plan moved to `year`, as a save can hold it. `asOfYear` leaves the look-back income half-filled where someone is 64
- * or older ([last year's, blank]: the older figure kept, the new one asked). A setup keeps that; a saved plan can't,
- * since the saved shape takes two figures or none, and a plan that can't be saved would lose the balances just entered
- * to a closed tab while he looks for last year's income. So the pair goes, and the plan asks for both.
- */
-export function movedToYear(d: ScenarioDraft, year: number): ScenarioDraft {
-  const moved = asOfYear(d, year)
-  const pair = moved.health.irmaaMagiSeed
-  if (pair === undefined || pair.every((x) => x !== undefined)) return moved
-  const { irmaaMagiSeed: _half, ...health } = moved.health
-  return { ...moved, health }
-}
-
-/**
  * What the drawer tells him to check before a move to `year`, beyond pay, spending and deposits (`balancesMoveCheck`):
  *  - marketplace prices he entered himself: B9 works the new year's out from them (`marketplaceFigures`), and his own new
  *    prices are better (B9's own follow by themselves and are never stored);
@@ -118,7 +104,7 @@ export function movedToYear(d: ScenarioDraft, year: number): ScenarioDraft {
  *    own words for a problem elsewhere. Save does not refuse on these; the card they sit on does, when he opens it.
  */
 export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
-  const moved = movedToYear(d, year)
+  const moved = movedToYear(d, year, 'drawer')
   const prices = carriedPrices(moved)
   return [
     ...(prices !== null && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(prices.from, year)] : []),
@@ -183,7 +169,7 @@ export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: n
     draft = { ...built.draft, enteredAccounts: accounts }
   }
   if (Object.keys(fields).length > 0) return { ok: false, fields }
-  return year === null ? { ok: true, draft, base: d } : { ok: true, draft: movedToYear(draft, year), base: movedToYear(d, year) }
+  return year === null ? { ok: true, draft, base: d } : { ok: true, draft: movedToYear(draft, year, 'drawer'), base: movedToYear(d, year, 'drawer') }
 }
 
 /**
@@ -223,5 +209,5 @@ export function buildAccountSave(
   const accounts = [...built.draft.enteredAccounts]
   accounts[at] = withBalanceEntered(was, now, today)
   const dated = { ...built.draft, enteredAccounts: accounts }
-  return year === null ? { ok: true, draft: dated } : { ok: true, draft: movedToYear(dated, year), base: movedToYear(d, year) }
+  return year === null ? { ok: true, draft: dated } : { ok: true, draft: movedToYear(dated, year, 'drawer'), base: movedToYear(d, year, 'drawer') }
 }

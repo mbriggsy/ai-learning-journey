@@ -190,8 +190,8 @@ describe('Net Worth', () => {
     ])
   })
 
-  it('aged balances name the year they were entered', () => {
-    expect(netWorthView(retired, 2025, false).notes[0]).toBe('Balances as you entered them in 2025. What you hold now may differ.')
+  it('aged balances name the oldest one’s year, the one date a page can give for balances entered on different days', () => {
+    expect(netWorthView(retired, 2025, false).notes[0]).toBe('Balances as you entered them. The oldest is from 2025.')
   })
 
   it('an account added on Savings with no balance yet reads "Not answered yet" on Net Worth, and the total leaves it out (note 27)', () => {

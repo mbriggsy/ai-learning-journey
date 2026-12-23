@@ -65,6 +65,9 @@ export type FactStamp =
   | `loan.${keyof LoanRecord}`
 
 const ACCOUNT_DRAWERS: readonly FactDrawerId[] = ['account', 'new-account']
+/** A balance, or a line's dollars: the account's own drawer, or the balances drawer's one list of every account (both write
+ *  it through one rule, `balancesFields.ts`). */
+const BALANCE_DRAWERS: readonly FactDrawerId[] = [...ACCOUNT_DRAWERS, 'balances']
 const INCOME_DRAWERS: readonly FactDrawerId[] = ['income', 'new-income']
 const INFLOW_DRAWERS: readonly FactDrawerId[] = ['one-time', 'new-one-time']
 const SALE_DRAWERS: readonly FactDrawerId[] = ['home-sale', 'new-home-sale']
@@ -160,7 +163,9 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   name: shown(...ACCOUNT_DRAWERS),
   ownerIndex: shown(...ACCOUNT_DRAWERS),
   kind: shown(...ACCOUNT_DRAWERS),
-  valueToday: shown(...ACCOUNT_DRAWERS),
+  valueToday: shown(...BALANCE_DRAWERS),
+  balanceAsOf: notAFact('The day the balance was entered, stamped by the tool when the balance is entered or changed.'),
+  pastBalances: notAFact('The balances a newer one replaced, each with its day, kept by the tool; never asked.'),
   manualBlend: shown(...ACCOUNT_DRAWERS),
   basis: shown(...ACCOUNT_DRAWERS),
   annualContribution: shown(...ACCOUNT_DRAWERS),
@@ -170,7 +175,7 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   // An inherited IRA's own facts (schema version 7): walked by their own record, by the gate-scope rule.
   inherited: { kind: 'nested', record: 'inherited' },
   ticker: shown(...ACCOUNT_DRAWERS),
-  holdings: shown(...ACCOUNT_DRAWERS),
+  holdings: shown(...BALANCE_DRAWERS),
   // A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5): walked by their own record.
   yieldForm: { kind: 'nested', record: 'yieldForm' },
 }

@@ -16,8 +16,9 @@
  * - the 59½ line: the plan leaves retirement accounts alone before then, so a future can run out with money still held;
  * - the marketplace price list is past due (his sit-down's note 26): the plan reads B9's prices and the next list should be
  *   out. No door: a B9 session updates it, and there is nothing for him to do here;
- * - the aged-balances line (the save is at least one calendar year old, `agedBalancesYearFor`), its door the guided
- *   re-walk (re-confirm your numbers) where the tab can write;
+ * - the aged-balances line (a balance was entered in an earlier calendar year, `agedBalancesYearFor`): the one year where
+ *   every balance is that old, else each old balance by its account's name with its year, up to three, then a count. Its door is the balances drawer,
+ *   where the tab can write;
  * - the ONE standing line (`composeAnswerNotes`: W stale first, then the typed-below line, then the moved left over),
  *   its door opening the working-years drawer over the page (RC13b; plan 4.0's map), drawn only where
  *   the tab can save (a read-only tab reads the fact alone: the composer drops the seat and the parts' `door`).
@@ -31,6 +32,8 @@ import { anyUnder60, laterStopFor } from '@intake/laterStop'
 import { overdueMarketplaceYear } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { oldBalancesOf } from '../resultSave'
+import { accountName } from '../screens/investment/investmentView'
 import { tablePerson } from '../workbench/tableRun'
 
 /** Each cause's lead and door label, exhaustive (insight 147): W's line never borrows the left over's words, nor the
@@ -59,10 +62,25 @@ export type StaleLine =
       readonly door?: { readonly label: string; readonly seat: AssumptionLandingSeat }
     }
 
+/** The most old balances the line names: past it, a count, and Net Worth shows each date. */
+const NAMED_AT_MOST = 3
+
+/** The aged-balances line's words, read on the shown answer's own accounts: one year for the whole plan where every dated
+ *  balance is old and shares it, else each old one by name. `year` is the composer's own (`agedBalancesYearFor`), which
+ *  speaks alone where the shown answer's draft or the day isn't in hand. */
+function agedWords(year: number, plan: ScenarioDraft | undefined, todayEpochDay: number | undefined): string {
+  const old = plan === undefined || todayEpochDay === undefined ? [] : oldBalancesOf(plan, todayEpochDay)
+  if (plan === undefined || old.length === 0) return slots.staleAgedBalances(year)
+  const dated = plan.enteredAccounts.filter((a) => a.valueToday !== undefined && a.balanceAsOf !== undefined).length
+  if (old.length === dated && old.every((o) => o.year === old[0]!.year)) return slots.staleAgedBalances(old[0]!.year)
+  if (old.length > NAMED_AT_MOST) return slots.staleAgedBalancesCount(old.length)
+  return slots.staleAgedBalancesNamed(old.map((o) => ({ name: accountName(plan, plan.enteredAccounts[o.index]!), year: o.year })))
+}
+
 /** The StaleBanner's lines for the shown answer, in order. `canReconfirm`: the tab can write, so the aged line carries
- *  the re-walk's door. `rules`: the shown answer ran under the bigger discount's what-if rules (absent: current law), its
+ *  the balances drawer's door. `rules`: the shown answer ran under the bigger discount's what-if rules (absent: current law), its
  *  `door` true where the tab can write. `plan`: the shown answer's own draft (never the one being edited, insight 088).
- *  `todayEpochDay`: the page's day, which the price list's due date is read against. */
+ *  `todayEpochDay`: the page's day, which the price list's due date and each balance's date are read against. */
 export function composeStaleLines(
   notes: AnswerNotes,
   canReconfirm: boolean,
@@ -86,7 +104,7 @@ export function composeStaleLines(
   const overdue = plan === undefined || todayEpochDay === undefined ? null : overdueMarketplaceYear(plan, todayEpochDay)
   if (overdue !== null) out.push({ kind: 'prices', text: slots.marketplacePricesOverdue(overdue) })
   if (notes.agedBalancesYear !== undefined) {
-    out.push({ kind: 'aged', text: slots.staleAgedBalances(notes.agedBalancesYear), ...(canReconfirm ? { door: { label: copy.bandPremiseReconfirmCta } } : {}) })
+    out.push({ kind: 'aged', text: agedWords(notes.agedBalancesYear, plan, todayEpochDay), ...(canReconfirm ? { door: { label: copy.bandPremiseReconfirmCta } } : {}) })
   }
   const standing = notes.standing
   if (standing !== undefined) {

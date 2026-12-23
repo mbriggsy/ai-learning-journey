@@ -3,12 +3,13 @@
  * `rc-shell/planoverview-01.png`, `profile-02.png`, `form-card-01.png`, `bp-networth-22.png`). Draws `profileView.ts`'s
  * view and decides nothing.
  *
- * LAYOUT, as RightCapital draws it: the title, its sentence and the blue "Add account >" menu (its flyouts are B9's four
+ * LAYOUT, as RightCapital draws it: the title, its sentence, B9's own "Enter today’s balances" button (every account's
+ * balance on one list) and the blue "Add account >" menu (its flyouts are B9's four
  * tax treatments and, since gap 4's U7, Loan). Left, about a third: the plum band "Invested accounts" and its total (never
  * "Total Net Worth": B9 holds no home or bank accounts, critique 4, and a loan is never netted out of it, R9), then the
  * kinds of record B9 holds, Investment and Loans, each a button; the one shown is marked by a 4 px blue left edge, a
  * darker fill and `aria-current` (never colour alone). Right: the shown kind's strip ("Investment: $X", "Loans: ($Y)")
- * and its rows (an account: its name, treatment and owner, mix and balance; a loan: its name, whose it is and the month
+ * and its rows (an account: its name, treatment, owner and the day its balance was entered, mix and balance; a loan: its name, whose it is and the month
  * its balance was read, its last payment's year and its balance in parentheses), each opening its drawer. Under them,
  * the balances as entered and the two stopgap lines.0's R13 rule).
  *
@@ -18,7 +19,7 @@
  * kinds list shows only while a loan exists (with one kind it would repeat the strip below it).
  */
 import { useState, type Ref } from 'react'
-import { AddMenu, PageFrame, cn } from '../../kit'
+import { AddMenu, Button, PageFrame, cn } from '../../kit'
 import { copy } from '../../copy'
 import { addEntries } from './CardsPage'
 import { ProfileIcon } from './profileIcons'
@@ -61,7 +62,20 @@ export function NetWorth({ headingRef, view, selected, onOpen, title = copy.shel
         title={title}
         headingRef={headingRef}
         intro={view.intro}
-        {...(view.add !== null ? { headAction: <AddMenu label={view.add.label} items={addEntries(view.add, onOpen)} /> } : {})}
+        {...(view.add !== null
+          ? {
+              headAction: (
+                <div className="flex flex-wrap gap-3">
+                  {view.balances !== null ? (
+                    <Button variant="secondary" aria-haspopup="dialog" onClick={() => onOpen(view.balances!.target)} data-networth-balances="">
+                      {view.balances.label}
+                    </Button>
+                  ) : null}
+                  <AddMenu label={view.add.label} items={addEntries(view.add, onOpen)} />
+                </div>
+              ),
+            }
+          : {})}
       >
         <div className="flex flex-col gap-8 laptop:grid laptop:grid-cols-[minmax(0,35fr)_minmax(0,65fr)] laptop:items-start" data-networth="">
           <div className="flex flex-col gap-3">
@@ -128,7 +142,17 @@ export function NetWorth({ headingRef, view, selected, onOpen, title = copy.shel
                     >
                       <span className="text-intro break-words text-stone-900">{r.name}</span>
                       <span className="text-intro text-stone-900 tabular-nums">{r.balance}</span>
-                      <span className="col-span-2 text-label break-words text-stone-600">{r.meta}</span>
+                      <span className="col-span-2 text-label break-words text-stone-600">
+                        {r.meta}
+                        {r.entered !== undefined ? (
+                          <>
+                            {' · '}
+                            <span className="tabular-nums" data-networth-entered="">
+                              {r.entered}
+                            </span>
+                          </>
+                        ) : null}
+                      </span>
                       <span className="col-span-2 text-label break-words text-stone-600" data-networth-detail="">
                         {r.detail}
                       </span>

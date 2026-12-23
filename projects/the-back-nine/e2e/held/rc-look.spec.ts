@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gotoSeedFinal, gotoVaultFinal, settleLayout, stopBoxes, stopEveryoneIn, test, unfoldLine } from '../reviewSurface'
+import { FINAL_TIER_MS, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, gateAffirmName, gotoSeedFinal, gotoVaultFinal, settleLayout, stopBoxes, stopEveryoneIn, test, unfoldLine } from '../reviewSurface'
 import { hcAudit, hcFloorPx, hcTextFailures } from '../hcTextAudit'
 import { copy, slots } from '../../src/ui/copy'
 import { DEV_SEEDS } from '../../src/ui/devSeeds'
@@ -1164,7 +1164,7 @@ for (const size of SIZES) {
         if (target === 'vault=stale') {
           await page.goto('/?vault=stale')
           await page.getByRole('button', { name: 'Open my plan' }).click()
-          await page.getByRole('button', { name: /still about right/i }).click()
+          await page.getByRole('button', { name: gateAffirmName('stale') }).click()
           await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
         } else await enterShell(page, target)
         const findings: Record<string, Audit> = {}

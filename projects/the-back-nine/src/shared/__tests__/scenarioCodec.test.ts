@@ -514,6 +514,13 @@ const WITH_V28: CurrentScenario = {
   loans: [...(WITH_V27.loans ?? []), LATER_LOAN],
   keptWhatIfs: [...WITH_V27.keptWhatIfs!, { id: 'wi-28', name: 'A later loan', levers: [{ kind: 'new-loan', loan: { ...LATER_LOAN, id: 'loan-later-kept' } }] }],
 }
+/** Version 29 (the yearly update): the day each balance was entered, and on the first account the balances it replaced. */
+const ENTERED_DAY = 20_810
+const PAST_BALANCES = [{ asOf: 20_080, valueToday: 410_000.5 }, { asOf: 20_445, valueToday: 0 }] as const
+const WITH_V29: CurrentScenario = {
+  ...WITH_V28,
+  enteredAccounts: WITH_V28.enteredAccounts.map((a, i) => ({ ...a, balanceAsOf: ENTERED_DAY, ...(i === 0 ? { pastBalances: PAST_BALANCES } : {}) })),
+}
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1108,12 +1115,60 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
-  // The schema-v28 bump's own literal (a loan that starts later). Under a reverted constant (27) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 28: a plan labeled with the literal 28 decodes as version 28, a loan that starts later in the plan and in a kept what-if', () => {
+  // The schema-v29 bump's own literal (the yearly update). Under a reverted constant (28) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 29: a plan labeled with the literal 29 decodes as version 29 (the schema-v29 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V29, 29))
+    expect(decoded.ok, 'a version-29 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(29)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 29 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V29)
+  })
+
+  it('a plan whose DISK label is 27 or 28 and that holds a balance’s day or a past balance is refused as a writer bug naming the field — its version-29 twin opens (insight 152)', () => {
+    const at = WITH_V28.enteredAccounts.length - 1
+    const onLast = (base: CurrentScenario, added: Partial<CurrentScenario['enteredAccounts'][number]>): CurrentScenario => ({
+      ...base,
+      enteredAccounts: base.enteredAccounts.map((a, i) => (i === at ? { ...a, ...added } : a)),
+    })
+    for (const [field, added] of [
+      ['balanceAsOf', { balanceAsOf: ENTERED_DAY }],
+      ['pastBalances', { pastBalances: PAST_BALANCES }],
+    ] as const) {
+      expect(decodeScenario(asVersion(onLast(WITH_V28, added), 29)).ok, `${field}: the version-29 twin opens`).toBe(true)
+      for (const [label, base] of [[28, WITH_V28], [27, WITH_V27]] as const) {
+        expect(decodeScenario(asVersion(onLast(base, added), label)), `${field} at ${label}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `enteredAccounts[${at}].${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
+  })
+
+  it('the version-29 fields: a day in savedAt’s own range, and past balances that each hold a day and dollars, never an empty list', () => {
+    const first = (o: Obj) => (o.enteredAccounts as Obj[])[0]!
+    const past = (o: Obj) => (first(o).pastBalances as Obj[])[1]!
+    const withDay = (day: unknown) => mutated(WITH_V29, (o) => { first(o).balanceAsOf = day })
+    for (const good of [SAVED_AT_EPOCH_DAY_MIN, SAVED_AT_EPOCH_DAY_MAX]) expect(decodeScenario(withDay(good)).ok, String(good)).toBe(true)
+    // An epoch-millisecond value is an integer too (insight 046).
+    for (const bad of [SAVED_AT_EPOCH_DAY_MIN - 1, SAVED_AT_EPOCH_DAY_MAX + 1, 1_798_000_000_000, 20_810.5, null, '20810']) {
+      expect(refusalOf(withDay(bad)), String(bad)).toContain('enteredAccounts[0].balanceAsOf')
+      expect(refusalOf(mutated(WITH_V29, (o) => { past(o).asOf = bad })), String(bad)).toContain('enteredAccounts[0].pastBalances[1].asOf')
+    }
+    for (const bad of [-1, null, '5']) {
+      expect(refusalOf(mutated(WITH_V29, (o) => { past(o).valueToday = bad })), String(bad)).toContain('enteredAccounts[0].pastBalances[1].valueToday')
+    }
+    for (const bad of [[], null, 7]) expect(refusalOf(mutated(WITH_V29, (o) => { first(o).pastBalances = bad })), JSON.stringify(bad)).toContain('enteredAccounts[0].pastBalances')
+    expect(refusalOf(mutated(WITH_V29, (o) => { first(o).pastBalances = [7] }))).toContain('enteredAccounts[0].pastBalances[0]')
+  })
+
+  // The schema-v28 bump's own literal (a loan that starts later).
+  it('THE ABSOLUTE PIN AT 28: a plan labeled with the literal 28 opens in this build, a loan that starts later in the plan and in a kept what-if', () => {
     const decoded = decodeScenario(asVersion(WITH_V28, 28))
     expect(decoded.ok, 'a version-28 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(28)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V28)
     expect(refusalOf(mutated(WITH_V28, (o) => { (o.loans as Obj[]).at(-1)!.startsThen = false }))).toContain('.startsThen: expected true')
@@ -1752,7 +1807,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

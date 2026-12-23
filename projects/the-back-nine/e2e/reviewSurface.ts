@@ -1,6 +1,7 @@
 import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { copy, slots } from '../src/ui/copy'
-import { AGED_PLANTS, GATE_DAY } from '../src/ui/devSeeds'
+import { AGED_PLANTS, DEV_SEEDS, GATE_DAY, type DevSeedKey } from '../src/ui/devSeeds'
+import { scenarioFromDraft } from '../src/ui/scenarioFromDraft'
 
 export { GATE_DAY, NAME_CEILING, RETURN_DAY, SPENDING_CEILING_PER_MONTH } from '../src/ui/devSeeds'
 
@@ -121,6 +122,19 @@ export async function pinDay(page: Page, epochDay: number): Promise<void> {
 export function plantDay(key: string): number {
   const plant = Object.hasOwn(AGED_PLANTS, key) ? AGED_PLANTS[key] : undefined
   return plant?.viewDay ?? GATE_DAY
+}
+
+/**
+ * The re-entry gate's first button for the plant `key` viewed on `day` (its own by default). In the plan's own year it
+ * affirms the balances ("Balances still about right…"); in a later year it opens the plan in its own year. ONE label for
+ * the day, never a pattern that takes either, so a gate wearing the wrong one reds.
+ */
+export function gateAffirmName(key: string, day: number = plantDay(key)): string | RegExp {
+  const plant = Object.hasOwn(AGED_PLANTS, key) ? AGED_PLANTS[key] : undefined
+  const saved = scenarioFromDraft(DEV_SEEDS[(plant?.base ?? key) as DevSeedKey])
+  if (!saved.ready) throw new Error(`[gate] ?vault=${key}: its seed does not save`)
+  const planYear = (plant === undefined ? saved.scenario : plant.doctor(saved.scenario, day)).startCalendarYear
+  return new Date(day * DAY_MS).getUTCFullYear() > planYear ? slots.reentryAffirmNewYear(planYear) : /still about right/i
 }
 
 /** Re-pin the page to the day the plant `key` declares. Call BEFORE navigating to `?vault=<key>`. */
@@ -372,7 +386,7 @@ export async function gotoVaultFinal(page: Page, key: string, finalMs: number = 
   const unlock = page.getByRole('button', { name: 'Open my plan' })
   await expect(unlock, `?vault=${key}: the plant did not land on the unlock screen`).toBeVisible({ timeout: 30_000 })
   await unlock.click()
-  const affirm = page.getByRole('button', { name: /still about right/i })
+  const affirm = page.getByRole('button', { name: gateAffirmName(key) })
   await expect(affirm, `?vault=${key}: the re-entry gate never mounted after unlock`).toBeVisible({ timeout: 30_000 })
   const affirmed = Date.now()
   await affirm.click()

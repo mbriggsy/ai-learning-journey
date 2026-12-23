@@ -17,6 +17,7 @@ import {
   pinnedDay,
   pinnedYear,
   pinPlantDay,
+  gateAffirmName,
   liveEngine,
   typeLivingStart,
   openLivingDrawer,
@@ -2546,15 +2547,13 @@ test.describe(`RC4 ported · the re-figuring signal, live (?seed=retired, ${REAL
 // layout (its gaps, its backup door below the caveat, its density tiers) went with the answer page; the backup re-offer
 // is the lock menu's now.
 
-const GATE_AFFIRM = /still about right/i
-
 /** The plant, unlocked, to its gate: the decision pair's affirm inside the first frame. Returns the affirm. */
 async function unlockToGate(page: Page, key: string) {
   await page.goto(`/?vault=${key}`)
   const unlock = page.getByRole('button', { name: 'Open my plan' })
   await expect(unlock, `?vault=${key}: the plant did not land on the unlock screen`).toBeVisible({ timeout: 30_000 })
   await unlock.click()
-  const affirm = page.getByRole('button', { name: GATE_AFFIRM })
+  const affirm = page.getByRole('button', { name: gateAffirmName(key) })
   await expect(affirm).toBeVisible({ timeout: 30_000 })
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -2683,7 +2682,7 @@ test.describe(`RC4 ported · the vault returns: the gate, then the echoed answer
     const crownYear = /Stopping in (\d{4})/.exec(crown ?? '')?.[1]
     expect(crownYear, `the crowned bar names no year: "${crown}"`).toBeTruthy()
     expect(crownYear, `two years on one screen: the hero says ${heroYear}, the crowned bar says ${crownYear}`).toBe(heroYear)
-    await expect(page.locator('[data-odds-chart]').getByText('They also read from your account balances as you entered them in'), 'the aged-balances line rides the chart').toBeVisible()
+    await expect(page.locator('[data-odds-chart]').getByText('They also use your balances as you entered them. The oldest is from'), 'the aged-balances line rides the chart').toBeVisible()
   })
 })
 
@@ -2996,7 +2995,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await page.reload()
     await page.getByLabel('Passphrase', { exact: true }).fill(DEV_PASSPHRASE)
     await page.getByRole('button', { name: 'Open my plan' }).click()
-    await page.getByRole('button', { name: /still about right/i }).click()
+    await page.getByRole('button', { name: gateAffirmName('surplus') }).click()
     await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
     await toTax(page)
     const card = page.locator('[data-record]')
@@ -3413,7 +3412,7 @@ test.describe(`RC5 · the plan list at his window (${REAL.width}×${REAL.height}
     await page.reload()
     await page.getByLabel('Passphrase', { exact: true }).fill(DEV_PASSPHRASE)
     await page.getByRole('button', { name: 'Open my plan' }).click()
-    await page.getByRole('button', { name: /still about right/i }).click()
+    await page.getByRole('button', { name: gateAffirmName('retiredkept') }).click()
     await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
     await toProbability(page, 'retiredkept')
     await openPlanList(page)
@@ -10036,7 +10035,7 @@ for (const u of PAY_CHECK_UNLOCKS) {
       await expect(unlock, `the ${u.key} plant did not land on the unlock screen`).toBeVisible({ timeout: 30_000 })
       await unlock.click()
 
-      const affirm = page.getByRole('button', { name: /still about right/i })
+      const affirm = page.getByRole('button', { name: gateAffirmName(u.key) })
       await expect(affirm).toBeVisible({ timeout: 30_000 })
       await page.evaluate(() => document.fonts.ready)
       await page.evaluate(() => window.scrollTo(0, 0))

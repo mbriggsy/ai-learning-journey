@@ -171,6 +171,7 @@ import { healthcareVintageStamp } from '@engine/constants/health'
 import { taxVintageStamp } from '@engine/constants/tax'
 import { stateTaxVintageStamp, stateProfileKey, type PricedState } from '@engine/constants/stateTax'
 import { dateVintageStamp } from '@engine/constants'
+import { newestBalanceDay } from './balanceDates'
 import {
   ENGINE_PRICING_LEDGER,
   type PricingFamily,
@@ -471,10 +472,16 @@ const FLAGGED_THROUGH_SAVE_YEAR: Readonly<Record<OneTimeFlagKind, (year: number,
 /** Is an item of this flag kind, dated `year`, flagged against balances saved in `saveYear` (R15)? */
 export const oneTimeFlagged = (flag: OneTimeFlagKind, year: number, saveYear: number): boolean => FLAGGED_THROUGH_SAVE_YEAR[flag](year, saveYear)
 
-/** The calendar year the plan's balances were last saved (gap 5's R15 and R17, one rule): `savedAt`'s year, or the plan's
- *  first year on a plan never saved (a draft's balances are being entered in its first year). Never today's year: balances
- *  saved in 2026 and viewed in 2028 still predate money dated 2027. */
-export function balancesSaveYear(scenario: Pick<CurrentScenario, 'savedAt' | 'startCalendarYear'>): number {
+/** The calendar year the plan's balances were last entered (gap 5's R15 and R17, one rule). Since schema version 29 each
+ *  balance carries its own date, and the NEWEST one speaks: money dated in or before that year may already sit in a
+ *  balance, so the newest flags the most, the careful side. A plan whose balances carry no date reads `savedAt`'s year,
+ *  or its first year when never saved (a draft's balances are being entered in its first year). Never today's year:
+ *  balances entered in 2026 and viewed in 2028 still predate money dated 2027. */
+export function balancesSaveYear(
+  scenario: Pick<CurrentScenario, 'savedAt' | 'startCalendarYear'> & { readonly enteredAccounts?: CurrentScenario['enteredAccounts'] },
+): number {
+  const newest = newestBalanceDay(scenario.enteredAccounts)
+  if (newest !== undefined) return epochDayToCalendarYear(newest)
   return scenario.savedAt === undefined ? scenario.startCalendarYear : epochDayToCalendarYear(scenario.savedAt)
 }
 

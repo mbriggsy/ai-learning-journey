@@ -130,6 +130,15 @@ export function checkEdit<K extends string>(
   return { fields, elsewhere }
 }
 
+/** The facts on any card that `after` puts against a rule and `before` did not, each by its place and the rule's own
+ *  words: what a move to a later year alone trips (`moveChecks`, `balancesFields.ts`). */
+export function problemsBroughtIn(before: ScenarioDraft, after: ScenarioDraft): readonly { readonly place: string; readonly words: string }[] {
+  const held = new Set(validateDraft(before, touchedAll(before, undefined, AFTER_SETUP), { periodConfirmed: true }).map(violationKey))
+  return validateDraft(after, touchedAll(after, undefined, AFTER_SETUP), { periodConfirmed: true })
+    .filter((v) => !held.has(violationKey(v)))
+    .map((v) => ({ place: placeOf(after, v.field), words: fieldErrorText(v) }))
+}
+
 export const refused = <K extends string>(c: EditCheck<K>): boolean => c.elsewhere.length > 0 || Object.keys(c.fields).length > 0
 
 /** A drawer opened AT a refusal (Act 6 · RC14: the stepper's Next, or its Complete, found a step's check blocked on one of
@@ -158,12 +167,19 @@ export function commitEdit(model: MemoryModel, before: ScenarioDraft, after: Sce
  *  drawer's own refusals (an entry form's decision tree: a missing kind, a split that isn't 100%). A build may also hand
  *  back a draft WITH refusals of its own (`fields`: the Living drawer's spending style and hold figure, the
  *  reacting-spending plan's U6), so the walk's checks still run on the rest of the edit and every refusal shows at once,
- *  each by its field; such a Save never commits. */
+ *  each by its field; such a Save never commits.
+ *
+ *  A build that first MOVED THE PLAN TO A LATER YEAR (a balance entered in a new year, `balancesFields.ts`) hands back
+ *  that moved plan as `base`: the edit is judged against it, so a rule the new year alone trips on another card (a
+ *  deposit over an age's limit) is one the plan "already held", left to its own card, never a reason this Save can't
+ *  land. The commit still replaces the store's draft as it stood. */
 export function saveEdit<K extends string>(
   model: MemoryModel,
   build: (
     draft: ScenarioDraft,
-  ) => { readonly ok: true; readonly draft: ScenarioDraft; readonly fields?: FieldErrors<K> } | { readonly ok: false; readonly fields: FieldErrors<K> },
+  ) =>
+    | { readonly ok: true; readonly draft: ScenarioDraft; readonly fields?: FieldErrors<K>; readonly base?: ScenarioDraft }
+    | { readonly ok: false; readonly fields: FieldErrors<K> },
   own: (field: FieldPath) => K | null,
   adjust?: TouchedAdjust,
   period?: SpendPeriodSetup,
@@ -171,7 +187,11 @@ export function saveEdit<K extends string>(
   const before = model.getSnapshot().draft
   const built = build(before)
   if (!built.ok) return { saved: false, check: { fields: built.fields, elsewhere: [] } }
-  const walked = checkEdit(before, built.draft, own, adjust, period)
+  // A moved plan's own-field problem that the move alone brought is held by `base` like any other card's.
+  const base = built.base
+  const heldByMove = base === undefined ? null : new Set(validateDraft(base, touchedAll(base, adjust, period ?? AFTER_SETUP), { periodConfirmed: (period ?? AFTER_SETUP).periodConfirmed }).map((v) => v.field))
+  const judged = heldByMove === null ? own : (field: FieldPath) => (heldByMove.has(field) ? null : own(field))
+  const walked = checkEdit(base ?? before, built.draft, judged, adjust, period)
   const check = built.fields === undefined ? walked : { fields: { ...walked.fields, ...built.fields }, elsewhere: walked.elsewhere }
   if (refused(check)) return { saved: false, check }
   return { saved: true, moved: commitEdit(model, before, built.draft) }

@@ -125,7 +125,7 @@ describe('Balance Sheet: the honesty lines', () => {
     const aged = kindsOf(balanceSheetView(BUCKETS, 2024, false))
     expect(aged.breakdown.notes).toEqual([aged.asEntered, ...aged.notes])
     expect(aged.breakdown.notes[0]).toBe(slots.snapshotInvestedAsEnteredIn(2024))
-    expect(aged.breakdown.notes.join(' ')).toContain('entered them in 2024. What you hold now may differ')
+    expect(aged.breakdown.notes.join(' ')).toContain('as you entered them. The oldest is from 2024.')
     expect(aged.breakdown.notes).toContain(copy.snapshotInvestedStopgap)
     const fresh = kindsOf(balanceSheetView(BUCKETS, undefined, false))
     expect(fresh.breakdown.notes).toEqual(netWorthView(BUCKETS, undefined, false).notes)

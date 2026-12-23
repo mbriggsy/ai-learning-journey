@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agedBalancesYearFor, balancesYearFor, deriveResultSave, unsavedWorkPending, type PersistState } from '../resultSave'
+import { agedBalancesYearFor, balancesYearFor, deriveResultSave, oldBalancesOf, unsavedWorkPending, type PersistState } from '../resultSave'
 import { scenarioFromDraft, currentEpochDay, type SaveReady } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorRecordHolds, doctorRecordSuperseded } from '../devSeeds'
 import { scenarioIdentity, type SavedRecommendationV3, type CurrentScenario } from '@shared/model'
@@ -157,84 +157,116 @@ describe('deriveResultSave — the edit-and-re-save machine', () => {
   })
 })
 
-// The aged-balances clause's year derivation (review 2026-07-10): the honest anchor is the
-// persist machine's own saved scenario's savedAt — never startCalendarYear (the BUILD year,
-// which survives every re-save and mislabels a household that just updated its numbers).
+/** The seed's one account and a second beside it, every balance dated `on`, and each index in `over` its own day. */
+const [firstAccount] = retired.scenario.enteredAccounts
+const TWO_ACCOUNTS = [firstAccount!, { ...firstAccount!, id: 'second', valueToday: 80_000 }]
+const datedOn = (on: number, over: Readonly<Record<number, number>> = {}) => ({
+  enteredAccounts: TWO_ACCOUNTS.map((a, i) => ({ ...a, balanceAsOf: over[i] ?? on })),
+})
+
+// The aged-balances clause's year: the OLDEST balance's own date since schema version 29 ("Fresh balances", 2026-12-23),
+// never the save's (every save of any card stamps that one) and never startCalendarYear (the plan's first year).
 describe('agedBalancesYearFor — the honest entered-in year', () => {
   const day = (y: number, m: number, d: number): number => Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
   const TODAY = day(2026, 7, 10)
-  const savedIn = (savedAt: number | undefined): PersistState => ({
-    kind: 'saved',
-    scenario: savedAt === undefined ? (({ savedAt: _s, ...rest }) => rest)(retired.scenario) as typeof retired.scenario : { ...retired.scenario, savedAt },
-  })
-  const CLEAN = { kind: 'clean' } as const
-  const DIRTY = { kind: 'dirty' } as const
 
-  it('a clean answer over a save from an EARLIER calendar year names that year', () => {
-    expect(agedBalancesYearFor(savedIn(day(2024, 5, 1)), CLEAN, TODAY)).toBe(2024)
-    expect(agedBalancesYearFor(savedIn(day(2025, 12, 31)), CLEAN, TODAY)).toBe(2025) // one year is enough
+  it('balances entered in an EARLIER calendar year name that year', () => {
+    expect(agedBalancesYearFor(datedOn(day(2024, 5, 1)), TODAY)).toBe(2024)
+    expect(agedBalancesYearFor(datedOn(day(2025, 12, 31)), TODAY)).toBe(2025) // one year is enough
   })
 
-  it('a same-year save is not aged — no clause', () => {
-    expect(agedBalancesYearFor(savedIn(day(2026, 1, 2)), CLEAN, TODAY)).toBeUndefined()
+  it('balances entered this calendar year are not aged — no clause (the POST-UPDATE household, whatever startCalendarYear still says)', () => {
+    expect(agedBalancesYearFor(datedOn(day(2026, 1, 2)), TODAY)).toBeUndefined()
+    expect(agedBalancesYearFor(datedOn(TODAY), TODAY)).toBeUndefined()
   })
 
-  it('an in-session EDIT (dirty view) suppresses the clause — the rendered numbers are no longer the save', () => {
-    expect(agedBalancesYearFor(savedIn(day(2024, 5, 1)), DIRTY, TODAY)).toBeUndefined()
+  it('the OLDEST balance decides: one entered today leaves the others old, and the year is theirs', () => {
+    const d = datedOn(day(2025, 3, 1), { 0: TODAY })
+    expect(agedBalancesYearFor(d, TODAY)).toBe(2025)
+    expect(oldBalancesOf(d, TODAY)).toEqual([{ index: 1, year: 2025 }])
   })
 
-  it('a legacy vault (no savedAt) SUPPRESSES rather than fabricates (the staleness reader law)', () => {
-    expect(agedBalancesYearFor(savedIn(undefined), CLEAN, TODAY)).toBeUndefined()
+  it('an unrelated edit KEEPS the clause: a deposit enters no balance', () => {
+    const d = datedOn(day(2024, 5, 1))
+    const edited = { enteredAccounts: d.enteredAccounts.map((a, i) => (i === 0 ? { ...a, annualContribution: 1_234 } : a)) }
+    expect(agedBalancesYearFor(edited, TODAY)).toBe(2024)
   })
 
-  it('a clean view over a non-saved persist (edit-back after a failed re-save) makes no claim', () => {
-    const failed: PersistState = {
-      kind: 'save-failed',
-      scenario: { ...retired.scenario, savedAt: day(2024, 5, 1) },
-      errorKey: 'saveErrorFailed',
-    }
-    expect(agedBalancesYearFor(failed, CLEAN, TODAY)).toBeUndefined()
+  it('a plan never saved is read the same way: dated old balances speak (a setup picked up next year), undated ones are quiet', () => {
+    // The aged year takes no save state at all; the frame beside it still says nothing for a plan never saved.
+    const d = datedOn(day(2025, 12, 20))
+    expect(agedBalancesYearFor(d, day(2026, 1, 2))).toBe(2025)
+    expect(balancesYearFor({ kind: 'unsaved' }, d, day(2026, 1, 2))).toBeUndefined()
   })
 
-  it('the POST-UPDATE household reads NO stale claim: a re-save stamps a fresh savedAt and the clause dies with it (the review scenario)', () => {
-    // Built 2024, updated + re-saved today: the persist scenario now carries TODAY's stamp,
-    // whatever startCalendarYear still says.
-    expect(agedBalancesYearFor(savedIn(TODAY), CLEAN, TODAY)).toBeUndefined()
+  it('no date on any balance SUPPRESSES rather than fabricates (the staleness reader law)', () => {
+    const undated = { enteredAccounts: retired.scenario.enteredAccounts.map(({ balanceAsOf: _none, ...a }) => a) }
+    expect(agedBalancesYearFor(undated, TODAY)).toBeUndefined()
+    expect(oldBalancesOf(undated, TODAY)).toEqual([])
   })
 })
 
 describe('balancesYearFor — the year the balances on screen were entered (gap 5, R15 and R17; the gift half’s review, round 1)', () => {
   const day = (y: number, m: number, d: number): number => Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
   const TODAY = day(2028, 2, 10)
-  const saved: PersistState = { kind: 'saved', scenario: { ...retired.scenario, savedAt: day(2026, 5, 1) } }
-  const accounts = retired.scenario.enteredAccounts
 
   it('never saved: nothing handed down (the drawers read the draft’s own rule, its balances this session’s)', () => {
-    expect(balancesYearFor({ kind: 'unsaved' }, { enteredAccounts: accounts }, TODAY)).toBeUndefined()
+    expect(balancesYearFor({ kind: 'unsaved' }, { enteredAccounts: retired.scenario.enteredAccounts }, TODAY)).toBeUndefined()
   })
 
-  it('saved, balances unchanged since: the last commit’s year, not entered now; any other edit leaves it so', () => {
-    expect(balancesYearFor(saved, { enteredAccounts: accounts }, TODAY)).toEqual({ year: 2026, enteredNow: false })
-    // A copy with its keys reordered is the same balances (the canonical compare, never reference identity).
-    const reordered = accounts.map((a) => Object.fromEntries(Object.entries(a).reverse()) as typeof a)
-    expect(balancesYearFor(saved, { enteredAccounts: reordered }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+  describe('balances that carry their dates (schema version 29)', () => {
+    const d = datedOn(day(2026, 5, 1))
+    const saved: PersistState = { kind: 'saved', scenario: { ...retired.scenario, ...d, savedAt: day(2027, 9, 1) } }
+    const at = (over: object) => ({ enteredAccounts: d.enteredAccounts.map((a, i) => (i === 0 ? { ...a, ...over } : a)) })
+
+    it('the newest date’s year, never the later save’s; a name, a deposit or a mix edited this session is not a balance entered now', () => {
+      expect(balancesYearFor(saved, d, TODAY)).toEqual({ year: 2026, enteredNow: false })
+      expect(balancesYearFor(saved, at({ name: 'Old job’s plan' }), TODAY)).toEqual({ year: 2026, enteredNow: false })
+      expect(balancesYearFor(saved, at({ annualContribution: 9_000 }), TODAY)).toEqual({ year: 2026, enteredNow: false })
+      expect(balancesYearFor(saved, at({ manualBlend: { kind: 'exact', stockPct: 10, bondPct: 80, cashPct: 10 } }), TODAY)).toEqual({ year: 2026, enteredNow: false })
+    })
+
+    it('one balance entered today is today’s year, entered now, in every disk state; once saved, today’s year still and no longer now', () => {
+      const updated = at({ valueToday: 700_000, balanceAsOf: TODAY })
+      const want = { year: 2028, enteredNow: true }
+      expect(balancesYearFor(saved, updated, TODAY)).toEqual(want)
+      expect(balancesYearFor({ kind: 'saving', scenario: saved.scenario }, updated, TODAY)).toEqual(want)
+      expect(balancesYearFor({ kind: 'save-failed', scenario: saved.scenario, errorKey: 'saveErrorFailed' }, updated, TODAY)).toEqual(want)
+      expect(balancesYearFor({ kind: 'saved', scenario: { ...saved.scenario, ...updated } }, updated, TODAY)).toEqual({ year: 2028, enteredNow: false })
+    })
   })
 
-  it('saved, an account only renamed: the last commit’s year still, since a name is no balance; a line’s dollars moved is', () => {
-    const at = (over: object) => accounts.map((a, i) => (i === 0 ? { ...a, ...over } : a))
-    expect(balancesYearFor(saved, { enteredAccounts: at({ name: 'Old job’s plan' }) }, TODAY)).toEqual({ year: 2026, enteredNow: false })
-    expect(balancesYearFor(saved, { enteredAccounts: at({ holdings: [{ kind: 'cash', valueToday: 5 }] }) }, TODAY)).toEqual({ year: 2028, enteredNow: true })
-  })
+  describe('balances with no date (a save from before savedAt existed): the old rule, the accounts compared', () => {
+    const accounts = retired.scenario.enteredAccounts
+    const saved: PersistState = { kind: 'saved', scenario: { ...retired.scenario, savedAt: day(2026, 5, 1) } }
 
-  it('saved, balances changed this session (the yearly update): today’s year, entered now, in every disk state', () => {
-    expect(accounts.length, '[test setup] the seed holds an account to change').toBeGreaterThan(0)
-    const updated = accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday! + 300_000 } : a))
-    const want = { year: 2028, enteredNow: true }
-    expect(balancesYearFor(saved, { enteredAccounts: updated }, TODAY)).toEqual(want)
-    expect(balancesYearFor({ kind: 'saving', scenario: saved.scenario }, { enteredAccounts: updated }, TODAY)).toEqual(want)
-    expect(balancesYearFor({ kind: 'save-failed', scenario: saved.scenario, errorKey: 'saveErrorFailed' }, { enteredAccounts: updated }, TODAY)).toEqual(want)
-    // An edit back to the saved balances reads as the save's again.
-    expect(balancesYearFor(saved, { enteredAccounts: [...accounts] }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+    it('[test setup] the seed’s balances carry no date', () => {
+      expect(accounts.every((a) => a.balanceAsOf === undefined)).toBe(true)
+    })
+
+    it('saved, balances unchanged since: the last commit’s year, not entered now; any other edit leaves it so', () => {
+      expect(balancesYearFor(saved, { enteredAccounts: accounts }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+      // A copy with its keys reordered is the same balances (the canonical compare, never reference identity).
+      const reordered = accounts.map((a) => Object.fromEntries(Object.entries(a).reverse()) as typeof a)
+      expect(balancesYearFor(saved, { enteredAccounts: reordered }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+    })
+
+    it('saved, an account only renamed: the last commit’s year still, since a name is no balance; a line’s dollars moved is', () => {
+      const at = (over: object) => accounts.map((a, i) => (i === 0 ? { ...a, ...over } : a))
+      expect(balancesYearFor(saved, { enteredAccounts: at({ name: 'Old job’s plan' }) }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+      expect(balancesYearFor(saved, { enteredAccounts: at({ holdings: [{ kind: 'cash', valueToday: 5 }] }) }, TODAY)).toEqual({ year: 2028, enteredNow: true })
+    })
+
+    it('saved, balances changed this session (the yearly update): today’s year, entered now, in every disk state', () => {
+      expect(accounts.length, '[test setup] the seed holds an account to change').toBeGreaterThan(0)
+      const updated = accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday! + 300_000 } : a))
+      const want = { year: 2028, enteredNow: true }
+      expect(balancesYearFor(saved, { enteredAccounts: updated }, TODAY)).toEqual(want)
+      expect(balancesYearFor({ kind: 'saving', scenario: saved.scenario }, { enteredAccounts: updated }, TODAY)).toEqual(want)
+      expect(balancesYearFor({ kind: 'save-failed', scenario: saved.scenario, errorKey: 'saveErrorFailed' }, { enteredAccounts: updated }, TODAY)).toEqual(want)
+      // An edit back to the saved balances reads as the save's again.
+      expect(balancesYearFor(saved, { enteredAccounts: [...accounts] }, TODAY)).toEqual({ year: 2026, enteredNow: false })
+    })
   })
 })
 

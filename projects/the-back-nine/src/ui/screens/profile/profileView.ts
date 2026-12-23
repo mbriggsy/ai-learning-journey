@@ -60,6 +60,7 @@ import { planRuleName } from '../../spendingStyleName'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
+import { formatEpochDay } from './drawers/balancesFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
@@ -109,6 +110,9 @@ export type DrawerTarget =
    *  a bank account (his sit-down's note 13), which is a brokerage account holding only cash, so the drawer opens on that.
    *  `onSavings`: added on Savings, so the drawer asks only what goes in and the balance waits for Net Worth (note 27). */
   | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true; readonly onSavings?: true }
+  /** Every account's balance on one list ("Fresh balances", 2026-12-23): Net Worth's button, the line beside an answer that
+   *  uses old balances, and the re-entry gate's Update. */
+  | { readonly kind: 'balances' }
   /** Expenses (RC13b): the spending figure or the budget worksheet, with the survivor's share. */
   | { readonly kind: 'living'; readonly section?: 'medical' }
   /** The pay check's W, with the money picture and the left-over question inside (a working household's); `costOnly`, the
@@ -185,6 +189,8 @@ export interface NetWorthRowView {
   readonly detail: string
   /** A fact the answer waits for that the line above doesn't say, on a line of its own. */
   readonly owed?: string
+  /** The day an account's balance was entered, where it carries one. */
+  readonly entered?: string
   readonly balance: string
   readonly target: DrawerTarget
 }
@@ -218,6 +224,8 @@ export interface NetWorthView {
   /** A loan exists: the master list then shows on the phone too, so the two kinds can be switched there. */
   readonly hasLoans: boolean
   readonly add: AddMenuView | null
+  /** The balances drawer's button; null on a read-only tab and with no accounts. */
+  readonly balances: { readonly label: string; readonly target: DrawerTarget } | null
   /** The balances as entered (in the aged year where one is given), then the stopgap line, word for word. */
   readonly notes: readonly string[]
 }
@@ -967,6 +975,7 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     detail: mixWords(d, a),
     // The same condition the answer waits on (`missingRequiredFacts`), so the row and the still-needed list agree (note 41).
     ...(a.kind === 'brokerage' && a.basis === undefined ? { owed: copy.profileBasisNone } : {}),
+    ...(a.valueToday !== undefined && a.balanceAsOf !== undefined ? { entered: slots.netWorthBalanceEntered(formatEpochDay(a.balanceAsOf)) } : {}),
     // An account added on Savings owes its balance here until it is typed (his sit-down's note 27).
     balance: a.valueToday === undefined ? copy.profileNotAnswered : dollars(a.valueToday),
     target: { kind: 'account', index, facet: 'holdings' } as const,
@@ -1008,6 +1017,7 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     opensOn: rows.length === 0 && loanRows.length > 0 ? 'loans' : 'investment',
     hasLoans: loanRows.length > 0,
     add: readOnly ? null : { label: copy.profileAddAccount, items: accountAddItems('net-worth') },
+    balances: readOnly || rows.length === 0 ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
       (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
@@ -1056,6 +1066,9 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
       return newIndex === undefined ? null : `account-${newIndex}`
     case 'loan':
       return `loan-${target.id}`
+    // The balances drawer is every account's, so it belongs to no one row.
+    case 'balances':
+      return null
     // A new loan's card is named by its drawer at close (its id is minted there).
     case 'new-loan':
       return null

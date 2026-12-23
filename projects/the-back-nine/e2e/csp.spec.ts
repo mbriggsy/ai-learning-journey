@@ -637,6 +637,16 @@ test.describe('CSP — real browser enforcement', () => {
     await drawer.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
     await expect(drawer, 'the Profile drawer never closed').toHaveCount(0)
     await expect(row, 'focus back on the account row').toBeFocused()
+    // The balances drawer ("Fresh balances", 2026-12-23): every account's box on one list, from Net Worth's own button,
+    // closed by Cancel with nothing changed; focus back on the button.
+    const balancesDoor = page.getByRole('button', { name: copy.profileNetWorthBalancesCta, exact: true })
+    await balancesDoor.click()
+    const balances = page.getByRole('dialog', { name: copy.balancesDrawerTitle })
+    await expect(balances, 'the balances drawer never opened').toBeVisible()
+    await expect(balances.locator('[data-balance-row]').first(), 'the balances drawer lists no account').toBeVisible()
+    await balances.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+    await expect(balances, 'the balances drawer never closed').toHaveCount(0)
+    await expect(balancesDoor, 'focus back on the button').toBeFocused()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'a Profile page injected a <style> element').toBe(0)
 
     // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Retirement expenses drawer, open on the

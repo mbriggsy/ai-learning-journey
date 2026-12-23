@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
+// First: the clock is a day in the seeds' own year before any module that reads it loads.
+import '@ui/__tests__/pinSeedClock'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { TableLanes } from '../Shell'
 import { RoutedShell, showPage } from './routedShell'
+import { profileStore } from '../../screens/profile/__tests__/profileStore'
 import { tableRunFor } from '../../workbench/tableRun'
 import { pinnedLines } from '../../workbench/pinnedLines'
 import { formatTableDollars, tableDollars } from '../../workbench/yearTableChrome'
@@ -988,6 +991,33 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
       expect(screen.getByText(slots.staleAgedBalances(BUILD_YEAR))).toBeInTheDocument()
       cleanup()
     }
+  })
+
+  it('the aged line’s door opens the balances drawer over the page, and so does the shell asked to open it as it mounts (the gate’s Update), once', async () => {
+    const { model } = profileStore(DEV_SEEDS.retired)
+    render(<RoutedShell model={model} save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR + 2} agedBalancesYear={BUILD_YEAR} initialRoute={SS} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: copy.bandPremiseReconfirmCta }))
+    expect(within(screen.getByRole('dialog')).getAllByLabelText(copy.balancesBoxBalance).length).toBeGreaterThan(0)
+    cleanup()
+    // A read-only tab states the line with no door.
+    render(<RoutedShell model={model} save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR + 2} agedBalancesYear={BUILD_YEAR} initialRoute={SS} readOnly />)
+    expect(screen.getByText(slots.staleAgedBalances(BUILD_YEAR))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.bandPremiseReconfirmCta })).toBeNull()
+    cleanup()
+    const onBalancesOpened = vi.fn()
+    render(
+      <RoutedShell model={model} save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'profile', page: 'net-worth' }} balancesOpen onBalancesOpened={onBalancesOpened} />,
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getAllByLabelText(copy.balancesBoxBalance).length).toBeGreaterThan(0)
+    expect(document.querySelector('main.result')).toHaveAttribute('data-shell-screen', 'profile-net-worth')
+    expect(onBalancesOpened).toHaveBeenCalledTimes(1)
+    // Closed, focus lands on the page's heading: the gate's button went with the gate.
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+    fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerCancel }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
   })
 
   it('Blueprint’s Goals tab prints the crowned date with the StaleBanner’s lines; its Net Worth tab, which prints no answer, carries none (the review’s E3)', () => {

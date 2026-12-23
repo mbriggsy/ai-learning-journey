@@ -12,6 +12,7 @@ import { DATE_FIXTURES, DATE_WINDOW_TOP } from '../../preview/dateFixtures'
 import { composeStaleLines } from '../staleLines'
 import { STANDING_DOOR_CLASSES, StaleBannerStack } from '../StaleBannerStack'
 import { useDrawerHost } from '../../screens/profile/drawerHost'
+import { accountName } from '../../screens/investment/investmentView'
 
 /** The door's class attribute as `outerHTML` writes it. */
 const DOOR_ATTR = STANDING_DOOR_CLASSES.replace(/&/g, '&amp;')
@@ -744,6 +745,33 @@ describe('the what-if rules line (b9-cloud-29: the bigger discount applied, ever
     expect(lines(DEV_SEEDS.health, due), 'typed prices never read the list').toEqual([])
     render(<StaleBannerStack lines={lines(plan, due)} onOpenSeat={() => {}} />)
     expect(screen.getByText(slots.marketplacePricesOverdue(2027)).closest('[role="status"]')).not.toBeNull()
+  })
+
+  it('the aged line, read on the shown answer’s own accounts: one year where every balance is that old and shares it, else each old one by name; its door where the tab can write', () => {
+    const today = epochDayFromIsoDate('2027-02-10')
+    const on = (year: number) => epochDayFromIsoDate(`${year}-06-01`)
+    const [a] = DEV_SEEDS.retired.enteredAccounts
+    const b = { ...a!, id: 'second', kind: 'roth-ira' as const }
+    const plan = (first: number, others: number): ScenarioDraft => ({
+      ...DEV_SEEDS.retired,
+      enteredAccounts: [{ ...a!, balanceAsOf: on(first) }, { ...b, balanceAsOf: on(others) }],
+    })
+    const aged = (d: ScenarioDraft | undefined, canWrite = true) => composeStaleLines(notesOf(false, 2025), canWrite, undefined, d, today).find((l) => l.kind === 'aged')
+    const name = (d: ScenarioDraft, i: number) => accountName(d, d.enteredAccounts[i]!)
+    const door = { label: copy.bandPremiseReconfirmCta }
+    expect(aged(plan(2025, 2025))).toEqual({ kind: 'aged', text: slots.staleAgedBalances(2025), door })
+    // Entered this year but for one: that one alone is named.
+    const oneOld = plan(2025, 2027)
+    expect(aged(oneOld)).toEqual({ kind: 'aged', text: slots.staleAgedBalancesNamed([{ name: name(oneOld, 0), year: 2025 }]), door })
+    // All old, in two different years: each with its own, up to three.
+    const of = (d: ScenarioDraft, n: number): ScenarioDraft => ({ ...d, enteredAccounts: Array.from({ length: n }, (_, i) => d.enteredAccounts[Math.min(i, 1)]!) })
+    const three = of(plan(2025, 2026), 3)
+    expect(aged(three)).toEqual({ kind: 'aged', text: slots.staleAgedBalancesNamed([0, 1, 2].map((i) => ({ name: name(three, i), year: i === 0 ? 2025 : 2026 }))), door })
+    // Past three, a count: Net Worth shows each date.
+    expect(aged(of(plan(2025, 2026), 4))).toEqual({ kind: 'aged', text: slots.staleAgedBalancesCount(4), door })
+    // No shown answer in hand: the composer's own year speaks alone. A read-only tab draws no door.
+    expect(aged(undefined)).toEqual({ kind: 'aged', text: slots.staleAgedBalances(2025), door })
+    expect(aged(plan(2025, 2025), false)).toEqual({ kind: 'aged', text: slots.staleAgedBalances(2025) })
   })
 
   it('current law draws no rules line', () => {

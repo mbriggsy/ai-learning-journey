@@ -3,7 +3,7 @@
  * docs/plans/6-rightcapital-ui-plan.md, RC4 "Interim homes"; section 4.0's disclosure map). Draws `staleLines.ts`'s
  * lines and decides nothing: the staleness note (with its moved-left-over clause where a rules line hosts it), the
  * what-if rules line (a flask beside it, its door the tray at the subsidy row, where the tab can write), the
- * aged-balances line (its door the guided re-walk, where the tab can write), and the ONE standing line, its door opening
+ * aged-balances line (its door the balances drawer, where the tab can write), and the ONE standing line, its door opening
  * the cause's seat (the shell opens the working-years drawer for the pay check's seats, RC13b). The standing line keeps the old hero's
  * element shapes (a paragraph with the door inline after its sentence; a block of labelled parts with the door last),
  * so its laws and its tests carried over unchanged; its door wears the kit's secondary button.
@@ -19,7 +19,7 @@ export interface StaleBannerStackProps {
   readonly lines: readonly StaleLine[]
   /** Open the standing line's seat (the shell picks its home: the W drawer for the pay check's two seats). */
   readonly onOpenSeat: (seat: AssumptionLandingSeat) => void
-  /** The guided re-walk (the aged line's door); absent: no door. */
+  /** The balances drawer (the aged line's door); absent: no door. */
   readonly onReconfirm?: () => void
   /** The tray at the subsidy rules' row (the what-if rules line's door); absent: no door. */
   readonly onTryRules?: () => void

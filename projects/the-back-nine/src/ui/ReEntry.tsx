@@ -17,6 +17,10 @@
  * dead-end CTA is the lying-remedy shape (U8). The standing View only banner (App) is the
  * disclosure; the one button here continues to the verdict.
  *
+ * IN A LATER YEAR THAN THE PLAN'S FIRST ("Fresh balances", 2026-12-23) the gate names both years above its intro, and
+ * Update, which opens the balances drawer whose Save moves the plan, wears the primary look. The other button then says
+ * what it does, open the plan in its own year; the two keep their order and their places.
+ *
  * The staleness note lines render HERE — at the gate, before the verdict — naming every
  * clock that fired, then the engine-pricing ledger's method line / nameless twin /
  * Medicare-spending re-confirm when they apply (the Q1 disclosure; reentryChrome.ts
@@ -33,7 +37,7 @@
  */
 import { useEffect, useId, useRef } from 'react'
 import { focusHeading } from '@intake/a11y'
-import { copy } from './copy'
+import { copy, slots } from './copy'
 import { Button, Wordmark } from './kit'
 import type { ReentryView } from './reentryChrome'
 import { isPlainNote } from './noteParts'
@@ -44,9 +48,10 @@ export interface ReEntryProps {
   readonly readOnly: boolean
   /** Balances affirmed — proceed to the recompute + the verdict. */
   readonly onAffirm: () => void
-  /** Something changed — route into the intake walk-through (accounts are edited where
-   *  they were entered; the U12 panel precedent). Never offered read-only. */
+  /** Something changed: on to Net Worth with the balances drawer open. Never offered read-only. */
   readonly onUpdate: () => void
+  /** Today's year and the plan's first, where the calendar has passed it: the gate says so, and Update leads the pair. */
+  readonly newYear?: { readonly year: number; readonly planYear: number }
 }
 
 function ReadbackGroup({ legend, rows }: { legend: string; rows: ReentryView['balanceRows'] }) {
@@ -73,11 +78,15 @@ const NOTE = 'reentry-note'
 /** The decision pair's buttons: a label wider than the phone wraps and its box grows (the kit never cuts a label). */
 const PAIR = 'h-auto min-h-10 w-full shrink whitespace-normal py-2 text-center wide:w-auto'
 
-export function ReEntry({ view, readOnly, onAffirm, onUpdate }: ReEntryProps) {
+export function ReEntry({ view, readOnly, onAffirm, onUpdate, newYear }: ReEntryProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const doorId = useId()
   // W's door rides under the buttons only where the tab can save (the view decides; read-only is the second guard).
   const door = readOnly ? null : view.door
+  // A read-only tab has no Update to press, so it is told nothing of the move.
+  const moves = readOnly ? undefined : newYear
+  // In a later year nobody can affirm last year's balances as today's: the button opens the plan in its own year.
+  const affirmLabel = moves === undefined ? view.affirmLabel : slots.reentryAffirmNewYear(moves.planYear)
   // The intake focus law: heading-as-focus-target IS the announcement (no live region here).
   useEffect(() => {
     focusHeading(headingRef.current)
@@ -99,6 +108,11 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate }: ReEntryProps) {
               under it. Past the laptop seam they sit side by side so the decision pair stays in the first frame. */}
           <div className="grid grid-cols-1 gap-6 laptop:grid-cols-2 laptop:gap-10">
             <div className="reentry-story flex min-w-0 flex-col gap-4 text-body text-stone-900">
+              {moves !== undefined && (
+                <p className={`${NOTE} font-semibold`} data-reentry-new-year="">
+                  {slots.reentryNewYear(moves.year, moves.planYear)}
+                </p>
+              )}
               {view.owedLines.map((line) => (
                 <p key={line} className={NOTE} data-reentry-owed="">
                   {line}
@@ -132,10 +146,10 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate }: ReEntryProps) {
                   </Button>
                 ) : (
                   <>
-                    <Button variant="primary" className={PAIR} onClick={onAffirm} aria-describedby={door === null ? undefined : `${doorId}-scope`}>
-                      {view.affirmLabel}
+                    <Button variant={moves === undefined ? 'primary' : 'neutral'} className={PAIR} onClick={onAffirm} aria-describedby={door === null ? undefined : `${doorId}-scope`}>
+                      {affirmLabel}
                     </Button>
-                    <Button variant="neutral" className={PAIR} onClick={onUpdate}>
+                    <Button variant={moves === undefined ? 'neutral' : 'primary'} className={PAIR} onClick={onUpdate}>
                       {copy.reentryUpdateCta}
                     </Button>
                   </>
@@ -150,7 +164,8 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate }: ReEntryProps) {
                     {door.heading}
                   </h3>
                   <p className="text-body text-stone-600">
-                    <span id={`${doorId}-scope`}>{door.scope}</span> {door.route}
+                    <span id={`${doorId}-scope`}>{door.scope}</span> {/* The route quotes the button it follows, by the label on screen. */}
+                    {door.route.replace(view.affirmLabel, () => affirmLabel)}
                   </p>
                 </section>
               )}

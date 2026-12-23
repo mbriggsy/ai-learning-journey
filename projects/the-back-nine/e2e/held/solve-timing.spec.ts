@@ -43,7 +43,7 @@ import { cpus } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'vite'
 
-import { REAL, REAL_DPR, SETTLED_RESULT } from '../reviewSurface'
+import { REAL, REAL_DPR, SETTLED_RESULT, gateAffirmName, pageDay } from '../reviewSurface'
 import type { PlantReport } from './solveTimingPlant'
 
 const ROOT = resolve(import.meta.dirname, '../..')
@@ -180,8 +180,8 @@ for (const { seed, goal } of TARGETS) {
     await stampClick(unlock, 'unlockClick')
 
     // 3. The re-entry gate holds the recompute until the household affirms — when it mounts.
-    const affirm = page.getByRole('button', { name: /still about right/i })
-    await expect(page.locator(`${PROBES.verdict}, button:has-text("still about right")`).first()).toBeAttached({ timeout: VERDICT_MS })
+    const affirm = page.getByRole('button', { name: gateAffirmName(seed, await pageDay(page)) })
+    await expect(page.locator(PROBES.verdict).or(affirm).first()).toBeAttached({ timeout: VERDICT_MS })
     if (await affirm.isVisible()) await stampClick(affirm, 'affirmClick')
     await expect(page.locator(PROBES.verdict), `${seed}: no final-tier verdict`).toBeAttached({ timeout: VERDICT_MS })
 

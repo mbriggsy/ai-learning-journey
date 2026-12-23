@@ -115,8 +115,12 @@
  *   · 27 → 28 (a loan that starts later: `startsThen` on a loan), LABEL ONLY: it refuses first a plan whose disk label is 3
  *     to 27 and that carries it, on a loan of the plan's or in a kept what-if's new loan (a writer bug, named), then
  *     relabels to its LITERAL successor, 28, and reads version 27 forever.
+ *   · 28 → 29 (the yearly update: the day each account's balance was entered, `balanceAsOf`, and the balances it replaced,
+ *     `pastBalances`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 28 and that carries either (a writer
+ *     bug, named), then relabels to its LITERAL successor, 29, and reads version 28 forever. It dates nothing: an old plan's
+ *     balances get their day where it opens (`draftFromScenario`), never here.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 28 carry, plus the fields versions 5 to 28 added).
+ *     field GENERATION, which versions 4 to 29 carry, plus the fields versions 5 to 29 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -600,6 +604,21 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   // positive sum escapes its non-negativity backstop — the multiplied-away class).
   needFinite(v, 'valueToday', path)
   needNonNegativeDollar(v, 'valueToday', path)
+  // The day the balance was entered, and the balances it replaced (schema version 29), each optional. An empty list is
+  // refused, as an empty `holdings` is: none replaced is written as absence.
+  if (v.balanceAsOf !== undefined) needEpochDay(v, 'balanceAsOf', path)
+  if (v.pastBalances !== undefined) {
+    const past = v.pastBalances
+    if (!Array.isArray(past) || past.length === 0) {
+      throw new Corrupt(`${path}.pastBalances: expected at least one balance (leave the list out instead)`)
+    }
+    past.forEach((entry: unknown, i) => {
+      const at = `${path}.pastBalances[${i}]`
+      needObject(entry, at)
+      needEpochDay(entry, 'asOf', at)
+      needDollar(entry, 'valueToday', at)
+    })
+  }
   for (const field of ['basis', 'annualContribution', 'employerMatchAnnual', 'hsaEmployerAnnual'] as const) {
     if (v[field] !== undefined) {
       needFinite(v, field, path)
@@ -633,6 +652,16 @@ function checkHoldingsV17(v: unknown, path: string): void {
     total += line.valueToday as number
   })
   if (!(total > 0)) throw new Corrupt(`${path}: the lines must hold some dollars (the mix divides by their sum)`)
+}
+
+/** A local day as an epoch day (schema version 29), in `savedAt`'s own range (insight 046: an epoch-millisecond value is an
+ *  integer too, and would read as a far-future year). */
+function needEpochDay(o: Obj, field: string, path: string): void {
+  needInteger(o, field, path)
+  const day = o[field] as number
+  if (day < SAVED_AT_EPOCH_DAY_MIN || day > SAVED_AT_EPOCH_DAY_MAX) {
+    throw new Corrupt(`${path}.${field}: ${day} outside the epoch-day range [${SAVED_AT_EPOCH_DAY_MIN}, ${SAVED_AT_EPOCH_DAY_MAX}]`)
+  }
 }
 
 /** A finite real-$ amount ≥ 0 within the computable-domain ceiling (insight 046), in one call. */
@@ -2340,6 +2369,18 @@ function versionTwentyEightFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the first field only version 29 writes (the day an account's balance was entered, the balances it replaced)
+ *  — `undefined` when the plan carries none. Read by the 28 → 29 step BEFORE any field is checked, so every access is
+ *  guarded. */
+function versionTwentyNineFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.enteredAccounts)) return undefined
+  for (const [i, account] of o.enteredAccounts.entries()) {
+    const field = isObj(account) ? ['balanceAsOf', 'pastBalances'].find((f) => account[f] !== undefined) : undefined
+    if (field !== undefined) return `enteredAccounts[${i}].${field}`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2742,6 +2783,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 28
     version = 28
+  }
+  // 28 → 29, LABEL ONLY (the yearly update): version 29 adds the day each account's balance was entered and the balances it
+  // replaced, so a version-28 plan is a version-29 plan with neither, and the step writes nothing into it: a day invented
+  // here would be one nobody entered, and this step also runs on a half-finished setup. Before the relabel, a plan whose
+  // DISK label is 3 to 28 and that carries one is refused: no build writing those labels writes them, and a version-28
+  // drawer rebuilds the account without them (§7.3's rule (c)). The LITERAL successor again. Read forever.
+  if (version === 28) {
+    const newer = versionTwentyNineFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 29
+    version = 29
   }
   return { version, stepDrops }
 }

@@ -15,7 +15,9 @@
  * readout's "Add them" opens it there (the target's `section`, focus on the form's heading; the host finds the account by
  * its id in the live list first, `liveDoor`). Built by the walk's one decision tree (`accountFields.ts`); a
  * refusal on a field this facet doesn't show (a kind changed on Net Worth that puts the deposits over the new kind's
- * limit) is named in the drawer's line at the top. Delete, on both pages, removes the account from both, and Savings says so.
+ * limit) is named in the drawer's line at the top. A balance entered here is dated today. On a saved plan whose
+ * first year is behind the calendar a new one is refused (`buildAccountSave`: the balances drawer moves the plan, with every
+ * balance), and the balance says where to go before he types it. Delete, on both pages, removes the account from both, and Savings says so.
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AccountKind, SpendEntryPeriod } from '@shared/model'
@@ -28,6 +30,7 @@ import { INHERITED_QUESTION_IDS, type InheritedQuestionId } from '@intake/inheri
 import { ChoiceGroup, DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
 import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { copy, slots } from '../../../copy'
+import { currentEpochDay } from '../../../scenarioFromDraft'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { accountCardName, limitLines, treatmentIdOf } from '../profileView'
@@ -37,7 +40,6 @@ import {
   accountFormFromDraft,
   accountYieldSentence,
   bankYieldShort,
-  buildAccountEdit,
   deleteAccount,
   dropsWithKind,
   FACET_FIELDS,
@@ -68,6 +70,7 @@ import {
   type TickerAnswer,
   type YieldFormField,
 } from './accountFields'
+import { buildAccountSave, movesToYear } from './balancesFields'
 import { commitEdit, openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -152,6 +155,12 @@ export function AccountDrawer({
       balancesYear,
     ),
   )
+  // The day a balance entered here is dated, read once at open, so the note below and Save can't disagree. A saved plan
+  // behind the calendar takes no new balance here (`buildAccountSave`): the balance says where to go before he types one.
+  const [today] = useState(() => currentEpochDay())
+  const saved = balancesYear !== undefined
+  const needsMove = !readOnly && saved && movesToYear(opened, today) !== null ? slots.accountBalanceNeedsMove(opened.startCalendarYear) : null
+  const moves = needsMove === null ? {} : { description: needsMove }
   const facet: AccountFacet = 'index' in at ? at.facet : at.onSavings === true ? 'saving' : 'all'
   const onSavings = facet === 'saving' || facet === 'deposits'
   // The first-run stepper's pre-made card is the one new account on Savings whose target names its owner: the Add menu's
@@ -249,7 +258,7 @@ export function AccountDrawer({
         // Savings shows no balance box, so an account there may still owe its balance (note 27). Net Worth refuses a new one
         // without it, and lets an account already in the plan without one save again, so he can rename it (note 36).
         const balanceMayWait = onSavings || (index !== 'new' && accounts[index] !== undefined && accounts[index].valueToday === undefined)
-        const res = saveEdit(model, (d) => buildAccountEdit(d, index, seed, asRead(edit.read()), { balanceMayWait }), ownAccountField(landing))
+        const res = saveEdit(model, (d) => buildAccountSave(d, index, seed, asRead(edit.read()), today, { balanceMayWait, saved }), ownAccountField(landing))
         if (!res.saved) {
           edit.setCheck(res.check)
           return false
@@ -333,6 +342,7 @@ export function AccountDrawer({
               <Fact stamp="account.valueToday account.holdings">
               <MoneyInput
                 label={copy.accountValueLabel}
+                {...moves}
                 value={form.cash}
                 invalidMessage={copy.profileInvalidMoney}
                 readOnly={readOnly}
@@ -345,6 +355,7 @@ export function AccountDrawer({
               <Fact stamp="account.valueToday">
               <MoneyInput
                 label={copy.accountValueLabel}
+                {...moves}
                 value={form.valueToday}
                 invalidMessage={copy.profileInvalidMoney}
                 readOnly={readOnly}
@@ -422,6 +433,11 @@ export function AccountDrawer({
                 {...err('tickerMix')}
               />
               </Fact>
+            ) : null}
+            {shows('holdings') && form.mixHow === 'lines' && form.bank !== true && needsMove !== null ? (
+              <p className="text-label text-stone-600 wide:col-span-2" data-profile-balance-moves="">
+                {needsMove}
+              </p>
             ) : null}
             {shows('holdings') && form.mixHow === 'lines' && form.bank !== true ? (
               <Fact stamp={`account.valueToday account.holdings ${hasBasis ? 'account.basis ' : ''}tickerClassifications`}>

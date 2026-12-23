@@ -389,7 +389,14 @@ export async function runKeptRoundTrip(): Promise<KeptRoundTripReport> {
   await clearVault(db)
   const ready = scenarioFromDraft(DEV_SEEDS.retiredkept)
   if (!ready.ready) throw new Error('harness: the kept seed does not save')
-  const aged: CurrentScenario = { ...ready.scenario, savedAt: currentEpochDay() - AGE_DAYS }
+  const savedAt = currentEpochDay() - AGE_DAYS
+  // Each balance carries its day, as a save by this build does: the open dates one without (`draftFromScenario`), and the
+  // identity compare below would read that as a change.
+  const aged: CurrentScenario = {
+    ...ready.scenario,
+    savedAt,
+    enteredAccounts: ready.scenario.enteredAccounts.map((a) => ({ ...a, balanceAsOf: savedAt })),
+  }
   const session = createSession(db)
   const saved = await session.firstSave(aged, await floor(PASSPHRASE), await floor(RECOVERY_PASSPHRASE))
   await session.lock()

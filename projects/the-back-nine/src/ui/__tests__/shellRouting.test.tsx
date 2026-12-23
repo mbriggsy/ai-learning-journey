@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// First: the clock is a day in the seeds' own year before any module that reads it loads.
+import '@ui/__tests__/pinSeedClock'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'

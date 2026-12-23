@@ -15,7 +15,7 @@
  * ONE TAB KEEPS. Each write carries a fresh token and lands only over the token this tab last read or wrote, so a second
  * tab can't silently drop the first one's cards: it stops (`elsewhere`) and says so.
  */
-import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type RothConversionPlan } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import { climbSetupDraft } from '@shared/scenarioCodec'
 import { freshStableId, withMissingIds } from '@shared/stableIds'
 import { clearSetupRecord, readSetupRecord, serializeVaultWrite, writeSetupRecord, type VaultDb } from './db'
@@ -62,15 +62,37 @@ export function decodeSetupRecord(raw: unknown): Exclude<SetupProbe, { kind: 'no
   return { kind: 'kept', kept: { draft: withMissingIds(d as unknown as ScenarioDraft), step: raw.step, completed: raw.completed === true } }
 }
 
-/** The kept plan as of `year`: a setup begun in December and picked up in January starts this year, and everything stored
- *  as a count from the plan's first year keeps the calendar year he typed:
+/** Whether a budget line's years count from the plan's first year: only where both are retired. While anyone works they
+ *  count from the last stop, and a move of the first year leaves them alone. */
+const linesCountFromFirstYear = (draft: ScenarioDraft): boolean => draft.people.every((p) => p.workStatus === 'retired')
+
+/** A line's next year still to come, `gap` years on, counted from the OLD first year. A repeating line keeps its own
+ *  years: the next one due, never every year from now. */
+const nextDue = (l: BudgetLineItem, gap: number): number => {
+  const every = l.everyYears ?? 1
+  return l.startYear >= gap ? l.startYear : l.startYear + Math.ceil((gap - l.startYear) / every) * every
+}
+
+/** The budget lines whose years have all passed by `year` (a retired couple's alone: the others count from the stop).
+ *  `asOfYear` keeps each one, in the new first year; whoever moves a plan names them, so he can delete a cost that is done. */
+export function linesPassedBy(draft: ScenarioDraft, year: number): readonly BudgetLineItem[] {
+  const gap = year - draft.startCalendarYear
+  if (gap <= 0 || draft.budget === undefined || !linesCountFromFirstYear(draft)) return []
+  return draft.budget.filter((l) => l.endYear !== undefined && nextDue(l, gap) > l.endYear)
+}
+
+/** The plan as of `year`: a setup begun in December and picked up in January starts this year, and so does a saved plan
+ *  he updates in a later year (the balances drawer and an account's own drawer, `balanceEntry.ts`). Everything stored as a
+ *  count from the plan's first year keeps the calendar year he typed:
  *  - each age, worked out again from the birth year;
  *  - a Roth plan's first year (its years already past come off; none left, no plan), in the plan and in a kept what-if;
- *  - the look-back income, [two years back, last year]: last year's becomes the older one, and the new last year is asked;
- *  - where both are retired, a budget line's first and last year. One whose years have passed stays, in the first year: a
- *    cost he typed is never dropped without a word, and counting it leans cautious. A working couple's lines count from
- *    the stop, so they don't move.
- *  The other dated facts hold a calendar year or an age already. */
+ *  - the look-back income, [two years back, last year]: last year's becomes the older one, and the new last year is asked.
+ *    With nobody 64 or older nothing asks for it (`missingRequiredFacts`), and a half-filled pair can't be saved, so it goes;
+ *  - where both are retired, a budget line's first and last year, in the plan and in a kept what-if's line. One whose years
+ *    have passed stays, in the first year: a cost he typed is never dropped without a word, and counting it leans cautious
+ *    (`linesPassedBy` names them). A working couple's lines count from the stop, so they don't move.
+ *  The saved recommendation goes: it was worked out for the old first year, and its Roth years count from that year.
+ *  The other dated facts hold a calendar year or an age already, and every dollar stays as he entered it. */
 export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const gap = year - draft.startCalendarYear
   if (gap <= 0) return draft
@@ -80,37 +102,55 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
     const years = plan.years + Math.min(0, start)
     return years < 1 ? undefined : { ...plan, startYearOffset: Math.max(0, start), years }
   }
-  const { rothConversion, ...rest } = draft
+  const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
   const converts = rothConversion === undefined ? undefined : roth(rothConversion)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health
-  const retired = draft.people.every((p) => p.workStatus === 'retired')
-  const sooner = (l: BudgetLineItem): BudgetLineItem => {
-    const every = l.everyYears ?? 1
-    // A repeating line keeps its own years: the next one still to come, never every year from now.
-    const start = l.startYear >= gap ? l.startYear : l.startYear + Math.ceil((gap - l.startYear) / every) * every
-    const end = l.endYear === undefined ? undefined : Math.max(0, l.endYear - gap)
-    const startYear = end === undefined ? start - gap : Math.min(start - gap, end)
-    return { ...l, startYear, ...(end !== undefined ? { endYear: end } : {}) }
+  const people = [aged(draft.people[0]), aged(draft.people[1])] as const
+  const lookBackAsked = people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
+  const retired = linesCountFromFirstYear(draft)
+  const sooner = <L extends BudgetLineItem>(l: L): L => {
+    const due = nextDue(l, gap)
+    if (l.endYear === undefined) return { ...l, startYear: due - gap }
+    // Its years have passed: kept, in the first year alone.
+    if (due > l.endYear) return { ...l, startYear: 0, endYear: 0 }
+    return { ...l, startYear: due - gap, endYear: l.endYear - gap }
+  }
+  const lever = (l: WhatIfLeverV6): WhatIfLeverV6 => {
+    switch (l.kind) {
+      case 'roth': {
+        if (l.conversion.kind !== 'plan') return l
+        const plan = roth(l.conversion.plan)
+        return { ...l, conversion: plan === undefined ? { kind: 'none' } : { kind: 'plan', plan } }
+      }
+      case 'spending':
+        return retired && (l.op === 'add' || l.op === 'replace') ? { ...l, line: sooner(l.line) } : l
+      // A calendar year, an age, an id, a count from the first stop or no date at all: nothing counts from the first year.
+      case 'stop-year':
+      case 'deposits':
+      case 'mix':
+      case 'withdrawal-order':
+      case 'claim-age':
+      case 'aca-subsidy':
+      case 'inherited-pace':
+      case 'one-time-inflow':
+      case 'spending-style':
+      case 'stock-fall':
+      case 'later-stop':
+      case 'new-income':
+      case 'new-account':
+      case 'loan':
+      case 'new-loan':
+        return l
+    }
   }
   return {
     ...rest,
     startCalendarYear: year,
-    people: [aged(draft.people[0]), aged(draft.people[1])],
-    health: { ...health, ...(lookBack !== undefined && gap === 1 ? { irmaaMagiSeed: [lookBack[1], undefined] } : {}) },
+    people: [people[0], people[1]],
+    health: { ...health, ...(lookBack !== undefined && gap === 1 && lookBackAsked ? { irmaaMagiSeed: [lookBack[1], undefined] } : {}) },
     ...(converts !== undefined ? { rothConversion: converts } : {}),
     ...(draft.budget !== undefined && retired ? { budget: draft.budget.map(sooner) } : {}),
-    ...(draft.keptWhatIfs !== undefined
-      ? {
-          keptWhatIfs: draft.keptWhatIfs.map((k) => ({
-            ...k,
-            levers: k.levers.map((l) => {
-              if (l.kind !== 'roth' || l.conversion.kind !== 'plan') return l
-              const plan = roth(l.conversion.plan)
-              return { ...l, conversion: plan === undefined ? { kind: 'none' as const } : { kind: 'plan' as const, plan } }
-            }),
-          })),
-        }
-      : {}),
+    ...(draft.keptWhatIfs !== undefined ? { keptWhatIfs: draft.keptWhatIfs.map((k) => ({ ...k, levers: k.levers.map(lever) })) } : {}),
   }
 }
 

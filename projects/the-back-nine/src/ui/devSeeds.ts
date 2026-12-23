@@ -3071,6 +3071,46 @@ export function doctorYearlyReturn(s: CurrentScenario, todayEpochDay: number): C
   }
 }
 
+type PlanAccount = CurrentScenario['enteredAccounts'][number]
+/** What `yearlines`' brokerage account holds. Made up, and it adds to its base's own $450,000 balance and $300,000 basis. */
+const YEAR_LINES_HOLDINGS: NonNullable<PlanAccount['holdings']> = [
+  { kind: 'fund', ticker: 'VTI', valueToday: 300_000, basis: 150_000 },
+  { kind: 'fund', ticker: 'BND', valueToday: 100_000, basis: 100_000 },
+  { kind: 'cash', valueToday: 50_000 },
+]
+/** The bank account beside it: a brokerage account whose one line is cash (`isBankAccount`). Made up. */
+const YEAR_LINES_BANK = 40_000
+
+/**
+ * {@link doctorYearlyReturn}, over accounts held BY LINES: the base's brokerage account lists two funds, each with its own
+ * cost basis, and cash ({@link YEAR_LINES_HOLDINGS}) in place of its one hand mix, and its owner gains a bank account. The
+ * balance and the basis are the lines' own sums, as the account drawer saves them (`accountBalanceOf`, `accountBasisOf`).
+ * No account carries `balanceAsOf`: the open reads each from the plan's `savedAt`. Fails loud on a base with no brokerage
+ * account. `?vault=yearlines` rides it ({@link AGED_PLANTS}).
+ */
+export function doctorYearlyReturnByLines(s: CurrentScenario, todayEpochDay: number): CurrentScenario {
+  const at = s.enteredAccounts.findIndex((a) => a.kind === 'brokerage')
+  const was = s.enteredAccounts[at]
+  if (was === undefined) throw new Error('doctorYearlyReturnByLines requires a base with a brokerage account to list by lines')
+  const { manualBlend: _mix, ticker: _ticker, ...kept } = was
+  const byLines: PlanAccount = {
+    ...kept,
+    valueToday: YEAR_LINES_HOLDINGS.reduce((sum, h) => sum + h.valueToday, 0),
+    // Cash's basis is its dollars.
+    basis: YEAR_LINES_HOLDINGS.reduce((sum, h) => sum + (h.kind === 'cash' ? h.valueToday : (h.basis ?? 0)), 0),
+    holdings: YEAR_LINES_HOLDINGS,
+  }
+  const bank: PlanAccount = {
+    id: `acct-${was.ownerIndex}-bank`,
+    ownerIndex: was.ownerIndex,
+    kind: 'brokerage',
+    valueToday: YEAR_LINES_BANK,
+    basis: YEAR_LINES_BANK,
+    holdings: [{ kind: 'cash', valueToday: YEAR_LINES_BANK }],
+  }
+  return doctorYearlyReturn({ ...s, enteredAccounts: [...s.enteredAccounts.with(at, byLines), bank] }, todayEpochDay)
+}
+
 /** The five era-bearing fields of a scenario, as a record's era must carry them: all five present
  *  (`SavedRecommendationEraV3`'s docblock says why the scenario's absent-is-quiet contract does not
  *  transplant to a record, insight 102). Throws rather than `!`-asserting: an era short one stamp pins
@@ -3294,6 +3334,14 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   // the household's own landing, the Recommended pick beside the plan. Its record is the solver's own pick for this
   // household, recorded (`doctorRecordedSolveHolds`), so Recommended is read on a real recommendation.
   recbudgetguardrails: { base: 'budgetguardrails', doctor: doctorRecordedSolveHolds },
+  // The build menu's "Fresh balances, and moving your plan to the new year": a plan opened in the calendar year after its
+  // first year, for the balances drawer and the move.
+  //  · `yearwork`: a WORKING couple (every other `year*` plant is retired). Pay, deposits and growth since the save are
+  //    what a balance entered now would count twice if the plan did not move.
+  //  · `yearlines`: a retired couple with a brokerage account held by lines and a bank account (the drawer's box per line
+  //    and its cash boxes).
+  yearwork: { base: 'date', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
+  yearlines: { base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY },
 }
 
 async function runPlantDevVault(key: string): Promise<PlantResult> {

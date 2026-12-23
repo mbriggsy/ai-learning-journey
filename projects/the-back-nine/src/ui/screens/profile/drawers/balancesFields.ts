@@ -1,0 +1,224 @@
+/**
+ * src/ui/screens/profile/drawers/balancesFields.ts: the balances drawer's pure half, and the rule an account's own drawer
+ * follows for a balance (the build menu's "Fresh balances, and moving your plan to the new year", 2026-12-23).
+ *
+ * ONE LIST, EVERY ACCOUNT. Each row shows the account's last balance and the day he entered it, with a BLANK box: an
+ * account held as one figure has one box, an account that lists what it holds has one per line and one for cash. The
+ * boxes start blank on purpose: a box that opens on the old figure can't tell "the same as before" from "not looked at"
+ * (the kit's money box commits nothing while its text is unchanged).
+ *
+ * A SAVED PLAN MOVES TO A LATER YEAR HERE, AND ONLY HERE, WITH EVERY BALANCE ENTERED. A saved plan's first year never
+ * moved, so a balance entered the next year was read as the first year's money, and a worker's pay, deposits and growth
+ * since then were counted twice (the register's Tier 0 *A saved plan's first year never moves…*). The mirror is as
+ * wrong: a plan moved with an old balance left in it reads last year's money as this year's, and for a retired couple
+ * that skips a year of withdrawals, the rosy side (the plan readers' find, 2026-12-23). So:
+ *  - in the plan's own year, a box left blank keeps its balance and its date;
+ *  - in a later year, this drawer's Save owes every box, then moves the plan (`asOfYear`). The same figure entered again
+ *    is an entry: he looked. An inherited IRA has no box here: its yearly figures have their own questions, the plan
+ *    asks for them again after the move, and no answer runs until they are in;
+ *  - an account's own drawer never takes a balance into a saved plan that is behind the calendar. It says where to go
+ *    (`buildAccountSave`). Every other edit there is as before.
+ *
+ * THE EDIT FIRST, THEN THE MOVE. Each account is written by its own drawer's Save rule (`buildAccountEdit`) on the plan AS
+ * IT STOOD, then the whole plan moves. The move never touches an account, so the order changes no figure, and a deposit
+ * the new age alone puts over its limit is not refused on a balance box that can't fix it. The moved plan with no edit
+ * is the `base` the drawer frame judges the edit against (`saveEdit`): what the new year alone trips is left to its own
+ * card, and named in the drawer before he saves (`moveChecks`).
+ */
+import { canonicalIdentityToken } from '@shared/model'
+import { isBankAccount } from '@intake/accountKinds'
+import { anyPre65OrUnknown } from '@intake/intakeMap'
+import { asOfYear } from '@store/setupDraft'
+import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
+import { epochDayToCalendarYear } from '@store/staleness'
+import type { ScenarioDraft } from '@store/memoryModel'
+import type { BalancesYear } from '../../../resultSave'
+import { copy, slots } from '../../../copy'
+import { accountName } from '../../investment/investmentView'
+import { accountFormFromDraft, buildAccountEdit, type AccountDrawerForm, type AccountField } from './accountFields'
+import { problemsBroughtIn, type FieldErrors } from './drawerSave'
+
+/** A box's name in the form: the account's place in the plan, then which of its figures. */
+export type BalanceBoxId = `${number}:value` | `${number}:cash` | `${number}:line:${number}`
+
+export interface BalanceBox {
+  readonly id: BalanceBoxId
+  /** What the box holds: "Balance", "Cash", or a line's ticker. */
+  readonly label: string
+  /** The figure it holds now; undefined where there is none yet (a balance still owed, an account with no cash). */
+  readonly was: number | undefined
+}
+
+export interface BalanceRow {
+  readonly index: number
+  readonly name: string
+  /** `one`: one figure. `lines`: a box for each line and one for cash. `own-drawer`: asked in the account's own drawer. */
+  readonly how: 'one' | 'lines' | 'own-drawer'
+  /** The account's balance now; undefined while it is still owed. */
+  readonly was: number | undefined
+  /** The day that balance was entered (a local epoch day); undefined where it carries no date. */
+  readonly asOf: number | undefined
+  readonly boxes: readonly BalanceBox[]
+}
+
+/** What he has entered: a figure for each box he filled. A box left blank is absent or undefined. */
+export type BalancesForm = Readonly<Partial<Record<BalanceBoxId, number | undefined>>>
+
+/** The drawer's rows, in the plan's order. */
+export function balanceRows(d: ScenarioDraft): readonly BalanceRow[] {
+  return d.enteredAccounts.map((a, index): BalanceRow => {
+    const row = { index, name: accountName(d, a), was: a.valueToday, asOf: a.balanceAsOf }
+    if (a.kind === 'inherited-ira') return { ...row, how: 'own-drawer', boxes: [] }
+    if (isBankAccount(a)) return { ...row, how: 'one', boxes: [{ id: `${index}:cash`, label: copy.balancesBoxBalance, was: a.valueToday }] }
+    if (a.holdings === undefined) return { ...row, how: 'one', boxes: [{ id: `${index}:value`, label: copy.balancesBoxBalance, was: a.valueToday }] }
+    const funds = a.holdings.filter((h) => h.kind === 'fund')
+    const cash = a.holdings.filter((h) => h.kind === 'cash')
+    return {
+      ...row,
+      how: 'lines',
+      boxes: [
+        ...funds.map((h, k): BalanceBox => ({ id: `${index}:line:${k}`, label: h.ticker, was: h.valueToday })),
+        { id: `${index}:cash`, label: copy.balancesBoxCash, was: cash.length === 0 ? undefined : cash.reduce((s, h) => s + h.valueToday, 0) },
+      ],
+    }
+  })
+}
+
+/** A balance's day as the drawer and Net Worth print it ("December 20, 2026"). The day number is its own calendar
+ *  (`epochDayToCalendarYear`'s note), so it is read in UTC, never shifted by the reader's time zone. */
+export const formatEpochDay = (epochDay: number): string =>
+  new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(epochDay * 86_400_000))
+
+/** The year Save would move the plan to: today's, where it is past the plan's first year. Null: Save moves nothing. */
+export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEpochDay: number): number | null => {
+  const year = epochDayToCalendarYear(todayEpochDay)
+  return year > d.startCalendarYear ? year : null
+}
+
+/**
+ * The plan moved to `year`, as a save can hold it. `asOfYear` leaves the look-back income half-filled where someone is 64
+ * or older ([last year's, blank]: the older figure kept, the new one asked). A setup keeps that; a saved plan can't,
+ * since the saved shape takes two figures or none, and a plan that can't be saved would lose the balances just entered
+ * to a closed tab while he looks for last year's income. So the pair goes, and the plan asks for both.
+ */
+export function movedToYear(d: ScenarioDraft, year: number): ScenarioDraft {
+  const moved = asOfYear(d, year)
+  const pair = moved.health.irmaaMagiSeed
+  if (pair === undefined || pair.every((x) => x !== undefined)) return moved
+  const { irmaaMagiSeed: _half, ...health } = moved.health
+  return { ...moved, health }
+}
+
+/**
+ * What the drawer tells him to check before a move to `year`, beyond pay, spending and deposits (`balancesMoveCheck`):
+ *  - marketplace prices he entered himself: read at the new year's ages they are a year old, and run low, the rosy side
+ *    (B9's own prices follow by themselves and are never stored);
+ *  - each fact the new year alone puts against a rule on another card (a deposit over a new age's limit), in the frame's
+ *    own words for a problem elsewhere. Save does not refuse on these; the card they sit on does, when he opens it.
+ */
+export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
+  const moved = movedToYear(d, year)
+  const typedPrice = d.health.enrolledPremiumMonthlyToday !== undefined || d.health.slcspMonthlyToday !== undefined
+  return [
+    ...(typedPrice && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(year)] : []),
+    ...problemsBroughtIn(d, moved).map((p) => slots.balancesMoveTrips(p.place, p.words)),
+  ]
+}
+
+/** What the drawer says in any year about the figures a new balance does not bring with it. */
+export function balancesNotes(d: ScenarioDraft): readonly string[] {
+  const rows = balanceRows(d)
+  return [
+    // A brokerage account held as one figure keeps the cost basis he entered; held by lines, each line keeps its own.
+    ...(d.enteredAccounts.some((a) => a.kind === 'brokerage' && !isBankAccount(a)) ? [copy.balancesNoteBasis] : []),
+    ...(rows.some((r) => r.how === 'lines') ? [copy.balancesNoteLines] : []),
+  ]
+}
+
+type Built<K extends string> =
+  | { readonly ok: true; readonly draft: ScenarioDraft; readonly base: ScenarioDraft }
+  | { readonly ok: false; readonly fields: FieldErrors<K> }
+
+/** The account with what he entered put in its boxes, as its own drawer's form would hold it. A line entered as $0 is a
+ *  line he sold: it leaves the list. */
+function formWith(seed: AccountDrawerForm, row: BalanceRow, form: BalancesForm): AccountDrawerForm {
+  const { index } = row
+  if (row.how !== 'lines') return seed.bank === true ? { ...seed, cash: form[`${index}:cash`] } : { ...seed, valueToday: form[`${index}:value`] }
+  const lines = seed.lines.map((l, k) => ({ ...l, valueToday: form[`${index}:line:${k}`] })).filter((l) => l.valueToday !== 0)
+  return { ...seed, lines, cash: form[`${index}:cash`] }
+}
+
+/**
+ * The drawer's Save. `today` is the page's day (`currentEpochDay`); `balances` the year frame the account forms read
+ * (`DrawerBodyProps.balancesYear`).
+ *  - In the plan's own year: each account with a filled box is written and dated today; a blank box keeps its balance.
+ *  - In a later year: every box that holds a figure, or still owes one, is owed; then the plan moves to today's year.
+ *  - An account that lists what it holds is entered whole in any year: once one box is filled, every box that held a
+ *    figure is owed, since one date can't say which lines are fresh.
+ * The figure a new balance replaces is kept, with its date (`withBalanceEntered`). A refusal from the account's own rule
+ * shows on the row's first filled box.
+ */
+export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: number, balances?: BalancesYear): Built<BalanceBoxId> {
+  const year = movesToYear(d, today)
+  const fields: Partial<Record<BalanceBoxId, string>> = {}
+  let draft = d
+  for (const row of balanceRows(d)) {
+    const filled = row.boxes.filter((b) => form[b.id] !== undefined)
+    // A cash box on an account that held no cash is the one box never owed.
+    const owes = (b: BalanceBox): boolean => form[b.id] === undefined && (b.was !== undefined || row.how === 'one')
+    const owed = year !== null ? row.boxes.filter(owes) : row.how === 'lines' && filled.length > 0 ? row.boxes.filter(owes) : []
+    for (const b of owed) fields[b.id] = year !== null ? copy.errBalancesEveryBalance : copy.errBalancesEveryLine
+    if (filled.length === 0 || owed.length > 0) continue
+    const seed = accountFormFromDraft(draft, { index: row.index }, d.startCalendarYear, balances)
+    const built = buildAccountEdit(draft, row.index, seed, formWith(seed, row, form))
+    if (!built.ok) {
+      fields[filled[0]!.id] = Object.values(built.fields).join(' ')
+      continue
+    }
+    const accounts = [...built.draft.enteredAccounts]
+    accounts[row.index] = withBalanceEntered(d.enteredAccounts[row.index], accounts[row.index]!, today)
+    draft = { ...built.draft, enteredAccounts: accounts }
+  }
+  if (Object.keys(fields).length > 0) return { ok: false, fields }
+  return year === null ? { ok: true, draft, base: d } : { ok: true, draft: movedToYear(draft, year), base: movedToYear(d, year) }
+}
+
+/**
+ * An account's own drawer's Save. `saved`: the plan has been saved (`DrawerBodyProps.balancesYear` is defined).
+ *
+ * An edit that enters no balance (a deposit, a name, a mix by hand) is the account drawer's rule alone
+ * (`buildAccountEdit`) and leaves every date as it was. One that enters a balance (`balanceFigureMoved`):
+ *  - in the plan's own year, is dated today, the figure it replaces kept;
+ *  - on a SAVED plan behind the calendar, is refused, with where to go: one balance must never move a plan whose other
+ *    balances are last year's (the header);
+ *  - on a plan never saved and behind the calendar (a setup left open over New Year), moves it as the pick-up of a kept
+ *    setup does (`IntakeApp`), and is dated today.
+ */
+export function buildAccountSave(
+  d: ScenarioDraft,
+  index: number | 'new',
+  seed: AccountDrawerForm,
+  form: AccountDrawerForm,
+  today: number,
+  options: { readonly balanceMayWait?: boolean; readonly saved?: boolean } = {},
+): { readonly ok: true; readonly draft: ScenarioDraft; readonly base?: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<AccountField> } {
+  const { saved = false, ...rule } = options
+  const built = buildAccountEdit(d, index, seed, form, rule)
+  if (!built.ok) return built
+  const at = index === 'new' ? built.draft.enteredAccounts.length - 1 : index
+  const was = index === 'new' ? undefined : d.enteredAccounts[index]
+  const now = built.draft.enteredAccounts[at]
+  // A Save with nothing edited can still write (a list whose lines miss the saved balance is made to add up): a repair,
+  // not an entry, so the date stays.
+  const unedited = index !== 'new' && canonicalIdentityToken(form) === canonicalIdentityToken(seed)
+  if (built.draft === d || now === undefined || unedited || !balanceFigureMoved(was, now)) return built
+  const year = movesToYear(d, today)
+  if (year !== null && saved) {
+    const words = slots.accountBalanceNeedsMove(d.startCalendarYear)
+    return { ok: false, fields: form.mixHow === 'lines' && form.bank !== true ? { holdings: words } : { value: words } }
+  }
+  const accounts = [...built.draft.enteredAccounts]
+  accounts[at] = withBalanceEntered(was, now, today)
+  const dated = { ...built.draft, enteredAccounts: accounts }
+  return year === null ? { ok: true, draft: dated } : { ok: true, draft: movedToYear(dated, year), base: movedToYear(d, year) }
+}

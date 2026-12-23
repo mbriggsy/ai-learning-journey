@@ -28,12 +28,14 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'living', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
   'loan', 'new-loan',
   'later-stop', 'retirement-hold', 'long-term-care', 'mix-path',
+  'balances',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>
   items.flatMap((i) => ('items' in i ? i.items.map((leaf) => leaf.target) : [i.target]))
 
-/** Every drawer the Profile pages offer over `d`: each card's, each Net Worth row's, each Add menu item's. */
+/** Every drawer the Profile pages offer over `d`: each card's, each Net Worth row's, each Add menu item's, Net Worth's
+ *  balances button. */
 function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
   const pages: readonly CardsPageView[] = [familyView(d), incomeView(d, false), savingsView(d, false), expensesView(d), goalsView(d)]
   const worth = netWorthView(d, undefined, false)
@@ -41,6 +43,7 @@ function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
     ...pages.flatMap((p) => [...p.cards.map((c) => c.target), ...(p.add === null ? [] : addTargets(p.add.items))]),
     ...[...worth.investment.rows, ...worth.loans.rows].map((r) => r.target),
     ...(worth.add === null ? [] : addTargets(worth.add.items)),
+    ...(worth.balances === null ? [] : [worth.balances.target]),
   ]
   const seen = new Set<string>()
   return all.filter((t) => {
@@ -138,7 +141,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     // on every account and line and a kept what-if, so a drawer had each to show.
     const nonFacts = [
       'seed', 'savedAt', 'filing', 'startCalendarYear', 'savedRecommendation', 'taxVintage', 'appDefaultVersion',
-      'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'inherited.askedYear',
+      'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'account.balanceAsOf', 'account.pastBalances', 'inherited.askedYear',
       'inflow.id', 'inflow.kind', 'loan.id', 'loan.balanceYear', 'loan.balanceMonth',
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)

@@ -1286,8 +1286,8 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     if (!minted.ready) throw new Error(minted.detail)
     expect((await session.save(minted.scenario)).ok).toBe(true)
     const raw = await diskPlaintext(db, PASSPHRASE)
-    // The typed literal, read raw (insight 151): the bytes a version-28 build writes (27 until the schema-v28 bump).
-    expect(raw.schemaVersion).toBe(28)
+    // The typed literal, read raw (insight 151): the bytes a version-29 build writes (28 until the schema-v29 bump).
+    expect(raw.schemaVersion).toBe(29)
     expect(raw.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect('workingYearLeftOver' in raw, 'an unanswered plan is written with no answer key').toBe(false)
     await session.lock()
@@ -1295,7 +1295,7 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
 
   // The workbench plan's U9: the schema-v6 bump's own bytes. The version-5 plan is MADE UP (a dev seed's save with its
   // ids stripped, written at label 5 — firstSave encodes it as given), never a real plan.
-  it('THE VERSION-6 BYTES: a version-5 plan through the real path (unlock → draftFromScenario → scenarioFromDraft → save), read raw, holds the current label (18 since the schema-v18 bump; 6 at that bump), an id on every account and budget line, and NO other new key', async () => {
+  it('THE VERSION-6 BYTES: a version-5 plan through the real path (unlock → draftFromScenario → scenarioFromDraft → save), read raw, holds the current label (18 since the schema-v18 bump; 6 at that bump), an id on every account and budget line, a day on every balance, and NO other new key', async () => {
     const seeded = scenarioFromDraft(DEV_SEEDS.budget)
     if (!seeded.ready) throw new Error(seeded.detail)
     const v5 = {
@@ -1318,20 +1318,22 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     const raw = await diskPlaintext(db, PASSPHRASE)
     const before = v5 as unknown as Record<string, unknown>
     // The typed literal, read raw (insight 151).
-    expect(raw.schemaVersion).toBe(28)
-    // An id on every account and line — and each entry is otherwise the version-5 entry, key for key.
+    expect(raw.schemaVersion).toBe(29)
+    // An id on every account and line, and on every account the day its balance was entered (schema version 29, the open's
+    // fill from the plan's own `savedAt`) — and each entry is otherwise the version-5 entry, key for key.
     const rawAccounts = raw.enteredAccounts as Record<string, unknown>[]
     const rawLines = raw.budget as Record<string, unknown>[]
     const oldAccounts = before.enteredAccounts as Record<string, unknown>[]
     const oldLines = before.budget as Record<string, unknown>[]
     expect(rawAccounts.length, '[non-vacuity] accounts').toBeGreaterThan(1)
     expect(rawLines.length, '[non-vacuity] budget lines').toBeGreaterThan(1)
-    for (const [entries, olds] of [[rawAccounts, oldAccounts], [rawLines, oldLines]] as const) {
+    for (const [entries, olds, added] of [[rawAccounts, oldAccounts, ['id', 'balanceAsOf']], [rawLines, oldLines, ['id']]] as const) {
       entries.forEach((e, i) => {
         expect(typeof e.id === 'string' && e.id.length > 0, `entry ${i} carries an id`).toBe(true)
-        expect(Object.keys(e).sort()).toEqual([...Object.keys(olds[i]!), 'id'].sort())
+        expect(Object.keys(e).sort()).toEqual([...Object.keys(olds[i]!), ...added].sort())
       })
     }
+    expect(rawAccounts.map((a) => a.balanceAsOf), 'the day is the old plan’s own save day').toEqual(rawAccounts.map(() => before.savedAt))
     // No other new key: the top-level keys are the version-5 plan's own (the stamps re-mint in place, never a new key).
     expect(Object.keys(raw).sort()).toEqual(Object.keys(before).sort())
     expect('keptWhatIfs' in raw, 'the open writes no kept what-ifs').toBe(false)

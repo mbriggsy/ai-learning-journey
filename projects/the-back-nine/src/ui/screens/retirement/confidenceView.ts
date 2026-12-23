@@ -28,7 +28,7 @@
  * the share over the whole plan (with no spending style, the one the ring's count reads), then the page's notes as Probability carries them (the
  * Medicare affirmation, the state clause) and its footnotes. Working: the same two lines at the
  * fan's own stop year (the finish plan's step 6), on whichever spending the fan draws, then the same notes. On an aged plan (the fan draws "Plan
- * start") the column carries the premise (`fanPremise`) first, with its re-confirm door where the tab can write.
+ * start") the column carries the premise (`fanPremise`) first, with its door to the balances drawer where the tab can write.
  *
  * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices.
  *

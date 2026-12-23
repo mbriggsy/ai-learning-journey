@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// First: the clock is a day in the seeds' own year before any module that reads it loads.
+import '@ui/__tests__/pinSeedClock'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,6 +45,9 @@ vi.mock('../shell/ShellSlot', () => ({
       readOnly?: boolean
       agedBalancesYear?: number
       balancesYear?: { year: number; enteredNow: boolean }
+      route?: { module: string; page: string }
+      balancesOpen?: boolean
+      onBalancesOpened?: () => void
       display?: { timeAxis: string; sameScale: boolean }
       onDisplayChange?: (next: { timeAxis: 'ages' | 'years'; sameScale: boolean }) => void
     }
@@ -56,10 +61,15 @@ vi.mock('../shell/ShellSlot', () => ({
       data-left-over-host={String(shell.leftOverClauseHost ?? false)}
       data-read-only={String(shell.readOnly ?? false)}
       data-time-axis={shell.display?.timeAxis ?? 'none'}
+      data-route={`${shell.route?.module}/${shell.route?.page}`}
+      data-balances-open={String(shell.balancesOpen ?? false)}
     >
       result stub
       <button type="button" onClick={() => shell.onDisplayChange?.({ timeAxis: 'years', sameScale: true })}>
         display-years-stub
+      </button>
+      <button type="button" onClick={() => shell.onBalancesOpened?.()}>
+        balances-opened-stub
       </button>
       <button type="button" onClick={shell.onReview}>
         review-stub
@@ -145,7 +155,8 @@ vi.mock('../screens/setup/Stepper', () => ({
 import IntakeApp from '../IntakeApp'
 import { appModel } from '../appModel'
 import { setupKeeper } from '../setupKeeper'
-import { createSetupKeeper } from '@store/setupDraft'
+import { withBalanceEntered } from '@store/balanceDates'
+import { asOfYear, createSetupKeeper } from '@store/setupDraft'
 import { openVaultDb, readSetupRecord, type VaultDb } from '@store/db'
 import { scenarioFromDraft, currentEpochDay } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorWorkingYearsStaleVault } from '../devSeeds'
@@ -302,7 +313,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
     'What each answer adds to your savings in each working year you’re both living:'
   /** The typed-below door's route under the buttons, the same on both scope forms. */
   const TYPED_ROUTE =
-    'After “Balances still about right — show my answer”, press “Update your figure” on your answer. “Something’s changed — update them” asks about that figure among its questions.'
+    'After “Balances still about right — show my answer”, press “Update your figure” on your answer.'
   const doorText = () => {
     const door = document.querySelector('.reentry-actions + section.reentry-door')
     return { heading: door?.querySelector('h3')?.textContent, scope: door?.querySelector('p')?.textContent }
@@ -536,11 +547,11 @@ describe('IntakeApp — the balances’ year reaches the shell off the LAST COMM
       const stub = await screen.findByText('result stub')
       const saveYear = epochDayToCalendarYear(savedAt)
       expect(stub).toHaveAttribute('data-balances-year', `${saveYear}:false`)
-      // Round 2: the yearly update. A balance changed this session is today's, entered now; changed back, the save's
+      // Round 2: the yearly update. A balance entered this session (as both doors enter one, dated) is today's, entered now; changed back, the save's
       // again. MUTANT: memo deps [persist] alone (persist moves only on a save) keeps the save's year: this reds.
       const accounts = appModel.getSnapshot().draft.enteredAccounts
       expect(accounts.length, '[test setup] the vault holds an account').toBeGreaterThan(0)
-      act(() => appModel.update((d) => ({ ...d, enteredAccounts: accounts.map((a, i) => (i === 0 ? { ...a, valueToday: a.valueToday! + 1_000 } : a)) })))
+      act(() => appModel.update((d) => ({ ...d, enteredAccounts: accounts.map((a, i) => (i === 0 ? withBalanceEntered(a, { ...a, valueToday: a.valueToday! + 1_000 }, currentEpochDay()) : a)) })))
       expect(await screen.findByText('result stub')).toHaveAttribute('data-balances-year', `${epochDayToCalendarYear(currentEpochDay())}:true`)
       act(() => appModel.update((d) => ({ ...d, enteredAccounts: accounts })))
       expect(await screen.findByText('result stub')).toHaveAttribute('data-balances-year', `${saveYear}:false`)
@@ -639,11 +650,43 @@ describe('IntakeApp — the U13 re-entry gate (council 2026-07-09, constraints (
     }
   })
 
-  it('the update route lands in the walk-through (answers preserved, no recompute — the terminal advance owns it)', async () => {
+  it('Update leaves the gate as the affirm does, onto Net Worth with the balances drawer asked for once; the plan is untouched (a drawer’s Save moves it, never the press)', async () => {
     render(<IntakeApp hydrateFromVault />)
-    fireEvent.click(await screen.findByRole('button', { name: copy.reentryUpdateCta }))
-    await screen.findByText('flow stub')
-    expect(recomputeSpy).not.toHaveBeenCalled()
+    const update = await screen.findByRole('button', { name: copy.reentryUpdateCta })
+    const before = appModel.getSnapshot().draft
+    fireEvent.click(update)
+    const stub = await screen.findByText('result stub')
+    expect(screen.queryByRole('heading', { name: copy.reentryHeading }), 'the gate, and its read-back, are gone').toBeNull()
+    expect(stub).toHaveAttribute('data-route', 'profile/net-worth')
+    expect(stub).toHaveAttribute('data-balances-open', 'true')
+    await waitFor(() => expect(recomputeSpy.mock.calls.map((c) => c[0])).toEqual(['provisional', 'final']))
+    expect(appModel.getSnapshot().draft).toBe(before)
+    // Read once: a later mount of the shell (after a save ceremony) opens no drawer.
+    fireEvent.click(screen.getByRole('button', { name: 'balances-opened-stub' }))
+    expect(screen.getByText('result stub')).toHaveAttribute('data-balances-open', 'false')
+  })
+
+  it('a plan whose first year is behind the calendar: the gate names both years; the plan’s own year says nothing of it', async () => {
+    const fresh = h.model
+    const year = epochDayToCalendarYear(currentEpochDay())
+    try {
+      h.model = { ...(fresh as CurrentScenario), startCalendarYear: year }
+      render(<IntakeApp hydrateFromVault />)
+      await screen.findByRole('button', { name: copy.reentryUpdateCta })
+      expect(document.querySelector('[data-reentry-new-year]')).toBeNull()
+      cleanup()
+      h.model = { ...(fresh as CurrentScenario), startCalendarYear: year - 1 }
+      render(<IntakeApp hydrateFromVault />)
+      expect(await screen.findByText(slots.reentryNewYear(year, year - 1))).toBeInTheDocument()
+      // Opened in its own year, nothing has moved; moved this session (the balances drawer's Save), the pages say so.
+      fireEvent.click(screen.getByRole('button', { name: slots.reentryAffirmNewYear(year - 1) }))
+      await screen.findByText('result stub')
+      expect(document.querySelector('[data-plan-moved]'), 'opening a plan is no move').toBeNull()
+      act(() => appModel.update((d) => asOfYear(d, year)))
+      expect(document.querySelector('[data-plan-moved]')).toHaveTextContent(slots.planMovedYear(year - 1, year))
+    } finally {
+      h.model = fresh
+    }
   })
 
   it('a READ-ONLY return shows Continue ONLY — the update affordance is withheld (session.save would refuse; a dead-end CTA is the lying-remedy shape)', async () => {
@@ -1049,6 +1092,36 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
   it('picks up a plan that had finished setup on its home', async () => {
     render(<IntakeApp resume={{ draft: { ...DEV_SEEDS.retired, startCalendarYear: new Date().getFullYear() }, step: 'family', completed: true }} />)
     await screen.findByText('result stub')
+  })
+
+  it('a kept setup picked up in a later year says over the pages that it moved, until he closes the line; one from this year says nothing', async () => {
+    const year = new Date().getFullYear()
+    const kept = (y: number) => ({ draft: { ...DEV_SEEDS.retired, startCalendarYear: y }, step: 'family', completed: true })
+    render(<IntakeApp resume={kept(year)} />)
+    await screen.findByText('result stub')
+    expect(document.querySelector('[data-plan-moved]')).toBeNull()
+    cleanup()
+    render(<IntakeApp resume={kept(year - 1)} />)
+    await screen.findByText('result stub')
+    expect(document.querySelector('[data-plan-moved]')).toHaveTextContent(slots.planMovedYear(year - 1, year))
+    fireEvent.click(screen.getByRole('button', { name: copy.planMovedYearClose }))
+    expect(document.querySelector('[data-plan-moved]')).toBeNull()
+  })
+
+  it('…and over the stepper for a setup still half typed, where his pay and spending are entered', () => {
+    const year = new Date().getFullYear()
+    const kept = (y: number) => ({ draft: { ...DEV_SEEDS.retired, startCalendarYear: y }, step: 'savings', completed: false })
+    render(<IntakeApp resume={kept(year)} />)
+    expect(screen.getByText('flow stub')).toBeInTheDocument()
+    expect(document.querySelector('[data-plan-moved]'), 'kept this year: nothing moved').toBeNull()
+    cleanup()
+    render(<IntakeApp resume={kept(year - 1)} />)
+    const line = document.querySelector('[data-plan-moved]')
+    expect(line).toHaveTextContent(slots.planMovedYear(year - 1, year))
+    expect(line).toHaveAttribute('role', 'status')
+    fireEvent.click(screen.getByRole('button', { name: copy.planMovedYearClose }))
+    expect(document.querySelector('[data-plan-moved]')).toBeNull()
+    expect(screen.getByText('flow stub'), 'the setup is where it was').toHaveAttribute('data-start-at', 'savings')
   })
 
   it('a picked-up plan’s home keeps its place in the browser’s history, even over a page address left from before', async () => {

@@ -10,7 +10,7 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
 import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
 import type { EngineClient } from '../engineClient'
-import { asOfYear, createSetupKeeper, decodeSetupRecord, type SetupKeeper } from '../setupDraft'
+import { asOfYear, createSetupKeeper, decodeSetupRecord, linesPassedBy, type SetupKeeper } from '../setupDraft'
 
 let db: VaultDb
 beforeEach(async () => {
@@ -93,7 +93,7 @@ describe('what he typed comes back', () => {
     const line = { category: 'housing', label: '', annualAmountReal: 1_000, tier: 'essentials' } as const
     const retired: ScenarioDraft = {
       ...blank,
-      people: [{ workStatus: 'retired' }, { workStatus: 'retired' }],
+      people: [{ workStatus: 'retired', birthYear: 1960, currentAge: 66 }, { workStatus: 'retired' }],
       health: { irmaaMagiSeed: [120_000, 110_000] }, // typed in 2026, for 2024 and 2025
       rothConversion: { annualAmountReal: 20_000, startYearOffset: 2, years: 5 }, // 2028 to 2032
       budget: [
@@ -118,6 +118,54 @@ describe('what he typed comes back', () => {
     expect(under(1)).toBeUndefined()
     // A working couple's lines count from the stop, so they stay.
     expect(asOfYear({ ...retired, people: half.people }, 2027).budget).toEqual(retired.budget)
+    // Nobody is 64 or older, so nothing asks for the look-back income: a half-filled pair would only block the Save.
+    const young: ScenarioDraft = { ...retired, people: [{ workStatus: 'retired', birthYear: 1970, currentAge: 56 }, { workStatus: 'retired' }] }
+    expect(asOfYear(young, 2027).health.irmaaMagiSeed).toBeUndefined()
+    expect(asOfYear(retired, 2028).health.irmaaMagiSeed, 'two years on, both figures are for other years').toBeUndefined()
+  })
+
+  it('a saved plan moved a year on: a kept what-if’s line moves with the plan’s lines, a finished repeat gains no charge, the old recommendation goes', () => {
+    const line = { category: 'housing', label: '', annualAmountReal: 1_000, tier: 'essentials' } as const
+    const saved: ScenarioDraft = {
+      ...blank,
+      people: [{ workStatus: 'retired' }, { workStatus: 'retired' }],
+      budget: [
+        { ...line, label: 'roof', startYear: 0, endYear: 0 }, // 2026 alone: passed
+        { ...line, label: 'car', startYear: 0, endYear: 2, everyYears: 4 }, // due 2026, then 2030, but it ends in 2028: passed
+        { ...line, label: 'trip', startYear: 1, endYear: 3 }, // 2027 to 2029
+      ],
+      keptWhatIfs: [
+        {
+          id: 'k1',
+          name: 'A bigger trip',
+          levers: [
+            { kind: 'spending', op: 'add', line: { ...line, id: 'l9', startYear: 5, endYear: 8 } }, // 2031 to 2034
+            { kind: 'spending', op: 'total', annualSpendingReal: 90_000 },
+            { kind: 'stop-year', calendarYear: 2030 },
+          ],
+        },
+      ],
+      savedRecommendation: {} as NonNullable<ScenarioDraft['savedRecommendation']>,
+    }
+    expect(linesPassedBy(saved, 2027).map((l) => l.label)).toEqual(['roof', 'car'])
+    expect(linesPassedBy(saved, 2026), 'the same year: nothing has passed').toEqual([])
+    const next = asOfYear(saved, 2027)
+    expect(next.budget!.map((l) => [l.startYear, l.endYear])).toEqual([
+      [0, 0],
+      [0, 0], // kept in the first year like any passed line, never charged in a year it was not due
+      [0, 2],
+    ])
+    expect(next.keptWhatIfs![0]!.levers).toEqual([
+      { kind: 'spending', op: 'add', line: { ...line, id: 'l9', startYear: 4, endYear: 7 } },
+      { kind: 'spending', op: 'total', annualSpendingReal: 90_000 },
+      { kind: 'stop-year', calendarYear: 2030 },
+    ])
+    expect('savedRecommendation' in next, 'worked out for 2026: its Roth years count from that year').toBe(false)
+    // While one of them works, lines count from the stop: the plan's and the what-if's both stay.
+    const working = asOfYear({ ...saved, people: half.people }, 2027)
+    expect(working.budget).toEqual(saved.budget)
+    expect(working.keptWhatIfs).toEqual(saved.keptWhatIfs)
+    expect(linesPassedBy({ ...saved, people: half.people }, 2027)).toEqual([])
   })
 })
 
@@ -347,6 +395,23 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     const owed = { ...half, enteredAccounts: [{ id: 'acct-1', ownerIndex: 0, kind: 'roth-ira', annualContribution: 1_000 }] }
     for (const label of [23, 24, 25, 26, 27]) for (const draft of [half, owed]) {
       expect(decodeSetupRecord({ schemaVersion: label, token: 't', step: 'savings', completed: false, draft }), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'savings', completed: false } })
+    }
+  })
+
+  // The yearly update: a kept setup's balances sit at version 23 to 28 with no day on them, some not entered yet. They must come
+  // back as they were, with no day made up; a day, or a past balance, opens only under version 29.
+  it('a half-typed setup kept at version 23 to 28 opens as entered, its balances undated and its blanks blank; a balance’s day opens only under version 29', () => {
+    const account = { id: 'acct-a', ownerIndex: 0, kind: 'brokerage', name: 'Joint', valueToday: 50_000, basis: 31_000 } as const
+    const owed = { id: 'acct-b', ownerIndex: 1, kind: '401k', annualContribution: 6_000 } as const
+    const entered: ScenarioDraft = { ...half, enteredAccounts: [account, owed] }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'net-worth', completed: false, draft })
+    for (const draft of [entered, half, { ...half, enteredAccounts: [] }]) {
+      for (const label of [23, 24, 25, 26, 27, 28]) expect(read(label, draft), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'net-worth', completed: false } })
+    }
+    for (const added of [{ balanceAsOf: 20_810 }, { pastBalances: [{ asOf: 20_445, valueToday: 48_000 }] }]) {
+      const dated = { ...entered, enteredAccounts: [{ ...account, ...added }, owed] }
+      expect(read(29, dated)).toStrictEqual({ kind: 'kept', kept: { draft: dated, step: 'net-worth', completed: false } })
+      expect(read(28, dated).kind).toBe('unreadable')
     }
   })
 })

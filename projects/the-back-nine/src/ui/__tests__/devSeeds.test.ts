@@ -9,6 +9,7 @@ import {
   doctorStateStaleVault,
   doctorWorkingYearsStaleVault,
   doctorYearlyReturn,
+  doctorYearlyReturnByLines,
   doctorYearlyReturnRecord,
   agedWorkingYearsVintage,
   AGED_PLANTS,
@@ -73,6 +74,9 @@ import { simulate, validateParams, ENGINE_MAX_DOLLAR } from '@engine/simulate'
 import { runEngine, engineApi } from '@engine/engineProtocol'
 import { solveFromWire } from '@engine/engineWire'
 import { buildSolveRequest } from '@intake/solveDispatch'
+import { isBankAccount } from '@intake/accountKinds'
+import { findBlendRow } from '@engine/reference/tickerBlend'
+import { accountBalanceOf, accountBasisOf, accountFormFromDraft } from '../screens/profile/drawers/accountFields'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import { acaEnhancedSubsidyStatus } from '@engine/constants'
 import { stateTaxVintageStamp } from '@engine/constants/stateTax'
@@ -1834,7 +1838,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
   const NOTHING_STALE = { costStale: false, leftOverStale: false } as const
   const NO_SENTENCES = { costStale: null, leftOverStale: null, typedBelow: null } as const
 
-  function planted(key: U3Key) {
+  function planted(key: U3Key | 'yearwork' | 'yearlines') {
     const entry = AGED_PLANTS[key]
     if (entry === undefined) throw new Error(`[test setup] ${key} is not registered in AGED_PLANTS`)
     const today = entry.viewDay ?? GATE_DAY
@@ -2083,6 +2087,56 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
     const { view } = planted('recbudget')
     expect(view.noteLines, 'no staleness line').toEqual([])
     expect(view.elapsedLine).toBeNull()
+  })
+
+  // The new-year plants (the build menu's "Fresh balances, and moving your plan to the new year").
+  it("the new-year plants 'yearwork' and 'yearlines' open a calendar year after their plan's first year, every balance dated by the save", () => {
+    expect(AGED_PLANTS.yearwork).toEqual({ base: 'date', doctor: doctorYearlyReturn, viewDay: RETURN_DAY })
+    expect(AGED_PLANTS.yearlines).toEqual({ base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY })
+    for (const key of ['yearwork', 'yearlines'] as const) {
+      const { draft, scenario, today } = planted(key)
+      expect(scenario.startCalendarYear, `${key}: the start year is never doctored`).toBe(SEED_BUILD_YEAR)
+      expect(epochDayToCalendarYear(today), `${key}: viewed in the next calendar year`).toBe(SEED_BUILD_YEAR + 1)
+      expect(scenario.savedAt, `${key}: saved on the gate's day`).toBe(GATE_DAY)
+      expect(draft.enteredAccounts.map((a) => a.balanceAsOf), `${key}: each balance opens on the save's own day`).toEqual(draft.enteredAccounts.map(() => GATE_DAY))
+      expect(missingRequiredFacts(draft), `${key}: nothing is owed`).toEqual([])
+    }
+  })
+
+  it("'yearwork' is ENGINE-ACCEPTED: `date`'s couple with one still working, on `date`'s own search inputs", () => {
+    const { draft } = planted('yearwork')
+    expect(draft.people.map((p) => p.workStatus)).toEqual(['working', 'retired'])
+    const input = buildDateInput(draft)
+    expect(input).not.toBeNull()
+    expect(input).toEqual(buildDateInput(DEV_SEEDS.date))
+  })
+
+  it("'yearlines' is ENGINE-ACCEPTED: one account by lines whose balance and basis are its lines' sums, and one bank account", () => {
+    const { draft } = planted('yearlines')
+    const listed = draft.enteredAccounts.filter((a) => a.holdings !== undefined)
+    expect(listed.map((a) => isBankAccount(a))).toEqual([false, true])
+    // Read back through the account drawer's own form, so a plant it would save differently reds.
+    for (const a of listed) {
+      const form = accountFormFromDraft(draft, { index: draft.enteredAccounts.indexOf(a) }, SEED_BUILD_YEAR)
+      expect(accountBalanceOf(form), a.id).toBe(a.valueToday)
+      expect(accountBasisOf(form), a.id).toBe(a.basis)
+    }
+    const funds = listed[0]!.holdings!.flatMap((h) => (h.kind === 'fund' ? [h] : []))
+    expect(funds.map((h) => h.ticker)).toEqual(['VTI', 'BND'])
+    for (const h of funds) {
+      expect(findBlendRow(h.ticker), `${h.ticker}: the fund table knows it`).toBeDefined()
+      expect(h.basis, `${h.ticker}: its own cost basis`).toBeDefined()
+    }
+    const params = buildSpineParams(draft)
+    expect(params).not.toBeNull()
+    expect(validateParams(params!)).toBeNull()
+    expect(runEngine(params!, draft.seed!).kind).toBe('resolved')
+  })
+
+  it("the by-lines doctor fails loud on a base with no brokerage account", () => {
+    const built = scenarioFromDraft(DEV_SEEDS.retired)
+    if (!built.ready) throw new Error('[test setup] retired must be save-ready')
+    expect(() => doctorYearlyReturnByLines(built.scenario, RETURN_DAY)).toThrow(/brokerage account/)
   })
 
   it('the yearly-return doctor fails loud on a base with no tax or healthcare stamp — never a silent no-op', () => {
@@ -2451,8 +2505,8 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     const plants = Object.entries(AGED_PLANTS)
     expect(plants.map(([k]) => k).sort()).toEqual([
       'datearrived', 'datestale', 'rec', 'recbudget', 'recbudgetguardrails', 'recold', 'recpa', 'stale', 'statestale', 'wyclock',
-      'yearfailing', 'yearfailingentered', 'yearfailingwidest', 'yearofftrack', 'yearpa', 'yearpafailing', 'yearpafailingone',
-      'yearpaofftrackone', 'yearpaone', 'yearparec', 'yearparecone', 'yearpasurplus', 'yearrec', 'yearsurplus', 'yearsurpluswidest',
+      'yearfailing', 'yearfailingentered', 'yearfailingwidest', 'yearlines', 'yearofftrack', 'yearpa', 'yearpafailing', 'yearpafailingone',
+      'yearpaofftrackone', 'yearpaone', 'yearparec', 'yearparecone', 'yearpasurplus', 'yearrec', 'yearsurplus', 'yearsurpluswidest', 'yearwork',
     ])
     for (const [key, plant] of plants) {
       const built = scenarioFromDraft(DEV_SEEDS[plant!.base])

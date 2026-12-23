@@ -11,6 +11,8 @@
  * read-only Continue-only arm, and the prompt-not-attestation shape (no checkbox, no
  * "confirmed" language anywhere).
  */
+// First: the clock is a day in the seeds' own year before any module that reads it loads.
+import '@ui/__tests__/pinSeedClock'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
@@ -1132,6 +1134,25 @@ describe('ReEntry — the surface', () => {
     expect(onUpdate).toHaveBeenCalledTimes(1)
   })
 
+  it('in a later year than the plan’s first: a line above the intro names both years, and Update takes the primary look in its own place; the other button says it opens the plan in its own year', () => {
+    const intro = copy[baseView().introKey]
+    const variants = () => screen.getAllByRole('button').map((b) => [b.textContent, b.getAttribute('data-variant')])
+    render(<ReEntry view={baseView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} newYear={{ year: 2027, planYear: 2026 }} />)
+    const line = screen.getByText(slots.reentryNewYear(2027, 2026))
+    expect(line.compareDocumentPosition(screen.getByText(intro)) & Node.DOCUMENT_POSITION_FOLLOWING, 'the intro follows it').toBeTruthy()
+    expect(variants()).toEqual([[slots.reentryAffirmNewYear(2026), 'neutral'], [copy.reentryUpdateCta, 'primary']])
+    cleanup()
+    // The plan's own year: no line, and the affirm leads as it always has.
+    render(<ReEntry view={baseView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)
+    expect(document.querySelector('[data-reentry-new-year]')).toBeNull()
+    expect(variants()).toEqual([[copy.reentryAffirmCta, 'primary'], [copy.reentryUpdateCta, 'neutral']])
+    cleanup()
+    // A read-only tab has no Update, so it is told of no move.
+    render(<ReEntry view={baseView()} readOnly onAffirm={() => {}} onUpdate={() => {}} newYear={{ year: 2027, planYear: 2026 }} />)
+    expect(document.querySelector('[data-reentry-new-year]')).toBeNull()
+    expect(variants()).toEqual([[copy.reentryContinueCta, 'primary']])
+  })
+
   it('read-only: Continue only — no update affordance, and the read-back still discloses', () => {
     render(<ReEntry view={baseView()} readOnly onAffirm={() => {}} onUpdate={() => {}} />)
     expect(screen.getByRole('button', { name: copy.reentryContinueCta })).toBeInTheDocument()
@@ -1192,14 +1213,22 @@ describe('ReEntry — the surface', () => {
     expect(door.textContent).toBe(
       'To confirm or change your $84,000 figure' +
         'Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can. ' +
-        'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer. ' +
-        '“Something’s changed — update them” asks about that figure among its questions.',
+        'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer.',
     )
     expect(door.textContent).not.toContain('Yes, that’s about right')
     expect(door.textContent).not.toContain('No — I’ll enter a different figure')
     expect(door.textContent).not.toMatch(/\bKeep\b/)
     expect(door.textContent).not.toMatch(/\b(above|below)\b/i)
     expect(screen.getByRole('button', { name: copy.reentryUpdateCta })).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('in a later year the door’s route quotes the button by the label on screen', () => {
+    const d = DEV_SEEDS.datesavedstale
+    const { container } = render(<ReEntry view={wStaleView(d)} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} newYear={{ year: 2027, planYear: 2026 }} />)
+    const door = container.querySelector('section.reentry-door')!
+    expect(door).toHaveTextContent('After “Show my 2026 plan as it is”, press “Confirm or change your figure” on your answer.')
+    expect(door).not.toHaveTextContent(copy.reentryAffirmCta)
+    expect(screen.getByRole('button', { name: slots.reentryAffirmNewYear(2026) })).toHaveAccessibleDescription(/^Neither button on this page/)
   })
 
   it('…and nowhere else: no door read-only (and no description on Continue), none where the view hands no door (a fresh W)', () => {
@@ -1259,7 +1288,7 @@ describe('ReEntry — the surface', () => {
   const UPDATE_DOOR = {
     heading: 'To update your $84,000 figure',
     scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
-    route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer. “${copy.reentryUpdateCta}” asks about that figure among its questions.`,
+    route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer.`,
   }
   /** …where the line carries the moved clause (call (1a)): the moved note's door fact in the scope sentence, its noun named. */
   const UPDATE_DOOR_MOVED = {

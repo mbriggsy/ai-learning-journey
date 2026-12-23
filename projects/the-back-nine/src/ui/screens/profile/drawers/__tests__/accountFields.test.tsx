@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// First: the clock is a day in the seeds' own year before any module that reads it loads.
+import '@ui/__tests__/pinSeedClock'
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -10,7 +12,7 @@ import { annualAdditionsCeilingFor, contributionCeilingFor } from '@intake/sanit
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import type { AccountKind, EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
-import { DEV_SEEDS } from '../../../../devSeeds'
+import { DEV_SEEDS, GATE_DAY, RETURN_DAY } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
@@ -18,11 +20,16 @@ import type { DrawerTarget } from '../../profileView'
 import { yieldTableBonds, yieldTableCash, yieldTableStocks } from '@engine/constants'
 import { encodeScenario, decodeScenario } from '@shared/scenarioCodec'
 import { draftFromScenario } from '../../../../draftFromScenario'
-import { scenarioFromDraft } from '../../../../scenarioFromDraft'
+import { currentEpochDay, scenarioFromDraft } from '../../../../scenarioFromDraft'
 import { accountBalanceOf, accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
+import { buildAccountSave } from '../balancesFields'
 import { saveEdit } from '../drawerSave'
+import { epochDayToCalendarYear } from '@store/staleness'
 import { accountKindWords, isBankAccount, kindLabel } from '@intake/accountKinds'
 import { enteredAccountName } from '../../../../workbench/tableRun'
+
+/** The day an account's balance was entered, some weeks before the pinned day. */
+const ENTERED = GATE_DAY - 40
 
 /** A label as the testing library's matcher reads the page: a no-break space is a space. */
 const plain = (s: string): string => s.replace(/\u00a0/g, ' ')
@@ -227,6 +234,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
       ownerIndex: 0,
       kind: 'brokerage',
       valueToday: 85_000,
+      balanceAsOf: currentEpochDay(),
       holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 20_000 }, { kind: 'cash', valueToday: 5_000 }],
     })
     expect(after.tickerClassifications.ZZZQX).toEqual({ kind: 'simple', choice: 'stocks' })
@@ -315,7 +323,7 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     press(dialog, copy.profileDrawerSave)
     const after = model.getSnapshot().draft
     const { id: _id, ...saved } = after.enteredAccounts[0]!
-    expect(saved).toEqual({ name: 'Bank account', ownerIndex: 0, kind: 'brokerage', valueToday: 12_000, basis: 12_000, holdings: [{ kind: 'cash', valueToday: 12_000 }] })
+    expect(saved).toEqual({ name: 'Bank account', ownerIndex: 0, kind: 'brokerage', valueToday: 12_000, balanceAsOf: currentEpochDay(), basis: 12_000, holdings: [{ kind: 'cash', valueToday: 12_000 }] })
     expect(owesBasis(after)).toBe(false)
     const again = accountFormFromDraft(after, { index: 0 })
     expect(again.lines).toEqual([])
@@ -375,12 +383,29 @@ describe('what an account holds, line by line (his sit-down, notes 2, 4 and 6)',
     expect(within(dialog).getByLabelText(copy.accountValueLabel), 'the lines’ sum, never the balance saved before them').toHaveValue('105,000')
   })
 
+  it('a list in place of a mix by hand, the total unchanged, enters no balance: it keeps its date, and a saved plan behind the calendar takes it; another total is refused there', () => {
+    const d: ScenarioDraft = {
+      ...at61,
+      enteredAccounts: [{ id: 'acct-hand', ownerIndex: 0, kind: 'traditional-ira', valueToday: 100_000, balanceAsOf: ENTERED, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 } }],
+    }
+    const seed = accountFormFromDraft(d, { index: 0 })
+    const asList = (dollars: number): AccountDrawerForm => ({ ...seed, mixHow: 'lines', lines: [{ ...seed.lines[0]!, ticker: 'VTI', valueToday: dollars }] })
+    expect(d.startCalendarYear, '[test setup] the return day is past the plan’s first year').toBeLessThan(epochDayToCalendarYear(RETURN_DAY))
+    const same = buildAccountSave(d, 0, seed, asList(100_000), RETURN_DAY, { saved: true })
+    expect(same.ok, JSON.stringify(same)).toBe(true)
+    if (!same.ok) return
+    expect(same.draft.enteredAccounts[0]).toMatchObject({ valueToday: 100_000, balanceAsOf: ENTERED, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 100_000 }] })
+    expect([same.draft.startCalendarYear, same.draft.enteredAccounts[0]!.pastBalances]).toEqual([d.startCalendarYear, undefined])
+    expect(buildAccountSave(d, 0, seed, asList(105_000), RETURN_DAY, { saved: true })).toEqual({ ok: false, fields: { holdings: slots.accountBalanceNeedsMove(d.startCalendarYear) } })
+  })
+
   it('a saved list that misses its balance: the drawer shows the sum, and a Save with nothing edited writes it', () => {
-    const d = joint({ basis: 55_000, valueToday: 120_000 })
+    const d = joint({ basis: 55_000, valueToday: 120_000, balanceAsOf: ENTERED })
     const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, d)
     expect(dialog).toHaveTextContent('Total: $100,000. B9 uses it as the account’s balance, so check it against your statement. It replaces the $120,000 you had before.')
     press(dialog, copy.profileDrawerSave)
     expect(model.getSnapshot().draft.enteredAccounts[0]).toEqual({ ...d.enteredAccounts[0], valueToday: 100_000 })
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.balanceAsOf, 'a repair, not an entry: the day it had').toBe(ENTERED)
   })
 
   it('what reads the balance reads the lines’ sum, and nothing while a line owes its dollars: the 1099 sentence and the inherited IRA’s questions', () => {
@@ -701,7 +726,7 @@ describe('an account on Savings asks what goes in; its balance waits for Net Wor
 
   it('a saved bank account changed to another kind on Savings keeps its balance and owes its mix', async () => {
     const user = userEvent.setup()
-    const bank: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-bank', ownerIndex: 0, kind: 'brokerage', valueToday: 9_000, basis: 9_000, holdings: [{ kind: 'cash', valueToday: 9_000 }] }] }
+    const bank: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-bank', ownerIndex: 0, kind: 'brokerage', valueToday: 9_000, balanceAsOf: ENTERED, basis: 9_000, holdings: [{ kind: 'cash', valueToday: 9_000 }] }] }
     const { model, dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, bank)
     await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
     await user.click(await screen.findByRole('option', { name: copy.kindRothIra }))
@@ -709,7 +734,7 @@ describe('an account on Savings asks what goes in; its balance waits for Net Wor
     expect(dialog.querySelector('[data-profile-kind-drops]')).toBeNull()
     press(dialog, copy.profileDrawerSave)
     const after = model.getSnapshot().draft
-    expect(after.enteredAccounts).toEqual([{ id: 'acct-bank', ownerIndex: 0, kind: 'roth-ira', valueToday: 9_000 }])
+    expect(after.enteredAccounts).toEqual([{ id: 'acct-bank', ownerIndex: 0, kind: 'roth-ira', valueToday: 9_000, balanceAsOf: ENTERED }])
     expect(owes(after, 'classifierLegend')).toEqual([0])
   })
 
@@ -922,6 +947,45 @@ describe('the stable id (schema version 6)', () => {
     expect(after.every((id) => typeof id === 'string' && id.length > 0)).toBe(true)
     expect(new Set(after).size).toBe(2)
     expect(after).not.toContain(first)
+  })
+})
+
+describe('the day a balance was entered and the balances it replaced (schema version 29)', () => {
+  const kept = { balanceAsOf: 20_445, pastBalances: [{ asOf: 20_080, valueToday: 90_000 }] } as const
+  const held: ScenarioDraft = {
+    ...at61,
+    enteredAccounts: [
+      { ...withRoth.enteredAccounts[0]!, ...kept },
+      { id: 'acct-lines', ownerIndex: 0, kind: 'brokerage', valueToday: 80_000, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 60_000 }, { kind: 'cash', valueToday: 20_000 }], ...kept },
+    ],
+  }
+  const edited = (index: number, over: Partial<AccountDrawerForm>, opts?: { balanceMayWait: boolean }) => {
+    const seed = accountFormFromDraft(held, { index })
+    const account = builtAccount(buildAccountEdit(held, index, seed, { ...seed, ...over }, opts), index)
+    expect(account, '[non-vacuity] the edit rebuilt the account').not.toEqual(held.enteredAccounts[index])
+    return account
+  }
+
+  it('an edit that enters no balance carries both across: the name, the mix, a deposit on Savings, the kind, a line’s cost basis', () => {
+    const lines = accountFormFromDraft(held, { index: 1 }).lines
+    for (const account of [
+      edited(0, { name: 'My Roth' }),
+      edited(0, { legs: { stock: '80', bond: '20', cash: '' } }),
+      edited(0, { annualContribution: 5_000 }, { balanceMayWait: true }),
+      edited(0, { kind: 'traditional-ira' }),
+      edited(1, { name: 'Joint' }),
+      edited(1, { lines: lines.map((l) => ({ ...l, basis: 40_000 })) }),
+    ]) expect(account).toMatchObject(kept)
+  })
+
+  it('a new account, and an account with neither, gets neither from the rebuild', () => {
+    const added = builtAccount(buildNew(held, 'roth-ira', { valueToday: 1_000 }))
+    const seed = accountFormFromDraft(withRoth, { index: 0 })
+    const renamed = builtAccount(buildAccountEdit(withRoth, 0, seed, { ...seed, name: 'My Roth' }), 0)
+    for (const account of [added, renamed]) {
+      expect(account).not.toHaveProperty('balanceAsOf')
+      expect(account).not.toHaveProperty('pastBalances')
+    }
   })
 })
 

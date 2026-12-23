@@ -1122,9 +1122,9 @@ export const copy = {
   // U17 §S2 — the aged band's re-confirm control (the RENDERED half of the premise's promise —
   // insight 100: a copy string that promises an affordance is a UI contract). Routes to the
   // guided re-walk (values pre-filled).
-  bandPremiseReconfirmCta: 'Re-confirm your numbers',
-  // A read-only tab's premise: no door here, so the words say where re-confirming happens.
-  bandPremiseReadOnly: 'This tab can’t change your plan. Re-confirm in the tab that can.',
+  bandPremiseReconfirmCta: 'Enter today’s balances',
+  // A read-only tab's premise: no door here, so the words say where the balances are entered.
+  bandPremiseReadOnly: 'This tab can’t change your plan. Press “Enter today’s balances” in a tab that can.',
   // The AGED-vault year-0 endpoint (U13 follow-up — caught live on the first `?vault=datestale`
   // walk, 2026-07-10): a re-opened old plan's fan starts where the PLAN does, not today, and
   // calling that column "Today" put two time bases on one screen (the exact class the U13
@@ -4886,6 +4886,21 @@ export const copy = {
   profileNetWorthLoansLabel: 'Your loans',
   profileNetWorthNoLoans: 'No loans. Add a mortgage or other loan with Add account.',
   profileNetWorthNoLoansReadOnly: 'No loans.',
+  // The balances drawer (the build menu's "Fresh balances", 2026-12-23): every account on one list, a blank box each.
+  profileNetWorthBalancesCta: 'Enter today’s balances',
+  balancesDrawerTitle: 'Today’s balances',
+  balancesDrawerIntro: 'Enter each balance that changed. A blank box keeps its balance and its date.',
+  balancesBoxBalance: 'Balance',
+  balancesBoxCash: 'Cash',
+  balancesOwnDrawer: 'This account has its own questions. Enter it on Net Worth.',
+  balancesNoAccounts: 'No accounts yet. Add one on Net Worth.',
+  planMovedYearClose: 'Close',
+  balancesMoveAsks: 'After the move, B9 names each figure it needs again.',
+  balancesMoveRecommendation: 'B9 works out the recommended strategy again.',
+  errBalancesEveryLine: 'Enter every line of this account.',
+  errBalancesEveryBalance: 'Enter this balance to move your plan.',
+  balancesNoteBasis: 'A brokerage account’s cost basis stays as you entered it. Check it on Net Worth.',
+  balancesNoteLines: 'Sold a line? Enter 0. Bought a new one? Add it on Net Worth after you save.',
   loanRowNeverPaidOff: 'This payment never pays it off',
   // The loan drawer (gap 4's U7; R5, R11, R12; KTD7, KTD10).
   loanKind: 'Loan',
@@ -6919,7 +6934,7 @@ export const slots = {
    *  at the measured 1536×791 frame — all three facts kept: the vintage, not-today's-accounts,
    *  and the undetermined residual; the re-confirm CTA rides INLINE after this sentence.) */
   bandAgedPremiseSaved: (savedYear: number): string =>
-    `Drawn from the balances you saved in ${savedYear} — not today’s accounts. What you actually hold now is undetermined until you re-confirm.`,
+    `This range uses your balances as you entered them, not today’s. The oldest is from ${savedYear}.`,
   /** The FRESH-SAVE arm (a re-saver: plan years old, save minutes old): the balances are the
    *  latest saved, but the picture still runs from the plan's own build year — its elapsed
    *  years are modeled, not records.
@@ -6943,7 +6958,7 @@ export const slots = {
    *  `?vault=datestale` walk, and the fit gate's `?vault=datearrived` arm (`e2e/vertical-fit.spec.ts` then: "must still
    *  mark WALL-TIME today") forbids a band that loses its wall clock BY NAME. The tick is right; the sentence was wrong. */
   bandAgedPremiseFresh: (buildYear: number): string =>
-    `This range runs from ${buildYear}, when the plan was built — the years since are modeled, not records. What you actually hold today is undetermined until you re-confirm.`,
+    `This range runs from ${buildYear}, the year your plan starts. B9 worked out the years since. Enter today’s balances to move your plan to this year.`,
   /** An intermediate decade-age tick's accessible sentence (the reference marks between Today and
    *  the horizon — just the ages, no named moment). */
   bandClockAgesDesc: (ageA: number, ageB: number): string => `Ages ${ageA} and ${ageB}`,
@@ -7069,7 +7084,7 @@ export const slots = {
    *  a re-save and would tell a household that just updated its numbers they are stale). A
    *  named year over a re-derived "about N years ago" span: it never drifts across a New Year. */
   ladderCaveatAgedBalances: (savedCalendarYear: number): string =>
-    `They also read from your account balances as you entered them in ${savedCalendarYear} — updating your numbers refreshes these odds.`,
+    `They also use your balances as you entered them. The oldest is from ${savedCalendarYear}.`,
   /** The no-date "how close" supplement (the Honesty Hawk's v1 alternative to a plotted no-date
    *  curve): the nearest any year came, short of holding — so a reader knows close-vs-far without a
    *  pickable above-the-line dot. The odds ride slots.xOfTen. Cold-read's call. */
@@ -7366,7 +7381,7 @@ export const slots = {
    *  (1a)): the moved note's door fact moves into the scope sentence, its noun named. Only where the tab can save. */
   workingCostTypedBelowGateScopeMoved: (heldFormatted: string): string => gateScope('updates', heldFormatted, true),
   workingCostStaleGateRoute: (resultDoorLabel: string): string =>
-    `After “${copy.reentryAffirmCta}”, press “${resultDoorLabel}” on your answer. “${copy.reentryUpdateCta}” asks about that figure among its questions.`,
+    `After “${copy.reentryAffirmCta}”, press “${resultDoorLabel}” on your answer.`,
   // The Result's sentence before its door, in the act (`WORKING_COST_ACT_COPY.resultDoorLead`); the label is the
   // button's own (`WORKING_COST_ACT_COPY.resultDoor`), passed in, so the two can never differ.
   workingCostStaleResultDoorUpdate: (buttonLabel: string): string => `To update it, press “${buttonLabel}” below.`,
@@ -9826,7 +9841,38 @@ export const slots = {
    *  reading for that year, kept, and the caption speaks of it in the past rather than offering it as a choice. */
   snapshotRingStoppedIn: (year: number, first = false): string => `if ${first ? 'one of you had' : 'you’d'} stopped in ${year}`,
   /** The Invested accounts card's premise on a plan saved in an earlier year (`agedBalancesYearFor`). */
-  snapshotInvestedAsEnteredIn: (year: number): string => `Balances as you entered them in ${year}. What you hold now may differ.`,
+  snapshotInvestedAsEnteredIn: (year: number): string => `Balances as you entered them. The oldest is from ${year}.`,
+  // The balances drawer's own sentences (the build menu's "Fresh balances", 2026-12-23).
+  /** A row's last balance and the day he entered it; `date` null where the balance carries none. */
+  balancesRowWas: (dollars: string, date: string | null): string => (date === null ? `$${dollars}` : `$${dollars}, entered ${date}`),
+  /** The drawer's title and its Save in a later year than the plan's first. */
+  balancesMoveTitle: (year: number): string => `Move your plan to ${year}`,
+  balancesMoveSave: (year: number): string => `Save and move to ${year}`,
+  balancesMoveIntro: (planYear: number, year: number): string =>
+    `Your plan starts in ${planYear}. Enter every balance. Save then moves your plan to ${year}, with your ages and dates.`,
+  /** Marketplace prices he entered himself, on a plan with someone under 65 (`moveChecks`). */
+  balancesMoveCheckPrices: (year: number): string => `Your marketplace prices are from an earlier year. Enter the prices for ${year}.`,
+  /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. */
+  balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
+  balancesMoveCheck: (year: number): string => `Your pay, spending and deposits stay as you entered them. Check them for ${year}.`,
+  /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
+  balancesMovePassed: (names: readonly string[], year: number): string =>
+    `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. Delete ${names.length === 1 ? 'it if it is' : 'each one that is'} done.`,
+  /** An account's own drawer, on a saved plan whose first year is behind the calendar: beside the balance, and its
+   *  Save's refusal of a new one (`buildAccountSave`). */
+  accountBalanceNeedsMove: (planYear: number): string =>
+    `Your plan starts in ${planYear}. To enter a new balance, use “Enter today’s balances” on Net Worth first.`,
+  /** The gate, opened in a later year than the plan's first. */
+  reentryNewYear: (year: number, planYear: number): string => `It is ${year}. Your plan starts in ${planYear}. Update your balances to move it to ${year}.`,
+  /** The line over the pages once a plan has moved to a later year this session: a setup picked up after New Year (it
+   *  moves by itself, `asOfYear`), and a saved plan moved in the balances drawer. Every dollar stays as he entered it,
+   *  in the old year's dollars, while the law's figures are read in the new year's. */
+  planMovedYear: (fromYear: number, year: number): string =>
+    `Your plan now starts in ${year}. You entered your pay, spending and deposits in ${fromYear}. Check them for ${year}.`,
+  /** The gate's other button in a later year: it opens the plan in its own year, whatever the balances are today. */
+  reentryAffirmNewYear: (planYear: number): string => `Show my ${planYear} plan as it is`,
+  /** Net Worth: the day an account's balance was entered. */
+  netWorthBalanceEntered: (date: string): string => `Entered ${date}`,
   /** Balance Sheet's headline (RC16): the entered balances' total, a fact (no "~"); the premise line rides beside it. */
   balanceSheetTotal: (total: string): string => `Your invested accounts total ${total}`,
   /** A projected figure on a card or in a chart's tooltip: the `~` hedge on a pre-formatted figure. */
@@ -11124,7 +11170,12 @@ export const slots = {
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
     `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
   staleAgedBalances: (savedCalendarYear: number): string =>
-    `These answers read your account balances as you entered them in ${savedCalendarYear}; what you hold now may differ.`,
+    `These answers use the balances you entered in ${savedCalendarYear}. Your balances today may differ.`,
+  /** The same line where only some balances are old, or their years differ: each account by name, with its year. */
+  staleAgedBalancesNamed: (accounts: readonly { readonly name: string; readonly year: number }[]): string =>
+    `These answers use ${accounts.length === 1 ? 'an old balance' : 'old balances'}: ${andList(accounts.map((a) => `${a.name} (${a.year})`))}.`,
+  /** The same line past three old balances: a count, and where each date is. */
+  staleAgedBalancesCount: (n: number): string => `These answers use old balances for ${n} accounts. Net Worth shows each date.`,
   /** A column's screen-reader sentence and tooltip: the year, what its series spends (null where the chart draws one series),
    *  the count and its state. */
   oddsPoint: (year: number, on: SpendTrack | null, count: string, state: 'crown' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {

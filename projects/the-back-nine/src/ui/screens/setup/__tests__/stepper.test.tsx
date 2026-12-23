@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// First: the clock is a day in the seeds' own year before any module that reads it loads.
+import '@ui/__tests__/pinSeedClock'
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
@@ -11,6 +13,8 @@ import { clearVault, openVaultDb, writeVault } from '@store/db'
 import { VAULT_DB_NAME } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
+import type { BalancesYear } from '../../../resultSave'
+import { currentEpochDay } from '../../../scenarioFromDraft'
 import { Stepper } from '../Stepper'
 import { SETUP_STEPS, setupNavLabel, setupTitle } from '../stepperView'
 import { enteredAccountName } from '../../../workbench/tableRun'
@@ -52,7 +56,7 @@ function freshModel(start?: ScenarioDraft): MemoryModel {
   return model
 }
 
-function mount(model: MemoryModel, opts: { readonly periodConfirmed?: boolean; readonly askNames?: boolean; readonly keeping?: KeepStatus; readonly startAt?: string } = {}) {
+function mount(model: MemoryModel, opts: { readonly periodConfirmed?: boolean; readonly askNames?: boolean; readonly keeping?: KeepStatus; readonly startAt?: string; readonly balancesYear?: BalancesYear } = {}) {
   const onComplete = vi.fn()
   const onCancelNewPlan = vi.fn()
   render(
@@ -64,6 +68,7 @@ function mount(model: MemoryModel, opts: { readonly periodConfirmed?: boolean; r
       onCancelNewPlan={onCancelNewPlan}
       {...(opts.keeping !== undefined ? { keeping: opts.keeping } : {})}
       {...(opts.startAt !== undefined ? { startAt: opts.startAt } : {})}
+      {...(opts.balancesYear !== undefined ? { balancesYear: opts.balancesYear } : {})}
     />,
   )
   return { onComplete, onCancelNewPlan }
@@ -148,6 +153,9 @@ const noIds = (d: ScenarioDraft) => ({
   budget: d.budget?.map(({ id: _id, ...rest }) => rest),
 })
 
+/** The plan with every balance dated today, as its drawer's Save dates one. */
+const enteredToday = (d: ScenarioDraft): ScenarioDraft => ({ ...d, enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, balanceAsOf: currentEpochDay() })) })
+
 describe('a fresh plan walks the six steps to Complete with the draft the walk produced', () => {
   it('the retired household (Pat and Lee, Pennsylvania): every answer through its card, Complete, field by field', async () => {
     const model = freshModel()
@@ -213,7 +221,8 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     await save()
     act(() => fireEvent.click(screen.getByRole('button', { name: copy.setupComplete })))
     expect(onComplete).toHaveBeenCalledTimes(1)
-    expect(noIds(model.getSnapshot().draft)).toEqual(noIds({ ...WALK_HOUSEHOLDS.retired, health: { ...WALK_HOUSEHOLDS.retired.health, oopMedicalAnnual: 3_600 } }))
+    // Each balance is dated the day it was entered (schema version 29), which the walk's fixture predates.
+    expect(noIds(model.getSnapshot().draft)).toEqual(noIds(enteredToday({ ...WALK_HOUSEHOLDS.retired, health: { ...WALK_HOUSEHOLDS.retired.health, oopMedicalAnnual: 3_600 } })))
   }, 60_000)
 
   it('the working household (Alex working, Sam retired, North Carolina): W on Expenses, the money picture on Goals, Complete, field by field', async () => {
@@ -288,7 +297,8 @@ describe('a fresh plan walks the six steps to Complete with the draft the walk p
     // The walk asked one figure; the card asks two and stores their sum, so the draft differs by the premiums alone.
     const w = WALK_HOUSEHOLDS.working.workingYearCost
     if (w?.kind !== 'entered') throw new Error('[fixture] the walk stored a typed figure')
-    expect(noIds(model.getSnapshot().draft)).toEqual(noIds({ ...WALK_HOUSEHOLDS.working, workingYearCost: { ...w, premiumsReal: 6_000 } }))
+    // Each balance is dated the day it was entered (schema version 29), which the walk's fixture predates.
+    expect(noIds(model.getSnapshot().draft)).toEqual(noIds(enteredToday({ ...WALK_HOUSEHOLDS.working, workingYearCost: { ...w, premiumsReal: 6_000 } })))
   }, 60_000)
 })
 
@@ -471,6 +481,14 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     cleanup()
     mount(freshModel(DEV_SEEDS.retired), { startAt: 'gone' })
     expect(title()).toBe(setupTitle('family'))
+  })
+
+  it('Net Worth offers the balances drawer on a saved plan’s re-walk, where an account’s own drawer may send him to it, and not in a setup never saved', () => {
+    mount(freshModel(DEV_SEEDS.retired), { startAt: 'net-worth' })
+    expect(screen.queryByRole('button', { name: copy.profileNetWorthBalancesCta })).toBeNull()
+    cleanup()
+    mount(freshModel(DEV_SEEDS.retired), { startAt: 'net-worth', balancesYear: { year: 2026, enteredNow: false } })
+    expect(screen.getByRole('button', { name: copy.profileNetWorthBalancesCta })).toBeInTheDocument()
   })
 
   it('the line beside Next says what the browser holds, and nothing once a plan is saved', () => {

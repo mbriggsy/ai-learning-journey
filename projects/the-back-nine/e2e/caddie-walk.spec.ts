@@ -1,7 +1,7 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
+import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gateAffirmName, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
@@ -3138,7 +3138,7 @@ async function walkVaultReturn(page: Page, key: string, outDir: string): Promise
   await expect(unlock, `?vault=${key}: the plant did not land on the unlock screen`).toBeVisible({ timeout: 30_000 })
   await captureState(page, path.join(outDir, 'unlock'))
   await unlock.click()
-  const affirm = page.getByRole('button', { name: /still about right/i })
+  const affirm = page.getByRole('button', { name: gateAffirmName(key) })
   const settled = page.locator(SETTLED_RESULT)
   await expect(affirm.or(settled), `?vault=${key}: the return reached neither the gate nor the home`).toBeAttached({ timeout: FINAL_TIER_MS })
   if (await affirm.isVisible()) {

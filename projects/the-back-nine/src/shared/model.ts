@@ -3776,6 +3776,16 @@ export interface EnteredAccount {
    *  sit-down's note 27): the plan's still-needed list names it and no run starts. A saved plan always holds it (the
    *  codec requires it), so a plan that still owes one reads not ready. */
   readonly valueToday?: number
+  /** The day this balance was last entered (schema version 29): the LOCAL calendar day as an epoch day, `savedAt`'s unit
+   *  and range ({@link SAVED_AT_EPOCH_DAY_MIN}; codec-enforced). Optional, and ABSENT means never dated: an account in a
+   *  setup not saved yet, or one on a plan saved before version 29 until it opens (`draftFromScenario` reads that plan's own
+   *  `savedAt`, and leaves it absent where the plan has none). A record of when, never of money: carried through every edit
+   *  of the account (`buildAccount`), and never read by a params builder. */
+  readonly balanceAsOf?: number
+  /** Each balance a newer one replaced (schema version 29), oldest first: at least one when present (codec-enforced),
+   *  ABSENT when none has been replaced. Nothing reads it yet; it is kept for a later history of net worth, since a balance
+   *  that was written over can't be asked for again. Carried through every edit, and never read by a params builder. */
+  readonly pastBalances?: readonly PastBalance[]
   /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis` (the account's own figure, never a
    *  line's: {@link HoldingV17}). */
   readonly basis?: number
@@ -3807,6 +3817,14 @@ export interface EnteredAccount {
    *  included, and dropped only on a kind change away from brokerage (`buildAccount`); a what-if's mix lever sets it
    *  aside (it describes holdings the lever replaced). No drawer asks it until the build's U5. */
   readonly yieldForm?: YieldFormV12
+}
+
+/** One balance a newer one replaced (schema version 29, {@link EnteredAccount.pastBalances}). */
+export interface PastBalance {
+  /** The local day it had been entered, an epoch day as {@link EnteredAccount.balanceAsOf} is. */
+  readonly asOf: number
+  /** The balance as it was entered on that day, in that day's dollars. */
+  readonly valueToday: number
 }
 
 /** An account's balance as a total counts it: one still owed (note 27) or not a finite number counts $0. Only for totals
@@ -4327,7 +4345,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25 and 25 → 26), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28 and 28 → 29), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4338,7 +4356,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 28
+export const CURRENT_SCHEMA_VERSION = 29
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4353,7 +4371,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 27 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 28 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4365,7 +4383,8 @@ export interface MixPath {
  *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
  *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24; each person's long-term care
  *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27; a loan that starts
- *  later at 28 — and relabel at decode).
+ *  later at 28;
+ *  the day each account's balance was entered, and the balances it replaced, at 29 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

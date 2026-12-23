@@ -232,7 +232,9 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
     case 'net-worth':
       return {
         kind: 'net-worth',
-        view: { ...netWorthView(d, undefined, false), intro: d.people.some((p) => p.workStatus === 'working') ? copy.setupIntroNetWorthAfterSavings : copy.setupIntroNetWorth },
+        // The balances drawer only on a saved plan's re-walk, where an account's own drawer can send him to it
+        // (`buildAccountSave`). In a setup never saved, each account's own drawer asks its balance.
+        view: { ...netWorthView(d, undefined, false), ...(balances === undefined ? { balances: null } : {}), intro: d.people.some((p) => p.workStatus === 'working') ? copy.setupIntroNetWorthAfterSavings : copy.setupIntroNetWorth },
       }
     case 'expenses': {
       const base = expensesView(d)

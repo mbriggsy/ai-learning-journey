@@ -41,8 +41,9 @@ import type { ResultSaveProp } from './saveAnnouncer'
 import { ShellSlot } from './shell/ShellSlot'
 import { Stepper } from './screens/setup/Stepper'
 import { SETUP_STEPS } from './screens/setup/stepperView'
+import { movesToYear } from './screens/profile/drawers/balancesFields'
 import type { KeptEdit, KeptWriteOutcome } from './screens/retirement/planListView'
-import { LANDING, parseHash, routeEquals, routeHash, type Route } from './shell/routes'
+import { LANDING, parseHash, routeEquals, routeHash, routeOfScreen, type Route } from './shell/routes'
 import { describeSaveFailure } from './unlockCopy'
 import { useUnloadGuard } from './unloadGuard'
 import { Button, FieldNote, VaultCard, VaultHeading, VaultPage, VaultPending } from './kit'
@@ -50,7 +51,7 @@ import { ReEntry } from './ReEntry'
 import { composeReentry, type ReentryView } from './reentryChrome'
 import { deriveStaleness } from '@store/staleness'
 import { exposureForDraft } from './stalenessExposure'
-import { copy } from './copy'
+import { copy, slots } from './copy'
 import { DEFAULT_DISPLAY, type DisplaySettings } from './displaySettings'
 
 // The ceremony rides its own lazy chunk (it pulls the crypto/zxcvbn graph) — kept off the
@@ -153,6 +154,8 @@ export default function IntakeApp({
   // Act 6 · RC5 — a kept what-if Keep sent through the save ceremony (no vault yet): the shell reopens it on the left
   // when it mounts again, so the what-if the household kept is the one on screen after the ceremony.
   const [resumeKept, setResumeKept] = useState<string | undefined>(undefined)
+  // The re-entry gate's Update: the shell opens the balances drawer as it mounts, on Net Worth.
+  const [openBalances, setOpenBalances] = useState(false)
   // The shell's page (KTD31: route state lives here, in the app that stays mounted), mirrored to the hash.
   const [route, setRoute] = useState<Route>(LANDING)
   // Whether the shell's what-if holds a change the plan doesn't: unkept work a leave or a reload would drop.
@@ -274,6 +277,15 @@ export default function IntakeApp({
   // Gap 5 (R15, R17): the year the balances on screen were entered and whether that is now, for the shell's and the
   // stepper's inheritance or gift cards and drawers alike (`balancesYearFor`: the last commit's year while the balances
   // are unchanged since, today's once they changed). Memoized on the two things it reads, so the pages' memos hold.
+  // The year a plan moved from this session, until he closes its line over the pages (`planMovedYear`). A kept setup moves
+  // at pick-up, below; a saved plan in the balances drawer, seen here as its first year going up.
+  const [movedFrom, setMovedFrom] = useState<number | null>(null)
+  const firstYear = snapshot.draft.startCalendarYear
+  const firstYearSeen = useRef(firstYear)
+  useEffect(() => {
+    if (firstYear > firstYearSeen.current) setMovedFrom(firstYearSeen.current)
+    firstYearSeen.current = firstYear
+  }, [firstYear])
   const enteredAccounts = snapshot.draft.enteredAccounts
   const balancesYear = useMemo(() => balancesYearFor(persist, { enteredAccounts }, currentEpochDay()), [persist, enteredAccounts])
   // THE UNSAVED-WORK GUARD (2026-09-03 — the 2026-08-20 walk's "couple's own data" finding, the
@@ -876,8 +888,10 @@ export default function IntakeApp({
     // A recommendation on a plan never saved is one whose Save was backed out of: it doesn't ride a later one.
     const { savedRecommendation: _unsaved, ...kept } = resume.draft
     const draft = asOfYear(kept, new Date().getFullYear())
+    firstYearSeen.current = draft.startCalendarYear
     appModel.update(() => draft)
     baselineRef.current = draft
+    if (draft.startCalendarYear > kept.startCalendarYear) setMovedFrom(kept.startCalendarYear)
     lastKeptRef.current = `${draftIdentityKey(draft)}|${resume.completed ? '' : resume.step}|${resume.completed}`
     if (!budgetGoverns(draft.budget) && periodGateTrips(draft)) setPeriodAnswerProven(true)
     setResuming(false)
@@ -897,6 +911,7 @@ export default function IntakeApp({
     void import('./devSeeds').then(async ({ resolveDevSeed }) => {
       const draft = resolveDevSeed(seed)
       if (draft === null || cancelled) return
+      firstYearSeen.current = draft.startCalendarYear
       appModel.update(() => draft)
       baselineRef.current = draft // the seed IS the baseline — a seed route lands with nothing to lose
       setDevSeedApplied(true)
@@ -947,6 +962,7 @@ export default function IntakeApp({
           setPhase('restore-failed')
           return
         }
+        firstYearSeen.current = hydrated.draft.startCalendarYear // opening a plan is no move (`movedFrom`)
         appModel.update(() => hydrated.draft)
         // The persist seed keeps the DISK's own savedAt (review 2026-07-10): scenarioFromDraft
         // re-stamps a fresh save-day, but persist.scenario's contract is "the LAST COMMITTED
@@ -1061,20 +1077,25 @@ export default function IntakeApp({
   }
 
   if (phase === 'reentry' && reentry !== null) {
+    const planYear = snapshot.draft.startCalendarYear
+    const year = movesToYear(snapshot.draft, currentEpochDay())
     return (
       <ReEntry
         view={reentry.view}
         readOnly={readOnly}
+        {...(year !== null ? { newYear: { year, planYear } } : {})}
         onAffirm={() => {
           // Affirmed (a prompt, not an attestation — nothing recorded): NOW the reveal
           // proceeds — result phase + the two-tier recompute the gate had been holding.
           void revealAndSharpen()
         }}
         onUpdate={() => {
-          // Something changed: route into the walk-through (accounts are edited where they
-          // were entered — the U12 panel precedent; the terminal advance recomputes as
-          // always). The hydrated draft is already installed, so every answer is preserved.
-          setPhase('intake')
+          // Something changed: leave the gate as the affirm does, onto Net Worth with the balances drawer open. The gate is
+          // gone before the drawer can save, so its read-back is never shown beside a newer balance; no answer shows on
+          // Net Worth, and a Save's own run supersedes the one started here.
+          setOpenBalances(true)
+          void revealAndSharpen()
+          navigate(routeOfScreen('profile-net-worth'))
         }}
       />
     )
@@ -1164,13 +1185,28 @@ export default function IntakeApp({
           ? { ...view, onRetry: () => void saveNow() }
           : view
 
+  // The one line that says the plan moved to a later year: over the stepper too, where a half-typed setup's pay and
+  // spending are entered.
+  const movedLine =
+    movedFrom !== null ? (
+      <div
+        role="status"
+        className="rc-root flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-l-4 border-stone-300 border-l-plum bg-stone-100 px-4 py-3 text-body text-stone-900 wide:px-10"
+        data-plan-moved=""
+      >
+        <p className="min-w-0">{slots.planMovedYear(movedFrom, firstYear)}</p>
+        <Button variant="neutral" size="sm" onClick={() => setMovedFrom(null)}>
+          {copy.planMovedYearClose}
+        </Button>
+      </div>
+    ) : null
+
   // The shell (Act 6 · RC4: the home). A `save` phase whose plan can't be saved falls back to it.
   if (phase === 'workspace' || phase === 'save') {
     const view = deriveResultSave(persist, saveReady, readOnly)
-    // The aged year reads the save machine as a writable tab would: a read-only tab claims no save of its own (`view` is
-    // 'none'), but its plan still matches the disk's until it is edited, so the aged-balances lines stay true there
-    // (round 3 of the milestone-1 review: every one went missing on a second tab).
-    const aged = agedBalancesYearFor(persist, readOnly ? deriveResultSave(persist, saveReady) : view, currentEpochDay())
+    // The aged year reads the balances' own dates (schema version 29), so it holds on a read-only tab and through any
+    // unsaved edit: only entering a balance moves a date.
+    const aged = agedBalancesYearFor(snapshot.draft, currentEpochDay())
     return (
       <>
         {keepOn && (keeping === 'failed' || keeping === 'elsewhere') ? (
@@ -1178,6 +1214,7 @@ export default function IntakeApp({
             {keeping === 'failed' ? copy.setupKeepFailed : copy.setupKeepElsewhere}
           </p>
         ) : null}
+        {movedLine}
         <ShellSlot
           shell={{
             save: saveProp(view),
@@ -1193,7 +1230,8 @@ export default function IntakeApp({
             // The plan list's one write (RC5), and the kept what-if a Keep sent through the save ceremony.
             onWriteKept: writeKept,
             ...(resumeKept !== undefined ? { resumeKept, onResumed: () => setResumeKept(undefined) } : {}),
-            // The assumption panel's guided re-walk (the old answer page's Review): out to the walk-through.
+            ...(openBalances ? { balancesOpen: true, onBalancesOpened: () => setOpenBalances(false) } : {}),
+            // Settings' guided re-walk (the old answer page's Review): out to the walk-through.
             onReview: reviewFromShell,
             // The committed answer every page reads, and the draft the facts page reads (U8).
             snapshot,
@@ -1271,30 +1309,33 @@ export default function IntakeApp({
   }
 
   // Act 6 · RC14: the `intake` phase is the first-run stepper (the walk is deleted). A fresh plan (no vault, no dev seed)
-  // opens on "Start a new plan"'s names; a re-walk (Settings, the re-entry gate's update) opens on its first step.
+  // opens on "Start a new plan"'s names; a re-walk (Settings) opens on its first step.
   return (
-    <Stepper
-      model={appModel}
-      onComplete={() => {
-        setNewPlan(false)
-        setSetupStep(SETUP_STEPS[0]!)
-        void complete()
-      }}
-      askNames={newPlan}
-      {...(keepOn ? { keeping } : {})}
-      startAt={setupStep}
-      onStep={setSetupStep}
-      // A re-walk (Settings, the gate's update) runs on a saved plan: its inheritance or gift cards and drawers read the
-      // same balances' year frame as the shell's, never the draft's load-time stamp (the gift half's review, round 1).
-      {...(balancesYear !== undefined ? { balancesYear } : {})}
-      {...(onCancelNewPlan !== undefined ? { onCancelNewPlan } : {})}
-      // Provenance: a vault-decrypted (or genuinely APPLIED dev-seed) draft answered the
-      // spend period before it could ever be saved, and a completed intake whose draft trips
-      // the gate proved the explicit answer on the way through (periodAnswerProven above) —
-      // Review must not re-nag any of them. All three signals are mount-lifetime (none ever
-      // resets), so the flag survives Review re-entries; a bogus `?seed=` key never sets the
-      // second, and a completion that proves nothing never sets the third.
-      periodConfirmed={hydrateFromVault || devSeedApplied || periodAnswerProven}
-    />
+    <>
+      {movedLine}
+      <Stepper
+        model={appModel}
+        onComplete={() => {
+          setNewPlan(false)
+          setSetupStep(SETUP_STEPS[0]!)
+          void complete()
+        }}
+        askNames={newPlan}
+        {...(keepOn ? { keeping } : {})}
+        startAt={setupStep}
+        onStep={setSetupStep}
+        // A re-walk (Settings) runs on a saved plan: its inheritance or gift cards and drawers read the
+        // same balances' year frame as the shell's, never the draft's load-time stamp (the gift half's review, round 1).
+        {...(balancesYear !== undefined ? { balancesYear } : {})}
+        {...(onCancelNewPlan !== undefined ? { onCancelNewPlan } : {})}
+        // Provenance: a vault-decrypted (or genuinely APPLIED dev-seed) draft answered the
+        // spend period before it could ever be saved, and a completed intake whose draft trips
+        // the gate proved the explicit answer on the way through (periodAnswerProven above) —
+        // Review must not re-nag any of them. All three signals are mount-lifetime (none ever
+        // resets), so the flag survives Review re-entries; a bogus `?seed=` key never sets the
+        // second, and a completion that proves nothing never sets the third.
+        periodConfirmed={hydrateFromVault || devSeedApplied || periodAnswerProven}
+      />
+    </>
   )
 }

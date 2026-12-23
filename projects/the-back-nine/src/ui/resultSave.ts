@@ -35,6 +35,7 @@
  * keeping ARRAY order, because a real people/budget/drawdown reorder MUST still read dirty.
  */
 import { canonicalIdentityToken, scenarioIdentityKey, type CurrentScenario } from '@shared/model'
+import { newestBalanceDay, oldestBalanceDay } from '@store/balanceDates'
 import { balancesSaveYear, epochDayToCalendarYear } from '@store/staleness'
 import type { SaveReady } from './scenarioFromDraft'
 import type { ResaveCopyKey } from './unlockCopy'
@@ -174,26 +175,40 @@ export function persistSeedFor(normalized: CurrentScenario, diskSavedAt: number 
 }
 
 /**
- * The aged-balances clause's HONEST year (review 2026-07-10, the caveat's year-source catch):
- * the year the rendered numbers were ENTERED is the persist machine's own saved scenario's
- * `savedAt` — NEVER `startCalendarYear`, which is the plan's BUILD year, survives every
- * re-save untouched, and mislabels a re-saver (staleness.ts's own documented law). Present
- * ONLY while the current answer still MATCHES that save (view 'clean' over persist 'saved'):
- * an in-session edit (dirty) or a completed re-save (fresh savedAt) each make the "as you
- * entered them in YEAR" claim false, and the machine's own state carries exactly that truth —
- * no second bookkeeping. A legacy vault (no savedAt) SUPPRESSES rather than fabricates; a
- * same-year save (wallYear − saveYear < 1) is not aged and stays quiet.
+ * The aged-balances clause's HONEST year: the year the OLDEST balance on screen was entered, where that is an earlier
+ * calendar year than today's. Each balance carries its own date since schema version 29 (`balanceAsOf`,
+ * `src/store/balanceDates.ts`), and only entering a balance moves it, so the claim holds through any other edit and any
+ * save. Before that the year was the save's own `savedAt`, read only while the plan had no unsaved edit: saving another
+ * card made old balances read as new, and any edit hid the line.
+ *
+ * NEVER `startCalendarYear`: the plan's first year is not when a balance was entered. A balance with no date SUPPRESSES
+ * rather than fabricates: a save from before `savedAt` existed, which `draftFromScenario` has nothing to date it by, and
+ * a balance entered in a setup before schema version 29. A plan never saved is read the same way as a saved one: a setup
+ * kept in the browser and picked up in a later year is moved to that year (`asOfYear`) with last year's balances in it,
+ * and this line is what says so. The same year (today's year less the oldest's is under 1) is not aged and stays quiet.
  */
-export function agedBalancesYearFor(
-  persist: PersistState,
-  view: ResultSaveView,
-  todayEpochDay: number,
-): number | undefined {
-  if (view.kind !== 'clean' || persist.kind !== 'saved') return undefined
-  const savedAt = persist.scenario.savedAt
-  if (savedAt === undefined) return undefined
-  const saveYear = epochDayToCalendarYear(savedAt)
-  return epochDayToCalendarYear(todayEpochDay) - saveYear >= 1 ? saveYear : undefined
+export function agedBalancesYearFor(draft: Pick<CurrentScenario, 'enteredAccounts'>, todayEpochDay: number): number | undefined {
+  const oldest = oldestBalanceDay(draft.enteredAccounts)
+  if (oldest === undefined) return undefined
+  const year = epochDayToCalendarYear(oldest)
+  return epochDayToCalendarYear(todayEpochDay) - year >= 1 ? year : undefined
+}
+
+/** One account whose balance was entered in an earlier calendar year than today's: where it sits in the plan, and the year. */
+export interface OldBalance {
+  readonly index: number
+  readonly year: number
+}
+
+/** Every account whose balance was entered in an earlier calendar year, in the plan's order: what the line beside the
+ *  answer names (`composeStaleLines`). Empty wherever `agedBalancesYearFor` is quiet for the same plan. */
+export function oldBalancesOf(draft: Pick<CurrentScenario, 'enteredAccounts'>, todayEpochDay: number): readonly OldBalance[] {
+  const wallYear = epochDayToCalendarYear(todayEpochDay)
+  return draft.enteredAccounts.flatMap((a, index) => {
+    if (a.valueToday === undefined || a.balanceAsOf === undefined) return []
+    const year = epochDayToCalendarYear(a.balanceAsOf)
+    return wallYear - year >= 1 ? [{ index, year }] : []
+  })
 }
 
 /**
@@ -201,16 +216,16 @@ export function agedBalancesYearFor(
  * An inheritance or gift dated in or before that year may already sit in those balances, so it counts twice (the
  * card's and drawer's flag, R17's question in the drawer).
  *
- * - Never saved: undefined. The drawers read the draft's own rule (`balancesSaveYear`: the plan's first year) and treat
- *   the balances as entered now, since they are this session's (or, on the stepper's Income step, not entered yet).
- * - Saved, with the balances unchanged since: the last commit's year (`balancesSaveYear` over `persist.scenario`, the
- *   LAST COMMITTED model; the draft's own `savedAt` is its load-time stamp, which a re-save never refreshes).
- * - Saved, with the balances changed this session: TODAY's year, entered now. The yearly update re-enters balances that
- *   may already hold this year's money, and reading the last save's year there would leave it unflagged and counted
- *   twice until a Save (round 1 of the gift half's review: the rosy window between the update and the save).
- *
- * Only `enteredAccounts` are compared: they are the balances; any other edit leaves them as entered at the last save. An
- * account's name is left out, and whether its deposits are shown by the month: neither re-enters a balance.
+ * - Never saved: undefined. The drawers read the draft's own rule (`balancesSaveYear`) and treat the balances as entered
+ *   now, since they are this session's (or, on the stepper's Income step, not entered yet).
+ * - Saved, and the balances carry their dates (schema version 29): the year of the NEWEST one on screen, and it was
+ *   entered now when it is newer than any the last save holds. The dates move only when a balance is entered
+ *   (`src/store/balanceDates.ts`), so a deposit or a mix edited this session no longer reads as balances entered now.
+ * - Saved, with no date on any balance (a save from before `savedAt` existed): the old rule. Balances unchanged since the
+ *   save read the last commit's year (`balancesSaveYear` over `persist.scenario`, the LAST COMMITTED model; the draft's own
+ *   `savedAt` is its load-time stamp, which a re-save never refreshes); balances changed this session read TODAY's year,
+ *   entered now. The yearly update re-enters balances that may already hold this year's money, and reading the last
+ *   save's year there would leave it unflagged and counted twice until a Save (round 1 of the gift half's review).
  */
 export interface BalancesYear {
   readonly year: number
@@ -218,8 +233,10 @@ export interface BalancesYear {
   readonly enteredNow: boolean
 }
 
+/** The accounts as the old rule compares them: an account's name is left out, and whether its deposits are shown by the
+ *  month (neither re-enters a balance), and the dates themselves (this rule is for plans that have none). */
 const balancesToken = (d: Pick<CurrentScenario, 'enteredAccounts'>): string =>
-  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, depositPeriod: _shown, ...account }) => account))
+  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, depositPeriod: _shown, balanceAsOf: _day, pastBalances: _past, ...account }) => account))
 
 export function balancesYearFor(
   persist: PersistState,
@@ -227,14 +244,21 @@ export function balancesYearFor(
   todayEpochDay: number,
 ): BalancesYear | undefined {
   if (persist.kind === 'unsaved') return undefined
+  const newest = newestBalanceDay(draft.enteredAccounts)
+  if (newest !== undefined) {
+    const saved = newestBalanceDay(persist.scenario.enteredAccounts)
+    return { year: epochDayToCalendarYear(newest), enteredNow: saved === undefined || newest > saved }
+  }
   return balancesToken(draft) === balancesToken(persist.scenario)
     ? { year: balancesSaveYear(persist.scenario), enteredNow: false }
     : { year: epochDayToCalendarYear(todayEpochDay), enteredNow: true }
 }
 
 /** The year the balances on screen were entered: the handed-down frame's (`balancesYearFor`), else the draft's own reading
- *  of the same rule (`balancesSaveYear`: its `savedAt`, else its first year). The one clock the one-time drawers, the
- *  Profile cards and every `applyBundle` host read (the one-time what-if plan's KTD4); it lives here, beside the frame it
- *  reads, so the Shell and the workbench never import a profile drawer module. */
-export const oneTimeSaveYear = (d: Pick<CurrentScenario, 'savedAt' | 'startCalendarYear'>, handed: BalancesYear | undefined): number =>
-  handed?.year ?? balancesSaveYear(d)
+ *  of the same rule (`balancesSaveYear`: its newest balance's date, else its `savedAt`, else its first year). The one clock
+ *  the one-time drawers, the Profile cards and every `applyBundle` host read (the one-time what-if plan's KTD4); it lives
+ *  here, beside the frame it reads, so the Shell and the workbench never import a profile drawer module. */
+export const oneTimeSaveYear = (
+  d: Pick<CurrentScenario, 'savedAt' | 'startCalendarYear'> & { readonly enteredAccounts?: CurrentScenario['enteredAccounts'] },
+  handed: BalancesYear | undefined,
+): number => handed?.year ?? balancesSaveYear(d)

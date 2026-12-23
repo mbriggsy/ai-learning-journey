@@ -40,12 +40,15 @@ import { buildSolveRequest } from '@intake/solveDispatch'
 import { solverRunFingerprint } from '@engine/validation/solverRunFingerprint'
 import type { ScenarioDraft } from '@store/memoryModel'
 
-/** Every dev seed that is genuinely save-ready → its real, complete CurrentScenario. */
+/** Every dev seed that is genuinely save-ready → its real, complete CurrentScenario, with a day on every balance (schema
+ *  version 29), as a plan this build has opened and saved holds. The open's fill for one without has its own tests below. */
 const readyScenarios: ReadonlyArray<readonly [DevSeedKey, CurrentScenario]> = (
   Object.keys(DEV_SEEDS) as DevSeedKey[]
 ).flatMap((key) => {
   const r = scenarioFromDraft(DEV_SEEDS[key])
-  return r.ready ? [[key, r.scenario] as const] : []
+  return r.ready
+    ? [[key, { ...r.scenario, enteredAccounts: r.scenario.enteredAccounts.map((a) => ({ ...a, balanceAsOf: 20_445 })) }] as const]
+    : []
 })
 
 const retiredV3 = (): CurrentScenario => readyScenarios.find(([k]) => k === 'retired')![1]
@@ -416,7 +419,9 @@ describe('scenarioFromDraft — the U13 stamps (write-time truth, the healthcare
     expect(r.ready).toBe(true)
     if (!r.ready) return
     // Simulate a vault saved a month ago: identical content, older wall-time stamp.
-    const oldSave: CurrentScenario = { ...r.scenario, savedAt: currentEpochDay() - 30 }
+    // Its balances carry their own days (schema version 29): the open fills only a missing one, and a fill is a change.
+    const savedAt = currentEpochDay() - 30
+    const oldSave: CurrentScenario = { ...r.scenario, savedAt, enteredAccounts: r.scenario.enteredAccounts.map((a) => ({ ...a, balanceAsOf: savedAt })) }
     const hydrated = draftFromScenario(oldSave)
     expect(hydrated.ok).toBe(true)
     if (!hydrated.ok) return
@@ -451,6 +456,76 @@ describe('scenarioFromDraft — the U13 stamps (write-time truth, the healthcare
     expect(scenarioIdentity(reencoded.scenario)).toEqual(scenarioIdentity(fresh))
     expect(reencoded.scenario.stateTaxVintage).toEqual(stateTaxVintageStamp())
     expect(reencoded.scenario.stateTaxVintage).not.toEqual(drifted.stateTaxVintage)
+  })
+})
+
+/** Schema version 29: a plan saved before it says when it was saved, never when each balance was entered. */
+describe('a balance with no day gets the plan’s own save day when the plan opens (schema version 29)', () => {
+  const SAVE_DAY = 20_300
+  /** `retired` as version 28 saved it: no day on any balance, saved on SAVE_DAY, through the codec's own steps. */
+  const atVersion28 = (): CurrentScenario => {
+    const plan = retiredV3()
+    const obj = JSON.parse(
+      new TextDecoder().decode(
+        encodeScenario({ ...plan, savedAt: SAVE_DAY, enteredAccounts: plan.enteredAccounts.map(({ balanceAsOf: _day, ...a }) => a) }),
+      ),
+    ) as Record<string, unknown>
+    obj.schemaVersion = 28
+    const decoded = decodeScenario(new TextEncoder().encode(JSON.stringify(obj)))
+    if (!decoded.ok || decoded.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('[test setup] the plan at label 28 must open')
+    return decoded.scenario
+  }
+  const noSaveDay = (): CurrentScenario => {
+    const { savedAt: _none, ...plan } = atVersion28()
+    return plan
+  }
+  const opened = (plan: CurrentScenario): ScenarioDraft => {
+    const h = draftFromScenario(plan)
+    if (!h.ok) throw new Error(h.detail)
+    return h.draft
+  }
+
+  it('every balance takes the save day, and nothing else on the plan moves', () => {
+    const plan = atVersion28()
+    expect(plan.enteredAccounts.length, '[non-vacuity] accounts').toBeGreaterThan(0)
+    expect(plan.enteredAccounts.every((a) => !('balanceAsOf' in a)), 'the codec dates nothing').toBe(true)
+    expect(opened(plan).enteredAccounts).toEqual(plan.enteredAccounts.map((a) => ({ ...a, balanceAsOf: SAVE_DAY })))
+    expect(opened(plan).enteredAccounts.every((a) => !('pastBalances' in a)), 'no balance was replaced').toBe(true)
+  })
+
+  it('a plan with no save day stays undated: never today, never a guess', () => {
+    expect(opened(noSaveDay()).enteredAccounts.every((a) => !('balanceAsOf' in a))).toBe(true)
+  })
+
+  it('a day already there is kept, beside one that is filled; an account still owing its balance gets none', () => {
+    const plan = atVersion28()
+    const [first] = plan.enteredAccounts
+    const { valueToday: _owed, ...owing } = first!
+    const mixed = opened({ ...plan, enteredAccounts: [{ ...first!, id: 'a', balanceAsOf: SAVE_DAY - 400 }, { ...first!, id: 'b' }, { ...owing, id: 'c' }] })
+    expect(mixed.enteredAccounts.map((a) => a.balanceAsOf)).toEqual([SAVE_DAY - 400, SAVE_DAY, undefined])
+  })
+
+  it('it opens "Saved": the live answer and the persist seed both carry the days, with a save day and without one', () => {
+    for (const plan of [atVersion28(), noSaveDay()]) {
+      const draft = opened(plan)
+      const normalized = scenarioFromDraft(draft)
+      const live = scenarioFromDraft(draft)
+      if (!normalized.ready || !live.ready) throw new Error('[test setup] must save')
+      const seed = persistSeedFor(normalized.scenario, plan.savedAt)
+      expect(seed.enteredAccounts).toEqual(draft.enteredAccounts)
+      expect(deriveResultSave({ kind: 'saved', scenario: seed }, live)).toEqual({ kind: 'clean' })
+    }
+  })
+
+  it('no run reads a day or a past balance: the plan builds the same params, to the last byte, with them and without', () => {
+    const date = readyScenarios.find(([k]) => k === 'date')![1]
+    for (const [plan, build] of [[retiredV3(), buildSpineParams], [date, buildDateInput]] as const) {
+      const draft = opened(plan)
+      const dated = { ...draft, enteredAccounts: draft.enteredAccounts.map((a) => ({ ...a, pastBalances: [{ asOf: 20_000, valueToday: 1 }] })) }
+      const bare = { ...draft, enteredAccounts: draft.enteredAccounts.map(({ balanceAsOf: _day, ...a }) => a) }
+      expect(build(dated), '[non-vacuity] it builds').not.toBeNull()
+      expect(JSON.stringify(build(dated))).toBe(JSON.stringify(build(bare)))
+    }
   })
 })
 
@@ -751,7 +826,7 @@ describe('draftFromScenario — the schema-v6 open-time mint (U9)', () => {
     if (saved === undefined) throw new Error(`[test setup] ${key} must be save-ready`)
     const stripped = edit({
       ...saved,
-      enteredAccounts: saved.enteredAccounts.map(({ id: _id, ...a }) => a),
+      enteredAccounts: saved.enteredAccounts.map(({ id: _id, balanceAsOf: _day, ...a }) => a),
       ...(saved.budget !== undefined ? { budget: saved.budget.map(({ id: _id, ...l }) => l) } : {}),
     })
     const obj = JSON.parse(new TextDecoder().decode(encodeScenario(stripped))) as Record<string, unknown>

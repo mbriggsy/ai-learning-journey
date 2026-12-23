@@ -82,10 +82,10 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
 }
 
 /** Build the account, OR the specific reason it cannot be: one decision tree, in form order, so the gate and the calm
- *  message can never desync. `initial` is the committed account an edit rebuilds (its id rides across), absent for a
- *  new one (a fresh id is minted). `balanceMayWait`: a Savings drawer, which asks only what goes in (his sit-down's
- *  note 27), saves the account with no balance, and the plan's still-needed list names it; every drawer that asks the
- *  balance still refuses without one. */
+ *  message can never desync. `initial` is the committed account an edit rebuilds (its id, its balance's day and
+ *  its past balances ride across), absent for a new one (a fresh id is minted). `balanceMayWait`: a Savings drawer, which
+ *  asks only what goes in (his sit-down's note 27), saves the account with no balance, and the plan's still-needed list
+ *  names it; every drawer that asks the balance still refuses without one. */
 export function buildAccount(
   form: AccountFormState,
   draft: ScenarioDraft,
@@ -172,6 +172,10 @@ export function buildAccount(
       ownerIndex: form.ownerIndex,
       kind: form.kind,
       ...(form.valueToday !== undefined ? { valueToday: form.valueToday } : {}),
+      // The day the balance was entered and the balances it replaced (schema version 29) ride through the rebuild as the id
+      // does, from the committed account: no box shows them, so the form never holds them.
+      ...(initial?.balanceAsOf !== undefined ? { balanceAsOf: initial.balanceAsOf } : {}),
+      ...(initial?.pastBalances !== undefined ? { pastBalances: initial.pastBalances } : {}),
       ...(form.kind === 'brokerage' && form.basis !== undefined ? { basis: form.basis } : {}),
       ...deposits,
       // How the deposits are shown rides only beside one, and by the year is the key ABSENT (schema version 20).

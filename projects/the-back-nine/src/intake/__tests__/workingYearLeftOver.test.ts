@@ -850,15 +850,13 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
     heading: 'To update your $84,000 figure',
     scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
     route:
-      'After “Balances still about right — show my answer”, press “Update your figure” on your answer. ' +
-      '“Something’s changed — update them” asks about that figure among its questions.',
+      'After “Balances still about right — show my answer”, press “Update your figure” on your answer.',
   }
   const GATE_CONFIRM = {
     heading: 'To confirm or change your $84,000 figure',
     scope: 'Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can.',
     route:
-      'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer. ' +
-      '“Something’s changed — update them” asks about that figure among its questions.',
+      'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer.',
   }
   const PRESS_UPDATE = 'To update it, press “Update your figure” below.'
   const PRESS_CONFIRM = 'To confirm or change it, press “Confirm or change your figure” below.'
@@ -2651,7 +2649,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const door = {
       heading: 'To update your $84,000 figure',
       scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
-      route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer. “${copy.reentryUpdateCta}” asks about that figure among its questions.`,
+      route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer.`,
     }
     expect(workingYearCostTypedBelowDoor(d, false)).toEqual(door)
     expect(workingYearCostStaleDoor(DEV_SEEDS.datesavedrisen)?.gate, 'the yes it was typed over names the same door').toEqual(door)

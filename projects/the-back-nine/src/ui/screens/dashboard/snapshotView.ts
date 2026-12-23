@@ -154,7 +154,7 @@ export type FanCardView =
       readonly labels: FanLabels
       /** The date route: whose world the range prices (`bandTrackNote`). */
       readonly trackNote?: string
-      /** An aged plan: the modelled years' premise, with its re-confirm door where the tab can write (`fanPremise`). */
+      /** An aged plan: the modelled years' premise, with its door to the balances drawer where the tab can write (`fanPremise`). */
       readonly premise?: FanPremise
     }
   | { readonly kind: 'words'; readonly words: string }

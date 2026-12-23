@@ -43,6 +43,7 @@ import {
   doctorStaleVault,
   doctorStateStaleVault,
   doctorYearlyReturn,
+  doctorYearlyReturnByLines,
   doctorYearlyReturnRecord,
   type DevSeedKey,
 } from '../devSeeds'
@@ -81,6 +82,7 @@ const PLANTS = {
   yearpafailingone: ['pafailingone', doctorYearlyReturn],
   recbudget: ['budget', doctorRecordHolds],
   recbudgetguardrails: ['budgetguardrails', doctorRecordedSolveHolds],
+  yearlines: ['buckets', doctorYearlyReturnByLines],
 } as const satisfies Record<string, readonly [DevSeedKey, (s: CurrentScenario, today: number) => CurrentScenario]>
 
 const plantDraft = (key: keyof typeof PLANTS): ScenarioDraft => {
@@ -249,6 +251,9 @@ const ROWS: readonly {
   { key: 'vault:recbudget', draft: () => plantDraft('recbudget'), annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
   // Gap 9's U5: the same doctor over `budgetguardrails`, `budget`'s basis again.
   { key: 'vault:recbudgetguardrails', draft: () => plantDraft('recbudgetguardrails'), annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
+  // The new-year plant over `buckets`: its doctor moves the save, two stamps and the accounts, never a spending input, so
+  // it keeps the retired family's row.
+  { key: 'vault:yearlines', draft: () => plantDraft('yearlines'), annual: { survivor: 58_500, couple: 78_000 }, rendered: line('4,880', '6,500') },
 ]
 
 const spineParams = (d: ScenarioDraft, key: string): SimulationParams => {

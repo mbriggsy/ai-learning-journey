@@ -40,9 +40,16 @@
  * freshly opened version-5 plan reads as saved, and the round-trip guard above holds for every plan
  * that already carries its ids. Ids never reach the engine (no params builder reads one), so the
  * minted draft builds byte-identical params and the same solver fingerprint as the plan without them.
+ *
+ * THE ONE OPEN-TIME DATE (schema version 29). A plan saved before version 29 doesn't say when each balance was entered.
+ * What it does hold is its own `savedAt`, so an account with a balance and no day gets that day ({@link withBalanceDays}),
+ * and a plan with no `savedAt` stays undated: never today, never a guess. Here for the ids' reason: the live draft and the
+ * persist seed both come from this output, so the plan still opens "Saved". Never in the codec (a kept setup climbs the
+ * same steps and has no save day) and never in `scenarioFromDraft` (a stamp per encode reads as unsaved for ever, insight
+ * 073). No params builder reads the day.
  */
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
-import type { CurrentScenario } from '@shared/model'
+import type { CurrentScenario, EnteredAccount } from '@shared/model'
 import { withMissingIds } from '@shared/stableIds'
 
 export type HydratedDraft =
@@ -52,10 +59,20 @@ export type HydratedDraft =
    *  tampering; the reload UI treats it like a damaged decode (steer to the backup). */
   | { readonly ok: false; readonly reason: 'unsupported-shape'; readonly detail: string }
 
+/** The plan with a day on every balance: an account that has a balance and no `balanceAsOf` gets the plan's own `savedAt`;
+ *  a day already there is kept. The SAME object where nothing is missing, or where the plan holds no `savedAt`. */
+function withBalanceDays(plan: CurrentScenario): CurrentScenario {
+  const { savedAt } = plan
+  const undated = (a: EnteredAccount): boolean => a.valueToday !== undefined && a.balanceAsOf === undefined
+  if (savedAt === undefined || !plan.enteredAccounts.some(undated)) return plan
+  return { ...plan, enteredAccounts: plan.enteredAccounts.map((a) => (undated(a) ? { ...a, balanceAsOf: savedAt } : a)) }
+}
+
 /** The decoded persisted scenario → the in-memory draft the result screen recomputes from. A strip of
  *  the `schemaVersion` discriminant (the ONLY key a `CurrentScenario` carries that the draft does not —
  *  memoryModel.ts:259-267) plus the two-person arity narrowing the codec's `>= 1` array can't prove,
- *  with an id minted on every account and budget line that lacks one (the open-time mint, above). */
+ *  with an id minted on every account and budget line that lacks one, and a day on every balance that lacks one (both
+ *  above). */
 export function draftFromScenario(scenario: CurrentScenario): HydratedDraft {
   if (scenario.people.length !== 2) {
     return {
@@ -64,7 +81,7 @@ export function draftFromScenario(scenario: CurrentScenario): HydratedDraft {
       detail: `expected exactly 2 people, got ${scenario.people.length}`,
     }
   }
-  const { schemaVersion: _schemaVersion, people, ...rest } = withMissingIds(scenario)
+  const { schemaVersion: _schemaVersion, people, ...rest } = withBalanceDays(withMissingIds(scenario))
   // length === 2 established above; the non-null assertions are that invariant, not a guess (each
   // concrete PersonInputsV3 is a valid PersonDraft = Partial<PersonInputsV3>).
   // A name saved blank ('') comes back absent, so the pages read "You" and "Your spouse" for it, as they did before the Save.

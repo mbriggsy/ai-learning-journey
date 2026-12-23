@@ -224,7 +224,7 @@ export interface ShellProps {
   /** The re-offer: a returning, writable session with no backup file on record (IntakeApp's `needsBackup`). The lock
    *  menu says so beside its Back up (the old answer page's backup door, RC4). */
   readonly backupOffered?: boolean
-  /** The guided re-walk (the aged line's re-confirm door): back to the walk-through with every answer kept (IntakeApp
+  /** The guided re-walk (Settings' door): back to the walk-through with every answer kept (IntakeApp
    *  asks first over anything the leave would drop). */
   readonly onReview?: () => void
   /** P3·U13 — a staleness clock fired at unlock: the StaleBanner carries the "B9 used today’s rules" note. */
@@ -283,6 +283,10 @@ export interface ShellProps {
   readonly resumeKept?: string
   /** Told once the shell has read `resumeKept`. */
   readonly onResumed?: () => void
+  /** Open the balances drawer as the shell mounts (the re-entry gate's Update). */
+  readonly balancesOpen?: boolean
+  /** Told once the shell has read `balancesOpen`. */
+  readonly onBalancesOpened?: () => void
   /** The right side's lanes (tests only; made once with its slot otherwise). */
   readonly compareLanes?: WhatIfSlotLanes
 }
@@ -598,6 +602,8 @@ export default function Shell({
   onWriteKept,
   resumeKept,
   onResumed,
+  balancesOpen,
+  onBalancesOpened,
   compareLanes,
 }: ShellProps) {
   const announcer = useSaveAnnouncer(save.kind)
@@ -735,6 +741,15 @@ export default function Shell({
   // THE OUTSIDE DOORS' DRAWER (RC13b; the header): one Profile drawer opened over the page that shows.
   const drawers = useDrawerHost(restoreFallback)
   const openDrawer = drawers.open
+  /** Every account's balance on one list: the aged line's door, the fan premise's, and the re-entry gate's Update, which
+   *  lands on Net Worth with it open. */
+  const openBalances = useCallback(() => openDrawer({ kind: 'balances' }, null), [openDrawer])
+  useEffect(() => {
+    if (balancesOpen !== true) return
+    openBalances()
+    onBalancesOpened?.()
+    // Mount only: the shell reads it once, after the page's heading took its opening focus (above).
+  }, [])
   /** A readout's door, opened over the page as the LIVE plan holds it (`liveDoor`, U5's review): an account its link names
    *  by id opens wherever it now sits, and nothing where it is gone (never another account). */
   const openLiveDoor = (door: DrawerTarget) => {
@@ -2100,9 +2115,9 @@ export default function Shell({
   const staleLines = useMemo(
     () =>
       figured || screen === 'profile-blueprint'
-        ? composeStaleLines(notes, !readOnly && onReview !== undefined, rulesWhatIf ? { door: !readOnly } : undefined, committedAnswer?.draft, todayEpochDay)
+        ? composeStaleLines(notes, !readOnly, rulesWhatIf ? { door: !readOnly } : undefined, committedAnswer?.draft, todayEpochDay)
         : [],
-    [figured, screen, notes, readOnly, onReview, rulesWhatIf, committedAnswer, todayEpochDay],
+    [figured, screen, notes, readOnly, rulesWhatIf, committedAnswer, todayEpochDay],
   )
 
   // ── Settings (RC18): its folder tab held here, so a page move keeps it ──
@@ -2295,7 +2310,7 @@ export default function Shell({
       // The pay check's standing line (W stale, typed below, the left over moved) opens the working-years
       // drawer over this page (plan 4.0's disclosure map): both its seats' questions live there.
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
-      {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
+      {...(!readOnly ? { onReconfirm: openBalances } : {})}
       {...(!readOnly ? { onTryRules: tryCurrentLaw } : {})}
       inPanel={inPanel}
     />
@@ -2352,7 +2367,7 @@ export default function Shell({
               strategies={strategiesDoor}
               onTry={onTry}
               {...(onKeep !== undefined ? { onKeep } : {})}
-              {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
+              {...(!readOnly ? { onReconfirm: openBalances } : {})}
               onOpenFact={openLiveDoor}
             />
           </>
@@ -2370,7 +2385,7 @@ export default function Shell({
                 if (!routeEquals(to, route)) onNavigate(to)
               }}
               {...(conf !== null ? { confidence: conf } : {})}
-              {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
+              {...(!readOnly ? { onReconfirm: openBalances } : {})}
               onPick={onPick}
               onPickCompared={onPickCompared}
               onOpenPlanList={() => {

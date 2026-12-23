@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { offsetHasPassed, agedLadderMarks, curveMarks } from '@viz/curveMarks'
 import { deriveDateBandAnnotations, deriveSpineBandAnnotations, planClockAnchor, rothPlanStartFor } from '../bandAnnotations'
-import { agedBalancesYearFor, type PersistState, type ResultSaveView } from '../resultSave'
+import { agedBalancesYearFor, type PersistState } from '../resultSave'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 import { DEV_SEEDS } from '../devSeeds'
 import { copy, slots } from '../copy'
@@ -52,7 +52,12 @@ function reSaver(): PersistState {
   }
 }
 
-const CLEAN: ResultSaveView = { kind: 'clean' }
+/** The saved plan's accounts as a reopen holds them: each balance dated its own save day (`draftFromScenario`). */
+const reopened = (persist: PersistState) => {
+  if (persist.kind === 'unsaved') throw new Error('fixture should hold a scenario')
+  const { savedAt, enteredAccounts } = persist.scenario
+  return { enteredAccounts: enteredAccounts.map((a) => ({ ...a, ...(savedAt !== undefined ? { balanceAsOf: savedAt } : {}) })) }
+}
 /**
  * THE SHIPPED MINT — not a copy of it.
  *
@@ -86,7 +91,7 @@ describe('U17 §S0.3 — the RE-SAVER: a fresh save over an old plan', () => {
 
     // The OTHER half of the same breath: the save is FRESH, so the balances-vintage clause makes
     // no claim at all. The two rails now disagree correctly — that disagreement is the fixture.
-    expect(agedBalancesYearFor(persist, CLEAN, TODAY)).toBeUndefined()
+    expect(agedBalancesYearFor(reopened(persist), TODAY)).toBeUndefined()
   })
 
   it('the DATE route tells the same household the same story (both derivers, one label law)', () => {
@@ -108,7 +113,7 @@ describe('U17 §S0.3 — the RE-SAVER: a fresh save over an old plan', () => {
       kind: 'saved',
       scenario: { ...ready.scenario, startCalendarYear: BUILT_YEAR, savedAt: day(2024, 6, 1) },
     }
-    expect(agedBalancesYearFor(oldSaver, CLEAN, TODAY)).toBe(BUILT_YEAR)
+    expect(agedBalancesYearFor(reopened(oldSaver), TODAY)).toBe(BUILT_YEAR)
     // …and this household's band year-0 marker is IDENTICAL to the re-saver's: the CHART reads
     // the plan clock, the CLAUSE reads the save clock, and neither borrows the other's. Two
     // households whose saves are two years apart get the same axis, because their PLANS are the
@@ -352,11 +357,11 @@ describe('U17 §S6 — the aged premise and the Today tick must not contradict e
     expect(sentence).not.toMatch(/where you sit\b/i)
   })
 
-  it.each(arms)('%s names the BALANCE as the unknown — the axis the chart genuinely cannot show', (_name, sentence) => {
+  it.each(arms)('%s names the BALANCES, against today’s, as what the chart cannot show', (_name, sentence) => {
     // The section's own intent comment: only the fan's WIDTH is conservative, its LOCATION is
     // unknown — and location means the VERTICAL axis, the dollars a household actually stands on.
-    expect(sentence).toMatch(/what you actually hold\b/i)
-    expect(sentence).toMatch(/undetermined until you re-confirm/i)
+    expect(sentence).toMatch(/\bbalances\b/i)
+    expect(sentence).toMatch(/\btoday’s\b/i)
   })
 
   it('the contradiction is REAL — the Today label the premise must not contest still ships', () => {

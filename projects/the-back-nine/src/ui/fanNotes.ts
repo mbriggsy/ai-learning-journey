@@ -18,9 +18,9 @@
  * - THE WORDS WHERE NO FAN DRAWS FOR WANT OF A DATE (`fanNoDateWords`), on both screens: a plan dated only with its style
  *   has an answer with a date, so the words say whose range is missing.
  * - THE AGED PREMISE (`fanPremise`, U17 §S2): a fan that draws the "Plan start" moment draws modelled years between the
- *   build and today, so it ships beside the sentence saying so: the save's year where the balances were saved in an
+ *   build and today, so it ships beside the sentence saying so: the oldest balance's year where one was entered in an
  *   earlier year (`agedBalancesYear`), else the build year (a re-saver's balances are this year's, the picture still runs
- *   from the build). Its re-confirm door rides only where the tab can write.
+ *   from the build). Its door, the balances drawer's, rides only where the tab can write.
  */
 import type { XAnnotation } from '@viz/bandData'
 import type { FuckOffDateView } from './answerView'
@@ -81,7 +81,7 @@ export const fanNoDateWords = ({ unstyledFan: fan }: Pick<DatesView, 'unstyledFa
 /** The aged fan's premise line and its door. */
 export interface FanPremise {
   readonly text: string
-  /** The guided re-walk (re-confirm your numbers); absent on a read-only tab, whose words say where it happens. */
+  /** The balances drawer; absent on a read-only tab, whose words say where it happens. */
   readonly door?: { readonly label: string }
 }
 
@@ -94,6 +94,6 @@ export function fanPremise(
 ): FanPremise | null {
   if (!moments.some((m) => m.id === 'built')) return null
   const text = agedBalancesYear !== undefined ? slots.bandAgedPremiseSaved(agedBalancesYear) : slots.bandAgedPremiseFresh(buildYear)
-  // "Until you re-confirm" with no door would point at nothing: a read-only tab says where it happens.
+  // A read-only tab has no door, so its words say where the update happens.
   return readOnly ? { text: `${text} ${copy.bandPremiseReadOnly}` } : { text, door: { label: copy.bandPremiseReconfirmCta } }
 }

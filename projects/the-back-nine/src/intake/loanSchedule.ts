@@ -121,7 +121,10 @@ export function loanSchedule(loan: LoanRecord, firstYear: number, lastYear: numb
   for (let y = firstYear; y <= lastYear; y++) {
     // A year ends on the balance the next one starts with, December's payment made.
     endBalanceByYear.push(y < loan.balanceYear ? null : last !== null && y >= last ? 0 : (w.balanceAtStart.get(y + 1) ?? null))
-    if (early !== undefined) {
+    if (loan.startsThen === true) {
+      // Not yet taken when it was entered: nothing before its first payment, then the walk's own payments, year by year.
+      byYear.push(y === early ? payoffLump! : y < loan.balanceYear || (early !== undefined && y > early) ? 0 : (w.paid.get(y) ?? 0))
+    } else if (early !== undefined) {
       byYear.push(y < early ? yearly : y === early ? payoffLump! : 0)
     } else if (naturalYear === null || y < naturalYear) {
       byYear.push(yearly)
@@ -208,6 +211,8 @@ export type LoanChangeProblem =
   /** A higher payment on a balance read before the plan's first year: the walk would count the raise in months the plan
    *  never charges. */
   | { readonly kind: 'balance-before-plan'; readonly firstYear: number }
+  /** The same on a loan entered before it was taken (`startsThen`): its record holds the amount borrowed, never a balance. */
+  | { readonly kind: 'start-before-plan'; readonly firstYear: number }
 
 /** The calendar year a loan ends in, by its own walk; `null` when it never does. */
 export const loanEndYear = (loan: LoanRecord): number | null => loanSchedule(loan, loan.balanceYear, loan.balanceYear).lastChargeYear
@@ -227,7 +232,9 @@ export function changeLoan(loan: LoanRecord, change: LoanChange, firstYear: numb
   if (planEnd !== null && planEnd < firstYear) return refuse({ kind: 'plan-ended', endYear: planEnd })
   if (payoffYear !== undefined && payoffYear < floor) return refuse({ kind: 'year-passed', payoffYear, firstYear: floor })
   if (monthlyPayment !== undefined && monthlyPayment < loan.monthlyPayment) return refuse({ kind: 'payment-lower', planPayment: loan.monthlyPayment })
-  if (monthlyPayment !== undefined && monthlyPayment > loan.monthlyPayment && loan.balanceYear < firstYear) return refuse({ kind: 'balance-before-plan', firstYear })
+  if (monthlyPayment !== undefined && monthlyPayment > loan.monthlyPayment && loan.balanceYear < firstYear) {
+    return refuse({ kind: loan.startsThen === true ? 'start-before-plan' : 'balance-before-plan', firstYear })
+  }
   if (payoffYear !== undefined && planEnd !== null && payoffYear > planEnd) return refuse({ kind: 'year-later', endYear: planEnd })
   const { payoffYear: planYear, ...rest } = loan
   const paid: LoanRecord = { ...rest, ...(monthlyPayment !== undefined ? { monthlyPayment } : {}) }

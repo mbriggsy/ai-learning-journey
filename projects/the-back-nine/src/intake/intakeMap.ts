@@ -1861,6 +1861,8 @@ export function workingYearCostForRun(d: ScenarioDraft): ExposureRead {
  *     A stream that pays nothing in the horizon (a $0 or already-ended one) compiles to nothing and
  *     names nothing. A lifetime stream's `incomeEnds` lands at the horizon, past every working year,
  *     where the producer never reads it;
+ *   · a loan that starts later names `loanStarts` in the year of its first payment, and again in the next year where that one
+ *     charges more (a part year, then a whole one): each lowers the year against the one before;
  *   · each loan's end (gap 4's U12, KTD12), read off THAT LOAN'S OWN schedule (`loanSchedule.ts`, the walk the engine's
  *     series is summed from; never the summed series, which cannot say whose payment stopped — insight 145) and named
  *     by its index in `d.loans`, the one list this function and the picture's words both read (the engine never sees
@@ -1891,6 +1893,12 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
     if (schedule.lastChargeYear === null) continue
     const lastYearsIn = schedule.lastChargeYear - d.startCalendarYear
     if (lastYearsIn < 0) continue
+    if (loan.startsThen === true) {
+      const start = loan.balanceYear - d.startCalendarYear
+      const charge = (t: number): number => schedule.byYear[t] ?? 0
+      if (start >= 1 && charge(start) > 0) events.push({ yearsIn: start, code: 'loanStarts', loan: index })
+      if (start >= 0 && charge(start + 1) > charge(start)) events.push({ yearsIn: start + 1, code: 'loanStarts', loan: index })
+    }
     if (schedule.payoffLump !== undefined) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
     else events.push({ yearsIn: lastYearsIn + 1, code: 'loanEnds', loan: index })
   }

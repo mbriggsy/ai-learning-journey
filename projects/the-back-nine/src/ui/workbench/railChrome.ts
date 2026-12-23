@@ -920,6 +920,7 @@ const LOAN_CHANGE_WORDS: { readonly [K in LoanChangeProblem['kind']]: (name: str
   unpayable: (name) => slots.trayRefusedLoanNever(name),
   'year-passed': (name, p) => slots.trayRefusedLoanPassed(name, p.payoffYear, p.firstYear),
   'plan-ended': (name, p) => slots.trayRefusedLoanEnded(name, p.endYear),
+  'start-before-plan': (name, p) => slots.trayRefusedLoanOldStart(name, p.firstYear),
   'balance-before-plan': (name, p) => slots.trayRefusedLoanOldBalance(name, p.firstYear),
 }
 

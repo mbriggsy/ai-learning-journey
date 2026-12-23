@@ -513,6 +513,7 @@ describe('the bundle the rail holds', () => {
       { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'year-passed', payoffYear: 2026, firstYear: 2027 } },
       { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'plan-ended', endYear: 2026 } },
       { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'balance-before-plan', firstYear: 2027 } },
+      { kind: 'loan-change', loanId: 'x', name: 'Mortgage', problem: { kind: 'start-before-plan', firstYear: 2027 } },
       ...ONE_TIME_REFUSALS,
     ] as const
     const words = kinds.map((r) => refusalWords(r, 2026))

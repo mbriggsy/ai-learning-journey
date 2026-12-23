@@ -54,7 +54,7 @@ import { headlineWords } from '../../headlineWords'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { BalancesYear } from '../../resultSave'
 import { draftStopTimes, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
-import { loanEndWords, monthYearWords } from './drawers/loanFields'
+import { loanEndWords, loanOwedNow, monthYearWords, wallMonth } from './drawers/loanFields'
 import {
   accountCardName,
   expensesView,
@@ -275,8 +275,8 @@ function loanTile(l: LoanRecord): BlueprintTile {
     category: copy.loanKind,
     tone: NET_WORTH_LOANS.tone,
     name: l.name,
-    value: slots.netWorthDebt(dollars(l.balance)),
-    note: slots.bpLoanNote(monthYearWords(l.balanceYear, l.balanceMonth), loanEndWords(l)),
+    value: loanOwedNow(l, wallMonth()) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
+    note: (l.startsThen === true ? slots.bpLoanStarts : slots.bpLoanNote)(monthYearWords(l.balanceYear, l.balanceMonth), loanEndWords(l)),
     target: { kind: 'loan', id: l.id },
   }
 }

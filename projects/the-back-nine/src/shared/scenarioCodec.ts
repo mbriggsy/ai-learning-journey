@@ -112,8 +112,11 @@
  *   · 26 → 27 (the what-if tray's loan levers: the `loan` and `new-loan` levers in a kept what-if), LABEL ONLY: it refuses
  *     first a plan whose disk label is 3 to 26 and that carries either (a writer bug, named), then relabels to its LITERAL
  *     successor, 27, and reads version 26 forever.
+ *   · 27 → 28 (a loan that starts later: `startsThen` on a loan), LABEL ONLY: it refuses first a plan whose disk label is 3
+ *     to 27 and that carries it, on a loan of the plan's or in a kept what-if's new loan (a writer bug, named), then
+ *     relabels to its LITERAL successor, 28, and reads version 27 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 27 carry, plus the fields versions 5 to 27 added).
+ *     field GENERATION, which versions 4 to 28 carry, plus the fields versions 5 to 28 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -848,6 +851,8 @@ function checkLoanV14(v: unknown, peopleCount: number, path: string): string {
       throw new Corrupt(`${path}.payoffYear: an early payoff year is at or after the year the balance was read`)
     }
   }
+  // Schema version 28: a flag, so `true` or absent.
+  if (v.startsThen !== undefined && v.startsThen !== true) throw new Corrupt(`${path}.startsThen: expected true, or no field`)
   return id
 }
 
@@ -2317,6 +2322,24 @@ function versionTwentySevenFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the field only version 28 writes (a loan that starts later), on a loan of the plan's or in a kept what-if's
+ *  new loan — `undefined` when the plan carries none. Read by the 27 → 28 step BEFORE any field is checked, so every access
+ *  is guarded. */
+function versionTwentyEightFieldIn(o: Obj): string | undefined {
+  const later = (l: unknown): boolean => isObj(l) && l.startsThen !== undefined
+  if (Array.isArray(o.loans)) {
+    const i = o.loans.findIndex(later)
+    if (i !== -1) return `loans[${i}].startsThen`
+  }
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l: unknown) => isObj(l) && later(l.loan))
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].loan.startsThen`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -2705,6 +2728,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 27
     version = 27
+  }
+  // 27 → 28, LABEL ONLY (a loan that starts later): version 28 adds one flag to a loan, so a version-27 plan is a version-28
+  // plan whose loans are all owed already, and the step writes nothing into it. Before the relabel, a plan whose DISK label
+  // is 3 to 27 and that carries the flag is refused: no build writing those labels writes it. The bump is owed by §7.3's
+  // rule (a): a version-27 copy would charge the loan from the plan's first year. The LITERAL successor again. Read forever.
+  if (version === 27) {
+    const newer = versionTwentyEightFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 28
+    version = 28
   }
   return { version, stepDrops }
 }

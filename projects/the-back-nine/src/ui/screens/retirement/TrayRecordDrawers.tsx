@@ -14,8 +14,7 @@ import { freshStableId, idsInUse } from '@shared/stableIds'
 import { accountFormFrom, buildAccount, type AccountFormState } from '@intake/accountForm'
 import { kindLabel } from '@intake/accountKinds'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
-import { loanProblems, loanSchedule, type LoanMonth } from '@intake/loanSchedule'
-import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
+import type { LoanMonth } from '@intake/loanSchedule'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { incomeFormFrom, type IncomeFormState } from '@intake/incomeForm'
@@ -30,7 +29,7 @@ import { checkEdit, refused, type FieldErrors } from '../profile/drawers/drawerS
 import { LegsFields } from '../profile/drawers/HoldingsFields'
 import { IncomeBoxes } from '../profile/drawers/IncomeBoxes'
 import { LoanBoxes } from '../profile/drawers/LoanBoxes'
-import { buildLoan, loanCandidate, loanFormFrom, monthYearWords, storedLoan, wallMonth, type LoanField, type LoanForm } from '../profile/drawers/loanFields'
+import { buildLoan, loanCandidate, loanFormFrom, loanReadBacks, nextMonth, storedLoan, wallMonth, type LoanField, type LoanForm } from '../profile/drawers/loanFields'
 import { buildOtherIncome, ownOtherIncomeField, type OtherIncomeField } from '../profile/drawers/otherIncomeFields'
 import { PeriodChoice } from '../profile/drawers/PeriodChoice'
 import { useDrawerEdit } from '../profile/drawers/useDrawerBuffer'
@@ -251,8 +250,15 @@ export function TrayAccountDrawer({
   )
 }
 
-/** The loan a filled form means, or each box's refusal: Profile's own rule (`buildLoan`), with the words that speak of a
- *  statement or a balance still owed said of a loan not yet taken. `stored`: the loan as this what-if holds it. */
+/** The new-loan form as it opens: a loan not yet taken, its first payment next month. One held from before a loan could start
+ *  later opens on the month it holds, and gains the start only when a Save changes it. */
+export function trayLoanFormFrom(stored: LoanRecord | undefined, now: LoanMonth): LoanForm {
+  const start = stored === undefined ? nextMonth(now) : { year: stored.balanceYear, month: stored.balanceMonth }
+  return { ...loanFormFrom(stored), later: true, startMonth: start.month, startYear: start.year }
+}
+
+/** The loan a filled form means, or each box's refusal: Profile's own rule (`buildLoan`). `stored`: the loan as this
+ *  what-if holds it. */
 export function buildTrayLoan(
   draft: ScenarioDraft,
   stored: LoanRecord | undefined,
@@ -263,17 +269,7 @@ export function buildTrayLoan(
 ): { readonly ok: true; readonly loan: LoanRecord } | { readonly ok: false; readonly fields: FieldErrors<LoanField> } {
   if (stored !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, loan: stored }
   const built = buildLoan(draft, stored, id, seed, form, now)
-  if (built.ok) return { ok: true, loan: storedLoan(built.draft, id)! }
-  const candidate = loanCandidate(form, stored, id, now, draft.startCalendarYear)
-  const tooLong = candidate !== null && loanProblems(candidate).some((p) => p.kind === 'outlives-walk')
-  return {
-    ok: false,
-    fields: {
-      ...built.fields,
-      ...(built.fields.balance !== undefined ? { balance: copy.trayLoanBorrowNeeded } : {}),
-      ...(tooLong && built.fields.monthlyPayment !== undefined ? { monthlyPayment: copy.trayLoanTooLong } : {}),
-    },
-  }
+  return built.ok ? { ok: true, loan: storedLoan(built.draft, id)! } : built
 }
 
 export function TrayLoanDrawer({
@@ -293,18 +289,12 @@ export function TrayLoanDrawer({
   readonly onSave: (loan: LoanRecord) => void
   readonly onDelete: (loan: LoanRecord) => void
 }) {
-  const [seed] = useState<LoanForm>(() => loanFormFrom(editing))
-  const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
-  // The month the loan starts in, read once at open; a loan already held keeps its own until its amount changes.
+  // This month, read once at open.
   const [now] = useState(() => wallMonth())
+  const [seed] = useState<LoanForm>(() => trayLoanFormFrom(editing, now))
+  const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
   const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
-  const { form } = edit
-  const candidate = loanCandidate(form, editing, id, now, draft.startCalendarYear)
-  const starts = candidate === null ? (editing === undefined ? now : { year: editing.balanceYear, month: editing.balanceMonth }) : { year: candidate.balanceYear, month: candidate.balanceMonth }
-  const s = candidate === null || loanProblems(candidate).length > 0 ? null : loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
-  // The walk charges the plan's first year whole, except for a loan that ends in it. A loan from an earlier year is refused.
-  const first = draft.startCalendarYear
-  const early = (starts.year > first || (starts.year === first && starts.month > 1)) && !(s !== null && s.lastChargeYear !== null && s.lastChargeYear <= draft.startCalendarYear)
+  const readBacks = loanReadBacks(loanCandidate(edit.form, editing, id, now, draft.startCalendarYear), editing, now)
   return (
     <Drawer
       open={open}
@@ -328,21 +318,15 @@ export function TrayLoanDrawer({
       {...(editing !== undefined ? { deleteLabel: copy.trayLineDelete, onDelete: () => onDelete(editing) } : {})}
     >
       <div className="flex flex-col gap-6" data-tray-loan="">
-        <div className="flex flex-col gap-2 text-body text-stone-900">
-          <p>{slots.trayLoanStarts(monthYearWords(starts.year, starts.month), early ? draft.startCalendarYear : null)}</p>
-          <p>{copy.trayLoanSpent}</p>
-        </div>
-        <LoanBoxes edit={edit} opened={draft} readOnly={false} balanceLabel={copy.trayLoanBorrow} />
-        {s !== null && candidate !== null ? (
-          <div className="flex flex-col gap-2 text-body text-stone-900 tabular-nums" data-loan-readback="">
-            {/* An early year ends it before its payments do, so only one end is said. */}
-            {s.payoffLump !== undefined && candidate.payoffYear !== undefined ? (
-              candidate.payoffYear >= Math.max(starts.year, now.year) ? <p>{slots.loanLumpReadBack(candidate.payoffYear, formatMoney(Math.round(s.payoffLump)))}</p> : null
-            ) : s.naturalPayoff !== null ? (
-              <p>{slots.trayLoanEnds(formatMoneyCents(candidate.monthlyPayment), monthYearWords(starts.year, starts.month), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))}</p>
-            ) : null}
-          </div>
-        ) : null}
+        <p className="text-body text-stone-900">{copy.trayLoanSpent}</p>
+        {/* A loan held from before a loan could start later is still charged from January. */}
+        {editing !== undefined && editing.startsThen !== true ? <p className="text-body text-stone-900">{slots.trayLoanWholeYear(draft.startCalendarYear)}</p> : null}
+        <LoanBoxes edit={edit} opened={draft} readOnly={false} />
+        {readBacks.map((line) => (
+          <p key={line} className="text-body text-stone-900 tabular-nums" data-loan-readback="">
+            {line}
+          </p>
+        ))}
         <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-loan-leave-out="">
           {copy.trayLoanLeaveOut}
         </p>

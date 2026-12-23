@@ -114,7 +114,7 @@ import { bottomLineFromCents, finite, toCents, workingYearBottomLine } from '@en
 export { workingYearBottomLine } from '@engine/moneyGrain'
 
 /** The later-year events only the draft can name (see the module docblock). */
-export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds', 'loanEnds', 'loanPaidOff'] as const
+export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds', 'loanStarts', 'loanEnds', 'loanPaidOff'] as const
 export type WorkingYearDraftEventCode = (typeof WORKING_YEAR_DRAFT_EVENT_CODES)[number]
 
 /** One event the draft names for a later working year — `yearsIn` in the run's sim-year frame. A member's deposit or
@@ -228,7 +228,7 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * only lowers a tax; a deposit that steps down leaves more (its tax is under the deposit); an income that starts
  * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
  * payment) takes a line of money out away. An income's end and the senior bonus's end can lower it, and so can a
- * state rate step (the law steps say THAT the rate moved, not which way) and a loan's early payoff (its year pays
+ * state rate step (the law steps say THAT the rate moved, not which way), a loan's start and a loan's early payoff (its year pays
  * what is still owed at once, gap 4's U12). Exhaustive over the codes, so a new code must say which it is.
  */
 const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boolean>> = {
@@ -240,6 +240,7 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   catchUpStepDown: false,
   incomeStarts: false,
   incomeEnds: true,
+  loanStarts: true,
   loanEnds: false,
   loanPaidOff: true,
   stateRateStep: true,

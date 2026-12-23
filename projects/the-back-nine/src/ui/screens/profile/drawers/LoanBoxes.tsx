@@ -1,34 +1,38 @@
 /**
  * src/ui/screens/profile/drawers/LoanBoxes.tsx: the boxes of one loan, split from its drawer so the what-if tray's own loan
  * form asks the same questions through the same rule (`buildLoan`), never a second set. The balance's label and help are
- * the caller's: a loan not yet taken has an amount to borrow, not a balance on a statement.
+ * the caller's; a loan not yet taken has an amount to borrow and a first payment, not a balance on a statement.
  */
 import type { LoanOwner } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { ChoiceGroup, DrawerFields, MoneyInput, PercentInput, TextInput, WholeInput } from '../../../kit'
+import { ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { Fact } from './Fact'
 import type { LoanField, LoanForm } from './loanFields'
 import type { DrawerEdit } from './useDrawerBuffer'
 
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(2026, i, 1)) }))
+
 export function LoanBoxes({
   edit,
   opened,
   readOnly,
-  balanceLabel = copy.loanBalanceLabel,
   balanceHelp,
+  asksWhen = false,
 }: {
   readonly edit: DrawerEdit<LoanForm, LoanField>
   /** The plan as the drawer opened over it: it names the people. */
   readonly opened: ScenarioDraft
   readonly readOnly: boolean
-  readonly balanceLabel?: string
   readonly balanceHelp?: string
+  /** Ask whether he has the loan now: a loan new to the plan. A saved one keeps its answer. */
+  readonly asksWhen?: boolean
 }) {
   const { form, check, set } = edit
   const err = (k: LoanField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const couple = opened.people.length > 1
+  const later = form.later === true
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
   return (
     <DrawerFields>
@@ -61,11 +65,41 @@ export function LoanBoxes({
           />
         </Fact>
       ) : null}
+      {asksWhen ? (
+        <ChoiceGroup<'now' | 'later'>
+          legend={copy.loanHaveLegend}
+          name="loan-have"
+          items={[
+            { value: 'now', label: copy.loanHaveNow },
+            { value: 'later', label: copy.loanHaveLater },
+          ]}
+          value={later ? 'later' : 'now'}
+          disabled={readOnly}
+          onValueChange={(v) => set('start', { later: v === 'later' })}
+        />
+      ) : null}
+      {later ? (
+        <>
+          <Fact stamp="loan.startsThen">
+            <Select<string>
+              label={copy.loanStartMonth}
+              items={MONTHS}
+              value={form.startMonth === undefined ? null : String(form.startMonth)}
+              disabled={readOnly}
+              {...err('start')}
+              onValueChange={(m) => set('start', { startMonth: Number(m) })}
+            />
+          </Fact>
+          <Fact stamp="loan.startsThen">
+            <WholeInput label={copy.loanStartYear} value={form.startYear} invalidMessage={copy.profileInvalidYear} readOnly={readOnly} onCommit={(startYear) => set('start', { startYear })} />
+          </Fact>
+        </>
+      ) : null}
       <Fact stamp="loan.balance">
         <MoneyInput
           cents
-          label={balanceLabel}
-          {...(balanceHelp !== undefined ? { description: balanceHelp } : {})}
+          label={later ? copy.trayLoanBorrow : copy.loanBalanceLabel}
+          {...(balanceHelp !== undefined && !later ? { description: balanceHelp } : {})}
           value={form.balance}
           invalidMessage={copy.profileInvalidMoney}
           readOnly={readOnly}

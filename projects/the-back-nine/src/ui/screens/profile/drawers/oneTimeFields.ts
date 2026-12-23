@@ -297,7 +297,8 @@ export interface HomeSaleReadBackLines {
  * this drawer opens while that cost is still owed, so its words are about the run that will show once it is given).
  */
 export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): Pick<HomeSaleReadBackLines, 'keptHelp' | 'loans'> {
-  const loans = d.loans ?? []
+  // A loan that starts after the sale's year is no part of it.
+  const loans = (d.loans ?? []).filter((l) => l.startsThen !== true || year === undefined || l.balanceYear <= year)
   if (loans.length === 0) return { keptHelp: copy.homeSaleKeptHelp, loans: [] }
   const names = loans.map((l) => l.name)
   if (year === undefined) return { keptHelp: slots.homeSaleKeptHelpLoans(names, names, null), loans: [] }

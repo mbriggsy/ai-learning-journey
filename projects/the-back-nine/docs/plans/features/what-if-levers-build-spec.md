@@ -5,10 +5,7 @@ cites no line numbers.
 
 ## Next (Briggsy's order, 2026-12-23)
 
-1. **A loan that starts later, as its own piece.** It needs a start month on the saved loan and changes the loan's walk
-   (`loanSchedule`) and `intakeMap`, so its commit carries an engine-identity line. It also ends the one untrue cost below: today a
-   new loan is charged from January of the plan's first year.
-2. **Then stress-testing a what-if** (below).
+1. **Stress-testing a what-if** (below).
 
 ## What he gets
 
@@ -18,7 +15,7 @@ cites no line numbers.
 - **A new income.** Edit, then *Add new items*, then *Income*: Profile's own boxes, saved in the what-if alone.
 - **A new account.** The same menu, under *Savings*, while someone works. It opens at $0 and takes deposits only.
 - **Loans.** Each loan in the plan has two boxes: a higher monthly payment, and an earlier year to pay it all off. *Add new items*,
-  then *Loans*, adds a loan that starts today. The money borrowed is spent: B9 adds none of it to savings.
+  then *Loans*, adds a loan, its first payment next month or later ([its own record](loan-starts-later-build-spec.md)). The money borrowed is spent: B9 adds none of it to savings.
 - **Apply** writes them all. It keeps how many more years one person works, never the calendar year, because B9 then finds the date
   again. A moved first stop is still never applied.
 
@@ -41,7 +38,7 @@ cites no line numbers.
 12. A change that counts money in a year the plan never charges is refused by name, in the box and in the arm: a payoff year before the
     balance's own year or the plan's first year, a higher payment on a balance read before that first year, and an added loan from before
     it. Without it part or all of the loan goes at no cost. A kept what-if meets it when the balance is typed again in a later year, or a
-    setup begun in December is picked up in January. The loan that starts later replaces the last two refusals with a run.
+    setup begun in December is picked up in January. Both ask for today's balance.
 13. The tray's loan form asks no statement check, because a loan not yet taken has no statement.
 14. A balance still owed at the last death stays in the savings figure (the register's Tier 0 entry). The Loans section says so.
 15. No engine and no `intakeMap` change. A plan with none of these levers runs as it did.
@@ -49,7 +46,6 @@ cites no line numbers.
 ## Not built
 
 - **A new goal** (a big purchase) as a what-if: it waits for the big-purchase record.
-- **A loan that starts later.** See *Next* at the top.
 - **Stress-testing a what-if.** Pick: a plan picker on Stress Test. The bundle is applied first, then the stress, on one copy. The
   run's key gains the bundle's key, the stress facts are read off the what-if's own built inputs, and Baseline becomes the what-if's own
   unstressed run. Never save the stress sizes.

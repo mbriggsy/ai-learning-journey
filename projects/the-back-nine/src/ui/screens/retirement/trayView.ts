@@ -1156,7 +1156,7 @@ export const addedAccountWords = (a: WhatIfAccountV24): string =>
 /** An added loan's words on its row: its payment, and the year it ends. */
 export function addedLoanWords(loan: LoanRecord): string {
   const s = loanSchedule(loan, loan.balanceYear, loan.balanceYear)
-  return s.lastChargeYear === null ? copy.loanRowNeverPaidOff : slots.trayLoanAdded(formatMoneyCents(loan.monthlyPayment), s.lastChargeYear, s.payoffLump !== undefined)
+  return s.lastChargeYear === null ? copy.loanRowNeverPaidOff : slots.trayLoanAdded(formatMoneyCents(loan.monthlyPayment), loan.startsThen === true ? monthYearWords(loan.balanceYear, loan.balanceMonth) : null, s.lastChargeYear, s.payoffLump !== undefined)
 }
 
 /** A held change to a loan, in words. */
@@ -1172,7 +1172,7 @@ function loanNotes(loan: LoanRecord, change: LoanChange, firstYear: number): rea
   if (!out.ok) return []
   const s = loanSchedule(out.loan, loan.balanceYear, loan.balanceYear)
   const readLater = loan.balanceYear > firstYear || (loan.balanceYear === firstYear && loan.balanceMonth > 1)
-  const charged = change.monthlyPayment !== undefined && readLater && s.lastChargeYear !== null && s.lastChargeYear > firstYear ? [slots.trayLoanCharged(firstYear)] : []
+  const charged = change.monthlyPayment !== undefined && loan.startsThen !== true && readLater && s.lastChargeYear !== null && s.lastChargeYear > firstYear ? [slots.trayLoanCharged(firstYear)] : []
   // An early year ends the loan before its payments do, so the payments' own end is never said beside it.
   if (s.payoffLump !== undefined && out.loan.payoffYear !== undefined) return [slots.loanLumpReadBack(out.loan.payoffYear, formatMoney(Math.round(s.payoffLump))), ...charged]
   return [
@@ -1192,6 +1192,7 @@ const LOAN_WAIT_WORDS: { readonly [K in LoanChangeProblem['kind']]: { readonly o
   'year-passed': { on: 'year', words: (p) => slots.errLoanPayoffPast(p.firstYear) },
   // The year box's own ended words come first (`loanCommit`), so this one is the payment's.
   'plan-ended': { on: 'payment', words: (p) => slots.trayLoanYearEnded(p.endYear) },
+  'start-before-plan': { on: 'payment', words: (p) => slots.trayLoanOldStart(p.firstYear) },
   'balance-before-plan': { on: 'payment', words: (p) => slots.trayLoanOldBalance(p.firstYear) },
 }
 
@@ -1210,7 +1211,7 @@ export function loanCommit(
   const floor = Math.max(loan.balanceYear, thisYear)
   const planEnd = loanEndYear(loan)
   if (payoffYear !== undefined && planEnd !== null && (planEnd < floor || (planEnd === floor && payoffYear > planEnd))) return { kind: 'wait', on: 'year', words: slots.trayLoanYearEnded(planEnd) }
-  if (payoffYear !== undefined && payoffYear < floor) return { kind: 'wait', on: 'year', words: slots.errLoanPayoffPast(floor) }
+  if (payoffYear !== undefined && payoffYear < floor) return { kind: 'wait', on: 'year', words: loan.startsThen === true && loan.balanceYear > thisYear ? slots.errLoanPayoffBeforeStart(floor) : slots.errLoanPayoffPast(floor) }
   const out = changeLoan(loan, { monthlyPayment, payoffYear }, firstYear)
   if (!out.ok) {
     const w = LOAN_WAIT_WORDS[out.problem.kind]

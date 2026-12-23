@@ -142,6 +142,7 @@ export const FULL: ScenarioDraft = {
   // A mortgage with an early payoff year (gap 4's U7), so the loan drawer has every field to stamp.
   loans: [
     { id: 'loan-full', name: 'Mortgage', owner: 'both', balance: 300_000, balanceYear: Y, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_798.65, payoffYear: Y + 10 },
+    { id: 'loan-later', name: 'Next car', owner: 'both', balance: 25_000, balanceYear: Y + 4, balanceMonth: 9, interestRate: 0.06, monthlyPayment: 483.32, startsThen: true },
   ],
   incomeStreams: [
     {

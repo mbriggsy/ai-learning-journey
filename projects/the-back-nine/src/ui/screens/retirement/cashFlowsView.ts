@@ -1252,7 +1252,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(validDrill && drill === 'expenses' && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutAsked)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ]), ...(tab === 'summary' && fields.some((f) => f.after !== undefined) && rows.length > 0 ? afterRunOutYearNotes(meta, rows.at(-1)!, paid, laterShown, fields.some((f) => f.id === 'spending')) : [])]
-  const raisesALoan = runLoans.some((l) => input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
+  const blankLoans = runLoans.filter((l) => loans.some((b) => b.id === l.id && rows.some((r) => b.endByT[r.t] === null)))
+  const raisesALoan = runLoans.some((l) => l.startsThen !== true && input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
@@ -1264,7 +1265,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const pretaxMoved = pretaxDraw !== null && leavesOf(columns).some((l) => l.id.startsWith(pretaxDraw)) && movesRequired(rows)
   const footnotes = [
     ...(showsLoans
-      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(loans.some((l) => rows.some((r) => l.endByT[r.t] === null)) ? [copy.cashFlowsLoanBalancesBlankNote] : [])]
+      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, tab === 'summary' && paid?.t === 0)),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),

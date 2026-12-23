@@ -3703,6 +3703,7 @@ export const copy = {
   cashFlowsLoanBalancesRaisedNote: 'This what-if counts the higher payment from the month of the balance you entered.',
   // "The amount": a balance on a loan in the plan, the amount borrowed on one a what-if adds.
   cashFlowsLoanBalancesBlankNote: 'A blank year comes before the date of the amount you entered.',
+  cashFlowsLoanBalancesLaterNote: 'A loan that starts later is blank until its first payment.',
   cashFlowsYearNotesHeading: 'Notes by year',
   cashFlowsEndTotalNote: 'Total adds up the year-end balances beside it.',
   // Each inherited IRA's group on Required withdrawals (the Act 5 plan's U13), under its account's name.
@@ -4863,6 +4864,14 @@ export const copy = {
   errLoanName: 'Enter a name for this loan, such as “Mortgage”.',
   loanOwnerLegend: 'Whose is it?',
   errLoanOwner: 'Choose whose loan this is.',
+  // A loan he will take later (`LoanRecord.startsThen`).
+  loanHaveLegend: 'Do you have this loan now?',
+  loanHaveNow: 'Yes',
+  loanHaveLater: 'Not yet',
+  loanStartMonth: 'Month of the first payment',
+  loanStartYear: 'Year of the first payment',
+  errLoanStart: 'Choose the month and enter the year of the first payment.',
+  loanNotBorrowed: 'Not borrowed yet',
   loanBalanceLabel: 'Balance owed today',
   loanBalanceHelp: 'Use your latest statement.',
   errLoanBalance: 'Enter what you still owe, above $0.',
@@ -4880,7 +4889,7 @@ export const copy = {
   loanLeaveOutWorking: 'B9 counts this payment for you. Leave it out of both expense cards, or it counts twice.',
   loanLeaveOutRetired: 'B9 counts this payment for you. Leave it out of Retirement expenses, or it counts twice.',
   // D7's can't-know lines: future rates on a loan whose rate can change, and the pace of prices against a fixed payment.
-  loanVariableRate: 'If your rate can change, B9 uses today’s payment for every year. Nobody can know future rates.',
+  loanVariableRate: 'If your rate can change, B9 uses this payment for every year. Nobody can know future rates.',
   loanFixedDollars: 'Your payment never rises with prices. If prices rise slower than expected, it costs you more than B9 shows.',
   profileMixNone: 'Not answered yet: what this account holds. Your answer waits for it.',
   profileMixTickerNone: 'Not answered yet: what one ticker is, a fund or a stock. Your answer waits for it.',
@@ -7663,6 +7672,8 @@ export const slots = {
   /** Gap 4's U12 (R10, KTD12): a loan's end, in the year after its last payment (`lastYear` is that payment's year), and
    *  an early payoff, in its own year (which pays what is still owed at once). Each names the loan by the household's
    *  own name for it, quoted as the one-time items are. */
+  workingLedgerEventLoanStarts: (name: string): string => `The payments on “${name}” start.`,
+  workingLedgerEventLoanWholeYear: (name: string): string => `This is the first whole year of payments on “${name}”.`,
   workingLedgerEventLoanEnds: (name: string, lastYear: number): string => `“${name}” is paid off. Its last payment is in ${lastYear}.`,
   workingLedgerEventLoanPaidOff: (name: string): string => `You pay off the rest of “${name}” this year, all at once.`,
   /** Gap 4's U12 (KTD8, KTD10): the year-0 loan line's detail — which loans it holds, and that it sits beside the figure
@@ -9513,6 +9524,8 @@ export const slots = {
   trayLoanEnds: (payment: string, from: string, end: string): string => `At $${payment} a month from ${from}, you pay it off in ${end}.`,
   /** The plan's own early year goes: this payment ends the loan before it. */
   trayLoanYearDropped: (year: number): string => `That’s before ${year}, the early year in your plan, so Apply takes that year out.`,
+  /** The same for a loan entered before it was taken: Profile holds the amount borrowed, so there is no balance box to change. */
+  trayLoanOldStart: (first: number): string => `This loan started before ${first}. Delete it under Profile → Net Worth, then add it with today’s balance.`,
   trayLoanPaymentLow: (payment: string): string => `Enter more than $${payment}, the payment in your plan.`,
   trayLoanYearLate: (end: number): string => `Your plan pays this loan off in ${end}. Enter an earlier year.`,
   trayLoanYearPaid: (payment: string, end: number): string => `At $${payment} a month, you pay this loan off in ${end}. Enter an earlier year, or clear this box.`,
@@ -9521,10 +9534,8 @@ export const slots = {
   trayLoanYearEnded: (end: number): string => `Your plan already ends this loan in ${end}. Clear this box.`,
   /** The walk charges the plan's first year whole, whatever month the balance was read in. */
   trayLoanCharged: (year: number): string => `B9 counts the new payment from January ${year}, so it costs more here than it will.`,
-  trayLoanAdded: (payment: string, end: number, early: boolean): string => `$${payment} a month, ${early ? 'paid off early' : 'last payment'} in ${end}`,
-  /** `chargedFrom`: the plan's first year, whose twelve payments the walk charges whole; null where the loan starts with it. */
-  trayLoanStarts: (from: string, chargedFrom: number | null): string =>
-    `This loan starts in ${from}.${chargedFrom === null ? '' : ` B9 counts its payments from January ${chargedFrom}, so it costs more here than it will.`}`,
+  trayLoanAdded: (payment: string, from: string | null, end: number, early: boolean): string => `$${payment} a month${from === null ? '' : ` from ${from}`}, ${early ? 'paid off early' : 'last payment'} in ${end}`,
+  trayLoanWholeYear: (year: number): string => `B9 counts this loan’s payments from January ${year}. Change it here and Save, and B9 starts at the first payment.`,
   trayRefusedLoanPayment: (name: string, payment: string): string => `Your plan now pays $${payment} a month on “${name}”. This what-if pays less, so B9 can’t run it.`,
   trayRefusedLoanYear: (name: string, end: number): string => `Your plan now ends “${name}” in ${end}, before this what-if does, so B9 can’t run it.`,
   trayRefusedLoanYearPaid: (name: string, end: number): string => `This what-if’s payment ends “${name}” in ${end}, before its early year, so B9 can’t run it.`,
@@ -9533,6 +9544,8 @@ export const slots = {
   trayRefusedLoanPassed: (name: string, year: number, first: number): string =>
     `This what-if ends “${name}” in ${year}. Your plan now needs ${first} or later, so B9 can’t run it.`,
   trayRefusedLoanEnded: (name: string, end: number): string => `Your plan already ends “${name}” in ${end}, so B9 can’t run this what-if.`,
+  trayRefusedLoanOldStart: (name: string, first: number): string =>
+    `“${name}” started before ${first}, so B9 can’t run this what-if. Delete it under Profile → Net Worth, then add it with today’s balance.`,
   trayRefusedLoanOldBalance: (name: string, first: number): string =>
     `The balance of “${name}” is from before ${first}, so B9 can’t run this what-if. Enter today’s balance under Profile → Net Worth.`,
   /** The tray's compared value for a claim age. */
@@ -12024,6 +12037,10 @@ export const slots = {
   netWorthDebt: (dollars: string): string => `(${dollars})`,
   /** A loan's row on Net Worth: whose it is and the month its balance was read (the balance shown is that month's). */
   loanRowMeta: (owner: string, monthYear: string): string => `${owner} · owed as of ${monthYear}`,
+  loanRowStarts: (owner: string, monthYear: string): string => `${owner} · first payment ${monthYear}`,
+  loanRowToBorrow: (amount: string, end: string): string => `${amount} to borrow · ${end}`,
+  errLoanStartPast: (monthYear: string): string => `That month is in the past. Choose ${monthYear} or later.`,
+  errLoanPayoffBeforeStart: (year: number): string => `This loan starts in ${year}. Enter ${year} or later.`,
   loanRowLastPayment: (year: number): string => `Last payment in ${year}`,
   loanRowPaidOffEarly: (year: number): string => `Paid off early in ${year}`,
   /** The balance box's help when the balance was read in an earlier month (KTD7: a new figure re-stamps it). */
@@ -12275,6 +12292,7 @@ export const slots = {
   bpNoAccounts: (possessive: string): string => upperFirst(`no accounts are in ${possessive} name.`),
   /** Gap 4's U13: a loan tile's note on Blueprint's Net Worth tab: the month its balance was read, then its end in Net
    *  Worth's own row words ("Last payment in 2055"). */
+  bpLoanStarts: (monthYear: string, end: string): string => `First payment ${monthYear} · ${end}`,
   bpLoanNote: (monthYear: string, end: string): string => `Owed as of ${monthYear} · ${end}`,
   /** A working person's empty Savings cell; the door words name Blueprint's own Add menu, only where it is drawn. */
   bpNoDepositAccount: (possessive: string, door: { readonly menu: string; readonly item: string } | null): string =>

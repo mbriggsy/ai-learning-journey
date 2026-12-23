@@ -3418,6 +3418,9 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   'incomeStarts',
   /** A member's pension or other income ends. */
   'incomeEnds',
+  /** A loan's first payment falls in this year, or this is the first whole year of its payments (schema version 28's loan
+   *  that starts later): each lowers the year against the one before. */
+  'loanStarts',
   /** A loan's payments have ended on schedule: the year after its last payment (gap 4's U12, KTD12). */
   'loanEnds',
   /** A loan is paid off early: its early payoff year, which pays what is still owed at once and no payments (gap 4's
@@ -3448,7 +3451,7 @@ export const WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES = [
 export type WorkingYearLedgerHouseholdEventCode = (typeof WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES)[number]
 /** The codes about one of the household's loans (gap 4's U12, KTD12), which carry `loan`: a loan is often both
  *  people's, so it fits neither a member nor the household, and its words must name it. */
-export const WORKING_YEAR_LEDGER_LOAN_EVENT_CODES = ['loanEnds', 'loanPaidOff'] as const satisfies readonly WorkingYearLedgerEventCode[]
+export const WORKING_YEAR_LEDGER_LOAN_EVENT_CODES = ['loanStarts', 'loanEnds', 'loanPaidOff'] as const satisfies readonly WorkingYearLedgerEventCode[]
 export type WorkingYearLedgerLoanEventCode = (typeof WORKING_YEAR_LEDGER_LOAN_EVENT_CODES)[number]
 export type WorkingYearLedgerPersonEventCode = Exclude<
   WorkingYearLedgerEventCode,
@@ -4242,6 +4245,11 @@ export interface LoanRecord {
    *  which would make the remaining balance depend on each tested stop): that year pays the balance the walk holds at
    *  its start, at once, and no payments. At or after {@link balanceYear}. ABSENT means paid on schedule. */
   readonly payoffYear?: number
+  /** A loan not yet taken when it was entered (schema version 28). With it, {@link balance} is the amount borrowed and
+   *  {@link balanceYear} and {@link balanceMonth} are the month of the FIRST PAYMENT, typed by the household and never
+   *  re-stamped: the plan charges nothing before that month, then the payments that fall in each year. ABSENT means a loan
+   *  already owed, whose payments run from the plan's first year. */
+  readonly startsThen?: true
 }
 
 // ---------------------------------------------------------------------------
@@ -4327,7 +4335,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 27
+export const CURRENT_SCHEMA_VERSION = 28
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4342,7 +4350,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 26 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 27 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4353,8 +4361,8 @@ export interface MixPath {
  *  working year's cost, at 20; where B9 takes the marketplace prices from at 21; a working year's cost line by line at 22;
  *  "neither of us works longer" as an answer, a pension's or other income's own name, and how each income figure is shown
  *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24; each person's long-term care
- *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27 — and relabel at
- *  decode).
+ *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27; a loan that starts
+ *  later at 28 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

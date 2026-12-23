@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { formatMoney } from '@intake/moneyFormat'
 import { workingYearCostFigure } from '@intake/workingYearQuote'
@@ -103,6 +104,43 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     expect('payoffYear' in loans[0]!, 'paid on schedule: no early payoff key').toBe(false)
     expect(loans[0]!.id).toMatch(/^[0-9a-f]{24}$/)
     expect(recompute).toHaveBeenCalledTimes(1)
+  })
+
+  it('“Not yet” asks the amount borrowed and the first payment, checks no statement, and saves in one press; the saved loan keeps its answer', async () => {
+    const { model } = profileStore(RETIRED)
+    let dialog = open(model, { kind: 'new-loan' })
+    expect(within(dialog).getByRole('radio', { name: copy.loanHaveNow })).toBeChecked()
+    pick(dialog, copy.loanHaveLater)
+    expect(within(dialog).queryByRole('textbox', { name: copy.loanBalanceLabel })).toBeNull()
+    type(box(dialog, copy.loanNameLabel), 'Next car')
+    pick(dialog, copy.blueprintBothOfYou)
+    type(box(dialog, copy.trayLoanBorrow), '25,000')
+    type(box(dialog, copy.loanRateLabel), '6')
+    typeNoBlur(box(dialog, copy.loanPaymentLabel), '483.32')
+    save(dialog)
+    expect(within(dialog).getByText(copy.errLoanStart)).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: copy.loanStartMonth }))
+    await user.click(await screen.findByRole('option', { name: 'September' }))
+    type(box(dialog, copy.loanStartYear), String(Y + 4))
+    // 60 payments from September: the last falls in August, five years on.
+    expect(within(dialog).getByText(slots.trayLoanEnds('483.32', `September ${Y + 4}`, `August ${Y + 9}`))).toBeInTheDocument()
+    expect(within(dialog).queryByText(/statement/)).toBeNull()
+    save(dialog)
+    expect(loansOf(model)).toMatchObject([{ balance: 25_000, balanceYear: Y + 4, balanceMonth: 9, startsThen: true }])
+    cleanup()
+    dialog = open(model, { kind: 'loan', id: loansOf(model)![0]!.id })
+    expect(within(dialog).queryByRole('radio', { name: copy.loanHaveNow })).toBeNull()
+    expect(box(dialog, copy.loanStartYear)).toHaveValue(String(Y + 4))
+  })
+
+  it('Net Worth leaves a loan out until it is borrowed, a month before its first payment', () => {
+    const later: LoanRecord = { ...MORTGAGE.loans![0]!, id: 'loan-later', name: 'Next car', balance: 25_000, balanceYear: Y + 4, balanceMonth: 1, monthlyPayment: 483.32, startsThen: true }
+    const d = { ...MORTGAGE, loans: [...MORTGAGE.loans!, later] }
+    const at = (year: number, month: number) => netWorthView(d, undefined, false, { year, month }).loans
+    expect([at(Y + 3, 11).total, at(Y + 3, 11).rows[1]!.balance]).toEqual(['($300,000)', copy.loanNotBorrowed])
+    expect(at(Y + 3, 11).rows[1]!.detail).toBe(slots.loanRowToBorrow('$25,000', slots.loanRowLastPayment(Y + 8)))
+    expect([at(Y + 3, 12).total, at(Y + 3, 12).rows[1]!.balance]).toEqual(['($325,000)', '($25,000)'])
   })
 
   it('a rename in a later year keeps the read month; a new balance typed then re-stamps it and moves the read-back', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEV_SEEDS } from '../../../devSeeds'
-import { copy } from '../../../copy'
-import { buildTrayAccount, buildTrayLoan } from '../TrayRecordDrawers'
+import { copy, slots } from '../../../copy'
+import { buildTrayAccount, buildTrayLoan, trayLoanFormFrom } from '../TrayRecordDrawers'
 
 /** The tray's new-account form: every blank named at once, and an account that opens at $0. */
 const blank = { name: undefined, ownerIndex: 0, kind: undefined, annualContribution: undefined, employerMatchAnnual: undefined, hsaEmployerAnnual: undefined, depositPeriod: 'year', legs: { stock: '', bond: '', cash: '' } } as const
@@ -26,19 +26,39 @@ describe('buildTrayAccount', () => {
 })
 
 describe('buildTrayLoan', () => {
-  const form = { name: 'Boat', owner: 'both', balance: 25_000, interestRate: 0.06, monthlyPayment: 483.32, payoffYear: undefined } as const
-  const empty = { name: undefined, owner: undefined, balance: undefined, interestRate: undefined, monthlyPayment: undefined, payoffYear: undefined } as const
   const may = { year: 2026, month: 5 }
+  const empty = trayLoanFormFrom(undefined, may)
+  const form = { ...empty, name: 'Boat', owner: 'both', balance: 25_000, interestRate: 0.06, monthlyPayment: 483.32 } as const
+  const build = (over: Partial<typeof empty>, stored?: Parameters<typeof buildTrayLoan>[1], now = may) => buildTrayLoan(DEV_SEEDS.dip, stored, 'loan-new', stored === undefined ? empty : trayLoanFormFrom(stored, now), { ...form, ...over }, now)
 
-  it('starts in the month it is typed, and an edit later keeps that month until the amount changes', () => {
-    const made = buildTrayLoan(DEV_SEEDS.dip, undefined, 'loan-new', empty, form, may)
+  it('opens on a first payment next month, December on January; it keeps the month typed whatever else changes, even once it has passed', () => {
+    expect(empty).toMatchObject({ later: true, startMonth: 6, startYear: 2026 })
+    expect(trayLoanFormFrom(undefined, { year: 2026, month: 12 })).toMatchObject({ startMonth: 1, startYear: 2027 })
+    const made = build({ startMonth: 9, startYear: 2030 })
     if (!made.ok) throw new Error(JSON.stringify(made.fields))
-    expect(made.loan).toMatchObject({ id: 'loan-new', balanceYear: 2026, balanceMonth: 5 })
-    const later = { year: 2027, month: 2 }
-    expect(buildTrayLoan(DEV_SEEDS.dip, made.loan, 'loan-new', form, form, later), 'nothing changed').toEqual(made)
-    const renamed = buildTrayLoan(DEV_SEEDS.dip, made.loan, 'loan-new', form, { ...form, name: 'Sailboat' }, later)
-    expect(renamed).toEqual({ ok: true, loan: { ...made.loan, name: 'Sailboat' } })
-    const bigger = buildTrayLoan(DEV_SEEDS.dip, made.loan, 'loan-new', form, { ...form, balance: 26_000 }, later)
-    expect(bigger).toMatchObject({ ok: true, loan: { balanceYear: 2027, balanceMonth: 2 } })
+    expect(made.loan).toEqual({ id: 'loan-new', name: 'Boat', owner: 'both', balance: 25_000, balanceYear: 2030, balanceMonth: 9, interestRate: 0.06, monthlyPayment: 483.32, startsThen: true })
+    const passed = { year: 2031, month: 2 }
+    expect(build({ startMonth: 9, startYear: 2030, balance: 26_000 }, made.loan, passed)).toEqual({ ok: true, loan: { ...made.loan, balance: 26_000 } })
+  })
+
+  it('a start is refused when it is blank, past, or after the plan’s last year; an early year is refused before the start', () => {
+    const start = (over: Partial<typeof empty>) => {
+      const out = build(over)
+      return out.ok ? null : out.fields
+    }
+    expect(start({ startYear: undefined })).toEqual({ start: copy.errLoanStart })
+    expect(start({ startMonth: 4 })).toEqual({ start: slots.errLoanStartPast('May 2026') })
+    expect(start({ startYear: 2226 })?.start).toMatch(/^Your plan runs from 2026 to /)
+    expect(start({ startMonth: 9, startYear: 2030, payoffYear: 2029 })).toEqual({ payoffYear: slots.errLoanPayoffBeforeStart(2030) })
+    expect(start({ balance: undefined, monthlyPayment: 125.1 })).toEqual({ balance: copy.trayLoanBorrowNeeded })
+    expect(start({ monthlyPayment: 125.1 })).toEqual({ monthlyPayment: copy.trayLoanTooLong })
+  })
+
+  it('a loan held from before it could start later comes back as kept until a Save changes it', () => {
+    const { later: _l, startMonth: _m, startYear: _y, ...plain } = form
+    const kept = { id: 'loan-new', ...plain, owner: 'both' as const, balanceYear: 2026, balanceMonth: 5, payoffYear: undefined }
+    const seed = trayLoanFormFrom(kept as never, may)
+    expect(buildTrayLoan(DEV_SEEDS.dip, kept as never, 'loan-new', seed, seed, may)).toEqual({ ok: true, loan: kept })
+    expect(buildTrayLoan(DEV_SEEDS.dip, kept as never, 'loan-new', seed, { ...seed, name: 'Sailboat' }, may)).toMatchObject({ ok: true, loan: { name: 'Sailboat', startsThen: true } })
   })
 })

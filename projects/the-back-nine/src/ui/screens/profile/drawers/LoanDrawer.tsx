@@ -117,7 +117,8 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <LoanBoxes edit={edit} opened={opened} readOnly={readOnly} balanceHelp={readIn === null ? copy.loanBalanceHelp : slots.loanBalanceReadIn(readIn)} />
+      <LoanBoxes edit={edit} opened={opened} readOnly={readOnly} asksWhen={stored === undefined} balanceHelp={readIn === null ? copy.loanBalanceHelp : slots.loanBalanceReadIn(readIn)} />
+      {form.later === true ? <p className="text-body text-stone-900">{copy.trayLoanSpent}</p> : null}
       {readBacks.map((line) => (
         <p key={line} className="text-body text-stone-900 tabular-nums" data-loan-readback="">
           {line}

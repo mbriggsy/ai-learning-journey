@@ -61,7 +61,8 @@ import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
-import { loanEndWords, loanOwnerWords, monthYearWords } from './drawers/loanFields'
+import type { LoanMonth } from '@intake/loanSchedule'
+import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
 
 export type ProfileScreenId =
@@ -955,7 +956,7 @@ function kindAndTreatment(a: EnteredAccount): string {
   return kind.toLowerCase().includes(treatment.toLowerCase()) ? kind : `${kind} · ${treatment}`
 }
 
-export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean): NetWorthView {
+export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean, now: LoanMonth = wallMonth()): NetWorthView {
   // Each account rounded to the dollar first, then summed: the rule Snapshot's card, Tax Allocation and Balance Sheet
   // print by (`investedKinds`), so the four totals agree to the dollar, cents or not.
   const total = d.enteredAccounts.reduce((s, a) => s + Math.round(countedBalance(a)), 0)
@@ -972,13 +973,14 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
   }))
   // Each loan's stored balance, read in its own month (KTD7: the balance is that month's, never re-aged), as a debt.
   const loans = d.loans ?? []
-  const owed = loans.reduce((s, l) => s + Math.round(l.balance), 0)
+  // One that starts later is no debt until it is borrowed; from then on it counts at the amount borrowed, never too low.
+  const owed = loans.reduce((s, l) => s + (loanOwedNow(l, now) ? Math.round(l.balance) : 0), 0)
   const loanRows = loans.map((l) => ({
     id: `loan-${l.id}`,
     name: l.name,
-    meta: slots.loanRowMeta(loanOwnerWords(d, l.owner), monthYearWords(l.balanceYear, l.balanceMonth)),
-    detail: loanEndWords(l),
-    balance: slots.netWorthDebt(dollars(l.balance)),
+    meta: (l.startsThen === true ? slots.loanRowStarts : slots.loanRowMeta)(loanOwnerWords(d, l.owner), monthYearWords(l.balanceYear, l.balanceMonth)),
+    detail: loanOwedNow(l, now) ? loanEndWords(l) : slots.loanRowToBorrow(dollars(l.balance), loanEndWords(l)),
+    balance: loanOwedNow(l, now) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
     target: { kind: 'loan', id: l.id } as const,
   }))
   return {

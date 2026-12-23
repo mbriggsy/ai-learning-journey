@@ -1330,14 +1330,15 @@ describe('who works longer, an income, an account and the loans in the tray (sch
     expect(back(year)).toHaveAttribute('inert')
   })
 
-  it('Edit adds a loan: the form names each blank in its own words, says it starts now and that the money is spent, then saves, runs and reopens', async () => {
+  it('Edit adds a loan: the form names each blank in its own words, opens on a first payment next month, says that the money is spent, then saves, runs and reopens', async () => {
     const draft = DEV_SEEDS.dip
     const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
     await addNew(copy.profileNetWorthLoans, copy.trayAddLoan, copy.trayLoanTitle)
     const now = new Date()
-    const month = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(now)
-    const first = draft.startCalendarYear
-    expect(form().getByText(slots.trayLoanStarts(`${month} ${now.getFullYear()}`, now.getFullYear() > first || now.getMonth() > 0 ? first : null))).toBeInTheDocument()
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    const month = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(next)
+    expect(form().getByRole('combobox', { name: copy.loanStartMonth })).toHaveTextContent(month)
+    expect(form().getByLabelText(copy.loanStartYear)).toHaveValue(String(next.getFullYear()))
     expect(form().getByText(copy.trayLoanSpent)).toBeInTheDocument()
     save()
     for (const words of [copy.errLoanName, copy.errLoanOwner, copy.trayLoanBorrowNeeded, copy.errLoanPayment]) expect(await form().findByText(words)).toBeInTheDocument()
@@ -1351,7 +1352,7 @@ describe('who works longer, an income, an account and the loans in the tray (sch
     fill(copy.loanPaymentLabel, '483.32')
     save()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(rowOf('Boat')).toHaveTextContent('$483.32 a month, last payment in ')
+    expect(rowOf('Boat')).toHaveTextContent(`$483.32 a month from ${month} ${next.getFullYear()}, last payment in `)
     fireEvent.click(refresh())
     expect(l.many.request).toHaveBeenCalledTimes(1)
     fireEvent.click(within(tray()).getByRole('button', { name: 'Boat' }))

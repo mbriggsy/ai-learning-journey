@@ -507,6 +507,13 @@ const LEVERS_V27: readonly WhatIfLeverV6[] = [
   { kind: 'new-loan', loan: NEW_LOAN },
 ]
 const WITH_V27: CurrentScenario = { ...WITH_V26, keptWhatIfs: [...WITH_V26.keptWhatIfs!, { id: 'wi-27', name: 'Loans', levers: LEVERS_V27 }] }
+const LATER_LOAN = { ...NEW_LOAN, id: 'loan-later', name: 'Next car', balanceYear: 2030, balanceMonth: 9, startsThen: true } as const
+/** Version 28: a loan that starts later, in the plan and as a kept what-if's new loan. */
+const WITH_V28: CurrentScenario = {
+  ...WITH_V27,
+  loans: [...(WITH_V27.loans ?? []), LATER_LOAN],
+  keptWhatIfs: [...WITH_V27.keptWhatIfs!, { id: 'wi-28', name: 'A later loan', levers: [{ kind: 'new-loan', loan: { ...LATER_LOAN, id: 'loan-later-kept' } }] }],
+}
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1101,12 +1108,37 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
-  // The schema-v27 bump's own literal (the what-if tray's loan levers). Under a reverted constant (26) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 27: a plan labeled with the literal 27 decodes as version 27, both loan levers included', () => {
+  // The schema-v28 bump's own literal (a loan that starts later). Under a reverted constant (27) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 28: a plan labeled with the literal 28 decodes as version 28, a loan that starts later in the plan and in a kept what-if', () => {
+    const decoded = decodeScenario(asVersion(WITH_V28, 28))
+    expect(decoded.ok, 'a version-28 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(28)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V28)
+    expect(refusalOf(mutated(WITH_V28, (o) => { (o.loans as Obj[]).at(-1)!.startsThen = false }))).toContain('.startsThen: expected true')
+  })
+
+  it('a plan whose DISK label is 23 to 27 and that holds a loan that starts later is refused as a writer bug naming it (insight 152)', () => {
+    const plan = { ...WITH_V23, loans: [...(WITH_V23.loans ?? []), LATER_LOAN] }
+    const at = (WITH_V23.loans ?? []).length
+    for (const label of [23, 24, 25, 26, 27]) {
+      expect(decodeScenario(asVersion(plan, label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `loans[${at}].startsThen: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+    const kept = { ...WITH_V25, keptWhatIfs: [{ id: 'wi-28', name: 'One', levers: [{ kind: 'new-loan', loan: LATER_LOAN }] }] } as CurrentScenario
+    const out = decodeScenario(asVersion(kept, 27))
+    expect(out.ok ? '' : 'detail' in out ? out.detail : '').toContain('keptWhatIfs[0].levers[0].loan.startsThen: a plan saved as version 27')
+  })
+
+  // The schema-v27 bump's own literal (the what-if tray's loan levers).
+  it('THE ABSOLUTE PIN AT 27: a plan labeled with the literal 27 opens in this build, both loan levers included', () => {
     const decoded = decodeScenario(asVersion(WITH_V27, 27))
     expect(decoded.ok, 'a version-27 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(27)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V27)
   })
@@ -1720,7 +1752,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -3963,7 +3995,7 @@ describe('schema version 15 — the spending style, the hold figure and the styl
 
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
   it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever, the version-15 style lever the version-19 stock fall the three version-24 kinds and the two version-27 kinds included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V27.keptWhatIfs!.flatMap((k) => k.levers)
+    const levers = WITH_V28.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
@@ -3975,9 +4007,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V27)
+    const bytes = encodeScenario(WITH_V28)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V27, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V28, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

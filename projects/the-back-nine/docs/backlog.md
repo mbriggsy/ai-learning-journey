@@ -5243,9 +5243,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Direction.** None: no wrong answer, a what-if the household cannot try.
 - **Prescription.** Add the repeat box and the three-way "How its cost changes" choice to the tray's spending-line row (`ActionItemsTray.tsx` over `trayView.ts`), reusing `budgetForm.ts`'s read-backs and change helpers (`rateReadBack`, `repeatReadBack`, `lineChangeOf`, `withLineChange`) and `LineRow`'s fields (`ExpensesDrawers.tsx`, exported for it). A replace lever then stores its own repeat and rate, so re-judge KTD13 in the same build: `sameLine` compares the two new fields, and telling a repeat the household chose from one the plan has since moved needs a new kept-what-if field, the plan line's repeat when the lever was kept (a saved-shape change, judged under `docs/architecture.md` §7.3), since a replace lever today stores only the whole line.
 
-### Loans stop at today's record — no loan that starts later or replaces another
+### Loans stop at today's record — no loan that replaces another
 
-**2026-12-23: steps (1) and (2) of the prescription are built.** The tray raises a loan's payment, pays it off in an earlier year, or adds a loan that starts today. Cash Flows → Accounts has a Loan balances table (`src/intake/loanBalances.ts` over the walk's `endBalanceByYear`), shown only on a plan or a what-if with a loan, and it reads the picked what-if's own loans. Step (3) stays open.
+**2026-12-23: all three steps of the prescription are built.** The tray raises a loan's payment, pays it off in an earlier year, or adds a loan. A loan can start later, in the tray or on Net Worth: it is charged from its first payment (`startsThen` on `LoanRecord`, schema version 28). Cash Flows → Accounts has a Loan balances table. **What stays open:** a loan that replaces another (a refinance), and money borrowed that lands in savings.
 
 `M` · **pilot** (build) · filed 2026-12-09 (b9-56) by gap 4's U11 (the plan's Deferred to Follow-Up Work, carried from the CLOSED Tier 3 *A mortgage or other fixed-payment loan has no record of its own…*)
 

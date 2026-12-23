@@ -49,6 +49,33 @@ describe('the balance at each year’s end', () => {
   })
 })
 
+/** $25,000 at 6% over 60 payments of $483.32, the first in September 2030. Worked outside the module by the closed form in
+ *  40-digit decimals: 4 payments in 2030, 12 a year to 2034, then 8, the last in August 2035. */
+describe('a loan that starts later (schema version 28)', () => {
+  const CAR: LoanRecord = { ...AE3, id: 'loan-car', name: 'Car', balance: 25_000, balanceYear: 2030, balanceMonth: 9, monthlyPayment: 483.32, startsThen: true }
+  const cents = (list: readonly (number | null)[]) => list.map((v) => (v === null ? null : Math.round(v * 100) / 100))
+
+  it('charges nothing before its first payment, then only the payments that fall in each year; blank until it starts', () => {
+    const s = loanSchedule(CAR, 2028, 2036)
+    expect(cents(s.byYear)).toEqual([0, 0, 1_933.28, 5_799.84, 5_799.84, 5_799.84, 5_799.84, 3_866.56, 0])
+    expect(cents(s.endBalanceByYear).slice(0, 3)).toEqual([null, null, 23_555.93])
+    expect(s.lastChargeYear).toBe(2035)
+    // The same loan with no flag is a balance already owed: twelve payments a year from the first.
+    const { startsThen: _s, ...owed } = CAR
+    expect(cents(loanSchedule(owed, 2028, 2031).byYear)).toEqual([5_799.84, 5_799.84, 5_799.84, 5_799.84])
+  })
+
+  it('paid off early, it pays what is owed at that year’s start; in the year it starts, the amount borrowed', () => {
+    expect(cents(loanSchedule({ ...CAR, payoffYear: 2032 }, 2029, 2033).byYear)).toEqual([0, 1_933.28, 5_799.84, 19_046.79, 0])
+    expect(loanSchedule({ ...CAR, payoffYear: 2030 }, 2029, 2031).byYear).toEqual([0, 25_000, 0])
+  })
+
+  it('at 0% the payments add up to the amount borrowed', () => {
+    const s = loanSchedule({ ...CAR, balance: 12_000, interestRate: 0, monthlyPayment: 500 }, 2029, 2033)
+    expect(s.byYear).toEqual([0, 2_000, 6_000, 4_000, 0])
+  })
+})
+
 describe('loanSchedule — the walk, by calendar year (KTD7)', () => {
   it('[test setup] the closed form gives the textbook figures this suite types', () => {
     expect(300_000 * 0.005 / (1 - 1.005 ** -360)).toBeCloseTo(1_798.65, 2)

@@ -254,8 +254,10 @@ export const LOAN_FACTS: Record<keyof LoanRecord, FactDisposition> = {
   name: shown(...LOAN_DRAWERS),
   owner: shown(...LOAN_DRAWERS),
   balance: shown(...LOAN_DRAWERS),
+  // On a loan that starts later both hold the first payment's month, asked under `startsThen`'s own stamp.
   balanceYear: notAFact('The calendar year the balance was read, stamped by the tool when the balance is entered or changed.'),
   balanceMonth: notAFact('The month the balance was read, stamped by the tool when the balance is entered or changed.'),
+  startsThen: shown(...LOAN_DRAWERS),
   interestRate: shown(...LOAN_DRAWERS),
   monthlyPayment: shown(...LOAN_DRAWERS),
   payoffYear: shown(...LOAN_DRAWERS),

@@ -166,6 +166,18 @@ describe('the working-year loan seed’s money picture (R10, KTD8)', () => {
     }
   })
 
+  it('a loan that starts later names its start, then its first whole year; one that starts in January names one year', () => {
+    const later: LoanRecord = { ...CAR, id: 'loan-later', name: 'Next car', balanceYear: 2028, balanceMonth: 9, startsThen: true }
+    const starts = (loan: LoanRecord) => {
+      const ledger = workingYearLedgerForRun({ ...LOAN_SEED, loans: [CAR, loan] })
+      if (ledger === 'unknown') throw new Error('[test setup] a picture')
+      return ledger.laterYears.filter((y) => y.events.some((e) => e.code === 'loanStarts' && e.loan === 1)).map((y) => y.calendarYear)
+    }
+    expect(starts(later)).toEqual([2028, 2029])
+    expect(starts({ ...later, balanceMonth: 1 })).toEqual([2028])
+    expect(starts({ ...later, balanceYear: 2026 }), 'the first year is year 0’s own picture').toEqual([2027])
+  })
+
   it('2031 (sim year 5) names the car loan’s end, the year after its last payment; nothing else in the window names it', () => {
     const ledger = workingYearLedgerForRun(LOAN_SEED)
     if (ledger === 'unknown') throw new Error('[test setup] a picture')

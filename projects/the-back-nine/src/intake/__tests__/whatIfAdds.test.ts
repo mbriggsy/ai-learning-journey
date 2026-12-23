@@ -146,6 +146,8 @@ describe('loan', () => {
     // A raise on last year's balance would be credited for months the plan never charges.
     expect(problem(late, change({ monthlyPayment: 2_300 }))).toEqual({ kind: 'balance-before-plan', firstYear: YEAR + 1 })
     expect(applied(late, [change({ monthlyPayment: LOAN.monthlyPayment, payoffYear: 2036 })]).loans![0], 'the plan’s own payment, held after Apply').toHaveProperty('payoffYear', 2036)
+    const taken: ScenarioDraft = { ...late, loans: [{ ...LOAN, startsThen: true }] }
+    expect(problem(taken, change({ monthlyPayment: 2_300 }))).toEqual({ kind: 'start-before-plan', firstYear: YEAR + 1 })
     const over: ScenarioDraft = { ...late, loans: [{ ...LOAN, balance: 6_000, monthlyPayment: 700 }] }
     expect(problem(over, change({ payoffYear: YEAR }))).toEqual({ kind: 'plan-ended', endYear: YEAR })
     expect(applied(mortgage, [change({ monthlyPayment: 40_000 })]).loans![0]).toHaveProperty('monthlyPayment', 40_000)
@@ -168,6 +170,17 @@ describe('new-loan', () => {
     // $25,000 at 6% over 60 months is $483.32 a month: paid off in December 2030.
     expect(paid(copied)[2031 - YEAR]).toBe(paid(mortgage)[2031 - YEAR])
     expect(applied(dip, [add]).loans, 'a plan with no loan yet').toEqual([car])
+  })
+
+  it('one that starts later is charged nothing before its first year, and a raise on it counts from its first payment', () => {
+    const later: LoanRecord = { ...car, balanceYear: 2030, balanceMonth: 9, startsThen: true }
+    const copied = paid(applied(DEV_SEEDS.retired, [{ kind: 'new-loan', loan: later }]))
+    expect(copied.slice(0, 2030 - YEAR)).toEqual([0, 0, 0, 0])
+    // 4 payments in 2030, 12 in 2031, each year's own prices (2.41% a year).
+    expect(copied[2031 - YEAR]! / copied[2030 - YEAR]!).toBeCloseTo(3 / 1.0241, 6)
+    const raised = paid(applied({ ...DEV_SEEDS.retired, loans: [later] }, [{ kind: 'loan', loanId: later.id, monthlyPayment: 966.64 }]))
+    expect(raised[2029 - YEAR]).toBe(0)
+    expect(raised[2030 - YEAR]! / copied[2030 - YEAR]!).toBeCloseTo(2, 6)
   })
 
   it('loansUnder: the loans that what-if’s run pays, whatever else the bundle holds; the plan’s own where a loan lever is refused', () => {

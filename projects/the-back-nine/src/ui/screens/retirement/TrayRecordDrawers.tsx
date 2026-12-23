@@ -20,7 +20,7 @@ import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { applyBundle } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Drawer, DrawerFields, MoneyInput, Select, TextInput } from '../../kit'
-import { copy, slots } from '../../copy'
+import { copy } from '../../copy'
 import { refusalWords } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
 import { checkEdit, refused, type FieldErrors } from '../profile/drawers/drawerSave'
@@ -117,6 +117,9 @@ export function buildTrayAccount(
   const fields: { -readonly [K in AccountField]?: string } = {}
   const mix = classifyLegs(form.legs)
   if (mix.kind !== 'valid') fields.mix = mix.kind === 'invalid' && mix.reason === 'range' ? copy.errClassifierNumber : copy.errAccountMixRequired
+  // Every blank is named at once, so this is read off the boxes and not off the built account.
+  const goesIn = (form.annualContribution ?? 0) + (isEmployerPlanKind(form.kind ?? 'brokerage') ? (form.employerMatchAnnual ?? 0) : 0) + (form.kind === 'hsa' ? (form.hsaEmployerAnnual ?? 0) : 0)
+  if (!(goesIn > 0)) fields.deposit = copy.trayAccountDepositNeeded
   const blend: TickerClassification | undefined = mix.kind === 'valid' ? mix.blend : undefined
   const state: AccountFormState = { ...accountFormFrom(undefined), ...form, valueToday: 0, basis: 0, manualBlend: blend }
   const built = buildAccount(state, draft, undefined)
@@ -127,7 +130,6 @@ export function buildTrayAccount(
     return { ok: false, fields }
   }
   const a: EnteredAccount = built.account
-  if (!((a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0) > 0)) fields.deposit = copy.trayAccountDepositNeeded
   if (blend === undefined || Object.keys(fields).length > 0) return { ok: false, fields }
   const account: WhatIfAccountV24 = { ...a, id, valueToday: 0, manualBlend: blend }
   // The arm's own refusals, here where the box is: a second person's HSA, and one person's accounts over the limit together.

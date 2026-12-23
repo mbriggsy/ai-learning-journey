@@ -82,7 +82,7 @@ const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending fig
 /** Stress Test's intro and its chart's spoken description, around the one thing that differs on a plan with a spending style:
  *  what the bars are compared with (`baselineName`). */
 const STRESS_INTRO_HEAD =
-  'What happens to your odds when things go worse than your plan assumes. Each bar runs your plan again with one thing made worse, on the same futures as your plan. So the bars compare with each other and with '
+  'See how your odds change when one thing goes worse than planned. Every bar uses the same futures, so you can compare each one with '
 const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
 
 /** The line a stop year's odds must reach to count toward a date, in words, one home wherever a page names it (W5 and D8 of
@@ -4461,83 +4461,83 @@ export const copy = {
   // copy of the plan with one input made worse, run on the plan's own futures. Every count rides the X-of-10 slots
   // (through the ring's one composer, `ringFace`); the stresses that need the engine wait for their build (map gap 8). ---
   shellPageStressTest: 'Stress Test',
-  stressIntro: `${STRESS_INTRO_HEAD}your plan as it stands.`,
-  stressTitle: 'Stress test: odds of success',
+  stressIntro: `${STRESS_INTRO_HEAD}your plan.`,
+  stressTitle: 'Your odds under each stress',
   stressAxisTitle: 'Futures out of 10',
-  stressBaseline: 'Baseline',
+  stressBaseline: 'Your plan',
   stressCombined: 'Combined',
   stressCombinedSub: 'all of these at once',
   stressSocialSecurity: 'Social Security',
-  stressOutOfPocket: 'Out-of-pocket medical',
+  stressOutOfPocket: 'Medical costs',
   stressSubsidyRules: 'Marketplace discount',
   stressSubsidySub: 'current law',
   stressLowerReturns: 'Lower returns',
   stressDropNow: 'Market drop now',
-  stressDropAtRetirement: 'Market drop at retirement',
+  stressDropAtRetirement: 'Market drop when you stop',
   stressLongerLife: 'Longer life',
   stressHigherTaxes: 'Higher taxes',
   stressHigherInflation: 'Higher inflation',
-  stressWaiting: 'This page fills in once your plan’s answer is worked out.',
-  stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
-  stressRunsWaiting: 'Working out each stress on your plan’s futures…',
+  stressWaiting: 'This page fills in once B9 works out your answer.',
+  stressNoReading: 'Your answer shows no odds, so B9 has nothing to compare a stress with.',
+  stressRunsWaiting: 'B9 is working this out…',
   /** A failed bar's why, without its name: the note's sentence after the name (`stressBarError`) and the bar's spoken count
    *  (the whole-file review: a failed bar was voiced as "Working out…" or "Not enough to read yet", a promise R11 bans). */
-  stressBarErrorWhy: 'this stress couldn’t be worked out, so it shows no count',
+  stressBarErrorWhy: 'B9 couldn’t work out this stress, so it shows no count',
   /** The runner's one refusal that means it (`futures-differ`): the two runs would not share futures. */
-  stressBarWithheldWhy: 'this stress couldn’t run on the same futures as your plan, so it shows no count',
+  stressBarWithheldWhy: 'B9 couldn’t test this on the same futures as your plan, so it shows no count',
   /** Every other refusal and every withheld base: true of each, naming no cause the page cannot know. */
-  stressBarNotRunWhy: 'this stress couldn’t be run on your plan, so it shows no count',
-  stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
-  /** A BLANK out-of-pocket card, which only a plan with no budget can show bars over (under a budget the answer waits for
-   *  the figure: `missingRequiredFacts`). There the spending figure is asked all in, medical included, so every bar
+  stressBarNotRunWhy: 'B9 couldn’t test this on your plan, so it shows no count',
+  stressRefusedNoBenefit: 'Social Security: your plan has no benefit to lower.',
+  /** A BLANK out-of-pocket card. No plan shows bars over one now: the answer waits for the figure, budget or not
+   *  (`medicalOwed`). With no budget the spending figure is asked all in, medical included, so every bar
    *  already counts these costs and the one thing missing is how much of the spending they are. The words say that:
    *  the old "your plan has no out-of-pocket figure" read as a plan that leaves the cost out (the 2026-12-10 Caddie
-   *  card's hold). "Is meant to include", never "already includes": the question asked for these costs, and the tool
+   *  card's hold). Never "already includes": the question asked for these costs, and the tool
    *  can't see what the household's figure holds. The tray's line also says the figure, once given, only splits the
    *  spending and never raises it (with no budget, `writeOopMedical` leaves the spending alone): the fresh read could
    *  not tell, beside the budget card's "on top". */
   stressRefusedNoOop:
-    'Out-of-pocket medical: your spending figure is meant to include these costs. The tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
+    'Medical costs: B9 doesn’t know how much of your spending figure they are, so it can’t raise them. Enter them under Profile → Expenses. That won’t change your spending.',
   /** The household answered $0 for these costs: its own answer, so the stress truly has nothing to act on. It names
    *  where to change the answer: "nothing to raise" alone backed up a careless 0 (the fresh read). */
-  stressRefusedZeroOop: 'Out-of-pocket medical: you entered $0 for these costs, so there is nothing to raise. If that isn’t right, change it under Profile → Expenses.',
+  stressRefusedZeroOop: 'Medical costs: you entered $0, so there is nothing to raise. If that isn’t right, change it under Profile → Expenses.',
   /** The not-run note's own sentence for a blank out-of-pocket card (U7's Caddie walk): a missing figure, never a stress
    *  that doesn't apply, so it leaves the not-run list. An answered $0 stays in that list: it is the household's answer. */
-  stressNotRunNoOop: 'Out-of-pocket medical isn’t run. Your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.',
-  stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan buys health insurance on the marketplace before 65, so the discount never applies.',
+  stressNotRunNoOop: 'B9 couldn’t test medical costs. It doesn’t know how much of your spending figure they are.',
+  stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan is under 65, so nobody buys marketplace cover.',
   stressRefusedCurrentLaw:
-    'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case. The only switch is to the bigger discount, which could only help. So it isn’t a stress for your plan.',
+    'Marketplace discount: your plan is already on current law, the smaller discount. The bigger discount could only help, so it isn’t a stress.',
   stressTraySs: 'Social Security pays less than your statements say, from the start',
-  stressTrayOop: 'Out-of-pocket medical costs run higher than your figure',
-  stressTrayAca: 'The marketplace discount drops back to current law',
+  stressTrayOop: 'The medical costs you pay yourself are higher than you entered',
+  stressTrayAca: 'The bigger marketplace discount doesn’t come back',
   stressTrayAcaOn: 'Current law',
-  stressTrayReturns: 'Stocks and bonds each earn less on average every year than your plan assumes',
-  stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
+  stressTrayReturns: 'Stocks and bonds earn less each year, on average, than B9 assumes',
+  stressTrayDropNow: 'Stocks fall at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
   /** The same where one of them keeps working past it. The drop stays at the first stop: over twelve two-stop plans a 20% drop
    *  there cost more futures than one at the last stop in ten, the same in one and fewer in one (2026-12-18). */
   stressTrayDropAtFirstStop: 'Stocks fall in the year the first of you stops working',
-  stressTrayLongerLife: 'Everyone in your plan lives longer than the life tables expect',
+  stressTrayLongerLife: 'Everyone in your plan lives longer than B9 estimates',
   // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars rides the line under this sentence
   // (`stressBaseTaxes`, at the size the slider holds), so "20% higher" reads as a share of the tax, never 20 points on
   // every bracket beside the points-sized rows.
   // U10's second read (D-H6): the stress multiplies only the taxes the run works out (`taxOverlay.ts`' HIGHER TAXES block:
   // the federal bands, the gain rates, the surtax, a priced state's rate, payroll); "every tax you pay" read broader.
-  stressTrayTaxes: 'Every tax the tool works out for your plan rises by this share, every year',
+  stressTrayTaxes: 'Every tax B9 works out is higher, in every year of your plan',
   // …and a tax the household's spending holds (property tax in the budget or the one figure) is spending to the run,
   // which the stress never touches: under the row, with the state lines.
-  stressTaxesInsideSpending: 'Taxes inside your spending, such as property tax, don’t rise.',
+  stressTaxesInsideSpending: 'Taxes inside your spending, such as property tax, stay the same.',
   // Higher inflation (the engine-stresses plan's U6, R4): RightCapital's definition, prices up and the returns not following.
-  stressTrayInflation: 'Prices rise faster every year than your plan assumes, and your investments’ returns don’t keep up',
+  stressTrayInflation: 'Prices rise faster than B9 assumes, and your returns don’t keep up',
   // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
   // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
-  stressTaxesStateUnpriced: 'Higher taxes doesn’t raise state income tax, which isn’t priced yet.',
-  stressTaxesPennsylvaniaPay: 'Higher taxes doesn’t raise Pennsylvania’s tax on your pay in your working years.',
-  stressTrayNote: 'Each stress is your plan with one input made worse, run on the same futures. Nothing here changes your plan.',
+  stressTaxesStateUnpriced: 'B9 doesn’t work out your state’s income tax yet, so this leaves it out.',
+  stressTaxesPennsylvaniaPay: 'This leaves out Pennsylvania’s tax on your pay in your working years.',
+  stressTrayNote: 'Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
   stressEditSection: 'Stresses',
-  stressEditNote: 'A stress turned off draws no bar. Combined runs every stress left on at once, and shows once two or more are on.',
+  stressEditNote: 'A stress you turn off shows no bar. If two or more are left on, Combined tests them all at once.',
   // --- Investment → Asset Allocation and Tax Allocation (Act 6 · RC12; `investmentView.ts`): the mix each account holds,
   // read as the run reads it, against the what-if open on Analysis; the savings by tax treatment. Percents are shares of
   // the savings (never odds); the run grows cash as bonds, and the page says so wherever cash is drawn. ---
@@ -5577,9 +5577,7 @@ const openedWithout = (rule: string | null, sentence: string): string => (rule =
 export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack } | null
 /** The same inside a sentence. One home: every line on that page which speaks of Baseline's count takes it here. "As
  *  entered" is never its name: the household entered the style too, so a reader takes it to hold one. */
-const baselineName = (plan: BaselinePlan): string => (plan === null ? 'your plan' : plan.track === 'floor' ? SPENDS.floor : `your plan without ${plan.rule}`)
-/** Whether that name takes a plural verb ("the essentials alone already read 0 of 10"). */
-const baselineMany = (plan: BaselinePlan): boolean => plan !== null && plan.track === 'floor'
+const baselineName = (plan: BaselinePlan): string => (plan === null ? 'your plan' : plan.track === 'floor' ? `your plan ${spendingOn('floor')}` : `your plan without ${plan.rule}`)
 const trackOfPair = (spends: SpendTrack | SpendPair): SpendTrack => (typeof spends === 'string' ? spends : spends[0].track)
 const apartOf = (spends: SpendTrack | SpendPair): string | null => (typeof spends === 'string' ? null : spendingApart(spends))
 /** How the runs a run-out sentence names spend ({@link slots.analysisRanOut}): with the side's rule, or without it, each on
@@ -9342,7 +9340,7 @@ export const slots = {
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
   enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
   /** The same on Stress Test, its year inside the ring's own caption (`caption`). */
-  stressEnteredStop: (caption: string, stop: EnteredStopWords): string => enteredStopIn(`Every bar reads your odds ${caption}`, `every bar reads your odds ${caption}`, stop),
+  stressEnteredStop: (caption: string, stop: EnteredStopWords): string => enteredStopIn(`Every bar shows your odds ${caption}`, `every bar shows your odds ${caption}`, stop),
   /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan; B9
    *  tries no years for a what-if, so its sentence says the date it did not find is your plan's. */
   enteredStopOfRun: (run: string, plan: boolean, at: StopTimes, { kind, rule }: EnteredStopWords): string =>
@@ -11616,19 +11614,19 @@ export const slots = {
    *  that year's dollars, so it does not keep up with prices either (the 2026-12-10 Caddie walk: beside rows that quote
    *  returns "after inflation", a bare "earn nothing more" read as the milder shock the engine rejected). */
   stressBaseDropNow: (stocks: string, savings: string, pct: number, falls: string): string =>
-    `About $${stocks} of the $${savings} in your invested accounts is in stocks. A ${pct}% drop in stocks takes about $${falls}. Stocks then earn nothing more that year, not even enough to keep up with prices.`,
+    `About $${stocks} of your $${savings} in savings is in stocks. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
   /** A drop in the stop year, on the plan's own middle-future savings for that year (the answer's fan; the review: sized
    *  on today's stocks it read low on a plan still adding to its savings, and matched Market drop now's dollars). */
   stressBaseDropAtRetirementMiddle: (stocks: string, pct: number, falls: string): string =>
-    `In the middle future your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls}. Stocks then earn nothing more that year, not even enough to keep up with prices.`,
+    `In the middle future, your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls} of that. Stocks then earn nothing more that year, while prices still rise.`,
   /** The same where the answer drew no middle future for the stop year: what the stocks are worth then depends on the
    *  markets until then (D7's "nobody can know"), so the dollars are the plan's opening ones, said as that (never "you
    *  hold now": a plan reopened in a later year opens on the balances as entered). */
   stressBaseDropAtRetirement: (stocks: string, pct: number, falls: string): string =>
-    `Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $${stocks}, a ${pct}% drop would take about $${falls}. Stocks would then earn nothing more that year, not even enough to keep up with prices.`,
+    `Nobody can know what your stocks will be worth that year. Your plan starts with about $${stocks} in stocks, and a ${pct}% drop would take about $${falls} of that. Stocks would then earn nothing more that year, while prices still rise.`,
   /** Higher taxes: RightCapital's own worked example, at the slider's size. The stopgap while the plan's yearly rows are
    *  still on their way, and for a plan whose first year charges no tax. */
-  stressBaseTaxes: (pct: number, after: string): string => `${pct}% higher turns each $1,000 of tax into $${after}.`,
+  stressBaseTaxes: (pct: number, after: string): string => `At ${pct}% higher, each $1,000 of tax becomes $${after}.`,
   /** Higher taxes in the household's own dollars (the 2026-12-09 Caddie leftovers, (b2): three seats read the example as
    *  the one sized line with none of their money in it). The plan's first-year tax, the one year whose tax no market has
    *  moved yet (`firstYearTaxOf`), so it names no future; `payroll` where the figure holds the pay check's payroll tax
@@ -11638,17 +11636,17 @@ export const slots = {
    *  since the extra is paid from savings (0% to 4.3% over at 20% on the retired seeds; a plan filling to an income line
    *  comes in 0.1% under, hence "usually"); a working year's is paid from pay and carries no tail. Never a second figure. */
   stressBaseTaxesOwn: (year: number, tax: string, pct: number, after: string, payroll: boolean, leavesOut: 'state-unpriced' | 'pennsylvania-pay' | null): string =>
-    `Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${year} comes to about $${tax}${payroll ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}. ${pct}% higher makes that about $${after}${payroll ? '' : ', usually a little more once the extra is paid from savings'}.`,
+    `Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${year} is about $${tax}${payroll ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}. At ${pct}% higher, that’s about $${after}.${payroll ? '' : ' Drawing the extra from your savings usually adds a little more.'}`,
   /** Social Security: each statement figure before and after, in the monthly frame the intake asked in (`approx` where a
    *  cut figure carries cents). One figure, two alike, or two that differ. It names WHICH figure (the one at full
    *  retirement age, the re-entry gate's own gloss: someone who claimed early or late draws a different check), then says
    *  every check falls by the same share (each is figured from that figure, `src/intake/stress.ts`' header). */
   stressBaseSs: (before: readonly string[], after: readonly string[], approx: boolean, pct: number): string => {
     const about = approx ? 'about ' : ''
-    const checks = `Every check figured from ${before.length === 1 ? 'it' : 'them'} is ${pct}% smaller.`
-    if (before.length === 1) return `Your statement figure at full retirement age, $${before[0]} a month, becomes ${about}$${after[0]}. ${checks}`
-    if (before.every((b) => b === before[0]) && after.every((a) => a === after[0])) return `Each statement figure at full retirement age, $${before[0]} a month, becomes ${about}$${after[0]}. ${checks}`
-    return `Your statement figures at full retirement age, ${andList(before.map((b) => `$${b}`))} a month, become ${about}${andList(after.map((a) => `$${a}`))}. ${checks}`
+    const checks = `Every benefit B9 works out from ${before.length === 1 ? 'it' : 'them'} is ${pct}% smaller.`
+    if (before.length === 1) return `The benefit you entered, $${before[0]} a month at full retirement age, becomes ${about}$${after[0]}. ${checks}`
+    if (before.every((b) => b === before[0]) && after.every((a) => a === after[0])) return `Each benefit you entered, $${before[0]} a month at full retirement age, becomes ${about}$${after[0]}. ${checks}`
+    return `The benefits you entered, ${andList(before.map((b) => `$${b}`))} a month at full retirement age, become ${about}${andList(after.map((a) => `$${a}`))}. ${checks}`
   },
   /** An average yearly return after inflation in words: "about 4%", or below zero "a loss of about 0.9%". */
   stressMeanAbout: (pct: string, loss: boolean): string => (loss ? `a loss of about ${pct}%` : `about ${pct}%`),
@@ -11658,34 +11656,34 @@ export const slots = {
    *  one inflation figure and the fixed dollars on the price path. Its last sentence names the stress's other half (every
    *  figure fixed in dollars), so the line never reads as Lower returns a second time (the 2026-12-10 Caddie walk). */
   stressBaseInflation: (points: string, stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
-    `Here prices rise ${points} percentage ${points === '1' ? 'point' : 'points'} a year faster than in your plan. After inflation, that leaves stocks averaging ${stockNow} a year, down from ${stockWas}, and bonds ${bondNow}, down from ${bondWas}. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.`,
+    `Here prices rise ${points} percentage ${points === '1' ? 'point' : 'points'} a year faster than in your plan. After inflation, stocks average ${stockNow} a year, down from ${stockWas}. Bonds average ${bondNow}, down from ${bondWas}. Anything fixed in dollars, like a pension that stays flat, loses value faster too.`,
   /** Out-of-pocket medical: the figure before and after, and the spending that rises with it (the figure sits inside the
    *  spending, insight 173; a working plan's figure for a working year rises by the same dollars). */
   stressBaseOop: (was: string, now: string, rise: string, working: boolean, approx: boolean): string => {
     const about = approx ? 'about ' : ''
-    return `Your figure of $${was} a year becomes ${about}$${now}, so your yearly spending rises by ${about}$${rise} at first${working ? ', and so does your figure for a working year' : ''}.`
+    return `Your medical costs go from $${was} a year to ${about}$${now}. That adds ${about}$${rise} a year to your spending at first${working ? ', and to “Expenses while you work”' : ''}.`
   },
   /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
   stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
-    `Your plan has stocks averaging ${stockWas} a year after inflation, and bonds ${bondWas}. Here stocks average ${stockNow} and bonds ${bondNow}.`,
+    `Here stocks average ${stockNow} a year after inflation, down from ${stockWas}. Bonds average ${bondNow}, down from ${bondWas}.`,
   /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
    *  plan that reaches it). A fixed sentence, never a reason read off this plan. */
   stressAboveCoupleYears: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. When both of you live longer, more years are lived as a couple. Those years have two Social Security checks and joint tax brackets, and can cost your savings less than years alone.`,
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. When you both live longer, you have more years together, with two Social Security benefits and joint tax brackets. Those years can cost your savings less than years on your own.`,
   /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock).
    *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
   stressAboveSocialSecurity: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge. That can save more than the benefit lost.`,
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. Less income can keep the marketplace discount or lower Medicare’s income surcharge. That can save more than the benefit you lose.`,
   /** R9's one line for every stress that shrinks the savings (lower returns, the market drops, higher taxes; `src/intake/stress.ts`'
    *  docblock: smaller savings pay smaller required withdrawals and less investment income), naming each bar above
    *  Baseline for that reason. A fixed sentence, never a reason read off this plan. */
   stressAboveSmallerSavings: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. Smaller savings mean smaller required withdrawals and investment income. Less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. Smaller savings mean smaller required withdrawals and investment income. Less income can keep the marketplace discount or lower Medicare’s income surcharge.`,
   /** R9's line for higher inflation (`src/intake/stress.ts`' docblock: a cost fixed in dollars shrinks in today's dollars, and
    *  smaller savings and a pension losing value faster mean less income). A fixed sentence, never a reason read off this
    *  plan; `names` is only ever Higher inflation. */
   stressAboveFixedDollars: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above ${baselineName(plan)}. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also keep the marketplace discount or lower Medicare’s income surcharge.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
    *  run's stock share is 0 in each), so the drop has nothing to act on. */
   stressRefusedNoStocks: (name: string): string => `${name}: your plan holds no stocks, so there is nothing to drop.`,
@@ -11694,24 +11692,24 @@ export const slots = {
   stressRefusedNoStocksAtStop: (name: string): string => `${name}: your mix holds no stocks when that drop comes, so there is nothing to drop.`,
   /** "At retirement" where nobody's work status is working (the plan has no stop year). */
   stressRefusedNoWorkYears: (atRetirement: string, now: string): string =>
-    `${atRetirement}: nobody in your plan is still working, so there is no stop year for it to fall in. ${now} falls at the start of your plan.`,
+    `${atRetirement}: nobody in your plan still works, so there is no such year. ${now} tests a drop at the start of your plan.`,
   /** "At retirement" where the stop year the bars run at is the plan's first, the year Market drop now falls in.
    *  `answers`: that year is the answer's own (false where the plan's spending style puts the answer's elsewhere,
    *  `TableMeta.enteredStop`: the line then speaks of the page's year). */
   stressRefusedStopsFirstYear: (atRetirement: string, now: string, answers = true): string =>
-    `${atRetirement}: ${answers ? 'the stop year your plan’s answer uses' : 'the year this page has work stopping'} is your plan’s first year, where ${now} already falls.`,
+    `${atRetirement}: ${answers ? 'your answer' : 'this page'} puts that in your plan’s first year. ${now} already tests that year.`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
-  stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
-  stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window. So every bar reads your odds ${caption}, the window’s last year.`,
+  stressReadsAt: (caption: string): string => `Every bar shows your odds ${caption}, the year your answer uses.`,
+  stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window. So every bar shows your odds ${caption}, the window’s last year.`,
   /** After the stop line, where the style's date is another year than the one every bar reads. */
   stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
   /** Baseline's line under its name and in its spoken point. */
-  stressBaselinePlan: (plan: BaselinePlan): string => baselineName(plan),
+  stressBaselinePlan: (plan: BaselinePlan): string => (plan === null ? 'no stress' : plan.track === 'floor' ? SPENDS.floor : `without ${plan.rule}`),
   /** The page's intro and the chart's spoken description where the plan holds a spending style: the bars beside Baseline are
-   *  compared with that plan, never with "your plan as it stands", which holds the style. */
+   *  compared with that plan, never with a bare "your plan", which holds the style. */
   stressIntroWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_INTRO_HEAD}${baselineName(plan)}.`,
-  /** The chart's spoken description: what Baseline is (`plan`: {@link baselineName}'s, or "your plan as it stands" with no
-   *  style), its outline first and Combined's cross-hatch last, each as the chart draws it. A count of 0 draws no bar, so
+  /** The chart's spoken description: what Baseline is (`plan`: {@link baselineName}'s),
+   *  its outline first and Combined's cross-hatch last, each as the chart draws it. A count of 0 draws no bar, so
    *  there the description says so in its own words, with the bar's printed count (the U11 cold read, B35: "the
    *  cross-hatched bar last" over a "0 of 10" Combined with nothing drawn). Words, not a hairline: a hairline is too thin to
    *  carry the cross-hatch that names Combined apart from colour, so it would mark the bar by colour alone and still not be
@@ -11722,11 +11720,10 @@ export const slots = {
     baseline: { readonly drawn: true } | { readonly drawn: false; readonly count: string },
     combined: { readonly drawn: true } | { readonly drawn: false; readonly count: string } | null,
   ): string => {
-    const who = plan === null ? 'Your plan as it stands is' : `${upperFirst(baselineName(plan))} ${baselineMany(plan) ? 'are' : 'is'}`
-    const first = baseline.drawn ? ' the outlined bar first' : ` first, at ${baseline.count} with no bar drawn`
-    const last = combined === null ? '' : combined.drawn ? ', all of the stresses at once the cross-hatched bar last' : `, all of the stresses at once last, at ${combined.count} with no bar drawn`
-    const counts = baseline.drawn && (combined === null || combined.drawn) ? 'each bar prints its count' : 'every count is printed'
-    return `${STRESS_DESCRIPTION_HEAD}${who}${first}${last}. ${upperFirst(counts)}.`
+    const first = baseline.drawn ? 'as an outlined bar' : `at ${baseline.count} futures, with no bar`
+    const last = combined === null ? '' : combined.drawn ? ' Combined comes last, as a cross-hatched bar.' : ` Combined comes last, at ${combined.count} futures, with no bar.`
+    const counts = baseline.drawn && (combined === null || combined.drawn) ? 'Each bar shows its count.' : 'The chart shows every count.'
+    return `${STRESS_DESCRIPTION_HEAD}${upperFirst(baselineName(plan))} comes first, ${first}.${last} ${counts}`
   },
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the
@@ -11752,23 +11749,23 @@ export const slots = {
    *  first two or three, and guessed right that the last two together still read "9 of 10". */
   stressSameCount: (names: readonly string[], count: string, ordered: boolean, plan: BaselinePlan = null): string =>
     names.length === 1
-      ? `${andList(names)} keeps ${baselineName(plan)} at ${count}. It can still lower your odds.`
-      : `These keep ${baselineName(plan)} at ${count}${ordered ? ', roughly worst first' : ''}: ${andList(names)}. Each can still lower your odds.`,
+      ? `${andList(names)} keeps ${baselineName(plan)} at ${count} futures. It can still lower your odds.`
+      : `These keep ${baselineName(plan)} at ${count} futures${ordered ? ', roughly worst first' : ''}: ${andList(names)}. Each can still lower your odds.`,
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${upperFirst(baselineName(plan))} already ${baselineMany(plan) ? 'read' : 'reads'} ${slots.xOfTen(0)}, so no stress can read lower. ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
+    `${upperFirst(baselineName(plan))} is already at ${slots.xOfTen(0)} futures, so no stress can lower it. ${andList(names)} ${names.length === 1 ? 'is' : 'are'} at ${slots.xOfTen(0)} futures too.`,
   /** Under the chart, every stress this plan can't run, by name in one line (the engine-stresses plan's U9: each one's
    *  own reason is in the tray, so eleven bars and their notes hold one frame at his window). */
-  stressNotRun: (names: readonly string[]): string => `Not run on your plan: ${andList(names)}. Action items says why${names.length === 1 ? '' : ' for each'}.`,
+  stressNotRun: (names: readonly string[]): string => `Not tested: ${andList(names)}. Action items says why.`,
   /** R9's line where Combined holds a stress whose own bar reads above Baseline. */
-  stressCombinedHolds: (names: readonly string[], plan: BaselinePlan = null): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above ${baselineName(plan)}.`,
+  stressCombinedHolds: (names: readonly string[], plan: BaselinePlan = null): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' shows' : 's show'} better odds than ${baselineName(plan)}.`,
   /** Where Combined reads below every stress on its own (U7's Caddie walk): the stresses compound, so the ones that don't
    *  move the count alone still count together. Rides the same note as the same-count line where there is one. */
-  stressCombinedLower: (count: string): string => `Combined reads ${count}, lower than any stress on its own. Each stress lands on a plan the others have already made weaker.`,
+  stressCombinedLower: (count: string): string => `Combined shows ${count} futures, lower than any stress on its own. Each stress hits a plan the others have already weakened.`,
   /** The same, after the same-count line, which already says each stress can still lower the odds (U7's fix read, moved
    *  into that line by round 2 of the whole-file review). U7's first words, "less than one future in 10", were false at the
    *  top of a count: the spine's "9 of 10" runs from 85% to 97% (`xOfTenClamp` under the ceiling's 98%). */
-  stressCombinedLowerAfterSame: (count: string): string => `Together the stresses make each other worse: Combined reads ${count}.`,
+  stressCombinedLowerAfterSame: (count: string): string => `Together the stresses make each other worse: Combined shows ${count} futures.`,
   /** How likely "all at once" is (the 2026-12-09 Caddie leftovers, (d)), for the `n` stresses Combined holds. No run holds
    *  the odds of the stresses arriving together, so the line says the one thing true by logic alone (all of them together
    *  can be no likelier than any one of them) and names no size (insight 174). The fresh read's words (2026-12-10): the
@@ -11797,7 +11794,7 @@ export const slots = {
    *  few, and one mild pick (two bars and Combined all at Baseline's count) read as "a few don't pile up for us", one
    *  mix standing in for every other (the false-pass hunter, 2026-12-10). No size and no promise: "can". */
   stressSomeOff: (off: number, combined: boolean): string =>
-    `${upperFirst(countWord(off))} ${off === 1 ? 'stress is' : 'stresses are'} turned off under Action items → Edit.${combined ? ' A different few can read lower.' : ''}`,
+    `You turned off ${countWord(off)} ${off === 1 ? 'stress' : 'stresses'} under Action items → Edit.${combined ? ' A different mix can show lower odds.' : ''}`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,

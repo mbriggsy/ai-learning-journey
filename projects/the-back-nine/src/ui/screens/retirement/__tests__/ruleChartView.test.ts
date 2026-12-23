@@ -1041,7 +1041,7 @@ describe('U10’s fix round 2, section B', () => {
       const i = chart(l, 'rough', true)
       const v = guard({ ...i, rows: { ...i.rows, meta: { ...i.rows.meta, track: 'floor' } }, stress: { ...i.stress, track: 'floor' } })
       expect(v.lead).toContain('Both charts start in 2035, your date on the essentials alone: your date with your Guardrails isn’t worked out, and the Probability tab says why.')
-      expect(v.metrics).toContain('Stress Test’s “Market drop at retirement” tests a fall in the year work stops with your plan on the essentials alone, without Guardrails; no page yet shows that test with Guardrails.')
+      expect(v.metrics).toContain('Stress Test’s “Market drop when you stop” tests a fall in the year work stops with your plan on the essentials alone, without Guardrails; no page yet shows that test with Guardrails.')
       expect(JSON.stringify([v.lead, v.metrics])).not.toMatch(/as entered, without|spending as entered/)
     })
 
@@ -1258,7 +1258,7 @@ describe('U10’s fix round 3, section B3', () => {
       const v = guard({ ...chart(l, 'rough', true), stress: { stop: { year: 2035 }, track: 'full' } })
       expect(v.metrics).toContain(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', { year: 2035 }))
       expect(slots.rdRuleStressStopgap(copy.spendStyleGuardrails, 'full', { year: 2035 })).toBe(
-        'Stress Test’s “Market drop at retirement” tests a fall in 2035, the year work stops there, on your plan as entered, without Guardrails; no page yet shows that test with Guardrails.',
+        'Stress Test’s “Market drop when you stop” tests a fall in 2035, the year work stops there, on your plan as entered, without Guardrails; no page yet shows that test with Guardrails.',
       )
       // And its savings line is the style's own stop year's.
       expect(v.metrics.some((m) => m.startsWith('In 2033, the year work stops, savings are about $'))).toBe(true)

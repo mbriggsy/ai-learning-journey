@@ -2509,7 +2509,7 @@ async function walkStyledReading(page: Page, target: string, outDir: string, sty
     await busyGone()
     await shot(`lower-${n}-${screen}`, `Analysis → ${screen}, the lead over its first chart`, screen)
   }
-  // Stress Test's Baseline, the count without the style (U3's "keeps your plan without Guardrails at 7 of 10").
+  // Stress Test's Baseline, the count without the style (U3's "keeps your plan without Guardrails at 7 of 10 futures").
   await showPage(page, hashOf('stress-test'), 'stress-test')
   await busyGone()
   await captureProved(page, path.join(outDir, 'lower-5a-stress-test'), `${target}: Stress Test, Baseline read without the style`, [G], main, undefined, true)

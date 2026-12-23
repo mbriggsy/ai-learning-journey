@@ -8,7 +8,7 @@
  * 10" at it, never a percent and never "10 of 10"; the bar stands to the ring's arc (0 to 9, the ceiling's full less one).
  * BASELINE IS THE PLAN AS ENTERED (`planReadingFor`, no run), the plan every stress is run on. Where the plan holds a
  * spending style its count is not the plan's own with that style, so Baseline's line, its spoken point and every line that
- * speaks of its count name what it leaves out ("your plan without Guardrails", or "the essentials alone" where that is the
+ * speaks of its count name what it leaves out ("without Guardrails", or "the essentials alone" where that is the
  * spending it reads: `BaselinePlan`). On the working route every bar reads the same stop year, the plan's base offset (the
  * runner's core), and the page says which year in the ring's own caption words (the window's last year, said as that,
  * where the answer found no date) and, where the plan's style puts the answer's own date elsewhere

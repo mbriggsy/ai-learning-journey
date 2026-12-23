@@ -666,22 +666,22 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
   it('Stress Test, which has no rows of its own: the stop line, what no bar tests, the intro, and the tray’s line where the page stops in the plan’s first year', async () => {
     const STRESS = { module: 'retirement', page: 'stress-test' } as const
     const sooner = styledRoom(STYLED_WORKING.sooner.answer, STRESS)
-    expect(sooner.text()).toContain('Every bar reads your odds if you stop in 2035, the date without your Guardrails.')
+    expect(sooner.text()).toContain('Every bar shows your odds if you stop in 2035, the date without your Guardrails.')
     expect(sooner.text()).toContain('No bar here tests stopping at your date with your Guardrails.')
-    expect(sooner.text()).toContain('So the bars compare with each other and with your plan without Guardrails.')
+    expect(sooner.text()).toContain('so you can compare each one with your plan without Guardrails.')
     // That line is the real reason, so R23's line is the scope alone, with no second reason under it.
     expect(sooner.text()).toContain('Every figure on this page uses spending as entered, without Guardrails.')
     expect(sooner.text()).not.toContain('needs its costs beside it')
     cleanup()
     // `date65` at an 8% start: 2026 as entered, the plan's first year, and 2032 with the style.
     const later = styledRoom(STYLED_WORKING.later.answer, STRESS)
-    expect(later.text()).toContain('Every bar reads your odds if you stop in 2026, the date without your Guardrails.')
+    expect(later.text()).toContain('Every bar shows your odds if you stop in 2026, the date without your Guardrails.')
     fireEvent.click(screen.getByRole('button', { name: copy.trayHandle }))
-    expect(later.text()).toContain('Market drop at retirement: the year this page has work stopping is your plan’s first year, where Market drop now already falls.')
+    expect(later.text()).toContain('Market drop when you stop: this page puts that in your plan’s first year. Market drop now already tests that year.')
     cleanup()
     const plain = styledRoom(UNSTYLED.working, STRESS)
-    expect(plain.text()).toContain('Every bar reads your odds if you stop in 2035, the stop year your plan’s answer uses.')
-    expect(plain.text()).toContain('So the bars compare with each other and with your plan as it stands.')
+    expect(plain.text()).toContain('Every bar shows your odds if you stop in 2035, the year your answer uses.')
+    expect(plain.text()).toContain('so you can compare each one with your plan.')
   })
 
   it('Snapshot’s dials, Health Care and Goals’ stop tile, where the answer reads the style: the style’s own rows and words at 2033, with its price, never the date as entered', async () => {

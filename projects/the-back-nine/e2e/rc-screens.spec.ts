@@ -4978,7 +4978,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         expect(same, 'health: some bars read Baseline’s count').not.toBeNull()
         // Since 2026-12-19 (medical costs outgrow prices) four bars hold 9 of 10, where seven did, so the line names them in the
         // chart's own order and claims no other. `stressView.test.ts` holds the "roughly worst first" form.
-        expect(same, 'health: the same-count line names the three, in the chart’s order').toMatch(/^These keep your plan at 9 of 10: Higher taxes, Longer life and Out-of-pocket medical\. Each can still lower your odds\./)
+        expect(same, 'health: the same-count line names the three, in the chart’s order').toMatch(/^These keep your plan at 9 of 10 futures: Higher taxes, Longer life and Medical costs\. Each can still lower your odds\./)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
@@ -4987,7 +4987,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         const note = page.locator('[data-stress-note]').first()
         await expect(note).toHaveText(same)
         expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can read lower|lower than any stress|make each other worse/ })).toHaveCount(0)
+      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can lower it|lower than any stress|make each other worse/ })).toHaveCount(0)
       // Each stress lands its own reading (the register's *No real-browser arm shows a stress landing its own reading*,
       // closed by the engine-stresses plan's U7): every stressed bar the page drew sits at or below Baseline, or a note
       // under the chart names it (R9's above-Baseline line, or Combined's). On `retired` the start sizes move counts:
@@ -5076,7 +5076,7 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       // the tray wholly under the frame (19 px of it in view on `health`), so the press looked dead. The DOCUMENT moved,
       // the handle is still in the window, and what the tray leads with is on screen under it: a hit test, never a rect
       // alone (insight 124). Where the plan refuses a stress, its reason leads the tray, above the first row (the page's
-      // "Not run on your plan" line sends the reader here for it).
+      // "Not tested" line sends the reader here for it).
       await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${seed}: the press never brought the tray into view` }).toBeGreaterThan(100)
       // Never `settleLayout` here: it pins the page back to the top. The tray opens at once under reduced motion.
       await page.waitForTimeout(400)
@@ -5148,7 +5148,7 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       const taxesLine = tray.locator('[data-tray-row="higher-taxes"] [data-stress-base]')
       await expect(taxesLine, `${seed}: higher taxes in the plan's own dollars`).toHaveText(
         new RegExp(
-          `^Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${DEV_SEEDS[seed].startCalendarYear} comes to about \\$[\\d,]+${working ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}\\. 20% higher makes that about \\$[\\d,]+${working ? '' : ', usually a little more once the extra is paid from savings'}\\.$`,
+          `^Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${DEV_SEEDS[seed].startCalendarYear} is about \\$[\\d,]+${working ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}\\. At 20% higher, that’s about \\$[\\d,]+\\.${working ? '' : ' Drawing the extra from your savings usually adds a little more\\.'}$`,
         ),
         { timeout: 60_000 },
       )
@@ -5214,7 +5214,7 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       })
       console.log(`[stress-lead] ${seed} PHONE: ${lead.lines.length} line(s), bottom ${lead.bottom?.toFixed(1) ?? 'none'}, chart top ${lead.chartTop.toFixed(1)} of ${PHONE.height}`)
       if (seed === 'health') {
-        expect(lead.lines[0], 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10.* Combined reads 2 of 10\.$/)
+        expect(lead.lines[0], 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10 futures.* Combined shows 2 of 10 futures\.$/)
         // How likely "all at once" is, straight after Combined's count, above the chart with it ((d)).
         expect(lead.lines[1], 'health PHONE: the how-likely note follows Combined’s count').toBe(slots.stressCombinedHowLikely(7))
       }

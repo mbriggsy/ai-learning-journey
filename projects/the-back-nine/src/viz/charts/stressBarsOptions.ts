@@ -49,8 +49,8 @@ export interface StressBarsInput {
   readonly height: number
   /** A narrow chart (the phone): a long count wraps onto two lines inside its bar's slot. */
   readonly narrow: boolean
-  /** Baseline's line names the spending style the plan is counted without ("your plan without Floor and Ceiling"), the
-   *  longest name the chart holds: the phone's name column widens for it ({@link PHONE_NAME_MARGIN_STYLED}). */
+  /** Baseline's line names the spending style the plan is counted without ("without Floor and Ceiling"):
+   *  the phone's name column widens for it ({@link PHONE_NAME_MARGIN_STYLED}). */
   readonly styledBaseline: boolean
 }
 

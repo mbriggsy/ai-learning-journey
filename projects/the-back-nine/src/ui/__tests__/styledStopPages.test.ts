@@ -207,32 +207,32 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
   'the walked couple on Guardrails (sooner with the style)': {
     answer: STYLED_WORKING.sooner.answer,
     elsewhere: 2033,
-    table: 'In this table, you stop working in 2035, the date without your Guardrails.',
-    figures: 'In these figures, you stop working in 2035, the date without your Guardrails.',
-    claims: 'In all these figures, you stop working in 2035, the date without your Guardrails.',
-    stress: ['Every bar reads your odds if you stop in 2035, the date without your Guardrails.', 'No bar here tests stopping at your date with your Guardrails.'],
-    chart: 'In this chart, you stop working in 2035, the date without your Guardrails.',
-    alone: ['This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2035.'],
+    table: 'In this table, work stops in 2035, the date without your Guardrails.',
+    figures: 'In these figures, work stops in 2035, the date without your Guardrails.',
+    claims: 'Each strategy here has work stopping in 2035, the date without your Guardrails.',
+    stress: ['Every bar shows your odds if you stop in 2035, the date without your Guardrails.', 'No bar here tests stopping at your date with your Guardrails.'],
+    chart: 'In this chart, work stops in 2035, the date without your Guardrails.',
+    alone: ['This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2035.'],
   },
   'the walked couple on Floor and Ceiling': {
     answer: STYLED_WORKING.soonerFloorCeiling.answer,
     elsewhere: 2034,
-    table: 'In this table, you stop working in 2035, the date without your Floor and Ceiling.',
-    figures: 'In these figures, you stop working in 2035, the date without your Floor and Ceiling.',
-    claims: 'In all these figures, you stop working in 2035, the date without your Floor and Ceiling.',
-    stress: ['Every bar reads your odds if you stop in 2035, the date without your Floor and Ceiling.', 'No bar here tests stopping at your date with your Floor and Ceiling.'],
-    chart: 'In this chart, you stop working in 2035, the date without your Floor and Ceiling.',
-    alone: ['This chart shows your plan with spending as entered, without Floor and Ceiling, with you stopping work in 2035.'],
+    table: 'In this table, work stops in 2035, the date without your Floor and Ceiling.',
+    figures: 'In these figures, work stops in 2035, the date without your Floor and Ceiling.',
+    claims: 'Each strategy here has work stopping in 2035, the date without your Floor and Ceiling.',
+    stress: ['Every bar shows your odds if you stop in 2035, the date without your Floor and Ceiling.', 'No bar here tests stopping at your date with your Floor and Ceiling.'],
+    chart: 'In this chart, work stops in 2035, the date without your Floor and Ceiling.',
+    alone: ['This chart draws your plan with spending as entered, without Floor and Ceiling, with work stopping in 2035.'],
   },
   '`date65` at an 8% start (later with the style)': {
     answer: STYLED_WORKING.later.answer,
     elsewhere: 2032,
-    table: 'In this table, you stop working in 2026, the date without your Guardrails.',
-    figures: 'In these figures, you stop working in 2026, the date without your Guardrails.',
-    claims: 'In all these figures, you stop working in 2026, the date without your Guardrails.',
-    stress: ['Every bar reads your odds if you stop in 2026, the date without your Guardrails.', 'No bar here tests stopping at your date with your Guardrails.'],
-    chart: 'In this chart, you stop working in 2026, the date without your Guardrails.',
-    alone: ['This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2026.'],
+    table: 'In this table, work stops in 2026, the date without your Guardrails.',
+    figures: 'In these figures, work stops in 2026, the date without your Guardrails.',
+    claims: 'Each strategy here has work stopping in 2026, the date without your Guardrails.',
+    stress: ['Every bar shows your odds if you stop in 2026, the date without your Guardrails.', 'No bar here tests stopping at your date with your Guardrails.'],
+    chart: 'In this chart, work stops in 2026, the date without your Guardrails.',
+    alone: ['This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2026.'],
   },
   '`dateborder` at a 6% start (no date with the style)': {
     answer: STYLED_WORKING.noneWith.answer,
@@ -241,9 +241,9 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     figures: 'In these figures, you stop working in 2036, the date without your Guardrails.',
     claims: 'In all these figures, you stop working in 2036, the date without your Guardrails.',
     // The style has no date, so there is no other year a bar could test.
-    stress: ['Every bar reads your odds if you stop in 2036, the date without your Guardrails.'],
-    chart: 'In this chart, you stop working in 2036, the date without your Guardrails.',
-    alone: ['This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2036.'],
+    stress: ['Every bar shows your odds if you stop in 2036, the date without your Guardrails.'],
+    chart: 'In this chart, work stops in 2036, the date without your Guardrails.',
+    alone: ['This chart draws your plan with spending as entered, without Guardrails, with work stopping in 2036.'],
   },
   '`datesavedrisen` (a date only with the style)': {
     answer: STYLED_WORKING.onlyWith.answer,
@@ -252,7 +252,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     figures: 'Without your Guardrails, B9 found no date for your plan through 2036. So these figures have you stopping work in 2036, the last year B9 tries.',
     claims: 'Without your Guardrails, B9 found no date for your plan through 2036. So all these figures have you stopping work in 2036, the last year B9 tries.',
     stress: [
-      'Without your Guardrails, B9 found no date in the years it tries. So every bar reads your odds if you stop in 2036, the last year B9 tries.',
+      'Without your Guardrails, your plan has no date in its window, so every bar shows your odds if you stop in 2036, the window’s last year.',
       'No bar here tests stopping at your date with your Guardrails.',
     ],
     chart: 'Without your Guardrails, B9 found no date for your plan through 2036. So this chart has you stopping work in 2036, the last year B9 tries.',
@@ -264,11 +264,11 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
   '`datesavedtypedmoved` (only with the style, in the last year B9 tries)': {
     answer: STYLED_WORKING.onlyWithEdge.answer,
     elsewhere: null,
-    table: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So this table has you stopping work in 2036, the last year B9 tries.',
-    figures: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So these figures have you stopping work in 2036, the last year B9 tries.',
-    claims: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So all these figures have you stopping work in 2036, the last year B9 tries.',
-    stress: ['Without your Floor and Ceiling, B9 found no date in the years it tries. So every bar reads your odds if you stop in 2036, the last year B9 tries.'],
-    chart: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So this chart has you stopping work in 2036, the last year B9 tries.',
+    table: 'Without your Floor and Ceiling, your plan has no date in its window, so this table has work stopping in 2036, the window’s last year.',
+    figures: 'Without your Floor and Ceiling, your plan has no date in its window, so these figures have work stopping in 2036, the window’s last year.',
+    claims: 'Without your Floor and Ceiling, your plan has no date in its window, so each strategy here has work stopping in 2036, the window’s last year.',
+    stress: ['Without your Floor and Ceiling, your plan has no date in its window, so every bar shows your odds if you stop in 2036, the window’s last year.'],
+    chart: 'Without your Floor and Ceiling, your plan has no date in its window, so this chart has work stopping in 2036, the window’s last year.',
     alone: [
       'This chart shows your plan with spending as entered, without Floor and Ceiling.',
       'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So this chart has you stopping work in 2036, the last year B9 tries.',
@@ -281,7 +281,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     figures: 'In these figures, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     claims: 'In all these figures, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     stress: [
-      'Every bar reads your odds if you stop in 2033, the date for the essentials alone, without your Guardrails.',
+      'Every bar shows your odds if you stop in 2033, the date for the essentials alone, without your Guardrails.',
       'No bar here tests stopping at your date with your Guardrails.',
       'These odds use the essentials alone, not your full spending.',
     ],
@@ -317,7 +317,7 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
     expect(health.some((l) => /^(On this page, you stop working in|Your answer found no date in its window. So this page has)/.test(l)), 'Health Care’s stop line').toBe(true)
     for (const [page, lines] of Object.entries(said)) {
       const all = lines.join(' ')
-      expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses|, your date\.|(^|\. )B9 found no date/)
+      expect(all, `${page}: never credited to the answer`).not.toMatch(/your answer’s date|Your answer found no date|your plan’s answer uses|the year your answer uses|, your date\.|(^|\. )B9 found no date/)
       if (want.elsewhere !== null) expect(all, `${page}: the style’s own year, with no price beside it`).not.toContain(String(want.elsewhere))
     }
     const levels = [p.cashFlows, p.maps, p.assets, p.claims, health].map((lines) => lines.filter((l) => /^(Once work stops|After you stop working|With no one working), /.test(l)))
@@ -334,12 +334,12 @@ describe('where the two years agree, every page prints what it printed before', 
   ] as const)('%s', (_name, answer, year, essentials) => {
     const p = pages(answer)
     expect(planOf(answer).meta).not.toHaveProperty('enteredStop')
-    expect(p.cashFlows).toContain(`In this table, you stop working in ${year}, your date.`)
-    expect(p.file).toContain(`In this table, you stop working in ${year}, your date.`)
-    expect(p.maps).toContain(`In these figures, you stop working in ${year}, your date.`)
-    expect(p.claims).toContain(`Each strategy here has you stopping work in ${year}, the year your answer’s date gives.`)
-    expect(p.stress[0]).toBe(`Every bar reads your odds if you stop in ${year}, the stop year your plan’s answer uses.`)
-    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes.some((n) => /(work stops|you stop working|you stopping work) in/.test(n))).toBe(false)
+    expect(p.cashFlows).toContain(`In this table, work stops in ${year}, your date.`)
+    expect(p.file).toContain(`In this table, work stops in ${year}, your date.`)
+    expect(p.maps).toContain(`In these figures, work stops in ${year}, your date.`)
+    expect(p.claims).toContain(`Each strategy here has work stopping in ${year}, the year your answer’s date gives.`)
+    expect(p.stress[0]).toBe(`Every bar shows your odds if you stop in ${year}, the year your answer uses.`)
+    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes.some((n) => /work stop(s|ping) in/.test(n))).toBe(false)
     expect(p.cashFlows.includes('With no one working, this table counts the essentials alone as spending. Your date does too.')).toBe(essentials)
     expect(p.maps.includes('With no one working, these figures count the essentials alone as spending. Your date does too.')).toBe(essentials)
     // Your plan alone holds a style here, so its style line says what the figures count (the U11 cold read, W35: never twice).
@@ -349,11 +349,11 @@ describe('where the two years agree, every page prints what it printed before', 
 
   it('no date either way (`dateshort`): today’s no-date words', () => {
     const p = pages(STYLED_WORKING.neither.answer)
-    expect(p.cashFlows).toContain('B9 found no date for your plan through 2036. So in this table, you stop working in 2036.')
-    expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, you stop working in 2036.')
-    expect(p.claims).toContain('Your answer found no date in its window. So each strategy here has you stopping work in 2036, the window’s last year.')
-    expect(p.stress).toEqual(['Your answer found no date in its window. So every bar reads your odds if you stop in 2036, the window’s last year.'])
-    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has you stopping work in 2036, the window’s last year.')
+    expect(p.cashFlows).toContain('B9 found no date for your plan through 2036. So in this table, work stops in 2036.')
+    expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, work stops in 2036.')
+    expect(p.claims).toContain('Your answer found no date in its window. So each strategy here has work stopping in 2036, the window’s last year.')
+    expect(p.stress).toEqual(['Your answer found no date in its window. So every bar shows your odds if you stop in 2036, the window’s last year.'])
+    for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has work stopping in 2036, the window’s last year.')
   })
 })
 

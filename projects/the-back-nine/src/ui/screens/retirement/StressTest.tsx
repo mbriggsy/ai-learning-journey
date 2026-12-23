@@ -154,7 +154,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
   const setSize = (id: SizedStressId, size: number) => onPending({ ...pending, size: { ...pending.size, [id]: size } })
   return (
     <>
-      {/* Why each stress the plan does not offer draws no bar, first: the page's "Not run on your plan" line sends the
+      {/* Why each stress the plan does not offer draws no bar, first: the page's "Not tested" line sends the
           reader here for these, and at his window the tray stands taller than the frame, so at its foot they sat a
           scroll past the landing (the 2026-12-09 Caddie leftovers, (c); insight 206: land on what the words promised). */}
       {tray.refusals.length > 0 ? (

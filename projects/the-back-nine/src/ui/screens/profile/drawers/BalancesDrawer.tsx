@@ -22,7 +22,7 @@ import { copy, slots } from '../../../copy'
 import { currentEpochDay } from '../../../scenarioFromDraft'
 import { ProfileIcon } from '../profileIcons'
 import { balanceRows, balancesNotes, buildBalancesEdit, formatEpochDay, moveChecks, movesToYear, type BalanceBox, type BalanceBoxId, type BalanceRow, type BalancesForm } from './balancesFields'
-import { anyoneWorks } from '../../../planMove'
+import { figuresToCheck } from '../../../planMove'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -63,7 +63,7 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
     <MoneyInput
       key={box.id}
       label={box.label}
-      {...(row.how === 'lines' && box.was !== undefined ? { description: slots.balancesRowWas(formatMoney(box.was), null) } : {})}
+      {...(row.how === 'lines' && box.was !== undefined ? { description: slots.balancesBoxWas(formatMoney(box.was)) } : {})}
       describedByIds={`${ids}-was-${row.index}`}
       value={form[box.id]}
       invalidMessage={copy.profileInvalidMoney}
@@ -98,7 +98,7 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
       {moveTo === null || move === null ? null : (
         <div className="flex flex-col gap-2 border-l-4 border-plum pl-4 text-body text-stone-900" data-balances-move="">
           <p>{slots.balancesMoveIntro(opened.startCalendarYear, moveTo)}</p>
-          <p>{slots.balancesMoveCheck(moveTo, anyoneWorks(opened))}</p>
+          <p>{slots.balancesMoveCheck(moveTo, figuresToCheck(opened, false))}</p>
           {move.checks.map((line) => (
             <p key={line} data-balances-check="">
               {line}

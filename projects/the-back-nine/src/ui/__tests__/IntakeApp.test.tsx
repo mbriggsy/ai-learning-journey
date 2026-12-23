@@ -158,7 +158,7 @@ import { setupKeeper } from '../setupKeeper'
 import { withBalanceEntered } from '@store/balanceDates'
 import { createSetupKeeper } from '@store/setupDraft'
 import { openVaultDb, readSetupRecord, type VaultDb } from '@store/db'
-import { anyoneWorks, movedToYear } from '../planMove'
+import { figuresToCheck, movedToYear } from '../planMove'
 import { scenarioFromDraft, currentEpochDay } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorWorkingYearsStaleVault } from '../devSeeds'
 import { copy, slots } from '../copy'
@@ -684,7 +684,7 @@ describe('IntakeApp — the U13 re-entry gate (council 2026-07-09, constraints (
       await screen.findByText('result stub')
       expect(document.querySelector('[data-plan-moved]'), 'opening a plan is no move').toBeNull()
       act(() => appModel.update((d) => movedToYear({ ...d, enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, balanceAsOf: currentEpochDay() })) }, year, 'drawer')))
-      expect(document.querySelector('[data-plan-moved] p')?.textContent, 'his balances are the ones he just entered, so they are not named').toBe(slots.planMovedYear(year, anyoneWorks(appModel.getSnapshot().draft), false))
+      expect(document.querySelector('[data-plan-moved] p')?.textContent, 'his balances are the ones he just entered, so they are not named').toBe(slots.planMovedYear(year, figuresToCheck(appModel.getSnapshot().draft, false)))
     } finally {
       h.model = fresh
     }
@@ -1152,7 +1152,17 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     expect(screen.getByText('flow stub'), 'the setup is where it was').toHaveAttribute('data-start-at', 'savings')
     cleanup()
     render(<IntakeApp resume={kept(year - 1, [])} />)
-    expect(document.querySelector('[data-plan-moved]'), 'no balance entered yet, so none to check').toHaveTextContent(`Check your pay, spending and deposits for ${year}.`)
+    expect(document.querySelector('[data-plan-moved]'), 'no account yet, so no balances or deposits to check').toHaveTextContent(`Check your pay and spending for ${year}.`)
+    // Family alone entered (the browser look, 2026-12-23): it was told to check figures the next steps called "Not answered yet".
+    cleanup()
+    const { annualSpendingReal: _spend, workingYearCost: _cost, ...rest } = DEV_SEEDS.date
+    const people = rest.people.map(({ earnedIncomeReal: _pay, ...p }) => p) as unknown as ScenarioDraft['people']
+    render(<IntakeApp resume={{ draft: { ...rest, people, enteredAccounts: [], startCalendarYear: year - 1 }, step: 'income', completed: false }} />)
+    const said = () => document.querySelector('[data-plan-moved] p')?.textContent
+    expect(said()).toBe(`Your plan now starts in ${year}.`)
+    // A figure he enters after the move is this year's already, so the line never sends him back to it.
+    act(() => appModel.update((d) => ({ ...d, annualSpendingReal: 60_000 })))
+    expect(said()).toBe(`Your plan now starts in ${year}.`)
   })
 
   it('a picked-up plan’s home keeps its place in the browser’s history, even over a page address left from before', async () => {

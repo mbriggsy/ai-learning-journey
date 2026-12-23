@@ -19,10 +19,14 @@
  *    the old-balance line speaks. Undated, the line stays quiet, and the open after the first Save dates it that day
  *    (`draftFromScenario`): last year's balance would read as this year's (finding 4). A setup in its own year stays undated.
  */
+import { budgetGoverns } from '@budget/budgetModel'
 import { commitBudgetPatch } from '@budget/budgetToSpending'
+import { isWorkingOwner } from '@intake/intakeMap'
+import type { EnteredAccount } from '@shared/model'
 import { withUndatedFrom } from '@store/balanceDates'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { asOfYear } from '@store/setupDraft'
+import type { MovedFigure } from './copy'
 
 export type PlanMover = 'drawer' | 'pick-up'
 
@@ -40,6 +44,17 @@ export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): Scen
   return { ...summed, health }
 }
 
-/** Whether the move's words name pay and deposits (`slots.planMovedYear`, `slots.balancesMoveCheck`): only a household where
- *  someone works has them. */
-export const anyoneWorks = (d: Pick<ScenarioDraft, 'people'>): boolean => d.people.some((p) => p.workStatus === 'working')
+/** What a move's words tell him to check for the new first year (`slots.planMovedYear`, `slots.balancesMoveCheck`): only what
+ *  the plan holds a figure for, so a half-typed setup is never sent to a card that says "Not answered yet" (the browser look,
+ *  2026-12-23). `balances`: whether the caller has any to name (after the balances drawer's move, he has just entered them).
+ *  Pay and deposits count only for someone who works; a retired person's old deposit runs nothing (`isWorkingOwner`). */
+export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly MovedFigure[] {
+  const deposits = (a: EnteredAccount): number => (a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0)
+  const held: Readonly<Record<MovedFigure, boolean>> = {
+    balances: balances && d.enteredAccounts.some((a) => a.valueToday !== undefined),
+    pay: d.people.some((p) => p.workStatus === 'working' && p.earnedIncomeReal !== undefined),
+    spending: d.annualSpendingReal !== undefined || budgetGoverns(d.budget) || d.workingYearCost !== undefined,
+    deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && deposits(a) > 0),
+  }
+  return (['balances', 'pay', 'spending', 'deposits'] as const).filter((f) => held[f])
+}

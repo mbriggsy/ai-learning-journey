@@ -45,6 +45,7 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 import { DEV_SEEDS } from '../devSeeds'
 import { copy } from '../copy'
+import { setupTitle } from '../screens/setup/stepperView'
 import { holdUnsavedBuffer, unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import type { MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 
@@ -452,5 +453,28 @@ describe('an unkept what-if (plan 6, section 3.1)', () => {
     fireEvent.click(await screen.findByRole('button', { name: copy.assumptionRewalkCta }))
     await waitFor(() => expect(shellUp()).toBe(false))
     expect(screen.queryByText(copy.shellLeaveWhatIf)).toBeNull()
+  })
+})
+
+// "Fresh balances" (2026-12-23): Close took the button that held the focus with it, and the next Tab started at the top.
+describe('closing the line that says the plan moved', () => {
+  const kept = (completed: boolean) => ({ draft: { ...DEV_SEEDS.retired, startCalendarYear: new Date().getFullYear() - 1 }, step: 'income', completed })
+  const close = () => {
+    const button = screen.getByRole('button', { name: copy.planMovedYearClose })
+    act(() => button.focus())
+    fireEvent.click(button)
+    expect(document.querySelector('[data-plan-moved]')).toBeNull()
+  }
+
+  it('hands the focus to the page’s heading, in the shell and in setup', async () => {
+    render(<IntakeApp resume={kept(true)} />)
+    const home = await snapshotHeading()
+    close()
+    expect(home).toHaveFocus()
+    cleanup()
+    render(<IntakeApp resume={kept(false)} />)
+    const step = await screen.findByRole('heading', { level: 1, name: setupTitle('income') })
+    close()
+    expect(step).toHaveFocus()
   })
 })

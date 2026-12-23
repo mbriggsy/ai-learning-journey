@@ -878,9 +878,16 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
     const carried = carriedPrices(d)
     const notes = [
       ...(overdue !== null ? [slots.marketplacePricesOverdue(overdue)] : []),
-      // The rows hold what B9 works out from prices he typed for an earlier year: say so, or they read as his.
+      // The rows hold what B9 works out from prices he typed for an earlier year: say so, with his own, or they read as his.
       ...(carried !== null
-        ? [slots.profilePricesCarried(carried.from, d.startCalendarYear, carried.enrolled === undefined ? 'benchmark' : carried.slcsp === undefined ? 'plan' : 'both')]
+        ? [
+            slots.profilePricesCarried({
+              from: carried.from,
+              to: d.startCalendarYear,
+              plan: d.health.enrolledPremiumMonthlyToday === undefined ? null : formatMoney(d.health.enrolledPremiumMonthlyToday),
+              benchmark: d.health.slcspMonthlyToday === undefined ? null : formatMoney(d.health.slcspMonthlyToday),
+            }),
+          ]
         : []),
     ]
     cards.push({

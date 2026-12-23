@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { budgetGoverns } from '@budget/budgetModel'
+import { focusHeading } from '@intake/a11y'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { periodGateTrips } from '@intake/sanity'
@@ -42,7 +43,7 @@ import type { ResultSaveProp } from './saveAnnouncer'
 import { ShellSlot } from './shell/ShellSlot'
 import { Stepper } from './screens/setup/Stepper'
 import { SETUP_STEPS } from './screens/setup/stepperView'
-import { anyoneWorks, movedToYear } from './planMove'
+import { figuresToCheck, movedToYear } from './planMove'
 import { movesToYear } from './screens/profile/drawers/balancesFields'
 import type { KeptEdit, KeptWriteOutcome } from './screens/retirement/planListView'
 import { LANDING, parseHash, routeEquals, routeHash, routeOfScreen, type Route } from './shell/routes'
@@ -53,7 +54,7 @@ import { ReEntry } from './ReEntry'
 import { composeReentry, type ReentryView } from './reentryChrome'
 import { deriveStaleness } from '@store/staleness'
 import { exposureForDraft } from './stalenessExposure'
-import { copy, slots } from './copy'
+import { copy, slots, type MovedFigure } from './copy'
 import { DEFAULT_DISPLAY, type DisplaySettings } from './displaySettings'
 
 // The ceremony rides its own lazy chunk (it pulls the crypto/zxcvbn graph) — kept off the
@@ -280,14 +281,18 @@ export default function IntakeApp({
   // stepper's inheritance or gift cards and drawers alike (`balancesYearFor`: the last commit's year while the balances
   // are unchanged since, today's once they changed). Memoized on the two things it reads, so the pages' memos hold.
   // A plan moved to a later year this session, until he closes its line over the pages (`planMovedYear`). A kept setup
-  // moves at pick-up, below; a saved plan in the balances drawer, seen here as its first year going up.
-  const [planMoved, setPlanMoved] = useState(false)
+  // moves at pick-up, below; a saved plan in the balances drawer, seen here as its first year going up. The figures it names
+  // are the ones the plan held as it moved: one he enters after that is this year's already.
+  const [planMoved, setPlanMoved] = useState<{ readonly year: number; readonly figures: readonly MovedFigure[] } | null>(null)
+  const sayMoved = useCallback((d: ScenarioDraft) => {
+    setPlanMoved({ year: d.startCalendarYear, figures: figuresToCheck(d, holdsBalanceBefore(d.enteredAccounts, d.startCalendarYear)) })
+  }, [])
   const firstYear = snapshot.draft.startCalendarYear
   const firstYearSeen = useRef(firstYear)
   useEffect(() => {
-    if (firstYear > firstYearSeen.current) setPlanMoved(true)
+    if (firstYear > firstYearSeen.current) sayMoved(appModel.getSnapshot().draft)
     firstYearSeen.current = firstYear
-  }, [firstYear])
+  }, [firstYear, sayMoved])
   const enteredAccounts = snapshot.draft.enteredAccounts
   const balancesYear = useMemo(() => balancesYearFor(persist, { enteredAccounts }, currentEpochDay()), [persist, enteredAccounts])
   // THE UNSAVED-WORK GUARD (2026-09-03 — the 2026-08-20 walk's "couple's own data" finding, the
@@ -893,12 +898,12 @@ export default function IntakeApp({
     firstYearSeen.current = draft.startCalendarYear
     appModel.update(() => draft)
     baselineRef.current = draft
-    if (draft.startCalendarYear > kept.startCalendarYear) setPlanMoved(true)
+    if (draft.startCalendarYear > kept.startCalendarYear) sayMoved(draft)
     lastKeptRef.current = `${draftIdentityKey(draft)}|${resume.completed ? '' : resume.step}|${resume.completed}`
     if (!budgetGoverns(draft.budget) && periodGateTrips(draft)) setPeriodAnswerProven(true)
     setResuming(false)
     if (resume.completed) void revealAndSharpen()
-  }, [resuming, resume, revealAndSharpen])
+  }, [resuming, resume, revealAndSharpen, sayMoved])
 
   // DEV-only `?seed=<key>`: apply a COMPLETE fixture to the in-memory appModel and
   // run the SAME terminal-advance path `complete()` runs (apply → result →
@@ -1187,17 +1192,23 @@ export default function IntakeApp({
           ? { ...view, onRetry: () => void saveNow() }
           : view
 
+  // Close goes with the line it closes, so the page's heading takes the focus, as it does for any control that leaves the
+  // page (the Shell's rule on a page change). The shell and the setup each draw one such heading, in their `main`.
+  const closeMovedLine = () => {
+    setPlanMoved(null)
+    focusHeading(document.querySelector<HTMLElement>('main h1[tabindex="-1"]'), { preventScroll: true })
+  }
   // The one line that says the plan moved to a later year: over the stepper too, where a half-typed setup's pay and
   // spending are entered.
   const movedLine =
-    planMoved ? (
+    planMoved !== null ? (
       <div
         role="status"
         className="rc-root flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-l-4 border-stone-300 border-l-plum bg-stone-100 px-4 py-3 text-body text-stone-900 wide:px-10"
         data-plan-moved=""
       >
-        <p className="min-w-0">{slots.planMovedYear(firstYear, anyoneWorks(snapshot.draft), holdsBalanceBefore(enteredAccounts, firstYear))}</p>
-        <Button variant="neutral" size="sm" onClick={() => setPlanMoved(false)}>
+        <p className="min-w-0">{slots.planMovedYear(planMoved.year, planMoved.figures)}</p>
+        <Button variant="neutral" size="sm" onClick={closeMovedLine}>
           {copy.planMovedYearClose}
         </Button>
       </div>

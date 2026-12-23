@@ -337,9 +337,10 @@ describe('Expenses and Goals (RC13b)', () => {
     const now = carriedPrices(d)!
     expect(now.enrolled!, '[non-vacuity] the year moves the price').toBeGreaterThan(typed)
     expect(card(d).rows[0]!.value).toBe(slots.workbenchFactPerMonth(formatMoney(Math.round(now.enrolled!))))
-    expect(card(d).note).toBe('You entered these prices for 2026. B9 works out 2027’s from them.')
+    const [plan, benchmark] = [formatMoney(typed), formatMoney(DEV_SEEDS.date.health.slcspMonthlyToday!)]
+    expect(card(d).note, 'his own figures, never the rows’').toBe(`For 2026, you entered $${plan} and $${benchmark} a month. The prices here are B9’s for 2027, worked out from yours.`)
     const one = { ...d, health: { ...d.health, slcspMonthlyToday: undefined, marketplaceArea: '37119' } }
-    expect(card(one).note).toBe('You entered the plan’s price for 2026. B9 works out 2027’s from it.')
+    expect(card(one).note).toBe(`For 2026, you entered $${plan} a month for the plan you’d buy. Its price here is B9’s for 2027, worked out from yours.`)
     expect(card(one, epochDayFromIsoDate('2027-12-01')).note, 'B9’s list past due comes first').toBe(`${slots.marketplacePricesOverdue(2027)} ${card(one).note}`)
     expect(card({ ...DEV_SEEDS.date, startCalendarYear: 2026 }).note, 'a plan not moved says nothing').toBeUndefined()
   })

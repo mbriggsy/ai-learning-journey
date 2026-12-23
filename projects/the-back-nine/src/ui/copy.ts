@@ -6206,9 +6206,10 @@ const midSentence = (thing: string): string => thing.replace(/^Your\b/, 'your')
 /** A list in running text: "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
-/** What to check for a plan's new first year, naming only what the household has (`planMovedYear`, `balancesMoveCheck`). */
-const checkForYear = (year: number, works: boolean, balances: boolean): string =>
-  `Check your ${andList([...(balances ? ['balances'] : []), ...(works ? ['pay', 'spending', 'deposits'] : ['spending'])])} for ${year}.`
+/** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
+ *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits'
+const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
 const ACCOUNT_DROP_WORDS: Readonly<Record<AccountDrop, string>> = { funds: 'funds', ticker: 'ticker', mix: 'mix', basis: 'cost basis', forms: '1099 figures' }
@@ -7884,9 +7885,13 @@ export const slots = {
     const worked = both ? `B9 works out ${p.to}’s prices from those. The boxes show them.` : `B9 works out ${p.to}’s price from that. Its box shows it.`
     return `For ${p.from}, you entered ${typed}. ${worked}${p.readOnly ? '' : both ? ' Enter new prices to replace them.' : ' Enter a new price to replace it.'}`
   },
-  /** The Goals card's note for the same prices, whose rows hold the worked-out ones. */
-  profilePricesCarried: (from: number, to: number, which: 'both' | 'plan' | 'benchmark'): string =>
-    `You entered ${{ both: 'these prices', plan: 'the plan’s price', benchmark: 'the benchmark’s price' }[which]} for ${from}. B9 works out ${to}’s from ${which === 'both' ? 'them' : 'it'}.`,
+  /** The Goals card's note for the same prices. Its rows hold the worked-out ones, so it says his own figures first and whose
+   *  the rows are: "these prices" beside them read as if he had entered those (the browser look, 2026-12-23). `plan` /
+   *  `benchmark`: his figure a month, null where that row is B9's own from its list. */
+  profilePricesCarried: (p: { readonly from: number; readonly to: number; readonly plan: string | null; readonly benchmark: string | null }): string =>
+    p.plan !== null && p.benchmark !== null
+      ? `For ${p.from}, you entered $${p.plan} and $${p.benchmark} a month. The prices here are B9’s for ${p.to}, worked out from yours.`
+      : `For ${p.from}, you entered $${p.plan ?? p.benchmark} a month for the ${p.plan !== null ? 'plan you’d buy' : 'benchmark plan'}. Its price here is B9’s for ${p.to}, worked out from yours.`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>
@@ -9866,6 +9871,8 @@ export const slots = {
   // The balances drawer's own sentences (the build menu's "Fresh balances", 2026-12-23).
   /** A row's last balance and the day he entered it; `date` null where the balance carries none. */
   balancesRowWas: (dollars: string, date: string | null): string => (date === null ? `$${dollars}` : `$${dollars}, entered ${date}`),
+  /** Under a line's own box: what that line held before. The account's day stands under its name. */
+  balancesBoxWas: (dollars: string): string => `Was $${dollars}`,
   /** The drawer's title and its Save in a later year than the plan's first. */
   balancesMoveTitle: (year: number): string => `Move your plan to ${year}`,
   balancesMoveSave: (year: number): string => `Save and move to ${year}`,
@@ -9878,12 +9885,13 @@ export const slots = {
   /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. And
    *  a mix whose change is over by the new year (`copy.balancesMoveYourMix`), in the Goals card's words. */
   balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
-  balancesMoveCheck: (year: number, works: boolean): string => `Each dollar figure stays as you entered it. ${checkForYear(year, works, false)}`,
+  balancesMoveCheck: (year: number, figures: readonly MovedFigure[]): string =>
+    `Each dollar figure stays as you entered it.${figures.length === 0 ? '' : ` ${checkForYear(year, figures)}`}`,
   /** A plan whose mix changes over the years (`mixPath`): the shift starts from the mix on its accounts, and this drawer asks none. */
   balancesMoveCheckMix: (year: number): string => `Your mix changes over the years. Check each account’s mix for ${year}.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
-    `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. Delete ${names.length === 1 ? 'it if it is' : 'each one that is'} done.`,
+    `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. Delete ${names.length === 1 ? 'it on Expenses if it is done' : 'each one that is done on Expenses'}.`,
   /** An account's own drawer, on a saved plan whose first year is behind the calendar: beside the balance, and its
    *  Save's refusal of a new one (`buildAccountSave`). */
   accountBalanceNeedsMove: (planYear: number): string =>
@@ -9893,10 +9901,13 @@ export const slots = {
   /** The line over the pages once a plan has moved to a later year this session: a setup picked up after New Year (it
    *  moves by itself, `movedToYear`), and a saved plan moved in the balances drawer. Every dollar stays as he entered it,
    *  in the old year's dollars, while the law's figures are read in the new year's. It says nothing of when he entered
-   *  them: he can have changed one this year, before the move. `works`: someone does, so there are pay and deposits to
-   *  check. `balances`: one of them is from before the new year (all are new after the drawer's move). */
-  planMovedYear: (year: number, works: boolean, balances: boolean): string =>
-    `Your plan now starts in ${year}. Your figures are as you entered them. ${checkForYear(year, works, balances)}`,
+   *  them: he can have changed one this year, before the move. `figures`: the ones the plan holds (`figuresToCheck`); with
+   *  none, only the new year is said. */
+  planMovedYear: (year: number, figures: readonly MovedFigure[]): string =>
+    `Your plan now starts in ${year}.${figures.length === 0 ? '' : ` Your figures are as you entered them. ${checkForYear(year, figures)}`}`,
+  /** The gate's Update in a later year: the balances drawer it opens moves the plan. "Something’s changed" read as the wrong
+   *  button to a household with nothing changed, and never named the move (the browser look, 2026-12-23). */
+  reentryUpdateNewYear: (year: number): string => `Update my plan to ${year}`,
   /** The gate's other button in a later year: it opens the plan in its own year, whatever the balances are today. */
   reentryAffirmNewYear: (planYear: number): string => `Show my ${planYear} plan as it is`,
   /** Net Worth: the day an account's balance was entered. */

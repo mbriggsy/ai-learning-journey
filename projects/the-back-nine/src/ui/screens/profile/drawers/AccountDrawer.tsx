@@ -160,7 +160,6 @@ export function AccountDrawer({
   const [today] = useState(() => currentEpochDay())
   const saved = balancesYear !== undefined
   const needsMove = !readOnly && saved && movesToYear(opened, today) !== null ? slots.accountBalanceNeedsMove(opened.startCalendarYear) : null
-  const moves = needsMove === null ? {} : { description: needsMove }
   const facet: AccountFacet = 'index' in at ? at.facet : at.onSavings === true ? 'saving' : 'all'
   const onSavings = facet === 'saving' || facet === 'deposits'
   // The first-run stepper's pre-made card is the one new account on Savings whose target names its owner: the Add menu's
@@ -194,6 +193,8 @@ export function AccountDrawer({
   const balanceOnSavings = onSavings && (form.bank === true || form.valueToday !== seed.valueToday)
   const shows = (k: AccountField) => FACET_FIELDS[facet].includes(k) || (balanceOnSavings && (k === 'value' || (k === 'holdings' && form.bank === true)))
   const err = (k: AccountField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
+  // A refused Save says the same words under the box, so the standing note is gone while they stand there.
+  const moves = needsMove === null || check.fields.value === needsMove ? {} : { description: needsMove }
   const account = index === 'new' ? undefined : opened.enteredAccounts[index]
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
   const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(form.bank === true ? copy.bankAccountName : kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
@@ -434,7 +435,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
-            {shows('holdings') && form.mixHow === 'lines' && form.bank !== true && needsMove !== null ? (
+            {shows('holdings') && form.mixHow === 'lines' && form.bank !== true && needsMove !== null && check.fields.holdings !== needsMove ? (
               <p className="text-label text-stone-600 wide:col-span-2" data-profile-balance-moves="">
                 {needsMove}
               </p>

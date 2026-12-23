@@ -9,7 +9,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
 import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
-import { movedToYear, type PlanMover } from '../planMove'
+import { figuresToCheck, movedToYear, type PlanMover } from '../planMove'
 import { agedBalancesYearFor, oldBalancesOf } from '../resultSave'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 
@@ -81,6 +81,36 @@ describe('what turns on who moves it', () => {
 
   it('the drawer dates nothing: each balance there was entered, and dated, before the move', () => {
     expect(movedToYear(DEV_SEEDS.retired, 2027, 'drawer').enteredAccounts).toBe(DEV_SEEDS.retired.enteredAccounts)
+  })
+})
+
+describe('what a move tells him to check: only the figures the plan holds', () => {
+  const { enteredAccounts, people } = DEV_SEEDS.date
+  const { annualSpendingReal: _spend, budget: _lines, workingYearCost: _cost, ...noSpending } = DEV_SEEDS.date
+  const unpaid = people.map(({ earnedIncomeReal: _pay, ...p }) => p) as unknown as ScenarioDraft['people']
+  const noDeposits = enteredAccounts.map(({ annualContribution: _own, employerMatchAnnual: _match, hsaEmployerAnnual: _hsa, ...a }) => a)
+  /** Family alone filled in, as a setup half typed holds it. */
+  const family: ScenarioDraft = { ...noSpending, people: unpaid, enteredAccounts: [] }
+
+  it('a working couple with every figure in; the balances only where the caller has them to name', () => {
+    expect(figuresToCheck(DEV_SEEDS.date, true)).toEqual(['balances', 'pay', 'spending', 'deposits'])
+    expect(figuresToCheck(DEV_SEEDS.date, false)).toEqual(['pay', 'spending', 'deposits'])
+  })
+
+  it('a setup with Family alone in has none; each figure joins as the plan holds it', () => {
+    expect(family.people.some((p) => p.workStatus === 'working'), '[non-vacuity] someone works').toBe(true)
+    expect(figuresToCheck(family, true)).toEqual([])
+    expect(figuresToCheck({ ...family, enteredAccounts: noDeposits }, true)).toEqual(['balances'])
+    expect(figuresToCheck({ ...family, people }, true)).toEqual(['pay'])
+    expect(figuresToCheck({ ...family, annualSpendingReal: 60_000 }, true)).toEqual(['spending'])
+    // A new account on Savings holds its deposit before its balance is entered on Net Worth.
+    expect(figuresToCheck({ ...family, enteredAccounts: enteredAccounts.map(({ valueToday: _owed, ...a }) => a) }, true)).toEqual(['deposits'])
+  })
+
+  it('a retired couple: spending and balances, by one figure or by lines', () => {
+    expect(figuresToCheck(DEV_SEEDS.retired, true)).toEqual(['balances', 'spending'])
+    const { annualSpendingReal: _total, ...lines } = DEV_SEEDS.budget
+    expect(figuresToCheck(lines, false)).toEqual(['spending'])
   })
 })
 

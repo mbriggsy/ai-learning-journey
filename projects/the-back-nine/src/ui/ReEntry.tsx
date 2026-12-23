@@ -18,8 +18,8 @@
  * disclosure; the one button here continues to the verdict.
  *
  * IN A LATER YEAR THAN THE PLAN'S FIRST ("Fresh balances", 2026-12-23) the gate names both years above its intro, and
- * Update, which opens the balances drawer whose Save moves the plan, wears the primary look. The other button then says
- * what it does, open the plan in its own year; the two keep their order and their places.
+ * Update, which opens the balances drawer whose Save moves the plan, wears the primary look and names the move. The other
+ * button then says what it does, open the plan in its own year; the two keep their order and their places.
  *
  * The staleness note lines render HERE — at the gate, before the verdict — naming every
  * clock that fired, then the engine-pricing ledger's method line / nameless twin /
@@ -150,7 +150,7 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate, newYear }: ReEntry
                       {affirmLabel}
                     </Button>
                     <Button variant={moves === undefined ? 'neutral' : 'primary'} className={PAIR} onClick={onUpdate}>
-                      {copy.reentryUpdateCta}
+                      {moves === undefined ? copy.reentryUpdateCta : slots.reentryUpdateNewYear(moves.year)}
                     </Button>
                   </>
                 )}

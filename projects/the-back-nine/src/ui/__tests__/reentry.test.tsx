@@ -1140,7 +1140,7 @@ describe('ReEntry — the surface', () => {
     render(<ReEntry view={baseView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} newYear={{ year: 2027, planYear: 2026 }} />)
     const line = screen.getByText(slots.reentryNewYear(2027, 2026))
     expect(line.compareDocumentPosition(screen.getByText(intro)) & Node.DOCUMENT_POSITION_FOLLOWING, 'the intro follows it').toBeTruthy()
-    expect(variants()).toEqual([[slots.reentryAffirmNewYear(2026), 'neutral'], [copy.reentryUpdateCta, 'primary']])
+    expect(variants()).toEqual([[slots.reentryAffirmNewYear(2026), 'neutral'], ['Update my plan to 2027', 'primary']])
     cleanup()
     // The plan's own year: no line, and the affirm leads as it always has.
     render(<ReEntry view={baseView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)

@@ -18,7 +18,7 @@
  * decumulation), never a stand-in primitive alone.
  *
  * Scope vs the shipped U11 battery (CITED, deliberately NOT duplicated):
- *   - taxOverlay M4 (taxOverlay.test.ts:2573-2773) already pins, on the SAME streamless shape:
+ *   - taxOverlay M4 (taxOverlay.test.ts:2582-2782) already pins, on the SAME streamless shape:
  *     the +2yr lag, the per-index seed read (seed[0]@t0, seed[1]@t1), the cross-65 history
  *     handoff, taxable-SS vs full-SS, THE SURVIVOR MFJ→SINGLE FILING FLIP (2378-2410, born 1955,
  *     no ACA streams, single-thresholded surcharge lands at death+2), and depletion non-accrual.
@@ -255,7 +255,7 @@ describe('post-65 Medicare pricing — the seed→history handoff crossing (simu
 
 // ===========================================================================
 // DELIVERABLE 2 — the tier-edge < / <= WITNESS on the RUNTIME path. The surcharge
-// contract is the ONE predicate `irmaaTierApplies` (healthOverlay.ts:1040): STRICT lower-exclusive
+// contract is the ONE predicate `irmaaTierApplies` (healthOverlay.ts:1057): STRICT lower-exclusive
 // on tiers 1–4 (AT the line pays NOTHING, AT+1 dollar pays the tier) and INCLUSIVE on the top
 // tier ("at least" — AT the line already pays it; the second arm below). Drive the MAGI through the
 // SEED (t < lookback ⇒ the bill reads the integer seed directly, no gross-up float
@@ -344,7 +344,7 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
 // ===========================================================================
 // DELIVERABLE 4 — the HSA qualified cap now that medicareCost is NONZERO for the
 // all-65+ household. Cap = min(hsaBalance, oopMedical + (owner-65+ ? medicareCost : 0),
-// fundingNeed) (healthOverlay.ts:1223-1224, taxOverlay.ts:3901-3913). Pub 969 exception (4)
+// fundingNeed) (healthOverlay.ts:1240-1241, taxOverlay.ts:3902-3914). Pub 969 exception (4)
 // — a 65+ HSA owner may pay Medicare premiums (base Part B + the surcharge) tax-free.
 // ===========================================================================
 describe('post-65 Medicare pricing — the HSA qualified cap includes the now-nonzero Medicare cost (Pub 969 exception 4)', () => {
@@ -353,7 +353,7 @@ describe('post-65 Medicare pricing — the HSA qualified cap includes the now-no
     // OOP = 10,000 (qualified at any age). HSA = 100,000 (covers the whole qualified set); net spend
     // 40,000 > OOP (so the fundingNeed term never binds below the qualified set).
     //   cap = min( 100,000 , 10,000 + 2×BASE×12 , 40,000 + 2×BASE×12 ) = 10,000 + 2×BASE×12
-    // The existing owner-65+ fixture (taxOverlay.test.ts:3093) pins cap = medicareCost with OOP = 0;
+    // The existing owner-65+ fixture (taxOverlay.test.ts:3102) pins cap = medicareCost with OOP = 0;
     // this pins the SUM (both terms live) — the arithmetic identity oopMedical + medicareCost.
     const OOP = 10_000
     const POST67: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(1959, 1959) }
@@ -375,7 +375,7 @@ describe('post-65 Medicare pricing — the HSA qualified cap includes the now-no
   it('the U9a oopMedical containment gate does NOT falsely fire for a budget-carrying all-65+ Medicare household (premiums ride on top, engine-funded)', () => {
     // The gate (simulate.ts:2123-2149) fences oopMedical ONLY — the floor essentials must dominate the
     // out-of-pocket medical the HSA cap is sized off. The Medicare PREMIUM (≈ 2×BASE×12) is funded on
-    // top via fundingNet (taxOverlay.ts:4043), never checked against the budget floor. So a household
+    // top via fundingNet (taxOverlay.ts:4044), never checked against the budget floor. So a household
     // whose floor covers its OOP validates even though the floor is far below spend-plus-premium.
     const H = 12
     const OOP = 6_000

@@ -256,7 +256,7 @@ future builder would otherwise re-derive.*
    in either world. **Do not re-file it.** The engine gap was filed REQUIRED, build-tripwired, and
    **CLOSED the same day** — council-ratified 8/10 (wf_a5ccd576-048, no veto; the honesty hawk's opening
    seat crashed on a schema mismatch and its rebuttal-round seat voted RATIFY explicitly — recorded,
-   insight-019 handling). `seniorBonusFor` (taxCore.ts:172) now prices the bonus ONLY in calendar years
+   insight-019 handling). `seniorBonusFor` (taxCore.ts:239) now prices the bonus ONLY in calendar years
    [effectiveFrom .. sunsetAfter] = [2025 .. 2028], read from the constant's own metadata behind a
    fail-loud non-integer guard, symmetric shape pins on both ends; the calendar (`startCalendarYear + t`)
    threads `deductionStack`/`ordinaryIncomeTax`/`ordinaryPlusCapitalGainsTax`/`CommittedYearIncome`/

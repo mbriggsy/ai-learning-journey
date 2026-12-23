@@ -160,8 +160,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    eats the full premium. The token has an ACA **legislative freshness** clause and **no ACA pricing-mode
    clause**.
    ⚑ **Audit corrections 2026-08-02 — three anchors were wrong and the fix shape is NOT Part B's:**
-   (a) `healthOverlay.ts:536` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3950` plus `taxOverlay.ts:4207-4215`
-   → `healthOverlay.ts:508`. (b) `copy.ts:1385` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
+   (a) `healthOverlay.ts:540` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3951` plus `taxOverlay.ts:4208-4216`
+   → `healthOverlay.ts:512`. (b) `copy.ts:1385` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
    the coupling is priced are **`copy.ts:1344-1347`**. (c) the excess-APTC field moved to
    `aca-last-verified.json:43` (was `:21`) and `scripts/verify-aca-status.ts:40-103` declares and REQUIRES the key
    (`adjacentButSharp` at `:90`, `needProse` at `:169`, since 2026-08-03) — **the gate is presence-only**: nothing checks that the prose models the uncapped clawback.
@@ -170,7 +170,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    engine, which is why the oracle token can witness it. The ACA escalator lives in **intake**
    (`intakeMap.ts:535-558`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
    intakeMap would be the exact lying-mirror `oracleToken.ts:114-122` warns about. The honest fix moves the
-   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:3357`).
+   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:3362`).
    ⚑ **Re-tag: BLOCKED ON RESEARCH.** No sourced ACA cost-trend primary exists in the repo, so a solver
    block would hold for months over the whole pre-65 population.
    ⚑ **2026-08-03 double-blind — the pricing defect is REAL and confirmed; the near-term copy move as filed
@@ -183,11 +183,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    **do NOT borrow `verdictResidualTail`'s "held flat in today's dollars"** — verbatim it is a NEW false
    claim on this surface. (c) the editable strings are two of **`copy.ts`'s `rothOmissionsNote*` keys** (find them by key: their line
    numbers rotted twice), and both must move together.
-   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:451`+`:534` give
-   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:973-974` scale **both** streams by
+   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:455`+`:538` give
+   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:974-975` scale **both** streams by
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:756-757` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:278` invites.
-   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:540-546`, full enrolled premium).
+   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:544-550`, full enrolled premium).
    The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2606-2607`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
@@ -211,8 +211,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      gate; the scoping error was looking inside `projects/the-back-nine/` when the git root is
      `ai-learning-journey`. See the CI note under "Standing cadences".
    - **A false negation on the health sheet (XS).** `copy.ts:1375/960` list *"the benchmark premium itself"*
-     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:974` →
-     `healthOverlay.ts:442-452`) — the same false-negation shape O16 fixed on the Roth strings.
+     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:975` →
+     `healthOverlay.ts:446-456`) — the same false-negation shape O16 fixed on the Roth strings.
    </details>
 
    ⚑ **The open fork is his, and it is not the copy.** The Medicare council's standing law
@@ -275,7 +275,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    state-tax disclosure already renders on both first-answer surfaces (`composeVerdictMedicareResidual`,
    `stateTaxDisclosure.ts:45` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
    `copy.ts:1569` "State income tax isn't priced yet…"). ✅ **The GATE gap this block named is CLOSED
-   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1110-1115` —
+   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1120-1125` —
    Medicare-priced AND no health door), but the clause no longer depends on it — `composeVerdictStateNote`
    (`stateTaxDisclosure.ts:88`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
    residual is withheld, so EVERY verdict — pre-65 and health-door included, the fuck-off-date audience —
@@ -289,11 +289,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 5. **Smaller, each self-contained** *(all four re-anchored by the 2026-08-02 audit)*:
 
    - **Post-65 non-qualified HSA money is silently forfeited.** ✅ The false *"(conservative, disclosed)"*
-     claim at `healthOverlay.ts:1195` is **corrected 2026-08-02** — it now says the direction is safe but
+     claim at `healthOverlay.ts:1212` is **corrected 2026-08-02** — it now says the direction is safe but
      the disclosure does **not** exist, and asks whoever adds it to fix the comment in the same change.
      **The disclosure itself is still OWED** (candidate home: the new "What this leaves out" section below).
    - **Account balances have no magnitude sanity rule** while spend and PIA each got one (real range
-     `sanity.ts:67-96`). ⚑ **Size is M, not S, and a ceiling is the wrong instrument:** a 10× slip on
+     `sanity.ts:68-97`). ⚑ **Size is M, not S, and a ceiling is the wrong instrument:** a 10× slip on
      $500k is $5M — a perfectly coherent household, so no threshold catches it. The shape that works is
      **one confirm on the household TOTAL** at the accounts step (the figure the engine actually consumes),
      reusing the running total already rendered at `copy.ts line 3875 at 7933cf12e` / `questions.tsx line 996-998 at 7933cf12e`.
@@ -322,12 +322,12 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      and the fit gate's panel arm (`vertical-fit.spec.ts line 2524-2553 at 95c715e19`) asserts only that the dialog box fits
      **and** `scrollHeight > clientHeight` — content growth makes the second assertion *more* true.
      ⚑ **The drafted HSA sentence would have DENIED the very forfeit it discloses — do not ship "stays
-     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:4773-4774` sets
+     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:4774-4775` sets
      `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:3416` `terminalHsaReal = 0` →
      `objectiveHeadline.ts:66` bequest contribution **$0**. On the exact path the sentence names, the HSA
      adds nothing to the leave-more dollar the reader sees. **The sentence must say the balance is DROPPED.**
-     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1195-1198` (which says
-     fix-or-it-re-rots) **and** `taxOverlay.ts:4749-4751`, which still calls post-65 HSA-as-ordinary-income
+     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1212-1215` (which says
+     fix-or-it-re-rots) **and** `taxOverlay.ts:4750-4752`, which still calls post-65 HSA-as-ordinary-income
      *"a DISCLOSED non-feature, the survivor-SS class"* — the same false claim, in the file that **owns** the
      mechanism.
      ⚑ **The genuine ruling here is scope, not wording** (tone is Caddie-chair under the batched-oracle law):
@@ -335,13 +335,13 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      (rendered `RecommendationSurface.tsx line 541-549 at b69c28483`) and `controlHealthOmissionsNote` carries it on the
      Healthcare sheet. So: ship the section with only the two genuinely-homeless items (HSA forfeit + LTC),
      or make the panel section NIIT's canonical home and prune the other two — the repo's own
-     one-honest-home-per-fact law (`healthSheetChrome.ts:1105`) forbids a silent third.
+     one-honest-home-per-fact law (`healthSheetChrome.ts:1115`) forbids a silent third.
      ⚑ **2026-09-04 re-anchor (drifted AGAIN, +62/+101 in a month) + four traps the build must clear.** The
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
      `copy.ts:1639-1649` (keys `:1651-1893`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
-     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1194-1198` and
-     `src/engine/taxOverlay.ts:4748-4751` (there is no `overlays/` dir). NIIT's two homes confirmed
+     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1211-1215` and
+     `src/engine/taxOverlay.ts:4749-4752` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1496-1497`) — the scope fork is self-resolving:
      HSA + LTC only. TRAP 1 — `Row` REQUIRES a `seat` from the CLOSED 22-member `AssumptionSeat` union
      (`AssumptionPanel.tsx` (line 150 at `87e3c8070`; deleted by Act 6 · RC18), `assumptionRegistry.ts:41-62`): a leaves-out row is a hand-rolled
@@ -349,7 +349,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      TRAP 2 — a heading literally "What this leaves out" that names two items is ITSELF a completeness claim
      the constants falsify (`health.ts:75/:112/:120/:135/:337` declare four more OUT-but-disclosed facts) —
      scope the heading or name them. TRAP 3 — the HSA sentence must be true across ALL THREE zeroing
-     branches (`taxOverlay.ts:4762-4780`, `:4819-4827`, `:5002-5032`): on each, EVERY bucket is zeroed
+     branches (`taxOverlay.ts:4763-4781`, `:4820-4828`, `:5003-5033`): on each, EVERY bucket is zeroed
      because the path DEPLETED, so a bequest-framed sentence ("dropped from what's left to your heirs")
      names a state the engine cannot reach; the honest harm is that the plan is COUNTED AS HAVING RUN OUT
      while HSA dollars remain unspent (understated survival), because HSA outflow is qualified-medical-only
@@ -357,7 +357,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      `copyGuard.ts:256`; `FALSE_CERTAINTY_INTERNAL` (`copyGuard.ts:146-158`) is universal and
      non-suppressible — "can't run out while the HSA lasts" reds. TRAP 4 — `verify:doc-stats` reds on ANY
      added test until README `:82` + roadmap `:165` move in the same commit. Sweep THREE comment spans (the
-     `healthOverlay.ts:1195-1197` "a sweep found NO user-facing disclosure" clause becomes false the moment the
+     `healthOverlay.ts:1212-1214` "a sweep found NO user-facing disclosure" clause becomes false the moment the
      section ships — rewrite the whole `:900-909`). Caddie walk before "shipped".
 
    ⚑ **CLOSED AS PHANTOM — the date-route ACA clock does NOT over-alarm.** The date route simulates all 11
@@ -404,7 +404,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    "~89px headroom" — that is the SPINE idle frame's figure; the date arms of `verify:fit` assert ORDER + REACHABILITY only — never fit
    (spec header `vertical-fit.spec.ts line 53-54 at 1c08f2288`). `Result.tsx line 270-272 at 95c715e19`'s "covers the date route honestly" comment was FALSE (never
    minted there; a route-flip render is dropped) — swept 2026-09-04. A crowned-offset params builder ALREADY
-   exists (`buildControlPreviewParams`, `intakeMap.ts:1590-1599`), so parity's base shape is not from zero.
+   exists (`buildControlPreviewParams`, `intakeMap.ts:1595-1604`), so parity's base shape is not from zero.
    Build shape: the ⚑ Folded 2026-09-06 block directly below.
    ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 6, the date-route one-liner) — its 2026-09-04 re-verify clause, still live:** Date-route one-liner (S) via a Caddie card — words must be true on all FOUR date-hero framings
    (anchor on WORK STATUS, never "a date ahead of you"); the one token yours: does it promise parity.

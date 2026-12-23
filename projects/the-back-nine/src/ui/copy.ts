@@ -3333,7 +3333,8 @@ export const copy = {
   savAddedName: 'Money added',
   savMarketUpName: 'Growth from the market',
   savMarketDownName: 'Loss from the market',
-  savAddedNote: 'Money added is deposits, any employer match, what is left over and kept, and one-time money.',
+  /** Cash Flows' `cashFlowsGrowthLossNote` for a chart, whose losses have their own name in place of parentheses. */
+  savMarketLossNote: 'A loss means the money grew less than prices did, or it fell.',
   // --- Act 6 · RC18, the Display drawer's choices as the charts read them (`displaySettings.ts`) ---
   // A time axis on the calendar year ("Show years instead of ages").
   chartAxisYear: 'Year',
@@ -3690,17 +3691,18 @@ export const copy = {
   cashFlowsTabInvested: 'Invested assets',
   cashFlowsColStartingBalance: 'Starting balance',
   cashFlowsColDepositsAll: 'Deposits',
-  cashFlowsColLeftOverKept: 'Left over, kept in taxable',
+  cashFlowsColLeftOverKept: 'Left over, kept in Taxable',
   cashFlowsColWithdrawalsAll: 'Withdrawals',
   cashFlowsColLeftToOthers: 'Left to someone else',
   cashFlowsColMarketGrowth: 'Growth from the market',
   cashFlowsColEndingBalance: 'Ending balance',
-  cashFlowsInvestedApproxNote: 'A figure marked ~ is worked out by B9. This year’s starting balance shows as you entered it.',
+  cashFlowsInvestedApproxNote: 'B9 works out each figure marked ~. The first year’s starting balance is what you entered.',
+  cashFlowsInvestedAccountsNote: 'Each figure counts all your accounts together.',
   /** The loop's own order (`stepYear`: withdrawals, then growth, then deposits), so he can follow a row across. */
   cashFlowsInvestedOrderNote:
-    'B9 takes a year’s withdrawals out at its start and puts deposits in at its end. Growth is on the money in between. Each figure is rounded on its own, so a row can miss by a few dollars.',
+    'B9 takes a year’s withdrawals out at its start and puts deposits in at its end. Growth is on the money in between. Each figure is rounded, so a row may not add up to the dollar.',
   /** Both growth figures (this table's and Savings' chart): the rows are in today's dollars, and the yield is reinvested. */
-  marketGrowthNote: 'Growth from the market is after rising prices. It includes interest and dividends.',
+  marketGrowthNote: 'Growth from the market is in today’s dollars, so it is lower than your statements show. It includes interest and dividends.',
   cashFlowsGrowthLossNote: 'Growth in parentheses is a loss: the money grew less than prices did, or it fell.',
   cashFlowsWithdrawalsMovedNote: 'Withdrawals here leave out money that only moves from one of your accounts to another.',
   /** The run-out year's row: no growth is worked out (`ledgerRowMarketGrowth` is undefined there). */
@@ -12822,11 +12824,27 @@ export const slots = {
     `${fromThrough(from, through)}, the money left over in working years adds up to ~$${fig}, in the ${steady ? 'steady' : 'rough'} market.`,
   savShortDrawn: (fig: string, from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, working years that run short draw ~$${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  /** Growth's lines: what the market did over all the years first (one signed sum, never the good years alone), then its
+   *  good and losing years where it had both. */
   savMarketUp: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, growth adds ~$${fig} to your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+    `${fromThrough(from, through)}, growth adds about $${fig} to your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
   savMarketDown: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, losing years take ~$${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
-  savMoneyAdded: (fig: string): string => `Money added comes to ~$${fig} over the same years.`,
+    `${fromThrough(from, through)}, the market takes about $${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savMarketEven: (from: number, through: number, steady: boolean): string =>
+    `${fromThrough(from, through)}, growth comes to about $0 in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savMarketGoodAndLosing: (good: string, losing: string): string => `Good years add about $${good} and losing years take about $${losing}.`,
+  savMoneyAdded: (fig: string): string => `Money added comes to about $${fig} over the same years.`,
+  savMoneyInAndOut: (goesIn: string, comesOut: string): string => `Over the same years, about $${goesIn} goes in and about $${comesOut} comes out.`,
+  savMoneyOut: (fig: string): string => `Over the same years, about $${fig} comes out of your savings.`,
+  /** What "Money added" holds, naming only the kinds these years hold. */
+  savAddedNote: (has: { readonly deposits: boolean; readonly leftOver: boolean; readonly oneTime: boolean }): string => {
+    const parts = [
+      ...(has.deposits ? ['your deposits', 'any employer match'] : []),
+      ...(has.leftOver ? ['what is left over and kept'] : []),
+      ...(has.oneTime ? ['one-time money'] : []),
+    ]
+    return `Money added is ${parts.length > 2 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : parts.join(' and ')}.`
+  },
   savNoGrowthYears: (from: number, through: number, steady: boolean): string =>
     `${fromThrough(from, through)}, no money is added to your savings and the market adds none, in the ${steady ? 'steady' : 'rough'} market.`,
   savEven: (from: number, through: number, steady: boolean): string =>

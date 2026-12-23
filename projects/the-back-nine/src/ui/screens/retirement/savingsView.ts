@@ -12,7 +12,8 @@
  * - left over in working years: each working year's money in less money out (`workingYear.leftOver`), a short year
  *   drawn under the zero line, cross-hatched, as what it draws from savings.
  * - growth from the market in working years: each working year's growth in dollars (`ledgerRowMarketGrowth`) over the money
- *   added (`ledgerRowMoneyIn`), a losing year drawn under the zero line, cross-hatched.
+ *   added (`ledgerRowMoneyIn`), a losing year drawn under the zero line, cross-hatched. The words under it say what comes out of
+ *   savings in the same years (`ledgerRowMoneyOut`).
  * A RETIRED household sees one chart, this year's deposits (plan RC17), and a line saying why.
  *
  * THE PAY CHECK'S ROWS: a working row carries `workingYear` only in a year the run checks pay against what a working year
@@ -31,7 +32,7 @@ import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import type { LedgerBalances, LedgerWorkingYear, LedgerYearRow } from '@shared/model'
-import { ledgerRowMarketGrowth, ledgerRowMoneyIn } from '@engine/sequencing'
+import { ledgerRowDeposits, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut } from '@engine/sequencing'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
@@ -211,9 +212,18 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const sum = (f: (r: LedgerYearRow) => number): number => rows.reduce((s, r) => s + f(r), 0)
     const gain = (r: LedgerYearRow): number => Math.max(0, grown(r))
     const loss = (r: LedgerYearRow): number => Math.max(0, -grown(r))
-    // Up years and down years stated apart, never netted, as the left over and the short years are.
-    const [added, gained, lost] = [sum(ledgerRowMoneyIn), sum(gain), sum(loss)].map(formatDeltaDollar) as [string, string, string]
-    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: [], notes: [...outNotes, ...wordsTail] }
+    const net = sum(grown)
+    const [added, taken, gained, lost, netFig] = [sum(ledgerRowMoneyIn), sum(ledgerRowMoneyOut), sum(gain), sum(loss), net].map(formatDeltaDollar) as [string, string, string, string, string]
+    // The chart draws no money coming out, so the words always say it.
+    const moneyLines =
+      taken === '0' ? (added === '0' ? [] : [slots.savMoneyAdded(added)]) : [added === '0' ? slots.savMoneyOut(taken) : slots.savMoneyInAndOut(added, taken)]
+    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: moneyLines, notes: [...outNotes, ...wordsTail] }
+    // Each year's growth is a signed change to the same money, so their sum is what the market did: said first, since the
+    // first line is also the chart's spoken description. (The left over and the short years below are never netted, for a
+    // reason of their own: the engine credits only a year with money left.)
+    const netLine = netFig === '0' ? slots.savMarketEven(from, through, steady) : net > 0 ? slots.savMarketUp(netFig, from, through, steady) : slots.savMarketDown(netFig, from, through, steady)
+    const holds = (f: (r: LedgerYearRow) => number): boolean => formatDeltaDollar(sum(f)) !== '0'
+    const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds((r) => r.leftOverCredit), oneTime: holds((r) => r.oneTimeIn ?? 0) })
     return {
       ...base,
       sources: [
@@ -224,11 +234,11 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
       ticks: signedTicks(Math.max(...rows.map((r) => ledgerRowMoneyIn(r) + gain(r))), Math.max(...rows.map(loss))),
       percent: false,
       metrics: [
-        ...(gained === '0' ? [] : [slots.savMarketUp(gained, from, through, steady)]),
-        ...(lost === '0' ? [] : [slots.savMarketDown(lost, from, through, steady)]),
-        ...(added === '0' ? [] : [slots.savMoneyAdded(added)]),
+        netLine,
+        ...(gained === '0' || lost === '0' ? [] : [slots.savMarketGoodAndLosing(gained, lost)]),
+        ...moneyLines,
       ],
-      notes: [copy.marketGrowthNote, ...(added === '0' ? [] : [copy.savAddedNote]), ...outNotes, ...tail],
+      notes: [copy.marketGrowthNote, ...(lost === '0' ? [] : [copy.savMarketLossNote]), ...(added === '0' ? [] : [addedNote]), ...outNotes, ...tail],
     }
   }
 

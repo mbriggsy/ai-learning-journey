@@ -773,7 +773,7 @@ describe('Savings', () => {
     expect(left.ticks.some((t) => t.value < 0), 'a short year runs below the zero line').toBe(true)
   })
 
-  it('growth from the market: each working year’s growth over the money added, a losing year below the line, up and down never netted', () => {
+  it('growth from the market: each working year’s growth over the money added, a losing year below the line, what the market did in all said first, and what comes out', () => {
     // $1,000,000 opens and $50,000 comes out, so $950,000 is in the market: up 4% ($38,000), down 10% ($95,000), up 2%
     // ($19,000). $36,000, $37,000 and $38,000 of deposits go in, and $1,000 of left over is kept in the first year.
     const zero = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }
@@ -790,14 +790,36 @@ describe('Savings', () => {
     expect(points('added')).toEqual([37_000, 37_000, 38_000])
     points('market-up').forEach((v, k) => expect(v).toBeCloseTo([38_000, 0, 19_000][k]!, 4))
     points('market-down').forEach((v, k) => expect(v).toBeCloseTo([0, -95_000, 0][k]!, 4))
+    // $38,000 less $95,000 plus $19,000: the market took $38,000. $50,000 comes out in each of the three years.
     expect(g.metrics).toEqual([
-      slots.savMarketUp(formatDeltaDollar(57_000), START, START + 2, true),
-      slots.savMarketDown(formatDeltaDollar(95_000), START, START + 2, true),
-      slots.savMoneyAdded(formatDeltaDollar(112_000)),
+      `From ${START} through ${START + 2}, the market takes about $38,000 from your savings in all, in the steady market.`,
+      'Good years add about $57,000 and losing years take about $95,000.',
+      `Over the same years, about $${formatDeltaDollar(112_000)} goes in and about $150,000 comes out.`,
     ])
+    expect(g.notes).toContain(copy.savMarketLossNote)
+    expect(g.notes).toContain('Money added is your deposits, any employer match, and what is left over and kept.')
     expect(new Set(g.sources.map((s) => `${s.colorIndex}/${s.pattern}`)).size, 'colour and pattern both tell the parts apart').toBe(3)
     expect(Math.min(...g.ticks.map((t) => t.value))).toBeLessThanOrEqual(-95_000)
     expect(Math.max(...g.ticks.map((t) => t.value))).toBeGreaterThanOrEqual(75_000)
+    // The other kinds of year, each from the same rows with one thing changed.
+    const of = (over: (r: LedgerYearRow) => Partial<LedgerYearRow>) => {
+      const v = sav('growth:compared', true, { compared: side('compared', ready(rows.map((r) => (r.t >= STOP_T ? r : { ...r, ...over(r) })), WORKING_META)) })
+      if (v.kind !== 'years' && v.kind !== 'words') throw new Error(v.kind)
+      return v
+    }
+    const noDraw = { taxable: 0, pretax: 0, roth: 0 }
+    // No losing year and nothing out: $1,000,000 up 2% three times; $112,000 of money added less the $1,000 kept.
+    const calm = of(() => ({ growthScale: 1.02, draw: noDraw, leftOverCredit: 0 }))
+    expect(calm.metrics).toEqual([slots.savMarketUp('60,000', START, START + 2, true), slots.savMoneyAdded(formatDeltaDollar(111_000))])
+    expect(calm.notes).not.toContain(copy.savMarketLossNote)
+    expect(calm.notes).toContain('Money added is your deposits and any employer match.')
+    // Up 10%, down 10%, flat, on the same $950,000: nothing in all, with both halves said.
+    const even = of((r) => ({ growthScale: [1.1, 0.9, 1][r.t]! }))
+    expect(even.metrics.slice(0, 2)).toEqual([slots.savMarketEven(START, START + 2, true), slots.savMarketGoodAndLosing('95,000', '95,000')])
+    // Nothing added: what comes out is still said, over a chart and over the words that stand in for one.
+    const none = { contribution: zero, leftOverCredit: 0 }
+    expect(of(() => none).metrics.at(-1)).toBe(slots.savMoneyOut('150,000'))
+    expect(of(() => ({ ...none, growthScale: 1 }))).toMatchObject({ kind: 'words', metrics: [slots.savMoneyOut('150,000')] })
   })
 
   it('a run whose money runs out in its first year: every Savings chart says so, never a calm "nothing goes in"', () => {

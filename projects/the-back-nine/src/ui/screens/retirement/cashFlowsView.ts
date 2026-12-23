@@ -10,10 +10,11 @@
  *    in each column's own words ("taken out", "put in"), never colour; a short left over in parentheses. Nothing here adds, nets or re-derives a dollar figure, so RightCapital's Total inflows,
  *    Total outflows and its summed Income Inflows / Planned Distribution / Planned Saving cells are not drawn: each of
  *    those RightCapital columns is a header over its one-field columns, and its drill shows every field it holds (the
- *    pilot's call, 2026-11-24, b9-6). The three named exceptions: the engine's own year-end total
+ *    pilot's call, 2026-11-24, b9-6). The four named exceptions: the engine's own year-end total
  *    (`ledgerRowEndTotal`, the four buckets plus each inherited IRA, the Act 5 plan's KTD22) in the Accounts
- *    ending-balance Total, said so under the table, and in the paired form's year-end total (U15's `composePaired`); and
- *    the Income drill's yield line (`yieldTaxed`, the yearly yield build's R23), the sum of ONE row field's own taxed parts
+ *    ending-balance Total, said so under the table, and in the paired form's year-end total (U15's `composePaired`);
+ *    the Invested assets tab, each figure an engine reader over every account together, said so under the table; and the
+ *    Income drill's yield line (`yieldTaxed`, the yearly yield build's R23), the sum of ONE row field's own taxed parts
  *    (`taxableYield`'s ordinary part, qualified dividends and capital-gain distributions; its tax-free part left out, as
  *    its note says), never a figure from two fields.
  *  - A column with nothing in any year of the run is left out, never zero-filled (critique 13), except spending and
@@ -528,6 +529,7 @@ function investedNotes(rows: readonly LedgerYearRow[]): string[] {
   const moved = (r: LedgerYearRow): boolean => r.conversion > 0 || r.rmdToTaxable > 0 || (r.inherited ?? []).some((e) => e.movedToTaxable > 0)
   const lost = (r: LedgerYearRow): boolean => tableFigure(ledgerRowMarketGrowth(r), { sign: 'signed', entered: false, t: r.t })?.sign === '−'
   return [
+    copy.cashFlowsInvestedAccountsNote,
     copy.cashFlowsInvestedOrderNote,
     copy.marketGrowthNote,
     ...(rows.some(lost) ? [copy.cashFlowsGrowthLossNote] : []),
@@ -751,7 +753,8 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
     shown.has('start-total') ? copy.cashFlowsInvestedApproxNote : copy.workbenchApproxNote,
-    ...(putIn ? [copy.workbenchMatchNote] : []),
+    // One Deposits column has no "each account" to speak of.
+    ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),

@@ -514,11 +514,13 @@ const WITH_V28: CurrentScenario = {
   loans: [...(WITH_V27.loans ?? []), LATER_LOAN],
   keptWhatIfs: [...WITH_V27.keptWhatIfs!, { id: 'wi-28', name: 'A later loan', levers: [{ kind: 'new-loan', loan: { ...LATER_LOAN, id: 'loan-later-kept' } }] }],
 }
-/** Version 29 (the yearly update): the day each balance was entered, and on the first account the balances it replaced. */
+/** Version 29 (the yearly update): the day each balance was entered, on the first account the balances it replaced, and the
+ *  year his typed marketplace prices are for. */
 const ENTERED_DAY = 20_810
 const PAST_BALANCES = [{ asOf: 20_080, valueToday: 410_000.5 }, { asOf: 20_445, valueToday: 0 }] as const
 const WITH_V29: CurrentScenario = {
   ...WITH_V28,
+  health: { ...WITH_V28.health, marketplaceQuoteYear: 2025 },
   enteredAccounts: WITH_V28.enteredAccounts.map((a, i) => ({ ...a, balanceAsOf: ENTERED_DAY, ...(i === 0 ? { pastBalances: PAST_BALANCES } : {}) })),
 }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
@@ -1143,6 +1145,21 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
           detail: `enteredAccounts[${at}].${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
         })
       }
+    }
+  })
+
+  it('the year his typed marketplace prices are for: a whole calendar year, and a plan labeled 27 or 28 that holds one is refused', () => {
+    const at = (base: CurrentScenario): CurrentScenario => ({ ...base, health: { ...base.health, marketplaceQuoteYear: 2025 } })
+    expect(decodeScenario(asVersion(at(WITH_V28), 29)).ok, 'the version-29 twin opens').toBe(true)
+    for (const [label, base] of [[28, WITH_V28], [27, WITH_V27]] as const) {
+      expect(decodeScenario(asVersion(at(base), label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `health.marketplaceQuoteYear: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+    for (const bad of [2025.5, '2025', null, NaN]) {
+      expect(refusalOf(mutated(WITH_V29, (o) => { (o.health as Obj).marketplaceQuoteYear = bad })), String(bad)).toContain('health.marketplaceQuoteYear')
     }
   })
 

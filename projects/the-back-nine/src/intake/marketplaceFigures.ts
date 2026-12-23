@@ -8,6 +8,12 @@
  * year and the list B9 carries now. Nothing stores B9's price, so a birth year, a move, a new year or the next list can
  * never leave an old one behind.
  *
+ * A TYPED PRICE FROM AN EARLIER YEAR (`health.marketplaceQuoteYear`, written when a plan moves to a later year) is worked out
+ * for the plan's own year at every read, never read as it stands: last year's price at this year's ages is too low, the rosy
+ * side. It takes the two steps the plan's own run took from it: how much premiums rose (`quoteForwardToPlanYear`), and each
+ * person's year on the age curve. So a plan moved a year reads the price its next year already read
+ * (`__tests__/marketplaceQuoteYear.test.ts`).
+ *
  * THE ONE HOME of both figures: the run, the missing facts, the cards and the drawer read {@link marketplaceFigures}, never
  * `enrolledPremiumMonthlyToday` or `slcspMonthlyToday`. A place that no longer fits the state prices nothing, so both
  * figures are asked again rather than read from the wrong county.
@@ -21,7 +27,7 @@ import {
   type MarketplaceCounty,
   type MarketplaceQuote,
 } from '@engine/constants'
-import { quoteInPlanYear } from '@engine/healthOverlay'
+import { marketplaceAgeFactor, quoteForwardToPlanYear, quoteInPlanYear } from '@engine/healthOverlay'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import type { HealthIntakeV3, RetirementState } from '@shared/model'
 
@@ -30,7 +36,7 @@ export interface MarketplaceInputs {
   readonly people: ReadonlyArray<{ readonly currentAge?: number }>
   readonly retirementState?: RetirementState
   readonly startCalendarYear: number
-  readonly health: Pick<HealthIntakeV3, 'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceArea'>
+  readonly health: Pick<HealthIntakeV3, 'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceArea' | 'marketplaceQuoteYear'>
 }
 
 /** Where B9 can take prices from in a state: its counties, or its own average. Null where B9 has neither. */
@@ -110,6 +116,40 @@ export function b9Prices(d: MarketplaceInputs): B9Prices | null {
   }
 }
 
+/** The age curve's step for the household from `gap` years ago to now: everyone under 65 then, against everyone under 65 now.
+ *  Someone who turned 65 between leaves the price, as they leave the run's own list (`escalateQuote`). 1 while an age is
+ *  missing (it is owed, and nothing runs) or nobody is under 65 now (nothing reads the price). */
+function ageStep(people: MarketplaceInputs['people'], gap: number): number {
+  let then = 0
+  let now = 0
+  for (const { currentAge } of people) {
+    if (currentAge === undefined || !Number.isFinite(currentAge)) return 1
+    if (currentAge - gap < 65) then += marketplaceAgeFactor(currentAge - gap)
+    if (currentAge < 65) now += marketplaceAgeFactor(currentAge)
+  }
+  return then > 0 && now > 0 ? now / then : 1
+}
+
+/** The typed prices as the plan's own year reads them, undefined where one is blank. `from`: the earlier year they were typed
+ *  for, or null where they are for the plan's own year and read as they stand. */
+function typedPrices(d: MarketplaceInputs): { readonly from: number | null; readonly enrolled: number | undefined; readonly slcsp: number | undefined } {
+  const { enrolledPremiumMonthlyToday: enrolled, slcspMonthlyToday: slcsp, marketplaceQuoteYear: year } = d.health
+  if (year === undefined || year >= d.startCalendarYear) return { from: null, enrolled, slcsp }
+  const ages = ageStep(d.people, d.startCalendarYear - year)
+  const inPlanYear = (typed: number | undefined): number | undefined =>
+    typed === undefined ? undefined : quoteForwardToPlanYear(typed, year, d.startCalendarYear) * ages
+  return { from: year, enrolled: inPlanYear(enrolled), slcsp: inPlanYear(slcsp) }
+}
+
+/** The prices he typed for an earlier year, as the plan reads them now, to the cent (a box and a card hold no more), and that
+ *  year. Null where no typed price is from an earlier year. */
+export function carriedPrices(d: MarketplaceInputs): { readonly from: number; readonly enrolled: number | undefined; readonly slcsp: number | undefined } | null {
+  const { from, enrolled, slcsp } = typedPrices(d)
+  if (from === null || (enrolled === undefined && slcsp === undefined)) return null
+  const cents = (x: number | undefined): number | undefined => (x === undefined ? undefined : Math.round(x * 100) / 100)
+  return { from, enrolled: cents(enrolled), slcsp: cents(slcsp) }
+}
+
 /** The two figures the plan runs on, a month: each one typed, or B9's own. `b9`: B9's prices, where either figure is. */
 export interface MarketplaceFigures {
   readonly enrolled: number | undefined
@@ -118,7 +158,7 @@ export interface MarketplaceFigures {
 }
 
 export function marketplaceFigures(d: MarketplaceInputs): MarketplaceFigures {
-  const { enrolledPremiumMonthlyToday: enrolled, slcspMonthlyToday: slcsp } = d.health
+  const { enrolled, slcsp } = typedPrices(d)
   const b9 = enrolled !== undefined && slcsp !== undefined ? null : b9Prices(d)
   return { enrolled: enrolled ?? b9?.planMonthly, slcsp: slcsp ?? b9?.benchmarkMonthly, b9 }
 }

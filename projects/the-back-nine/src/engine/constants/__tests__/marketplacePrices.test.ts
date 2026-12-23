@@ -11,7 +11,7 @@ import {
   marketplaceStateAverages,
   stateAverageMarketplaceQuote,
 } from '@engine/constants'
-import { quoteInPlanYear, marketplaceGrowthFactors } from '@engine/healthOverlay'
+import { quoteForwardToPlanYear, quoteInPlanYear, marketplaceGrowthFactors } from '@engine/healthOverlay'
 import { cpiGrowth } from '@engine/priceIndex'
 
 const near = (actual: number | undefined, printed: number, cents = 5): void => {
@@ -93,5 +93,24 @@ describe('a 2027 price in a plan built in 2026', () => {
     expect(quoteInPlanYear(1329.27, 2027, 2027)).toBe(1329.27)
     expect(quoteInPlanYear(1329.27, 2027, 2028)).toBe(1329.27)
     expect(() => quoteInPlanYear(1329.27, 2028, 2026)).toThrow(/2028/)
+  })
+})
+
+describe('a 2026 price in a plan that now starts later', () => {
+  it('takes the published step into 2027, and undoes the step back', () => {
+    expect(quoteForwardToPlanYear(624, 2026, 2027)).toBeCloseTo(703, 9)
+    expect(quoteForwardToPlanYear(quoteInPlanYear(1329.27, 2027, 2026), 2026, 2027)).toBeCloseTo(1329.27, 9)
+  })
+  it('past the published years, is what the 2026 plan charges by then in that year’s dollars', () => {
+    const growth = marketplaceGrowthFactors(2026, 11)
+    for (const year of [2028, 2031, 2036]) expect(quoteForwardToPlanYear(1_000, 2026, year), String(year)).toBeCloseTo(1_000 * growth[year - 2026]! * cpiGrowth(2026, year, 0), 6)
+    // 2028 by hand: the path's own rate over prices for 2028 (2.2%), on that year's price rise.
+    expect(quoteForwardToPlanYear(703, 2027, 2028)).toBeCloseTo(703 * 1.022 * cpiGrowth(2027, 2028, 0), 6)
+  })
+  it('for the plan’s own year or a later one comes back as it is, and a price from before 2026 starts at 2026 as the growth does', () => {
+    expect(quoteForwardToPlanYear(1_000, 2027, 2027)).toBe(1_000)
+    expect(quoteForwardToPlanYear(1_000, 2028, 2027)).toBe(1_000)
+    expect(quoteForwardToPlanYear(1_000, 2024, 2026)).toBe(1_000)
+    expect(quoteForwardToPlanYear(624, 2024, 2027)).toBeCloseTo(703, 9)
   })
 })

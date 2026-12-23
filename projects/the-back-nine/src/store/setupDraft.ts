@@ -82,12 +82,15 @@ export function linesPassedBy(draft: ScenarioDraft, year: number): readonly Budg
 }
 
 /** The plan as of `year`: a setup begun in December and picked up in January starts this year, and so does a saved plan
- *  he updates in a later year (the balances drawer and an account's own drawer, `balanceEntry.ts`). Everything stored as a
+ *  he updates in a later year (the balances drawer, `movedToYear` in `balancesFields.ts`). Everything stored as a
  *  count from the plan's first year keeps the calendar year he typed:
  *  - each age, worked out again from the birth year;
  *  - a Roth plan's first year (its years already past come off; none left, no plan), in the plan and in a kept what-if;
  *  - the look-back income, [two years back, last year]: last year's becomes the older one, and the new last year is asked.
  *    With nobody 64 or older nothing asks for it (`missingRequiredFacts`), and a half-filled pair can't be saved, so it goes;
+ *  - marketplace prices he typed: they were for the old first year, so that year is written beside them
+ *    (`health.marketplaceQuoteYear`) and `marketplaceFigures` works out the new year's from them. A year already there stays:
+ *    it is the year he typed them for;
  *  - where both are retired, a budget line's first and last year, in the plan and in a kept what-if's line. One whose years
  *    have passed stays, in the first year: a cost he typed is never dropped without a word, and counting it leans cautious
  *    (`linesPassedBy` names them). A working couple's lines count from the stop, so they don't move.
@@ -105,6 +108,7 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
   const converts = rothConversion === undefined ? undefined : roth(rothConversion)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health
+  const typedPrice = health.enrolledPremiumMonthlyToday !== undefined || health.slcspMonthlyToday !== undefined
   const people = [aged(draft.people[0]), aged(draft.people[1])] as const
   const lookBackAsked = people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
   const retired = linesCountFromFirstYear(draft)
@@ -147,7 +151,11 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
     ...rest,
     startCalendarYear: year,
     people: [people[0], people[1]],
-    health: { ...health, ...(lookBack !== undefined && gap === 1 && lookBackAsked ? { irmaaMagiSeed: [lookBack[1], undefined] } : {}) },
+    health: {
+      ...health,
+      ...(typedPrice && health.marketplaceQuoteYear === undefined ? { marketplaceQuoteYear: draft.startCalendarYear } : {}),
+      ...(lookBack !== undefined && gap === 1 && lookBackAsked ? { irmaaMagiSeed: [lookBack[1], undefined] } : {}),
+    },
     ...(converts !== undefined ? { rothConversion: converts } : {}),
     ...(draft.budget !== undefined && retired ? { budget: draft.budget.map(sooner) } : {}),
     ...(draft.keptWhatIfs !== undefined ? { keptWhatIfs: draft.keptWhatIfs.map((k) => ({ ...k, levers: k.levers.map(lever) })) } : {}),

@@ -152,6 +152,7 @@ export const HEALTH_FACTS: Record<keyof HealthDraft, FactDisposition> = {
   enrolledPremiumMonthlyToday: shown('health'),
   slcspMonthlyToday: shown('health'),
   marketplaceArea: shown('health'),
+  marketplaceQuoteYear: notAFact('The year his typed marketplace prices were for, written by the tool when the plan moves to a later year; never asked.'),
   employerPlanCoversRetiredMember: shown('health'),
   oopMedicalAnnual: shown('living'),
   workingYearInvestmentByPerson: shown('work-invest'),

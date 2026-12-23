@@ -141,7 +141,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     // on every account and line and a kept what-if, so a drawer had each to show.
     const nonFacts = [
       'seed', 'savedAt', 'filing', 'startCalendarYear', 'savedRecommendation', 'taxVintage', 'appDefaultVersion',
-      'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'account.balanceAsOf', 'account.pastBalances', 'inherited.askedYear',
+      'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'account.balanceAsOf', 'account.pastBalances', 'health.marketplaceQuoteYear', 'inherited.askedYear',
       'inflow.id', 'inflow.kind', 'loan.id', 'loan.balanceYear', 'loan.balanceMonth',
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)

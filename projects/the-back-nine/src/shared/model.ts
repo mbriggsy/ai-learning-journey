@@ -3978,6 +3978,11 @@ export interface HealthIntakeV3 {
    *  a price that is absent is B9's own, worked out each time it is read and never stored; a price that is present was
    *  typed, and wins. Read both through `marketplaceFigures` (`src/intake/marketplaceFigures.ts`), never raw. */
   readonly marketplaceArea?: string
+  /** The calendar year the typed prices above are for (schema version 29). Written in one place, where a plan holding a
+   *  typed price moves to a later year (`asOfYear`, `src/store/setupDraft.ts`), and ABSENT everywhere else: a typed price
+   *  is for the plan's own first year. Before that year, `marketplaceFigures` works out the plan's year from it at every
+   *  read, so the price he typed is never written over. A new price drops it (`writeHealthQuote`). */
+  readonly marketplaceQuoteYear?: number
   /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake once there is spending
    *  (`medicalOwed`, `missingRequiredFacts`): under a budget since 2026-12-10, because the compile adds it on top of the
    *  lines, and beside one figure since 2026-12-22, because a blank leaves out how fast it rises. A typed $0 is an answer. It sizes the HSA qualified-spend cap
@@ -4384,7 +4389,8 @@ export interface MixPath {
  *  at 23; an income's id and the later-stop, new-income and new-account lever kinds at 24; each person's long-term care
  *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27; a loan that starts
  *  later at 28;
- *  the day each account's balance was entered, and the balances it replaced, at 29 — and relabel at decode).
+ *  the day each account's balance was entered, the balances it replaced, and the year his typed
+ *  marketplace prices are for, at 29 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

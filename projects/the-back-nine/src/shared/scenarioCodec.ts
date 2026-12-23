@@ -115,10 +115,11 @@
  *   · 27 → 28 (a loan that starts later: `startsThen` on a loan), LABEL ONLY: it refuses first a plan whose disk label is 3
  *     to 27 and that carries it, on a loan of the plan's or in a kept what-if's new loan (a writer bug, named), then
  *     relabels to its LITERAL successor, 28, and reads version 27 forever.
- *   · 28 → 29 (the yearly update: the day each account's balance was entered, `balanceAsOf`, and the balances it replaced,
- *     `pastBalances`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 28 and that carries either (a writer
- *     bug, named), then relabels to its LITERAL successor, 29, and reads version 28 forever. It dates nothing: an old plan's
- *     balances get their day where it opens (`draftFromScenario`), never here.
+ *   · 28 → 29 (the yearly update: the day each account's balance was entered, `balanceAsOf`, the balances it replaced,
+ *     `pastBalances`, and the year his typed marketplace prices are for, `health.marketplaceQuoteYear`), LABEL ONLY: it
+ *     refuses first a plan whose disk label is 3 to 28 and that carries any of them (a writer bug, named), then relabels to
+ *     its LITERAL successor, 29, and reads version 28 forever. It dates nothing: an old plan's balances get their day where
+ *     it opens (`draftFromScenario`), never here, and a price with no year is for the plan's own first year.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
  *     field GENERATION, which versions 4 to 29 carry, plus the fields versions 5 to 29 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
@@ -994,6 +995,8 @@ function checkHealthIntakeV3(v: unknown, path: string): void {
   if (v.marketplaceArea !== undefined && !(typeof v.marketplaceArea === 'string' && /^(\d{5}|[A-Z]{2})$/.test(v.marketplaceArea))) {
     throw new Corrupt(`${path}.marketplaceArea: expected a county's five-digit code or a state's two letters`)
   }
+  // The year the typed prices are for (schema version 29), a calendar year as every other one here is: an integer.
+  if (v.marketplaceQuoteYear !== undefined) needInteger(v, 'marketplaceQuoteYear', path)
   optFinite(v, 'oopMedicalAnnual', path)
   if (v.irmaaMagiSeed !== undefined) checkFiniteArray(v.irmaaMagiSeed, `${path}.irmaaMagiSeed`)
   if (v.workingYearInvestmentByPerson !== undefined) {
@@ -2369,10 +2372,11 @@ function versionTwentyEightFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
-/** The path of the first field only version 29 writes (the day an account's balance was entered, the balances it replaced)
- *  — `undefined` when the plan carries none. Read by the 28 → 29 step BEFORE any field is checked, so every access is
- *  guarded. */
+/** The path of the first field only version 29 writes (the year his typed marketplace prices are for, the day an account's
+ *  balance was entered, the balances it replaced) — `undefined` when the plan carries none. Read by the 28 → 29 step BEFORE
+ *  any field is checked, so every access is guarded. */
 function versionTwentyNineFieldIn(o: Obj): string | undefined {
+  if (isObj(o.health) && o.health.marketplaceQuoteYear !== undefined) return 'health.marketplaceQuoteYear'
   if (!Array.isArray(o.enteredAccounts)) return undefined
   for (const [i, account] of o.enteredAccounts.entries()) {
     const field = isObj(account) ? ['balanceAsOf', 'pastBalances'].find((f) => account[f] !== undefined) : undefined
@@ -2784,11 +2788,13 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     parsed.schemaVersion = 28
     version = 28
   }
-  // 28 → 29, LABEL ONLY (the yearly update): version 29 adds the day each account's balance was entered and the balances it
-  // replaced, so a version-28 plan is a version-29 plan with neither, and the step writes nothing into it: a day invented
-  // here would be one nobody entered, and this step also runs on a half-finished setup. Before the relabel, a plan whose
-  // DISK label is 3 to 28 and that carries one is refused: no build writing those labels writes them, and a version-28
-  // drawer rebuilds the account without them (§7.3's rule (c)). The LITERAL successor again. Read forever.
+  // 28 → 29, LABEL ONLY (the yearly update): version 29 adds the day each account's balance was entered, the balances it
+  // replaced, and the year his typed marketplace prices are for, so a version-28 plan is a version-29 plan with none of
+  // them, and the step writes nothing into it: a day invented here would be one nobody entered, and this step also runs on a
+  // half-finished setup. Before the relabel, a plan whose DISK label is 3 to 28 and that carries one is refused: no build
+  // writing those labels writes them, a version-28 drawer rebuilds the account without its two (§7.3's rule (c)), and a
+  // version-28 run reads an earlier year's price as the plan's own, a better answer than its own (rule (a)). The LITERAL
+  // successor again. Read forever.
   if (version === 28) {
     const newer = versionTwentyNineFieldIn(parsed)
     if (newer !== undefined) {

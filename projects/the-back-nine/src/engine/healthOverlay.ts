@@ -309,6 +309,20 @@ export function quoteInPlanYear(monthly: number, quoteYear: number, startCalenda
   return quote
 }
 
+/** {@link quoteInPlanYear}'s mirror: a premium quoted for `quoteYear`, as the price of the later year a plan now starts in,
+ *  for one fixed age (intake adds the years on the age curve). In each year's own dollars, so it is the rise the plan built in
+ *  `quoteYear` charges by then ({@link marketplaceGrowthFactors}) with the price rise put back in: a published step as it is
+ *  printed, and every other year the path's rate over prices times that year's price rise. Like the growth, it starts after
+ *  the year the quote is read at ({@link priceFrameBase}). A quote for the plan's own year, or a later one, comes back as it is. */
+export function quoteForwardToPlanYear(monthly: number, quoteYear: number, startCalendarYear: number): number {
+  let quote = monthly
+  for (let year = priceFrameBase(quoteYear) + 1; year <= startCalendarYear; year += 1) {
+    const step = marketplaceCostTrend.value.publishedSteps.find((s) => s.calendarYear === year)
+    quote *= step !== undefined ? step.monthly / step.monthlyBefore : (1 + marketplaceRates(year).premiumOverPrices) * cpiGrowth(year - 1, year, 0)
+  }
+  return quote
+}
+
 /** Medicare's cost sharing per person: one calendar year's step over prices (`personalMedicalTrend.costSharing`). */
 function costSharingRate(calendarYear: number): number {
   for (const row of personalMedicalTrend.value.costSharing) if (row.throughYear === null || calendarYear <= row.throughYear) return row.overPrices

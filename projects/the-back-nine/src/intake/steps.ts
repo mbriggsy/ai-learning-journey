@@ -12,6 +12,7 @@ import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import { medicareExtrasTypical } from '@engine/constants/health'
 import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, isDateRoute } from './intakeMap'
 import { medicalExceedsTotal } from './budgetChecks'
+import { carriedPrices } from './marketplaceFigures'
 import { accountField, personField, WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, type FieldPath } from './sanity'
 
 /** The notes a governing budget's spending total carries, wherever it is shown (the spend step's governed face, the
@@ -208,11 +209,21 @@ export function writeOopMedical(d: ScenarioDraft, v: number | undefined): Scenar
   return budgetGoverns(d.budget) ? { ...d, health, annualSpendingReal: budgetYearZeroFullTotal(d.budget, v) } : { ...d, health }
 }
 
-/** The marketplace quote: the plan the household is enrolled in (`enrolled`) or the benchmark plan (`slcsp`), monthly. */
+/** The marketplace quote: the plan the household is enrolled in (`enrolled`) or the benchmark plan (`slcsp`), monthly. A price
+ *  entered is for the plan's own year, so the earlier year the old ones were for goes (`marketplaceQuoteYear`), a price taken
+ *  out included. The OTHER price then stays at what the plan read it as, to the cent: left as it was typed, last year's price
+ *  would read as this year's, too low. */
 export function writeHealthQuote(d: ScenarioDraft, which: 'enrolled' | 'slcsp', v: number | undefined): ScenarioDraft {
+  const carried = carriedPrices(d)
+  const { marketplaceQuoteYear: _earlier, ...typed } = d.health
+  const health = {
+    ...typed,
+    ...(carried?.enrolled !== undefined ? { enrolledPremiumMonthlyToday: carried.enrolled } : {}),
+    ...(carried?.slcsp !== undefined ? { slcspMonthlyToday: carried.slcsp } : {}),
+  }
   return which === 'enrolled'
-    ? { ...d, health: { ...d.health, enrolledPremiumMonthlyToday: v } }
-    : { ...d, health: { ...d.health, slcspMonthlyToday: v } }
+    ? { ...d, health: { ...health, enrolledPremiumMonthlyToday: v } }
+    : { ...d, health: { ...health, slcspMonthlyToday: v } }
 }
 
 /** Where B9 takes the marketplace prices from (his sit-down's note 26), or nowhere: both are typed. */

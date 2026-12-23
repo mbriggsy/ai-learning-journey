@@ -398,6 +398,18 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     }
   })
 
+  // The yearly update: marketplace prices he typed are for the year he typed them in, and `marketplaceFigures` works the new
+  // year's out from them. B9's own prices follow by themselves, so a plan with none typed gets no year.
+  it('moved to a later year, prices he typed keep their amounts and get the year they were for; a year already there stays', () => {
+    const prices: ScenarioDraft = { ...half, health: { ...half.health, slcspMonthlyToday: 1_400 } }
+    const next = asOfYear(prices, 2027)
+    expect(next.health).toMatchObject({ slcspMonthlyToday: 1_400, marketplaceQuoteYear: half.startCalendarYear })
+    expect(asOfYear(next, 2028).health.marketplaceQuoteYear).toBe(half.startCalendarYear)
+    expect(asOfYear(prices, half.startCalendarYear)).toBe(prices)
+    const { enrolledPremiumMonthlyToday: _p, slcspMonthlyToday: _b, ...untyped } = half.health
+    expect('marketplaceQuoteYear' in asOfYear({ ...half, health: { ...untyped, marketplaceArea: '37119' } }, 2027).health).toBe(false)
+  })
+
   // The yearly update: a kept setup's balances sit at version 23 to 28 with no day on them, some not entered yet. They must come
   // back as they were, with no day made up; a day, or a past balance, opens only under version 29.
   it('a half-typed setup kept at version 23 to 28 opens as entered, its balances undated and its blanks blank; a balance’s day opens only under version 29', () => {

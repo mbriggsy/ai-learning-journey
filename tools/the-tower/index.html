@@ -345,6 +345,10 @@
   }
   #card[data-open] { opacity: 1; visibility: visible; transform: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s; }
   #card[data-instant] { transition-duration: 0s; } /* from one lamp straight to the next, or by keyboard: no wait, no motion */
+  /* a strip taller than the window goes two columns wide, so nothing in it is cut */
+  #card[data-wide] { width: min(41rem, calc(100vw - 1rem)); columns: 2; column-gap: var(--s-4); column-rule: 1px solid var(--rule); }
+  #card[data-wide] :is(h3, p, dl, li, .meter) { break-inside: avoid; }
+  #card[data-wide] h4 { break-after: avoid; }
   #card h3 { margin: 0; font-size: var(--t-2); font-weight: 700; font-stretch: 84%; line-height: 1.15; overflow-wrap: anywhere; }
   #card .lead { margin: 0.2em 0 0; }
   #card .cap { margin: 0.45em 0 0; color: var(--steel); font-size: var(--t-0); }
@@ -967,7 +971,7 @@ function item(ul, kind, text, small) {
   if (small) el('small', '', words).textContent = small
 }
 
-function sessionCard(box, s) {
+function sessionCard(box, s, cap = { crew: 9, cloud: 8 }) { // cap: how many lines its two lists may take
   const look = lookOf(s)
   el('h3', '', box).textContent = s.name
   el('p', 'lead', box).textContent =
@@ -1007,7 +1011,7 @@ function sessionCard(box, s) {
   if (flows.length || helpers.length) {
     el('h4', '', box).textContent = plural(crewCount(s), 'helper', 'helpers') + ' at work'
     const ul = el('ul', '', box)
-    let room = 9 // lines of names; the heading above carries the true count
+    let room = cap.crew // lines of names; the heading above carries the true count
     for (const f of flows) {
       item(ul, 'head', 'Workflow ' + f.name + ': ' + f.working.length + ' at work' + (f.done ? ', ' + f.done + ' done' : ''))
       for (const label of f.working.slice(0, room)) item(ul, 'agent', label)
@@ -1021,11 +1025,11 @@ function sessionCard(box, s) {
   if (mine.length) {
     el('h4', '', box).textContent = plural(mine.length, 'cloud session', 'cloud sessions') + ' it started, checked or wrote to'
     const ul = el('ul', '', box)
-    for (const t of mine.slice(0, 8)) {
+    for (const t of mine.slice(0, cap.cloud)) {
       const c = snap.cloud.find((x) => x.id === t.b)
       if (c) item(ul, 'cloud', c.name, cloudWords(c))
     }
-    if (mine.length > 8) item(ul, 'more', 'and ' + (mine.length - 8) + ' more')
+    if (mine.length > cap.cloud) item(ul, 'more', 'and ' + (mine.length - cap.cloud) + ' more')
   }
   if (!AWAY) el('p', 'cap', box).textContent = 'Double-click the lamp to go to its terminal tab.'
 }
@@ -1132,13 +1136,29 @@ function fillCard() {
   const s = snap.sessions.find((x) => x.id === held), c = s ? null : (snap.cloud ?? []).find((x) => x.id === held)
   const w = held === 'week' ? snap.week : null
   if (!s && !c && !w) return false
-  const box = document.createElement('div')
-  if (s) sessionCard(box, s)
-  else if (c) cloudCard(box, c)
-  else weekCard(box, w)
-  if (fillCard.html !== box.innerHTML) { // the board resends every second; the strip is redrawn only when its words change
-    fillCard.html = box.innerHTML
-    cardEl.replaceChildren(...box.childNodes)
+  const draw = (cap) => {
+    const box = document.createElement('div')
+    if (s) sessionCard(box, s, cap)
+    else if (c) cloudCard(box, c)
+    else weekCard(box, w)
+    return box
+  }
+  const box = draw(), key = window.innerWidth + 'x' + window.innerHeight + '|' + box.innerHTML
+  if (fillCard.html === key) return true // the board resends every second; the strip is redrawn only when its words change
+  fillCard.html = key
+  cardEl.replaceChildren(...box.childNodes)
+  // A busy session's two lists can make the strip taller than the window, and its foot is then out of sight. On a
+  // wide window the strip goes two columns wide and keeps every line. Only where that is not enough (a phone, a very
+  // short window) the longer list gives up a line at a time, a cloud session counting two; "and 5 more" says so.
+  const tooTall = () => cardEl.offsetHeight > window.innerHeight - 16
+  cardEl.removeAttribute('data-wide')
+  if (tooTall() && window.innerWidth >= 760) cardEl.setAttribute('data-wide', '')
+  if (!s) return true
+  const cap = { crew: Math.min(9, crewCount(s)), cloud: Math.min(8, (snap.ties ?? []).filter((t) => t.a === s.id).length) }
+  while (tooTall() && (cap.crew > 1 || cap.cloud > 1)) {
+    if (cap.cloud > 1 && (cap.cloud * 2 >= cap.crew || cap.crew <= 1)) cap.cloud--
+    else cap.crew--
+    cardEl.replaceChildren(...draw(cap).childNodes)
   }
   return true
 }

@@ -68,7 +68,10 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   folder, a gauge of its window with a mark at the 60% wrap line, its messages today, whom it talks with most, each
   helper and workflow agent by name, and the cloud sessions it started, checked or wrote to. A cloud lamp's strip says
   when it was last checked and by whom it was started and written to. With the keyboard, Tab to a lamp; on a phone,
-  tap it. Escape, or a tap elsewhere, closes it.
+  tap it. Escape, or a tap elsewhere, closes it. A strip that would be taller than the window goes two columns
+  wide and keeps every line (measured 2026-12-23 at 1440 x 731: three sitdown sessions' strips were 797 to 926 px
+  tall, their feet out of sight; now the tallest is 506 px). On a phone, where there is no room for two columns,
+  the longer of its two lists gives up lines instead and says `and 5 more`.
 - **A small number on a lamp** counts messages sent to that session that it has not read yet.
 - **In the cloud**, along the top, holds cloud sessions: each cloud task a session here scheduled or checked today,
   each cloud session a session here wrote to today, and each one the newest list of sessions shows working. The lamp

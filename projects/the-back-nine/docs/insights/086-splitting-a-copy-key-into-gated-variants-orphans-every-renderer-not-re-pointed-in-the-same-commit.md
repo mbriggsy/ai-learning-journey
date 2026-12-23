@@ -37,6 +37,10 @@ run); output surfaces stay producer-keyed (insight 081).
 > **Out of date (corrected 2026-12-10):** both renderers named here left with Act 6 (`questions.tsx` at RC14,
 > `c43d7a503`; `AssumptionPanel.tsx` at RC18, `6fef3010c`). The spending help is drawn today by the Living expenses
 > drawer, `src/ui/screens/profile/drawers/ExpensesDrawers.tsx`, still chosen by `spendHelpKeyFor`.
+>
+> **Out of date (corrected 2026-12-23):** `spendHelpKeyFor` and both `spendHelp` keys left on 2026-12-20 (`da2bf621d`). The
+> help is now one leave-out list, still drawn by that drawer. The current choice lives in `spendLeaveOutFor`
+> (`src/intake/budgetForm.ts`), over `spendStatePriced` (`src/intake/intakeMap.ts`).
 
 ## Key Insight
 

@@ -36,9 +36,20 @@ to tell it goes through git, as below.**
 - Fixtures for any math come from an outside source worked by an independent path, never from the engine's own formula (DND 012).
 - Look at every page you change at 1440x731 (device scale 2) and 390x844 with made-up figures, in your own `chromium.launch()` against your own
   `pnpm dev`; open the pictures and look at them. Chromium is preinstalled (`PLAYWRIGHT_BROWSERS_PATH`).
-- No push notifications, no email, nothing outside this repo and your branch. Do not run the squeaky-clean skill, edit `TODO.md`, or create
-  other sessions.
+- No email, nothing outside this repo and your branch, and no push notification except the one "When you need a decision" allows.
+  Do not run the squeaky-clean skill, edit `TODO.md`, or create other sessions.
 - A spec or handoff that cites code by line: before a ready, rewrite it as the feature's short record with no line citations, or delete it.
+
+## When you need a decision (Briggsy, 2026-12-23, after a cloud session sat 26 minutes with a question nobody saw)
+Nobody can see that you are waiting: the laptop reads a waiting session as "idle", the same as a finished one.
+- **Do not stop for a question.** Take your pick, build on it, and write the question with your pick in the ready report. This covers
+  every question for the tower and every product fork with one sensible answer.
+- **Only if you cannot go on without an answer** (money, something public, something that cannot be undone, a fact only Briggsy knows):
+  1. Push your branch. Then push a report commit as `ready/<lane>-question`: each question in one plain sentence, with your pick. The
+     tower's watcher wakes on that branch.
+  2. Send Briggsy ONE push notification: your lane's name and what you need, in one plain sentence. No figures of his household.
+  3. Keep building everything that does not depend on the answer. If nothing is left, end with the question as your last message.
+- Never end a turn with an open question and neither of those two signals sent.
 
 ## Ready (for each item that lands by itself, and at the end)
 1. `git fetch origin && git rebase origin/main` (renumber a shape, ledger or solver step if main's moved).

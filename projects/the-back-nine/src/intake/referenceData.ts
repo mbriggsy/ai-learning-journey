@@ -56,8 +56,8 @@ export const OOP_MEDICAL_TYPICAL_HOUSEHOLD = {
  * build menu's Build 1, 2026-12-23). A hint, never an engine input: the household's saved figure is the dollars in the box,
  * which he can change, so a later survey never moves a saved answer. The same three figures RightCapital offers.
  *
- * KNOWN LEAN, the rosy side: these are 2025 prices, and the box reads them as today's dollars. The drawer names the
- * survey's year so he can raise them.
+ * These are the survey's own 2025 prices. The box holds the dollars of the plan's first year, so the drawer fills in
+ * `typicalCareCostFor` (`src/intake/longTermCare.ts`), which brings a figure to that year, and never one of these raw.
  */
 export const LONG_TERM_CARE_TYPICAL = {
   /** National yearly medians ($/yr). Home care is 44 hours a week, not round the clock; the nursing home is a private room. */

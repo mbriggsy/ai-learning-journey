@@ -5106,8 +5106,10 @@ export const copy = {
   // Beside a figure the care cost comes on top of (the follow-up): the savings range's note; then the working years' cost
   // that needs a new look, and the survivor's spending line on Probability.
   careBandOnTop: 'Your long-term care cost comes on top of these figures, in the last years of life.',
+  // The verdict's last sentence where no priced state's clause carries the fact (`stateTaxDisclosure.ts`).
+  careVerdictNone: 'B9 counts no long-term care cost.',
   careOnTopNote: 'B9 adds your long-term care cost in the last years of life.',
-  cashFlowsColCare: 'Long-term care, part of Spending',
+  cashFlowsColCare: 'Long\u2060-\u2060term care, part\u00a0of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
   rdSpendNoteCare: 'Spending also holds your long-term care cost, in the last years of life in this future.',
   cashFlowsCareNote: 'This is the care cost you entered under Profile → Goals. It falls in the last years of life in this future. B9 grows it faster than other prices.',
@@ -12184,8 +12186,9 @@ export const slots = {
   careRowValue: (kind: string | null, costFormatted: string, years: number): string =>
     `${kind === null ? '' : `${kind}, `}$${costFormatted} each year for the last ${years === 1 ? 'year' : `${years}\u00a0years`} of life`,
   careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),
-  careSurveyHelp: (surveyYear: number): string =>
-    `The costs B9 fills in are national figures from CareScout’s ${surveyYear} survey, in ${surveyYear} prices. Home care is 44 hours each week. The nursing home is a private room. Change the amount to fit where you live.`,
+  /** The survey's prices are brought to the plan's first year (`typicalCareCostFor`); a plan no later than the survey keeps them. */
+  careSurveyHelp: (surveyYear: number, planYear: number): string =>
+    `The costs B9 fills in are national figures from CareScout’s ${surveyYear} survey.${planYear > surveyYear ? ` B9 raises them to ${planYear} prices.` : ''} Home care is 44 hours each week. The nursing home is a private room. Change the amount to fit where you live.`,
   careGrowthHelp: (percentFormatted: string): string =>
     `B9 grows the cost ${percentFormatted}% each year faster than prices. That is the rate Medicare’s trustees expect for wages in the long run. If care costs grow faster, your answer looks too good.`,
   /** Health Care's line where one of them has a care cost and the other has none (names as the tables print them). */

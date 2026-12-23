@@ -275,10 +275,12 @@ describe('Strategies: every state renders its copy, and no bars or list where th
   })
 
   it('the adjacent disclosures ride under the card, and the state clause stays out when the state-tax note speaks', () => {
-    // An unpriced state (the retired seed names none): the state-tax disclosure speaks, so the footnotes carry no clause.
+    // An unpriced state (the retired seed names none): the state-tax disclosure speaks, so the footnotes carry the no-care line alone.
     const v = solveView(strategiesView(solved()))
     expect(v.disclosures.map((d) => d.id)).toEqual(['ss-claim-fixed', 'state-tax', 'heir-bracket'])
-    expect(v.footnotes).toEqual([])
+    expect(v.footnotes).toEqual([copy.careVerdictNone])
+    const care = { ...RETIRED, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] } as const
+    expect(solveView(strategiesView(base({ snapshot: snap(care, headlineAnswer(care), committed(leaveMoreRec())) }))).footnotes, 'a care cost counted: nothing to say').toEqual([])
     // A priced state (NC): no state-tax disclosure, so the footnote row carries the state's own clause.
     const nc = DEV_SEEDS.nc
     const priced = solveView(strategiesView(base({ snapshot: snap(nc, headlineAnswer(nc), committed(leaveMoreRec())) })))
@@ -287,7 +289,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     // The empty state: no disclosures, the clause alone.
     const empty = solveView(strategiesView(base()))
     expect(empty.disclosures).toEqual([])
-    expect(empty.footnotes).toEqual([copy.verdictStateUnpricedNote])
+    expect(empty.footnotes).toEqual([`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`])
   })
 
   it('pay less tax on a run that priced health premiums: the hero counts both, and the scope disclosure says what is and isn’t counted', () => {
@@ -306,7 +308,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const plain = solveView(strategiesView(solved()))
     const styled = solveView(strategiesView(solved(leaveMoreRec(), { ruleClause: line })))
     expect(styled.footnotes).toEqual([...plain.footnotes, line])
-    expect(solveView(strategiesView(base({ ruleClause: line }))).footnotes, 'no Winner card, no record: no figure, no line').toEqual([copy.verdictStateUnpricedNote])
+    expect(solveView(strategiesView(base({ ruleClause: line }))).footnotes, 'no Winner card, no record: no figure, no line').toEqual([`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`])
     const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), line, false)
     const s0 = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), null, false)
     if (s.kind !== 'bars' || s0.kind !== 'bars') throw new Error(s.kind)
@@ -493,7 +495,7 @@ describe('Summary reads the hero’s own statistic (insight 099)', () => {
     expect(s.qualifier).toBe(w.qualifier)
     expect(s.skew).toBe(w.skew)
     expect(s.shapeNote).toBe(copy.recGradeNoteShape)
-    expect(s.footnotes).toEqual(v.disclosures.map((d) => d.text))
+    expect(s.footnotes).toEqual([...v.disclosures.map((d) => d.text), copy.careVerdictNone])
     // A priced state: no state-tax disclosure, so the state's own clause rides the footnote row.
     const nc = DEV_SEEDS.nc
     const priced = summaryView(snap(nc, headlineAnswer(nc), committed(p)), null, false)

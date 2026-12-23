@@ -196,7 +196,7 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
     statePricedNote,
     medicarePricedNote,
     medicarePriced: medicarePricedNote
-      ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote) }
+      ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote, answeredDraft !== null && !planCountsCare(answeredDraft.longTermCareByPerson)) }
       : null,
     stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson)),
     medicareExtrasTypicalNote,

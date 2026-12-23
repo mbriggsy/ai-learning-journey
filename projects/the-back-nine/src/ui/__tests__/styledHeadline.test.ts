@@ -386,12 +386,12 @@ const column = (v: ReturnType<typeof probability>): readonly string[] => {
   return [first, v.ruleDate?.line, v.ruleDate?.caption, difference, health?.line, ...rest, ...v.footnotes].filter((l): l is string => typeof l === 'string')
 }
 const SAME = 'No changes yet: this side shows your plan.'
-const NO_STATE_TAX = 'B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill.'
+const NO_STATE_TAX = 'B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill. B9 counts no long-term care cost.'
 /** The three Medicare notes, in the column in their own order since the finish plan's step 6 (the survivor's lines took the
  *  room under the halves). */
 const MEDICARE_NOTES = [
   'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending, for the two of you.',
-  'B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”. B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill. B9 raises the premiums beyond Part B each year, faster than other prices. That growth is an estimate: Medigap has no official forecast.',
+  'B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”. B9 doesn’t work out your state’s income tax yet. If it has one, that’s a real yearly bill. B9 raises the premiums beyond Part B each year, faster than other prices. That growth is an estimate: Medigap has no official forecast. B9 counts no long-term care cost.',
   'The premiums beyond Part B here are B9’s figure, about $244 a month each today, not your bills. The real cost can be higher or lower. Many Medicare Advantage plans cost almost nothing.',
 ] as const
 const GONE = 'After that, each one spends only what’s left of your income.'

@@ -305,14 +305,14 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     const d = DEV_SEEDS.elsewhere
     const v = snapshotView(input(snap(d, headlineAnswer(d)), { ruleClause: line }))
     expect(v.ring.ruleClause).toBe(line)
-    expect(v.ring.stateClause, 'the state clause stays as it is').toBe(copy.verdictStateUnpricedNote)
+    expect(v.ring.stateClause, 'the state clause stays as it is').toBe(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`)
     expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.ruleClause, 'no style: nothing').toBeNull()
     expect(snapshotView(input(snap(RETIRED, { kind: 'pending' } as ModelAnswer), { ruleClause: line })).ring.ruleClause, 'no answer shown: nothing').toBeNull()
   })
 
   it('on `elsewhere` the card’s state clause is the unpriced one', () => {
     const d = DEV_SEEDS.elsewhere
-    expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.stateClause).toBe(copy.verdictStateUnpricedNote)
+    expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.stateClause).toBe(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`)
   })
 
   it('an inputs-incomplete answer gives the fallback with its missing-fact lines', () => {

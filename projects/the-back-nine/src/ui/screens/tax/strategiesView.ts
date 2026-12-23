@@ -61,7 +61,7 @@ import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { solveFactsFor } from '../../solveFacts'
 import { strategyStopLines, workingPickLines, type WorkingPickLines } from '../../workingPickLines'
 import { planCountsCare } from '@intake/longTermCare'
-import { composeVerdictStateNote } from '../../stateTaxDisclosure'
+import { composeStrategyStateNote, composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
 import { recommendationBundle } from '../../workbench/railChrome'
@@ -502,7 +502,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
 
   if (view.kind === 'recommended' && solve.kind === 'committed' && solve.payload.kind === 'recommended') {
     const winner = winnerFor(input, view, solve.payload, healthcarePriced, lines)
-    const speaksState = view.disclosures.some((d) => d.id === 'state-tax')
+    const stateNote = composeStrategyStateNote(pricedState, view.disclosures.some((d) => d.id === 'state-tax'), planCountsCare(draft.longTermCareByPerson))
     return {
       title: copy.taxStratTopTitle,
       ...(record !== undefined ? { record } : {}),
@@ -514,7 +514,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
         ...(lines?.stop ?? []),
         ...(view.mode === 'active' ? (view.workingNotes?.scope ?? []) : []),
         ...(lines?.earlyDraw !== undefined ? [lines.earlyDraw] : []),
-        ...(!speaksState && stateClause !== null ? [stateClause] : []),
+        ...(stateNote !== null ? [stateNote] : []),
         ...(input.ruleClause != null ? [input.ruleClause] : []),
       ],
     }

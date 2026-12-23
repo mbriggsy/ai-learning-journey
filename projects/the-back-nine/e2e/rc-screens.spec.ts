@@ -625,7 +625,7 @@ test.describe(`RC4 · the home and Probability at his window (${REAL.width}×${R
     assertHcText(await hcAudit(page, '[data-chart="odds"]', '[data-odds-chart]'), floor, { texts: [copy.ladderBarLabel], counts: { 'data-label': 3, 'axis-label': 4, 'legend-item': 2 } }, 'dip REAL odds')
     await assertOddsMarks(page, 'dip REAL odds')
     // The chart has no key-metric column: its footnote row carries the state clause, exactly once.
-    const clause = page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true })
+    const clause = page.locator('main.result').getByText(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`, { exact: true })
     await expect(clause, 'dip odds: the unpriced state clause, exactly once').toHaveCount(1)
     await expect(clause).toBeVisible()
   })
@@ -2352,7 +2352,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     const dip = lines.indexOf(copy.dateNonMonotoneNote)
     expect(essentials, `dip: the essentials line is in the intro (${JSON.stringify(lines)})`).toBeGreaterThanOrEqual(0)
     expect(dip, `dip: the dip line follows the essentials line (${JSON.stringify(lines)})`).toBeGreaterThan(essentials)
-    await expect(page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true }), 'dip: the unpriced state clause, exactly once').toHaveCount(1)
+    await expect(page.locator('main.result').getByText(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`, { exact: true }), 'dip: the unpriced state clause, exactly once').toHaveCount(1)
   })
 
   test('?seed=date65: Medicare is named priced (the affirmation and its residual)', async ({ page }) => {
@@ -2370,7 +2370,7 @@ test.describe(`RC4 ported · the date route’s order contract on Probability ($
     const nc = page.locator('main.result').getByText('B9 adds your North Carolina income tax on top of your spending')
     await expect(nc, 'datenc: the NC clause, exactly once').toHaveCount(1)
     await expect(nc).toBeVisible()
-    await expect(page.locator('main.result').getByText(copy.verdictStateUnpricedNote, { exact: true }), 'datenc: never the unpriced clause beside it').toHaveCount(0)
+    await expect(page.locator('main.result').getByText(copy.verdictStateUnpricedNote), 'datenc: never the unpriced clause beside it').toHaveCount(0)
   })
 })
 
@@ -6170,6 +6170,57 @@ for (const size of RC12_SIZES) {
       await expect(page.locator('main.result')).toContainText(copy.cashFlowsLoanBalancesWhat)
       await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsLoanBalancesNote)
       await noSidewaysScroll(page, `${who} loan balances`)
+    })
+  })
+}
+
+// ── Long-term care's column (the build menu's Build 1) ──────────────────────────────────────────────────────────────────
+// ?seed=retired with home care for the first of them, saved through the card: the Expenses drill's care column stands whole
+// in the phone's first view, "Long-term" never breaks, and on the laptop the column is no wider than its wrapped header.
+for (const size of RC12_SIZES) {
+  test.describe(`Build 1 · Cash Flows' long-term care column ${size.title}`, () => {
+    test.use(size.use)
+
+    test('?seed=retired with a care cost: the care column whole with no swipe, its name in two or three lines, a part of Spending', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 2 + 60_000)
+      const who = `retired with care ${size.phone ? 'phone' : 'laptop'}`
+      await gotoSeedFinal(page, 'retired')
+      await toProfile(page, RC13B_PAGES.goals, size.phone)
+      await page.locator('[data-profile-card="long-term-care"]').click()
+      const drawer = page.getByRole('dialog', { name: copy.profileCareName })
+      await drawer.locator('[data-care-person="1"]').getByRole('combobox', { name: copy.careKindLabel }).click()
+      await page.getByRole('option', { name: copy.careKindNone, exact: true }).click()
+      await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(drawer).toHaveCount(0)
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      if (size.phone) {
+        await page.getByRole('button', { name: copy.shellMenuOpen, exact: true }).click()
+        await page.getByRole('dialog', { name: copy.shellMenuTitle }).getByRole('link', { name: copy.shellPageCashFlows, exact: true }).click()
+        await expect(page.getByRole('dialog', { name: copy.shellMenuTitle })).toHaveCount(0)
+      } else await showPage(page, CASH_FLOWS)
+      await cfLanded(page)
+      await cfFrame(page).locator('th[data-group="expenses"]').getByRole('button', { name: copy.cashFlowsGroupExpenses, exact: true }).click()
+      const head = cfFrame(page).locator('thead th[data-col="care"]')
+      await expect(head).toHaveText(copy.cashFlowsColCare)
+      const at = await head.evaluate((th) => {
+        const frame = th.closest('[data-table-frame]')!
+        const walk = document.createTreeWalker(th, NodeFilter.SHOW_TEXT)
+        const text = walk.nextNode()!
+        const range = document.createRange()
+        range.setStart(text, 0)
+        range.setEnd(text, text.textContent!.indexOf('term') + 4)
+        const b = th.getBoundingClientRect()
+        const f = frame.getBoundingClientRect()
+        return { left: b.left, right: b.right, width: b.width, frameLeft: f.left, frameRight: f.right, scrolled: frame.scrollLeft, nameLines: range.getClientRects().length }
+      })
+      expect(at.scrolled, `${who}: the drill opens at its left edge`).toBe(0)
+      expect(at.left, `${who}: the column starts inside the frame`).toBeGreaterThanOrEqual(at.frameLeft)
+      expect(at.right, `${who}: the column ends inside the frame`).toBeLessThanOrEqual(at.frameRight)
+      expect(at.nameLines, `${who}: "Long-term" on one line`).toBe(1)
+      expect(at.width, `${who}: no wider than it needs`).toBeLessThanOrEqual(170)
+      expect((await oneTimeLayout(cfFrame(page).locator('thead'))).splits, `${who}: header words broken across two lines`).toEqual([])
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsCareNote)
+      await noSidewaysScroll(page, who)
     })
   })
 }

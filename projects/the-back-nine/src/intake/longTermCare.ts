@@ -3,8 +3,11 @@
  * (`CurrentScenario.longTermCareByPerson`) to the engine's input (`SimulationParams.longTermCare`), and the two readers
  * every screen shares, so "does this plan count a care cost?" has one answer.
  */
+import { longTermCareTrend } from '@engine/constants'
 import { careCostSeries } from '@engine/longTermCare'
-import type { CareCostForPerson, LongTermCareEntryV25, SimulationParams } from '@shared/model'
+import { cpiGrowth } from '@engine/priceIndex'
+import type { CareCostForPerson, LongTermCareEntryV25, LongTermCareKind, SimulationParams } from '@shared/model'
+import { LONG_TERM_CARE_TYPICAL } from './referenceData'
 
 /** A person's entry that carries a care cost (the saved shape's second arm). */
 export type CareCostEntry = Exclude<LongTermCareEntryV25, { readonly kind: 'none' }>
@@ -17,6 +20,20 @@ export function hasCareCost(entry: LongTermCareEntryV25 | undefined): entry is C
 /** Whether the plan counts a care cost for anyone. */
 export function planCountsCare(entries: readonly LongTermCareEntryV25[] | undefined): boolean {
   return entries !== undefined && entries.some(hasCareCost)
+}
+
+/**
+ * What a year of a kind of care costs, in the dollars of the plan's first year: the survey's figure, raised for each year
+ * after the survey by the price path and by the growth the run gives care above prices (`longTermCareTrend`), the two
+ * steps `typicalExtrasMonthlyFor` takes for a Medicare figure. To the nearest $100, a figure a person would type. A plan
+ * that starts in the survey's year or before it keeps the survey's own figure: the price path holds no earlier year.
+ */
+export function typicalCareCostFor(kind: Exclude<LongTermCareKind, 'own'>, startCalendarYear: number): number {
+  const surveyed = LONG_TERM_CARE_TYPICAL.yearly[kind]
+  const years = startCalendarYear - LONG_TERM_CARE_TYPICAL.surveyYear
+  if (years <= 0) return surveyed
+  const raised = surveyed * cpiGrowth(LONG_TERM_CARE_TYPICAL.surveyYear, startCalendarYear, 0) * (1 + longTermCareTrend.value.overPrices) ** years
+  return Math.round(raised / 100) * 100
 }
 
 /**

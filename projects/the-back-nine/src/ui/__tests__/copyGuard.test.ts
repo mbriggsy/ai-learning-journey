@@ -2155,7 +2155,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     careRowOf: slots.careRowOf('Alex’s'),
     careRowValue: slots.careRowValue('Home care', '80,080', 2),
     careYearsItem: slots.careYearsItem(2),
-    careSurveyHelp: slots.careSurveyHelp(2025),
+    careSurveyHelp: slots.careSurveyHelp(2025, 2025) + ' / ' + slots.careSurveyHelp(2025, 2027),
     careGrowthHelp: slots.careGrowthHelp('1.14'),
     careHealthNotePartial: slots.careHealthNotePartial('Alex', 'Sam'),
     profileLeftOverIn: slots.profileLeftOverIn(2026),

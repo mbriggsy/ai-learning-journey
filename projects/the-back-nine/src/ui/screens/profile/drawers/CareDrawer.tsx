@@ -90,7 +90,7 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
                   items={KIND_ITEMS}
                   value={person.kind}
                   disabled={readOnly}
-                  onValueChange={(kind) => set(field, withPerson(i, withCareKind(person, kind)))}
+                  onValueChange={(kind) => set(field, withPerson(i, withCareKind(person, kind, draft.startCalendarYear)))}
                 />
                 {person.kind !== 'none' ? (
                   <>
@@ -118,7 +118,7 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
       </Fact>
       <div className="flex flex-col gap-3 border-t border-stone-300 pt-6">
         <p className="text-label text-stone-600">{copy.careNoDoubleCount}</p>
-        <p className="text-label text-stone-600">{slots.careSurveyHelp(LONG_TERM_CARE_TYPICAL.surveyYear)}</p>
+        <p className="text-label text-stone-600">{slots.careSurveyHelp(LONG_TERM_CARE_TYPICAL.surveyYear, draft.startCalendarYear)}</p>
         <p className="text-label text-stone-600">{slots.careGrowthHelp(GROWTH_PERCENT)}</p>
         {stillWorks ? <p className="text-label text-stone-600">{copy.careWorkingNote}</p> : null}
         <p className="text-label text-stone-600">{copy.careMedicare}</p>

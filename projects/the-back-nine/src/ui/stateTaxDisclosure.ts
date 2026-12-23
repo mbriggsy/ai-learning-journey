@@ -26,7 +26,7 @@
  * `controlHealthOmissionsNote`). A static string can't drop one clause — so the copy is SPLIT into
  * clause-parts and RE-COMPOSED here. The UNPRICED composition is byte-identical to the shipped
  * monolith (a stateTaxDisclosure.test drift-pin proves it), so a non-priced / 'elsewhere' / unbuilt-state
- * household reads today's words verbatim.
+ * household reads today's words verbatim, then the no-care sentence where its plan counts no long-term care cost.
  *
  * NEVER AN OPTIMIZATION CLAIM (§V / S2.8 twin constraint): the affirmation says the state tax is
  * COUNTED in the answer, on top of the spending (an outcome fact), never that the recommendation
@@ -41,9 +41,12 @@ import { copy, slots } from './copy'
  *  household's state-tax clause SWAPPED in place. `undefined` (not priced / 'elsewhere' / unbuilt /
  *  degenerate-overlay) ⇒ the shipped monolith VERBATIM. A `PricedState` ⇒ the outcome-scoped
  *  affirmation naming the state + the narrowed residual (the `…Tail` premiums-flat clause) — an
- *  affirm+narrowed-residual SET, never affirm-alone. Same paragraph, wrap-driven height only. */
-export function composeVerdictMedicareResidual(pricedState: PricedState | undefined): string {
-  if (pricedState === undefined) return copy.verdictMedicareResidual
+ *  affirm+narrowed-residual SET, never affirm-alone. `saysNoCare`: the plan counts no long-term care cost and this home
+ *  says so (Health Care passes false: its own care line sits beside this one). Same paragraph, wrap-driven height only. */
+export function composeVerdictMedicareResidual(pricedState: PricedState | undefined, saysNoCare: boolean): string {
+  // Said last, after either composition: the largest cost the answer leaves out, on a plan that counts none.
+  const care = saysNoCare ? ` ${copy.careVerdictNone}` : ''
+  if (pricedState === undefined) return `${copy.verdictMedicareResidual}${care}`
   // EXHAUSTIVE by construction (the ultramode review fold, 2026-07-15): a catch-all arm would
   // silently dress a FUTURE priced state (SC) in Florida's "no state income tax" words — the
   // calm-but-wrong sentence for a state that DOES tax. Widening PricedState fails tsc here
@@ -62,7 +65,7 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
       }
     }
   })()
-  return `${copy.verdictResidualLead} ${affirm}${copy.verdictResidualTail}`
+  return `${copy.verdictResidualLead} ${affirm}${copy.verdictResidualTail}${care}`
 }
 
 /** The verdict's STANDALONE state clause (Card 4, the four-faces Caddie walk 2026-09-11) — the
@@ -74,7 +77,7 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
  *
  *    - `residualCarriesClause` (the residual renders) ⇒ `null`: the clause is already inside the
  *      residual — nothing renders twice (the all-65+ frames the fit law is tuned to are untouched).
- *    - unpriced ⇒ the monolith's own two state sentences VERBATIM (`verdictStateUnpricedNote`; the
+ *    - unpriced ⇒ the monolith's own two state sentences VERBATIM, then the no-care sentence unless `countsCare` (`verdictStateUnpricedNote`; the
  *      test pins it as a substring of the residual, so the two homes cannot drift apart).
  *    - priced ⇒ the SAME affirmation home #1 uses + a narrowing tail (the composer's law: never
  *      affirm-alone). The all-65+ Tail narrows Medicare extras; this household reads that on the
@@ -91,7 +94,7 @@ export function composeVerdictStateNote(
   countsCare: boolean,
 ): string | null {
   if (residualCarriesClause) return null
-  if (pricedState === undefined) return copy.verdictStateUnpricedNote
+  if (pricedState === undefined) return countsCare ? copy.verdictStateUnpricedNote : `${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`
   const affirm = ((): string => {
     switch (pricedState) {
       case 'NC':
@@ -107,6 +110,13 @@ export function composeVerdictStateNote(
     }
   })()
   return `${affirm}${countsCare ? copy.verdictStatePricedDoorTail : copy.careVerdictDoorTailBlank}`
+}
+
+/** The Winner card's and the Summary's state clause. Where the state-tax note has already said the state is not priced
+ *  (`speaksState`), the clause stays out and only its no-care sentence is left to say. */
+export function composeStrategyStateNote(pricedState: PricedState | undefined, speaksState: boolean, countsCare: boolean): string | null {
+  if (!speaksState) return composeVerdictStateNote(pricedState, false, countsCare)
+  return countsCare ? null : copy.careVerdictNone
 }
 
 /** Which marketplace discount the numbers beside the Roth row carry (the register's *The rules line's pre-walk found five

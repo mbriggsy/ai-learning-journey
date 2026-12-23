@@ -48,6 +48,9 @@ export interface DataColumn<Row> {
   readonly spanGroup?: boolean
   /** The header drills in (ref 2.0: underlined headers are clickable). */
   readonly onDrill?: () => void
+  /** A header far longer than the column's figures: it wraps inside a held measure, so the column takes no more width than
+   *  it needs (an unheld one takes its whole one-line width wherever the frame has the room). */
+  readonly wrapHeader?: boolean
 }
 
 export interface DataColumnGroup<Row> {
@@ -83,23 +86,29 @@ const features = tableFeatures({})
 
 const isGroup = <Row,>(c: DataTableColumn<Row>): c is DataColumnGroup<Row> => 'columns' in c
 
-/** The sticky offsets of the first two lead columns (each lead column is 5rem wide). */
-const LEAD_OFFSET = ['left-0', 'left-20'] as const
+/** The first two lead columns, sticky: 5rem each, and in a narrow frame (a phone) only as wide as a year and two ages, so
+ *  the figures get the room. */
+const LEAD_CLASSES = ['left-0 w-15 min-w-15 @[28rem]:w-20 @[28rem]:min-w-20', 'left-15 w-16 min-w-16 @[28rem]:left-20 @[28rem]:w-20 @[28rem]:min-w-20'] as const
+
+/** A cell's side padding: tighter in a narrow frame. */
+const CELL_PAD = 'px-2 @[28rem]:px-3'
+/** A table with pinned columns is set tighter from the laptop tier up. Both conditions, so it wins over {@link CELL_PAD}'s. */
+const PINNED_PAD = '@[28rem]:laptop:px-2'
 
 /** A group's name, by how many lead columns are held: it sticks just right of them (and short of the frame's right edge)
  *  while any of its group is in view, and it wraps to the part of the frame the leads leave, so a group scrolled under
  *  the held Year and Age still names its columns (U13's phone look: "Alex's IRA inherited in 2021" read "A inherited
- *  in 2021" under them, its three figures named by nothing). Inside the cell's 0.75rem padding; `100cqw` is the frame. */
+ *  in 2021" under them, its three figures named by nothing). Inside the cell's own padding ({@link CELL_PAD}); `100cqw` is the frame. */
 const GROUP_NAME_HELD = [
-  'left-3 max-w-[calc(100cqw_-_1.5rem)]',
-  'left-[5.75rem] max-w-[calc(100cqw_-_6.5rem)]',
-  'left-[10.75rem] max-w-[calc(100cqw_-_11.5rem)]',
+  'left-2 max-w-[calc(100cqw_-_1rem)] @[28rem]:left-3 @[28rem]:max-w-[calc(100cqw_-_1.5rem)]',
+  'left-17 max-w-[calc(100cqw_-_4.75rem)] @[28rem]:left-[5.75rem] @[28rem]:max-w-[calc(100cqw_-_6.5rem)]',
+  'left-33 max-w-[calc(100cqw_-_8.75rem)] @[28rem]:left-[10.75rem] @[28rem]:max-w-[calc(100cqw_-_11.5rem)]',
 ] as const
 
 /** The pinned columns' right offsets, last first (each is 6.5rem wide: a seven-digit figure and its "~"). */
 const PIN_OFFSET = ['laptop:right-0', 'laptop:right-26'] as const
-/** Where a group's name stops short of the pinned columns, by how many there are. */
-const GROUP_NAME_PINNED = ['', 'laptop:right-[7.25rem]', 'laptop:right-[13.75rem]'] as const
+/** Where a group's name stops short of the pinned columns, by how many there are. Both conditions, as {@link PINNED_PAD}. */
+const GROUP_NAME_PINNED = ['', '@[28rem]:laptop:right-[7.25rem]', '@[28rem]:laptop:right-[13.75rem]'] as const
 
 /** Widen the columns between the held ones so a whole number of them fills the space the held ones leave: the table opens
  *  on whole columns. True where columns are held and the table outgrows its frame. */
@@ -175,7 +184,7 @@ export function DataTable<Row extends RowData>({
   }
   const leadClasses = (id: string): string | false => {
     const i = leadIndex(id)
-    return i >= 0 && i < LEAD_OFFSET.length && cn('sticky z-[1] w-20 min-w-20', LEAD_OFFSET[i])
+    return i >= 0 && i < LEAD_CLASSES.length && cn('sticky z-[1]', LEAD_CLASSES[i])
   }
 
   const pins = leaves.filter((s) => s.pin)
@@ -201,7 +210,7 @@ export function DataTable<Row extends RowData>({
     }
     return out
   }
-  const pad = pins.length > 0 ? 'px-3 laptop:px-2' : 'px-3'
+  const pad = pins.length > 0 ? `${CELL_PAD} ${PINNED_PAD}` : CELL_PAD
 
   // Whether the table outgrows its frame, read off the laid-out table: on each new set of figures and each new width.
   const frameRef = useRef<HTMLDivElement>(null)
@@ -229,7 +238,7 @@ export function DataTable<Row extends RowData>({
 
   const headerGroups = table.getHeaderGroups()
   const lastRow = headerGroups.length - 1
-  const leadCount = Math.min(LEAD_OFFSET.length, leaves.filter((s) => s.lead).length)
+  const leadCount = Math.min(LEAD_CLASSES.length, leaves.filter((s) => s.lead).length)
 
   // The body's row groups: each run of rows sharing a key (or each row alone).
   const bodies = useMemo(() => {
@@ -339,7 +348,7 @@ export function DataTable<Row extends RowData>({
                         data-group={id}
                         className={cn(BAND_GUTTERS, 'bg-stone-250 py-2 text-center font-regular text-stone-900', pad, piece.pin !== undefined && pinClasses(piece.pin))}
                       >
-                        <span className={cn('sticky right-3 inline-block', GROUP_NAME_HELD[leadCount], outgrows && piece.pin === undefined && GROUP_NAME_PINNED[Math.min(2, pins.length)], !piece.named && 'sr-only')} data-group-name="">
+                        <span className={cn('sticky right-2 inline-block @[28rem]:right-3', GROUP_NAME_HELD[leadCount], outgrows && piece.pin === undefined && GROUP_NAME_PINNED[Math.min(2, pins.length)], !piece.named && 'sr-only')} data-group-name="">
                           {g?.onDrill !== undefined ? (
                             <button type="button" onClick={g.onDrill} className={DRILL_CLASSES}>
                               {g.header}
@@ -361,6 +370,8 @@ export function DataTable<Row extends RowData>({
                         'bg-stone-200 py-2 align-bottom font-regular text-stone-600',
                         pad,
                         spec.numeric ? 'text-right' : 'text-left',
+                        // A held width: the frame's spare room goes to the other columns.
+                        spec.wrapHeader === true && '@[28rem]:w-40',
                         leadClasses(spec.id),
                         pinClasses(spec.id, true),
                       )}
@@ -369,6 +380,8 @@ export function DataTable<Row extends RowData>({
                         <button type="button" onClick={spec.onDrill} className={cn(DRILL_CLASSES, spec.numeric && 'text-right')}>
                           {spec.header}
                         </button>
+                      ) : spec.wrapHeader === true ? (
+                        <span className={cn('block max-w-34', spec.numeric && 'ml-auto')}>{spec.header}</span>
                       ) : (
                         spec.header
                       )}

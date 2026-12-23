@@ -24,7 +24,7 @@ import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
 import { planCountsCare } from '@intake/longTermCare'
-import { composeVerdictStateNote } from '../../stateTaxDisclosure'
+import { composeStrategyStateNote } from '../../stateTaxDisclosure'
 import { solveFactsFor } from '../../solveFacts'
 import { workingPickLines } from '../../workingPickLines'
 import { armFigure, heroWords, metricWords } from './strategiesView'
@@ -90,7 +90,7 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
   if (view.bars === undefined) return { kind: 'words', words: view.grade.heroLine }
   const { hero, average } = heroWords(view, healthcarePriced)
   const speaksState = view.disclosures.some((d) => d.id === 'state-tax')
-  const stateClause = composeVerdictStateNote(pricedState, false, planCountsCare(snapshot.draft.longTermCareByPerson))
+  const stateClause = composeStrategyStateNote(pricedState, speaksState, planCountsCare(snapshot.draft.longTermCareByPerson))
   const top = Math.max(view.bars.winner, view.bars.baseline, 0)
   const lattice = niceLattice(top)
   const bar = (name: string, statistic: number): SummaryBar => ({
@@ -115,6 +115,6 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
     ...(view.grade.deltaQualifier !== undefined ? { qualifier: view.grade.deltaQualifier } : {}),
     ...(view.grade.shapeNote !== undefined ? { shapeNote: view.grade.shapeNote } : {}),
     description: view.workingNotes !== undefined ? copy.taxStratSummaryDescriptionMiddle : copy.taxStratSummaryDescription,
-    footnotes: [...view.disclosures.map((d) => d.text), ...(workingPickLines(snapshot)?.stop ?? []), ...(!speaksState && stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
+    footnotes: [...view.disclosures.map((d) => d.text), ...(workingPickLines(snapshot)?.stop ?? []), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
   }
 }

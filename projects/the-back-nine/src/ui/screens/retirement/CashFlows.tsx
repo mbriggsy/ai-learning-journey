@@ -143,6 +143,7 @@ function kitColumns(nodes: readonly CfNode[], onDrill: (drill: SummaryDrill) => 
       ...(n.pin === true ? { pin: true } : {}),
       ...(n.rowHeader === true ? { rowHeader: true } : {}),
       ...(n.spanGroup === true ? { spanGroup: true } : {}),
+      ...(n.wrapHeader === true ? { wrapHeader: true } : {}),
     }
   })
 }

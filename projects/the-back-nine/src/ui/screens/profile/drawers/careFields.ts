@@ -1,11 +1,11 @@
 /**
  * src/ui/screens/profile/drawers/careFields.ts: the pure half of Goals' Long-term care drawer (the build menu's Build 1,
  * 2026-12-23). One section per person: a kind of care, its yearly cost in today's dollars, and how many years. A kind
- * fills in a national cost he can change. A person with a kind and no cost is refused on Save, so a saved answer is
+ * fills in a national cost, in the dollars of the plan's first year, and he can change it. A person with a kind and no cost is refused on Save, so a saved answer is
  * always whole. "No care cost" for both is saved too, as their answer; it runs as a blank card does.
  */
 import { CARE_YEARS_MAX, CARE_YEARS_MIN, type LongTermCareEntryV25, type LongTermCareKind } from '@shared/model'
-import { hasCareCost } from '@intake/longTermCare'
+import { hasCareCost, typicalCareCostFor } from '@intake/longTermCare'
 import { LONG_TERM_CARE_TYPICAL } from '@intake/referenceData'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '../../../copy'
@@ -28,17 +28,17 @@ export type CareField = 'cost0' | 'cost1'
 /** The years a care need can last, for the drawer's list. */
 export const CARE_YEARS: readonly number[] = Array.from({ length: CARE_YEARS_MAX - CARE_YEARS_MIN + 1 }, (_, i) => CARE_YEARS_MIN + i)
 
-/** The national cost a kind fills in, or nothing for an amount of his own. */
-export function typicalCareCost(kind: CarePick): number | undefined {
-  return kind === 'none' || kind === 'own' ? undefined : LONG_TERM_CARE_TYPICAL.yearly[kind]
+/** The national cost a kind fills in for a plan that starts in `startCalendarYear`, or nothing for an amount of his own. */
+export function typicalCareCost(kind: CarePick, startCalendarYear: number): number | undefined {
+  return kind === 'none' || kind === 'own' ? undefined : typicalCareCostFor(kind, startCalendarYear)
 }
 
 /** What a never-answered drawer opens with: RightCapital's default, home care for two years. It counts only once saved. */
-const DEFAULT_PERSON: CarePersonForm = {
+const defaultPerson = (startCalendarYear: number): CarePersonForm => ({
   kind: LONG_TERM_CARE_TYPICAL.defaultKind,
-  yearlyCost: LONG_TERM_CARE_TYPICAL.yearly[LONG_TERM_CARE_TYPICAL.defaultKind],
+  yearlyCost: typicalCareCostFor(LONG_TERM_CARE_TYPICAL.defaultKind, startCalendarYear),
   years: LONG_TERM_CARE_TYPICAL.defaultYears,
-}
+})
 const NO_COST: CarePersonForm = { kind: 'none', yearlyCost: undefined, years: LONG_TERM_CARE_TYPICAL.defaultYears }
 
 /** Whether nobody has answered the card yet: the drawer then opens with the default, and says nothing counts before Save. */
@@ -49,7 +49,10 @@ export function careNeverAnswered(d: ScenarioDraft): boolean {
 /** `readOnly`: a view-only tab has no Save, so a never-answered plan opens on what it counts, no cost, never the default. */
 export function careFormFrom(d: ScenarioDraft, readOnly = false): CareForm {
   const saved = d.longTermCareByPerson
-  if (saved === undefined) return { people: readOnly ? [NO_COST, NO_COST] : [DEFAULT_PERSON, DEFAULT_PERSON] }
+  if (saved === undefined) {
+    const opened = readOnly ? NO_COST : defaultPerson(d.startCalendarYear)
+    return { people: [opened, opened] }
+  }
   const person = (i: 0 | 1): CarePersonForm => {
     const entry = saved[i]
     return hasCareCost(entry) ? { kind: entry.kind, yearlyCost: entry.yearlyCost, years: entry.years } : NO_COST
@@ -58,9 +61,9 @@ export function careFormFrom(d: ScenarioDraft, readOnly = false): CareForm {
 }
 
 /** A person's section after a new kind is chosen: the kind's national cost replaces the figure; his own amount keeps it. */
-export function withCareKind(person: CarePersonForm, kind: CarePick): CarePersonForm {
+export function withCareKind(person: CarePersonForm, kind: CarePick, startCalendarYear: number): CarePersonForm {
   if (kind === 'none') return { ...person, kind, yearlyCost: undefined }
-  return { ...person, kind, yearlyCost: typicalCareCost(kind) ?? person.yearlyCost }
+  return { ...person, kind, yearlyCost: typicalCareCost(kind, startCalendarYear) ?? person.yearlyCost }
 }
 
 export function buildCare(d: ScenarioDraft, form: CareForm): Built<CareField> {

@@ -397,7 +397,7 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
     // The affirmation and its residual ship together (the affirmation alone would claim all of Medicare is priced). The
     // residual carries the page's one state clause and the extras' held-flat sentence.
     copy.verdictMedicarePriced,
-    composeVerdictMedicareResidual(priced),
+    composeVerdictMedicareResidual(priced, false),
     // No typical-figure note here: each person's line under the Medicare card says it ({@link extrasBlock}).
     // Under the bigger discount no line ends the discount, so its survivor note names the smaller discount instead.
     marketplace ? (draft.enhancedSubsidies === true ? copy.healthSurvivorNoteEnhanced : copy.controlHealthSurvivorNote) : copy.healthSurvivorNoteMedicare,

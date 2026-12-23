@@ -22,7 +22,13 @@ import { lintCopy } from '../copyGuard'
 
 describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps in place)', () => {
   it('UNPRICED (undefined) is the shipped monolith, VERBATIM — a non-priced/elsewhere/unbuilt/degenerate household reads today’s words', () => {
-    expect(composeVerdictMedicareResidual(undefined)).toBe(copy.verdictMedicareResidual)
+    expect(composeVerdictMedicareResidual(undefined, false)).toBe(copy.verdictMedicareResidual)
+  })
+
+  it('a plan that counts no long-term care cost says so last, once, priced or not', () => {
+    for (const s of [undefined, 'NC', 'PA', 'FL'] as const) {
+      expect(composeVerdictMedicareResidual(s, true)).toBe(`${composeVerdictMedicareResidual(s, false)} B9 counts no long-term care cost.`)
+    }
   })
 
   it('the split cannot drift from the monolith: verdictMedicareResidual starts with the lead and ends with the tail', () => {
@@ -35,17 +41,17 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
   })
 
   it('each PRICED state NAMES the state, affirms it is COUNTED on top of the spending, and drops the unpriced "doesn’t work out your state’s income tax" clause', () => {
-    const nc = composeVerdictMedicareResidual('NC')
+    const nc = composeVerdictMedicareResidual('NC', false)
     expect(nc).toContain('North Carolina')
     expect(nc).toContain('income tax on top of your spending')
     expect(nc, 'the unpriced "doesn’t work out your state’s income tax" clause dies for a priced household').not.toContain('doesn’t work out your state’s income tax')
 
-    const pa = composeVerdictMedicareResidual('PA')
+    const pa = composeVerdictMedicareResidual('PA', false)
     expect(pa).toContain('Pennsylvania')
     expect(pa, 'PA is honest about its near-zero reality').toContain('most retirement income is untaxed there')
     expect(pa).not.toContain('doesn’t work out your state’s income tax')
 
-    const fl = composeVerdictMedicareResidual('FL')
+    const fl = composeVerdictMedicareResidual('FL', false)
     expect(fl, 'FL names the genuinely-zero fact').toContain('Florida has no state income tax')
     expect(fl).not.toContain('doesn’t work out your state’s income tax')
   })
@@ -64,12 +70,12 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
     // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).
     expect(copy.verdictResidualLead).toBe('B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.
-    expect(composeVerdictMedicareResidual('PA')).toContain('B9 leaves out the tax on pay. B9 raises the premiums beyond Part B each year, faster than other prices.')
+    expect(composeVerdictMedicareResidual('PA', false)).toContain('B9 leaves out the tax on pay. B9 raises the premiums beyond Part B each year, faster than other prices.')
   })
 
   it('the affirmation NEVER renders alone — every priced variant ships WITH the narrowed residual (the still-flat clause)', () => {
     for (const s of ['NC', 'PA', 'FL'] as const) {
-      const out = composeVerdictMedicareResidual(s)
+      const out = composeVerdictMedicareResidual(s, false)
       expect(out, `${s} ships the residual sibling`).toContain(copy.verdictResidualTail.trim())
       expect(out, `${s} ships the lead`).toContain(copy.verdictResidualLead)
     }
@@ -77,7 +83,7 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
 
   it('NEVER an optimization claim (§V/S2.8): no priced variant claims the recommendation was state-optimized, and none quotes a rate (hawk veto)', () => {
     for (const s of [undefined, 'NC', 'PA', 'FL'] as const) {
-      const out = composeVerdictMedicareResidual(s)
+      const out = composeVerdictMedicareResidual(s, false)
       expect(out.toLowerCase(), `${s}: no optimization language`).not.toMatch(/optimi|optimal|state-optimi/)
       // The verdict surface is free-numeral gated; the composed residual quotes the STATE, never a
       // rate — a stray digit would be a rate/dollar leak (the hawk veto's exact target).
@@ -281,8 +287,9 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
   })
 
   it('UNPRICED + no residual: the monolith’s own two state sentences, VERBATIM (drift-pin: the standalone words are a substring of the shipped residual)', () => {
-    const note = composeVerdictStateNote(undefined, false, false)
+    const note = composeVerdictStateNote(undefined, false, true)
     expect(note).toBe(copy.verdictStateUnpricedNote)
+    expect(composeVerdictStateNote(undefined, false, false), 'no care cost: said last').toBe(`${copy.verdictStateUnpricedNote} B9 counts no long-term care cost.`)
     expect(
       copy.verdictMedicareResidual,
       'the standalone words are lifted from the residual, never re-typed',

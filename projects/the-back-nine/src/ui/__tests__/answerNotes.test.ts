@@ -212,7 +212,12 @@ describe('W9-R7 (KTD5): every note reads the ANSWERED draft whole', () => {
     const n = notesAt(elsewhere)
     expect(n.statePricedNote).toBeUndefined()
     expect(n.medicarePricedNote).toBe(false)
-    expect(n.stateNote).toBe(copy.verdictStateUnpricedNote)
+    expect(n.stateNote).toBe(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`)
+    const care = { ...elsewhere, longTermCareByPerson: [{ kind: 'none' }, { kind: 'home', yearlyCost: 60_000, years: 2 }] } as const
+    expect(notesAt(care).stateNote, 'a care cost: nothing to say').toBe(copy.verdictStateUnpricedNote)
+    // Everyone 65 or older: the Medicare residual carries the state clause, so it carries this too.
+    expect(notesAt(nc).medicarePriced!.residual.endsWith(copy.careVerdictNone)).toBe(true)
+    expect(notesAt({ ...nc, longTermCareByPerson: care.longTermCareByPerson }).medicarePriced!.residual).not.toContain(copy.careVerdictNone)
   })
 
   it('with NO answer on screen, every note is absent — none is ever read off the live draft', () => {

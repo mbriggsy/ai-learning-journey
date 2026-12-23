@@ -86,6 +86,8 @@ export interface CfLeaf {
   readonly rowHeader?: boolean
   /** Drawn once per row group, spanning its rows (the paired form's year). */
   readonly spanGroup?: boolean
+  /** A header that wraps in a held measure ({@link FieldSpec.wrapHeader}). */
+  readonly wrapHeader?: boolean
 }
 
 export interface CfGroup {
@@ -258,6 +260,8 @@ interface FieldSpec {
   readonly afterWord?: (y: LaterYear) => string | null
   /** From the run-out on, a year that paid nothing prints 0: a blank there would read as "not worked out". */
   readonly zeroFromRunOut?: boolean
+  /** Its header is far longer than its figures ("…, part of Spending"): it wraps, so the column is no wider than it needs. */
+  readonly wrapHeader?: boolean
 }
 
 /** A year after the run-out year (`shownLaterYears`). */
@@ -301,7 +305,7 @@ function fieldCell(f: FieldSpec, r: LedgerYearRow): CfCell {
   return cellOf(figureOf(f, r))
 }
 
-const leaf = (f: FieldSpec): CfLeaf => ({ kind: 'leaf', id: f.id, header: f.header, numeric: f.word === undefined, ...(f.pin === true ? { pin: true } : {}) })
+const leaf = (f: FieldSpec): CfLeaf => ({ kind: 'leaf', id: f.id, header: f.header, numeric: f.word === undefined, ...(f.pin === true ? { pin: true } : {}), ...(f.wrapHeader === true ? { wrapHeader: true } : {}) })
 
 /** Gap 5's one-time money (KTD9): the year's total coming in (Other inflows) and the same total going into taxable
  *  (Planned saving's drill), each the engine's one row field. An item's amount is the household's own, so year 0's
@@ -425,14 +429,14 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
             // Gap 4's U10: the part of Spending that is loan payments, the row's own field (written only in a year a loan is
             // charged, so a plan with none never draws the column: the header's empty-column law). Year 0's is the
             // household's own payments, exact as the Spending that holds it.
-            { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, after: priced((y) => (y.loanOwed > 0 ? y.loanPaid : undefined)), zeroFromRunOut: true, entered: (r) => !asPaid(r), drillOnly: true },
+            { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, after: priced((y) => (y.loanOwed > 0 ? y.loanPaid : undefined)), zeroFromRunOut: true, entered: (r) => !asPaid(r), drillOnly: true, wrapHeader: true },
             // Build 1: the part of Spending that is long-term care, the row's own field (written only in a care year, so a
             // plan with no care cost never draws the column). Grown above prices, so never printed as an entered figure. Blank
             // in a run-out year as paid: the row holds what care cost, and Spending what was paid, which can be less.
-            { id: 'care', header: copy.cashFlowsColCare, read: (r) => (asPaid(r) ? undefined : r.careCost), drillOnly: true },
+            { id: 'care', header: copy.cashFlowsColCare, read: (r) => (asPaid(r) ? undefined : r.careCost), drillOnly: true, wrapHeader: true },
             { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, after: priced((y) => y.premiums.acaNet) },
             { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, after: priced((y) => y.premiums.medicare) },
-            { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, after: priced((y) => y.premiums.irmaaSurcharge), drillOnly: true },
+            { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, after: priced((y) => y.premiums.irmaaSurcharge), drillOnly: true, wrapHeader: true },
             { id: 'medicare-extras', header: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras, after: priced((y) => y.premiums.medicareExtras) },
           ],
         },
@@ -744,7 +748,7 @@ export function headerRows(columns: readonly CfNode[]): string[][] {
 export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[], closing: readonly string[] = []): string {
   const leaves = leavesOf(columns)
   // A header's no-break spaces hold its words together on the page (`cashFlowsColPayIncomeTax`); a file carries plain ones.
-  const heads = headerRows(columns).map((cells) => cells.map((c) => c.replace(/\u00a0/g, ' ')))
+  const heads = headerRows(columns).map((cells) => cells.map((c) => c.replace(/\u00a0/g, ' ').replace(/\u2060/g, '')))
   // The page's own lines close the file (`csvClosing`): one empty row, then each line in the first cell of its own row.
   const lines = [...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? '')), ...(closing.length > 0 ? [[], ...closing.map((l) => [l])] : [])]
   return lines.map((cells) => cells.map(csvField).join(',')).join('\r\n')

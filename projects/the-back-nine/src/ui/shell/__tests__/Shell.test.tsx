@@ -198,7 +198,7 @@ describe('Shell — the answer the table waits on', () => {
     const unpriced = heldLanes()
     renderRoom(snapshotWith(finalAnswer()), unpriced.lanes)
     await unpriced.settleAll('run')
-    expect(screen.getByText(copy.verdictStateUnpricedNote)).toBeInTheDocument()
+    expect(screen.getByText(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`)).toBeInTheDocument()
     cleanup()
     const priced = heldLanes()
     const nc = DEV_SEEDS.nc
@@ -208,7 +208,7 @@ describe('Shell — the answer the table waits on', () => {
     )
     await priced.settleAll('run')
     expect(screen.getByRole('table')).toBeInTheDocument()
-    expect(screen.queryByText(copy.verdictStateUnpricedNote)).toBeNull()
+    expect(screen.queryByText(copy.verdictStateUnpricedNote, { exact: false })).toBeNull()
   })
 })
 

@@ -195,8 +195,9 @@ export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: n
  *  - in the plan's own year, is dated today, the figure it replaces kept;
  *  - on a SAVED plan behind the calendar, is refused, with where to go: one balance must never move a plan whose other
  *    balances are last year's (the header);
- *  - on a plan never saved and behind the calendar (a setup left open over New Year), moves it as the pick-up of a kept
- *    setup does (`IntakeApp`), and is dated today.
+ *  - on a plan never saved and behind the calendar (a setup left open over New Year), is dated today and moves the plan as
+ *    the pick-up of a kept setup does (`movedToYear`'s `pick-up`): the balances he has not entered are last year's, so one
+ *    with no day is dated in that year, never left for the first Save to date.
  */
 export function buildAccountSave(
   d: ScenarioDraft,
@@ -224,5 +225,5 @@ export function buildAccountSave(
   const accounts = [...built.draft.enteredAccounts]
   accounts[at] = withBalanceEntered(was, now, today)
   const dated = { ...built.draft, enteredAccounts: accounts }
-  return year === null ? { ok: true, draft: dated } : { ok: true, draft: movedToYear(dated, year, 'drawer'), base: movedToYear(d, year, 'drawer') }
+  return year === null ? { ok: true, draft: dated } : { ok: true, draft: movedToYear(dated, year, 'pick-up'), base: movedToYear(d, year, 'pick-up') }
 }

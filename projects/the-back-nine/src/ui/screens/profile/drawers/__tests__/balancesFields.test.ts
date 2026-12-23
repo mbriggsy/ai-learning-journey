@@ -9,6 +9,7 @@ import type { EnteredAccount } from '@shared/model'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { movedToYear } from '../../../../planMove'
+import { oldBalancesOf } from '../../../../resultSave'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
 import { profileStore } from '../../__tests__/profileStore'
 import { accountFormFromDraft } from '../accountFields'
@@ -361,6 +362,21 @@ describe('an account’s own drawer', () => {
     expect([built.draft.startCalendarYear, built.base?.startCalendarYear]).toEqual([2027, 2027])
     expect(built.draft.enteredAccounts[0]).toMatchObject({ valueToday: 777_000, balanceAsOf: NEXT_YEAR })
     expect(built.draft.people[0].currentAge).toBe(working.people[0].currentAge! + 1)
+  })
+
+  it('…and dates the balances he has not entered in last year’s, so the old-balance line names them; the look-back income keeps its half', () => {
+    // Kept from before balances had days, picked up in December, and its tab left open over New Year.
+    const [ira] = DEV_SEEDS.retired.enteredAccounts
+    const d: ScenarioDraft = { ...DEV_SEEDS.retired, enteredAccounts: [ira!, { ...ira!, id: 'second', valueToday: 80_000 }], health: { ...DEV_SEEDS.retired.health, irmaaMagiSeed: [80_000, 85_000] } }
+    expect(d.enteredAccounts.some((a) => 'balanceAsOf' in a), '[test setup] no balance has a day').toBe(false)
+    const form = accountFormFromDraft(d, { index: 0 })
+    const built = buildAccountSave(d, 0, form, { ...form, valueToday: 1_050_000 }, NEXT_YEAR)
+    expect(built.ok, JSON.stringify(built)).toBe(true)
+    if (!built.ok) return
+    expect(built.draft.startCalendarYear).toBe(2027)
+    expect(built.draft.enteredAccounts.map((a) => [a.valueToday, a.balanceAsOf])).toEqual([[1_050_000, NEXT_YEAR], [80_000, day(2026, 12, 31)]])
+    expect(oldBalancesOf(built.draft, NEXT_YEAR)).toEqual([{ index: 1, year: 2026 }])
+    expect(built.draft.health.irmaaMagiSeed).toEqual([85_000, undefined])
   })
 
   it('a new account with a balance is dated the day it is entered', () => {

@@ -138,6 +138,13 @@ describe('Savings', () => {
     expect(netWorthView(noAccounts, undefined, true).investment.empty).toBe(copy.profileNetWorthNoAccountsReadOnly)
   })
 
+  it('the balances button: with an account, or on a plan behind the calendar even with none; never on a read-only tab', () => {
+    const none = { ...working, enteredAccounts: [] }
+    const shown = (d: ScenarioDraft, readOnly: boolean, behind: boolean) => netWorthView(d, undefined, readOnly, undefined, behind).balances !== null
+    expect([shown(working, false, false), shown(none, false, false), shown(none, false, true)]).toEqual([true, false, true])
+    expect([shown(working, true, true), shown(none, true, true)]).toEqual([false, false])
+  })
+
   it('of two IRAs inherited in one year, one named by the household: the other needs no "(2 of 2)"', () => {
     const first = DEV_SEEDS.inherited.enteredAccounts.find((a) => a.kind === 'inherited-ira')!
     const pair = (name?: string): ScenarioDraft => ({

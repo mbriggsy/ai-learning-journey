@@ -9651,7 +9651,7 @@ const TYPED_MOVED_OWN_NOTE_PARTS = [
  *  moves into it). The scope typed by hand from the probe (`workingYearCostTypedBelowDoor(d, true)`). */
 const TYPED_MOVED_GATE_DOOR: GateDoorWords = {
   ...UPDATE_GATE_DOOR,
-  scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can.',
+  scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over.',
 }
 /** `note` — the gate's one note (its text, read as `innerText`; every arm draws exactly one since the walk-9 form
  *  council's call (1a): the typed-and-moved arms' line carries the moved clause, and the second note they once drew, the

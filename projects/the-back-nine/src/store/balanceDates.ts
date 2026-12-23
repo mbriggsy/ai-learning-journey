@@ -68,3 +68,7 @@ export function withUndatedFrom(accounts: readonly EnteredAccount[], year: numbe
   const lastDay = Date.UTC(year, 11, 31) / 86_400_000
   return accounts.some(undated) ? accounts.map((a) => (undated(a) ? { ...a, balanceAsOf: lastDay } : a)) : accounts
 }
+
+/** Does the plan hold a balance entered before `year`? One with no day on it is from before balances had days, so it counts. */
+export const holdsBalanceBefore = (accounts: readonly EnteredAccount[], year: number): boolean =>
+  accounts.some((a) => a.valueToday !== undefined && (a.balanceAsOf === undefined || a.balanceAsOf < Date.UTC(year, 0, 1) / 86_400_000))

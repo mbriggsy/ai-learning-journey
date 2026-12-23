@@ -12,6 +12,7 @@ import { epochDayToCalendarYear } from '@store/staleness'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { currentEpochDay } from '../../../../scenarioFromDraft'
+import { planClockAnchor } from '../../../../bandAnnotations'
 import { ProfilePages } from '../../ProfilePages'
 import { DrawerFor } from '../../drawerHost'
 import { profileStore } from '../../__tests__/profileStore'
@@ -68,7 +69,7 @@ function NetWorthHost({ model, readOnly = false }: { readonly model: MemoryModel
       agedBalancesYear={undefined}
       answer={snap.answer}
       refiguring={snap.refiguring}
-      anchor={{ startCalendarYear: snap.draft.startCalendarYear, yearsSincePlanBuilt: 0 }}
+      anchor={planClockAnchor(snap.draft.startCalendarYear, YEAR)}
       onDrawerOpen={() => {}}
     />
   )
@@ -167,7 +168,7 @@ describe('Save', () => {
     const { model, dialog, row, save } = openFromNetWorth(d)
     expect(dialog).toHaveAccessibleName(slots.balancesMoveTitle(YEAR))
     const block = dialog.querySelector('[data-balances-move]')!
-    for (const line of [slots.balancesMoveIntro(YEAR - 1, YEAR), slots.balancesMoveCheck(YEAR), copy.balancesMoveAsks]) expect(block).toHaveTextContent(line)
+    for (const line of [slots.balancesMoveIntro(YEAR - 1, YEAR), slots.balancesMoveCheck(YEAR, false), copy.balancesMoveAsks]) expect(block).toHaveTextContent(line)
     expect(block, 'no saved recommendation, so none is worked out again').not.toHaveTextContent(copy.balancesMoveRecommendation)
     expect(block.querySelector('[data-balances-passed]'), 'no cost has ended').toBeNull()
     expect(within(dialog).queryByText(copy.balancesDrawerIntro), 'a blank box keeps nothing here').toBeNull()
@@ -250,6 +251,27 @@ describe('the frame’s laws', () => {
     expect(within(dialog).queryByRole('button', { name: copy.profileDrawerSave })).toBeNull()
     expect(within(dialog).queryByRole('button', { name: slots.balancesMoveSave(YEAR) })).toBeNull()
     expect(dialog.querySelector('[data-balances-move]')).toBeNull()
+  })
+
+  it('pay and deposits are named only where someone works', () => {
+    const first = (d: ScenarioDraft) => {
+      const { dialog } = openFromNetWorth(planOf(YEAR - 1, d))
+      const words = dialog.querySelector('[data-balances-move]')!.textContent!
+      cleanup()
+      return words
+    }
+    expect(first(DEV_SEEDS.date)).toContain(`Check your pay, spending and deposits for ${YEAR}.`)
+    expect(first(COUPLE)).toContain(`Check your spending for ${YEAR}.`)
+  })
+
+  it('no accounts on a plan behind the calendar: Net Worth shows the button, and Save moves the plan with nothing to enter', async () => {
+    const { model, dialog, save } = openFromNetWorth({ ...planOf(YEAR - 1), enteredAccounts: [] })
+    expect(within(dialog).getByText(copy.balancesNoAccountsMove)).toBeInTheDocument()
+    expect(within(dialog).queryByText(copy.balancesNoAccounts), 'an account added before the move is refused').toBeNull()
+    save(slots.balancesMoveSave(YEAR))
+    expect(model.getSnapshot().draft.startCalendarYear).toBe(YEAR)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('button', { name: copy.profileNetWorthBalancesCta }), 'in its own year, nothing to enter').toBeNull()
   })
 
   it('no accounts: no button on Net Worth, and the drawer says where to add one', () => {

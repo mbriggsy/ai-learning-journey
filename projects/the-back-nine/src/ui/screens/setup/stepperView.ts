@@ -207,8 +207,9 @@ function goalsCards(d: ScenarioDraft, cards: readonly CardView[]): readonly Card
 }
 
 /** `balances`: the balances' year frame on a re-walk of a saved plan (IntakeApp's `balancesYearFor`), so the Income
- *  step's inheritance or gift cards read R15 as the shell's do; absent before any save. */
-export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: BalancesYear): SetupPage {
+ *  step's inheritance or gift cards read R15 as the shell's do; absent before any save. `behind`: the calendar is past the
+ *  plan's first year (`netWorthView`). */
+export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: BalancesYear, behind = false): SetupPage {
   switch (step) {
     case 'family':
       return { kind: 'cards', view: { ...familyView(d), intro: copy.setupIntroFamily } }
@@ -234,7 +235,7 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
         kind: 'net-worth',
         // The balances drawer only on a saved plan's re-walk, where an account's own drawer can send him to it
         // (`buildAccountSave`). In a setup never saved, each account's own drawer asks its balance.
-        view: { ...netWorthView(d, undefined, false), ...(balances === undefined ? { balances: null } : {}), intro: d.people.some((p) => p.workStatus === 'working') ? copy.setupIntroNetWorthAfterSavings : copy.setupIntroNetWorth },
+        view: { ...netWorthView(d, undefined, false, undefined, behind), ...(balances === undefined ? { balances: null } : {}), intro: d.people.some((p) => p.workStatus === 'working') ? copy.setupIntroNetWorthAfterSavings : copy.setupIntroNetWorth },
       }
     case 'expenses': {
       const base = expensesView(d)

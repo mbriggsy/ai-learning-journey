@@ -250,6 +250,14 @@ describe('a later year owes every balance before the plan moves', () => {
     expect(one.ok && one.draft.enteredAccounts[0]!.valueToday).toBe(0)
   })
 
+  it('a mix that changes over the years: a change still to come asks him to check each account’s mix; one that is over by the new year says so, in the Goals card’s words', () => {
+    const { mixPath: _none, ...plain } = working
+    const until = (byYear: number): ScenarioDraft => ({ ...plain, mixPath: { stockPct: 50, bondPct: 40, cashPct: 10, byYear } })
+    const extra = (d: ScenarioDraft) => moveChecks(d, 2027).filter((s) => !moveChecks(plain, 2027).includes(s))
+    expect(extra(until(2028))).toEqual([slots.balancesMoveCheckMix(2027)])
+    for (const over of [2027, 2026]) expect(extra(until(over)), String(over)).toEqual([slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(over, 2027))])
+  })
+
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {
     // 63 in 2026, depositing that age's limit; at 64 the limit is lower.
     const at63 = contributionCeilingFor('401k', 63)!

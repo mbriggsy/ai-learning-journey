@@ -2186,13 +2186,13 @@ export const copy = {
   // build 2's dollars clause and, where the spending rose, what a check at the quote adds (R12; the U11 walk's
   // (ae)) — framed by this lead and, where the tab can save, this pointer to where it changes.
   stalenessPayCheckGateLead: 'Your answer still uses your last figure for “Expenses while you work”.',
-  // BOTH gate choices reach W (b9-7, three first looks asked which button fixes it): "Still about right"
-  // lands on the answer, whose standing line opens the panel at the W row; "Something’s changed" routes
-  // into the walk (`IntakeApp` `onUpdate`), whose W step will not complete on a stale answer. The door sentence
-  // is a slot in the draft's act since U11 walk 5's (bj) (`slots.workingCostStaleGateDoorUpdate` / `…Confirm`).
-  // The moved left-over line's own door sentence (build 2's R12), unchanged words under their own key since the W
-  // line's door took the act's: its "it" and "below" are the register's *The moved left-over note gives no year…*.
-  stalenessLeftOverGateDoor: 'Both buttons on this page lead to where you can change what you said.',
+  // The FIRST gate button reaches W (b9-7, three first looks asked which button fixes it): "Still about right"
+  // lands on the answer, whose standing line opens the panel at the W row. "Something’s changed" opens Net Worth's
+  // balances drawer since "Fresh balances" (2026-12-23), which has no W, so no door sentence here sends him through it.
+  // W's own is a slot in the draft's act since U11 walk 5's (bj) (`gateScope` and `slots.workingCostStaleGateRoute`).
+  // This one is the moved left-over line's (build 2's R12): its "it" is the register's *The moved left-over note gives
+  // no year…*.
+  stalenessLeftOverGateDoor: 'The first button on this page leads to where you can change what you said.',
   // The ROSY-side warning, said after a risen stale sentence (`workingYearLeftOver.workingYearCostStaleNote`)
   // when the household's spending now comes to MORE than the figure it said yes to, or kept (build 2's KTD10)
   // (b9-7, the U10 Caddie card's False-PASS hunt, refuted and survived). Its reason, re-derived for each
@@ -4894,6 +4894,10 @@ export const copy = {
   balancesBoxCash: 'Cash',
   balancesYearlyAfterMove: 'After the move, B9 asks for this account’s yearly figures.',
   balancesNoAccounts: 'No accounts yet. Add one on Net Worth.',
+  // The same on a plan behind the calendar, where Net Worth takes no new balance until the plan has moved.
+  balancesNoAccountsMove: 'No accounts yet. Save to move your plan, then add one on Net Worth.',
+  // What `balancesMoveTrips` names where the mix's change over the years is over by the new year.
+  balancesMoveYourMix: 'your mix',
   planMovedYearClose: 'Close',
   balancesMoveAsks: 'After the move, B9 names each figure it needs again.',
   balancesMoveRecommendation: 'B9 works out the recommended strategy again.',
@@ -6202,6 +6206,9 @@ const midSentence = (thing: string): string => thing.replace(/^Your\b/, 'your')
 /** A list in running text: "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
+/** What to check for a plan's new first year, naming only what the household has (`planMovedYear`, `balancesMoveCheck`). */
+const checkForYear = (year: number, works: boolean, balances: boolean): string =>
+  `Check your ${andList([...(balances ? ['balances'] : []), ...(works ? ['pay', 'spending', 'deposits'] : ['spending'])])} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
 const ACCOUNT_DROP_WORDS: Readonly<Record<AccountDrop, string>> = { funds: 'funds', ticker: 'ticker', mix: 'mix', basis: 'cost basis', forms: '1099 figures' }
@@ -6594,14 +6601,15 @@ const leftOverFellLine = (storedFormatted: string, liveFormatted: string, typedF
 /** The gate's door (U11 walk 5's (bj); its place since council `wf_22858e04-f7a` (2): `section.reentry-door`, the next
  *  sibling after the gate's buttons, so the names sit under the buttons they name). All four walk-5 cold looks hunted
  *  the gate for the W row's "Yes, that’s about right", so it says first that neither of the gate's buttons changes the
- *  figure — the SCOPE sentence, the affirm button's description — then where each leads: the answer's door by its own
- *  label, and the walk, whose W step a stale figure cannot pass (`working-cost-unanswered`; the walk reaches it
- *  second-last, `intakeSteps`). The gate's labels are the catalog's, so it never names a button the gate doesn't draw,
- *  never names the W row's buttons, and never points above or below. `leftOverToo` — the typed-below line carries the
- *  moved left over's clause on this gate (the walk-9 form council's call (1a): its separate note, and that note's door
- *  sentence, are not drawn), so the scope names that fact's noun too, and says no "below" (false at 1536px). */
+ *  figure — the SCOPE sentence, the affirm button's description — then the way to it, the route
+ *  (`workingCostStaleGateRoute`): the first button, then the answer's door by its own label. Only the first: since "Fresh
+ *  balances" (2026-12-23) Update opens Net Worth's balances drawer, which has no place for that figure. The gate's labels
+ *  are the catalog's, so it never names a button the gate doesn't draw, never names the W row's buttons, and never points
+ *  above or below. `leftOverToo` — the typed-below line carries the moved left over's clause on this gate (the walk-9 form
+ *  council's call (1a): its separate note, and that note's door sentence, are not drawn), so the scope names that fact's
+ *  noun too, and says no "below" (false at 1536px). */
 const gateScope = (actVerb: string, heldFormatted: string, leftOverToo: boolean): string =>
-  `Neither button on this page ${actVerb} your $${heldFormatted} figure${leftOverToo ? ' or what you said about the money left over' : ''}. Both lead to where you can.`
+  `Neither button on this page ${actVerb} your $${heldFormatted} figure${leftOverToo ? ' or what you said about the money left over' : ''}.`
 
 /** The at-most sentence's reach where a later run prints short at the quote (U11 walk 3, b9-4, (at)): "adds at
  *  most $5,985 a year" read as every year, and two cold readers netted one year of gain against four short
@@ -9867,9 +9875,10 @@ export const slots = {
    *  them (`marketplaceFigures`), and his own new prices are better. `from`: the year he entered them for. */
   balancesMoveCheckPrices: (from: number, year: number): string =>
     `You entered your marketplace prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals after the move.`,
-  /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. */
+  /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. And
+   *  a mix whose change is over by the new year (`copy.balancesMoveYourMix`), in the Goals card's words. */
   balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
-  balancesMoveCheck: (year: number): string => `Each dollar figure stays as you entered it. Check your pay, spending and deposits for ${year}.`,
+  balancesMoveCheck: (year: number, works: boolean): string => `Each dollar figure stays as you entered it. ${checkForYear(year, works, false)}`,
   /** A plan whose mix changes over the years (`mixPath`): the shift starts from the mix on its accounts, and this drawer asks none. */
   balancesMoveCheckMix: (year: number): string => `Your mix changes over the years. Check each account’s mix for ${year}.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
@@ -9882,10 +9891,12 @@ export const slots = {
   /** The gate, opened in a later year than the plan's first. */
   reentryNewYear: (year: number, planYear: number): string => `It is ${year}. Your plan starts in ${planYear}. Update your balances to move it to ${year}.`,
   /** The line over the pages once a plan has moved to a later year this session: a setup picked up after New Year (it
-   *  moves by itself, `asOfYear`), and a saved plan moved in the balances drawer. Every dollar stays as he entered it,
-   *  in the old year's dollars, while the law's figures are read in the new year's. */
-  planMovedYear: (fromYear: number, year: number): string =>
-    `Your plan now starts in ${year}. You entered your pay, spending and deposits in ${fromYear}. Check them for ${year}.`,
+   *  moves by itself, `movedToYear`), and a saved plan moved in the balances drawer. Every dollar stays as he entered it,
+   *  in the old year's dollars, while the law's figures are read in the new year's. It says nothing of when he entered
+   *  them: he can have changed one this year, before the move. `works`: someone does, so there are pay and deposits to
+   *  check. `balances`: one of them is from before the new year (all are new after the drawer's move). */
+  planMovedYear: (year: number, works: boolean, balances: boolean): string =>
+    `Your plan now starts in ${year}. Your figures are as you entered them. ${checkForYear(year, works, balances)}`,
   /** The gate's other button in a later year: it opens the plan in its own year, whatever the balances are today. */
   reentryAffirmNewYear: (planYear: number): string => `Show my ${planYear} plan as it is`,
   /** Net Worth: the day an account's balance was entered. */

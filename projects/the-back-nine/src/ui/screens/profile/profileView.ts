@@ -972,7 +972,9 @@ function kindAndTreatment(a: EnteredAccount): string {
   return kind.toLowerCase().includes(treatment.toLowerCase()) ? kind : `${kind} · ${treatment}`
 }
 
-export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean, now: LoanMonth = wallMonth()): NetWorthView {
+/** `behind`: the calendar is past the plan's first year. The balances button then shows even with no accounts: it is where a
+ *  saved plan moves, and an account's own drawer sends him to it (`accountBalanceNeedsMove`). */
+export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean, now: LoanMonth = wallMonth(), behind = false): NetWorthView {
   // Each account rounded to the dollar first, then summed: the rule Snapshot's card, Tax Allocation and Balance Sheet
   // print by (`investedKinds`), so the four totals agree to the dollar, cents or not.
   const total = d.enteredAccounts.reduce((s, a) => s + Math.round(countedBalance(a)), 0)
@@ -1025,7 +1027,7 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     opensOn: rows.length === 0 && loanRows.length > 0 ? 'loans' : 'investment',
     hasLoans: loanRows.length > 0,
     add: readOnly ? null : { label: copy.profileAddAccount, items: accountAddItems('net-worth') },
-    balances: readOnly || rows.length === 0 ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
+    balances: readOnly || (rows.length === 0 && !behind) ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
       (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,

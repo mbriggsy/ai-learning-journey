@@ -156,8 +156,9 @@ import IntakeApp from '../IntakeApp'
 import { appModel } from '../appModel'
 import { setupKeeper } from '../setupKeeper'
 import { withBalanceEntered } from '@store/balanceDates'
-import { asOfYear, createSetupKeeper } from '@store/setupDraft'
+import { createSetupKeeper } from '@store/setupDraft'
 import { openVaultDb, readSetupRecord, type VaultDb } from '@store/db'
+import { anyoneWorks, movedToYear } from '../planMove'
 import { scenarioFromDraft, currentEpochDay } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorWorkingYearsStaleVault } from '../devSeeds'
 import { copy, slots } from '../copy'
@@ -356,7 +357,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
       // The moved note's door fact moved into the typed-below door's scope sentence, under the buttons (the tab can save).
       expect(doorText()).toEqual({
         heading: 'To update your $84,000 figure',
-        scope: `Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can. ${TYPED_ROUTE}`,
+        scope: `Neither button on this page updates your $84,000 figure or what you said about the money left over. ${TYPED_ROUTE}`,
       })
     } finally {
       h.model = current
@@ -374,7 +375,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
       expect(document.querySelector('.reentry-notes p.note-parts__opening')?.textContent).toBe(`${TYPED_COUNTS} ${TYPED_AFTER_CLAUSE}`)
       expect(doorText()).toEqual({
         heading: 'To update your $84,000 figure',
-        scope: `Neither button on this page updates your $84,000 figure. Both lead to where you can. ${TYPED_ROUTE}`,
+        scope: `Neither button on this page updates your $84,000 figure. ${TYPED_ROUTE}`,
       })
     } finally {
       h.model = current
@@ -682,8 +683,8 @@ describe('IntakeApp — the U13 re-entry gate (council 2026-07-09, constraints (
       fireEvent.click(screen.getByRole('button', { name: slots.reentryAffirmNewYear(year - 1) }))
       await screen.findByText('result stub')
       expect(document.querySelector('[data-plan-moved]'), 'opening a plan is no move').toBeNull()
-      act(() => appModel.update((d) => asOfYear(d, year)))
-      expect(document.querySelector('[data-plan-moved]')).toHaveTextContent(slots.planMovedYear(year - 1, year))
+      act(() => appModel.update((d) => movedToYear({ ...d, enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, balanceAsOf: currentEpochDay() })) }, year, 'drawer')))
+      expect(document.querySelector('[data-plan-moved] p')?.textContent, 'his balances are the ones he just entered, so they are not named').toBe(slots.planMovedYear(year, anyoneWorks(appModel.getSnapshot().draft), false))
     } finally {
       h.model = fresh
     }
@@ -1103,7 +1104,9 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     cleanup()
     render(<IntakeApp resume={kept(year - 1)} />)
     await screen.findByText('result stub')
-    expect(document.querySelector('[data-plan-moved]')).toHaveTextContent(slots.planMovedYear(year - 1, year))
+    expect(document.querySelector('[data-plan-moved] p')?.textContent, 'nobody works, so no pay and no deposits').toBe(
+      `Your plan now starts in ${year}. Your figures are as you entered them. Check your balances and spending for ${year}.`,
+    )
     fireEvent.click(screen.getByRole('button', { name: copy.planMovedYearClose }))
     expect(document.querySelector('[data-plan-moved]')).toBeNull()
   })
@@ -1135,18 +1138,21 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
 
   it('…and over the stepper for a setup still half typed, where his pay and spending are entered', () => {
     const year = new Date().getFullYear()
-    const kept = (y: number) => ({ draft: { ...DEV_SEEDS.retired, startCalendarYear: y }, step: 'savings', completed: false })
+    const kept = (y: number, enteredAccounts: ScenarioDraft['enteredAccounts'] = DEV_SEEDS.date.enteredAccounts) => ({ draft: { ...DEV_SEEDS.date, enteredAccounts, startCalendarYear: y }, step: 'savings', completed: false })
     render(<IntakeApp resume={kept(year)} />)
     expect(screen.getByText('flow stub')).toBeInTheDocument()
     expect(document.querySelector('[data-plan-moved]'), 'kept this year: nothing moved').toBeNull()
     cleanup()
     render(<IntakeApp resume={kept(year - 1)} />)
     const line = document.querySelector('[data-plan-moved]')
-    expect(line).toHaveTextContent(slots.planMovedYear(year - 1, year))
+    expect(line).toHaveTextContent(`Check your balances, pay, spending and deposits for ${year}.`)
     expect(line).toHaveAttribute('role', 'status')
     fireEvent.click(screen.getByRole('button', { name: copy.planMovedYearClose }))
     expect(document.querySelector('[data-plan-moved]')).toBeNull()
     expect(screen.getByText('flow stub'), 'the setup is where it was').toHaveAttribute('data-start-at', 'savings')
+    cleanup()
+    render(<IntakeApp resume={kept(year - 1, [])} />)
+    expect(document.querySelector('[data-plan-moved]'), 'no balance entered yet, so none to check').toHaveTextContent(`Check your pay, spending and deposits for ${year}.`)
   })
 
   it('a picked-up plan’s home keeps its place in the browser’s history, even over a page address left from before', async () => {

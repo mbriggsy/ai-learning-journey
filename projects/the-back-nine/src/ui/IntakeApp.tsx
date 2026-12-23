@@ -22,6 +22,7 @@ import { draftIdentityKey, firstDateComing, type ScenarioDraft } from '@store/me
 import { deriveSavedRecommendationStatus, type SavedRecommendationStatus } from '@store/savedRecommendation'
 import { mintSavedRecommendation } from '@store/savedRecommendationMint'
 import { CURRENT_SCHEMA_VERSION, type SavedRecommendationV3 } from '@shared/model'
+import { holdsBalanceBefore } from '@store/balanceDates'
 import type { KeptSetup } from '@store/setupDraft'
 import { appModel } from './appModel'
 import { setupKeeper } from './setupKeeper'
@@ -41,7 +42,7 @@ import type { ResultSaveProp } from './saveAnnouncer'
 import { ShellSlot } from './shell/ShellSlot'
 import { Stepper } from './screens/setup/Stepper'
 import { SETUP_STEPS } from './screens/setup/stepperView'
-import { movedToYear } from './planMove'
+import { anyoneWorks, movedToYear } from './planMove'
 import { movesToYear } from './screens/profile/drawers/balancesFields'
 import type { KeptEdit, KeptWriteOutcome } from './screens/retirement/planListView'
 import { LANDING, parseHash, routeEquals, routeHash, routeOfScreen, type Route } from './shell/routes'
@@ -278,13 +279,13 @@ export default function IntakeApp({
   // Gap 5 (R15, R17): the year the balances on screen were entered and whether that is now, for the shell's and the
   // stepper's inheritance or gift cards and drawers alike (`balancesYearFor`: the last commit's year while the balances
   // are unchanged since, today's once they changed). Memoized on the two things it reads, so the pages' memos hold.
-  // The year a plan moved from this session, until he closes its line over the pages (`planMovedYear`). A kept setup moves
-  // at pick-up, below; a saved plan in the balances drawer, seen here as its first year going up.
-  const [movedFrom, setMovedFrom] = useState<number | null>(null)
+  // A plan moved to a later year this session, until he closes its line over the pages (`planMovedYear`). A kept setup
+  // moves at pick-up, below; a saved plan in the balances drawer, seen here as its first year going up.
+  const [planMoved, setPlanMoved] = useState(false)
   const firstYear = snapshot.draft.startCalendarYear
   const firstYearSeen = useRef(firstYear)
   useEffect(() => {
-    if (firstYear > firstYearSeen.current) setMovedFrom(firstYearSeen.current)
+    if (firstYear > firstYearSeen.current) setPlanMoved(true)
     firstYearSeen.current = firstYear
   }, [firstYear])
   const enteredAccounts = snapshot.draft.enteredAccounts
@@ -892,7 +893,7 @@ export default function IntakeApp({
     firstYearSeen.current = draft.startCalendarYear
     appModel.update(() => draft)
     baselineRef.current = draft
-    if (draft.startCalendarYear > kept.startCalendarYear) setMovedFrom(kept.startCalendarYear)
+    if (draft.startCalendarYear > kept.startCalendarYear) setPlanMoved(true)
     lastKeptRef.current = `${draftIdentityKey(draft)}|${resume.completed ? '' : resume.step}|${resume.completed}`
     if (!budgetGoverns(draft.budget) && periodGateTrips(draft)) setPeriodAnswerProven(true)
     setResuming(false)
@@ -963,7 +964,7 @@ export default function IntakeApp({
           setPhase('restore-failed')
           return
         }
-        firstYearSeen.current = hydrated.draft.startCalendarYear // opening a plan is no move (`movedFrom`)
+        firstYearSeen.current = hydrated.draft.startCalendarYear // opening a plan is no move (`planMoved`)
         appModel.update(() => hydrated.draft)
         // The persist seed keeps the DISK's own savedAt (review 2026-07-10): scenarioFromDraft
         // re-stamps a fresh save-day, but persist.scenario's contract is "the LAST COMMITTED
@@ -1189,14 +1190,14 @@ export default function IntakeApp({
   // The one line that says the plan moved to a later year: over the stepper too, where a half-typed setup's pay and
   // spending are entered.
   const movedLine =
-    movedFrom !== null ? (
+    planMoved ? (
       <div
         role="status"
         className="rc-root flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-l-4 border-stone-300 border-l-plum bg-stone-100 px-4 py-3 text-body text-stone-900 wide:px-10"
         data-plan-moved=""
       >
-        <p className="min-w-0">{slots.planMovedYear(movedFrom, firstYear)}</p>
-        <Button variant="neutral" size="sm" onClick={() => setMovedFrom(null)}>
+        <p className="min-w-0">{slots.planMovedYear(firstYear, anyoneWorks(snapshot.draft), holdsBalanceBefore(enteredAccounts, firstYear))}</p>
+        <Button variant="neutral" size="sm" onClick={() => setPlanMoved(false)}>
           {copy.planMovedYearClose}
         </Button>
       </div>

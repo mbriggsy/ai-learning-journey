@@ -81,7 +81,7 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
     if (screen === 'profile-goals') return goalsView(draft)
     return null
   }, [screen, draft, readOnly, balancesYear])
-  const worth = useMemo(() => (screen === 'profile-net-worth' ? netWorthView(draft, agedBalancesYear, readOnly) : null), [screen, draft, agedBalancesYear, readOnly])
+  const worth = useMemo(() => (screen === 'profile-net-worth' ? netWorthView(draft, agedBalancesYear, readOnly, undefined, anchor.yearsSincePlanBuilt > 0) : null), [screen, draft, agedBalancesYear, readOnly, anchor])
   const blueprint = useMemo(
     () =>
       screen === 'profile-blueprint'

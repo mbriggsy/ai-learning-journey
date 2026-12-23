@@ -848,13 +848,13 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
 describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   const GATE_UPDATE = {
     heading: 'To update your $84,000 figure',
-    scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
+    scope: 'Neither button on this page updates your $84,000 figure.',
     route:
       'After “Balances still about right — show my answer”, press “Update your figure” on your answer.',
   }
   const GATE_CONFIRM = {
     heading: 'To confirm or change your $84,000 figure',
-    scope: 'Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can.',
+    scope: 'Neither button on this page confirms or changes your $84,000 figure.',
     route:
       'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer.',
   }
@@ -2648,14 +2648,14 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const d = DEV_SEEDS.datesavedtyped
     const door = {
       heading: 'To update your $84,000 figure',
-      scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
+      scope: 'Neither button on this page updates your $84,000 figure.',
       route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer.`,
     }
     expect(workingYearCostTypedBelowDoor(d, false)).toEqual(door)
     expect(workingYearCostStaleDoor(DEV_SEEDS.datesavedrisen)?.gate, 'the yes it was typed over names the same door').toEqual(door)
     expect(workingYearCostTypedBelowDoor(DEV_SEEDS.datesavedtypedmoved, true)).toEqual({
       ...door,
-      scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can.',
+      scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over.',
     })
     expect(workingYearCostTypedBelowDoor(DEV_SEEDS.datesavedtypedmoved, true)?.scope, 'never a "below" (false at 1536px)').not.toMatch(/\bbelow\b/)
   })

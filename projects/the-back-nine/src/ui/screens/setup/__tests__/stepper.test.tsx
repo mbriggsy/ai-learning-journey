@@ -489,6 +489,12 @@ describe('Next always moves; Complete checks for wrong figures', () => {
     cleanup()
     mount(freshModel(DEV_SEEDS.retired), { startAt: 'net-worth', balancesYear: { year: 2026, enteredNow: false } })
     expect(screen.getByRole('button', { name: copy.profileNetWorthBalancesCta })).toBeInTheDocument()
+    // With no accounts there is a balance to enter nowhere, but a plan behind the calendar still moves there.
+    for (const [first, shown] of [[2026, false], [2025, true]] as const) {
+      cleanup()
+      mount(freshModel({ ...DEV_SEEDS.retired, startCalendarYear: first, enteredAccounts: [] }), { startAt: 'net-worth', balancesYear: { year: first, enteredNow: false } })
+      expect(screen.queryByRole('button', { name: copy.profileNetWorthBalancesCta }) !== null, String(first)).toBe(shown)
+    }
   })
 
   it('the line beside Next says what the browser holds, and nothing once a plan is saved', () => {

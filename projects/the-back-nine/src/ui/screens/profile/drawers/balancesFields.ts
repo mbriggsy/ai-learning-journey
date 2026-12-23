@@ -33,6 +33,7 @@ import { canonicalIdentityToken } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
 import { anyPre65OrUnknown } from '@intake/intakeMap'
 import { carriedPrices } from '@intake/marketplaceFigures'
+import { mixPathPassed } from '@intake/mixPath'
 import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
 import { epochDayToCalendarYear } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -105,6 +106,9 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
  * What the drawer tells him to check before a move to `year`, beyond pay, spending and deposits (`balancesMoveCheck`):
  *  - marketplace prices he entered himself: B9 works the new year's out from them (`marketplaceFigures`), and his own new
  *    prices are better (B9's own follow by themselves and are never stored);
+ *  - a mix that changes over the years. It starts from the accounts' own mix, which a move leaves as he last entered it.
+ *    One that is over by `year` runs no more: B9 then holds that mix for life, often more stocks than he planned, so the
+ *    Goals card's own words for it are said here, before he saves (the review's finding 5);
  *  - each fact the new year alone puts against a rule on another card (a deposit over a new age's limit), in the frame's
  *    own words for a problem elsewhere. Save does not refuse on these; the card they sit on does, when he opens it.
  */
@@ -113,8 +117,9 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const prices = carriedPrices(moved)
   return [
     ...(prices !== null && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(prices.from, year)] : []),
-    // A mix that shifts over the years starts from the accounts' own mix, which a move leaves as he last entered it.
-    ...(d.mixPath !== undefined ? [slots.balancesMoveCheckMix(year)] : []),
+    ...(d.mixPath === undefined
+      ? []
+      : [mixPathPassed(moved) ? slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(d.mixPath.byYear, year)) : slots.balancesMoveCheckMix(year)]),
     ...problemsBroughtIn(d, moved).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
 }

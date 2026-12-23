@@ -1209,10 +1209,10 @@ describe('ReEntry — the surface', () => {
     expect(container.querySelector('.reentry-actions')?.nextElementSibling).toBe(door)
     expect(door.querySelector('h3')?.textContent).toBe('To confirm or change your $84,000 figure')
     const affirm = screen.getByRole('button', { name: copy.reentryAffirmCta })
-    expect(affirm).toHaveAccessibleDescription('Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can.')
+    expect(affirm).toHaveAccessibleDescription('Neither button on this page confirms or changes your $84,000 figure.')
     expect(door.textContent).toBe(
       'To confirm or change your $84,000 figure' +
-        'Neither button on this page confirms or changes your $84,000 figure. Both lead to where you can. ' +
+        'Neither button on this page confirms or changes your $84,000 figure. ' +
         'After “Balances still about right — show my answer”, press “Confirm or change your figure” on your answer.',
     )
     expect(door.textContent).not.toContain('Yes, that’s about right')
@@ -1287,13 +1287,13 @@ describe('ReEntry — the surface', () => {
   const TYPED_GATE_NOTE = { text: TYPED_GATE_LINE, parts: { opening: TYPED_GATE_LINE, segments: [], door: null } }
   const UPDATE_DOOR = {
     heading: 'To update your $84,000 figure',
-    scope: 'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
+    scope: 'Neither button on this page updates your $84,000 figure.',
     route: `After “${copy.reentryAffirmCta}”, press “Update your figure” on your answer.`,
   }
   /** …where the line carries the moved clause (call (1a)): the moved note's door fact in the scope sentence, its noun named. */
   const UPDATE_DOOR_MOVED = {
     ...UPDATE_DOOR,
-    scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over. Both lead to where you can.',
+    scope: 'Neither button on this page updates your $84,000 figure or what you said about the money left over.',
   }
 
   it('R1: `datesavedtyped` as a vault — the typed-below line (one run, its survivor part closing it) in W’s place, drawn as its plain paragraph, and the update act’s door under the buttons naming $84,000; nothing moved, so the door’s plain scope; no anyStale, no rules echo', () => {
@@ -1311,7 +1311,7 @@ describe('ReEntry — the surface', () => {
     ])
     expect(container.querySelector('.reentry-actions')?.nextElementSibling).toBe(container.querySelector('section.reentry-door'))
     expect(screen.getByRole('button', { name: copy.reentryAffirmCta })).toHaveAccessibleDescription(
-      'Neither button on this page updates your $84,000 figure. Both lead to where you can.',
+      'Neither button on this page updates your $84,000 figure.',
     )
   })
 

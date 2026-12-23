@@ -36,12 +36,14 @@ import type { MemoryModel } from '@store/memoryModel'
 import type { KeepStatus } from '@store/setupDraft'
 import type { MissingItem } from '../../missingFactDoors'
 import type { BalancesYear } from '../../resultSave'
+import { currentEpochDay } from '../../scenarioFromDraft'
 import { Button, cn } from '../../kit'
 import { copy } from '../../copy'
 import { CardsPage } from '../profile/CardsPage'
 import { NetWorth } from '../profile/NetWorth'
 import { useDrawerHost } from '../profile/drawerHost'
 import type { DrawerTarget } from '../profile/profileView'
+import { movesToYear } from '../profile/drawers/balancesFields'
 import { SetupPeriodContext, type SetupPeriod } from '../profile/drawers/setupPeriod'
 import { NewPlanDrawer } from './NewPlanDrawer'
 import { StillNeeded } from './StillNeeded'
@@ -246,7 +248,7 @@ export function Stepper({ model, periodConfirmed, askNames, onCancelNewPlan, onC
     onComplete()
   }
 
-  const page = setupPage(draft, step, balancesYear)
+  const page = setupPage(draft, step, balancesYear, movesToYear(draft, currentEpochDay()) !== null)
   const names2 = setupNames(draft)
   const last = index === SETUP_STEPS.length - 1
   // Each step so far, checked: Complete opens the plan only past every one, and the box beside it says so only then

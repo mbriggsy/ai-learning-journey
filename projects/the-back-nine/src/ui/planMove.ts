@@ -38,3 +38,7 @@ export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): Scen
   const { irmaaMagiSeed: _half, ...health } = summed.health
   return { ...summed, health }
 }
+
+/** Whether the move's words name pay and deposits (`slots.planMovedYear`, `slots.balancesMoveCheck`): only a household where
+ *  someone works has them. */
+export const anyoneWorks = (d: Pick<ScenarioDraft, 'people'>): boolean => d.people.some((p) => p.workStatus === 'working')

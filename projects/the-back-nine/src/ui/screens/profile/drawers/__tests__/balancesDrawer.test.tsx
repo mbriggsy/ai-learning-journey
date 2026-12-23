@@ -205,7 +205,7 @@ describe('Save', () => {
       enteredAccounts: [listed, ...d.enteredAccounts],
     }
     const checks = moveChecks(young, YEAR)
-    expect(checks, '[non-vacuity] the prices are named').toContain(slots.balancesMoveCheckPrices(YEAR))
+    expect(checks, '[non-vacuity] the prices are named').toContain(slots.balancesMoveCheckPrices(YEAR - 1, YEAR))
     const { dialog } = openFromNetWorth(young)
     expect([...dialog.querySelectorAll('[data-balances-check]')].map((p) => p.textContent)).toEqual(checks)
     const notes = dialog.querySelector('[data-balances-notes]')

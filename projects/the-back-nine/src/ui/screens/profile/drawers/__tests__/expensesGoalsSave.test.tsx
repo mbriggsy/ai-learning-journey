@@ -5,8 +5,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { applyBundle } from '@intake/whatIf'
 import { isDateRoute } from '@intake/intakeMap'
+import { carriedPrices } from '@intake/marketplaceFigures'
+import { formatMoney } from '@intake/moneyFormat'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { asOfYear } from '@store/setupDraft'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { refusalWords } from '../../../../workbench/railChrome'
@@ -608,6 +611,56 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     d.save()
     expect(d.saved()).toMatchObject({ enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 })
     expect(d.saved().marketplaceArea).toBeUndefined()
+  })
+
+  // The yearly update: his plan moved to 2027 with prices typed for 2026 in it.
+  describe('prices he entered for an earlier year', () => {
+    const moved = asOfYear(nc({ enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 }), 2027)
+    const now = carriedPrices(moved)!
+    const line = (dialog: HTMLElement) => dialog.querySelector('[data-health-prices-carried]')
+
+    it('the boxes hold 2027’s, worked out from them, the line says what he entered, and a Save that changes no price keeps both', () => {
+      const d = open(moved)
+      expect(now.enrolled!, '[non-vacuity]').toBeGreaterThan(1_650)
+      expect(d.plan()).toHaveValue(formatMoney(now.enrolled!))
+      expect(d.benchmark()).toHaveValue(formatMoney(now.slcsp!))
+      expect(line(d.dialog)).toHaveTextContent(
+        'For 2026, you entered $1,500 a month for the plan you’d buy and $1,400 for the benchmark plan. B9 works out 2027’s prices from those. The boxes show them. Enter new prices to replace them.',
+      )
+      expect(d.plan()).toHaveAccessibleDescription(expect.stringContaining('For 2026, you entered'))
+      d.save()
+      expect(d.saved()).toStrictEqual(moved.health)
+    })
+
+    it('one new price drops the year, and the other stays at the 2027 price its box showed', () => {
+      const d = open(moved)
+      d.type(d.benchmark(), '1,800')
+      expect(line(d.dialog)).toHaveTextContent(/^For 2026, you entered \$1,500 a month for the plan you’d buy\. B9 works out 2027’s price from that\. Its box shows it\. Enter a new price to replace it\.$/)
+      d.save()
+      expect(d.saved()).toMatchObject({ enrolledPremiumMonthlyToday: now.enrolled, slcspMonthlyToday: 1_800 })
+      expect('marketplaceQuoteYear' in d.saved()).toBe(false)
+    })
+
+    it('“Use the benchmark price” copies 2027’s benchmark, never the 2026 one', () => {
+      const d = open(moved)
+      act(() => fireEvent.click(within(d.dialog).getByRole('button', { name: copy.healthSameAsBenchmark })))
+      d.save()
+      expect(d.saved()).toMatchObject({ enrolledPremiumMonthlyToday: now.slcsp, slcspMonthlyToday: now.slcsp })
+      expect('marketplaceQuoteYear' in d.saved()).toBe(false)
+    })
+
+    it('a county picked over them leaves no price of his and no year', async () => {
+      const d = open(moved)
+      await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
+      expect(line(d.dialog)).toBeNull()
+      d.save()
+      expect(d.saved()).toMatchObject({ marketplaceArea: '37119', enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined })
+      expect('marketplaceQuoteYear' in d.saved()).toBe(false)
+    })
+
+    it('a plan that never moved shows no line', () => {
+      expect(line(open(nc({ enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 })).dialog)).toBeNull()
+    })
   })
 
   // The review's first find: "I'll type the prices" wiped a price marked "Your price", and Save kept the blank.

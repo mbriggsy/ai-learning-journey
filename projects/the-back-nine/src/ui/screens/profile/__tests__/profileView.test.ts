@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { kindLabel } from '@intake/accountKinds'
+import { carriedPrices } from '@intake/marketplaceFigures'
+import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { asOfYear } from '@store/setupDraft'
 import { workingYearCostStaleNote } from '@intake/workingYearLeftOver'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
@@ -317,6 +320,21 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(card(d, due).note).toBe(slots.marketplacePricesOverdue(2027))
     // Note 39: a $0 kept from before the drawer refused one is named on the card.
     expect(card({ ...d, health: { ...d.health, enrolledPremiumMonthlyToday: 0 } }, due).note).toBe(copy.errHealthPriceZero)
+  })
+
+  // The yearly update: a plan moved to 2027 holds prices he typed for 2026, and the card shows what B9 works out from them.
+  it('the health card of a plan moved to a later year shows the prices worked out for it, and says which year he entered them for', () => {
+    const d: ScenarioDraft = asOfYear({ ...DEV_SEEDS.date, startCalendarYear: 2026, retirementState: 'NC' }, 2027)
+    const card = (x: ScenarioDraft, day = epochDayFromIsoDate('2027-06-01')) => goalsView(x, day).cards.find((c) => c.id === 'health')!
+    const typed = DEV_SEEDS.date.health.enrolledPremiumMonthlyToday!
+    const now = carriedPrices(d)!
+    expect(now.enrolled!, '[non-vacuity] the year moves the price').toBeGreaterThan(typed)
+    expect(card(d).rows[0]!.value).toBe(slots.workbenchFactPerMonth(formatMoney(Math.round(now.enrolled!))))
+    expect(card(d).note).toBe('You entered these prices for 2026. B9 works out 2027’s from them.')
+    const one = { ...d, health: { ...d.health, slcspMonthlyToday: undefined, marketplaceArea: '37119' } }
+    expect(card(one).note).toBe('You entered the plan’s price for 2026. B9 works out 2027’s from it.')
+    expect(card(one, epochDayFromIsoDate('2027-12-01')).note, 'B9’s list past due comes first').toBe(`${slots.marketplacePricesOverdue(2027)} ${card(one).note}`)
+    expect(card({ ...DEV_SEEDS.date, startCalendarYear: 2026 }).note, 'a plan not moved says nothing').toBeUndefined()
   })
 
   // His sit-down's note 21: unanswered, the run adds none of the left over to savings, and the figure alone read as if it did.

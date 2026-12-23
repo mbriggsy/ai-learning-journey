@@ -28,6 +28,7 @@
 import { canonicalIdentityToken } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
 import { anyPre65OrUnknown } from '@intake/intakeMap'
+import { carriedPrices } from '@intake/marketplaceFigures'
 import { asOfYear } from '@store/setupDraft'
 import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
 import { epochDayToCalendarYear } from '@store/staleness'
@@ -111,16 +112,16 @@ export function movedToYear(d: ScenarioDraft, year: number): ScenarioDraft {
 
 /**
  * What the drawer tells him to check before a move to `year`, beyond pay, spending and deposits (`balancesMoveCheck`):
- *  - marketplace prices he entered himself: read at the new year's ages they are a year old, and run low, the rosy side
- *    (B9's own prices follow by themselves and are never stored);
+ *  - marketplace prices he entered himself: B9 works the new year's out from them (`marketplaceFigures`), and his own new
+ *    prices are better (B9's own follow by themselves and are never stored);
  *  - each fact the new year alone puts against a rule on another card (a deposit over a new age's limit), in the frame's
  *    own words for a problem elsewhere. Save does not refuse on these; the card they sit on does, when he opens it.
  */
 export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const moved = movedToYear(d, year)
-  const typedPrice = d.health.enrolledPremiumMonthlyToday !== undefined || d.health.slcspMonthlyToday !== undefined
+  const prices = carriedPrices(moved)
   return [
-    ...(typedPrice && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(year)] : []),
+    ...(prices !== null && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(prices.from, year)] : []),
     ...problemsBroughtIn(d, moved).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
 }

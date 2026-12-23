@@ -9,7 +9,7 @@ import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 import { anyRetiredPre65WhileAnotherWorks, isDateRoute, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
-import { listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
+import { carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -66,6 +66,15 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const priced = marketplaceAges(draft) !== null
   const figures = marketplaceFigures({ ...draft, health: { marketplaceArea: form.area, enrolledPremiumMonthlyToday: form.enrolled, slcspMonthlyToday: form.slcsp } })
   const ofB9 = form.area !== undefined && priced
+  // Prices he typed for an earlier year, on a plan that has moved since: the boxes hold this year's, worked out from them, and
+  // the line under the boxes says what he typed. A box he changes leaves the line.
+  const carriedId = useId()
+  const carried = carriedPrices(draft)
+  const typedThen = (which: 'enrolled' | 'slcsp', typed: number | undefined): string | null =>
+    carried === null || typed === undefined || form[which] !== seed[which] ? null : formatMoney(typed)
+  const thenPlan = typedThen('enrolled', draft.health.enrolledPremiumMonthlyToday)
+  const thenBenchmark = typedThen('slcsp', draft.health.slcspMonthlyToday)
+  const pricesHelp = carried !== null && (thenPlan !== null || thenBenchmark !== null) ? `${quoteHelpId} ${carriedId}` : quoteHelpId
   // The picker opens on no choice (his sit-down's note 38): the two boxes and their help wait for one. A price typed before
   // is one.
   const [typing, setTyping] = useState(() => seed.enrolled !== undefined || seed.slcsp !== undefined)
@@ -176,7 +185,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                 <MoneyInput
                   key={`${form.area ?? OWN_PRICES}-${filled}`}
                   label={copy.enrolledPremiumLabel}
-                  describedByIds={low ? `${quoteHelpId} ${lowId}` : quoteHelpId}
+                  describedByIds={low ? `${pricesHelp} ${lowId}` : pricesHelp}
                   value={figures.enrolled}
                   invalidMessage={copy.profileInvalidMoney}
                   readOnly={readOnly}
@@ -200,7 +209,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                 <MoneyInput
                   key={form.area ?? OWN_PRICES}
                   label={copy.slcspLabel}
-                  describedByIds={quoteHelpId}
+                  describedByIds={pricesHelp}
                   value={figures.slcsp}
                   invalidMessage={copy.profileInvalidMoney}
                   readOnly={readOnly}
@@ -211,6 +220,11 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               </div>
             </Fact>
           </DrawerFields>
+          {carried !== null && (thenPlan !== null || thenBenchmark !== null) ? (
+            <p id={carriedId} className="text-label text-stone-900 tabular-nums" data-health-prices-carried="">
+              {slots.healthPricesCarried({ from: carried.from, to: draft.startCalendarYear, plan: thenPlan, benchmark: thenBenchmark, readOnly })}
+            </p>
+          ) : null}
           {figures.b9 !== null ? (
             <p className="text-label text-stone-600 tabular-nums" data-health-b9-list="">
               {slots.healthPriceList({

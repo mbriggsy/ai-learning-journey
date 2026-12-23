@@ -7866,6 +7866,18 @@ export const slots = {
   healthQuoteYear: (planYear: number, listYear: number): string => `Enter a ${planYear} price if you have one. A ${listYear} price makes your costs look too high, because B9 adds the ${listYear} rise itself.`,
   /** Beside B9's prices, in place of the quote's two lines. */
   healthPriceChange: (planYear: number): string => `If you change a price, enter the full ${planYear} price, before any discount.`,
+  /** Prices he typed for an earlier year than the plan now starts in (`carriedPrices`): what he typed, and that the boxes hold
+   *  what B9 works out from it. `plan` / `benchmark`: null where that one is blank, or he has just changed it. A read-only tab
+   *  can't take a new price, so it isn't asked for one. */
+  healthPricesCarried: (p: { readonly from: number; readonly to: number; readonly plan: string | null; readonly benchmark: string | null; readonly readOnly: boolean }): string => {
+    const both = p.plan !== null && p.benchmark !== null
+    const typed = both ? `$${p.plan} a month for the plan you’d buy and $${p.benchmark} for the benchmark plan` : p.plan !== null ? `$${p.plan} a month for the plan you’d buy` : `$${p.benchmark} a month for the benchmark plan`
+    const worked = both ? `B9 works out ${p.to}’s prices from those. The boxes show them.` : `B9 works out ${p.to}’s price from that. Its box shows it.`
+    return `For ${p.from}, you entered ${typed}. ${worked}${p.readOnly ? '' : both ? ' Enter new prices to replace them.' : ' Enter a new price to replace it.'}`
+  },
+  /** The Goals card's note for the same prices, whose rows hold the worked-out ones. */
+  profilePricesCarried: (from: number, to: number, which: 'both' | 'plan' | 'benchmark'): string =>
+    `You entered ${{ both: 'these prices', plan: 'the plan’s price', benchmark: 'the benchmark’s price' }[which]} for ${from}. B9 works out ${to}’s from ${which === 'both' ? 'them' : 'it'}.`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>
@@ -9850,8 +9862,10 @@ export const slots = {
   balancesMoveSave: (year: number): string => `Save and move to ${year}`,
   balancesMoveIntro: (planYear: number, year: number): string =>
     `Your plan starts in ${planYear}. Enter every balance. Save then moves your plan to ${year}, with your ages and dates.`,
-  /** Marketplace prices he entered himself, on a plan with someone under 65 (`moveChecks`). */
-  balancesMoveCheckPrices: (year: number): string => `Your marketplace prices are from an earlier year. Enter the prices for ${year}.`,
+  /** Marketplace prices he entered himself, on a plan with someone under 65 (`moveChecks`): B9 works the new year's out from
+   *  them (`marketplaceFigures`), and his own new prices are better. `from`: the year he entered them for. */
+  balancesMoveCheckPrices: (from: number, year: number): string =>
+    `You entered your marketplace prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals after the move.`,
   /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. */
   balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
   balancesMoveCheck: (year: number): string => `Your pay, spending and deposits stay as you entered them. Check them for ${year}.`,

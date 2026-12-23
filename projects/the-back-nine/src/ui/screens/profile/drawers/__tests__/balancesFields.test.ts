@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { EnteredAccount } from '@shared/model'
@@ -64,7 +65,12 @@ describe('a plan saved in one year and updated the next gives the same answer as
     expect(built.draft.startCalendarYear).toBe(2027)
     const moved = buildDateInput(built.draft)
     expect(moved, `the moved plan runs: ${JSON.stringify(missingRequiredFacts(built.draft))}`).not.toBeNull()
-    expect(moved).toEqual(buildDateInput(enteredNewIn(working, 2027, 25_000)))
+    // Its marketplace prices are the ones B9 works out for 2027 from what he typed for 2026 (`marketplaceQuoteYear.test.ts`
+    // proves those), as if he had typed them.
+    const fresh = enteredNewIn(working, 2027, 25_000)
+    const { enrolled, slcsp } = marketplaceFigures(built.draft)
+    expect(enrolled, '[non-vacuity] the seed types its prices').toBeGreaterThan(working.health.enrolledPremiumMonthlyToday!)
+    expect(moved).toEqual(buildDateInput({ ...fresh, health: { ...fresh.health, enrolledPremiumMonthlyToday: enrolled, slcspMonthlyToday: slcsp } }))
     // The bug this closes: the same balances in the plan left at 2026 are read a year young, with a year more of pay.
     const unmoved: ScenarioDraft = { ...working, enteredAccounts: working.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday! + 25_000 })) }
     expect(moved).not.toEqual(buildDateInput(unmoved))
@@ -175,7 +181,7 @@ describe('a later year owes every balance before the plan moves', () => {
       enteredAccounts: working.enteredAccounts.map((a, k) => (k === i ? { ...a, annualContribution: at63, employerMatchAnnual: 0 } : a)),
     }
     expect(moveChecks(d, 2027).some((s) => s.startsWith(slots.balancesMoveTrips(balanceRows(d)[i]!.name, '').trim())), moveChecks(d, 2027).join(' | ')).toBe(true)
-    expect(moveChecks(working, 2027), 'a plan the year trips nothing on names only the prices he entered').toEqual([slots.balancesMoveCheckPrices(2027)])
+    expect(moveChecks(working, 2027), 'a plan the year trips nothing on names only the prices he entered').toEqual([slots.balancesMoveCheckPrices(2026, 2027)])
     const { model } = profileStore(d)
     const res = saveEdit(model, (draft) => buildBalancesEdit(draft, everyBox(draft, 1_000), NEXT_YEAR), () => null)
     expect(res.saved, JSON.stringify(res)).toBe(true)

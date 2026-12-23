@@ -6,7 +6,7 @@
  * age have one home, `familyFields.ts`).
  */
 import { showsAsZero, type FieldPath } from '@intake/sanity'
-import { marketplaceAreaOf } from '@intake/marketplaceFigures'
+import { carriedPrices, marketplaceAreaOf } from '@intake/marketplaceFigures'
 import { writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '../../../copy'
@@ -16,7 +16,10 @@ type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraf
 
 // ── Health care before Medicare: the marketplace quote pair, and who covers a retired member while the other works ──
 
-/** The two prices as TYPED: beside a picked place, a blank one is B9's own (`marketplaceFigures`), shown and never saved. */
+/** The two prices as TYPED: beside a picked place, a blank one is B9's own (`marketplaceFigures`), shown and never saved. One
+ *  typed for an earlier year than the plan now starts in opens as what B9 works out from it for this year (`carriedPrices`):
+ *  the box holds what the run reads, so a price copied, or left beside a new one, is this year's. Left alone, it is not
+ *  written, and what he typed stays. */
 export interface HealthForm {
   /** Where B9 takes the prices from, or undefined: he types both. */
   readonly area: string | undefined
@@ -26,12 +29,10 @@ export interface HealthForm {
 }
 export type HealthField = 'area' | 'enrolled' | 'slcsp' | 'covered'
 
-export const healthFormFrom = (d: ScenarioDraft): HealthForm => ({
-  area: marketplaceAreaOf(d),
-  enrolled: d.health.enrolledPremiumMonthlyToday,
-  slcsp: d.health.slcspMonthlyToday,
-  covered: d.health.employerPlanCoversRetiredMember,
-})
+export const healthFormFrom = (d: ScenarioDraft): HealthForm => {
+  const { enrolled, slcsp } = carriedPrices(d) ?? { enrolled: d.health.enrolledPremiumMonthlyToday, slcsp: d.health.slcspMonthlyToday }
+  return { area: marketplaceAreaOf(d), enrolled, slcsp, covered: d.health.employerPlanCoversRetiredMember }
+}
 
 /** His own price under half the benchmark: likely one with the discount already off, so the drawer asks him to check it. A
  *  note, never a refusal: a cheap Bronze plan can be a real answer. */

@@ -39,7 +39,7 @@ import {
 import { anyUnder60, bothWork, laterStopFor } from '@intake/laterStop'
 import { hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
-import { marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
+import { carriedPrices, marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -875,6 +875,14 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
     const v = d.health.employerPlanCoversRetiredMember
     const { enrolled, slcsp, b9 } = marketplaceFigures(d)
     const overdue = overdueMarketplaceYear(d, todayEpochDay)
+    const carried = carriedPrices(d)
+    const notes = [
+      ...(overdue !== null ? [slots.marketplacePricesOverdue(overdue)] : []),
+      // The rows hold what B9 works out from prices he typed for an earlier year: say so, or they read as his.
+      ...(carried !== null
+        ? [slots.profilePricesCarried(carried.from, d.startCalendarYear, carried.enrolled === undefined ? 'benchmark' : carried.slcsp === undefined ? 'plan' : 'both')]
+        : []),
+    ]
     cards.push({
       id: 'health',
       kind: copy.profileKindHealth,
@@ -904,8 +912,8 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
       // A $0 price saved before the drawer refused one still runs as free cover, so the card says it can't be right (note 39).
       ...(d.health.enrolledPremiumMonthlyToday !== undefined && showsAsZero(d.health.enrolledPremiumMonthlyToday)
         ? { note: copy.errHealthPriceZero }
-        : overdue !== null
-          ? { note: slots.marketplacePricesOverdue(overdue) }
+        : notes.length > 0
+          ? { note: notes.join(' ') }
           : {}),
       target: { kind: 'health' },
     })

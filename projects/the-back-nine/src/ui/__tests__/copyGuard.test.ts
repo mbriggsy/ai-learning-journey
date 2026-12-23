@@ -2001,7 +2001,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.settingsSpendRuleStartTyped('5', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'none' }, { cut: true, raise: true }, true),
       slots.settingsSpendRuleStartTyped('3', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'cut' }, { cut: true, raise: true }, true),
     ].join(' '),
-    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true)].join(' '),
+    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true), slots.settingsSpendRuleStartRetired('4.2', false, true)].join(' '),
     settingsSpendRuleFolded: [slots.settingsSpendRuleFolded('guardrails'), slots.settingsSpendRuleFolded('floor-and-ceiling')].join(' '),
     settingsSpendRuleLimits: [
       slots.settingsSpendRuleLimits('15', '20', null),

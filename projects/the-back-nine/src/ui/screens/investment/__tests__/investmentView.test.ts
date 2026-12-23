@@ -164,12 +164,13 @@ describe('Asset Allocation — the pickers', () => {
       expect(v.notes[0]).toBe(slots.assetOneMixLine(allStock))
       expect(v.notes).toContain(copy.assetCashLine)
     }
-    expect(mixView(mixed).notes).toEqual([copy.assetOneSplitNote, copy.assetCashLine, copy.investBucketTaxableHolds])
+    expect(mixView(mixed).notes).toEqual([copy.assetOneSplitNote, copy.assetCashLine])
   })
 
-  it('what “Taxable” holds is said only where the label shows: the picker’s option, and Tax Allocation’s part', () => {
+  it('what “Taxable” holds is said only where the label shows: with the picker on that group, and beside Tax Allocation’s part', () => {
     const noTaxable: ScenarioDraft = { ...mixed, enteredAccounts: mixed.enteredAccounts.filter((a) => KIND_TO_BUCKET[a.kind] !== 'taxable') }
-    expect(mixView(mixed).scopes.some((s) => s.value === 'bucket:taxable')).toBe(true)
+    expect(mixView(mixed, 'bucket:taxable').notes.at(-1)).toBe(copy.investBucketTaxableHolds)
+    expect(mixView(mixed).notes).not.toContain(copy.investBucketTaxableHolds)
     expect(mixView(noTaxable).scopes.some((s) => s.value === 'bucket:taxable')).toBe(false)
     expect(mixView(noTaxable).notes).not.toContain(copy.investBucketTaxableHolds)
     const parts = taxAllocationView(noTaxable, null, undefined)

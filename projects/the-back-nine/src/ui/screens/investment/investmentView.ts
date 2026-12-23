@@ -312,8 +312,8 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
           },
     rows,
     detail: { rows: detailRows, axisMax: w === null ? null : Math.max(10, Math.ceil(biggest / 10) * 10) },
-    // The picker can offer the group by its label alone, so the notes say once what "Taxable" holds.
-    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine, ...(scopes.some((s) => s.value === 'bucket:taxable') ? [copy.investBucketTaxableHolds] : [])],
+    // With the picker on the group, its label stands alone over the ring, so the notes say what "Taxable" holds.
+    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine, ...(scope === 'bucket:taxable' ? [copy.investBucketTaxableHolds] : [])],
   }
 }
 

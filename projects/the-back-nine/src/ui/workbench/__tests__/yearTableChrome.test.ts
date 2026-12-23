@@ -448,7 +448,7 @@ describe('composeYearTable — each savings column names its accounts (R6, AE1)'
     expect(table.columns.filter((c) => c.id === 'roth')).toHaveLength(1)
     const key = Object.fromEntries(table.sourceKey.map((e) => [e.label, e.accounts]))
     // The rows convert, so the Roth line says that money lands there; the taxable line says what its group is.
-    expect(key[copy.workbenchSourceRoth]).toBe('Sam’s Roth IRA, Alex’s Roth IRA, and money B9 converts')
+    expect(key[copy.workbenchSourceRoth]).toBe('Sam’s Roth IRA, Alex’s Roth IRA, and money B9 moves here')
     expect(key[copy.workbenchSourceTaxable]).toBe('your brokerage and bank accounts (Sam’s Brokerage account)')
     expect(key[slots.workbenchSourcePretaxOf('Sam')]).toBe('Sam’s 401(k)')
     expect(key[slots.workbenchSourcePretaxOf('Alex')]).toBe('Alex’s Traditional IRA')

@@ -153,6 +153,8 @@ import { STOCK_LIMIT, singleStocksView } from '../screens/investment/singleStock
 import { assetAllocationView, taxAllocationView, type AssetTab, type MixScope, type TaxBucketId } from '../screens/investment/investmentView'
 import { Snapshot, type SnapshotDoors } from '../screens/dashboard/Snapshot'
 import { BalanceSheet } from '../screens/dashboard/BalanceSheet'
+import { CashCushion } from '../screens/dashboard/CashCushion'
+import { CUSHION_MONTHS, cashCushionView } from '../screens/dashboard/cashCushionView'
 import { balanceSheetView, type BalanceTab } from '../screens/dashboard/balanceSheetView'
 import { isProfileScreen, ProfilePages } from '../screens/profile/ProfilePages'
 import { yieldEstimateFlags } from '../yieldEstimateFlag'
@@ -1947,6 +1949,12 @@ export default function Shell({
     () => (screen === 'balance-sheet' ? balanceSheetView(draft, agedBalancesYear, readOnly) : null),
     [screen, draft, agedBalancesYear, readOnly],
   )
+  // Dashboard → Cash Cushion: the target in months is the page's own state, never saved; held here so a page move keeps it.
+  const [cushionMonths, setCushionMonths] = useState<number>(CUSHION_MONTHS.start)
+  const cushionPage = useMemo(
+    () => (screen === 'cash-cushion' ? cashCushionView(draft, cushionMonths, wallCalendarYear, agedBalancesYear) : null),
+    [screen, draft, cushionMonths, wallCalendarYear, agedBalancesYear],
+  )
 
   // ── The StaleBanner (RC4): the old answer page's staleness note, aged-balances line and standing line ──────────────
   // Every page that prints figures run from the saved balances and pay carries the lines that say those figures may read
@@ -1971,6 +1979,7 @@ export default function Shell({
   const figuredPage =
     figured ||
     screen === 'balance-sheet' ||
+    screen === 'cash-cushion' ||
     screen === 'asset-allocation' ||
     screen === 'single-stocks' ||
     screen === 'tax-allocation' ||
@@ -2387,6 +2396,11 @@ export default function Shell({
               onScope={setAssetScope}
               onTryMix={() => tryLever('mix')}
             />
+          </>
+        ) : cushionPage !== null ? (
+          <>
+            {leave}
+            <CashCushion headingRef={headingRef} view={cushionPage} onMonths={setCushionMonths} />
           </>
         ) : balancePage !== null ? (
           <>

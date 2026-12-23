@@ -2300,12 +2300,13 @@ it:
 - **Allocation Path** (a mix that changes over time; M, map §7). Until then: no Allocation Path tab.
 
 **Left out on purpose, so nobody re-adds them** (the map's §8, Briggsy 2026-11-09, plus critique 13): Insurance,
-Education, Estate, Dashboard's Liquidity, Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
+Education, Estate, Dashboard's Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
 Calculator, Notes), the document Vault, Tax Analyzer, Investment's Risk and Sector and Style, reports
 and print, the Iris assistant, the chat button, the advisor portal and client switcher, account linking, Snapshot's
 Add Item and drag, the Notes links, Health Care's Medicare Options and Preferences tabs. The top bar keeps
 RightCapital's order so any of them could slot back in. **Back in, by his build menu picks of 2026-12-21:** Investment's
-Concentration, built 2026-12-23 as Investment → Single Stocks (`singleStocksView.ts`).
+Concentration, built 2026-12-23 as Investment → Single Stocks (`singleStocksView.ts`), and Dashboard's Liquidity, built
+the same day as Dashboard → Cash Cushion (`cashCushionView.ts`).
 
 ---
 

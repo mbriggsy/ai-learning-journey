@@ -459,6 +459,7 @@ describe('Shell — the phone menu (plan 3.1, "The phone shape")', () => {
     expect(links).toEqual([
       copy.shellPageSnapshot,
       copy.shellPageBalanceSheet,
+      copy.shellPageCashCushion,
       copy.shellPageAssetAllocation,
       copy.shellPageSingleStocks,
       copy.shellPageTaxAllocation,

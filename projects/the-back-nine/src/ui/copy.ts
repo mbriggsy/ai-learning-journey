@@ -4430,6 +4430,29 @@ export const copy = {
   singleStocksNone: 'B9 finds no single stocks in your accounts.',
   singleStocksPlanNote: 'Your plan treats a single stock like the whole stock market. One company can swing far more.',
   singleStocksPercentsNote: 'B9 cannot see a stock inside an account you entered as percents.',
+  // --- Dashboard → Cash Cushion (`cashCushionView.ts`; his build menu's "Cash cushion check", 2026-12-23): the cash he
+  // can reach today against a target number of months of expenses, and the gap in dollars. A check only: no answer
+  // reads it, and the page never says what to do with the cash. ---
+  shellPageCashCushion: 'Cash Cushion',
+  cushionIntro: 'Your cash against a target number of months of expenses.',
+  cushionTargetName: 'Your target',
+  cushionCashLabel: 'Cash on hand',
+  cushionExpensesTitle: 'Your expenses in one month',
+  cushionTotal: 'Total',
+  cushionLoansLabel: 'Loan payments',
+  cushionCashTitle: 'Cash on hand',
+  cushionNoCash: 'B9 finds no cash in your bank accounts or your taxable accounts.',
+  // While a taxable account has no balance yet or holds a line B9 can't read: never "you have none".
+  cushionNoCashSeen: 'B9 can see no cash yet.',
+  cushionCountsNote: 'B9 counts your bank accounts and the cash in your taxable accounts. It leaves out cash inside retirement accounts and HSAs.',
+  // What each expenses figure leaves out, as its own card asks for it (`workingCostHelp*`, `spendCount*`).
+  cushionWorkingPremiumsIn: 'Expenses while you work include the health premiums you entered.',
+  cushionWorkingPremiumsUnknown: 'B9 does not know if your Expenses while you work include health premiums.',
+  cushionWorkingMedicareOut: 'They leave out Medicare premiums for anyone who has stopped working.',
+  cushionWorkingTaxOut: 'They leave out federal income tax and payroll tax.',
+  cushionRetiredNote: 'Retirement expenses leave out federal income tax, and the Medicare and marketplace premiums B9 adds. Your costs in a real month are higher.',
+  cushionPlanNoAside: 'This page is a check only. Your plan sets no cash aside.',
+  cushionPlanGrows: 'Your plan grows cash the way it grows bonds.',
   // --- Profile → Family, Income, Savings and Net Worth (Act 6 · RC13a; `profileView.ts`, the drawers in
   // `src/ui/screens/profile/drawers/`): RightCapital's card grids and right drawers over B9's own facts. A drawer's fields
   // reuse the walk's labels and help (written once, above); these are the pages', the cards' and the drawer frame's own
@@ -11453,6 +11476,31 @@ export const slots = {
   /** `choice`: the account drawer's own words for a single stock; `page`: where that drawer opens. */
   singleStocksHow: (choice: string, page: string): string => `B9 lists a stock here when you choose “${choice}” for it on ${page}.`,
   singleStocksLimitNote: (start: number): string => `The limit starts at ${start}% each time you open B9.`,
+  /** Dashboard → Cash Cushion (`cashCushionView.ts`). `months` is cut to one decimal, never rounded up. `partial`: a
+   *  taxable account B9 can't see into is in the plan. `retired`: the figure is Retirement expenses, which leave out the
+   *  tax and the premiums B9 adds, so the lead says "before" them. */
+  cushionCovers: (months: number, partial: boolean, retired: boolean): string => {
+    const cash = partial ? 'The cash B9 can see covers' : 'Your cash covers'
+    const span = months < 0.1 ? 'less than 0.1 months' : `${Number.isInteger(months) ? months : months.toFixed(1)} ${months === 1 ? 'month' : 'months'}`
+    return `${cash} ${span} of expenses${retired ? ', before federal income tax and the health premiums B9 adds' : ''}.`
+  },
+  cushionMonthsValue: (months: number): string => `${months} ${months === 1 ? 'month' : 'months'} of expenses`,
+  cushionTargetLabel: (months: number): string => `Your target: ${months} ${months === 1 ? 'month' : 'months'} of expenses`,
+  cushionAbove: (gap: string, months: number, target: string): string => `That is ${gap} more than your target of ${months} ${months === 1 ? 'month' : 'months'}, ${target}.`,
+  cushionShort: (gap: string, months: number, target: string): string => `That is ${gap} less than your target of ${months} ${months === 1 ? 'month' : 'months'}, ${target}.`,
+  cushionAtTarget: (months: number, target: string): string => `That is your target of ${months} ${months === 1 ? 'month' : 'months'}, ${target}.`,
+  cushionEachMonth: (amount: string): string => `${amount} each month`,
+  cushionCashIn: (account: string): string => `Cash in ${account}`,
+  cushionCashAlone: (cash: string, partial: boolean): string => (partial ? `The cash B9 can see is ${cash}.` : `Your cash on hand is ${cash}.`),
+  cushionMedicalBlank: (name: string): string => `${name} are not answered yet, so these expenses hold none.`,
+  /** A loan paid off early this year: the plan charges what is left at once. */
+  cushionPayoffLump: (year: number, lump: string, loan: string): string => `In ${year}, you pay the last ${lump} of ${loan} at once. These figures leave that out.`,
+  /** `card`: the expenses card that is blank; `module` and `page`: where it is entered. */
+  cushionNeedsExpenses: (card: string, module: string, page: string): string => `B9 needs a figure on your “${card}” card to work out a target. Enter it on ${module} → ${page}.`,
+  cushionNoExpenses: (card: string): string => `Your ${card} are $0, so there is no target to compare.`,
+  cushionUnread: (accounts: readonly string[], many: boolean): string =>
+    `B9 cannot read everything ${accounts.join(', ')} ${many ? 'hold' : 'holds'} yet. Cash may be missing here.`,
+  cushionTargetNote: (start: number): string => `The target starts at ${start} months each time you open B9.`,
   confidenceShareFewer: (): string => 'fewer than 1 in 100 futures',
   confidenceShareMore: (): string => 'more than 99 in 100 futures',
   /** `unit`: the run-out chart's time axis (the Display drawer, `displaySettings.ts`): the first person's age or the year. */

@@ -30,6 +30,7 @@ export type ModuleId = (typeof MODULE_ORDER)[number] | 'settings'
 export type ScreenId =
   | 'snapshot'
   | 'balance-sheet'
+  | 'cash-cushion'
   | 'probability'
   | 'confidence'
   | 'comparisons'
@@ -85,6 +86,8 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'dashboard', page: 'snapshot', pageLabel: copy.shellPageSnapshot, screen: 'snapshot', title: copy.shellPageSnapshot },
   // RC16: Balance Sheet beside Snapshot (its Current and Details folder tabs are the page's own state, not routes).
   { module: 'dashboard', page: 'balance-sheet', pageLabel: copy.shellPageBalanceSheet, screen: 'balance-sheet', title: copy.shellPageBalanceSheet },
+  // Cash Cushion, where RightCapital's Liquidity tab sits: after Balance Sheet.
+  { module: 'dashboard', page: 'cash-cushion', pageLabel: copy.shellPageCashCushion, screen: 'cash-cushion', title: copy.shellPageCashCushion },
   // RC12: Investment's two pages (its Summary and Detail folder tabs are Asset Allocation's own state, not routes).
   { module: 'investment', page: 'asset-allocation', pageLabel: copy.shellPageAssetAllocation, screen: 'asset-allocation', title: copy.shellPageAssetAllocation },
   // Single Stocks, where RightCapital's Concentration tab sits: after Asset Allocation, before Tax Allocation.

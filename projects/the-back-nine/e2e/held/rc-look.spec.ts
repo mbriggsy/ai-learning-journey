@@ -44,6 +44,7 @@ const SEEDS = (process.env.RC_SEEDS ?? 'retired,date').split(',')
 const ALL_SCREENS = [
   { id: 'snapshot', screen: 'snapshot', module: copy.shellModuleDashboard, page: copy.shellPageSnapshot },
   { id: 'balance-sheet', screen: 'balance-sheet', module: copy.shellModuleDashboard, page: copy.shellPageBalanceSheet },
+  { id: 'cash-cushion', screen: 'cash-cushion', module: copy.shellModuleDashboard, page: copy.shellPageCashCushion },
   { id: 'probability', screen: 'probability', module: copy.shellModuleRetirement, page: copy.shellPageAnalysis },
   { id: 'health-care', screen: 'health-care', module: copy.shellModuleRetirement, page: copy.shellPageHealthCare },
   { id: 'cash-flows', screen: 'cash-flows', module: copy.shellModuleRetirement, page: copy.shellPageCashFlows },

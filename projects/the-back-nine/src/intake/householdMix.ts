@@ -12,7 +12,7 @@
 import { findBlendRow } from '@engine/reference/tickerBlend'
 import type { EnteredAccount, TickerClassification } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { blendSourceOf, type BlendParts } from './intakeMap'
+import { KIND_TO_BUCKET, blendSourceOf, tickerParts, type BlendParts } from './intakeMap'
 
 export const MIX_PARTS = ['stock', 'bond', 'cash'] as const
 export type MixPart = (typeof MIX_PARTS)[number]
@@ -116,4 +116,66 @@ export function blendedMix(accounts: readonly EnteredAccount[], classifications:
   }
   if (!(total > 0)) return null
   return { mix: { stock: sums.stock / total, bond: sums.bond / total, cash: sums.cash / total }, total }
+}
+
+/** Cash the household can reach today, in one account: the account's place in the entered list and its cash in dollars. */
+export interface CashPosition {
+  readonly accountIndex: number
+  readonly dollars: number
+}
+
+/** A holding or a mix that is cash and nothing else: a cash line, a money market fund the fund table reads as all cash,
+ *  or a ticker the household answered as cash. */
+const allCash = (p: BlendParts): boolean => p.stock === 0 && p.bond === 0 && p.cash > 0
+
+/**
+ * Cash on hand, account by account, in the taxable accounts only (bank accounts are among them): cash inside a
+ * retirement account or an HSA can't be reached without tax or a penalty, and is never counted.
+ *   - An account that lists its holdings: each all-cash line, by its share of the lines' own sum times the balance (as
+ *     `singleStockPositions` reads a line), so lines that miss the balance never count more than the account holds. The
+ *     few percent of cash inside a stock or bond fund is the fund's, never cash on hand. A line B9 has no answer for
+ *     leaves the account `unread` too, and the cash lines B9 CAN read there are still counted (as a single stock is).
+ *   - An account with one ticker: its whole balance where that ticker is all cash, else nothing.
+ *   - An account entered as percents: its cash percent of the balance.
+ * An account with no balance yet holds nothing to count (the page names it: `owesBalance`). `unread` is each taxable
+ * account whose mix B9 can't read, by its place in the list: its cash is unknown, never $0. Dashboard → Cash Cushion
+ * reads it.
+ */
+export function cashOnHand(d: Pick<ScenarioDraft, 'enteredAccounts' | 'tickerClassifications'>): { readonly positions: readonly CashPosition[]; readonly unread: readonly number[] } {
+  const positions: CashPosition[] = []
+  const unread: number[] = []
+  d.enteredAccounts.forEach((a, accountIndex) => {
+    if (KIND_TO_BUCKET[a.kind] !== 'taxable') return
+    const balance = a.valueToday
+    if (balance === undefined) return
+    let dollars: number
+    if (a.holdings !== undefined) {
+      // Line by line, never through the account's whole mix: one line B9 can't read must not drop the cash it can.
+      const sum = a.holdings.reduce((s, h) => s + h.valueToday, 0)
+      let cash = 0
+      let blindLine = false
+      for (const h of a.holdings) {
+        const parts = h.kind === 'cash' ? null : tickerParts(h.ticker, d.tickerClassifications)
+        if (h.kind !== 'cash' && parts === null) blindLine = true
+        else if (h.kind === 'cash' || allCash(parts!)) cash += h.valueToday
+      }
+      if (blindLine || !(sum > 0)) unread.push(accountIndex)
+      dollars = sum > 0 ? (cash / sum) * balance : 0
+      if (dollars > 0) positions.push({ accountIndex, dollars })
+      return
+    }
+    const source = blendSourceOf(a, d.tickerClassifications)
+    if (source === null || source.kind !== 'one') {
+      unread.push(accountIndex)
+      return
+    }
+    if (a.ticker !== undefined) {
+      dollars = allCash(source.parts) ? balance : 0
+    } else {
+      const sum = source.parts.stock + source.parts.bond + source.parts.cash
+      dollars = sum > 0 ? (source.parts.cash / sum) * balance : 0
+    }
+    if (dollars > 0) positions.push({ accountIndex, dollars })
+  })
+  return { positions, unread }
 }

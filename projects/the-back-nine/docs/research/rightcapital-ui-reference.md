@@ -80,7 +80,7 @@ relative to that folder. Open them with the Read tool, which shows images.
   Refresh. B9 morphs from the old value to the new one, keeps numbers static (no count-up), and honours reduced motion
   (`back-nine-design`). The fade-to-40%-with-"Loading…" state is copied as is.
 - **The phone gets the same screens, stacked**, not a separate companion app (section 2.21).
-- **Out, per the map's 2026-11-09 rulings:** Insurance, Education, Estate, Budget, Tasks, Liquidity, the document Vault,
+- **Out, per the map's 2026-11-09 rulings:** Insurance, Education, Estate, Budget, Tasks, the document Vault,
   Tax Analyzer's uploaded returns, the Iris assistant, the chat button, the advisor portal, account linking. The top bar
   keeps RightCapital's order so any of them can slot back in.
 
@@ -111,7 +111,7 @@ Sources: `rc-shell/planoverview-01/03/05/10/11`, `rc-cashflow-tax/help-*`, the h
 
 | Top-bar word | B9 sub-tabs now | Added later, as their gap lands |
 |---|---|---|
-| Dashboard | Snapshot (the home) · Balance Sheet | |
+| Dashboard | Snapshot (the home) · Balance Sheet · Cash Cushion (RightCapital's Liquidity, 2026-12-23) | |
 | Investment | Asset Allocation · Single Stocks (RightCapital's Concentration, 2026-12-23) · Tax Allocation | Allocation Path (a mix over time) · Holdings (U20) |
 | Retirement | Analysis · Health Care · Cash Flows | Stress Test (map gap 8) · Social Security (map gap 7), each in RightCapital's slot |
 | Tax | Tax Strategies | Tax Estimate (map gap 10) |
@@ -719,7 +719,7 @@ Screens: `rc-cashflow-tax/mobile-overview.png`, `mobile-investment-later.png`, `
 ### 2.22 Screens left out (and why)
 
 Insurance (Life, Disability, LTC, Property and Casualty), Education, Estate (Flow, Details, Trust, Checklist,
-Beneficiaries), Dashboard's Liquidity, Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
+Beneficiaries), Dashboard's Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
 Calculator, Notes), the document Vault, Tax Analyzer (built on uploaded returns), Iris, the chat button, the advisor
 portal and client switcher, account linking: all out by the map's §8 (Briggsy, 2026-11-09). The lane reports describe
 them in case a ruling changes (`reports/rc-cashflow-tax.md` §5–6, `reports/rc-shell.md` §2.3–2.4, §6).

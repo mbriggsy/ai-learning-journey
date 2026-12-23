@@ -1,6 +1,6 @@
 /**
  * src/ui/screens/investment/Swatch.tsx: a part's key mark beside its words (plan RC12): its series hue AND its pattern,
- * drawn as the chart draws it (`patterns.ts`: a white ground, the ink in the part's hue; solid fills whole; the inherited
+ * drawn as the chart draws it (`patterns.ts`: a white ground, the ink in the part's hue; solid fills whole; stripes over a full fill; the inherited
  * IRA's zigzag in slot 13's umber), so the
  * table's row, the big figure and the slice carry the same second cue. Decorative (the words beside it name the part).
  *

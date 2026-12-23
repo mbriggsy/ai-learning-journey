@@ -4449,7 +4449,7 @@ export const copy = {
   mixPathChange: 'Change this',
   mixPathChartTitle: 'Your mix in each year',
   mixPathChartDescription: 'Stacked areas over the years of your plan: stocks at the bottom, then bonds, then cash, adding up to 100%. The table beside it shows each year.',
-  // Said in words, because stocks and bonds are both plain fills: colour is never the only signal.
+  // Said in words too, so which part is which never rests on the patterns or the colours.
   mixPathChartOrder: 'In the chart, stocks are at the bottom, bonds are in the middle and cash is at the top.',
   mixPathTableTitle: 'Your mix, year by year',
   mixPathColYear: 'Year',

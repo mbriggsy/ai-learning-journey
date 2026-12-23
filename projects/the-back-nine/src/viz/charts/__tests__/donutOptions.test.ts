@@ -40,7 +40,7 @@ describe('donutOptions', () => {
 describe('shiftOptions', () => {
   const bars = [
     { id: 'stock', name: 'Stocks', shift: 20, text: '+20%', colorIndex: 6, pattern: 'solid' as const, point: 'Stocks: +20%' },
-    { id: 'bond', name: 'Bonds', shift: -15, text: '−15%', colorIndex: 3, pattern: 'solid' as const, point: 'Bonds: −15%' },
+    { id: 'bond', name: 'Bonds', shift: -15, text: '−15%', colorIndex: 3, pattern: 'stripes' as const, point: 'Bonds: −15%' },
     { id: 'cash', name: 'Cash', shift: -5, text: '−5%', colorIndex: 2, pattern: 'dots' as const, point: 'Cash: −5%' },
   ]
   const tickText = (n: number) => `${n}%`
@@ -54,6 +54,7 @@ describe('shiftOptions', () => {
     const s = (o.series as SeriesBarOptions[])[0]!
     expect(s.dataLabels).toMatchObject({ enabled: true, defer: false, crop: false, allowOverlap: true })
     expect((s.data as PointOptionsObject[]).map((p) => p.y)).toEqual([20, -15, -5])
+    expect((s.data as PointOptionsObject[])[1]!.className).toBe('b9-shift-bar b9-shift-bar--bond b9-stripes')
     expect((s.data as PointOptionsObject[])[2]!.className).toBe('b9-shift-bar b9-shift-bar--cash b9-dots')
   })
 

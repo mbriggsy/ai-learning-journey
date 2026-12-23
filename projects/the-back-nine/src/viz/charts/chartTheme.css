@@ -99,7 +99,7 @@
      pattern. A chart sets `--b9-ink-hatch`, `--b9-ink-dots`, `--b9-ink-lines` or `--b9-ink-cross` on its container to
      the patterned series' own colour; `--b9-pattern-ink` stays the shared fallback. The pattern resolves its paint
      from its own place in the chart's SVG, so the variables go on the container, never on the series. The ground is
-     the chart surface. ── */
+     the chart surface (bonds' stripes: the part's own fill). ── */
   .b9-pattern-ground {
     fill: var(--color-bg);
   }
@@ -137,7 +137,7 @@
     stroke: none;
   }
 
-  /* A series given `className: 'b9-hatch'` (or dots, lines, cross, vlines, zigzag) fills from its pattern, and so does its legend
+  /* A series given `className: 'b9-hatch'` (or dots, lines, cross, vlines, zigzag, stripes) fills from its pattern, and so does its legend
      symbol, so the second cue reaches the legend too. */
   .b9-hatch .highcharts-point,
   .b9-hatch .highcharts-area,
@@ -520,8 +520,8 @@
 
   /* ── Investment (RC12, `donutOptions.ts`). The donuts: each slice its part's hue, a patterned slice drawn in its own ink
      with an edge of the same ink (so its outline holds on the white ground), solid slices parted by the surface's 2 px
-     gap; the picked part (Tax Allocation) carries a heavy ink edge beside its listed accounts. Asset Allocation's cash
-     is dotted orange; Tax Allocation's buckets wear the withdrawal stacks' patterns (pre-tax hatched orange, Roth dotted
+     gap; the picked part (Tax Allocation) carries a heavy ink edge beside its listed accounts. Asset Allocation's bonds
+     are striped and its cash is dotted orange; Tax Allocation's buckets wear the withdrawal stacks' patterns (pre-tax hatched orange, Roth dotted
      green, HSA lined sky). Only one page's donuts are ever on screen, so each page's inks hold for the `url(#…)` its
      first chart defines. The diverging bars ride the same parts' hues, an ink rule at 0, each figure printed at its end. ── */
   .b9-mix {
@@ -530,7 +530,8 @@
   }
   /* Investment → Allocation Path (the shifting mix build, `mixPathOptions.ts`): Asset Allocation's hues stacked by year,
      bonds striped, cash dotted, a line in the page's white along each part's top edge so the parts part without colour.
-     Each legend mark has an edge, so a few dots on white still make a mark. */
+     That line is 1 px and cash's own is orange, so a part of 1% still shows. Cash's legend mark has an edge, so a few
+     dots on white still make a mark. */
   .b9-mixpath {
     --b9-ink-dots: var(--highcharts-color-2);
     --b9-ground-stripes: var(--highcharts-color-3);
@@ -544,7 +545,11 @@
   }
   .b9-mixpath .highcharts-graph {
     stroke: var(--color-bg);
-    stroke-width: 2;
+    stroke-width: 1;
+  }
+  .b9-mixpath .b9-dots .highcharts-graph {
+    stroke: var(--b9-ink-dots);
+    stroke-width: 1.5;
   }
   .b9-taxalloc {
     --b9-ink-hatch: var(--highcharts-color-2);

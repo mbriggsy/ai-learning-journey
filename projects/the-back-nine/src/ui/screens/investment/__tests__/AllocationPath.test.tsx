@@ -57,6 +57,15 @@ describe('the page', () => {
     expect([heights(0), heights(4), heights(10), heights(20)]).toEqual([[10, 30, 60], [10, 30, 60], [15, 45, 40], [15, 45, 40]])
   })
 
+  it('a move to no cash draws the slope down to nothing, then no cash edge at all', () => {
+    const v = page(withPath({ ...PATH, bondPct: 60, cashPct: 0 }))
+    const words = { title: 't', description: 'd', credits: 'c', end: 'e', legend: 'l', legendItem: 'i' }
+    const o = mixPathOptions({ parts: v.parts, axisTitle: v.axisTitle, axisOffset: v.axisOffset, pointWords: v.pointWords, words, height: 300 })
+    const [cash, bonds] = (o.series as SeriesAreaOptions[]).map((s) => s.data!.map((p) => (p as { y: number | null }).y))
+    expect([cash![9]! > 0, cash![10], cash![11], cash!.at(-1)]).toEqual([true, 0, null, null])
+    expect(bonds).not.toContain(null)
+  })
+
   it('with no path, one row and the door to enter one; with one already over, it says so', () => {
     const v = page(base)
     expect([v.lead, v.door, v.rows.length]).toEqual([copy.mixPathHeld, copy.mixPathEnter, 1])

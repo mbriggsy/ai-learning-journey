@@ -24,6 +24,13 @@ export interface MixPathInput extends Omit<YearAreasShared, 'lattice' | 'axisDol
   readonly parts: readonly MixPathPart[]
 }
 
+/** Cash's own edge is drawn in its ink, so a run of years with no cash draws nothing: no edge may mark a part that isn't
+ *  there. A year of none beside a year with some stays, for the slope to land on. Cash is the top part, so nothing moves. */
+const drawnHeight = (part: MixPathPart, i: number): number | null => {
+  const at = (k: number): number => part.points[k]?.value ?? 0
+  return part.id === 'cash' && at(i) === 0 && at(i - 1) === 0 && at(i + 1) === 0 ? null : at(i)
+}
+
 const percent = (v: number): string => `${v}%`
 
 export function mixPathOptions(input: MixPathInput): Options {
@@ -36,8 +43,8 @@ export function mixPathOptions(input: MixPathInput): Options {
     tooltip: {
       shared: true,
       formatter: function () {
-        const ctx = this as unknown as { x: number; points?: { series: { name: string } }[] }
-        return [`${hcPlain(input.axisTitle)} ${ctx.x}`, ...[...(ctx.points ?? [])].reverse().map((p) => `${p.series.name}: ${percent(printed(p.series.name, ctx.x))}`)].join('<br/>')
+        const ctx = this as unknown as { x: number }
+        return [`${hcPlain(input.axisTitle)} ${ctx.x}`, ...input.parts.map((p) => `${p.name}: ${percent(printed(p.name, ctx.x))}`)].join('<br/>')
       },
     },
     // A square legend mark, tall enough to show its part's pattern (the area's own mark is a 6 px sliver).
@@ -49,7 +56,7 @@ export function mixPathOptions(input: MixPathInput): Options {
         name: part.name,
         colorIndex: part.colorIndex,
         className: part.pattern === 'solid' ? 'b9-solid' : PATTERN_IDS[part.pattern],
-        data: part.points.map((p) => ({ x: p.year + input.axisOffset, y: p.value })),
+        data: part.points.map((p, i) => ({ x: p.year + input.axisOffset, y: drawnHeight(part, i) })),
       }),
     ),
   }

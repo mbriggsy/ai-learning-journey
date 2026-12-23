@@ -285,14 +285,14 @@ export const RC_PAIRS: readonly RcPair[] = [
   // The whole-file review: a plan with an out-of-pocket figure that refuses the marketplace discount (nobody on the
   // marketplace before 65, or current law already: `health`) sets out-of-pocket medical beside lower returns.
   { a: 'salmon', b: 'deepIndigo', where: 'the stress test out-of-pocket medical beside lower returns (a plan refusing the marketplace discount)', verdict: { kind: 'floor' } },
-  // Investment (RC12): Asset Allocation's stocks indigo, bonds light green, cash orange (dotted) in one ring, each part
+  // Investment (RC12): Asset Allocation's stocks indigo, bonds light green (striped), cash orange (dotted) in one ring, each part
   // also named with its share in the table beside it; Tax Allocation's buckets are the withdrawal stacks' rows above
   // (taxable blue against pre-tax orange, pre-tax against Roth green, Roth against HSA sky, HSA against taxable).
   {
     a: 'lightGreen',
     b: 'orange',
     where: 'Asset Allocation bonds beside cash',
-    verdict: { kind: 'cue', cue: 'cash dotted in its slice, its bar and its key mark; each part named with its share in the table beside the ring' },
+    verdict: { kind: 'cue', cue: 'bonds striped and cash dotted, each in its slice, its bar and its key mark; each part named with its share in the table beside the ring' },
   },
   // Blueprint (RC15): tiles side by side, each with a 4 px edge in its category's colour AND the category word printed
   // above its name. Net Worth's treatments take the stacks' colours (pre-tax orange, Roth green, taxable blue, HSA sky);

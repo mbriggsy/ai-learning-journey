@@ -208,7 +208,7 @@ describe('the gross-up: the year’s federal and state tax both at the stressed 
       )
       return { row: rows[0]!, tax: res.totalTaxPaidReal }
     }
-    const top = bracketTopLineValue('bracket-12', 'mfj', 2026)
+    const top = bracketTopLineValue('bracket-12', 'mfj', 2026, 0)
     const law = run()
     const stressed = run(F)
     // Roth pays the spending and the tax, so the conversion is the year's only income: the same edge, the same dollars.

@@ -528,7 +528,7 @@ function accountAddItems(page: AccountAddPage): readonly AddItem[] {
 export function depositLimit(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>): number | null {
   const age = d.people[a.ownerIndex]?.currentAge
   if (age === undefined || !Number.isInteger(age) || age < 0 || age > 120) return null
-  return contributionCeilingFor(a.kind, age)
+  return contributionCeilingFor(a.kind, age, d.startCalendarYear)
 }
 
 /** The words for each deposit-ceiling family a limit is shared across. */

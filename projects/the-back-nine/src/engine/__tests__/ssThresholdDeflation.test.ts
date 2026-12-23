@@ -72,6 +72,7 @@ describe('cumulativePriceIndex — the engine’s one deterministic CPI path, by
       irmaa.value.tiers.map((t) => t.partDSurchargeMonthly),
       ANCHOR,
       horizon,
+      0,
     )
     let checked = 0
     for (const row of TREND.premiums) {

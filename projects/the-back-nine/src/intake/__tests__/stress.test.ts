@@ -430,10 +430,11 @@ describe('the higher-inflation stress (the engine-stresses plan’s U6): the run
     // Year 0 is the build year: the price rise into it is behind the household, so the stress copy's ceiling is the plan's.
     expect(law[0]).toBeLessThan(20_000)
     expect(shifted[0]).toBe(law[0])
-    // Year 1 is the first year the shift reaches: the catch-up alone loses the extra value, by its closed form.
+    // The plan's dollars are its build year's, so its catch-up starts at the printed $1,000. Year 1 is the first year prices
+    // reach it and the first the shift reaches: the catch-up alone loses the value, by its closed form.
     const r = trend.cpiNearTermAvg
-    expect(law[1]! - shifted[1]!).toBeCloseTo(1_000 / ((1 + r) * (1 + r)) - 1_000 / ((1 + r) * (1 + r + S)), 6)
-    expect(law[0]! - law[1]!).toBeCloseTo(1_000 / (1 + r) - 1_000 / ((1 + r) * (1 + r)), 6)
+    expect(law[1]! - shifted[1]!).toBeCloseTo(1_000 / (1 + r) - 1_000 / (1 + r + S), 6)
+    expect(law[0]! - law[1]!).toBeCloseTo(1_000 - 1_000 / (1 + r), 6)
   })
 
   it('the build option shrinks every dollar figure intake fixes in dollars, by its closed form, and writes no engine field', () => {

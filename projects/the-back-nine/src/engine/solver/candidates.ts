@@ -648,7 +648,7 @@ export function anchoredConversionAmounts(
   // band's top in its own dollars (the law raises the tops a little slower than prices, `taxCore.bracketsFor`).
   {
     const metricAt = (k: number, a: number): number => taxableIncomeAtFill(withAmount(taxYears[k]!, a), 0)
-    const tables = taxYears.map((f) => bracketsFor(f.filing, f.calendarYear))
+    const tables = taxYears.map((f) => bracketsFor(f.filing, f.calendarYear, f.priceShift))
     for (let band = 0; band < tables[0]!.length; band++) {
       const edges = tables.map((table) => table[band]!.upTo).filter((top) => top !== null)
       if (edges.length < tables.length) break // the open top band: no edge

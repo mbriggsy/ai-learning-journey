@@ -185,7 +185,7 @@ describe('applyBundle — each arm moves only its own fields', () => {
 
   it('deposits over the family-wide ceiling are refused: two IRAs each under the limit alone and over it together', () => {
     const age = date.people[0].currentAge!
-    const ceiling = contributionCeilingFor('traditional-ira', age)!
+    const ceiling = contributionCeilingFor('traditional-ira', age, date.startCalendarYear)!
     const ira = (id: string, kind: EnteredAccount['kind']): EnteredAccount => ({
       id,
       ownerIndex: 0,

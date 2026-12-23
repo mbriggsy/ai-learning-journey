@@ -74,7 +74,7 @@ function viewOf(draft: ScenarioDraft, chart: CalibrationChart, over: Partial<Cal
 }
 
 /** A bracket's top in `year`'s real dollars; printed, it rounds up as the income does. */
-const topOf = (filing: LedgerYearRow['filing'], percent: number, year: number): number => bracketsFor(filing, year).find((b) => Math.round(b.rate * 100) === percent)!.upTo!
+const topOf = (filing: LedgerYearRow['filing'], percent: number, year: number): number => bracketsFor(filing, year, 0).find((b) => Math.round(b.rate * 100) === percent)!.upTo!
 /** A top as the page prints it. */
 const printedTop = (filing: LedgerYearRow['filing'], percent: number, year: number): number => Math.ceil(Math.round(topOf(filing, percent, year) * 100) / 100)
 /** The readout's income as the page prints it: to the dollar, rounded up. */
@@ -763,7 +763,7 @@ describe('tax by year: what makes up the income, and the income against the gain
     if (v.kind !== 'chart') throw new Error(v.kind)
     const income = sold.taxParts!.ordinaryTaxable + sold.taxParts!.gainTaxable
     expect(dollarsIn(v.readout.income)[0]).toBe(printedIncome(income))
-    const zero = Math.ceil(Math.round(capitalGainsBandsFor(sold.filing, year)[0]!.upTo! * 100) / 100)
+    const zero = Math.ceil(Math.round(capitalGainsBandsFor(sold.filing, year, 0)[0]!.upTo! * 100) / 100)
     expect(v.readout.lines.map((l) => [l.id, l.state])).toEqual([['gains-0', 'over'], ['gains-15', 'under']])
     expect(v.readout.lines[0]!.words).toBe(slots.calibrationOver(usd(printedIncome(income) - zero), slots.calibrationGainsTop(0), usd(zero)))
     expect(v.areas[0].points.find((p) => p.year === year)!.value).toBeCloseTo(income, 6)

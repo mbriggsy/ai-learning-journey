@@ -284,7 +284,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   if (!anyoneWorks) span = 0
   if (span < 1) throw new Error('[workingYearLedger] nobody works in year 0 — the money picture has no working year to show')
   const noDeath = people.map(() => params.maxHorizonYears)
-  const schedule = earningsTestSchedule({ people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span })
+  const schedule = earningsTestSchedule({ people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span, priceShift: priceShiftOfRun(params) })
   // Every year's living set is everyone — THESE references, the ones the household holds (identity-matched).
   const householdYears: HouseholdYear[] = Array.from({ length: span }, () => ({ living: overlayPeople }))
   const heldBack = (t: number): number => (schedule.tested ? schedule.withheld[t]! : 0)

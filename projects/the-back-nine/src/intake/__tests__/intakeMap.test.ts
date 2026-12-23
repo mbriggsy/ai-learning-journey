@@ -980,7 +980,7 @@ describe('medicare extras — resolution, threading, and the disclosure view', (
 
 describe('contribution streams (R31 + the step-down)', () => {
   it('a 61-yo super-band contribution steps DOWN at 64 (the flat projection fails); the disclosure names the year', () => {
-    const ceiling61 = contributionCeilingFor('401k', 61)!
+    const ceiling61 = contributionCeilingFor('401k', 61, 2026)!
     const d = {
       ...completeDateDraft(),
       people: [
@@ -1014,14 +1014,14 @@ describe('contribution streams (R31 + the step-down)', () => {
         ? 1
         : (1 + trend.cpiNearTermAvg) ** (Math.min(y, trend.anchorYear + trend.premiums.length) - trend.anchorYear) *
           (1 + trend.cpiUltimate) ** Math.max(0, y - trend.anchorYear - trend.premiums.length)
-    const today = contributionCeilingFor('hsa', 56)!
+    const today = contributionCeilingFor('hsa', 56, 2026)!
     expect(today).toBe(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus)
     expect(contributionCeilingInYear('hsa', 56, 2026, 0)).toBe(today)
     expect(contributionCeilingInYear('hsa', 60, 2034, 0)).toBeCloseTo(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus / idx(2034), 9)
     expect(contributionCeilingInYear('hsa', 50, 2034, 0)).toBe(hsa2026.value.contributionFamily) // no catch-up below 55
     // The indexed families never deflate — flat-real is right for them.
-    expect(contributionCeilingInYear('401k', 60, 2034, 0)).toBe(contributionCeilingFor('401k', 60))
-    expect(contributionCeilingInYear('roth-ira', 60, 2034, 0)).toBe(contributionCeilingFor('roth-ira', 60))
+    expect(contributionCeilingInYear('401k', 60, 2034, 0)).toBe(contributionCeilingFor('401k', 60, 2026))
+    expect(contributionCeilingInYear('roth-ira', 60, 2034, 0)).toBe(contributionCeilingFor('roth-ira', 60, 2026))
     const d = {
       ...completeDateDraft(),
       people: [
@@ -1582,7 +1582,7 @@ describe('the money picture’s draft events (U6b; KTD12 as built A7)', () => {
     kind: '401k' as const,
     ticker: 'VTI',
     valueToday: 500_000,
-    annualContribution: contributionCeilingFor('401k', age)!,
+    annualContribution: contributionCeilingFor('401k', age, 2026)!,
   })
 
   it('a 61-year-old super-band depositor steps down in year 3 — the year she turns 64 and the 60–63 window closes', () => {
@@ -1737,8 +1737,8 @@ describe('workingYearLedgerForRun — the money picture’s intake read (U6b; KT
         workingPerson({ name: 'S', sex: 'male', birthYear: 1964, currentAge: 62, earnedIncomeReal: 90_000 }),
       ] as ScenarioDraft['people'],
       enteredAccounts: [
-        { ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 500_000, annualContribution: contributionCeilingFor('401k', 61)! },
-        { ownerIndex: 1, kind: '401k', ticker: 'VTI', valueToday: 500_000, annualContribution: contributionCeilingFor('401k', 62)! },
+        { ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 500_000, annualContribution: contributionCeilingFor('401k', 61, 2026)! },
+        { ownerIndex: 1, kind: '401k', ticker: 'VTI', valueToday: 500_000, annualContribution: contributionCeilingFor('401k', 62, 2026)! },
       ] as ScenarioDraft['enteredAccounts'],
       health: { oopMedicalAnnual: 0, enrolledPremiumMonthlyToday: 1_100, slcspMonthlyToday: 1_000, workingYearInvestmentByPerson: [30_000, 0] },
     })

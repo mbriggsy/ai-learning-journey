@@ -25,8 +25,8 @@
  * reads no clock, consumes no draw. Fails loud on a non-finite or negative wage, an unknown filing
  * status or a non-integer calendar year — never a silent $0 (burned/062).
  */
-import { additionalMedicareTax, hiRate, oasdiRate, oasdiWageBase } from '@engine/constants'
-import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
+import { WORKING_YEARS_YEAR, additionalMedicareTax, hiRate, oasdiRate, oasdiWageBase } from '@engine/constants'
+import { cumulativePriceIndex, frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import type { FilingStatus } from '@shared/model'
 
 /** One year's payroll tax, by the three taxes it is made of (real $). `total` is their sum. */
@@ -49,8 +49,9 @@ export interface PayrollTaxYear {
  * @param filing the year's filing status: joint while both spouses live, single after a death.
  * @param calendarYear the sim year's calendar year (`startCalendarYear + t`).
  * @param priceShift higher inflation (the engine-stresses plan's KTD6.2): the run's price shift, read where the
- *   Additional Medicare Tax's frozen line is deflated (the wage base is indexed by law, so it holds its real value).
- *   REQUIRED, 0 without the stress.
+ *   Additional Medicare Tax's frozen line is deflated (the wage base is indexed by law, so it holds its real value). It
+ *   is also the run's frame: the wage base is read in the dollars of the plan's own first year. REQUIRED, 0 for a plan
+ *   built in or before the price path's anchor year without the stress.
  * @param rateFactor higher taxes (the engine-stresses plan's KTD5), present only on a stress copy: each of the three rates
  *   times it, the wage base and the line where they are. ABSENT ⇒ the statute's rates, untouched.
  */
@@ -67,7 +68,8 @@ export function payrollTaxForYear(
   if (filing !== 'mfj' && filing !== 'single') {
     throw new Error(`[payrollTax] filing must be 'mfj' or 'single' (got ${String(filing)}) — no default line (burned/062)`)
   }
-  const base = oasdiWageBase.value
+  // The wage base is printed for one year and rises with wages, so it is held at that value in the run's dollars.
+  const base = oasdiWageBase.value * frameDollarsPer(WORKING_YEARS_YEAR, priceShift)
   const ssRate = rateFactor === undefined ? oasdiRate.value : oasdiRate.value * rateFactor
   const medicareRate = rateFactor === undefined ? hiRate.value : hiRate.value * rateFactor
   let socialSecurity = 0

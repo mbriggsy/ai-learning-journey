@@ -319,21 +319,25 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
       healthcareEnabled: true,
       irmaaMagiSeed: seed,
     })
+  /** The 2028 bill for two in the plan's own dollars. A plan started in 2028 is in 2028's dollars, so its bill is the year's
+   *  own printed figures: the anchor-dollar oracle times the two price rises from 2026 to 2028 (1.0241 × 1.0241, READ). */
+  const bill2028 = (tierIdx: number | null): number => medicareAnnual(2, tierIdx, 2028) * deflatorFor(2028)
 
   it('bill year 2028: 2026 MAGI between the 2026 line ($218,000) and the 2028 line ($230,000) owes NOTHING — the law’s line has moved with prices, two Augusts of them', () => {
     expect(TIER1_MFJ_2028).toBe(230_000)
-    // Both 67 in 2028 ⇒ count 2. The oracle prices the 2028 bill on its own trend year.
-    expect(run2028([220_000, 60_000]).totalMedicareCostReal, 'under the 2028 line ⇒ base only').toBeCloseTo(medicareAnnual(2, null, 2028), 4)
+    // Both 67 in 2028 ⇒ count 2. The oracle prices the 2028 bill on its own trend year, as printed for that year.
+    expect(bill2028(null)).toBeCloseTo(2 * TREND.premiums[2028 - ANCHOR_YEAR - 1]!.nominalMonthly * 12, 9)
+    expect(run2028([220_000, 60_000]).totalMedicareCostReal, 'under the 2028 line ⇒ base only').toBeCloseTo(bill2028(null), 4)
     // ⚑ The one-CPI-year-low frame (1c97f55d) billed tier 1 here — its line was $224,000.
-    expect(run2028([228_000, 60_000]).totalMedicareCostReal, 'over the one-year-low line, under the law’s ⇒ base only').toBeCloseTo(medicareAnnual(2, null, 2028), 4)
-    expect(run2028([TIER1_MFJ_2028, 60_000]).totalMedicareCostReal, 'AT the (exclusive) line ⇒ base only').toBeCloseTo(medicareAnnual(2, null, 2028), 4)
-    expect(run2028([TIER1_MFJ_2028 + 1, 60_000]).totalMedicareCostReal, 'one dollar over ⇒ tier 1').toBeCloseTo(medicareAnnual(2, 0, 2028), 4)
+    expect(run2028([228_000, 60_000]).totalMedicareCostReal, 'over the one-year-low line, under the law’s ⇒ base only').toBeCloseTo(bill2028(null), 4)
+    expect(run2028([TIER1_MFJ_2028, 60_000]).totalMedicareCostReal, 'AT the (exclusive) line ⇒ base only').toBeCloseTo(bill2028(null), 4)
+    expect(run2028([TIER1_MFJ_2028 + 1, 60_000]).totalMedicareCostReal, 'one dollar over ⇒ tier 1').toBeCloseTo(bill2028(0), 4)
   })
 
   it('bill year 2028: the re-indexed TOP line ($768,000) is where the 85 % tier starts — $767,999 bills tier 4', () => {
     expect(TOP_MFJ_2028).toBe(768_000)
-    expect(run2028([TOP_MFJ_2028 - 1, 60_000]).totalMedicareCostReal, 'one dollar under ⇒ tier 4').toBeCloseTo(medicareAnnual(2, 3, 2028), 4)
-    expect(run2028([TOP_MFJ_2028, 60_000]).totalMedicareCostReal, 'AT the inclusive line ⇒ the top tier').toBeCloseTo(medicareAnnual(2, 4, 2028), 4)
+    expect(run2028([TOP_MFJ_2028 - 1, 60_000]).totalMedicareCostReal, 'one dollar under ⇒ tier 4').toBeCloseTo(bill2028(3), 4)
+    expect(run2028([TOP_MFJ_2028, 60_000]).totalMedicareCostReal, 'AT the inclusive line ⇒ the top tier').toBeCloseTo(bill2028(4), 4)
   })
 })
 

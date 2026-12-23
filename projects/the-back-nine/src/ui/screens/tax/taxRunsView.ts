@@ -23,6 +23,7 @@ import { ledgerRowEndTotal, ledgerRowInheritedSpent } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { medicareLineValue } from '@engine/magiLandscape'
+import { priceShiftFor } from '@engine/priceIndex'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { PairSeries, StackSource, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { sameRothConversionPlan, type LedgerYearRow, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
@@ -486,7 +487,7 @@ export function detailsView(input: DetailsInput): DetailsView {
   // safe dollar, which is the line itself (only income above it is surcharged), so the column prints the threshold.
   const pinned = irmaa.value
   const firstLine = (calendarYear: number, filing: LedgerYearRow['filing']): number =>
-    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear, 0), filing)
+    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear, priceShiftFor(undefined, run.meta.startCalendarYear)), filing)
   return {
     kind: 'table',
     heading,

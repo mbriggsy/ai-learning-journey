@@ -168,10 +168,10 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     })
     const anchor = deriveConversionAnchor(base)!
     // Both pre-65, standard (non-enhanced) regime ⇒ the cliff exists; wired to the shipped rail. Year 0 is 2027, so the
-    // limit is coverage 2027's (gap 6's U12): 4 × $21,640 (HHS 2026, two people) = $86,560 nominal, ÷ 2027's price level
-    // (one year of the Trustees' 2.41%), ≈ $84,523.00 — typed from the published figures, never the helper.
-    expect(anchor.acaCliffMagi).toBeCloseTo((4 * 21_640) / (1 + 0.0241), 6)
-    expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaTableForCoverageYear(false, 2027), fplForHousehold(2, 2027, 0)))
+    // limit is coverage 2027's (gap 6's U12): 4 × $21,640 (HHS 2026, two people) = $86,560, as printed, because the plan's
+    // dollars are 2027's own — typed from the published figures, never the helper.
+    expect(anchor.acaCliffMagi).toBeCloseTo(86_560, 6)
+    expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaTableForCoverageYear(false, 2027), fplForHousehold(2, 2027, priceShiftFor(undefined, 2027))))
   })
 
   it('IRMAA rail: active (the shipped schedule) for EVERY window MAGI year whose bill lands inside the horizon with someone enrolled', () => {
@@ -338,8 +338,8 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     })
     const anchor = deriveConversionAnchor(base)!
     // Every priced year (2027 to 2031) reads coverage 2027's limit: 2027's own row, held flat in real dollars past it
-    // (gap 6's U12) — 4 × $21,640 ÷ 1.0241 ≈ $84,523.00, typed from the published figures.
-    const cliff = (4 * 21_640) / (1 + 0.0241)
+    // (gap 6's U12) — 4 × $21,640 = $86,560, typed from the published figures; the plan's dollars are 2027's own.
+    const cliff = 4 * 21_640
     expect(anchor.acaCliffMagi).toBeCloseTo(cliff, 6)
     expect(anchor.window!.years).toHaveLength(13)
     expect(anchor.window!.acaPricedYears).toEqual([2027, 2028, 2029, 2030, 2031])
@@ -355,7 +355,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     )
     expect(aca).toHaveLength(2)
     const first = aca.find((p) => p.rail.calendarYear === 2027)!
-    expect(first.amount).toBe(Math.floor(cliff)) // $84,522
+    expect(first.amount).toBe(cliff) // $86,560
     expect(first.rail.firstCrossingYear).toBe(2028)
     const maxBenefit = Math.max(...priced.map((f) => f.ssBenefit))
     const windowPt = aca.find((p) => p.rail.firstCrossingYear === null)!
@@ -364,9 +364,11 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(windowPt.rail.calendarYear).toBeLessThanOrEqual(2031)
   })
 
-  it('committedIncomeForYear carries the run’s price shift from the plan’s own build year (2027 here), and 0 without one', () => {
+  it('committedIncomeForYear carries the run’s price frame: the plan’s own build year (2027 here), the stress’s shift from it, and 0 for a plan built in 2026', () => {
     const base = baseRetired()
-    expect(committedIncomeForYear(base, 0).priceShift).toBe(0)
+    expect(committedIncomeForYear(base, 0).priceShift).toBe(priceShiftFor(undefined, 2027))
+    expect(committedIncomeForYear(base, 3).priceShift).toEqual({ points: 0, after: 2027 })
+    expect(committedIncomeForYear({ ...base, overlay: { ...base.overlay!, startCalendarYear: 2026 } }, 0).priceShift).toBe(0)
     expect(committedIncomeForYear({ ...base, inflationShift: 0.02 }, 0).priceShift).toBe(priceShiftFor(0.02, 2027))
     expect(committedIncomeForYear({ ...base, inflationShift: 0.02 }, 3).priceShift).toEqual({ points: 0.02, after: 2027 })
   })

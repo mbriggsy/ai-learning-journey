@@ -40,6 +40,7 @@ import {
 import { acaTableForCoverageYear, fplForHousehold, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, IRMAA_ANCHOR_SCALES } from '../healthOverlay'
 import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, medicareCostTrend } from '@engine/constants'
 import { overlayYearContext, type Household, type HouseholdYear } from '@engine/taxOverlay'
+import { priceShiftFor } from '@engine/priceIndex'
 import { bracketsFor } from '@engine/taxCore'
 import { CONVERSION_LINES, isMedicareLine } from '@shared/model'
 
@@ -431,17 +432,17 @@ describe('the readout geometry', () => {
   })
 
   it('marginalOrdinaryRate reads the band the NEXT dollar lands in (exactly-at-edge → the next band)', () => {
-    expect(marginalOrdinaryRate(0, MFJ, 2026)).toBe(0.1)
-    expect(marginalOrdinaryRate(24_799, MFJ, 2026)).toBe(0.1)
-    expect(marginalOrdinaryRate(24_800, MFJ, 2026)).toBe(0.12)
-    expect(marginalOrdinaryRate(800_000, MFJ, 2026)).toBe(0.37)
-    expect(marginalOrdinaryRate(12_400, SINGLE, 2026)).toBe(0.12)
+    expect(marginalOrdinaryRate(0, MFJ, 2026, 0)).toBe(0.1)
+    expect(marginalOrdinaryRate(24_799, MFJ, 2026, 0)).toBe(0.1)
+    expect(marginalOrdinaryRate(24_800, MFJ, 2026, 0)).toBe(0.12)
+    expect(marginalOrdinaryRate(800_000, MFJ, 2026, 0)).toBe(0.37)
+    expect(marginalOrdinaryRate(12_400, SINGLE, 2026, 0)).toBe(0.12)
   })
 
   it('nextBracketEdgeAbove: the current band ceiling, or null in the open top band', () => {
-    expect(nextBracketEdgeAbove(0, MFJ, 2026)).toBe(24_800)
-    expect(nextBracketEdgeAbove(113_100, MFJ, 2026)).toBe(211_400)
-    expect(nextBracketEdgeAbove(800_000, MFJ, 2026)).toBeNull()
+    expect(nextBracketEdgeAbove(0, MFJ, 2026, 0)).toBe(24_800)
+    expect(nextBracketEdgeAbove(113_100, MFJ, 2026, 0)).toBe(211_400)
+    expect(nextBracketEdgeAbove(800_000, MFJ, 2026, 0)).toBeNull()
   })
 
   it('subsidyLossPerDollar in the flat 9.96% top band: each MAGI dollar costs 9.96¢ of PTC (hand: PTC drops 99.6 over a 1,000 step)', () => {
@@ -474,11 +475,11 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
   })
 
   it('a bracket top is the top of its rate band in the filing column: the 22% top is $211,400 joint and $105,700 single, bracketsFor’s own edges', () => {
-    expect(bracketTopLineValue('bracket-22', MFJ, 2026)).toBe(211_400)
-    expect(bracketTopLineValue('bracket-22', SINGLE, 2026)).toBe(105_700)
-    expect(bracketTopLineValue('bracket-12', MFJ, 2026)).toBe(100_800)
-    expect(bracketTopLineValue('bracket-22', MFJ, 2026)).toBe(bracketsFor(MFJ, 2026)[2]!.upTo)
-    expect(bracketTopLineValue('bracket-22', SINGLE, 2026)).toBe(bracketsFor(SINGLE, 2026)[2]!.upTo)
+    expect(bracketTopLineValue('bracket-22', MFJ, 2026, 0)).toBe(211_400)
+    expect(bracketTopLineValue('bracket-22', SINGLE, 2026, 0)).toBe(105_700)
+    expect(bracketTopLineValue('bracket-12', MFJ, 2026, 0)).toBe(100_800)
+    expect(bracketTopLineValue('bracket-22', MFJ, 2026, 0)).toBe(bracketsFor(MFJ, 2026, 0)[2]!.upTo)
+    expect(bracketTopLineValue('bracket-22', SINGLE, 2026, 0)).toBe(bracketsFor(SINGLE, 2026, 0)[2]!.upTo)
   })
 
   it('the 22% top in its year’s own frame: joint in 2027 and in the death year (the decedent is still on that year’s living set), single the year after', () => {
@@ -486,12 +487,14 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     // Year 1 (2028) is the spouse's death year: simulate keeps a person on the living set while t < their death offset,
     // so 2028 files jointly (§6013(a)(2)) and the owner files single from 2029 (no surviving-spouse rates: no child).
     const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner, h.spouse!] }, { living: [h.owner] }]
-    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, 0).filing, 2027 + t)
-    expect(overlayYearContext(h, years, 0, 0).calendarYear).toBe(2027)
+    const frame = priceShiftFor(undefined, h.startCalendarYear)
+    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, frame).filing, 2027 + t, frame)
+    expect(overlayYearContext(h, years, 0, frame).calendarYear).toBe(2027)
+    // The plan's dollars are 2027's, so 2026's printed tops are carried one year of prices forward (the Trustees' 2.41%).
     // The law raises the tops 0.28% a year slower than prices, so each year past 2026 keeps 0.9972 of the one before.
-    expect(top22(0)).toBeCloseTo(211_400 * 0.9972, 6)
-    expect(top22(1)).toBeCloseTo(211_400 * 0.9972 ** 2, 6)
-    expect(top22(2)).toBeCloseTo(105_700 * 0.9972 ** 3, 6)
+    expect(top22(0)).toBeCloseTo(211_400 * 1.0241 * 0.9972, 6)
+    expect(top22(1)).toBeCloseTo(211_400 * 1.0241 * 0.9972 ** 2, 6)
+    expect(top22(2)).toBeCloseTo(105_700 * 1.0241 * 0.9972 ** 3, 6)
   })
 
   it('the room to a CHOSEN bracket top from a year in the 12% band is the 22% top’s room, never the 12% top’s (the next-edge rail’s)', () => {

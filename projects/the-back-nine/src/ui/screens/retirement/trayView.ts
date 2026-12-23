@@ -46,6 +46,7 @@ import { marketplaceCrossing, marketplaceGap } from '../../marketplaceCrossing'
 import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar } from '../../money'
 import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelp, type CopayHelpReach } from '../../stateTaxDisclosure'
 import { withinCopayHelp } from '@engine/healthOverlay'
+import { priceShiftFor } from '@engine/priceIndex'
 import type { RunRows } from './cashFlowsView'
 import {
   applyState,
@@ -283,7 +284,7 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
       }
       const x = w.rows.find((y) => y.t === r.t)
       if (x === undefined) continue
-      const crossing = marketplaceCrossing(r, x, calendarYear, enhanced)
+      const crossing = marketplaceCrossing(r, x, calendarYear, enhanced, p.meta.startCalendarYear)
       if (crossing === null && !(r.conversion >= 1)) continue
       const lost = r.premiums.acaNet - x.premiums.acaNet
       if (crossing !== null) {
@@ -291,7 +292,7 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
         limit ??= { year: calendarYear, value: crossing.limit }
       } else if (lost >= 1) {
         shrinkYears.push(calendarYear)
-        const near = marketplaceGap(r, calendarYear, enhanced)
+        const near = marketplaceGap(r, calendarYear, enhanced, p.meta.startCalendarYear)
         if (near !== null && (closestShrink === null || near.gap < closestShrink.gap)) closestShrink = { year: calendarYear, ...near }
       }
       costYears.push(calendarYear)
@@ -376,7 +377,7 @@ export function copayHelpReach(runs: readonly RunRows[]): CopayHelpReach {
     for (const r of run.rows) {
       if (r.acaIncome === undefined) continue
       priced = true
-      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t, 0)) return 'maybe'
+      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t, priceShiftFor(undefined, run.meta.startCalendarYear))) return 'maybe'
     }
   }
   return priced ? 'above' : 'maybe'

@@ -62,7 +62,7 @@ describe('the conversion-tax disclosure pair (the register’s "never oversold" 
   it('REFERENT — the disclosed lean is the SHIPPED rule: the edge year carries the sourced V.E4 row (independent oracle) and the years past it HOLD it, while Part B keeps escalating', () => {
     const anchor = partB2026.value.standardPremiumMonthly
     const partDAnchor = irmaa.value.tiers.map((t) => t.partDSurchargeMonthly)
-    const sched = buildPartBPricingSchedule(trend, anchor, partDAnchor, trend.anchorYear, edge + 3)
+    const sched = buildPartBPricingSchedule(trend, anchor, partDAnchor, trend.anchorYear, edge + 3, 0)
     // The DND-012 oracle for the edge year: V.E4's edge row, deflated horizon-matched by Math.pow
     // (operationally distinct from the resolver's cumulative multiply), over the anchor add-ons.
     const edgeRow = trend.partDIrmaa.find((r) => r.calendarYear === tableEdgeYear)

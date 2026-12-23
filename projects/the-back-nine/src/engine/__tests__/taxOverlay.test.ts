@@ -1,4 +1,4 @@
-import { priceShiftFor } from '@engine/priceIndex'
+import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import { ENGINE_MAX_INFLATION_SHIFT } from '@engine/engineDomain'
 import { describe, it, expect } from 'vitest'
 import {
@@ -47,9 +47,10 @@ const closedFormIndex = (calendarYear: number): number => {
 }
 /** ONE qualifying person's senior bonus, MFJ, in `year`'s real dollars — IRS Schedule 1-A line 35
  *  ($6,000 − 6 % × (MAGI − $150,000), floored at 0) with both dollar figures ÷ the index; a couple
- *  enters it once per qualifying spouse (lines 36a/36b). Typed from the FORM, never the engine. */
-const line35Mfj = (magi: number, year: number): number => {
-  const idx = closedFormIndex(year)
+ *  enters it once per qualifying spouse (lines 36a/36b). Typed from the FORM, never the engine. `builtIn` is the plan's
+ *  first year, whose dollars it is in: the index counts from it (1 in that year, so the form reads as printed). */
+const line35Mfj = (magi: number, year: number, builtIn = 2026): number => {
+  const idx = closedFormIndex(year) / closedFormIndex(builtIn)
   return Math.max(0, 6_000 / idx - 0.06 * Math.max(0, magi - 150_000 / idx))
 }
 
@@ -59,6 +60,12 @@ const line35Mfj = (magi: number, year: number): number => {
 // February 2026). So a printed 2026 figure F is F × 0.9972^n in the engine's dollars, n years past 2026, and F itself
 // in 2026 and before. Typed, never read from the engine; the engine keeps a running product.
 const chained = (calendarYear: number): number => 0.9972 ** Math.max(0, calendarYear - 2026)
+
+// ---------------------------------------------------------------------------
+// THE PLAN'S OWN DOLLARS (2026-12-23, `priceIndex.ts`' header). A plan built after 2026 is in its first year's dollars, so
+// a figure worked in 2026's dollars is times the price rise from 2026 to that year: 1.0241 a year (the Trustees'). A
+// frozen line in the plan's own first year is then the printed figure itself.
+const inDollarsOf = (builtIn: number, dollars2026: number): number => dollars2026 * closedFormIndex(builtIn)
 
 // ---------------------------------------------------------------------------
 // The Medicare-cost-trend hand oracle (DND/012 — the trend sourcing unit, 2026-07-19). ONE canonical
@@ -808,7 +815,7 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
    *  ordinaryIncomeTax reads (nonSS + taxableSS) as both the taxable base AND the MAGI.
    *  `calendarYear` is the sim year's calendar (the fixture anchor 2026 + t): the SS thresholds
    *  deflate by it (the frozen-nominal law) and the senior bonus windows on it — a multi-year
-   *  arm must re-solve each year at ITS calendar, never year 0's. */
+   *  arm must re-solve each year at ITS calendar, never year 0's. `priceShift` is the plan's price frame (0: built in 2026). */
   const solveGrossWithSS = (
     net: number,
     nonSSfromGross: (g: number) => number,
@@ -816,11 +823,12 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
     filing: 'mfj' | 'single',
     count65: number,
     calendarYear: number,
+    priceShift: PriceShift = 0,
   ): number => {
     let gross = net
     for (let i = 0; i < 300; i++) {
       const nonSS = nonSSfromGross(gross)
-      gross = net + ordinaryIncomeTax(nonSS + taxableSocialSecurity(nonSS, ss, filing, calendarYear, 0), filing, count65, calendarYear, 0)
+      gross = net + ordinaryIncomeTax(nonSS + taxableSocialSecurity(nonSS, ss, filing, calendarYear, priceShift), filing, count65, calendarYear, priceShift)
     }
     return gross
   }
@@ -1010,24 +1018,25 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
   })
 
   describe('the §86 deflation rides the household’s START year, not the table anchor (the wiring no fresh-seed pin can see — every dev seed starts 2026)', () => {
-    it('a plan first run in 2030 prices year 0 at 2030’s real thresholds — the overlay matches the 2030 re-solve and NOT the undeflated 2026 one', () => {
-      // Both 60 in 2030 (born 1970): count65 = 0, no senior bonus in either re-solve and no RMD, so
-      // the 2030 and 2026 closed forms differ by the §86 deflation and by the chained brackets and deduction
-      // (× 0.9972⁴, under $70 of gross here: 4,360 × (1 − 0.9972⁴) ≈ $49 of tax, grossed up). A `2026 + t` in
-      // GrossUpContext.calendarYear (taxOverlay.ts) would price year 0 at 2026 and miss the 2030
-      // re-solve by hundreds of dollars — the 2026-09-24 review's surviving mutant, pinned here.
+    it('a plan first run in 2030 prices year 0 at 2030’s lines, as printed, and year 1 one price year lower — the overlay matches the re-solve at its own calendar, NOT one at 2026 and 2027', () => {
+      // Both 60 in 2030 (born 1970): count65 = 0, no senior bonus and no RMD. The plan's dollars are 2030's, so year 0 meets
+      // the printed $32,000 / $44,000 and year 1 meets them ÷ 1.0241: by hand, (0.85 × 44,000 − 6,000) × (1 − 1/1.0241) ≈ $739
+      // more taxed benefit, ≈ $89 of tax at 12 %, plus ≈ $13 from the chained brackets, grossed up ≈ $131. A `2026 + t` in
+      // GrossUpContext.calendarYear (taxOverlay.ts) would hold both years at level 1 and miss that step and the chained
+      // share too — the 2026-09-24 review's surviving mutant, pinned here.
       const cfg2030: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2030, 1970, 1970) }
       const pool = 1_000_000
       const net = 40_000
       const ss = 50_000
-      const on = runTaxAwareDecumulation({ taxable: 0, pretax: pool, roth: 0 }, realStock, realBond, [net], STOCK_W, 'pre-tax-first', cfg2030, { ssBenefits: [ss] })
-      const sp = spine(pool, [net])
-      const at2030 = solveGrossWithSS(net, (g) => g, ss, 'mfj', 0, 2030)
-      const at2026 = solveGrossWithSS(net, (g) => g, ss, 'mfj', 0, 2026)
-      // non-vacuous: four years of deflation genuinely tax more of the same benefit (≫ the 1e-7 epsilon)
-      expect(at2030).toBeGreaterThan(at2026 + 100)
-      expect(on.terminalReal / sp.terminalReal).toBeCloseTo((pool - at2030) / (pool - net), 8)
-      expect(on.terminalReal / sp.terminalReal).not.toBeCloseTo((pool - at2026) / (pool - net), 6)
+      const on = runTaxAwareDecumulation({ taxable: 0, pretax: pool, roth: 0 }, realStock, realBond, [net, net], STOCK_W, 'pre-tax-first', cfg2030, { ssBenefits: [ss, ss] })
+      const grossIn = (calendarYear: number, frame: PriceShift) => solveGrossWithSS(net, (g) => g, ss, 'mfj', 0, calendarYear, frame)
+      const OWN = priceShiftFor(undefined, 2030)
+      // non-vacuous: one year of prices genuinely taxes more of the same benefit (≫ the 1e-7 epsilon)
+      expect(grossIn(2031, OWN)).toBeGreaterThan(grossIn(2030, OWN) + 100)
+      expect(on.terminalReal).toBeCloseTo(spine(pool, [grossIn(2030, OWN), grossIn(2031, OWN)]).terminalReal, 2)
+      expect(Math.abs(on.terminalReal - spine(pool, [grossIn(2026, OWN), grossIn(2027, OWN)]).terminalReal), 'the anchor’s clock').toBeGreaterThan(100)
+      // Nor 2026's dollars, the frame every plan built later was read in until 2026-12-23 (its lines four price years low).
+      expect(Math.abs(on.terminalReal - spine(pool, [grossIn(2030, 0), grossIn(2031, 0)]).terminalReal), 'the anchor’s dollars').toBeGreaterThan(100)
     })
   })
 })
@@ -1049,38 +1058,38 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
   // ===========================================================================
   describe('capitalGainsTax stacks the gain on ordinary taxable income (DND/012)', () => {
     it('a gain wholly inside the 0% band owes nothing (MFJ, no ordinary income)', () => {
-      expect(capitalGainsTax(50_000, 0, 'mfj', 2026)).toBe(0) // top 50k < the MFJ 0%-ceiling 98,900
+      expect(capitalGainsTax(50_000, 0, 'mfj', 2026, 0)).toBe(0) // top 50k < the MFJ 0%-ceiling 98,900
     })
     it('a gain wholly inside the 0% band with some ordinary income below the ceiling owes nothing', () => {
-      expect(capitalGainsTax(40_000, 50_000, 'mfj', 2026)).toBe(0) // top 90k < 98,900
+      expect(capitalGainsTax(40_000, 50_000, 'mfj', 2026, 0)).toBe(0) // top 90k < 98,900
     })
     it('a gain straddling the 0→15 ceiling pays 15% only on the portion above it (MFJ)', () => {
       // ord 80k + gain 40k → top 120k; the 98,900 ceiling splits it: 18,900 at 0%, 21,100 at 15%.
-      expect(capitalGainsTax(40_000, 80_000, 'mfj', 2026)).toBeCloseTo(3_165, 6) // 0.15 × 21,100
+      expect(capitalGainsTax(40_000, 80_000, 'mfj', 2026, 0)).toBeCloseTo(3_165, 6) // 0.15 × 21,100
     })
     it('a gain wholly inside the 15% band (MFJ)', () => {
-      expect(capitalGainsTax(50_000, 200_000, 'mfj', 2026)).toBeCloseTo(7_500, 6) // 0.15 × 50,000
+      expect(capitalGainsTax(50_000, 200_000, 'mfj', 2026, 0)).toBeCloseTo(7_500, 6) // 0.15 × 50,000
     })
     it('a gain straddling the 15→20 ceiling pays 20% only above it (MFJ)', () => {
       // ord 600k + gain 30k → top 630k; the 15%-ceiling (613,700) splits the gain: 13,700 at 15%,
       // 16,300 at 20% → 2,055 + 3,260 = 5,315.
-      expect(capitalGainsTax(30_000, 600_000, 'mfj', 2026)).toBeCloseTo(5_315, 6)
+      expect(capitalGainsTax(30_000, 600_000, 'mfj', 2026, 0)).toBeCloseTo(5_315, 6)
     })
     it('a gain wholly inside the 20% band (MFJ, ordinary income above the 15%-ceiling)', () => {
-      expect(capitalGainsTax(50_000, 700_000, 'mfj', 2026)).toBeCloseTo(10_000, 6) // 0.20 × 50,000
+      expect(capitalGainsTax(50_000, 700_000, 'mfj', 2026, 0)).toBeCloseTo(10_000, 6) // 0.20 × 50,000
     })
     it('the SINGLE breakpoints are not half of MFJ — straddling the single 0→15 ceiling', () => {
       // ord 40k + gain 20k → top 60k; the single 0%-ceiling (49,450) splits it: 9,450 at 0%,
       // 10,550 at 15% → 1,582.50.
-      expect(capitalGainsTax(20_000, 40_000, 'single', 2026)).toBeCloseTo(1_582.5, 6)
+      expect(capitalGainsTax(20_000, 40_000, 'single', 2026, 0)).toBeCloseTo(1_582.5, 6)
     })
     it('a zero or negative gain is never taxed (no negative cap-gains tax)', () => {
-      expect(capitalGainsTax(0, 100_000, 'mfj', 2026)).toBe(0)
-      expect(capitalGainsTax(-5_000, 100_000, 'mfj', 2026)).toBe(0)
+      expect(capitalGainsTax(0, 100_000, 'mfj', 2026, 0)).toBe(0)
+      expect(capitalGainsTax(-5_000, 100_000, 'mfj', 2026, 0)).toBe(0)
     })
     it('the gain rate keys off TOTAL taxable income, never the gain alone (a small gain can still pay 15%)', () => {
       // a $10k gain with $300k ordinary income is entirely above the 0%-ceiling → 15%, not 0%.
-      expect(capitalGainsTax(10_000, 300_000, 'mfj', 2026)).toBeCloseTo(1_500, 6)
+      expect(capitalGainsTax(10_000, 300_000, 'mfj', 2026, 0)).toBeCloseTo(1_500, 6)
     })
   })
 
@@ -1094,7 +1103,7 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       // 27,500 of deduction shelters the gain → gainTaxable 92,500, which is still < the 98,900 0%-ceiling
       // → $0. The raw-gain bug would tax the FULL 120k and invent $3,165 of phantom tax on a $0 bill.
       expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026, 0)).toBe(0)
-      expect(capitalGainsTax(120_000, 0, 'mfj', 2026)).toBeCloseTo(3_165, 6) // the phantom tax the shelter avoids
+      expect(capitalGainsTax(120_000, 0, 'mfj', 2026, 0)).toBeCloseTo(3_165, 6) // the phantom tax the shelter avoids
     })
     it('the senior bonus phases on the GAIN-inclusive MAGI, not ordinary income alone', () => {
       // O = 120k, gain 100k → MAGI 220k (NOT 120k). Bonus PER SPOUSE (Schedule 1-A line 35) = 6,000 −
@@ -4679,18 +4688,18 @@ describe('taxOverlay — the sunset CROSSES the full solver (externally derived,
     expect(r.totalTaxPaidReal).toBeCloseTo(allDrawn - 5 * 160_000, 3)
   })
 
-  it('the bracket-fill ceiling→ledger-allocation feedback crosses the boundary: the total drawn moves only by the edge’s own chained step, the SPLIT by the whole bonus (2028 vs 2029 anchors)', () => {
+  it('the bracket-fill ceiling→ledger-allocation feedback crosses the boundary: the total drawn moves only by the edge’s own step, the SPLIT by the whole bonus (2028 vs 2029 anchors)', () => {
     // Two ONE-YEAR bracket-fill runs differing ONLY in the calendar anchor (2028 in-window vs
     // 2029 post-sunset). MFJ both 69 (born 1959 — RMD band 73, none due), {taxable 1M basis 1M
     // (zero gain — the taxable spill is tax-free), pretax 1M}, $200k net, engine-DERIVED ceiling.
-    // k = 0.9972^(year − 2026) scales the edge and the deduction (`chained`).
-    //   2028: fill f with taxable(f) = f − D at the 24,800k edge, D = 35,500k + 2 × 6,000 ÷ idx(2028)
-    //     (the statute-frozen bonus in 2028's real dollars — the frozen-nominal Tier 0) ⇒ f ≈ 71,404.65
-    //     (MAGI under the deflated 150k start ⇒ full bonus, consistent); tax = 2,480k ≈ 2,466.13 (the whole
+    // Each plan is in its own first year's dollars, so k = 0.9972^(year − 2026) × 1.0241^(year − 2026) brings 2026's printed
+    // edge and deduction to it (1.042916 in 2028, 1.065060 in 2029), and the frozen bonus reads as printed.
+    //   2028: fill f with taxable(f) = f − D at the 24,800k edge, D = 35,500k + 2 × 6,000 ⇒ f ≈ 74,887.83
+    //     (MAGI under the printed 150k start ⇒ full bonus, consistent); tax = 2,480k ≈ 2,586.43 (the whole
     //     10% band); gross = 200,000 + that.
-    //   2029: f = (24,800 + 35,500)k ≈ 59,794.90; taxable income is the year's own edge again ⇒ tax = 2,480k ≈
-    //     2,459.23 — the TOTAL drawn moves by that $6.91 alone; what moves is WHERE the money comes from.
-    // The year shifts the (deflated) bonus's worth of draw from cheap pre-tax onto the taxable
+    //   2029: f = (24,800 + 35,500)k ≈ 64,223.09; taxable income is the year's own edge again ⇒ tax = 2,480k ≈
+    //     2,641.35 — the TOTAL drawn moves by that $54.92 alone; what moves is WHERE the money comes from.
+    // The year shifts the bonus's worth of draw from cheap pre-tax onto the taxable
     // bucket — the ceiling derivation and the allocation provably coupled across the boundary.
     const run = (anchor: number) =>
       runTaxAwareDecumulation(
@@ -4705,15 +4714,16 @@ describe('taxOverlay — the sunset CROSSES the full solver (externally derived,
       )
     const inWindow = run(2028)
     const postSunset = run(2029)
-    const edgeTax = (y: number): number => 2_480 * chained(y)
-    const fill2028 = 60_300 * chained(2028) + 2 * line35Mfj(0, 2028)
-    const fill2029 = 60_300 * chained(2029)
-    expect(fill2028).toBeLessThan(150_000 / closedFormIndex(2028))
+    const edgeTax = (y: number): number => inDollarsOf(y, 2_480 * chained(y))
+    const fill2028 = inDollarsOf(2028, 60_300 * chained(2028)) + 2 * line35Mfj(0, 2028, 2028)
+    const fill2029 = inDollarsOf(2029, 60_300 * chained(2029))
+    expect(line35Mfj(0, 2028, 2028), 'the bonus as printed, in the plan’s own first year').toBe(6_000)
+    expect(fill2028).toBeLessThan(150_000)
     expect(inWindow.finalBuckets.pretax).toBeCloseTo(1_000_000 - fill2028, 3)
     expect(inWindow.finalBuckets.taxable).toBeCloseTo(1_000_000 - (200_000 + edgeTax(2028) - fill2028), 3)
     expect(postSunset.finalBuckets.pretax).toBeCloseTo(1_000_000 - fill2029, 3)
     expect(postSunset.finalBuckets.taxable).toBeCloseTo(1_000_000 - (200_000 + edgeTax(2029) - fill2029), 3)
-    // Lifetime tax + terminal move only by the edge's chained step — the crossing moved the LEDGER, not the bill:
+    // Lifetime tax + terminal move only by the edge's own step — the crossing moved the LEDGER, not the bill:
     expect(inWindow.totalTaxPaidReal).toBeCloseTo(edgeTax(2028), 3)
     expect(postSunset.totalTaxPaidReal).toBeCloseTo(edgeTax(2029), 3)
     expect(postSunset.terminalReal - inWindow.terminalReal).toBeCloseTo(edgeTax(2028) - edgeTax(2029), 3)
@@ -4990,6 +5000,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
     it('…and with a large rental over the surtax’s line (both filings, 2026 and 2066, each side binding) it still converges', () => {
       for (const filing of ['mfj', 'single'] as const) {
         for (const start of [2026, 2066]) {
+          const at = (dollars2026: number): number => inDollarsOf(start, dollars2026) // 2066's low frozen lines, in its plan's dollars
           const household: Household =
             filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
           const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
@@ -4999,11 +5010,11 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
                 for (const basis of [1, pool / 2]) {
                   for (const net of [0, 60_000]) {
                     expect(() =>
-                      runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
-                        ssBenefits: [ss],
-                        initialTaxableBasis: basis,
-                        ongoingTaxableGrossUp: [rent],
-                        ongoingInvestmentGrossUp: [rent],
+                      runTaxAwareDecumulation({ taxable: at(pool / 2), pretax: at(pool / 2), roth: 0 }, realStock, realBond, [at(net)], STOCK_W, 'proportional', config, {
+                        ssBenefits: [at(ss)],
+                        initialTaxableBasis: at(basis),
+                        ongoingTaxableGrossUp: [at(rent)],
+                        ongoingInvestmentGrossUp: [at(rent)],
                       }),
                     ).not.toThrow()
                   }
@@ -5033,6 +5044,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       let runs = 0
       for (const filing of ['mfj', 'single'] as const) {
         for (const start of [2026, 2066]) {
+          const at = (dollars2026: number): number => inDollarsOf(start, dollars2026) // 2066's low frozen lines, in its plan's dollars
           const household: Household =
             filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
           const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
@@ -5042,11 +5054,11 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
                 for (const [, rates] of yields) {
                   const gross = (net: number): number => {
                     const rows: LedgerLoopRow[] = []
-                    runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
-                      ssBenefits: [ss],
-                      initialTaxableBasis: 1,
-                      ongoingTaxableGrossUp: [rent],
-                      ongoingInvestmentGrossUp: [rent],
+                    runTaxAwareDecumulation({ taxable: at(pool / 2), pretax: at(pool / 2), roth: 0 }, realStock, realBond, [at(net)], STOCK_W, 'proportional', config, {
+                      ssBenefits: [at(ss)],
+                      initialTaxableBasis: at(1),
+                      ongoingTaxableGrossUp: [at(rent)],
+                      ongoingInvestmentGrossUp: [at(rent)],
                       taxableYield: { pool: rates, built: rates },
                       ledgerOut: rows,
                     })
@@ -5054,7 +5066,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
                     return d.taxable + d.pretax + d.roth
                   }
                   for (const net of [0, 60_000]) {
-                    const k = 1 - 1_000 / (gross(net + 1_000) - gross(net))
+                    const k = 1 - at(1_000) / (gross(net + 1_000) - gross(net))
                     runs += 1
                     if (k > highest) highest = k
                     expect(k, `${filing} ${start} rent ${rent} ss ${ss} pool ${pool} net ${net}`).toBeLessThan(0.78)
@@ -5103,6 +5115,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       }
       for (const filing of ['mfj', 'single'] as const) {
         for (const start of [2026, 2066]) {
+          const at = (dollars2026: number): number => inDollarsOf(start, dollars2026) // 2066's low frozen lines, in its plan's dollars
           const household: Household =
             filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
           const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
@@ -5110,11 +5123,11 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
             for (const ss of [0, 230_000, 5_000_000]) {
               for (const net of [0, 60_000]) {
                 expect(() =>
-                  runTaxAwareDecumulation({ taxable: 1_000_000, pretax: 1_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
-                    ssBenefits: [ss],
-                    initialTaxableBasis: 1,
-                    ongoingTaxableGrossUp: [rent],
-                    ongoingInvestmentGrossUp: [rent],
+                  runTaxAwareDecumulation({ taxable: at(1_000_000), pretax: at(1_000_000), roth: 0 }, realStock, realBond, [at(net)], STOCK_W, 'proportional', config, {
+                    ssBenefits: [at(ss)],
+                    initialTaxableBasis: at(1),
+                    ongoingTaxableGrossUp: [at(rent)],
+                    ongoingInvestmentGrossUp: [at(rent)],
                     taxRateFactor: F,
                   }),
                 ).not.toThrow()
@@ -5281,27 +5294,30 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
   // $6,028 (k = 0.9972⁴; the preferential reading wins); NC takes B + I = $112,000 ONCE, as ordinary — far above its deflated
   // deduction — so the whole $34,000 conversion pays the flat rate. Floor-absent, NC's deduction first
   // shelters the conversion and the federal charge is 10 % of 34,000 − 32,200k ≈ $216. Roth-first funding keeps the conversion the
-  // year's only portfolio income on both tax systems.
+  // year's only portfolio income on both tax systems. Every figure here is in 2026's dollars; the plan is built in 2030, so
+  // the arm types each amount in 2030's (`inDollarsOf`: × 1.0241⁴) and each federal charge is that many times the hand
+  // figure, while NC's frozen $25,500 deduction is met as printed.
   it('NC in a clamped working year: federal ≈ $6,028 + the flat rate on the whole conversion; floor-absent ≈ $216 + the rate past the deduction', () => {
     const household = mkHousehold(2030, 1973, 1973)
     const nc: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
     const rate = stateRateForYear('NC', 2030)
-    const deduction2030 = ncSdMfj / closedFormIndex(2030) // frozen nominal ⇒ deflated
+    const in2030 = (dollars2026: number): number => inDollarsOf(2030, dollars2026)
     const pool: AccountBuckets = { taxable: 0, pretax: 500_000, roth: 300_000 }
     const run = (inputs: TaxYearInputs) =>
-      runTaxAwareDecumulation(pool, realStock, realBond, [0], STOCK_W, 'custom', nc, { conversions: [34_000], contributions: [], ...inputs }, CUSTOM_TEST_ORDER)
+      runTaxAwareDecumulation(pool, realStock, realBond, [0], STOCK_W, 'custom', nc, { conversions: [in2030(34_000)], contributions: [], ...inputs }, CUSTOM_TEST_ORDER)
         .totalTaxPaidReal
-    expect(run({ bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 }] })).toBeCloseTo(
-      19_180 - 13_300 * chained(2030) + rate * 34_000,
+    expect(run({ bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: in2030(102_000), investmentIncome: in2030(10_000), ordinaryBaseInvestment: 0 }] })).toBeCloseTo(
+      in2030(19_180 - 13_300 * chained(2030)) + rate * in2030(34_000),
       6,
     )
-    expect(run({})).toBeCloseTo(0.1 * (34_000 - 32_200 * chained(2030)) + rate * Math.max(0, 34_000 - deduction2030), 6)
+    expect(run({})).toBeCloseTo(in2030(0.1 * (34_000 - 32_200 * chained(2030))) + rate * Math.max(0, in2030(34_000) - ncSdMfj), 6)
   })
 
   // KTD7's council rule — the state takes I ONCE, AS ORDINARY — needs a household where B alone sits
-  // UNDER NC's deflated deduction and B + I over it (the arm above is over it either way, so it cannot
+  // UNDER NC's deduction and B + I over it (the arm above is over it either way, so it cannot
   // see I). 2030, MFJ 57, B $10,000, I $30,000, a $20,000 conversion, roth-first (the conversion is the
-  // year's only portfolio income on both tax systems). Federal, by hand from Rev. Proc. 2025-32 Table 1, each
+  // year's only portfolio income on both tax systems). In 2026's dollars, as the arm above (typed in the plan's 2030 dollars
+  // through `in2030`; the deduction as printed). Federal, by hand from Rev. Proc. 2025-32 Table 1, each
   // figure × k = 0.9972⁴ ≈ 0.988847:
   //   excluded (base 10,000): 10,000 and 30,000 both sit under the deduction, 32,200k ≈ 31,840.87 → 0;
   //   ordinary (base 40,000): 10 % × (40,000 − 32,200k) = 4,000 − 3,220k ≈ 815.91; + 20,000 → 60,000 − 32,200k ≈
@@ -5315,9 +5331,9 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
   it('NC takes I in its base: B $10,000 under the deduction, B + I $40,000 over it → federal ≈ $2,073 + the flat rate on the whole $20,000', () => {
     const nc: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...mkHousehold(2030, 1973, 1973), retirementState: 'NC' } }
     const rate = stateRateForYear('NC', 2030)
-    const d = ncSdMfj / closedFormIndex(2030) // frozen nominal ⇒ deflated
-    expect(10_000).toBeLessThan(d)
-    expect(40_000).toBeGreaterThan(d)
+    const in2030 = (dollars2026: number): number => inDollarsOf(2030, dollars2026)
+    expect(in2030(10_000)).toBeLessThan(ncSdMfj)
+    expect(in2030(40_000)).toBeGreaterThan(ncSdMfj)
     const got = runTaxAwareDecumulation(
       { taxable: 0, pretax: 500_000, roth: 300_000 },
       realStock,
@@ -5326,10 +5342,10 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       STOCK_W,
       'custom',
       nc,
-      { conversions: [20_000], contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: 10_000, investmentIncome: 30_000, ordinaryBaseInvestment: 0 }] },
+      { conversions: [in2030(20_000)], contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: in2030(10_000), investmentIncome: in2030(30_000), ordinaryBaseInvestment: 0 }] },
       CUSTOM_TEST_ORDER,
     ).totalTaxPaidReal
-    expect(got).toBeCloseTo(3_200 - 1_140 * chained(2030) + rate * 20_000, 6)
+    expect(got).toBeCloseTo(in2030(3_200 - 1_140 * chained(2030)) + rate * in2030(20_000), 6)
   })
 
   // ---------------------------------------------------------------------------
@@ -5367,12 +5383,19 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
 // standard deduction $32,200 MFJ / $16,100 single) and §4.14(3) (the §63(f) aged addition $1,650
 // married), read from the IRS PDF 2026-10-20 — never from `constants/tax.ts` (insight 137). The brackets,
 // the deduction, the aged addition and the gain edges are indexed by law, by the chained index: each printed
-// figure is × k = 0.9972^(year − 2026) in the engine's real dollars (`chained`; 0.9972⁴ ≈ 0.988847 in 2030).
-// The §86 lines and the senior bonus are frozen nominal (deflated by `closedFormIndex`). A fixture walks its rule boundaries first (insight 023): nobody 65 unless the arm is
+// figure is × k = 0.9972^(year − 2026) in 2026's dollars (`chained`; 0.9972⁴ ≈ 0.988847 in 2030).
+// THE BLOCK'S DOLLARS (2026-12-23): every hand figure of a 2030 arm is worked in 2026's dollars, the year the tables are
+// printed for. A plan built in 2030 is in 2030's dollars, 1.0241⁴ ≈ 1.099941 of them to one of 2026's, so each 2030 arm types
+// its amounts through `in2030` and its tax is `in2030` of the hand figure: the same household against the same brackets, in
+// other units. (Typed bare, every line would sit 10 % higher around the amounts and the witnesses would leave their bands:
+// the ORDINARY one would tie the preferential at $8,012.) The arms built in 2027 and 2032 keep their typed dollars, and
+// the law side alone is brought to their year.
+// The §86 lines and the senior bonus are frozen nominal (deflated by `closedFormIndex`; as printed in a plan's own first year). A fixture walks its rule boundaries first (insight 023): nobody 65 unless the arm is
 // about the age-65 stack, no SS unless the arm is about §86, the senior-bonus window only in its own arm.
 // ---------------------------------------------------------------------------
 describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year pays only what its portfolio income adds on top of the pay', () => {
   const MFJ_57_IN_2030: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2030, 1973, 1973) }
+  const in2030 = (dollars2026: number): number => inDollarsOf(2030, dollars2026)
   /** A §7-clamped year as `simulate` wires it: the construct marker, the mask (the clamp), one floor entry. */
   const clampedYear = (ordinaryBase: number, investmentIncome: number, ordinaryBaseInvestment = 0): TaxYearInputs => ({
     contributions: [],
@@ -5399,11 +5422,11 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // Increment 17,680 − 13,300k ≈ 4,528.34.
       // Floor-absent (B unseen): 34,000 − 32,200k ≈ 2,159.13 → 10 % ≈ 215.91. The roth-first order funds the
       // tax from Roth, so the conversion is the year's only portfolio income (P_o = 34,000, P_g = 0).
-      const inputs = { conversions: [34_000] }
-      const floored = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...clampedYear(102_000, 0) }, CUSTOM_TEST_ORDER)
+      const inputs = { conversions: [in2030(34_000)] }
+      const floored = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...clampedYear(in2030(102_000), 0) }, CUSTOM_TEST_ORDER)
       const control = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...unclampedControl }, CUSTOM_TEST_ORDER)
-      expect(floored.totalTaxPaidReal).toBeCloseTo(17_680 - 13_300 * chained(2030), 6)
-      expect(control.totalTaxPaidReal).toBeCloseTo(0.1 * (34_000 - 32_200 * chained(2030)), 6)
+      expect(floored.totalTaxPaidReal).toBeCloseTo(in2030(17_680 - 13_300 * chained(2030)), 6)
+      expect(control.totalTaxPaidReal).toBeCloseTo(in2030(0.1 * (34_000 - 32_200 * chained(2030))), 6)
       // The presence companion (insight 029): the extra tax LEFT the portfolio.
       expect(floored.terminalReal).toBeLessThan(control.terminalReal)
     })
@@ -5412,10 +5435,10 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // Pre-tax-first: the draw g is ordinary income too. ≈ 104,159 + g stays inside 22 % (its top is 211,400k ≈
       // 209,042), so g = (17,680 − 13,300k) + 0.22·g ⇒ g = (17,680 − 13,300k) / 0.78 ≈ 5,805.56.
       const got = yearTax({ taxable: 0, pretax: 500_000, roth: 0 }, 'pre-tax-first', MFJ_57_IN_2030, {
-        conversions: [34_000],
-        ...clampedYear(102_000, 0),
+        conversions: [in2030(34_000)],
+        ...clampedYear(in2030(102_000), 0),
       })
-      expect(got.totalTaxPaidReal).toBeCloseTo((17_680 - 13_300 * chained(2030)) / 0.78, 6)
+      expect(got.totalTaxPaidReal).toBeCloseTo(in2030((17_680 - 13_300 * chained(2030)) / 0.78), 6)
     })
   })
 
@@ -5425,7 +5448,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
     // the build's commit: always-ordinary, always-preferential, max-of-totals and no-excluded-arm).
     // The 2030 witnesses write each tax as in the block above: 0.12·A − 4,360k in the 12 % band, 0.22·A − 17,660k in
     // the 22 % band, and 35,932k + 24 % × (A − 243,600k) = 0.24·A − 22,532k in the 24 % band, A the ordinary income.
-    const run = (b: number, i: number, x: number, config: TaxOverlayConfig = MFJ_57_IN_2030, ss?: number) =>
+    const run = (b: number, i: number, x: number, config: TaxOverlayConfig, ss?: number) =>
       yearTax(
         ROTH_FIRST,
         'custom',
@@ -5433,6 +5456,8 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
         { conversions: [x], ...(ss !== undefined ? { ssBenefits: [ss] } : {}), ...clampedYear(b, i) },
         CUSTOM_TEST_ORDER,
       ).totalTaxPaidReal
+    /** A 2030 witness: 2026's dollars in, 2030's into the run. */
+    const run2030 = (b: number, i: number, x: number) => run(in2030(b), in2030(i), in2030(x), MFJ_57_IN_2030)
 
     it('ORDINARY wins: B = $150,000, I = $80,000, X = $34,000 → ≈ $9,234 (≈ $7,942 of income tax + $1,292 of the 3.8% surtax)', () => {
       // Excluded (base 150,000 → ≈ 118,159 taxable): +34,000 stays in 22 % → 7,480.
@@ -5448,7 +5473,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       //   investment income there: 0. So ordinary ≈ 7,942 + 1,292 = 9,234, preferential 7,480 + 1,292 = 8,772,
       //   excluded 7,480 — the ordinary reading still wins.
       expect(250_000 / closedFormIndex(2030), '[premise] the base already sits over the 2030 line').toBeLessThan(230_000)
-      expect(run(150_000, 80_000, 34_000)).toBeCloseTo(12_760 - 4_872 * chained(2030) + 0.038 * 34_000, 6)
+      expect(run2030(150_000, 80_000, 34_000)).toBeCloseTo(in2030(12_760 - 4_872 * chained(2030) + 0.038 * 34_000), 6)
     })
 
     it('the conversion is never investment income: B = $230,000, I = $80,000, X = $34,000 (2026) → $8,920 ($8,160 of income tax + $760 of surtax, never $1,292)', () => {
@@ -5480,7 +5505,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // Preferential: base ≈ 68,159 ordinary with the gain at ≈ 68,159..88,159 (under 98,900k ≈ 97,797: 0 %); the
       //   conversion lifts ordinary to ≈ 102,159 and the gain to ≈ 102,159..122,159, all past that edge
       //   → 15 % × 20,000 = 3,000. Increment ≈ 7,328.34 — the conversion's own 17,480 − 13,300k + the 3,000 push.
-      expect(run(100_000, 20_000, 34_000)).toBeCloseTo(17_480 - 13_300 * chained(2030) + 3_000, 6)
+      expect(run2030(100_000, 20_000, 34_000)).toBeCloseTo(in2030(17_480 - 13_300 * chained(2030) + 3_000), 6)
     })
 
     it('`dip`’s own I = $10,000 (B = $102,000, X = $34,000) prices the PREFERENTIAL reading: ≈ $6,028, not the ordinary ≈ $5,528', () => {
@@ -5490,7 +5515,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       //   ordinary to ≈ 104,159 and the gain to ≈ 104,159..114,159 — past the edge (≈ 97,797), 15 % × 10,000
       //   = 1,500. Increment ≈ 6,028.34. (The plan named this the ORDINARY-wins witness; the hand
       //   derivation refutes that — the max is the rule, so the charge is the preferential one.)
-      expect(run(102_000, 10_000, 34_000)).toBeCloseTo(17_680 - 13_300 * chained(2030) + 1_500, 6)
+      expect(run2030(102_000, 10_000, 34_000)).toBeCloseTo(in2030(17_680 - 13_300 * chained(2030) + 1_500), 6)
     })
 
     it('EXCLUDED wins under §86 saturation: SS $40,000, B = $50,000, I = $20,000, X = $5,000 → $1,110 (2026, the nominal §86 lines)', () => {
@@ -5523,31 +5548,33 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
   })
 
   describe('every portfolio channel the clamped year can carry is priced on top of the pay', () => {
-    it('a RETIRED spouse’s RMD in a working year: 2032, the holder 73 (one §63(f) addition), B = $80,000 → $4,800; floor-absent ≈ $671', () => {
+    it('a RETIRED spouse’s RMD in a working year: 2032, the holder 73 (one §63(f) addition), B = $80,000 → $4,800; floor-absent ≈ $160', () => {
       // Owner born 1959: 73 in 2032 (RMD start 73, retired, the pool holder); spouse born 1968: 64, working,
       // 9 years younger (inside the JLLS gap, so the Uniform Lifetime divisor holds). Pre-tax = 40,000 ×
       // the age-73 ULT divisor ⇒ the RMD is exactly 40,000. 2032 is past the senior-bonus window.
-      // Deduction (32,200 + 1,650)k = 33,850k ≈ 33,285.29, k = 0.9972⁶. Base: 80,000 → ≈ 46,714.71 taxable (12 %);
-      // + the 40,000 RMD → ≈ 86,714.71 (under 100,800k ≈ 99,118, still 12 %) → 4,800. The tax draw (pre-tax-first)
-      // sits inside the RMD (max(draw, rmd)), so it adds no income: g = 4,800. Floor-absent: 40,000 − 33,850k ≈
-      // 6,714.71 → 10 % ≈ 671.47.
+      // The plan is in 2032's dollars: k = 0.9972⁶ × 1.0241⁶ ≈ 1.134352. Deduction (32,200 + 1,650)k ≈ 38,397.81. Base:
+      // 80,000 → ≈ 41,602.19 taxable (12 %, past 24,800k ≈ 28,131.93); + the 40,000 RMD → ≈ 81,602.19 (under 100,800k ≈
+      // 114,342.67, still 12 %) → 4,800. The tax draw (pre-tax-first) sits inside the RMD (max(draw, rmd)), so it adds no
+      // income: g = 4,800. Floor-absent: 40,000 − 33,850k ≈ 1,602.19 → 10 % ≈ 160.22.
       const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: true, household: mkHousehold(2032, 1959, 1968) }
       const pool = { taxable: 0, pretax: 40_000 * ultDivisor(73), roth: 0 }
       const floored = yearTax(pool, 'pre-tax-first', cfg, clampedYear(80_000, 0))
       const control = yearTax(pool, 'pre-tax-first', cfg, unclampedControl)
       expect(floored.totalTaxPaidReal).toBeCloseTo(4_800, 6)
-      expect(control.totalTaxPaidReal).toBeCloseTo(0.1 * (40_000 - 33_850 * chained(2032)), 6)
+      expect(control.totalTaxPaidReal).toBeCloseTo(0.1 * (40_000 - inDollarsOf(2032, 33_850 * chained(2032))), 6)
     })
 
     it('the Medicare draw alone: a retired 67-year-old enrolled in 2030, B = $80,000 → the draw pays 12 % on itself; floor-absent it is sheltered', () => {
       // Owner born 1963: 67 (enrolled, biological 65), spouse born 1975: 55, working. The seed MAGI 0 bills
-      // the base tier; M = the trended 2030 base Part B × 12 (the file's hand oracle). Base: 80,000 −
-      // 33,850k ≈ 46,527.53 (12 %); the draw g (pre-tax-first) is the year's only portfolio income and stays
-      // in 12 %: g = M + 0.12·g ⇒ the tax is 0.12·M / 0.88. Floor-absent: M < 33,850k ⇒ sheltered, tax 0.
+      // the base tier; M = the trended 2030 base Part B × 12 (the file's hand oracle), in the plan's 2030 dollars: the premium
+      // the table prints for 2030. Base: 80,000 − 33,850k ≈ 43,182.25 (12 %, k = 0.9972⁴ × 1.0241⁴ ≈ 1.087673); the draw g
+      // (pre-tax-first) is the year's only portfolio income and stays in 12 %: g = M + 0.12·g ⇒ the tax is 0.12·M / 0.88.
+      // Floor-absent: M < 33,850k ⇒ sheltered, tax 0.
       const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2030, 1963, 1975) }
       const health: TaxYearInputs = { healthcareEnabled: true, irmaaMagiSeed: [0, 0] }
       const pool = { taxable: 0, pretax: 500_000, roth: 0 }
-      const m = medicareAnnualReal(1, null, 2030)
+      const m = 12 * partBNominalMonthly(2030)
+      expect(m).toBeCloseTo(inDollarsOf(2030, medicareAnnualReal(1, null, 2030)), 9)
       const floored = yearTax(pool, 'pre-tax-first', cfg, { ...health, ...clampedYear(80_000, 0) })
       const control = yearTax(pool, 'pre-tax-first', cfg, { ...health, ...unclampedControl })
       expect(floored.totalMedicareCostReal).toBeCloseTo(m, 6)
@@ -5562,17 +5589,17 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // 2,200 / 0.925. Floor-absent: 10,000 of ordinary leaves ≈ 21,841 of deduction to shelter the gain ⇒ tax 0.
       const pool = { taxable: 500_000, pretax: 100_000, roth: 0 }
       const order = ['taxable', 'roth', 'pretax'] as const
-      const inputs = { conversions: [10_000], initialTaxableBasis: 250_000 }
-      const floored = yearTax(pool, 'custom', MFJ_57_IN_2030, { ...inputs, ...clampedYear(140_000, 0) }, order)
+      const inputs = { conversions: [in2030(10_000)], initialTaxableBasis: 250_000 }
+      const floored = yearTax(pool, 'custom', MFJ_57_IN_2030, { ...inputs, ...clampedYear(in2030(140_000), 0) }, order)
       const control = yearTax(pool, 'custom', MFJ_57_IN_2030, { ...inputs, ...unclampedControl }, order)
-      expect(floored.totalTaxPaidReal).toBeCloseTo(2_200 / 0.925, 6)
+      expect(floored.totalTaxPaidReal).toBeCloseTo(in2030(2_200 / 0.925), 6)
       expect(control.totalTaxPaidReal).toBe(0)
     })
   })
 
   describe('R3 — the outside income’s own tax is never portfolio-funded, and today’s figure survives bit for bit at both corners', () => {
     it('B = I = 0, no SS: the clamped year equals the floor-absent year BIT FOR BIT (the control arm, insight 029)', () => {
-      const inputs = { conversions: [34_000] }
+      const inputs = { conversions: [in2030(34_000)] }
       const floored = yearTax({ taxable: 0, pretax: 500_000, roth: 0 }, 'pre-tax-first', MFJ_57_IN_2030, { ...inputs, ...clampedYear(0, 0) })
       const control = yearTax({ taxable: 0, pretax: 500_000, roth: 0 }, 'pre-tax-first', MFJ_57_IN_2030, { ...inputs, ...unclampedControl })
       expect(control.totalTaxPaidReal).toBeGreaterThan(0) // non-vacuous: a real tax is paid
@@ -5581,14 +5608,18 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
     })
 
     it('B = I = 0 WITH SS taxable on its own: still bit for bit (the zero base adds no tax, so the charge is T(P) itself)', () => {
-      // The EXACTNESS branch's witness. 2030 reads the §86 lines DEFLATED ($32,000 / $44,000 ÷ the 2030
-      // index), so SS $143,000 alone is taxed a little (T(0, ss) > 0 — the premise below) and the floor's
-      // T0 is a non-round float. There the naive (T(P) − T0) + T0 drifts one ulp from T(P) at a $3,000
-      // conversion (roth-first: the conversion is the only portfolio income); the floor evaluates T(P)
-      // itself where the base adds no tax of its own, so it must match the floor-absent figure BIT FOR BIT.
-      // (At 2026's round nominal lines no such drift is reachable, which is why this fixture is 2030.)
-      const inputs = { conversions: [3_000], ssBenefits: [143_000] }
-      const ssAlone = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ssBenefits: [143_000], ...unclampedControl }, CUSTOM_TEST_ORDER)
+      // The EXACTNESS branch's witness. A plan built in 2030 reads the deduction and the brackets at 2026's figures × k, so
+      // SS $160,000 alone (6,000 + 0.85 × 36,000 = 36,600 taxed, over the 32,200k ≈ 35,023.09 deduction) is taxed a little
+      // (T(0, ss) > 0 — the premise below) and the floor's T0 is a non-round float. There the naive (T(P) − T0) + T0 drifts
+      // one ulp from T(P) at a $3,000 conversion (roth-first: the conversion is the only portfolio income; the drift is a
+      // premise below, so the arm can never go quiet); the floor evaluates T(P) itself where the base adds no tax of its
+      // own, so it must match the floor-absent figure BIT FOR BIT.
+      const own = priceShiftFor(undefined, 2030)
+      const taxAt = (conversion: number): number =>
+        ordinaryPlusCapitalGainsTax(conversion + taxableSocialSecurity(conversion, 160_000, 'mfj', 2030, own), 0, 0, 'mfj', 0, 2030, own)
+      expect(taxAt(3_000) - taxAt(0) + taxAt(0), 'premise: the naive sum drifts here').not.toBe(taxAt(3_000))
+      const inputs = { conversions: [3_000], ssBenefits: [160_000] }
+      const ssAlone = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ssBenefits: [160_000], ...unclampedControl }, CUSTOM_TEST_ORDER)
       expect(ssAlone.totalTaxPaidReal, 'premise: SS alone carries a tax — T(0, ss) > 0').toBeGreaterThan(0)
       const floored = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...clampedYear(0, 0) }, CUSTOM_TEST_ORDER)
       const control = yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...unclampedControl }, CUSTOM_TEST_ORDER)
@@ -5614,19 +5645,18 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
     const sink = (): HealthYearSink => ({ acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [] })
 
     it('B = $60,000, SS $30,000, X = $20,000 (2030): the returned taxable SS carries B; the returned ordinary income does not', () => {
-      // With B: provisional 60,000 + 20,000 + 15,000 = 95,000 — far past the deflated $44,000 line ⇒ the
-      // 85 %-of-benefit cap binds: 25,500. Floor-absent: 35,000 sits in the 50 % band on the deflated lines
-      // ⇒ ½ × (35,000 − 32,000 / index). nonSSordinary = the conversion alone.
+      // With B: provisional 60,000 + 20,000 + 15,000 = 95,000 — far past the $44,000 line ⇒ the
+      // 85 %-of-benefit cap binds: 25,500. Floor-absent: 35,000 sits in the 50 % band ⇒ ½ × (35,000 − 32,000). The plan is
+      // built in 2030, so its first year meets both frozen lines as printed. nonSSordinary = the conversion alone.
       const fSink = sink()
       const cSink = sink()
       const inputs = { conversions: [20_000], ssBenefits: [30_000] }
       yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...clampedYear(60_000, 0), healthOut: fSink }, CUSTOM_TEST_ORDER)
       yearTax(ROTH_FIRST, 'custom', MFJ_57_IN_2030, { ...inputs, ...unclampedControl, healthOut: cSink }, CUSTOM_TEST_ORDER)
-      const idx = closedFormIndex(2030)
-      expect(35_000).toBeLessThan(44_000 / idx) // the floor-absent provisional is inside the 50 % band
+      expect(35_000).toBeLessThan(44_000) // the floor-absent provisional is inside the 50 % band
       expect(fSink.irmaaMagi[0]).toBeCloseTo(20_000 + 25_500, 6)
       expect(fSink.acaMagi[0]).toBeCloseTo(20_000 + 30_000, 6) // B never enters nonSSordinary
-      expect(cSink.irmaaMagi[0]).toBeCloseTo(20_000 + 0.5 * (35_000 - 32_000 / idx), 6)
+      expect(cSink.irmaaMagi[0]).toBeCloseTo(20_000 + 0.5 * (35_000 - 32_000), 6)
     })
 
     it('I > 0: the returned taxable SS rides the provisional carrying B + I + P (the build’s decision 3, §86(b)(2)) — 2026, SS $30,000, B $20,000, I $10,000, X $5,000', () => {
@@ -5680,17 +5710,19 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
 
     it('the senior bonus phases on the pay-inclusive MAGI, per person (2027, one 65+ worker, B = $180,000, X = $20,000)', () => {
       // Schedule 1-A line 35 per qualifying person (the file's form oracle `line35Mfj`): one qualifier (the
-      // owner, 66; the spouse is 60). Deduction = (32,200 + 1,650) × 0.9972 + line35(MAGI). Both sides sit in 22 %
-      // (≈142k and ≈164k taxable) with the bonus still positive, so the increment is 22 % × (20,000 + the
-      // bonus the extra MAGI phases away). Floor-absent: 20,000 of MAGI is wholly sheltered ⇒ 0.
+      // owner, 66; the spouse is 60). The plan is in 2027's dollars: deduction = (32,200 + 1,650) × 0.9972 × 1.0241 +
+      // line35(MAGI), the form as printed. Both sides sit in 22 % (≈141k and ≈162k taxable) with the bonus still positive, so
+      // the increment is 22 % × (20,000 + the bonus the extra MAGI phases away, 6 % × 20,000) = 4,664. Floor-absent: 20,000
+      // of MAGI is wholly sheltered ⇒ 0.
       const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2027, 1961, 1967) }
-      const taxable = (magi: number) => magi - (32_200 + 1_650) * chained(2027) - line35Mfj(magi, 2027)
-      expect(line35Mfj(200_000, 2027)).toBeGreaterThan(0) // still inside the phase-out band
-      expect(taxable(180_000)).toBeGreaterThan(100_800 * chained(2027))
-      expect(taxable(200_000)).toBeLessThan(211_400 * chained(2027))
+      const taxable = (magi: number) => magi - inDollarsOf(2027, (32_200 + 1_650) * chained(2027)) - line35Mfj(magi, 2027, 2027)
+      expect(line35Mfj(200_000, 2027, 2027)).toBe(3_000) // still inside the phase-out band
+      expect(taxable(180_000)).toBeGreaterThan(inDollarsOf(2027, 100_800 * chained(2027)))
+      expect(taxable(200_000)).toBeLessThan(inDollarsOf(2027, 211_400 * chained(2027)))
       const run = (inputs: TaxYearInputs) =>
         yearTax(ROTH_FIRST, 'custom', cfg, { conversions: [20_000], ...inputs }, CUSTOM_TEST_ORDER).totalTaxPaidReal
       expect(run(clampedYear(180_000, 0))).toBeCloseTo(0.22 * (taxable(200_000) - taxable(180_000)), 6)
+      expect(run(clampedYear(180_000, 0))).toBeCloseTo(4_664, 6)
       expect(run(unclampedControl)).toBe(0)
     })
   })
@@ -5794,7 +5826,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
     // Both born 1959: 67 in 2026, so both are enrolled every year (no onset signal ⇒ biological 65).
     const POST65 = mkHousehold(2026, 1959, 1959)
     const T = irmaa.value.tiers
-    const PRICING = boundPartBPricingSchedule(2026, 8)
+    const PRICING = boundPartBPricingSchedule(2026, 8, 0)
     /** A MAGI in the middle of tier k for the filing's column — clear of every line's price-frame drift. */
     const midTier = (k: number, col: 'mfjMagiThreshold' | 'singleMagiThreshold') => (T[k]![col] + T[k + 1]![col]) / 2
     const LOW = 60_000 // below every line
@@ -5822,7 +5854,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       let compared = 0
       for (let start = 2024; start <= 2031; start++) {
         const household = mkHousehold(start, 1959, 1959)
-        const run = boundPartBPricingSchedule(start, HZ)
+        const run = boundPartBPricingSchedule(start, HZ, 0)
         for (let t = 0; t < HZ; t++) {
           const base = { household, irmaaMagiSeed: [midTier(2, 'mfjMagiThreshold'), midTier(1, 'mfjMagiThreshold')], irmaaMagiHistory: history }
           const bound = medicareChargeForYear(inputs(t, { ...base, partBPricing: run }))
@@ -5920,7 +5952,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       for (let t = 0; t < H5; t++) {
         // With no override and no clamped ongoing income, the recorded history IS the readout's IRMAA-MAGI.
         const charge = medicareChargeForYear(
-          inputs(t, { irmaaMagiSeed: seed, irmaaMagiHistory: sink.irmaaMagi, medicareExtrasMonthly: extras, partBPricing: boundPartBPricingSchedule(2026, H5) }),
+          inputs(t, { irmaaMagiSeed: seed, irmaaMagiHistory: sink.irmaaMagi, medicareExtrasMonthly: extras, partBPricing: boundPartBPricingSchedule(2026, H5, 0) }),
         )
         expect(Object.is(charge.surcharge, sink.irmaaSurcharge[t]), `surcharge, year ${t}`).toBe(true)
         expect(Object.is(charge.cost - charge.surcharge, sink.medicareBase[t]), `base, year ${t}`).toBe(true)

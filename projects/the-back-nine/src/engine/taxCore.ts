@@ -33,17 +33,59 @@ import {
   type OrdinaryBracket,
   type CapitalGainsRateBreakpoints,
 } from '@engine/constants'
-import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
+import { cumulativePriceIndex, frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import type { FilingStatus } from '@shared/model'
 
 // =========================================================================
 // Ordinary-income tax (M3) — the bracket schedule + the deduction stack.
 // =========================================================================
 
-/** One calendar year's chained-indexed federal figures for one filing status, in that year's real dollars. */
+/** One printed federal table: a tax year's figures for one filing status, in that year's own dollars, as the IRS prints
+ *  them. Read from the canonical constants, never re-typed. */
+interface FederalTable {
+  readonly taxYear: number
+  readonly brackets: readonly OrdinaryBracket[]
+  readonly standardDeduction: number
+  /** The age-65 addition for one person. */
+  readonly age65Addition: number
+  readonly gains: CapitalGainsRateBreakpoints
+}
+
+/** The printed tables, oldest first, one per tax year. A calendar year reads the newest table at or before it, and a year
+ *  before the oldest reads the oldest ({@link buildFederalYear}). */
+const federalTables: { readonly [K in FilingStatus]: readonly FederalTable[] } = {
+  mfj: [
+    {
+      taxYear: TAX_YEAR,
+      brackets: ordinaryBracketsMFJ.value,
+      standardDeduction: standardDeductionMFJ.value,
+      age65Addition: age65AdditionMFJ.value,
+      gains: capitalGainsBreakpoints.value.mfj,
+    },
+  ],
+  single: [
+    {
+      taxYear: TAX_YEAR,
+      brackets: ordinaryBracketsSingle.value,
+      standardDeduction: standardDeductionSingle.value,
+      age65Addition: age65AdditionSingle.value,
+      gains: capitalGainsBreakpoints.value.single,
+    },
+  ],
+}
+
+/** The oldest table's year: place 0 of every {@link FederalYear} array. */
+const FIRST_TABLE_YEAR = federalTables.mfj[0]!.taxYear
+
+/** One calendar year's chained-indexed federal figures for one filing status, in the run's real dollars. */
 interface FederalYear {
+  /** The printed table this year reads. */
+  readonly table: FederalTable
   /** {@link chainedIndexShare}'s figure. */
   readonly share: number
+  /** What one printed dollar of {@link table} is worth this year in the run's dollars: {@link share} times the step that
+   *  brings the table's year into the run's frame (`priceIndex.frameDollarsPer`). The deduction reads it. */
+  readonly scale: number
   readonly brackets: readonly OrdinaryBracket[]
   /** The same schedule as flat numbers, the open top band's edge as Infinity: what {@link progressiveOrdinaryTax} walks. */
   readonly tops: Float64Array
@@ -53,63 +95,88 @@ interface FederalYear {
   readonly fifteenRateUpTo: number
 }
 
-/** Each filing status's years, by place: `[calendarYear - TAX_YEAR]`, filled in order so no slot is ever empty. A plain
- *  array and flat numbers because the gross-up reads them several times per pass, per year, per future: keyed maps and a
- *  fresh lookup per figure made every simulated year a third slower (measured 2026-12-19). */
-const federalYears: { readonly [K in FilingStatus]: FederalYear[] } = { mfj: [], single: [] }
+/** Each filing status's years, by place: `[calendarYear - FIRST_TABLE_YEAR]`, filled in order so no slot is ever empty. A
+ *  plain array and flat numbers because the gross-up reads them several times per pass, per year, per future: keyed maps
+ *  and a fresh lookup per figure made every simulated year a third slower (measured 2026-12-19). */
+type FederalYears = { readonly [K in FilingStatus]: FederalYear[] }
 
-/** Fills the years up to `calendarYear` and returns its own. A year before the table's reads the table's. */
-function buildFederalYear(filing: FilingStatus, calendarYear: number): FederalYear {
+/** One set of years per price frame: a table's dollars come into each run's own frame, so a plan built in a later year,
+ *  or a stress copy, never reads another run's lines. The frame is a shared value (`priceShiftFor`), so the map is small. */
+const federalYearsByFrame = new Map<PriceShift, FederalYears>()
+/** The frame last asked for and its years: a run asks for one frame thousands of times in a row, so the map is read only
+ *  when the frame changes. A cache of a pure function, never state an answer depends on. */
+let lastFrame: PriceShift | undefined
+let lastYears: FederalYears | undefined
+
+function federalYearsFor(priceShift: PriceShift): FederalYears {
+  if (priceShift === lastFrame && lastYears !== undefined) return lastYears
+  let years = federalYearsByFrame.get(priceShift)
+  if (years === undefined) federalYearsByFrame.set(priceShift, (years = { mfj: [], single: [] }))
+  lastFrame = priceShift
+  lastYears = years
+  return years
+}
+
+/** Fills the years up to `calendarYear` and returns its own. A year before the oldest table's reads that table's. */
+function buildFederalYear(filing: FilingStatus, calendarYear: number, priceShift: PriceShift): FederalYear {
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)
   }
-  const years = federalYears[filing]
-  const table = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
-  const gains = capitalGainsBreakpointsFor(filing)
+  const years = federalYearsFor(priceShift)[filing]
+  const tables = federalTables[filing]
   const keep = 1 - chainedIndexGap.value.realShrinkPerYear
-  const at = Math.max(0, calendarYear - TAX_YEAR)
+  const at = Math.max(0, calendarYear - FIRST_TABLE_YEAR)
   while (years.length <= at) {
-    const share = years.length === 0 ? 1 : years[years.length - 1]!.share * keep
+    const year = FIRST_TABLE_YEAR + years.length
+    let table = tables[0]!
+    for (const candidate of tables) if (candidate.taxYear <= year) table = candidate
+    // The shrink starts again at 1 in each table's own year: the IRS printed that year's figures, so nothing is forecast.
+    const share = year === table.taxYear ? 1 : years[years.length - 1]!.share * keep
+    const scale = share * frameDollarsPer(table.taxYear, priceShift)
     const brackets =
-      years.length === 0 ? table : Object.freeze(table.map((band) => Object.freeze({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * share })))
+      scale === 1 ? table.brackets : Object.freeze(table.brackets.map((band) => Object.freeze({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * scale })))
     years.push({
+      table,
       share,
+      scale,
       brackets,
       tops: Float64Array.from(brackets, (band) => band.upTo ?? Number.POSITIVE_INFINITY),
       rates: Float64Array.from(brackets, (band) => band.rate),
-      zeroRateUpTo: gains.zeroRateUpTo * share,
-      fifteenRateUpTo: gains.fifteenRateUpTo * share,
+      zeroRateUpTo: table.gains.zeroRateUpTo * scale,
+      fifteenRateUpTo: table.gains.fifteenRateUpTo * scale,
     })
   }
   return years[at]!
 }
 
-/** `calendarYear`'s figures for a filing status. Anything that is not a year already worked out (a later year, an earlier
- *  one, a NaN) misses the array and goes to {@link buildFederalYear}, which throws on a non-integer. */
-const federalYear = (filing: FilingStatus, calendarYear: number): FederalYear =>
-  federalYears[filing][calendarYear - TAX_YEAR] ?? buildFederalYear(filing, calendarYear)
+/** `calendarYear`'s figures for a filing status in the run's frame. Anything that is not a year already worked out (a
+ *  later year, an earlier one, a NaN) misses the array and goes to {@link buildFederalYear}, which throws on a non-integer. */
+const federalYear = (filing: FilingStatus, calendarYear: number, priceShift: PriceShift): FederalYear =>
+  federalYearsFor(priceShift)[filing][calendarYear - FIRST_TABLE_YEAR] ?? buildFederalYear(filing, calendarYear, priceShift)
 
-/** The share of its {@link TAX_YEAR} value, after inflation, that a federal figure indexed by the CHAINED price index keeps
- *  in `calendarYear`: 1 through the table's own year, then {@link chainedIndexGap} less each year. The law raises the
- *  brackets, the standard deduction, its age-65 addition and the capital-gains lines by an index that runs slower than
- *  prices, so holding them flat in today's dollars was the rosy direction, growing with the horizon.
+/** The share of its printed value, after inflation, that a federal figure indexed by the CHAINED price index keeps in
+ *  `calendarYear`: 1 in the year its table was printed for (and before the oldest table), then {@link chainedIndexGap}
+ *  less each year until the next printed table. The law raises the brackets, the standard deduction, its age-65 addition
+ *  and the capital-gains lines by an index that runs slower than prices, so holding them flat in today's dollars was the
+ *  rosy direction, growing with the horizon.
  *  It takes no `priceShift`: the gap is a ratio between two price indexes, and a higher-inflation stress moves both. */
 export function chainedIndexShare(calendarYear: number): number {
-  return federalYear('mfj', calendarYear).share
+  return federalYear('mfj', calendarYear, 0).share
 }
 
-/** The filing status's ordinary bracket schedule in `calendarYear`'s real dollars: the canonical table (never inlined) with
- *  each top at {@link chainedIndexShare}; the rates never move. Exported for the U11 MAGI-landscape module (the
- *  bracket-edge rail + the marginal-rate readout read the same schedule the tax math uses — single producer, burned/063). */
-export function bracketsFor(filing: FilingStatus, calendarYear: number): readonly OrdinaryBracket[] {
-  return federalYear(filing, calendarYear).brackets
+/** The filing status's ordinary bracket schedule in `calendarYear`, in the run's real dollars: the year's printed table
+ *  (never inlined), brought into the run's frame (`priceShift`), with each top at {@link chainedIndexShare}; the rates
+ *  never move. Exported for the U11 MAGI-landscape module (the bracket-edge rail + the marginal-rate readout read the
+ *  same schedule the tax math uses — single producer, burned/063). */
+export function bracketsFor(filing: FilingStatus, calendarYear: number, priceShift: PriceShift): readonly OrdinaryBracket[] {
+  return federalYear(filing, calendarYear, priceShift).brackets
 }
 
-/** The long-term gain's three rates in `calendarYear`'s real dollars, in {@link bracketsFor}'s shape: each band's top is
+/** The long-term gain's three rates in `calendarYear`, in the run's real dollars and {@link bracketsFor}'s shape: each band's top is
  *  read on TOTAL taxable income (the gain stacks on the ordinary part). The figures {@link capitalGainsTax} charges by,
  *  for a screen that prints them. */
-export function capitalGainsBandsFor(filing: FilingStatus, calendarYear: number): readonly OrdinaryBracket[] {
-  const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear)
+export function capitalGainsBandsFor(filing: FilingStatus, calendarYear: number, priceShift: PriceShift): readonly OrdinaryBracket[] {
+  const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear, priceShift)
   return [
     { rate: 0, upTo: zeroRateUpTo },
     { rate: CG_FIFTEEN_RATE, upTo: fifteenRateUpTo },
@@ -203,9 +270,10 @@ export function seniorBonusFor(filing: FilingStatus, count65: number, magi: numb
  *  (the bracket-edge rail translates a TAXABLE-income edge back to MAGI space through the
  *  same stack the tax math uses). */
 export function deductionStack(filing: FilingStatus, count65: number, magi: number, calendarYear: number, priceShift: PriceShift): number {
-  const std = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
-  const age65 = (filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) * count65
-  return (std + age65) * chainedIndexShare(calendarYear) + seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
+  const year = federalYear(filing, calendarYear, priceShift)
+  const std = year.table.standardDeduction
+  const age65 = year.table.age65Addition * count65
+  return (std + age65) * year.scale + seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
 }
 
 /**
@@ -223,7 +291,7 @@ export function ordinaryIncomeTax(
   priceShift: PriceShift,
 ): number {
   const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear, priceShift))
-  return progressiveOrdinaryTax(taxable, federalYear(filing, calendarYear))
+  return progressiveOrdinaryTax(taxable, federalYear(filing, calendarYear, priceShift))
 }
 
 // =========================================================================
@@ -307,17 +375,13 @@ export function taxableSocialSecurity(
 const CG_FIFTEEN_RATE = 0.15
 const CG_TWENTY_RATE = 0.2
 
-function capitalGainsBreakpointsFor(filing: FilingStatus): CapitalGainsRateBreakpoints {
-  return filing === 'mfj' ? capitalGainsBreakpoints.value.mfj : capitalGainsBreakpoints.value.single
-}
-
 /**
  * The preferential tax on `gainSubjectToTax` of long-term capital gain / qualified dividends,
  * STACKED on `ordinaryTaxableIncome` (§1(h)). The gain occupies the band
  * `(ordinaryTaxableIncome, ordinaryTaxableIncome + gain]`: the portion up to the 0%-band ceiling
  * is untaxed, the portion up to the 15%-band ceiling is 15%, the rest 20%. The rate is a function
  * of TOTAL taxable income, never the gain in isolation — large RMDs + SS + conversions can push a
- * small gain past the 0% ceiling. Both ceilings are `calendarYear`'s ({@link chainedIndexShare}).
+ * small gain past the 0% ceiling. Both ceilings are `calendarYear`'s, in the run's frame ({@link bracketsFor}'s rule).
  *
  * `gainSubjectToTax` is the gain AFTER any unused deduction has sheltered it (see
  * {@link ordinaryPlusCapitalGainsTax}). It is floored at 0: a realized LOSS is not a negative tax
@@ -328,11 +392,12 @@ export function capitalGainsTax(
   ordinaryTaxableIncome: number,
   filing: FilingStatus,
   calendarYear: number,
+  priceShift: PriceShift,
 ): number {
   const gain = Math.max(0, gainSubjectToTax)
   if (gain <= 0) return 0
   const base = Math.max(0, ordinaryTaxableIncome)
-  const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear)
+  const { zeroRateUpTo, fifteenRateUpTo } = federalYear(filing, calendarYear, priceShift)
   const top = base + gain
   // The gain dollars sitting in each preferential band (stacked above ordinary taxable income).
   const at15 = Math.max(0, Math.min(top, fifteenRateUpTo) - Math.max(base, zeroRateUpTo))
@@ -440,7 +505,7 @@ export function ordinaryPlusCapitalGainsTax(
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const leftoverDeduction = Math.max(0, deduction - ordinaryIncome)
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
-  const regular = progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear)
+  const regular = progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear, priceShift)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear, priceShift)
   const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear, priceShift)
   const tax = surtax > 0 ? regular + surtax : regular
   return rateFactor === undefined ? tax : tax * rateFactor
@@ -489,8 +554,8 @@ export function federalTaxParts(
     seniorBonus: seniorBonusFor(filing, count65, agi, calendarYear, priceShift),
     ordinaryTaxable,
     gainTaxable,
-    ordinaryTax: progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear)) * factor,
-    gainsTax: capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear) * factor,
+    ordinaryTax: progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear, priceShift)) * factor,
+    gainsTax: capitalGainsTax(gainTaxable, ordinaryTaxable, filing, calendarYear, priceShift) * factor,
     surtax: netInvestmentIncomeTax(investmentIncome, agi, filing, calendarYear, priceShift) * factor,
   }
 }

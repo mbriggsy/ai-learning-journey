@@ -56,7 +56,7 @@ const person = (p: Partial<PersonInputs> & Pick<PersonInputs, 'currentAge' | 'bi
 
 const pathOf = (people: PersonInputs[], deathOffsets: number[], horizonYears: number): EarningsTestPath => {
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
-  return { people, offsets, deathOffsets, higherClaimOffset, horizonYears }
+  return { people, offsets, deathOffsets, higherClaimOffset, horizonYears, priceShift: 0 }
 }
 
 const tested = (path: EarningsTestPath): EarningsTestYears => {

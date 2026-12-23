@@ -468,7 +468,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     const tier = irmaa.value.tiers[0]!
     expect(monthly, 'not the 2026 schedule’s figure').toBeGreaterThan(Math.round(tier.partBSurchargeMonthly + tier.partDSurchargeMonthly))
     // A bracket top: its place in taxable income, the first year a plan can fill to it (2026), from the brackets table.
-    expect(detailOf(v, 'bracket-22')).toBe(slots.trayRothLineDetailBracket(Math.round(bracketTopLineValue('bracket-22', 'mfj', 2026)).toLocaleString('en-US'), 2026))
+    expect(detailOf(v, 'bracket-22')).toBe(slots.trayRothLineDetailBracket(Math.round(bracketTopLineValue('bracket-22', 'mfj', 2026, 0)).toLocaleString('en-US'), 2026))
     // The marketplace limit: its place, and the year's discount at the limit that one dollar over it ends (the benchmark
     // less the top band's share of the limit, capped by the enrolled premium; the seed's own run figures).
     const params = buildSpineParams(DEV_SEEDS.health)!

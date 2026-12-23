@@ -73,7 +73,7 @@ const realFor = (year: number): number => nominalFor(year) / Math.pow(NEAR, year
 
 describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor clamp, C0 ultimate tail (DND-012)', () => {
   // Arms 1/2/4 index into one 2026-anchored schedule (calendar 2026 @ t0 … 2036 @ t10).
-  const sched = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 11)
+  const sched = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 11, 0)
 
   it('ARM 1 — the anchor year (calendar 2026, t=0) prices the anchor exactly at scale {1, 1}', () => {
     // y === anchorYear ⇒ baseMonthlyReal = partBBaseMonthlyAnchor verbatim; scale = anchor/anchor = 1.
@@ -127,7 +127,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
     // $174.70 / $185.00 (packet anchors) — BELOW the $202.90 2026 anchor, and lower still in real
     // terms — so clamping UP to the anchor OVERSTATES the pre-anchor Medicare cost (the honest,
     // survival-understating direction; a downward extrapolation would be the optimistic sin).
-    const clamp = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2024, 6) // 2024..2029
+    const clamp = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2024, 6, 0) // 2024..2029
     expect(clamp[0]!.baseMonthlyReal).toBe(anchor) // 2024 clamps to anchor …
     expect(clamp[1]!.baseMonthlyReal).toBe(anchor) // 2025 clamps to anchor …
     expect(clamp[2]!.baseMonthlyReal).toBe(anchor) // 2026 IS the anchor year (y <= anchorYear)
@@ -157,7 +157,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
   })
 
   it('ARM 5 — long-tail sanity (insight 028): a ~2075 horizon (50yr) stays finite/positive; consecutive tail ratios are CONSTANT', () => {
-    const tail = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 50) // calendar 2026..2075
+    const tail = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 50, 0) // calendar 2026..2075
     expect(tail.length).toBe(50)
     // Finite and strictly positive THROUGHOUT (never Infinity/NaN — the persisted-sentinel / DND-009
     // class; a runaway escalator or a zero-divide would surface here on the far horizon).
@@ -176,15 +176,15 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
 
   describe('ARM 6 — fail-loud on malformed inputs (burned/062; insight 010)', () => {
     it('a non-integer startCalendarYear throws', () => {
-      expect(() => buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026.5, 10)).toThrow(/startCalendarYear must be an integer/)
+      expect(() => buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026.5, 10, 0)).toThrow(/startCalendarYear must be an integer/)
     })
     it('a negative horizon throws', () => {
-      expect(() => buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, -1)).toThrow(/horizon must be a non-negative integer/)
+      expect(() => buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, -1, 0)).toThrow(/horizon must be a non-negative integer/)
     })
     it('a non-finite or zero anchor premium throws', () => {
-      expect(() => buildPartBPricingSchedule(trend, Number.NaN, partDAnchor, 2026, 10)).toThrow(/anchor premium must be finite > 0/)
-      expect(() => buildPartBPricingSchedule(trend, 0, partDAnchor, 2026, 10)).toThrow(/anchor premium must be finite > 0/)
-      expect(() => buildPartBPricingSchedule(trend, -1, partDAnchor, 2026, 10)).toThrow(/anchor premium must be finite > 0/)
+      expect(() => buildPartBPricingSchedule(trend, Number.NaN, partDAnchor, 2026, 10, 0)).toThrow(/anchor premium must be finite > 0/)
+      expect(() => buildPartBPricingSchedule(trend, 0, partDAnchor, 2026, 10, 0)).toThrow(/anchor premium must be finite > 0/)
+      expect(() => buildPartBPricingSchedule(trend, -1, partDAnchor, 2026, 10, 0)).toThrow(/anchor premium must be finite > 0/)
     })
     it('a malformed trend table (GAP year OR non-positive nominal) throws with the named message', () => {
       // Doctored MedicareCostTrendTable literals (NOT dated-figure retypes — synthetic values). The
@@ -205,8 +205,8 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
         ],
         vintage: 'doctored-neg',
       }
-      expect(() => buildPartBPricingSchedule(gapTable, anchor, partDAnchor, 2026, 10)).toThrow(/malformed trend table/)
-      expect(() => buildPartBPricingSchedule(negTable, anchor, partDAnchor, 2026, 10)).toThrow(/malformed trend table/)
+      expect(() => buildPartBPricingSchedule(gapTable, anchor, partDAnchor, 2026, 10, 0)).toThrow(/malformed trend table/)
+      expect(() => buildPartBPricingSchedule(negTable, anchor, partDAnchor, 2026, 10, 0)).toThrow(/malformed trend table/)
     })
     it('a malformed Part D table (row-count mismatch OR a non-positive add-on) throws with the named message', () => {
       const shortD: MedicareCostTrendTable = {
@@ -221,8 +221,8 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
         ),
         vintage: 'doctored-neg-d',
       }
-      expect(() => buildPartBPricingSchedule(shortD, anchor, partDAnchor, 2026, 10)).toThrow(/one table, one edge/)
-      expect(() => buildPartBPricingSchedule(negD, anchor, partDAnchor, 2026, 10)).toThrow(/malformed Part D trend row/)
+      expect(() => buildPartBPricingSchedule(shortD, anchor, partDAnchor, 2026, 10, 0)).toThrow(/one table, one edge/)
+      expect(() => buildPartBPricingSchedule(negD, anchor, partDAnchor, 2026, 10, 0)).toThrow(/malformed Part D trend row/)
       // The mis-LENGTH scales guard at the consumer (a 4-scale vector against 5 tiers):
       expect(() =>
         irmaaTierSurchargeMonthly(irmaa.value.tiers[0]!.singleMagiThreshold + 1, 'single', irmaaScheduleAsCompared(irmaa.value, 2024, 0), {
@@ -234,7 +234,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
   })
 
   describe('the Part D per-tier trend arms (the Part D sourcing pass, 2026-07-19 — DND-012/DND-009)', () => {
-    const sched = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 12) // 2026..2037
+    const sched = buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 12, 0) // 2026..2037
 
     it('the pre-cliff capped years ride ≈6%/yr NOMINAL per tier (the §11201 cap made visible), and the 2030 cliff BREAKS it', () => {
       // HAND (V.E4 verbatim / the pinned anchor row): 2027 nominal ratios per tier =
@@ -415,7 +415,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
 
   it('is the ENGINE’s own bill: equal to the bound schedule’s slot for that calendar year from any sim start (the scales key on the calendar year alone)', () => {
     for (const start of [2024, 2026, 2029]) {
-      const sched = boundPartBPricingSchedule(start, 20)
+      const sched = boundPartBPricingSchedule(start, 20, 0)
       for (const magiYear of [2024, 2026, 2030, 2036]) {
         const t = magiYear + lookback - start
         if (t < 0 || t >= sched.length) continue
@@ -425,7 +425,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
   })
 
   it('the bound schedule IS buildPartBPricingSchedule over the canonical constants (one binding — the engine’s bill site and the card read the same)', () => {
-    expect(boundPartBPricingSchedule(2026, 12)).toEqual(buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 12))
+    expect(boundPartBPricingSchedule(2026, 12, 0)).toEqual(buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 12, 0))
   })
 
   it('a pre-anchor MAGI year (an aged vault’s 2024) bills in the anchor year — the identity scales, by the clamp', () => {

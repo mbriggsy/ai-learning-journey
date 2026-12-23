@@ -99,7 +99,7 @@ describe('magiLandscape — properties', () => {
     fc.assert(
       fc.property(ctxArb, (c) => {
         const baseline = taxableIncomeAtFill(c, 0)
-        const edge = nextBracketEdgeAbove(baseline, c.filing, c.calendarYear)
+        const edge = nextBracketEdgeAbove(baseline, c.filing, c.calendarYear, c.priceShift)
         const h = bracketEdgeFillHeadroom(c)
         if (edge === null) return h === Number.POSITIVE_INFINITY
         if (!(taxableIncomeAtFill(c, h) <= edge + 1e-3)) return false

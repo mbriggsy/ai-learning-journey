@@ -60,7 +60,7 @@ import {
   type MedicareCostTrendTable,
 } from '@engine/constants'
 import type { FilingStatus, PersonPremiums } from '@shared/model'
-import { cpiGrowth, cumulativePriceIndex, priceFrameBase, type PriceShift } from '@engine/priceIndex'
+import { cpiGrowth, cumulativePriceIndex, frameDollarsPer, priceFrameBase, priceFrameYear, type PriceShift } from '@engine/priceIndex'
 
 /**
  * The per-year ingredients BOTH MAGIs are built from — the tax overlay's converged-gross
@@ -232,7 +232,11 @@ function coverageYearRow<T>(rows: readonly CoverageYearRow<T>[], coverageYear: n
 export function fplForHousehold(size: number, coverageYear: number, priceShift: PriceShift): number {
   const row = coverageYearRow(federalPovertyGuidelinesByCoverageYear, coverageYear)
   const g = row.entry.value
-  return (g.base + Math.max(0, size - 1) * g.perAdditionalPerson) / cumulativePriceIndex(row.coverageYear, priceShift)
+  const printed = g.base + Math.max(0, size - 1) * g.perAdditionalPerson
+  // A row older than the run's own dollars (a plan built after the newest row's year) is carried forward to them, as
+  // every printed table is (`priceIndex.frameDollarsPer`); dividing by its level, 1 there, would leave it a year low.
+  if (row.coverageYear < priceFrameYear(priceShift)) return printed * frameDollarsPer(row.coverageYear, priceShift)
+  return printed / cumulativePriceIndex(row.coverageYear, priceShift)
 }
 
 /** Whether a marketplace year's income sits within reach of help with copays and deductibles: its income for the
@@ -715,9 +719,9 @@ function assertSurchargeScales(scales: IrmaaSurchargeScales, tierCount: number):
   }
 }
 
-/** One sim year's REAL (anchor-year-dollar) Part B pricing. */
+/** One sim year's REAL Part B pricing, in the run's own dollars (`priceIndex.ts`' header, THE FRAME). */
 export interface PartBYearPricing {
-  /** The standard Part B monthly premium in REAL anchor-year dollars. */
+  /** The standard Part B monthly premium in the run's real dollars. */
   readonly baseMonthlyReal: number
   /** The IRMAA surcharge scales for the year ({@link IrmaaSurchargeScales}). */
   readonly scales: IrmaaSurchargeScales
@@ -759,6 +763,9 @@ export function buildPartBPricingSchedule(
   partDAnchorMonthlyByTier: readonly number[],
   startCalendarYear: number,
   horizon: number,
+  /** The run's price frame. The table's dollars are its anchor year's; a run whose dollars are a later year's reads
+   *  every premium and scale carried forward to that year. `0`: the anchor year's dollars, as the table has them. */
+  priceShift: PriceShift,
 ): readonly PartBYearPricing[] {
   if (!Number.isInteger(startCalendarYear)) {
     throw new Error(
@@ -844,17 +851,23 @@ export function buildPartBPricingSchedule(
       partDScalesByYear.set(y, lastScales)
     }
   }
+  // THE FRAME (`priceIndex.ts`' header): everything above is in the anchor year's dollars. A plan built in a later year
+  // typed its figures in that year's dollars, so its premium and both surcharge scales are carried forward to it on the
+  // one price path (the same rate the deflator above divides by). 1 on `0` and on a frame at the anchor year.
+  const inFrame = priceShift !== 0 && priceShift.after > trend.anchorYear ? cpiGrowth(trend.anchorYear, priceShift.after, priceShift) : 1
   const schedule: PartBYearPricing[] = []
   for (let t = 0; t < horizon; t++) {
     const y = startCalendarYear + t
     // Pre-anchor CLAMP (conservative — realized 2024/2025 real premiums sit below the anchor).
-    const baseMonthlyReal = y <= trend.anchorYear ? partBBaseMonthlyAnchor : realByYear.get(y)!
+    const anchorDollars = y <= trend.anchorYear ? partBBaseMonthlyAnchor : realByYear.get(y)!
+    const baseMonthlyReal = inFrame === 1 ? anchorDollars : anchorDollars * inFrame
     if (!(Number.isFinite(baseMonthlyReal) && baseMonthlyReal > 0)) {
       throw new Error(
         `[healthOverlay] buildPartBPricingSchedule: non-finite real premium at sim year ${t} (calendar ${y}) — refusing (burned/062)`,
       )
     }
-    const partDByTier = y <= trend.anchorYear ? anchorPartDScales : partDScalesByYear.get(y)!
+    const partDAnchorDollars = y <= trend.anchorYear ? anchorPartDScales : partDScalesByYear.get(y)!
+    const partDByTier = inFrame === 1 ? partDAnchorDollars : partDAnchorDollars.map((scale) => scale * inFrame)
     schedule.push({
       baseMonthlyReal,
       scales: { partB: baseMonthlyReal / partBBaseMonthlyAnchor, partDByTier },
@@ -867,13 +880,14 @@ export function buildPartBPricingSchedule(
  *  V.E2 / V.E4 trend, the 2026 Part B anchor, the IRMAA table's Part D anchor add-ons. The bill site
  *  (`taxOverlay`) and every readout of a later bill ({@link irmaaBillScalesFor}) read it, so a readout
  *  can never price a crossing on a binding the engine does not bill with. */
-export function boundPartBPricingSchedule(startCalendarYear: number, horizon: number): readonly PartBYearPricing[] {
+export function boundPartBPricingSchedule(startCalendarYear: number, horizon: number, priceShift: PriceShift): readonly PartBYearPricing[] {
   return buildPartBPricingSchedule(
     medicareCostTrend.value,
     partB2026.value.standardPremiumMonthly,
     irmaa.value.tiers.map((t) => t.partDSurchargeMonthly),
     startCalendarYear,
     horizon,
+    priceShift,
   )
 }
 
@@ -881,10 +895,11 @@ export function boundPartBPricingSchedule(startCalendarYear: number, horizon: nu
  *  `comparedAtMagiYear + magiLookbackYears`, the year the engine bills that MAGI in (its
  *  `partBPricingByT[t]`). Keyed on the compared schedule itself, so a crossing's LINE and its PRICE
  *  can never sit in two frames. Every value the schedule's walk derives is keyed on the calendar year
- *  alone, so a one-year slice starting at the bill year IS the engine's slot for it (test-pinned). */
+ *  and the run's frame alone, so a one-year slice starting at the bill year IS the engine's slot for it (test-pinned).
+ *  The frame is the one the schedule was compared in. */
 export function irmaaBillScalesFor(schedule: ComparedIrmaaSchedule): IrmaaSurchargeScales {
   assertComparedIrmaaSchedule(schedule, 'irmaaBillScalesFor')
-  return boundPartBPricingSchedule(schedule.comparedAtMagiYear + schedule.magiLookbackYears, 1)[0]!.scales
+  return boundPartBPricingSchedule(schedule.comparedAtMagiYear + schedule.magiLookbackYears, 1, schedule.comparedInFrame)[0]!.scales
 }
 
 // =========================================================================
@@ -898,11 +913,13 @@ export function irmaaBillScalesFor(schedule: ComparedIrmaaSchedule): IrmaaSurcha
 /**
  * The IRMAA schedule AS COMPARED against one MAGI year's REAL dollars — the only schedule a tier
  * reader accepts (the brand: a raw `IrmaaSchedule` does not type-check, and a cast that smuggles one
- * in fails loud at {@link assertComparedIrmaaSchedule}). Lines are REAL (anchor-year) dollars.
+ * in fails loud at {@link assertComparedIrmaaSchedule}). Lines are REAL dollars, in the frame they were compared in.
  */
 export interface ComparedIrmaaSchedule extends IrmaaSchedule {
   /** The calendar year whose MAGI these lines meet (the bill lands `magiLookbackYears` later). */
   readonly comparedAtMagiYear: number
+  /** The run's price frame the lines were put in: {@link irmaaBillScalesFor} prices the bill in the same one. */
+  readonly comparedInFrame: PriceShift
   /** One NOMINAL dollar of that MAGI year, in real dollars — the step between an inclusive line and
    *  its last safe dollar (a return's MAGI is whole nominal dollars). */
   readonly oneNominalDollarReal: number
@@ -975,7 +992,7 @@ function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number,
   // billYear − 1 sits at or before the schedule's own holds the pinned lines, as the line builder does (the plan's
   // aged-plant frame, U5).
   const publishedLines = schedule.tiers.map((tier) => realLines(tier, billYear - 1))
-  return { ...schedule, tiers, comparedAtMagiYear: magiCalendarYear, oneNominalDollarReal: 1 / magiLevel, publishedLines }
+  return { ...schedule, tiers, comparedAtMagiYear: magiCalendarYear, comparedInFrame: priceShift, oneNominalDollarReal: 1 / magiLevel, publishedLines }
 }
 
 /** The NOMINAL single line of `tier` for `billYear`, the one builder both the lines and the published lines read: a

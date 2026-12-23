@@ -263,7 +263,7 @@ const eventsOf = (ledger: WorkingYearLedger): { yearsIn: number; events: readonl
 const scheduleOf = (params: SimulationParams): EarningsTestYears => {
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
   const deathOffsets = params.people.map(() => params.maxHorizonYears)
-  const s = earningsTestSchedule({ people: params.people, offsets, deathOffsets, higherClaimOffset, horizonYears: WINDOW })
+  const s = earningsTestSchedule({ people: params.people, offsets, deathOffsets, higherClaimOffset, horizonYears: WINDOW, priceShift: 0 })
   if (!s.tested) throw new Error('the construct never reaches the earnings test')
   return s
 }

@@ -1211,7 +1211,7 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
   const partBYear =
     inputs.partBPricing !== undefined
       ? inputs.partBPricing[t]
-      : boundPartBPricingSchedule(household.startCalendarYear + t, 1)[0]
+      : boundPartBPricingSchedule(household.startCalendarYear + t, 1, inputs.priceShift)[0]
   if (partBYear === undefined) {
     throw new Error(`[taxOverlay] the Part B pricing schedule does not cover sim year ${t} — it is built for the run's whole horizon`)
   }
@@ -3348,6 +3348,11 @@ export function runTaxAwareDecumulation(
   // entry (`medicareChargeForYear` → `medicareAnnualCharge`) — base = cost − surcharge is exact by construction.
   const irmaaSchedule = irmaa.value
   const irmaaLookback = irmaaSchedule.magiLookbackYears
+  // The run's price frame (`priceIndex.ts`' header): its dollars are the plan's own build year's, and the stress's shift
+  // (the engine-stresses plan's KTD6), where it carries one, starts after that year (`priceShiftFor`). 0 for a plan built
+  // in or before the price path's anchor year without the stress. `validateParams` admits a shift only on a tax-on run,
+  // which always carries the household; a run with no household prices nothing by calendar year.
+  const priceShift: PriceShift = 'household' in config ? priceShiftFor(taxInputs.inflationShift, config.household.startCalendarYear) : 0
   // Bound ONLY on the healthcare-priced arm: the tax-off / healthcare-off runs never touch the
   // trend (reduce-to-spine byte-identity untouched), and `config.household` only exists on the
   // tax-on config member. Reachability of the `!` at the use site is guaranteed by the
@@ -3356,7 +3361,7 @@ export function runTaxAwareDecumulation(
   // through the same one (`irmaaBillScalesFor`), so the readout and this bill never disagree.
   const partBPricingByT =
     healthcareEnabled && config.taxEnabled
-      ? boundPartBPricingSchedule(config.household.startCalendarYear, netWithdrawals.length)
+      ? boundPartBPricingSchedule(config.household.startCalendarYear, netWithdrawals.length, priceShift)
       : undefined
   const irmaaMagiHistory: number[] = []
   let totalMedicareCostReal = 0
@@ -3562,10 +3567,6 @@ export function runTaxAwareDecumulation(
   const stockWeightByYear = taxInputs.stockWeightByYear
   checkStockWeightByYear(stockWeightByYear, netWithdrawals.length)
   const taxRateFactor = taxInputs.taxRateFactor
-  // The engine-stresses plan's KTD6: the run's price shift, 0 without the stress, starting after the plan's own build
-  // year (`priceShiftFor`). `validateParams` admits a shift only on a tax-on run, which always carries the household.
-  const priceShift: PriceShift =
-    taxInputs.inflationShift !== undefined && 'household' in config ? priceShiftFor(taxInputs.inflationShift, config.household.startCalendarYear) : 0
   // Gap 5's U9: a run whose list carries a home sale reads each sale's taxed slice in its year (KTD6, KTD7). The path's
   // death years, read once off the household years (the first sim year each canonical person is not living; the
   // horizon for one who lives through it), feed `homeSaleTaxableGain`'s joint-or-single rule. Undefined with no sale
@@ -4311,7 +4312,7 @@ export function runTaxAwareDecumulation(
         if (lines.cliff !== null) e = Math.max(e, marketplaceIncome(comp, outsideIncome) - lines.cliff)
         return e
       }
-      const committedEdge = nextBracketEdgeAbove(taxableIncomeAtFill(committed, 0), filing, yearRegime.calendarYear)
+      const committedEdge = nextBracketEdgeAbove(taxableIncomeAtFill(committed, 0), filing, yearRegime.calendarYear, yearRegime.priceShift)
       const committedLines: RailLines = {
         edge: committedEdge,
         aim: railSchedule === null ? null : medicareStepAimAbove(irmaaMagiAtFill(committed, 0), filing, railSchedule),
@@ -4329,7 +4330,7 @@ export function runTaxAwareDecumulation(
         aim = medicareStepAimAbove(rmdIrmaa, filing, railSchedule)
         if (aim !== null && rmdIrmaa > aim) return atRmd // between the step's aim and its line at any fill (b9-15's band)
       }
-      const lines: RailLines = { edge: nextBracketEdgeAbove(bracketIncomeOf(rmdSolved.components), filing, yearRegime.calendarYear), aim, cliff }
+      const lines: RailLines = { edge: nextBracketEdgeAbove(bracketIncomeOf(rmdSolved.components), filing, yearRegime.calendarYear, yearRegime.priceShift), aim, cliff }
       // The fill to those lines with no gain: an upper bound on the fill wanted.
       let hi = lines.edge === null ? Number.POSITIVE_INFINITY : bracketEdgeFillTo(committed, lines.edge)
       if (cliff !== null) hi = Math.min(hi, acaCliffFillLanded(committed, cliff, marketplaceAtFill))

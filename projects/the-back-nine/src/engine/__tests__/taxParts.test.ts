@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LedgerYearRow, RetirementState, SimulationParams } from '@shared/model'
 import { simulate, steadyFuture } from '@engine/simulate'
+import { priceShiftFor } from '@engine/priceIndex'
 import { capitalGainsBandsFor, federalTaxParts, ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
 import { capitalGainsBreakpoints } from '@engine/constants'
 import { buildCandidateParams } from '@engine/dateSearch'
@@ -173,20 +174,21 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
     expect(p.gainsTax).toBeCloseTo(0.15 * (137_800 - 98_900), 6)
   })
 
-  it('the three taxes are the sum the simulation charges, stressed and not', () => {
+  it('the three taxes are the sum the simulation charges, stressed and not, for a plan built in 2026 and one built in 2030', () => {
     for (const filing of ['mfj', 'single'] as const)
       for (const ordinary of [0, 30_000, 180_000, 900_000])
         for (const gain of [0, 60_000, 700_000])
-          for (const factor of [undefined, 1.2]) {
-            const p = federalTaxParts(ordinary, gain, gain + 5_000, filing, 1, 2034, 0, factor)
-            expect(p.ordinaryTax + p.gainsTax + p.surtax).toBeCloseTo(ordinaryPlusCapitalGainsTax(ordinary, gain, gain + 5_000, filing, 1, 2034, 0, factor), 6)
-          }
+          for (const factor of [undefined, 1.2])
+            for (const frame of [priceShiftFor(undefined, 2026), priceShiftFor(undefined, 2030)]) {
+              const p = federalTaxParts(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, factor)
+              expect(p.ordinaryTax + p.gainsTax + p.surtax).toBeCloseTo(ordinaryPlusCapitalGainsTax(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, factor), 6)
+            }
   })
 
   it('the gain lines: the 2026 table’s figures, then a little lower each year in today’s dollars', () => {
-    const tops = (filing: 'mfj' | 'single', year: number) => capitalGainsBandsFor(filing, year).map((b) => b.upTo)
+    const tops = (filing: 'mfj' | 'single', year: number) => capitalGainsBandsFor(filing, year, 0).map((b) => b.upTo)
     const { mfj, single } = capitalGainsBreakpoints.value
-    expect(capitalGainsBandsFor('mfj', 2026)).toEqual([{ rate: 0, upTo: mfj.zeroRateUpTo }, { rate: 0.15, upTo: mfj.fifteenRateUpTo }, { rate: 0.2, upTo: null }])
+    expect(capitalGainsBandsFor('mfj', 2026, 0)).toEqual([{ rate: 0, upTo: mfj.zeroRateUpTo }, { rate: 0.15, upTo: mfj.fifteenRateUpTo }, { rate: 0.2, upTo: null }])
     expect(tops('single', 2026)).toEqual([single.zeroRateUpTo, single.fifteenRateUpTo, null])
     // The chained index gives up 0.28% a year to prices (CBO, February 2026): ten years on, $98,900 is about $96,150.
     expect(tops('mfj', 2036)[0]).toBeCloseTo(98_900 * (1 - 0.0028) ** 10, -2)

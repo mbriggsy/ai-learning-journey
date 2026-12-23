@@ -181,7 +181,7 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
   // run built from these params prices it.
   const priceShift = priceShiftOfRun(params)
   const ctx = overlayYearContext(household, [], t, priceShift, overlay.medicareOnsetSimYear)
-  if (isBracketTopLine(line)) return { year, value: bracketTopLineValue(line, ctx.filing, year) }
+  if (isBracketTopLine(line)) return { year, value: bracketTopLineValue(line, ctx.filing, year, priceShift) }
   if (isMedicareLine(line)) {
     const schedule = irmaaScheduleAsCompared(irmaa.value, year, priceShift)
     const value = medicareLineValue(line, schedule, ctx.filing)

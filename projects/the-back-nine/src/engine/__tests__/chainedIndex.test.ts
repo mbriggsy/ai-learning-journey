@@ -44,7 +44,7 @@ describe('chained-indexed federal figures, after inflation', () => {
   it('every bracket top shrinks, on both filings, and no rate moves', () => {
     for (const [filing, table] of [['mfj', JOINT], ['single', SINGLE]] as const) {
       for (const year of [2026, 2035, 2046]) {
-        const got = bracketsFor(filing, year)
+        const got = bracketsFor(filing, year, 0)
         expect(got.map((b) => b.rate)).toEqual(table.map(([rate]) => rate))
         got.forEach((b, i) => {
           if (b.upTo === null) expect(table[i]![1]).toBe(Infinity)
@@ -53,8 +53,8 @@ describe('chained-indexed federal figures, after inflation', () => {
       }
     }
     // The joint 12% top, $100,800, reads $98,288 in 2035 and $95,303 in 2046.
-    expect(Math.round(bracketsFor('mfj', 2035)[1]!.upTo!)).toBe(98_288)
-    expect(Math.round(bracketsFor('mfj', 2046)[1]!.upTo!)).toBe(95_303)
+    expect(Math.round(bracketsFor('mfj', 2035, 0)[1]!.upTo!)).toBe(98_288)
+    expect(Math.round(bracketsFor('mfj', 2046, 0)[1]!.upTo!)).toBe(95_303)
   })
 
   it('the standard deduction and its age-65 addition shrink together', () => {
@@ -76,11 +76,11 @@ describe('chained-indexed federal figures, after inflation', () => {
   })
 
   it('a gain the 0% band held in 2026 is partly taxed in 2046, when the $98,900 line reads $93,506', () => {
-    expect(capitalGainsTax(18_900, 80_000, 'mfj', 2026)).toBe(0)
-    expect(capitalGainsTax(18_900, 80_000, 'mfj', 2046)).toBeCloseTo(0.15 * (98_900 - 98_900 * kept(2046)), 6)
+    expect(capitalGainsTax(18_900, 80_000, 'mfj', 2026, 0)).toBe(0)
+    expect(capitalGainsTax(18_900, 80_000, 'mfj', 2046, 0)).toBeCloseTo(0.15 * (98_900 - 98_900 * kept(2046)), 6)
     // The 15% line falls too.
     const line = capitalGainsBreakpoints.value.mfj.fifteenRateUpTo * kept(2046)
-    expect(capitalGainsTax(50_000, 600_000, 'mfj', 2046)).toBeCloseTo(0.2 * (650_000 - Math.max(600_000, line)) + 0.15 * Math.max(0, line - 600_000), 6)
+    expect(capitalGainsTax(50_000, 600_000, 'mfj', 2046, 0)).toBeCloseTo(0.2 * (650_000 - Math.max(600_000, line)) + 0.15 * Math.max(0, line - 600_000), 6)
   })
 
   it('a higher-inflation stress leaves these lines where they are: the gap is between two price indexes', () => {

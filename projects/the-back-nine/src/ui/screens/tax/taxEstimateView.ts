@@ -2,7 +2,7 @@
  * src/ui/screens/tax/taxEstimateView.ts: Tax → Tax Estimate → Estimate, the pure composer (tax by year;
  * RightCapital's Tax Estimate, ref §2.18). It reads the plan's own rows in the steady market (the ones Cash Flows shows)
  * and works out no tax: each part is the engine's (`LedgerTaxParts`), each bracket the engine's own table for the year
- * (`bracketsFor`, `capitalGainsBandsFor`).
+ * (`bracketsFor`, `capitalGainsBandsFor`), in the plan's own dollars (`priceIndex.ts`' frame), as the run charged it.
  *
  * THE RATE is every tax of the year over the income the year's return starts from (Form 1040's total income, before
  * deductions; the Details tab prints the same figure). A year with none has no rate.
@@ -11,6 +11,7 @@
  */
 import type { LedgerTaxParts, LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
@@ -83,23 +84,23 @@ export function printedIncomeOf(r: SplitRow): number {
 const pct = (share: number): string => slots.analysisPercent((Math.round(share * 1000) / 10).toFixed(1))
 
 /** The top bracket a year's income reaches: the one its last dollar sits in (0 with no taxable income). */
-export function topRate(r: SplitRow, year: number): number {
+export function topRate(r: SplitRow, year: number, priceShift: PriceShift): number {
   const income = r.taxParts.ordinaryTaxable
   if (dollars(income) === 0) return 0
-  return bracketsFor(r.filing, year).find((b) => b.upTo === null || dollars(income) <= dollars(b.upTo))!.rate
+  return bracketsFor(r.filing, year, priceShift).find((b) => b.upTo === null || dollars(income) <= dollars(b.upTo))!.rate
 }
 
 /** The rate the year's NEXT dollar of long-term gain would pay, on top of its taxable income: the chart and its sentence,
  *  true in a year with gains and in one with none. Income exactly at a rate's top pays the next rate up. */
-export function nextGainRate(r: SplitRow, year: number): number {
+export function nextGainRate(r: SplitRow, year: number, priceShift: PriceShift): number {
   const top = r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable
-  return capitalGainsBandsFor(r.filing, year).find((b) => b.upTo === null || dollars(top) < dollars(b.upTo))!.rate
+  return capitalGainsBandsFor(r.filing, year, priceShift).find((b) => b.upTo === null || dollars(top) < dollars(b.upTo))!.rate
 }
 
 /** The rate the year's last dollar of gain sits in: the row the gains table marks. */
-export function gainRate(r: SplitRow, year: number): number {
+export function gainRate(r: SplitRow, year: number, priceShift: PriceShift): number {
   const top = r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable
-  return capitalGainsBandsFor(r.filing, year).find((b) => b.upTo === null || dollars(top) <= dollars(b.upTo))!.rate
+  return capitalGainsBandsFor(r.filing, year, priceShift).find((b) => b.upTo === null || dollars(top) <= dollars(b.upTo))!.rate
 }
 
 export interface BandRow {
@@ -244,6 +245,8 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const { rows, row, year, scrubber } = chosen
   const { meta } = plan
   const start = meta.startCalendarYear
+  // The plan's own run (a stress copy never draws this page), so its own price frame with no stress.
+  const priceShift = priceShiftFor(undefined, start)
   const last = plan.rows.at(-1)!
   // The year the money runs out is a band, never a column: its tax is on part of a year's money.
   const drawn = rows.filter((r) => !r.ranOut)
@@ -262,8 +265,8 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
           (s) => s.id === 'federal' || s.points.some((p) => p.value > 0),
         )
       : chart === 'bracket'
-        ? [{ id: 'bracket', name: copy.taxEstimateChartBracket, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, topRate(r, start + r.t) * 100)) }]
-        : [{ id: 'gains', name: copy.taxEstimateChartGains, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, nextGainRate(r, start + r.t) * 100)) }]
+        ? [{ id: 'bracket', name: copy.taxEstimateChartBracket, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, topRate(r, start + r.t, priceShift) * 100)) }]
+        : [{ id: 'gains', name: copy.taxEstimateChartGains, colorIndex: 0, pattern: 'solid', points: drawn.map((r) => at(r, nextGainRate(r, start + r.t, priceShift) * 100)) }]
   const tops = (sources[0]?.points ?? []).map((_, i) => sources.reduce((s, src) => s + src.points[i]!.value, 0))
   const lattice = niceLattice(Math.max(10, ...tops))
   const ticks = buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label }))
@@ -273,9 +276,9 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const parts = PARTS.filter((p) => p.id === 'federal' || rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)) }))
   const total = parts.reduce((s, p) => s + p.value, 0)
   const percentWord = (rate: number): string => slots.analysisPercent(String(Math.round(rate * 100)))
-  const top = topRate(row, year)
-  const gTop = gainRate(row, year)
-  const gNext = percentWord(nextGainRate(row, year))
+  const top = topRate(row, year, priceShift)
+  const gTop = gainRate(row, year, priceShift)
+  const gNext = percentWord(nextGainRate(row, year, priceShift))
   const { ordinaryTaxable, gainTaxable } = row.taxParts
   const axis = comparisonAxis(meta, input.timeAxis)
 
@@ -304,8 +307,8 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
       dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
       ...(dollars(row.taxParts.surtax) > 0 ? [copy.taxEstimateGainSurtax] : []),
     ].join(' '),
-    brackets: bandRows(bracketsFor(row.filing, year), 0, ordinaryTaxable, top),
-    gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
+    brackets: bandRows(bracketsFor(row.filing, year, priceShift), 0, ordinaryTaxable, top),
+    gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     yearNotes: [...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading)],
     notes: [

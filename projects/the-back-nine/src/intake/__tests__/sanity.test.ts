@@ -311,7 +311,7 @@ describe('sanity — the combined HSA family ceiling (employer + employee share 
     draft({ workStatus: 'working', currentAge: 61, birthYear: 1965 }, {}, over)
 
   it('fires when personal + employer COMBINED exceed the family ceiling (one account) — and QUOTES the limit (F10)', () => {
-    const ceiling = contributionCeilingFor('hsa', 61)!
+    const ceiling = contributionCeilingFor('hsa', 61, 2026)!
     const d = hsaDraft({
       enteredAccounts: [
         { ownerIndex: 0, kind: 'hsa', valueToday: 30_000, annualContribution: ceiling - 1000, hsaEmployerAnnual: 1001 },
@@ -329,7 +329,7 @@ describe('sanity — the combined HSA family ceiling (employer + employee share 
   })
 
   it('the advance-time §415(c) rule QUOTES its own limit too (params ride the additions violation — F10)', () => {
-    const ceiling = annualAdditionsCeilingFor(61)
+    const ceiling = annualAdditionsCeilingFor(61, 2026)
     const d = hsaDraft({
       enteredAccounts: [
         {
@@ -351,7 +351,7 @@ describe('sanity — the combined HSA family ceiling (employer + employee share 
   })
 
   it('boundary passes: personal + employer exactly at the family ceiling', () => {
-    const ceiling = contributionCeilingFor('hsa', 61)!
+    const ceiling = contributionCeilingFor('hsa', 61, 2026)!
     const d = hsaDraft({
       enteredAccounts: [
         { ownerIndex: 0, kind: 'hsa', valueToday: 30_000, annualContribution: ceiling - 1000, hsaEmployerAnnual: 1000 },
@@ -361,7 +361,7 @@ describe('sanity — the combined HSA family ceiling (employer + employee share 
   })
 
   it('catches two SAME-OWNER HSAs whose combined personal+employer exceeds the limit (the cross-account backstop)', () => {
-    const ceiling = contributionCeilingFor('hsa', 61)!
+    const ceiling = contributionCeilingFor('hsa', 61, 2026)!
     const d = hsaDraft({
       enteredAccounts: [
         { ownerIndex: 0, kind: 'hsa', valueToday: 10_000, annualContribution: ceiling - 1000 },

@@ -70,11 +70,13 @@
  * `engineDomain.ts` (build 2's U2); `importCycles.test.ts` pins the engine cycle-free.
  */
 import {
+  WORKING_YEARS_YEAR,
   earningsTestExemptAmounts,
   earningsTestWithholdingRates,
   fraMonthsForBirthYear,
   spousalRate,
 } from '@engine/constants'
+import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
 import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -95,6 +97,10 @@ export interface EarningsTestPath {
   /** Every sim year the caller will read: the schedule covers t < horizonYears, and
    *  {@link socialSecurityPaid} throws on a read past it. */
   readonly horizonYears: number
+  /** The run's price frame (`priceIndex.ts`' header): the exempt amounts are printed for one year, and a plan built in a
+   *  later year reads them in its own first year's dollars. REQUIRED, so typecheck lists every caller; `0` for a run with
+   *  no calendar (no tax overlay) and for a plan built in or before the price path's anchor year. */
+  readonly priceShift: PriceShift
 }
 
 /** One person's crediting months on each benefit, over the whole path. */
@@ -231,16 +237,30 @@ const testKind = (frame: PersonFrame, age: number): TestKind =>
  *  $1"), in exact integer cents: wages are at most ENGINE_MAX_DOLLAR, so every product below stays
  *  far under 2^53. In the FRA year only the pre-FRA months' wages count (`preFraMonths` twelfths of a
  *  steady year's — wages count by the month earned, POMS RS 02501.080 B.2.b). */
-const excessDollars = (wages: number, kind: 'before' | 'fraYear', preFraMonths: number): number => {
+const excessDollars = (wages: number, kind: 'before' | 'fraYear', preFraMonths: number, exempt: ExemptCents): number => {
   const wageCents = Math.round(wages * 100)
-  const amounts = earningsTestExemptAmounts.value
   const rates = earningsTestWithholdingRates.value
   if (kind === 'before') {
-    const over = wageCents - amounts.lowerAnnual * 100
+    const over = wageCents - exempt.lower
     return over <= 0 ? 0 : Math.floor((over * rates.beforeFraYear.withheld) / (rates.beforeFraYear.per * 100))
   }
-  const over = preFraMonths * wageCents - MONTHS * amounts.higherAnnual * 100 // scaled by 12 to stay in integers
+  const over = preFraMonths * wageCents - MONTHS * exempt.higher // scaled by 12 to stay in integers
   return over <= 0 ? 0 : Math.floor((over * rates.fraYear.withheld) / (rates.fraYear.per * MONTHS * 100))
+}
+
+/** The two exempt amounts in whole cents of the run's dollars. */
+interface ExemptCents {
+  readonly lower: number
+  readonly higher: number
+}
+
+/** The printed exempt amounts in the run's dollars, as whole cents. They rise with wages, so each is held at its printed
+ *  value in the run's frame (`priceIndex.frameDollarsPer`); in the table's own year that is the printed figure exactly. */
+function exemptCentsFor(priceShift: PriceShift): ExemptCents {
+  const amounts = earningsTestExemptAmounts.value
+  const inFrame = frameDollarsPer(WORKING_YEARS_YEAR, priceShift)
+  if (inFrame === 1) return { lower: amounts.lowerAnnual * 100, higher: amounts.higherAnnual * 100 }
+  return { lower: Math.round(amounts.lowerAnnual * 100 * inFrame), higher: Math.round(amounts.higherAnnual * 100 * inFrame) }
 }
 
 /** An annual benefit as whole monthly cents. The sub-engine dime-floors every monthly amount
@@ -296,6 +316,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   const { people, offsets, deathOffsets, higherClaimOffset, horizonYears } = path
   const n = people.length
   const frames = people.map((p) => frameFor(p.birthYear))
+  const exempt = exemptCentsFor(path.priceShift)
   // A claim priced as early (reduced): the own benefit, and — under deemed filing, at the same claim
   // age — the spousal excess.
   const claimedEarly = people.map((p, i) => p.socialSecurityClaimAge * MONTHS < frames[i]!.fraMonths)
@@ -486,7 +507,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
         const familyCharged = ownQualifies && q >= 0 && recordHolderOf(q) === e
         if (selfCap === 0 && !familyCharged) continue
         const preFraMonths = frames[e]!.fraYearMonthsAtMost
-        const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths) * 100
+        const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths, exempt) * 100
         let excessCents = excessFullCents
         if (excessCents === 0) continue
         // Only a charge in a year certainly before the earner's FRA credits anything (KTD11).

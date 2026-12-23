@@ -834,7 +834,7 @@ describe('an HSA’s employer money', () => {
   })
 
   it('shares the ONE family ceiling with the personal deposit: combined one dollar over is refused under both, quoting the limit; exactly at it passes', () => {
-    const ceiling = contributionCeilingFor('hsa', 61)!
+    const ceiling = contributionCeilingFor('hsa', 61, at61.startCalendarYear)!
     const { model } = profileStore(at61)
     const over = saveNew(model, 'hsa', { valueToday: 20_000, annualContribution: ceiling - 1_000, hsaEmployerAnnual: 1_001 })
     expect(over.saved).toBe(false)
@@ -847,7 +847,7 @@ describe('an HSA’s employer money', () => {
 
 describe('the C1 ceilings (fire one dollar over AND pass at the boundary)', () => {
   it('at 61 the deferral plus the 60–63 super band passes; one dollar over is refused, quoting that ceiling', () => {
-    const ceiling = contributionCeilingFor('401k', 61)!
+    const ceiling = contributionCeilingFor('401k', 61, at61.startCalendarYear)!
     // The composition: the canonical deferral plus the age band (values source-bound in the constants module, never
     // re-typed here). The super band is its own figure, above the regular catch-up and not 150% of it (the C1 trap).
     const superBand = catchUpForAge(61, 'employerPlan')
@@ -862,13 +862,13 @@ describe('the C1 ceilings (fire one dollar over AND pass at the boundary)', () =
   })
 
   it('an IRA’s ceiling is the base plus the age-50 catch-up; under 50 the bare base', () => {
-    expect(contributionCeilingFor('roth-ira', 61)).toBe(ira2026.value.contributionLimit + catchUpForAge(61, 'ira'))
+    expect(contributionCeilingFor('roth-ira', 61, 2026)).toBe(ira2026.value.contributionLimit + catchUpForAge(61, 'ira'))
     expect(catchUpForAge(61, 'ira')).toBeGreaterThan(0)
-    expect(contributionCeilingFor('traditional-ira', 45)).toBe(ira2026.value.contributionLimit)
+    expect(contributionCeilingFor('traditional-ira', 45, 2026)).toBe(ira2026.value.contributionLimit)
   })
 
   it('deposit plus match over the §415(c) cap PLUS the band is refused under the match, quoting it; at it passes', () => {
-    const ceiling = annualAdditionsCeilingFor(61)
+    const ceiling = annualAdditionsCeilingFor(61, at61.startCalendarYear)
     // The band sits ON TOP: never the bare cap (the C1 note's explicit trap).
     expect(ceiling).toBe(annualAdditions415c2026.value + catchUpForAge(61, 'employerPlan'))
     expect(ceiling).toBeGreaterThan(annualAdditions415c2026.value)
@@ -880,7 +880,7 @@ describe('the C1 ceilings (fire one dollar over AND pass at the boundary)', () =
   })
 
   it('a brokerage deposit is uncapped (no statutory ceiling): a deposit far over every plan limit saves', () => {
-    expect(contributionCeilingFor('brokerage', 61)).toBeNull()
+    expect(contributionCeilingFor('brokerage', 61, at61.startCalendarYear)).toBeNull()
     const { model } = profileStore(at61)
     expect(saveNew(model, 'brokerage', { valueToday: 500_000, annualContribution: 250_000 }).saved).toBe(true)
   })

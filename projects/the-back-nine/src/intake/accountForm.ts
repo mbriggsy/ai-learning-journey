@@ -118,7 +118,7 @@ export function buildAccount(
     owner.currentAge >= 0 &&
     owner.currentAge <= 120
   ) {
-    const ceiling = contributionCeilingFor(form.kind, owner.currentAge)
+    const ceiling = contributionCeilingFor(form.kind, owner.currentAge, draft.startCalendarYear)
     // HSA: employer + personal share ONE family ceiling. Every other capped kind:
     // the personal elective ceiling (an employer-plan match is the §415(c) check).
     const ownContribution = (form.annualContribution ?? 0) + (isHsa ? (form.hsaEmployerAnnual ?? 0) : 0)
@@ -128,7 +128,7 @@ export function buildAccount(
         block: { kind: 'ceiling', messageKey: 'errContributionCeiling', params: ceilingParams(ceiling) },
       }
     }
-    const additionsCeiling = annualAdditionsCeilingFor(owner.currentAge)
+    const additionsCeiling = annualAdditionsCeilingFor(owner.currentAge, draft.startCalendarYear)
     if (
       isEmployerPlanKind(form.kind) &&
       overLegalLimit((form.annualContribution ?? 0) + (form.employerMatchAnnual ?? 0), additionsCeiling)

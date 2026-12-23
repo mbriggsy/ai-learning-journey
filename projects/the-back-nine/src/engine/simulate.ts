@@ -547,8 +547,8 @@ export function overlayHouseholdFor(params: SimulationParams): {
  * refuses, and it throws here too: a shifted line with no build year has no year to start after.
  */
 export function priceShiftOfRun(params: SimulationParams): PriceShift {
-  if (params.inflationShift === undefined) return 0
   if (params.overlay === undefined) {
+    if (params.inflationShift === undefined) return 0
     throw new Error('[simulate] priceShiftOfRun: inflationShift needs the tax overlay (it carries the plan’s build year)')
   }
   return priceShiftFor(params.inflationShift, params.overlay.startCalendarYear)
@@ -2648,7 +2648,7 @@ export function survivorIncomeStepMonthlyReal(
     const bothAlive = deaths.map((d) => (d <= tStar ? tStar + 1 : d))
     const scheduleFor = (timeline: readonly number[]): EarningsTestSchedule | undefined =>
       withEarningsTest
-        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears })
+        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params) })
         : undefined
     const incomeBothAlive = cashTermsForYear(tStar, params, offsets, bothAlive, higherClaimOffset, scheduleFor(bothAlive)).nonPortfolioIncomeReal
     const incomeSurvivor = cashTermsForYear(tStar, params, offsets, deaths, higherClaimOffset, scheduleFor(deaths)).nonPortfolioIncomeReal
@@ -3056,7 +3056,7 @@ export function simulate(
     // no schedule, an empty stream that is never forwarded: the pre-check run bit for bit.
     const schedule =
       workingYearCost !== undefined
-        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon })
+        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params) })
         : undefined
     const workingYearCheck: WorkingYearCheckTerms[] = []
     // Map gap 9 (KTD3): the rule's year terms, collected only on a future the rule's pass will run.
@@ -3723,7 +3723,7 @@ export function simulate(
             higherClaimOffset,
             maxHorizon,
             workingYearCost !== undefined
-              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon })
+              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params) })
               : undefined,
           ),
         }
@@ -3750,7 +3750,7 @@ export function simulate(
                 higherClaimOffset,
                 maxHorizon,
                 workingYearCost !== undefined
-                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon })
+                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params) })
                   : undefined,
               ),
             ),

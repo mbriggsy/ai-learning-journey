@@ -14,7 +14,7 @@ import { createSession, type VaultSession } from '../src/store/session'
 import { profileDateSearch } from '../src/engine/dateSearchProfile'
 import { validationMarket } from '../src/engine/reference/methodology'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, buildCandidateParams, type DateSearchInput } from '../src/engine/dateSearch'
-import { personOffsetsFor } from '../src/engine/simulate'
+import { personOffsetsFor, priceShiftOfRun } from '../src/engine/simulate'
 import { earningsTestSchedule } from '../src/engine/earningsTest'
 import { scenarioIdentityKey, type CurrentScenario, type OverlayParams, type PersonInputs, type Scenario, type SimulationParams } from '../src/shared/model'
 import { DEV_SEEDS } from '../src/ui/devSeeds'
@@ -343,6 +343,7 @@ export async function recomputeSpike(): Promise<RecomputeSpikeReport> {
     deathOffsets: top.people.map(() => top.maxHorizonYears),
     higherClaimOffset,
     horizonYears: top.maxHorizonYears,
+    priceShift: priceShiftOfRun(top),
   })
   return {
     finalSingleSimulateMs: final.singleSimulateMs,

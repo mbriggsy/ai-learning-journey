@@ -166,7 +166,7 @@ function frameFor(k: Case): LineFrame {
 
 /** The line's yes/no answer for a settled reading (KTD5's metric and predicate, through the probe). */
 function answers(line: ConversionLine, r: SettledYearReading, frame: LineFrame, filing: FilingStatus): boolean {
-  if (isBracketTopLine(line)) return r.bracketIncome <= bracketTopLineValue(line, filing, START)
+  if (isBracketTopLine(line)) return r.bracketIncome <= bracketTopLineValue(line, filing, START, 0)
   if (isMedicareLine(line)) return r.irmaaIncome <= lineAim(line, frame)!
   if (r.acaOverLimit === undefined) throw new Error('a marketplace reading without the solve’s flag')
   return !r.acaOverLimit
@@ -174,7 +174,7 @@ function answers(line: ConversionLine, r: SettledYearReading, frame: LineFrame, 
 
 /** The line's settled income for a reading, and the line's aim. */
 function incomeAndAim(line: ConversionLine, r: SettledYearReading, frame: LineFrame, filing: FilingStatus): readonly [number, number] {
-  if (isBracketTopLine(line)) return [r.bracketIncome, bracketTopLineValue(line, filing, START)]
+  if (isBracketTopLine(line)) return [r.bracketIncome, bracketTopLineValue(line, filing, START, 0)]
   if (isMedicareLine(line)) return [r.irmaaIncome, lineAim(line, frame)!]
   return [r.acaIncome, lineAim(line, frame)!]
 }

@@ -3512,7 +3512,7 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
     for (const a of tiltAcc) if (sy + a.k < horizon) a.living++
 
     lastAge.push(params.people[0]!.currentAge + horizon - 1)
-    const schedule = workingYearCost !== undefined ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon }) : undefined
+    const schedule = workingYearCost !== undefined ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params) }) : undefined
     const termsArr: (SpendingRuleYearTerms | undefined)[] = []
     const cashArr: YearCashTerms[] = []
     for (let t = 0; t < horizon; t++) {

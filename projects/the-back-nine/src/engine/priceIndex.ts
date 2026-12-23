@@ -16,11 +16,26 @@
  * table year). At and before the anchor the index is 1 (nothing is deflated before the sourced path
  * begins — the Part B schedule's pre-anchor clamp, mirrored).
  *
- * The anchor is the TABLE's year, not the household's `startCalendarYear` — the engine's real
- * dollars are the anchor year's by the Part B convention (its 2026 nominal IS its 2026 real), and a
- * plan first run later still prices against that base. Every FRESH dev seed starts in the anchor
+ * THE FRAME (2026-12-23, the 2027 figures' first commit; it builds the build-year half of the register's *A plan built
+ * after the price index's anchor year mixes two years' dollars…*; that entry's mirror half, below, stays open). A run's
+ * real dollars are the dollars of B′ ({@link priceFrameBase}): the later
+ * of the plan's build year and the path's anchor year. The household typed its figures in that year, so every law figure
+ * is measured from it too: the level is 1 at and before B′ and the product of the path's rates after it. A plan built in
+ * or before the anchor year reads the level it always read (B′ is the anchor). A plan built later used to read every law
+ * figure in the anchor year's dollars beside figures typed in its own year's: its frozen lines sat low by the price rise
+ * between the two (harsh) and its Medicare premium sat low by the same (rosy). The run's frame rides the {@link PriceShift}
+ * every read already takes, so no reader can price in a second frame. Every FRESH dev seed starts in the anchor
  * year, where the two coincide; the aged vault plants (`stale` / `datestale` / `rec` / `recold` start
  * 2024, `datearrived` 2020) read index 1 through 2026 — the pre-anchor clamp, harsh, never rosy.
+ *
+ * A figure printed for one year (a tax table's row, the Part B anchor premium) comes into the frame through
+ * {@link frameDollarsPer}, the one home of that step.
+ *
+ * ⚠ THE ANCHOR YEAR IS NOW EVERY OLDER PLAN'S UNIT. The frame `0` means "the anchor year's dollars", and the federal
+ * tables, the wage base and the earnings-test amounts read it. Moving `medicareCostTrend.anchorYear` to a later year
+ * (a later Trustees edition) would read every plan built before it one price rise wide: brackets, deduction and gains
+ * lines about 2.4% rosy. A later edition keeps the anchor year, or first gives a plan built before the new anchor its
+ * own frame (the register entry's 2026-12-03 mirror note). `planYearFrame.test.ts` reds if the year moves.
  *
  * Pure: a function of the calendar year and the canonical constants; reads no clock, no draw.
  * The memo is a cache of that pure function (the gross-up fixed point asks per pass, per year,
@@ -34,14 +49,15 @@
  *
  * HIGHER INFLATION (the engine-stresses plan's KTD6.1, U6; `SimulationParams.inflationShift`): every read takes the
  * run's `priceShift`, a REQUIRED argument (never an optional one defaulting to the law's path), so typecheck lists every
- * reader and no caller can read the law's path on a stress copy. It is a {@link PriceShift}: 0, or the stress copy's
- * points with the year they start after, B′ ({@link priceFrameBase}: the later of the plan's build year and the anchor
+ * reader and no caller can read the law's path on a stress copy. It is a {@link PriceShift}: 0, or the run's points (0
+ * on a plan's own run) with the year they start after, B′ ({@link priceFrameBase}: the later of the plan's build year and the anchor
  * year). The shift is added to the rate of every calendar year AFTER B′: the build year is the plan's "now" (the household
  * typed its figures in that year's dollars), so the step into it, the one growth reads take from the year before, is the
  * price rise already behind the household and stays as sourced. So the engine's frozen lines (the §86 lines, the senior
  * bonus, both surtax lines, North Carolina's deduction, the poverty row, the top Medicare line) start losing value faster
  * in the same year intake's figures and the taxable basis do (test-pinned against `nominalDeflator`). A run without the
- * stress passes 0 and reads the sourced rate itself, so its every level and growth is byte-identical (R15); a stress copy
+ * stress carries 0 points and reads the sourced rate itself (R15: for a plan built in or before the anchor year the frame
+ * is the value 0, and its every level and growth is byte-identical to what it always read); a stress copy
  * of a plan built in or before the anchor year starts after the anchor, as it always has. The memo is keyed on the shift
  * value, which carries both numbers, so a stress copy and the plan's own runs in one worker, and two plans built in
  * different years, never read each other's levels.
@@ -55,10 +71,12 @@
 import { medicareCostTrend } from '@engine/constants'
 
 /**
- * A run's higher-inflation shift, the one value every price read takes: `0` on the law's path (every plan's own run), or
- * the stress copy's `points` (a fraction a year) with the calendar year they start `after`. Built by {@link priceShiftFor}
- * where a run holds `inflationShift` beside the plan's build year, never by hand in a run path. A bare `number` does not
- * fit it on purpose: typecheck then lists every reader that has not said which year its shift starts after (insight 212).
+ * A run's price frame, the one value every price read takes: the year its dollars are in, and its higher-inflation shift.
+ * `0` is the law's path in the anchor year's dollars: every run without the stress of a plan built in or before the anchor
+ * year. Otherwise `after` is B′ ({@link priceFrameBase}), the year the run's dollars are in, and `points` (a fraction a
+ * year, 0 on a plan's own run) is added to the rate of every calendar year after it. Built by {@link priceShiftFor} where
+ * a run holds `inflationShift` beside the plan's build year, never by hand in a run path. A bare `number` does not fit it
+ * on purpose: typecheck then lists every reader that has not said which year its frame starts in (insight 212).
  */
 export type PriceShift = 0 | { readonly points: number; readonly after: number }
 
@@ -67,18 +85,26 @@ export type PriceShift = 0 | { readonly points: number; readonly after: number }
 const shifts = new Map<number, Map<number, PriceShift>>()
 
 /**
- * The {@link PriceShift} of a run: `0` where the run carries no `inflationShift`, else its points starting after B′
- * ({@link priceFrameBase}: the later of the plan's build year and the anchor year). The price rise into the build year is
+ * The {@link PriceShift} of a run: its dollars are B′'s ({@link priceFrameBase}: the later of the plan's build year and
+ * the anchor year), and its `inflationShift` (none is 0 points) starts after B′. The price rise into the build year is
  * already behind the household, so that year's step stays as sourced, in the engine's frozen lines as in intake's figures.
+ * `0` where B′ is the anchor year and the run carries no shift: the frame every plan built in or before the anchor year
+ * has always run in.
  */
 export function priceShiftFor(inflationShift: number | undefined, startCalendarYear: number): PriceShift {
-  if (inflationShift === undefined || inflationShift === 0) return 0
+  const points = inflationShift ?? 0
   const after = priceFrameBase(startCalendarYear)
+  if (points === 0 && after === medicareCostTrend.value.anchorYear) return 0
   let byPoints = shifts.get(after)
   if (byPoints === undefined) shifts.set(after, (byPoints = new Map()))
-  let shift = byPoints.get(inflationShift)
-  if (shift === undefined) byPoints.set(inflationShift, (shift = Object.freeze({ points: inflationShift, after })))
+  let shift = byPoints.get(points)
+  if (shift === undefined) byPoints.set(points, (shift = Object.freeze({ points, after })))
   return shift
+}
+
+/** The year a run's dollars are in: B′, read off its frame (the anchor year on `0`). */
+export function priceFrameYear(priceShift: PriceShift): number {
+  return priceShift === 0 ? medicareCostTrend.value.anchorYear : priceShift.after
 }
 
 /** The shift's points as a plain fraction (0 on the law's path), for a reader that adds them to a rate of its own (the
@@ -120,9 +146,9 @@ function assertShift(priceShift: PriceShift, where: string): void {
   }
 }
 
-/** The cumulative price level of `calendarYear` relative to the trend table's anchor year
- *  (1 at and before the anchor; > 1 after). Divide a NOMINAL figure by it to get real dollars. `priceShift`: the run's
- *  higher-inflation shift (0 without the stress; the module header). */
+/** The cumulative price level of `calendarYear` relative to the year the run's dollars are in ({@link priceFrameYear}: 1
+ *  at and before it; > 1 after). Divide a NOMINAL figure of that calendar year by it to get the run's real dollars.
+ *  `priceShift`: the run's frame (0 for a plan built in or before the anchor year, without the stress; the module header). */
 export function cumulativePriceIndex(calendarYear: number, priceShift: PriceShift): number {
   if (!Number.isInteger(calendarYear)) {
     // NaN would compare false against every year and silently return the identity — an
@@ -134,9 +160,9 @@ export function cumulativePriceIndex(calendarYear: number, priceShift: PriceShif
   if (byYear === undefined) memo.set(priceShift, (byYear = new Map()))
   const cached = byYear.get(calendarYear)
   if (cached !== undefined) return cached
-  const anchor = medicareCostTrend.value.anchorYear
+  const base = priceFrameYear(priceShift)
   let index = 1
-  for (let y = anchor + 1; y <= calendarYear; y++) index *= 1 + cpiRateFor(y, priceShift)
+  for (let y = base + 1; y <= calendarYear; y++) index *= 1 + cpiRateFor(y, priceShift)
   if (!(Number.isFinite(index) && index >= 1)) {
     throw new Error(`[priceIndex] non-finite or sub-unity index at calendar ${calendarYear} (${index}) — refusing (burned/062)`)
   }
@@ -173,6 +199,24 @@ export function cpiGrowth(fromYear: number, toYear: number, priceShift: PriceShi
   let growth = 1
   for (let y = fromYear + 1; y <= toYear; y++) growth *= 1 + cpiRateFor(y, priceShift)
   return growth
+}
+
+/**
+ * How many of the run's dollars one dollar PRINTED FOR `tableYear` is: the step that brings a dated figure (a tax table's
+ * row, the Part B anchor premium, a deposit limit) into the run's frame. Exactly 1 where the table's year is the frame's
+ * own. A later table year is divided by its price level, as every frozen line is. An earlier one is carried forward to
+ * the frame's year on the sourced path: those price rises are behind the household, so no shift reaches them. A figure
+ * the law keeps level with prices is then held at this value in every later year; one it lets fall behind prices
+ * (`taxCore`'s chained index) is shrunk from here. `cpiGrowth`'s domain holds: no table is older than the year before
+ * the anchor.
+ */
+export function frameDollarsPer(tableYear: number, priceShift: PriceShift): number {
+  if (!Number.isInteger(tableYear)) {
+    throw new Error(`[priceIndex] frameDollarsPer needs an integer table year (got ${tableYear})`)
+  }
+  const base = priceFrameYear(priceShift)
+  if (tableYear === base) return 1
+  return tableYear > base ? 1 / cumulativePriceIndex(tableYear, priceShift) : cpiGrowth(tableYear, base, priceShift)
 }
 
 /**

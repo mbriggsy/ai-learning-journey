@@ -50,7 +50,8 @@ describe('taxEstimateView', () => {
   })
 
   it('every year: the income in each bracket, taxed at its printed rate, is the tax the engine charged', () => {
-    for (const plan of [working, retired])
+    // The last plan is built in 2027, so its brackets are in 2027 dollars, as its run's are.
+    for (const plan of [working, retired, rowsOf({ ...DEV_SEEDS.healthnc, startCalendarYear: 2027 })])
       for (const r of plan.rows.filter((x) => !x.ranOut)) {
         const v = viewOf(plan, { year: plan.meta.startCalendarYear + r.t })
         const tax = (rows: Drawn['brackets']) => rows.reduce((s, b) => s + (b.inside === null ? 0 : usd(b.inside) * (Number(b.rate.replace('%', '')) / 100)), 0)

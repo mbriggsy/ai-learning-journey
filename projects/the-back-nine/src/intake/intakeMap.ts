@@ -600,8 +600,9 @@ function familyScaleAt(
   family: OwnerFamilyKey['family'],
   t: number,
   frame: 'runway' | 'band',
-  /** The build's higher-inflation shift (the engine-stresses plan's KTD6.3; 0 on every plan's own build), read by the
-   *  `'runway'` frame's frozen HSA catch-up only. */
+  /** The build's price frame ({@link ownPriceFrame}, or a what-if copy's with the higher-inflation shift, the
+   *  engine-stresses plan's KTD6.3), read by the `'runway'` frame only: the limits in the plan's dollars, and the frozen
+   *  HSA catch-up. The `'band'` frame reads the plan's build year itself. */
   priceShift: PriceShift,
 ): number {
   const owner = d.people[ownerIndex]
@@ -629,7 +630,7 @@ function familyScaleAt(
     family === 'employerPlan' ? '401k' : family === 'hsa' ? 'hsa' : 'traditional-ira'
   let ceiling: number | null
   if (frame === 'band') {
-    ceiling = contributionCeilingFor(sampleKind, ageAtT)
+    ceiling = contributionCeilingFor(sampleKind, ageAtT, d.startCalendarYear)
   } else {
     // The ceiling of runway year t in real dollars (the calendar the engine prices it in) — never the
     // today-only figure, or a statute-frozen catch-up would ride flat-real (indexed) through the runway.
@@ -733,7 +734,7 @@ function contributionChannelsFor(
             ? owner.currentAge + t
             : null
         const additionsCeiling =
-          ageAtT !== null && ageAtT <= 120 ? annualAdditionsCeilingFor(ageAtT) : null
+          ageAtT !== null && ageAtT <= 120 ? annualAdditionsCeilingFor(ageAtT, d.startCalendarYear) : null
         const employee = (a.annualContribution ?? 0) * scale
         const match =
           additionsCeiling === null
@@ -988,11 +989,11 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   }
 }
 
-/** `priceShift`: a what-if copy's higher-inflation build option (the engine-stresses plan's KTD6.3; {@link TableBaseWhatIf}):
+/** `priceShift`: the build's price frame. A plan's own build passes {@link ownPriceFrame} (0 for a plan built in or before
+ *  2026). A what-if copy's may add the higher-inflation build option (the engine-stresses plan's KTD6.3; {@link TableBaseWhatIf}):
  *  every dollar figure intake fixes in dollars (a pension without a full raise, a home sale's price paid and exclusion, a
- *  budget line at the same dollar amount, the HSA catch-up) loses value that much faster. 0 on every plan's own build,
- *  which leaves each figure's bits as they were. It writes no engine field: the stress's own params edit sets the run's
- *  `inflationShift` and its market (`src/intake/stress.ts`). */
+ *  budget line at the same dollar amount, the HSA catch-up) loses value that much faster. It writes no engine field: the
+ *  stress's own params edit sets the run's `inflationShift` and its market (`src/intake/stress.ts`). */
 function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams | null {
   if (missingRequiredFacts(d).length > 0) return null
   const horizonYears = horizonFor(d)
@@ -1101,9 +1102,13 @@ function loanPaymentsRealFor(loans: readonly LoanRecord[], startCalendarYear: nu
   return dollars.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
 }
 
+/** The price frame of a plan's own build, with no stress: the dollars of its build year (`priceIndex.ts`' header). The
+ *  same value a what-if copy of the plan builds in ({@link buildTableBase}), so the two read one set of deposit limits. */
+const ownPriceFrame = (d: ScenarioDraft): PriceShift => priceShiftFor(undefined, d.startCalendarYear)
+
 /** The spine (all-retired) route builder — `ParamsBuilders.buildSpineParams`. */
 export function buildSpineParams(d: ScenarioDraft): SimulationParams | null {
-  return spineParamsAt(d, 0)
+  return spineParamsAt(d, ownPriceFrame(d))
 }
 
 /** The spine builder at a what-if copy's higher-inflation build option ({@link buildParams}). */
@@ -1531,7 +1536,7 @@ export interface MedicareExtrasPersonView {
  *  `buildCandidateParams`'s `...overlayBase`), so this is the producer-output read for
  *  BOTH populations. */
 export function medicareExtrasView(d: ScenarioDraft): readonly MedicareExtrasPersonView[] | null {
-  const overlay = buildParams(d, 0)?.overlay
+  const overlay = buildParams(d, ownPriceFrame(d))?.overlay
   if (overlay?.healthcareEnabled !== true) return null
   const vector = overlay.medicareExtrasMonthly
   if (vector === undefined) return null
@@ -1706,7 +1711,7 @@ export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | un
  *  absent, spent or not-sure draft never composes the picture and builds exactly what it did before
  *  (R10). The key is presence-keyed: never written as `undefined`. */
 export function buildDateInput(d: ScenarioDraft): DateSearchInput | null {
-  const input = buildDateInputBeforeLeftOver(d, 0)
+  const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input === null) return null
   const saved = carriedWorkingYearLeftOver(d)
   return saved === undefined ? input : { ...input, workingYearLeftOverSavedReal: saved }
@@ -1829,7 +1834,7 @@ export function carriesWorkingYearCost(d: ScenarioDraft): boolean {
  *  input before build 2's left-over figure: W rides identically there, and a saved draft then pays no
  *  money-picture compose for a question about W. */
 export function workingYearCostForRun(d: ScenarioDraft): ExposureRead {
-  const input = buildDateInputBeforeLeftOver(d, 0)
+  const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input !== null) {
     try {
       return buildCandidateParams(input, DATE_OFFSET_WINDOW_TOP, 1).overlay?.accumulation
@@ -1956,7 +1961,7 @@ export function workingYearWindowTopParams(d: ScenarioDraft): SimulationParams |
 }
 
 function composeWindowTopParams(d: ScenarioDraft): SimulationParams | 'unknown' {
-  const input = buildDateInputBeforeLeftOver(d, 0)
+  const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input === null || input.workingYearCostReal === undefined) return 'unknown'
   if (input.params.maxHorizonYears <= DATE_OFFSET_WINDOW_TOP) return 'unknown'
   try {

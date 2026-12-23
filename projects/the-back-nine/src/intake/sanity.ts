@@ -43,6 +43,7 @@ import type { AccountKind } from '@shared/model'
 import { colaRateInRange } from '@shared/incomeBounds'
 import { formatMoney } from './moneyFormat'
 import {
+  CONTRIBUTION_YEAR,
   annualAdditions415c2026,
   catchUpForAge,
   employerPlan2026,
@@ -50,7 +51,7 @@ import {
   ira2026,
   type CatchUpAccountKind,
 } from '@engine/constants/contributions'
-import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
+import { cumulativePriceIndex, frameDollarsPer, priceFrameYear, priceShiftFor, type PriceShift } from '@engine/priceIndex'
 // An import CYCLE, safe by use: `intakeMap` imports this file's ceiling helpers, and the W gate
 // reads `isDateRoute` from it. (The stale predicate's module, `workingYearQuote`, no longer reads
 // `intakeMap` — build 2's KTD2 moved the W figure's read there — so this pair is the whole loop.)
@@ -166,15 +167,29 @@ export const isEmployerPlanKind = (kind: AccountKind): boolean =>
  *  an age (combined across that person's accounts of the same family — §402(g)
  *  is per person across plans; the IRA limit is traditional+Roth combined).
  *  HSA uses the FAMILY figure (coverage tier is unasked — block only the true
- *  impossibility). Brokerage → null (uncapped). A kind that takes no deposits → 0: nothing may go in. */
-export function contributionCeilingFor(kind: AccountKind, age: number): number | null {
+ *  impossibility). Brokerage → null (uncapped). A kind that takes no deposits → 0: nothing may go in.
+ *  `startCalendarYear`: the plan's first year, whose dollars the household types in ({@link limitInPlanDollars}). */
+export function contributionCeilingFor(kind: AccountKind, age: number, startCalendarYear: number): number | null {
+  return ceilingInFrame(kind, age, priceShiftFor(undefined, startCalendarYear))
+}
+
+/** A printed deposit limit in the run's dollars. Limits printed for a year AFTER the run's first year come in by that
+ *  year's price level, as every later table does (`priceIndex.frameDollarsPer`). Limits printed for the run's own first
+ *  year, or an earlier one, are the printed figures: the screens call this the legal limit, so it is never grown by a
+ *  forecast. A plan built after the newest printed year therefore reads that year's limits, one raise low: the cautious
+ *  side (a deposit is trimmed, never let past the law), until the new year's limits are in. */
+const limitInPlanDollars = (printed: number, priceShift: PriceShift): number =>
+  CONTRIBUTION_YEAR > priceFrameYear(priceShift) ? printed * frameDollarsPer(CONTRIBUTION_YEAR, priceShift) : printed
+
+/** {@link contributionCeilingFor} in a run's frame, in its first year (the HSA catch-up at its printed $1,000). */
+function ceilingInFrame(kind: AccountKind, age: number, priceShift: PriceShift): number | null {
   const catchUpKind = KIND_TO_CATCHUP[kind]
   if (catchUpKind === null) return null
   if (catchUpKind === 'takes-no-deposits') return 0
   const catchUp = catchUpForAge(age, catchUpKind)
-  if (catchUpKind === 'employerPlan') return employerPlan2026.value.electiveDeferral + catchUp
-  if (catchUpKind === 'ira') return ira2026.value.contributionLimit + catchUp
-  return hsa2026.value.contributionFamily + catchUp
+  if (catchUpKind === 'employerPlan') return limitInPlanDollars(employerPlan2026.value.electiveDeferral + catchUp, priceShift)
+  if (catchUpKind === 'ira') return limitInPlanDollars(ira2026.value.contributionLimit + catchUp, priceShift)
+  return limitInPlanDollars(hsa2026.value.contributionFamily, priceShift) + catchUp
 }
 
 /** The same per-person ceiling for a FUTURE runway year (`calendarYear`), in the engine's REAL
@@ -192,15 +207,15 @@ export function contributionCeilingInYear(kind: AccountKind, age: number, calend
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[sanity] contributionCeilingInYear: calendarYear must be an integer calendar year (got ${calendarYear})`)
   }
-  if (KIND_TO_CATCHUP[kind] !== 'hsa') return contributionCeilingFor(kind, age)
-  return hsa2026.value.contributionFamily + catchUpForAge(age, 'hsa') / cumulativePriceIndex(calendarYear, priceShift)
+  if (KIND_TO_CATCHUP[kind] !== 'hsa') return ceilingInFrame(kind, age, priceShift)
+  return limitInPlanDollars(hsa2026.value.contributionFamily, priceShift) + catchUpForAge(age, 'hsa') / cumulativePriceIndex(calendarYear, priceShift)
 }
 
 /** The per-PLAN employee+employer annual-additions ceiling (§415(c)). Catch-up
  *  dollars sit ON TOP of the $72,000 — the ceiling is the figure PLUS the
  *  applicable band, never the bare cap (the C1 note's explicit trap). */
-export function annualAdditionsCeilingFor(age: number): number {
-  return annualAdditions415c2026.value + catchUpForAge(age, 'employerPlan')
+export function annualAdditionsCeilingFor(age: number, startCalendarYear: number): number {
+  return limitInPlanDollars(annualAdditions415c2026.value + catchUpForAge(age, 'employerPlan'), priceShiftFor(undefined, startCalendarYear))
 }
 
 /** The ceiling errors' pre-formatted params — ONE assembly for BOTH firing paths (the
@@ -467,7 +482,7 @@ const RULES: readonly SanityRule[] = [
         const owner = d.people[a.ownerIndex]
         if (owner?.currentAge === undefined || !Number.isFinite(owner.currentAge)) return
         if (!Number.isInteger(owner.currentAge) || owner.currentAge < 0 || owner.currentAge > 120) return
-        const ceiling = contributionCeilingFor(a.kind, owner.currentAge)
+        const ceiling = contributionCeilingFor(a.kind, owner.currentAge, d.startCalendarYear)
         if (ceiling !== null && overLegalLimit(combinedContribution(d, a.ownerIndex, family), ceiling)) {
           out.push({
             rule: 'contribution-over-ceiling',
@@ -493,7 +508,7 @@ const RULES: readonly SanityRule[] = [
         if (owner?.currentAge === undefined || !Number.isInteger(owner.currentAge)) return
         if (owner.currentAge < 0 || owner.currentAge > 120) return
         const total = (a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0)
-        const ceiling = annualAdditionsCeilingFor(owner.currentAge)
+        const ceiling = annualAdditionsCeilingFor(owner.currentAge, d.startCalendarYear)
         if (Number.isFinite(total) && overLegalLimit(total, ceiling)) {
           out.push({
             rule: 'additions-over-415c',

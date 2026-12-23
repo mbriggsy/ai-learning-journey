@@ -47,15 +47,15 @@ and both ages. The card is Goals' "A mix that shifts with age"; the page opens t
 - The answer, at 2,000 futures: `retired` (60% stocks) 85.9 in 100 held, 85.1 moving to 40/50/10 over ten years. `date` (98%
   stocks) 61.5 to 56.3 stopping in four years, 87.1 to 90.6 stopping in ten.
 
-## Where the saved-shape number, 25, is typed
+## Where the saved-shape number, 26, is typed
 
 One step for the lane. To renumber, change each of these and nothing else:
 
 - `src/shared/model.ts`: `CURRENT_SCHEMA_VERSION`, the step list and the field list above and below it, `MixPath`'s and
   `mixPath`'s comments.
-- `src/shared/scenarioCodec.ts`: the ladder header, the field-generation line under it, `versionTwentyFiveFieldIn`, the
+- `src/shared/scenarioCodec.ts`: the ladder header, the field-generation line under it, `versionTwentySixFieldIn`, the
   field check's comment, `checkMixPath`'s comment, and the step itself.
 - `src/store/memoryModel.ts`: one comment.
 - `docs/architecture.md`: the older-reader paragraph and the ladder diagram.
-- Tests: `scenarioCodec.test.ts` (`WITH_V25`, the pin, the refusal, the ladder list), `scenarioFromDraft.test.ts`,
+- Tests: `scenarioCodec.test.ts` (`WITH_V26`, the pin, the refusal, the ladder list), `scenarioFromDraft.test.ts`,
   `session.test.ts` (two), `setupDraft.test.ts`, and the floor in `schemaVersionFloor.test.ts`, in its own commit.

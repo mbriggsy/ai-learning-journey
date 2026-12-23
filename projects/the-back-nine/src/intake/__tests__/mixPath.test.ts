@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { simulate, validateParams } from '@engine/simulate'
+import { ledgerRowCashIn, ledgerRowCashOut } from '@engine/sequencing'
+import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import type { EnteredAccount, MixPath, SimulationParams, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -182,5 +183,40 @@ describe('Stress Test’s market drops on a mix that shifts', () => {
     expect([gone, later, after].map((x) => dropAtStopHasStocks(x.facts))).toEqual([false, true, false])
     const never = facts([0, 100, 0], { stockPct: 0, bondPct: 50, cashPct: 50, byYear: S + 10 }, 5)
     for (const id of ['drop-now', 'drop-at-retirement'] as const) expect(stressOffer(never.d, id, never.facts)).toEqual({ kind: 'no-stocks', id })
+  })
+})
+
+// Long-term care landed on main between this build and its landing: the one test where both keys ride one run.
+describe('a mix that shifts beside a long-term care cost', () => {
+  it('both reach the run, every year row adds up, and each year grows at its own mix', () => {
+    const care: ScenarioDraft['longTermCareByPerson'] = [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }]
+    const rowsFor = (d: ScenarioDraft) => {
+      const params = { ...buildSpineParams(d)!, paths: 1 }
+      expect(validateParams(params)).toBeNull()
+      const out = simulate(params, 7, { namedFuture: steadyFuture(params), ledgerRows: true })
+      if (out.indeterminate || out.infeasible) throw new Error(`[test] ${out.reason}`)
+      return { params, rows: out.distribution.ledgerRows! }
+    }
+    const { params, rows } = rowsFor({ ...at(DEV_SEEDS.retired, [80, 20, 0], TO_40), longTermCareByPerson: care })
+    expect([params.stockWeightByYear?.length, params.longTermCare?.length]).toEqual([params.maxHorizonYears, 2])
+    expect(rows.filter((r) => r.careCost !== undefined && !r.ranOut).length, '[non-vacuity] both care years are paid').toBe(2)
+    rows.forEach((r, t) => {
+      if (r.ranOut) return
+      const g = r.growthScale
+      const credit = r.leftOverCredit + (r.oneTimeIn ?? 0)
+      expect((r.start.taxable - r.draw.taxable + r.rmdToTaxable) * g + r.contribution.taxable + credit, `taxable, year ${t}`).toBeCloseTo(r.end.taxable, 2)
+      expect((r.start.pretax - r.conversion - r.draw.pretax - r.rmdToTaxable) * g + r.contribution.pretax, `pretax, year ${t}`).toBeCloseTo(r.end.pretax, 2)
+      expect((r.start.roth + r.conversion - r.draw.roth) * g + r.contribution.roth, `roth, year ${t}`).toBeCloseTo(r.end.roth, 2)
+      expect(Math.abs(ledgerRowCashIn(r) - ledgerRowCashOut(r)! - r.incomeNotKept), `cash, year ${t}`).toBeLessThan(2)
+      if (rows[t + 1] !== undefined) expect(rows[t + 1]!.start, `year ${t} opens the next`).toEqual(r.end)
+    })
+    // The mix sets the growth and the care leaves it alone: each year grows as it does on the same path with no care cost.
+    const noCare = rowsFor(at(DEV_SEEDS.retired, [80, 20, 0], TO_40)).rows
+    const oneMix = rowsFor({ ...at(DEV_SEEDS.retired, [80, 20, 0]), longTermCareByPerson: care }).rows
+    for (const t of [0, 5, 12]) expect(rows[t]!.growthScale, `year ${t}`).toBeCloseTo(noCare[t]!.growthScale, 12)
+    expect(rows[0]!.growthScale).toBe(oneMix[0]!.growthScale)
+    expect(rows[12]!.growthScale).toBeLessThan(oneMix[12]!.growthScale)
+    // And the mix leaves the care alone: the same dollars in the same years.
+    expect(rows.map((r) => r.careCost)).toEqual(oneMix.map((r) => r.careCost))
   })
 })

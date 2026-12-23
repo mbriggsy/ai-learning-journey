@@ -2941,7 +2941,7 @@ for (const size of SIZES) {
       await expect(tray).toBeVisible()
       const row = tray.locator('[data-tray-row="higher-taxes"]')
       await row.scrollIntoViewIfNeeded()
-      await expect(row.locator('[data-stress-base]')).toContainText('comes to about', { timeout: 120_000 })
+      await expect(row.locator('[data-stress-base]')).toContainText('is about $', { timeout: 120_000 })
       await page.waitForTimeout(300)
       await dWords(page, `stress taxes ${size.tag}`, '[data-tray-row="higher-taxes"]')
       await shot(page, findings, 'd-stress-tray', 'health', size.tag)

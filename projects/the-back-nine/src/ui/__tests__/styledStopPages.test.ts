@@ -352,7 +352,7 @@ describe('where the two years agree, every page prints what it printed before', 
     expect(p.cashFlows).toContain('B9 found no date for your plan through 2036. So in this table, work stops in 2036.')
     expect(p.maps).toContain('B9 found no date for your plan through 2036. So in these figures, work stops in 2036.')
     expect(p.claims).toContain('Your answer found no date in its window. So each strategy here has work stopping in 2036, the window’s last year.')
-    expect(p.stress).toEqual(['Your answer found no date in its window. So every bar shows your odds if you stop in 2036, the window’s last year.'])
+    expect(p.stress).toEqual(['B9 found no date in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.'])
     for (const notes of [p.begins, p.savings, p.assets, p.income]) expect(notes).toContain('Your answer found no date in its window. So this page has work stopping in 2036, the window’s last year.')
   })
 })

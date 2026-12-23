@@ -4531,8 +4531,8 @@ export const copy = {
   stressTrayInflation: 'Prices rise faster than B9 assumes, and your returns don’t keep up',
   // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
   // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
-  stressTaxesStateUnpriced: 'B9 doesn’t work out your state’s income tax yet, so this leaves it out.',
-  stressTaxesPennsylvaniaPay: 'This leaves out Pennsylvania’s tax on your pay in your working years.',
+  stressTaxesStateUnpriced: 'B9 doesn’t work out your state’s income tax yet, so this stress doesn’t raise it.',
+  stressTaxesPennsylvaniaPay: 'This stress doesn’t raise Pennsylvania’s tax on your pay in your working years.',
   stressTrayNote: 'Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
@@ -11608,8 +11608,8 @@ export const slots = {
   // figures at the size the slider holds (D7; the register's *Stress Test's 2026-12-09 Caddie leftovers…* (b): every seat
   // of the 2026-12-09 walk asked "20% of what?"). Each figure is the one its writer runs (`src/intake/stress.ts`' shared
   // arithmetic). Amounts arrive formatted without their "$"; percents without their "%".
-  /** A market drop now: the stocks are a share of the savings (both endpoints; the total under the Dashboard's own name
-   *  for it, "Invested accounts"), then the dollars the drop takes; and the
+  /** A market drop now: the stocks are a share of the savings (both endpoints; the total is "your savings", every
+   *  entered account), then the dollars the drop takes; and the
    *  drop is the year's whole stock return (the review: the fall alone left out a year of growth the run also takes), in
    *  that year's dollars, so it does not keep up with prices either (the 2026-12-10 Caddie walk: beside rows that quote
    *  returns "after inflation", a bare "earn nothing more" read as the milder shock the engine rejected). */
@@ -11697,10 +11697,10 @@ export const slots = {
    *  `answers`: that year is the answer's own (false where the plan's spending style puts the answer's elsewhere,
    *  `TableMeta.enteredStop`: the line then speaks of the page's year). */
   stressRefusedStopsFirstYear: (atRetirement: string, now: string, answers = true): string =>
-    `${atRetirement}: ${answers ? 'your answer' : 'this page'} puts that in your plan’s first year. ${now} already tests that year.`,
+    `${atRetirement}: ${answers ? 'your answer' : 'this page'} puts that in the year your plan starts. ${now} already tests that year.`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   stressReadsAt: (caption: string): string => `Every bar shows your odds ${caption}, the year your answer uses.`,
-  stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window. So every bar shows your odds ${caption}, the window’s last year.`,
+  stressReadsAtNoDate: (caption: string): string => `B9 found no date in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
   /** After the stop line, where the style's date is another year than the one every bar reads. */
   stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
   /** Baseline's line under its name and in its spoken point. */
@@ -11753,7 +11753,7 @@ export const slots = {
       : `These keep ${baselineName(plan)} at ${count} futures${ordered ? ', roughly worst first' : ''}: ${andList(names)}. Each can still lower your odds.`,
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${upperFirst(baselineName(plan))} is already at ${slots.xOfTen(0)} futures, so no stress can lower it. ${andList(names)} ${names.length === 1 ? 'is' : 'are'} at ${slots.xOfTen(0)} futures too.`,
+    `${upperFirst(baselineName(plan))} is already at ${slots.xOfTen(0)} futures, so no stress can show fewer. ${andList(names)} ${names.length === 1 ? 'is' : 'are'} at ${slots.xOfTen(0)} futures too.`,
   /** Under the chart, every stress this plan can't run, by name in one line (the engine-stresses plan's U9: each one's
    *  own reason is in the tray, so eleven bars and their notes hold one frame at his window). */
   stressNotRun: (names: readonly string[]): string => `Not tested: ${andList(names)}. Action items says why.`,

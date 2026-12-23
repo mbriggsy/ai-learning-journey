@@ -164,7 +164,7 @@ describe('stressView — the bars', () => {
     expect(failed.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket], slots.xOfTen(9), false))
     expect(failed.notes).toContain(slots.stressBarError(copy.stressCombined))
     // None at Baseline's count, none landed, or any still running: no line (a held count may be an older run's).
-    const sameLine = (v: Extract<StressPageView, { kind: 'bars' }>) => v.notes.filter((n) => /keeps? your plan at|no stress can lower it/.test(n))
+    const sameLine = (v: Extract<StressPageView, { kind: 'bars' }>) => v.notes.filter((n) => /keeps? your plan at|no stress can show fewer/.test(n))
     expect(sameLine(barsOf(view(headline(9), [['social-security', ready(headline(7))], ['combined', ready(headline(8))]])))).toEqual([])
     expect(sameLine(barsOf(view(headline(9), [])))).toEqual([])
     expect(sameLine(barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', { kind: 'loading', held: headline(9) }]])))).toEqual([])
@@ -373,11 +373,11 @@ describe('stressView — the bars', () => {
     expect(withOn(['social-security', 'lower-returns'], [pair[0]!, ['lower-returns', { kind: 'loading', held: headline(9) }]]).notes.some((n) => n.includes('turned off'))).toBe(false)
   })
 
-  it('R9: where Baseline already prints "0 of 10", the line says no stress can lower it (never that the plan held)', () => {
+  it('R9: where Baseline already prints "0 of 10", the line says no stress can show fewer (never that the plan held)', () => {
     const v = barsOf(view(headline(0, 'already-failing'), [['social-security', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]]))
     expect(v.bars[0]!.count).toBe(slots.xOfTen(0))
     expect(v.notes[0]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity, copy.stressCombined]))
-    expect(v.notes[0]).toBe('Your plan is already at 0 of 10 futures, so no stress can lower it. Social Security and Combined are at 0 of 10 futures too.')
+    expect(v.notes[0]).toBe('Your plan is already at 0 of 10 futures, so no stress can show fewer. Social Security and Combined are at 0 of 10 futures too.')
     expect(v.notes.some((n) => /keeps? your plan at/.test(n))).toBe(false)
     expect(barsOf(view(offset(0.03), [['social-security', ready(offset(0.02))]])).notes[0]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity]))
   })
@@ -457,9 +457,9 @@ describe('stressView — the bars', () => {
     // A state the run prices none of (absent, 'elsewhere', an unbuilt roster state): the tax sits in the spending.
     // Every line ends on the taxes inside the household's spending (U10's second read, D-H6), typed by hand.
     const INSIDE = 'Taxes inside your spending, such as property tax, stay the same.'
-    expect(tray(facts(undefined)).limits).toEqual(['B9 doesn’t work out your state’s income tax yet, so this leaves it out.', INSIDE])
+    expect(tray(facts(undefined)).limits).toEqual(['B9 doesn’t work out your state’s income tax yet, so this stress doesn’t raise it.', INSIDE])
     // Pennsylvania with working years left: its tax on pay is the household's own figure's.
-    expect(tray(facts('PA', 5)).limits).toEqual(['This leaves out Pennsylvania’s tax on your pay in your working years.', INSIDE])
+    expect(tray(facts('PA', 5)).limits).toEqual(['This stress doesn’t raise Pennsylvania’s tax on your pay in your working years.', INSIDE])
     // Raised whole: North Carolina, Florida, a retired Pennsylvania plan, one stopping in its first year.
     for (const f of [facts('NC'), facts('FL'), facts('PA'), facts('PA', 0), facts('NC', 5)]) expect(tray(f).limits).toEqual([INSIDE])
     // The lines ride the row: off in the tray, none; no facts, the spending line alone.
@@ -473,7 +473,7 @@ describe('stressView — the bars', () => {
     expect(offerWords({ kind: 'no-work-years' })).toBe(
       'Market drop when you stop: nobody in your plan still works, so there is no such year. Market drop now tests a drop at the start of your plan.',
     )
-    expect(offerWords({ kind: 'stops-this-year' })).toBe('Market drop when you stop: your answer puts that in your plan’s first year. Market drop now already tests that year.')
+    expect(offerWords({ kind: 'stops-this-year' })).toBe('Market drop when you stop: your answer puts that in the year your plan starts. Market drop now already tests that year.')
     // On a retired plan: "now" runs, "at retirement" is refused with its reason in the tray and its name under the chart.
     const offers = stressOffers(DEV_SEEDS.retired)
     expect([offers['drop-now'], offers['drop-at-retirement']]).toEqual([null, { kind: 'no-work-years' }])
@@ -544,7 +544,7 @@ describe('stressView — the bars', () => {
     expect(barsOf(view(headline(8), [])).tag).toBeUndefined()
   })
 
-  it('a plan whose answer found no date reads every bar at the window’s last year, and says so (never "the year your answer uses")', () => {
+  it('a plan whose answer found no date shows every bar at the last year B9 tries, and says so (never "the year your answer uses")', () => {
     const v = barsOf(view(offset(0.4, 15), [], undefined, null, { noDate: true }))
     expect(v.readsAt).toEqual([slots.stressReadsAtNoDate(slots.snapshotRingStopIn(START + 15))])
   })
@@ -603,9 +603,9 @@ describe('stressView — a plan that holds a spending style: every count is the 
 
   it('at 0 of 10', () => {
     const at0 = (plan: WhatIfReading, rule?: string) => barsOf(view(plan, [['higher-taxes', ready(headline(0, 'already-failing'))]], undefined, null, rule === undefined ? {} : { rule })).notes[0]
-    expect(at0(headline(0, 'already-failing'), 'Floor and Ceiling')).toBe('Your plan without Floor and Ceiling is already at 0 of 10 futures, so no stress can lower it. Higher taxes is at 0 of 10 futures too.')
-    expect(at0(offset(0.01, 7, 'floor'), 'Guardrails')).toBe('Your plan on the essentials alone is already at 0 of 10 futures, so no stress can lower it. Higher taxes is at 0 of 10 futures too.')
-    expect(at0(headline(0, 'already-failing')), 'no style: as it was').toBe('Your plan is already at 0 of 10 futures, so no stress can lower it. Higher taxes is at 0 of 10 futures too.')
+    expect(at0(headline(0, 'already-failing'), 'Floor and Ceiling')).toBe('Your plan without Floor and Ceiling is already at 0 of 10 futures, so no stress can show fewer. Higher taxes is at 0 of 10 futures too.')
+    expect(at0(offset(0.01, 7, 'floor'), 'Guardrails')).toBe('Your plan on the essentials alone is already at 0 of 10 futures, so no stress can show fewer. Higher taxes is at 0 of 10 futures too.')
+    expect(at0(headline(0, 'already-failing')), 'no style: as it was').toBe('Your plan is already at 0 of 10 futures, so no stress can show fewer. Higher taxes is at 0 of 10 futures too.')
   })
 
   it('no style: every line as it was', () => {
@@ -689,8 +689,8 @@ describe('stressView — a plan that holds a spending style: every count is the 
   it('the tray: a drop at retirement on a plan that stops in its first year names the page’s year, never the answer’s, where the two differ', () => {
     const offers = { ...stressOffers(DEV_SEEDS.retired), 'drop-at-retirement': { kind: 'stops-this-year' } } as StressOffers
     const line = (answersYear?: boolean) => stressTrayView(START_SETTINGS, START_SETTINGS, offers, undefined, undefined, answersYear).refusals[0]
-    expect(line(false)).toBe('Market drop when you stop: this page puts that in your plan’s first year. Market drop now already tests that year.')
-    expect(line(true)).toBe('Market drop when you stop: your answer puts that in your plan’s first year. Market drop now already tests that year.')
+    expect(line(false)).toBe('Market drop when you stop: this page puts that in the year your plan starts. Market drop now already tests that year.')
+    expect(line(true)).toBe('Market drop when you stop: your answer puts that in the year your plan starts. Market drop now already tests that year.')
     expect(line()).toBe(line(true))
   })
 })

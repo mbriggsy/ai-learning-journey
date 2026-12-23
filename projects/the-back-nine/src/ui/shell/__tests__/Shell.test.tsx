@@ -677,7 +677,7 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     const later = styledRoom(STYLED_WORKING.later.answer, STRESS)
     expect(later.text()).toContain('Every bar shows your odds if you stop in 2026, the date without your Guardrails.')
     fireEvent.click(screen.getByRole('button', { name: copy.trayHandle }))
-    expect(later.text()).toContain('Market drop when you stop: this page puts that in your plan’s first year. Market drop now already tests that year.')
+    expect(later.text()).toContain('Market drop when you stop: this page puts that in the year your plan starts. Market drop now already tests that year.')
     cleanup()
     const plain = styledRoom(UNSTYLED.working, STRESS)
     expect(plain.text()).toContain('Every bar shows your odds if you stop in 2035, the year your answer uses.')

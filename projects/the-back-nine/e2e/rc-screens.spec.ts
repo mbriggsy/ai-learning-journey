@@ -4987,7 +4987,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         const note = page.locator('[data-stress-note]').first()
         await expect(note).toHaveText(same)
         expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can lower it|lower than any stress|make each other worse/ })).toHaveCount(0)
+      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can show fewer|lower than any stress|make each other worse/ })).toHaveCount(0)
       // Each stress lands its own reading (the register's *No real-browser arm shows a stress landing its own reading*,
       // closed by the engine-stresses plan's U7): every stressed bar the page drew sits at or below Baseline, or a note
       // under the chart names it (R9's above-Baseline line, or Combined's). On `retired` the start sizes move counts:

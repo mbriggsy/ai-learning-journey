@@ -97,7 +97,7 @@ status: shipped
 ## S2 — engine shape
 
 1. **Placement:** a pure per-state family beside taxCore's primitives, joining the SAME
-   per-year gross-up fixed point as a **second addend at `taxOverlay.ts:2449-2470`**
+   per-year gross-up fixed point as a **second addend at `taxOverlay.ts:2459-2480`**
    (`solveGrossWithdrawal`) — never bolted on after convergence. `GrossUpContext` carries the
    state code; the calendar threads as `startCalendarYear + t` (the senior-bonus pattern —
    the rate lookup **CONSUMES the year**, insight 074). That last point stopped being
@@ -134,7 +134,7 @@ status: shipped
    arms: absent field, `'elsewhere'`, and each unbuilt roster state, all against the golden
    spine.
 6. **validateParams / R19:** the state code is an ENUM-MEMBERSHIP gate (the `filing` idiom,
-   simulate.ts:1624) — an out-of-union value crossing the worker boundary returns the calm
+   simulate.ts:1653) — an out-of-union value crossing the worker boundary returns the calm
    indeterminate, never a silently-selected branch; mirrored fail-loud backstop in
    `runTaxAwareDecumulation` for direct callers.
 7. **Survivor transition (insight 014):** the NC standard deduction moves $25,500 → $12,750
@@ -148,7 +148,7 @@ status: shipped
    k-derivation comment (`taxOverlay.ts:719-722`) and re-stated in
    [architecture.md §7.1](../../architecture.md).
 9. **Accounting:** state tax folds into the year's tax-paid surface the way federal does
-   (`taxPaidThisYear`, taxOverlay.ts:4482 family) — one lifetime-tax lens, no parallel ledger
+   (`taxPaidThisYear`, taxOverlay.ts:4494 family) — one lifetime-tax lens, no parallel ledger
    in v1.
 
 ## S3 — intake + the R7 seat
@@ -215,8 +215,8 @@ status: shipped
    own affirmation ships, rather than silently dressing a future SC household in Florida's
    "no state income tax" words.
 3. **FIVE disclosure homes, not the four this plan first named** (SIX since 2026-09-11 — the standalone verdict note, see the S5 note below) — `verdictMedicareResidual`
-   (copy.ts:1554), `rothOmissionsNote` (copy.ts:1311), `controlHealthOmissionsNote`
-   (copy.ts:1482), the spendHelp branch (`spendHelpKeyFor`, intakeMap.ts:1488), and the
+   (copy.ts:1556), `rothOmissionsNote` (copy.ts:1313), `controlHealthOmissionsNote`
+   (copy.ts:1484), the spendHelp branch (`spendHelpKeyFor`, intakeMap.ts:1491), and the
    RECOMMENDATION surface's disclosure rail (`recDiscStateTax`). The fifth was born unguarded:
    it shipped as the only household-DEPENDENT builder with no condition, so an NC household
    would read "this compares federal tax only" three inches under a spine that had just named
@@ -228,7 +228,7 @@ status: shipped
    pin that the view actually FORWARDS `pricedStateForRun` to the disclosure builder (the defect
    was never a wrong decision — the predicate was computed and simply never handed down).
 4. **The statePriced predicate is PRODUCER'S-OUTPUT ONLY, roster-gated (red-team fold):**
-   `pricedStateForRun` (intakeMap.ts:1219) reads the state-pricing answer off the route's own BUILT
+   `pricedStateForRun` (intakeMap.ts:1222) reads the state-pricing answer off the route's own BUILT
    params (the `spineMedicarePriced` shape — buildSpineParams' overlay output; the date route
    reads its own builder's output), never geography and never ages. It returns a `PricedState`
    or `undefined`, so every one of the five homes swaps its clause by the SAME rule (six since 2026-09-11 — the verdict's STANDALONE state note, `composeVerdictStateNote`, is the sixth: home #1 renders only for the all-65+ no-door household, so a pre-65 household's verdict carried no clause on either route until the four-faces walk's Card 4 caught it; same predicate, own gate). **The bare `isDateRoute` disjunct is STRIPPED for state** —

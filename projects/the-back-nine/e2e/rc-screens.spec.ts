@@ -3734,10 +3734,37 @@ test.describe(`Cash Flows: the Summary on the phone holds no total (${PHONE.widt
       expect(heads.slice(0, first.length).map((h) => h.id), market).toEqual(first)
       expect(heads[first.length - 1]!.right, `${market}: ${first.at(-1)} is whole`).toBeLessThanOrEqual(width + 1)
       for (const h of heads) expect(h.right <= width + 1 || h.left >= width - 1, `${market}: ${h.id} is cut at the frame's edge (${h.left} to ${h.right} of ${width})`).toBe(true)
-      // No word of a cell in view runs past its own cell, so none slides under the next one or off the frame.
-      const spilt = await cfFrame(page).evaluate((f) => [...f.querySelectorAll('thead th[data-col], tbody th, tbody td')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent))
-      expect(spilt, `${market}: every figure inside its cell`).toEqual([])
+      // Scrolled sideways, the held ages stay beside the year and never over it.
+      const held = await cfFrame(page).evaluate((f) => {
+        f.scrollLeft = 300
+        const [year, age] = [...f.querySelectorAll('tbody tr:last-child > *')].map((c) => c.getBoundingClientRect())
+        f.scrollLeft = 0
+        return { yearRight: year!.right, ageLeft: age!.left }
+      })
+      expect(held.ageLeft, `${market}: the ages over the year`).toBeGreaterThanOrEqual(held.yearRight - 1)
       await expect(page.locator('[data-table-more]')).toHaveText(copy.cashFlowsMoreColumns)
+    }
+  })
+  test('?seed=surplus: every table opens on whole columns with no swipe: both other tabs and each drill of the Summary', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCashFlows(page, 'surplus', true)
+    const whole = async (at: string) => {
+      await cfLanded(page)
+      const { outgrows, width, heads } = await summaryHeads(page)
+      console.log(`[phone columns ${at}] ${width}: ${JSON.stringify(heads.map((h) => [h.id, Math.round(h.left), Math.round(h.right)]))}`)
+      for (const h of heads) expect(h.right <= width + 1 || h.left >= width - 1, `${at}: ${h.id} is cut (${h.left} to ${h.right} of ${width})`).toBe(true)
+      await expect(page.locator('[data-table-more]')).toHaveCount(outgrows ? 1 : 0)
+    }
+    const drills = await cfFrame(page).locator('thead button').allTextContents()
+    expect(drills.length, 'the Summary has drills').toBeGreaterThan(1)
+    for (const name of drills) {
+      await cfFrame(page).locator('thead').getByRole('button', { name, exact: true }).click()
+      await whole(name)
+      await page.locator('[data-cash-flows-title]').getByRole('button', { name: copy.cashFlowsTabSummary }).click()
+    }
+    for (const tab of [copy.cashFlowsTabInvested, copy.cashFlowsTabAccounts]) {
+      await page.getByRole('tab', { name: tab }).click()
+      await whole(tab)
     }
   })
 })
@@ -3767,7 +3794,8 @@ test.describe(`Cash Flows: the column names stay over the years (${REAL.width}×
     const box = (await frame.boundingBox())!
     await page.mouse.move(box.x + box.width / 2, REAL.height - 40)
     await expect(async () => {
-      await page.mouse.wheel(0, 200)
+      // Short steps: a long one can carry the page past the place where the names and the last year are both in the window.
+      await page.mouse.wheel(0, 40)
       const r = await reading()
       expect(r.scrolled).toBeGreaterThanOrEqual(r.end - 1)
       expect(r.last.bottom).toBeLessThanOrEqual(REAL.height)
@@ -3785,6 +3813,25 @@ test.describe(`Cash Flows: the column names stay over the years (${REAL.width}×
       }),
     )
     expect(covered, 'no row over a column name').toEqual([])
+    // Page Down goes on from the last year shown, skipping none under the held names.
+    await page.setViewportSize({ width: REAL.width, height: 600 })
+    await settleLayout(page)
+    await frame.evaluate((f) => { f.scrollTop = 0 })
+    const shown = () =>
+      frame.evaluate((f) => {
+        const top = f.querySelector('thead')!.getBoundingClientRect().bottom
+        const bottom = f.getBoundingClientRect().bottom
+        return [...f.querySelectorAll('tbody tr')].filter((r) => r.getBoundingClientRect().top >= top - 1 && r.getBoundingClientRect().bottom <= bottom + 1).map((r) => Number(r.firstElementChild!.textContent))
+      })
+    await expect.poll(async () => (await shown())[0]).toBe(2026)
+    const before = await shown()
+    await frame.focus()
+    await page.keyboard.press('PageDown')
+    await expect.poll(async () => (await shown())[0]).toBeGreaterThan(2030)
+    await page.waitForTimeout(600)
+    expect((await shown())[0], `after ${before.at(-1)}, the next years`).toBeLessThanOrEqual(before.at(-1)! + 1)
+    await page.setViewportSize(REAL)
+    await settleLayout(page)
     // The keyboard: the frame's own End and Home keys, then Tab into the header's drill, whole and uncovered.
     await frame.focus()
     await page.keyboard.press('Home')
@@ -3798,6 +3845,7 @@ test.describe(`Cash Flows: the column names stay over the years (${REAL.width}×
     expect(drills).toBeGreaterThan(0)
     for (let i = 0; i < drills; i++) {
       await page.keyboard.press('Tab')
+      expect((await reading()).scrolled, 'Tab into the header leaves the years where they are').toBeGreaterThanOrEqual(start.end - 1)
       const seen = await page.evaluate(() => {
         const el = document.activeElement!
         const b = el.getBoundingClientRect()

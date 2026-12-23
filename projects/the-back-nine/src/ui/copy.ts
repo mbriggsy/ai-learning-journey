@@ -3802,7 +3802,7 @@ export const copy = {
   cashFlowsRunOutHsaLeft: 'The HSA still held some money. B9 stops counting it from here.',
   // The Summary's totals (`ledgerRowCashIn`, `ledgerRowCashOut`). "Money in" is Maps' name for
   // the same sum (`mapsTotalIn`). Maps' "Money out" also holds the income not counted as saved, so this one has its own name.
-  /** Over the Summary on a laptop, where its columns outgrow the page. */
+  /** Over a Cash Flows table whose columns outgrow the page. */
   cashFlowsMoreColumns: 'This table has more columns. Scroll it sideways to see them.',
   /** The total under the "Money in" band: the band's own name on a column would say it twice. */
   cashFlowsColTotalIn: 'Total money in',
@@ -12903,7 +12903,7 @@ export const slots = {
     `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. That year is hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** Words in place of a chart on a side whose money runs out before any retired year is paid: why no year shows. */
   rdRanOutNoneShown: (run: { readonly name: string; readonly year: number }, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
-    `${slots.analysisRanOut([run], steady, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart has no paid year to show.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
+    `${slots.analysisRanOut([run], steady, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart has no fully paid year to show.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** The income chart's run-out line where the chart draws the years after it. `most`: the largest yearly shortage drawn, and
    *  its year. */
   rdShortDrawn: (year: number, ages: string, steady: boolean, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>

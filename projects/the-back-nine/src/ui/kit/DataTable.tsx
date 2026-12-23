@@ -13,15 +13,18 @@
  * with the table and is cut at the frame's edge (landmines, UI and product).
  *
  * Pinned columns (`pin`): from the laptop tier up, a wide table's totals stay at the frame's right edge while the columns
- * between scroll under them, so the figures a year adds up to never need a scroll. Such a table is set tighter at every
- * width, its Year and Age narrower on the phone, where nothing is held at the right. Where it still outgrows the frame,
- * `moreColumns` says so over it, and the columns in view are widened by the space left over (`fitWholeColumns`), so it
- * opens on whole columns and never on half a header.
+ * between scroll under them, so the figures a year adds up to never need a scroll. Such a table is set tighter.
+ *
+ * Whole columns (`moreColumns`): where the table outgrows its frame those words say so over it, and the columns in view are
+ * widened by the space left over (`fitWholeColumns`), so it opens on whole columns and never on half a header. Its Year
+ * and Age are narrower and its cells tighter on the phone, where nothing is held at the right.
  *
  * Held column names (`holdHead`): from the laptop tier up the frame is no taller than the window and scrolls down inside
  * itself, its header rows held at its top. A frame that scrolls sideways is the scroll box for both ways, so a header can
- * hold to the frame alone, never to the window. Every control of the table sits in the header, so it covers no focus; a
- * body cell that ever takes focus owes the frame a scroll padding of the header's height.
+ * hold to the frame alone, never to the window. The browser pages by the whole frame, years under the
+ * held names included, so Page Down and Page Up are the frame's own (`pageUnderHead`). Never a scroll padding for it: Tab
+ * into a held header then pulled the years back. Every control of the table sits in the header, so it covers no focus; a
+ * body cell that ever takes focus needs its own scroll margin.
  *
  * Row headers: a column marked `rowHeader` is each row's `th scope="row"`, so every cell is tied to its year (or, in a
  * row group, to the run it belongs to). `rowGroup` draws each run of rows sharing a key in its own `<tbody>`, and a
@@ -83,7 +86,7 @@ export interface DataTableProps<Row> {
   readonly download?: { readonly label: string; readonly onDownload: () => void }
   /** Rows from before the latest change, kept on screen while the new ones are worked out. */
   readonly busy?: boolean
-  /** Said over a table with pinned columns where it outgrows its frame. */
+  /** Said over the table where it outgrows its frame; with it the table opens on whole columns. */
   readonly moreColumns?: string
   /** From the laptop tier up: the frame no taller than the window, the header rows held at its top. */
   readonly holdHead?: boolean
@@ -95,19 +98,21 @@ const features = tableFeatures({})
 const isGroup = <Row,>(c: DataTableColumn<Row>): c is DataColumnGroup<Row> => 'columns' in c
 
 /** The first two lead columns' widths and sticky offsets: 5rem each, and in a narrow frame only as wide as a year and two
- *  ages, so the figures get the room. On a pinned table's phone 3.5rem for the year, so the first figure beside them is whole. */
+ *  ages, so the figures get the room. `snug` is a table that opens on whole columns ({@link DataTableProps.moreColumns}): below
+ *  the laptop tier 3.5rem for the year, so the first figure beside them is whole. */
 const LEAD_PLACE = {
   plain: ['left-0 w-15 min-w-15 @[28rem]:w-20 @[28rem]:min-w-20', 'left-15 w-16 min-w-16 @[28rem]:left-20 @[28rem]:w-20 @[28rem]:min-w-20'],
   snug: ['w-14 min-w-14 left-0 laptop:w-20 laptop:min-w-20', 'w-16 min-w-16 left-14 laptop:left-20 laptop:w-20 laptop:min-w-20'],
 } as const
 
-/** A cell's side padding: tighter in a narrow frame. */
+/** A cell's side padding on every other table: tighter in a narrow frame. */
 const CELL_PAD = 'px-2 @[28rem]:px-3'
 
 /** A group's name, by how many lead columns are held: it sticks just right of them (and short of the frame's right edge)
  *  while any of its group is in view, and it wraps to the part of the frame the leads leave, so a group scrolled under
  *  the held Year and Age still names its columns (U13's phone look: "Alex's IRA inherited in 2021" read "A inherited
- *  in 2021" under them, its three figures named by nothing). Inside the cell's own padding ({@link CELL_PAD}); `100cqw` is the frame. */
+ *  in 2021" under them, its three figures named by nothing). On a snug phone a name is no wider than about half of the
+ *  narrowest named group, so it still clears the leads with its group half under them. Inside the cell's own padding; `100cqw` is the frame. */
 const GROUP_NAME_HELD = {
   plain: [
     'left-2 max-w-[calc(100cqw_-_1rem)] @[28rem]:left-3 @[28rem]:max-w-[calc(100cqw_-_1.5rem)]',
@@ -117,7 +122,7 @@ const GROUP_NAME_HELD = {
   snug: [
     'left-3 max-w-[calc(100cqw_-_1.5rem)]',
     'left-[4.25rem] max-w-[calc(100cqw_-_5rem)] laptop:left-[5.75rem] laptop:max-w-[calc(100cqw_-_6.5rem)]',
-    'left-[8.25rem] max-w-[calc(100cqw_-_9rem)] laptop:left-[10.75rem] laptop:max-w-[calc(100cqw_-_11.5rem)]',
+    'left-[8.25rem] max-w-24 laptop:left-[10.75rem] laptop:max-w-[calc(100cqw_-_11.5rem)]',
   ],
 } as const
 
@@ -149,6 +154,17 @@ function fitWholeColumns(frame: HTMLElement): { readonly outgrows: boolean; read
   const extra = whole.length === 0 ? 0 : (room - used) / whole.length
   for (const { th, w } of whole) th.style.setProperty('min-width', `${w + extra}px`)
   return { outgrows: true, pinned: held.some((th) => th.dataset.held === 'end') }
+}
+
+/** Page Down and Page Up under a held header: on by the years that show below it, one kept for the eye. True where it moved;
+ *  at either end the key is the page's. */
+function pageUnderHead(frame: HTMLElement, key: string): boolean {
+  const head = frame.querySelector('thead')
+  if (head === null || (key !== 'PageDown' && key !== 'PageUp') || getComputedStyle(head).position !== 'sticky') return false
+  const row = frame.querySelector('tbody tr')?.getBoundingClientRect().height ?? 0
+  const from = frame.scrollTop
+  frame.scrollTop = from + (key === 'PageDown' ? 1 : -1) * Math.max(row, frame.clientHeight - head.offsetHeight - row)
+  return frame.scrollTop !== from
 }
 
 const DRILL_CLASSES = 'cursor-pointer underline underline-offset-4 hover:text-stone-900'
@@ -200,7 +216,9 @@ export function DataTable<Row extends RowData>({
     return -1
   }
   const pins = leaves.filter((s) => s.pin)
-  const fit = pins.length > 0 ? 'snug' : 'plain'
+  // A table whose page can say it has more columns opens on whole ones, with tighter leads on the phone.
+  const whole = moreColumns !== undefined
+  const fit = whole ? 'snug' : 'plain'
   const leadCount = Math.min(LEAD_PLACE[fit].length, leaves.filter((s) => s.lead).length)
   /** `edge`: a line down the last held column's right side on the phone, so a figure half under it never reads as part of the
    *  age beside it. */
@@ -209,7 +227,7 @@ export function DataTable<Row extends RowData>({
     return (
       i >= 0 &&
       i < LEAD_PLACE[fit].length &&
-      cn('sticky z-[1]', LEAD_PLACE[fit][i], edge && fit === 'snug' && outgrows && i === leadCount - 1 && 'shadow-[inset_-1px_0_0_var(--color-stone-600)] laptop:shadow-none')
+      cn('sticky z-[1]', LEAD_PLACE[fit][i], edge && outgrows && i === leadCount - 1 && 'shadow-[inset_-1px_0_0_var(--color-stone-600)] laptop:shadow-none')
     )
   }
   const pinClasses = (id: string, edge = false): string | false => {
@@ -234,17 +252,16 @@ export function DataTable<Row extends RowData>({
     }
     return out
   }
-  const pad = pins.length > 0 ? 'px-2' : CELL_PAD
+  const pad = !whole ? CELL_PAD : pins.length > 0 ? 'px-2' : 'px-2 laptop:px-3'
 
   // Whether the table outgrows its frame, read off the laid-out table: on each new set of figures and each new width.
   const frameRef = useRef<HTMLDivElement>(null)
   const scrolled = useRef(0)
   const [outgrows, setOutgrows] = useState(false)
   const [pinsHeld, setPinsHeld] = useState(false)
-  const pinned = pins.length > 0
   useLayoutEffect(() => {
     const frame = frameRef.current
-    if (frame === null || !pinned) {
+    if (frame === null || !whole) {
       setOutgrows(false)
       setPinsHeld(false)
       return
@@ -262,7 +279,7 @@ export function DataTable<Row extends RowData>({
     const seen = new ResizeObserver(read)
     seen.observe(frame)
     return () => seen.disconnect()
-  }, [pinned, columns, rows])
+  }, [whole, columns, rows])
 
   const headerGroups = table.getHeaderGroups()
   const lastRow = headerGroups.length - 1
@@ -332,6 +349,12 @@ export function DataTable<Row extends RowData>({
         ref={frameRef}
         onScroll={(e) => {
           scrolled.current = e.currentTarget.scrollLeft
+        }}
+        onKeyDown={(e) => {
+          if (!holdHead || e.ctrlKey || e.altKey || e.metaKey) return
+          // Space pages too, but on a header's own button it presses.
+          const key = e.key === ' ' && e.target === e.currentTarget ? (e.shiftKey ? 'PageUp' : 'PageDown') : e.key
+          if (pageUnderHead(e.currentTarget, key)) e.preventDefault()
         }}
         role="region"
         aria-labelledby={labelledBy}

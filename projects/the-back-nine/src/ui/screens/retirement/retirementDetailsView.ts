@@ -170,7 +170,7 @@ export type RetirementDetailsView =
         /** The pair's style line, said before the metrics (`ruleScopeLead`, measured ruling 3's C part). */
         readonly lead?: string
         /** The key-metric column at the wider share, where your plan shown alone says its charts are drawn without its
-         *  spending rule (`planStyleSplit`, U10's small read, R-H3) its run-out line names the plan's last year, or its
+         *  spending rule (`planStyleSplit`, U10's small read, R-H3), its run-out line names the plan's last year, or its
          *  income chart draws the years after the run-out (`planAloneSplit`). */
         readonly split?: 'notes'
         readonly updating: boolean
@@ -407,8 +407,9 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     const cmp = sides[1]!
     const window = sharedRetiredWindow(sides)
     if (window === null) {
+      // Words alone: the note never says the years shown stop.
       // Each side may have retired years, but none in common (O3): said so, with the ran-out note where one ran out.
-      const out = ranOutNote(sides, steady, null, true, false, [], true)
+      const out = ranOutNote(sides, steady, null, false, false, [], true)
       return { ...captioned, kind: 'words', words: [slots.rdShareNoneShared(steady), ...(out !== undefined ? [out] : [])].join(' ') }
     }
     const inWindow = (s: ReadySide) => retiredPaidRows(s).filter((r) => yearOf(s.meta, r) >= window.from && yearOf(s.meta, r) <= window.through)

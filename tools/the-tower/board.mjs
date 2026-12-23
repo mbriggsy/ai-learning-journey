@@ -519,6 +519,37 @@ function readCrew(sid) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// The weekly limit: the figure in Claude Code's status bar. `~/.claude/statusline.py` also writes it to a file on each
+// refresh of the bar, and the board reads that file. It keeps the last hour of readings, to say how fast it is rising.
+
+const METERS = path.join(HOME, 'statusline-meters.json')
+const weekSeen = [] // { t, used }, oldest first
+let weekReadAt = 0
+let week = null // { used, resets, at, up, over }: percent used, when it resets, when the bar wrote it, points up over N minutes
+
+function readWeek() {
+  const now = Date.now()
+  if (now - weekReadAt < 5000) return
+  weekReadAt = now
+  let j
+  try {
+    j = JSON.parse(fs.readFileSync(METERS, 'utf8'))
+  } catch {
+    return // missing, or caught half-written: keep the last reading
+  }
+  const used = j?.seven_day?.used_percentage
+  const resets = j?.seven_day?.resets_at
+  if (typeof used !== 'number' || typeof resets !== 'number') return void (week = null)
+  const last = weekSeen.at(-1)
+  if (last && used < last.used) weekSeen.length = 0 // the week turned over
+  if (!last || used !== last.used || now - last.t >= 60000) weekSeen.push({ t: now, used })
+  while (weekSeen.length > 1 && now - weekSeen[0].t > 3600000) weekSeen.shift()
+  const first = weekSeen[0]
+  const at = typeof j.at === 'number' ? Math.floor(j.at / 60) * 60000 : undefined // to the minute: the bar rewrites it every few seconds
+  week = { used, resets: resets * 1000, at, up: used - first.used, over: Math.round((now - first.t) / 60000) }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The picture
 
 function sidByName(name) {
@@ -665,6 +696,7 @@ function build() {
     feed: today.slice(0, FEED).map(({ id, at, from, to, toName, m }) => ({ id, at, from: nameOf(from), to: toName ?? nameOf(to), summary: m.summary, read: Boolean(m.deliveredAt || m.cloud) })),
     cloud: [...sky.values()].sort((x, y) => natural.compare(x.name, y.name)),
     ties: [...ties.values()],
+    week: week ?? undefined,
   }
 }
 
@@ -704,6 +736,7 @@ function tick() {
   for (const sid of crews.keys()) if (!registry.has(sid)) crews.delete(sid)
   for (const sid of idleAt.keys()) if (!registry.has(sid)) idleAt.delete(sid)
 
+  readWeek()
   const next = JSON.stringify(build())
   if (next !== latest) {
     latest = next

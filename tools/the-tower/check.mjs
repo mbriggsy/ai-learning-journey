@@ -68,6 +68,9 @@ put(folder(A, 'workflows', 'scripts', 'my-review-wf_1.js'), '// script')
 put(folder(A, 'subagents', 'workflows', 'wf_0', 'journal.jsonl'), JSON.stringify({ type: 'started', key: 'k9', agentId: 'x9', label: 'old:a' }) + '\n')
 put(folder(A, 'workflows', 'wf_0.json'), '{"status":"completed"}') // an earlier workflow, over
 
+// the weekly limit, as the status bar writes it
+fs.writeFileSync(path.join(home, 'statusline-meters.json'), JSON.stringify({ v: 1, at: Date.now() / 1000, five_hour: null, seven_day: { used_percentage: 21, resets_at: Math.round(Date.now() / 1000) + 5 * 86400 } }))
+
 const server = spawn(process.execPath, [board, '--home', home, '--port', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] })
 const events = []
 const fail = []
@@ -102,6 +105,7 @@ const crewOf = (sid) => last().sessions.find((x) => x.id === sid)?.crew
 check(JSON.stringify(crewOf(A)?.helpers) === '["helper h1"]', `one plain helper at work under a: the finished one and the one resting are left out (got ${JSON.stringify(crewOf(A)?.helpers)})`)
 check(JSON.stringify(crewOf(A)?.flows) === '[{"name":"my-review","working":["review:b"],"done":1}]', `one workflow under a, by name, 1 at work and 1 done; the earlier, finished workflow is left out (got ${JSON.stringify(crewOf(A)?.flows)})`)
 check(crewOf(B) === undefined, 'an idle session shows no helpers, whatever its folder lists')
+check(s?.week?.used === 21 && s.week.resets > Date.now() && s.week.up === 0, `the weekly limit is read from the status bar's file (got ${JSON.stringify(s?.week)})`)
 const sky = (name) => last().cloud?.find((c) => c.name === name)
 check(sky('sim-cloud-old')?.state === 'running' && !sky('sim-cloud-quiet'), 'cloud: the session the list shows working has a lamp; the idle one nobody wrote to has none')
 check(sky('sim-task')?.state === 'due' && sky('sim-task')?.due > Date.now(), `cloud: a task scheduled by a helper has a lamp, not started yet (got ${JSON.stringify(sky('sim-task'))})`)

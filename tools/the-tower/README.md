@@ -36,7 +36,9 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   | Needs you | a blinking diamond instead of the ring, and a filled label | `Needs you: permission prompt` |
   | Ready | an empty dotted outline | `Ready` (open, and never given a turn) |
 
-- **Under a lamp: its name, its state with how long, and its window.** Nothing else.
+- **Under a lamp: its name, and its state with how long.** Nothing else, until its window passes 60%: then a third
+  line says `Time to wrap`.
+- **The figure in a lamp**, like `48%`, is how full that session's context window is.
 - **Beads circling a lamp are that session's helpers at work.** A solid bead is one agent of a workflow; a hollow bead
   is one plain helper (a subagent). The line at the top of the page adds them all up.
 - **Rest the pointer on a lamp and a strip opens beside it** with the rest: how long the session has been open, its
@@ -45,7 +47,6 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   when it was last checked and by whom it was started and written to. With the keyboard, Tab to a lamp; on a phone,
   tap it. Escape, or a tap elsewhere, closes it.
 - **A small number on a lamp** counts messages sent to that session that it has not read yet.
-- **`Window 48%`** is how full that session's context window is. At 60% it adds `time to wrap`.
 - **In the cloud**, along the top, holds cloud sessions: each cloud task a session here scheduled or checked today,
   each cloud session a session here wrote to today, and each one the newest list of sessions shows working. The lamp
   sits inside a cloud outline:
@@ -62,6 +63,10 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
   it, and a message to it is a streak from that session up to the lamp.
 - **Standing by**, along the bottom, holds open sessions that have not messaged anyone today.
 - **The list on the right** is the latest twelve messages: who to whom, when, and the short summary the sender wrote.
+- **Weekly limit**, at the top right, is the weekly figure from Claude Code's status bar: a bar that fills with the
+  share used, and the date it resets. The mark on the bar is the share of the week that has gone, so a fill past the
+  mark is spending faster than the week passes, and it is striped then. Under it, once the board has watched for five
+  minutes: `Up 3 points in 42 min`. Rest the pointer on it for the pace and, at that pace, when it would be full.
 - **The browser tab** shows a count, like `(1) The Tower`, while any session needs you.
 
 `http://localhost:9010/?demo` shows the same page with a made-up crew, for looking at it or taking a picture of it
@@ -92,6 +97,11 @@ The board only reads. Both sources are written by Claude Code itself:
     Only the newest list on disk counts.
   - `SendMessage` to a cloud session: its receipt carries `sentToSession`. No arrival line ever follows, so the list
     on the right never says `Not read yet` for it.
+
+- `~/.claude/statusline-meters.json`, for the weekly limit. `~/.claude/statusline.py` writes it on each refresh of a
+  session's status bar (`seven_day.used_percentage` and `resets_at`). The board takes the week to have started seven
+  days before `resets_at`, and keeps an hour of its own readings in memory for the pace, so the pace starts again when
+  the board restarts.
 
 It never opens the `.key` files in `~/.claude/sessions`. A scheduled task's record repeats the task's whole prompt: the
 board keeps only its id, name and start time. It never sends a message's body to the page, only the short

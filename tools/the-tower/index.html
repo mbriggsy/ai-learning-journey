@@ -61,7 +61,15 @@
     overflow: hidden;
   }
 
-  header { grid-area: head; padding: var(--s-3) var(--s-4) 0; }
+  header { grid-area: head; padding: var(--s-3) var(--s-4) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem); align-items: start; gap: var(--s-2) var(--s-4); }
+  header:has(#week[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  /* the weekly limit, at the top right: the same gauge as a session's window, with a mark for how much of the week has gone */
+  #week { margin: 0.3rem 0 0; }
+  #week[hidden] { display: none; }
+  #week:focus-visible { outline: 2px solid var(--chrome); outline-offset: 0.4rem; border-radius: 0.3rem; }
+  #week p { font-size: var(--t-0); }
+  #week p b { font-size: var(--t-1); font-weight: 600; }
+  #week .under { margin: 0.45em 0 0; color: var(--steel); }
   h1 { margin: 0; font-size: var(--t-3); font-weight: 700; font-stretch: 78%; letter-spacing: 0.01em; line-height: 1; }
   #sum { margin: var(--s-1) 0 0; color: var(--steel); font-size: var(--t-2); font-stretch: 90%; }
   #sum b { color: var(--chrome); font-weight: 600; }
@@ -117,6 +125,15 @@
     background: var(--chrome); color: var(--deep); font-size: var(--t-0); font-weight: 700; line-height: 1;
   }
   .node[data-unread] .pip { display: grid; }
+  /* how full the session's window is, printed in the lamp itself: light figures on a dark lamp, dark on a lit one */
+  .pct {
+    position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    font-size: calc(var(--lamp) * var(--k) * 0.31); font-weight: 700; font-stretch: 80%; line-height: 1; letter-spacing: -0.01em;
+    color: var(--chrome); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  }
+  .node[data-state="busy"] .pct, .node[data-state="waiting"] .pct { color: #2b1500; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+  #bench .pct, .node[data-cloud] .pct { display: none; }
+  .node[data-wrap] .win { color: var(--chrome); font-weight: 600; }
 
   /* helpers at work circle the lamp: a solid bead for each agent of a workflow, a hollow one for each plain helper */
   .node { --bead: max(7px, calc(var(--lamp) * var(--k) * 0.21)); }
@@ -164,10 +181,10 @@
      The strip sits over the board, so a line to a cloud lamp ends behind the lamp and passes behind the words. */
   #skyWrap { grid-area: sky; position: relative; z-index: 1; padding: var(--s-2) var(--s-4) var(--s-1); }
   #skyWrap[hidden] { display: none; }
-  #skyWrap h2 { margin: 0 0 var(--s-2); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
-  #sky { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); padding-left: 0.4rem; }
+  #skyWrap h2 { margin: 0 0 var(--s-1); font-size: var(--t-0); font-weight: 400; color: var(--steel); }
+  #sky { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); padding-left: 0.4rem; }
   #sky .node { --lamp: 1.5rem; }
-  #sky .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; }
+  #sky .inner { display: flex; align-items: center; gap: 1rem; min-height: 2.4rem; }
   #sky .tag { margin: 0; max-width: 22rem; text-align: left; padding: 0.05em 0.45em 0.1em; border-radius: 0.45em; background: rgba(10, 18, 38, 0.38); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
   #sky .win { display: none; }
   .sky { display: none; fill: none; stroke: var(--steel); stroke-width: 4; stroke-linejoin: round; opacity: 0.75; transition: stroke 400ms ease, opacity 400ms ease; }
@@ -285,6 +302,8 @@
     #nodes .tag { max-width: 7.25rem; }
     #benchWrap { padding: var(--s-3); }
     #skyWrap { padding: var(--s-3) var(--s-3) var(--s-1); }
+    header { display: block; }
+    #week { margin-top: var(--s-2); }
     aside { border-left: 0; border-top: 1px solid var(--rule); }
     #feed { overflow: visible; padding-bottom: max(var(--s-4), env(safe-area-inset-bottom)); }
   }
@@ -299,9 +318,16 @@
 </head>
 <body>
 <header>
-  <h1>The Tower</h1>
-  <p id="sum">Reading the sessions on this laptop.</p>
-  <p id="lost" hidden>The board lost its feed, so this picture may be old. It is trying again.</p>
+  <div>
+    <h1>The Tower</h1>
+    <p id="sum">Reading the sessions on this laptop.</p>
+    <p id="lost" hidden>The board lost its feed, so this picture may be old. It is trying again.</p>
+  </div>
+  <div id="week" class="meter" data-id="week" tabindex="0" hidden>
+    <p><span>Weekly limit</span><b id="weekUsed"></b></p>
+    <div class="gauge"><i></i><b></b></div>
+    <p class="under"><span id="weekReset"></span><span id="weekUp"></span></p>
+  </div>
 </header>
 
 <section id="skyWrap" hidden>
@@ -371,9 +397,10 @@ function makeNode() {
   el('div', 'diamond', lamp)
   el('div', 'catch', lamp)
   const orbit = el('div', 'orbit', lamp)
+  const pct = el('span', 'pct', lamp)
   const pip = el('span', 'pip', lamp)
   const tag = el('div', 'tag', inner)
-  return { root, inner, lamp, pip, orbit, name: el('span', 'name', tag), state: el('span', 'state', tag), crew: el('span', 'crew', tag), win: el('span', 'win', tag) }
+  return { root, inner, lamp, pip, pct, orbit, name: el('span', 'name', tag), state: el('span', 'state', tag), crew: el('span', 'crew', tag), win: el('span', 'win', tag) }
 }
 
 function howLong(since) {
@@ -425,7 +452,10 @@ function paint(n, s) {
   n.root.toggleAttribute('data-unread', Boolean(s.unread))
   n.name.textContent = s.name
   n.state.textContent = stateWords(s)
-  n.win.textContent = windowWords(s)
+  // the window's figure is in the lamp; the words under it come only when it is time to wrap
+  n.pct.textContent = typeof s.pct === 'number' ? Math.round(s.pct) + '%' : ''
+  n.win.textContent = s.pct >= 60 ? 'Time to wrap' : ''
+  n.root.toggleAttribute('data-wrap', s.pct >= 60)
   paintCrew(n, s)
   n.pip.textContent = s.unread ? String(s.unread) : ''
   n.root.setAttribute('aria-label', [s.name, stateWords(s), ...crewLines(s), windowWords(s), s.unread ? s.unread + ' unread' : ''].filter(Boolean).join(', '))
@@ -467,7 +497,7 @@ function place(glide = true) {
   const phone = W < 620
   const padX = phone ? 54 : Math.max(84, W * 0.08)
   const padTop = lampPx * 0.9
-  const padBottom = lampPx * 0.5 + 84 // room under the lowest lamps for a name, a state and the window
+  const padBottom = lampPx * 0.5 + 72 // room under the lowest lamps for a name, a state and "Time to wrap"
   const cx = W / 2, cy = padTop + (H - padTop - padBottom) / 2
   const rx = Math.max(40, W / 2 - padX), ry = Math.max(40, (H - padTop - padBottom) / 2)
 
@@ -562,6 +592,7 @@ function head() {
   const out = snap.sessions.reduce((n, s) => n + crewCount(s), 0)
   if (out) sum.append(out === 1 ? '1 helper at work.' : out + ' helpers at work.')
   $('skyWrap').hidden = !sky.length
+  paintWeek()
   document.title = (n.waiting ? '(' + n.waiting + ') ' : '') + 'The Tower'
   $('feedHead').textContent = snap.total === 1 ? '1 message today' : snap.total + ' messages today'
   $('benchWrap').hidden = !snap.sessions.some((s) => !s.talked)
@@ -727,12 +758,53 @@ function cloudCard(box, c) {
   el('p', 'cap', box).textContent = 'The board cannot ask the cloud. It shows what a session on this laptop saw the last time one checked, so this lamp can be behind.'
 }
 
+// ---- the weekly limit ----
+// The bar fills with the share of the week's limit that is used. The mark is the share of the week that has gone, so a
+// fill past the mark is spending faster than the week passes; it is striped then, as a window past its wrap line is.
+const WEEK_MS = 7 * 24 * 3600000
+const daysTo = (t) => Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000)
+const dateWords = (t) => new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) // "Wed, Dec 30": a week away, the weekday alone would read as today
+const dayWords = (t) => (daysTo(t) === 0 ? clock(t) + ' today' : daysTo(t) === 1 ? clock(t) + ' tomorrow' : dateWords(t) + ' at ' + clock(t))
+const weekGone = (w) => Math.min(100, Math.max(0, ((Date.now() - (w.resets - WEEK_MS)) / WEEK_MS) * 100))
+// When the limit would be reached at the pace of the readings the board has. Null until it has watched 20 minutes.
+function weekFullAt(w) {
+  if (!(w.over >= 20) || !(w.up > 0)) return null
+  return Date.now() + ((100 - w.used) / (w.up / w.over)) * 60000
+}
+function paintWeek() {
+  const w = snap.week, box = $('week')
+  box.hidden = !w
+  if (!w) return
+  const gone = weekGone(w), gauge = box.querySelector('.gauge')
+  $('weekUsed').textContent = Math.round(w.used) + '% used'
+  gauge.toggleAttribute('data-over', w.used > gone)
+  gauge.firstElementChild.style.width = Math.min(100, Math.max(0, w.used)).toFixed(1) + '%'
+  gauge.lastElementChild.style.left = gone.toFixed(1) + '%'
+  $('weekReset').textContent = 'Resets ' + (daysTo(w.resets) > 1 ? dateWords(w.resets) : dayWords(w.resets))
+  $('weekUp').textContent = w.over >= 5 ? (w.up > 0 ? 'Up ' + plural(w.up, 'point', 'points') + ' in ' + w.over + ' min' : 'No rise in ' + w.over + ' min') : ''
+  box.setAttribute('aria-label', 'Weekly limit, ' + Math.round(w.used) + '% used, resets ' + dayWords(w.resets))
+}
+function weekCard(box, w) {
+  const gone = weekGone(w), full = weekFullAt(w)
+  el('h3', '', box).textContent = 'This week’s limit'
+  el('p', 'lead', box).textContent = Math.round(w.used) + '% used. It resets ' + dayWords(w.resets) + '.'
+  const dl = el('dl', '', box)
+  pairRow(dl, 'Week gone', Math.round(gone) + '%, the mark on the bar')
+  pairRow(dl, 'Pace', w.used > gone ? 'Ahead of the week: the bar is past the mark' : 'Behind the week: the bar is short of the mark')
+  pairRow(dl, 'Lately', w.over >= 5 ? (w.up > 0 ? 'Up ' + plural(w.up, 'point', 'points') + ' in the last ' + w.over + ' min' : 'No rise in the last ' + w.over + ' min') : 'The board has only just started watching')
+  pairRow(dl, 'At that rate', full === null ? (w.over >= 20 ? 'It lasts until the reset' : 'Not known yet. The board needs 20 minutes of readings.') : full < w.resets ? 'Full about ' + dayWords(full) : 'It lasts until the reset')
+  pairRow(dl, 'Read', w.at ? howLong(w.at) + ' ago' : '')
+  el('p', 'cap', box).textContent = 'This is the figure in Claude Code’s status bar. The board reads it from the file the status bar writes, so it is as new as the last time any session’s bar refreshed.'
+}
+
 function fillCard() {
   const s = snap.sessions.find((x) => x.id === held), c = s ? null : (snap.cloud ?? []).find((x) => x.id === held)
-  if (!s && !c) return false
+  const w = held === 'week' ? snap.week : null
+  if (!s && !c && !w) return false
   const box = document.createElement('div')
   if (s) sessionCard(box, s)
-  else cloudCard(box, c)
+  else if (c) cloudCard(box, c)
+  else weekCard(box, w)
   if (fillCard.html !== box.innerHTML) { // the board resends every second; the strip is redrawn only when its words change
     fillCard.html = box.innerHTML
     cardEl.replaceChildren(...box.childNodes)
@@ -742,21 +814,28 @@ function fillCard() {
 // Beside a lamp on the board, under a lamp in the cloud strip, over one in standing by; always inside the window.
 // It grows out of the lamp's own middle.
 function seat() {
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, w = cardEl.offsetWidth, h = cardEl.offsetHeight
+  const put = (x, y, ox, oy) => {
+    x = Math.max(8, Math.min(x, vw - w - 8))
+    y = Math.max(8, Math.min(y, vh - h - 8))
+    cardEl.style.left = x.toFixed(1) + 'px'
+    cardEl.style.top = y.toFixed(1) + 'px'
+    cardEl.style.transformOrigin = (ox - x).toFixed(1) + 'px ' + (oy - y).toFixed(1) + 'px'
+  }
+  if (held === 'week') { // under the gauge, its right edge on the gauge's
+    const g = $('week').getBoundingClientRect()
+    return put(g.right - w, g.bottom + 10, g.right - 24, g.bottom)
+  }
   const n = nodes.get(held)
   if (!n) return
   const lamp = n.lamp.getBoundingClientRect(), inner = n.inner.getBoundingClientRect()
-  const vw = document.documentElement.clientWidth, vh = window.innerHeight, w = cardEl.offsetWidth, h = cardEl.offsetHeight
   const gap = 14 + lamp.width * 0.3
   let x, y
   if (n.root.parentNode === skyEl) { x = inner.left; y = inner.bottom + 8 }
   else if (n.root.parentNode === benchEl) { x = inner.left; y = inner.top - 8 - h }
   else if (vw < 620) { x = lamp.left + lamp.width / 2 - w / 2; y = inner.bottom + 8; if (y + h > vh - 8) y = lamp.top - gap - h }
   else { x = lamp.right + gap; if (x + w > vw - 8) x = lamp.left - gap - w; y = lamp.top + lamp.height / 2 - Math.min(h * 0.3, 90) }
-  x = Math.max(8, Math.min(x, vw - w - 8))
-  y = Math.max(8, Math.min(y, vh - h - 8))
-  cardEl.style.left = x.toFixed(1) + 'px'
-  cardEl.style.top = y.toFixed(1) + 'px'
-  cardEl.style.transformOrigin = (lamp.left + lamp.width / 2 - x).toFixed(1) + 'px ' + (lamp.top + lamp.height / 2 - y).toFixed(1) + 'px'
+  put(x, y, lamp.left + lamp.width / 2, lamp.top + lamp.height / 2)
 }
 function refreshCard() {
   if (!held) return
@@ -790,7 +869,7 @@ function shut(now) {
   if (now) close()
   else closeTimer = setTimeout(close, 90)
 }
-const idAt = (target) => target?.closest?.('.node:not([data-leaving])')?.dataset.id ?? null
+const idAt = (target) => target?.closest?.('.node:not([data-leaving]), #week')?.dataset.id ?? null
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse') return
   const id = idAt(e.target)
@@ -848,6 +927,7 @@ new ResizeObserver(() => place(false)).observe(board)
 setInterval(() => {
   for (const s of snap.sessions) { const n = nodes.get(s.id); if (n) n.state.textContent = stateWords(s) }
   for (const c of snap.cloud ?? []) { const n = nodes.get(c.id); if (n) paintCloud(n, c) }
+  paintWeek()
   place()
   refreshCard() // nobody moves; the lines between quiet sessions fade
 }, 15000)
@@ -880,6 +960,7 @@ function demo() {
     { id: 'c1', name: 'cloud-1', state: 'running', at: now - 4 * min }, { id: 'c2', name: 'cloud-2', state: 'idle', at: now - 12 * min },
     { id: 'c3', name: 'cloud-3', state: 'due', due: now + 9 * min },
   ]
+  state.week = { used: 38, resets: now + 4.6 * 24 * 60 * min, at: now - min, up: 3, over: 42 }
   state.ties = [{ a: 't1', b: 'c1', n: 2, last: now - 4 * min, made: true }, { a: 't1', b: 'c2', n: 0, last: now - 40 * min, made: true }, { a: 'b1', b: 'c3', n: 0, last: now, made: true }]
   let k = 0
   const say = (from, to, read) => {

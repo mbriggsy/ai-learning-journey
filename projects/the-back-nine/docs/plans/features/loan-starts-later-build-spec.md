@@ -25,7 +25,10 @@ Built 2026-12-23 on the `whatif-loans` lane, in one saved-shape step (28). This 
 7. **A higher payment on a balance from before the plan's first year is refused, and asks for today's balance.** The brief asked for it
    to run from January. That would have had B9 work out a balance and write it into his plan as his own. An added loan from before that
    year stays refused too.
-8. **The working years' picture names the start,** and the first whole year of payments after a part year: each lowers that year.
+8. **The working years' picture names the start,** and the next year where it holds more payments: each lowers that year. A year that pays
+   the loan off at once has its own words.
+9. **On a loan that started before the plan's first year, a new payment or rate is refused** on Net Worth and in the tray. The walk
+   counts it from the first payment, so part of the loan would go at no cost. He deletes the loan and adds it with today's balance.
 
 ## Not built
 

@@ -3,6 +3,18 @@
 Built 2026-12-23 on the `whatif` lane, in one saved-shape step (24). This is the record; the code's own headers hold the detail. It
 cites no line numbers.
 
+## Next: the loan levers (Briggsy, 2026-12-23: go with the pick)
+
+1. **First, the loan levers.** Two kinds, in one saved-shape step of their own (main's number plus one):
+   - `loan`: one of your plan's loans, by its id, with an earlier payoff year or a higher monthly payment, written on the copy's loan.
+   - `new-loan`: a whole loan with its id, shaped like `new-income`. It starts today, as every loan does now. The form says so.
+   Write the list with `withLoans` and check it with `loanProblems`, the drawer's own rule. Follow `new-income` through every home a
+   kind has: typecheck names most of them, and the hand-written tests of a kind are in `applyState` and `withoutHidden`. Borrowed
+   money is spent, never added to savings, and the new-loan form must say that.
+2. **Then a loan that starts later, as its own piece.** It needs a start month on the saved loan and changes the loan's walk
+   (`loanSchedule`) and `intakeMap`, so its commit carries an engine-identity line.
+3. **Then stress-testing a what-if** (below). Yearly loan balances were not asked for.
+
 ## What he gets
 
 - **A stop year for each of you.** Where both people work, the Action Items tray shows one row for each person. When one stops later
@@ -30,9 +42,7 @@ cites no line numbers.
 ## Not built
 
 - **A new goal** (a big purchase) as a what-if: it waits for the big-purchase record.
-- **Loan changes and new loans.** Pick: a `loan` lever (a payoff year, or a higher monthly payment, on the copy's own loan) and a
-  `new-loan` lever shaped like `new-income`. A loan that starts later needs a start month on the saved loan, which changes the
-  loan's walk, so it is a separate piece. Yearly balances were not asked for.
+- **Loan changes and new loans.** See *Next* at the top.
 - **Stress-testing a what-if.** Pick: a plan picker on Stress Test. The bundle is applied first, then the stress, on one copy. The
   run's key gains the bundle's key, the stress facts are read off the what-if's own built inputs, and Baseline becomes the what-if's own
   unstressed run. Never save the stress sizes.

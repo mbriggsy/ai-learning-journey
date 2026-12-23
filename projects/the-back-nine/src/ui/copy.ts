@@ -4467,7 +4467,7 @@ export const copy = {
   assetZero: 'Your accounts hold $0, so there is no mix to show.',
   taxAllocNoAccounts: 'Your plan has no accounts yet, so there are no savings to show.',
   taxAllocZero: 'Your accounts hold $0, so there are no savings to show.',
-  taxAllocIntro: 'Your savings split by how they’re taxed.',
+  taxAllocIntro: 'How much of your savings is in each kind of account.',
   taxAllocTitle: 'Your savings by how they’re taxed',
   taxAllocCentre: 'Your savings',
   taxAllocDescription: 'A ring of your savings, split by how each account is taxed. Each part’s total is on its button.',

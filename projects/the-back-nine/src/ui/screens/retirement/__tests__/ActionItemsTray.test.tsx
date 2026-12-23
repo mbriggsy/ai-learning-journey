@@ -849,32 +849,30 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
 })
 
 // The review of "Fresh balances" (2026-12-23), finding 3: the balances drawer moves the plan with the tray open. The bundles
-// move in `useWhatIf` (`useWhatIfMove.test.tsx`); here the row's own boxes follow, and a choice half made is left alone.
-describe('the Roth row when the plan moves to the next year under the tray', () => {
-  const plan = (startYearOffset: number, years: number): ScenarioDraft => ({ ...DEV_SEEDS.retired, rothConversion: { annualAmountReal: 20_000, startYearOffset, years } })
-  const move = () => act(() => appModel.update((d) => movedToYear(d, 2027, 'drawer')))
-  const box = (label: string) => within(tray()).getByLabelText(label)
+// move in `useWhatIf` (`useWhatIfMove.test.tsx`) as the plan does; the tray reads the answer's plan, which follows later.
+describe('the plan moves to the next year under the tray', () => {
+  const plan: ScenarioDraft = { ...DEV_SEEDS.retired, rothConversion: { annualAmountReal: 20_000, startYearOffset: 0, years: 5 } }
+  const boxes = () => [copy.leverRothStartLabel, copy.leverRothYearsLabel].map((label) => (within(tray()).getByLabelText(label) as HTMLInputElement).value)
 
-  it('a what-if from 2028 for 6 years still says 2028 and 6; the plan’s own, under way since 2026, says the years it has left', () => {
-    openTray(plan(0, 5))
-    move()
-    expect([box(copy.leverRothStartLabel), box(copy.leverRothYearsLabel)].map((b) => (b as HTMLInputElement).value), 'the plan’s own').toEqual(['2027', '4'])
-    cleanup()
-    openTray(plan(0, 5))
-    typeIn(copy.leverRothStartLabel, '2028')
-    typeIn(copy.leverRothYearsLabel, '6')
-    move()
-    expect([box(copy.leverRothStartLabel), box(copy.leverRothYearsLabel)].map((b) => (b as HTMLInputElement).value)).toEqual(['2028', '6'])
-  })
-
-  it('a choice still half made keeps its boxes and its words', () => {
-    openTray(plan(0, 5))
-    typeIn(copy.leverRothStartLabel, '2029')
-    typeIn(copy.leverRothAmountLabel, '')
-    expect(within(tray()).getByText(copy.trayRothNeedsAmount), '[test setup] waiting for the amount').toBeInTheDocument()
-    move()
-    expect(box(copy.leverRothStartLabel)).toHaveValue('2029')
-    expect(within(tray()).getByText(copy.trayRothNeedsAmount)).toBeInTheDocument()
+  it.each([
+    ['a what-if from 2028 for 6 years', true, ['2028', '6']],
+    ['the plan’s own conversions, 5 years from 2026: the years it has left', false, ['2027', '4']],
+  ] as const)('no tray on the answer from before the move; on the moved plan’s, its row says %s', async (_why, tried, after) => {
+    const { view, tableLanes, whatIfLanes } = openTray(plan)
+    if (tried) {
+      typeIn(copy.leverRothStartLabel, '2028')
+      typeIn(copy.leverRothYearsLabel, '6')
+    }
+    expect(boxes(), '[test setup] before the move').toEqual(tried ? ['2028', '6'] : ['2026', '5'])
+    act(() =>
+      appModel.update((d) => {
+        const moved = movedToYear(d, 2027, 'drawer')
+        return { ...moved, health: { ...moved.health, irmaaMagiSeed: [80_000, 75_000] as const } }
+      }),
+    )
+    expect(document.getElementById('b9-action-items'), 'never the moved years on the plan as it was').toBeNull()
+    view.rerender(<Room answer={spine(draftNow(), 's2')} tableLanes={tableLanes} whatIfLanes={whatIfLanes} />)
+    await waitFor(() => expect(boxes()).toEqual(after))
   })
 })
 

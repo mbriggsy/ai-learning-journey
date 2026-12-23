@@ -44,7 +44,7 @@ function open(plan: ScenarioDraft) {
   const lanes = { many, steady: never, rough: never } as unknown as WhatIfSlotLanes
   // The committed answer: the plan as it was until the store has worked the moved one out.
   const answerFor = (draft: ScenarioDraft) =>
-    ({ kind: 'headline', tier: 'final', draft, inputKey: `k${draft.startCalendarYear}`, result: { headline: { xOfTen: { value: 7, marginToEdge: 0.1 }, outcomeState: 'borderline', stateMarginToEdge: 0.1 }, seed: 7, distribution: { terminalValuesReal: [] } } }) as unknown as ModelAnswer
+    ({ kind: 'headline', tier: 'final', draft, inputKey: `k${draft.startCalendarYear}`, result: { headline: { xOfTen: { value: 7, marginToEdge: 0.1 }, outcomeState: 'borderline', stateMarginToEdge: 0.1 }, seed: draft.seed, distribution: { terminalValuesReal: [] } } }) as unknown as ModelAnswer
   const hook = renderHook(
     ({ answer }: { readonly answer: ModelAnswer }) => {
       const snap = useSyncExternalStore(model.subscribe, model.getSnapshot)

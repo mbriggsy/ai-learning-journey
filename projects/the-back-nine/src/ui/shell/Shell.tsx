@@ -104,7 +104,7 @@ import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedL
 import { lastStopperOf } from '../ringReading'
 import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
-import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
+import { answerBeforeMove, sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
@@ -1412,8 +1412,10 @@ export default function Shell({
         )
       : null
   const trayId = 'b9-action-items'
+  // Not while the answer is from before the plan moved to a later year: the tray reads the answer's plan, and the what-if
+  // has moved. It comes back, open as it was, with the moved plan's first answer (`useWhatIf.ts`' header).
   const tray =
-    offers !== null && committedAnswer !== null ? (
+    offers !== null && committedAnswer !== null && !answerBeforeMove(snapshot) ? (
       <ActionItemsTray
         id={trayId}
         open={trayOpen}

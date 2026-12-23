@@ -928,24 +928,15 @@ function RothRows({
   // As the pace row's: after an Apply the plan's own conversion moves once the refigured answer lands; re-seed then, but
   // only a row still showing the plan it was seeded from, so a choice made while the answer was being refigured stays.
   const planKey = JSON.stringify(plan ?? null)
-  const start = draft.startCalendarYear
-  const [seen, setSeen] = useState({ key: planKey, plan, start })
-  if (seen.start !== start) {
-    // The plan moved to a later year under the tray: the row shows what its lever, or the plan, now holds (the years
-    // already past are off it). A choice still half made stays: its boxes hold calendar years.
-    setSeen({ key: planKey, plan, start })
-    if (wait === undefined) {
-      setMode(rothModeFor(shownPlan))
-      setFields(rothFieldsFor(held, plan, start, wallCalendarYear))
-    }
-  } else if (seen.key !== planKey) {
+  const [seen, setSeen] = useState({ key: planKey, plan })
+  if (seen.key !== planKey) {
     const untouched =
       mode === rothModeFor(seen.plan) &&
-      JSON.stringify(fields) === JSON.stringify(rothFieldsFor(held, seen.plan, start, wallCalendarYear))
-    setSeen({ key: planKey, plan, start })
+      JSON.stringify(fields) === JSON.stringify(rothFieldsFor(held, seen.plan, draft.startCalendarYear, wallCalendarYear))
+    setSeen({ key: planKey, plan })
     if (untouched) {
       setMode(rothModeFor(shownPlan))
-      setFields(rothFieldsFor(held, plan, start, wallCalendarYear))
+      setFields(rothFieldsFor(held, plan, draft.startCalendarYear, wallCalendarYear))
       setWait(undefined)
     }
   }

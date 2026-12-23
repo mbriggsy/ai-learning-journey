@@ -19,8 +19,9 @@
  * A PLAN MOVED TO A LATER YEAR UNDER AN OPEN WHAT-IF (the balances drawer opens over the page; the review of 2026-12-23,
  * finding 3). A Roth plan's first year and a retired couple's line years count from the plan's first year, so both bundles
  * move as that year rises, by the rule that moved the plan's kept what-ifs (`leversAsOfYear`): the calendar years he chose
- * stand, and a kept one open on the left still matches its copy in the list. Until the answer is for the moved plan, no run
- * is asked: the moved bundle on the old plan would run a year early.
+ * stand, and a kept one open on the left still matches its copy in the list. Until the answer is for the moved plan
+ * (`answerBeforeMove`), no run is asked and the Shell draws no tray: both read the answer's plan, where the moved bundles
+ * would run, and read, a year early.
  *
  * THE TWO-UP (Act 6 · RC5): each side of Probability runs on its own slot, made once (`useSlotRun`): this hook's for the
  * left (the tray's working what-if, a reopened kept one, or the recommendation), the shell's second for the right (your
@@ -62,6 +63,10 @@ export type LandedFigure =
   | { readonly tag: string; readonly kind: 'plan' }
   | { readonly tag: string; readonly kind: 'reading'; readonly key: string; readonly bundle: readonly WhatIfLeverV6[]; readonly pair: ReadingPair }
 
+/** Is the answer still the one from before the plan moved to a later year (the header)? */
+export const answerBeforeMove = ({ answer, draft }: Pick<MemoryModelSnapshot, 'answer' | 'draft'>): boolean =>
+  (answer.kind === 'headline' || answer.kind === 'date') && answer.draft.startCalendarYear < draft.startCalendarYear
+
 /** One side's runs (Act 6 · RC5, the two-up): its slot made ONCE, one ask per committed answer and shown bundle, the
  *  slot's view on that bundle, and the newest figure it showed under `tag`. */
 export interface SlotRun {
@@ -101,9 +106,7 @@ export function useSlotRun({
   const runKey = whatIfBundleKey(shown, balancesYear, snapshot.answer)
   const aKey = answerKeyOf(snapshot.answer)
   const seed = snapshot.draft.seed
-  // The answer is still the one from before the plan moved to a later year (the header).
-  const { answer } = snapshot
-  const beforeMove = (answer.kind === 'headline' || answer.kind === 'date') && answer.draft.startCalendarYear < snapshot.draft.startCalendarYear
+  const beforeMove = answerBeforeMove(snapshot)
   // One ask per committed answer and shown bundle. An empty bundle is the plan itself: nothing to run. A bundle put
   // back while a run for another was in flight is asked again (its key moved twice), so the slot settles on what is
   // shown (insight 159: the skip keys on "never moved", never on equal endpoints).

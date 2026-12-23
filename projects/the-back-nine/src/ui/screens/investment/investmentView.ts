@@ -186,7 +186,7 @@ export interface AssetMixView {
     /** The diverging scale's half-width in points (a multiple of 10, at least 10), or null with no what-if mix. */
     readonly axisMax: number | null
   }
-  /** Under the donuts: under a scope narrower than all accounts, first the one-mix line (the run grows every account at
+  /** Under the donuts: under a scope narrower than all accounts, or every scope while the mix shifts, first the one-mix line (the run grows every account at
    *  the household's one blend, so a narrower mix is never what those accounts grow at); then the one-split note and the
    *  cash line. */
   readonly notes: readonly string[]
@@ -284,7 +284,8 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
   const biggest = Math.max(0, ...shifts.map((s) => Math.abs(s ?? 0)))
   // The run grows every account at ONE blend (`decumulation.ts` `stepYear`'s one stock weight; one shared market draw,
   // `taxOverlay.ts`), so a person's or a bucket's mix is never what those accounts grow at: say the household's. A mix that
-  // shifts is said under every picker: all accounts' own mix is today's only.
+  // shifts is said under every picker: all accounts' own mix is the plan's first year's
+  // only. The line names that year, never "today": a plan opened in a later year may be past its shift.
   const path = liveMixPath(d)
   const household = scope === 'all' && path === null ? null : blendedMix(d.enteredAccounts, d.tickerClassifications)
   const oneMix =
@@ -293,7 +294,7 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
       : [
           path === null
             ? slots.assetOneMixLine(mixPercents(household.mix).stock)
-            : slots.assetOneMixLinePath(mixPercents(household.mix).stock, mixPercents(path.target).stock, path.byYear),
+            : slots.assetOneMixLinePath(mixPercents(household.mix).stock, d.startCalendarYear, mixPercents(path.target).stock, path.byYear),
         ]
   return {
     kind: 'mix',

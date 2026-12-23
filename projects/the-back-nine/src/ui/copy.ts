@@ -11950,8 +11950,8 @@ export const slots = {
     `${dollars} of your savings, ${pct < 1 ? 'under 1%' : `about ${pct}%`}, is in single stocks. B9 treats them like the whole stock market. One company can swing far more.`,
   /** Under every picker while the mix shifts (`assetOneMixLine` is the narrower pickers' line while it stays): the run grows every account at the household's one blend (one shared
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
-  assetOneMixLinePath: (stockPct: number, thenPct: number, year: number): string =>
-    `B9 grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks today and about ${thenPct}% stocks from ${year}.`,
+  assetOneMixLinePath: (stockPct: number, start: number, thenPct: number, year: number): string =>
+    `B9 grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks in ${start} and about ${thenPct}% stocks from ${year}.`,
   // The mix that shifts (the shifting mix build).
   /** After a line that quotes a brokerage account's yearly payout: with the mix moving, that figure holds for the first year. */
   yieldMixMoves: (year: number): string => `Your mix moves to a new one by ${year}, so this amount changes too.`,

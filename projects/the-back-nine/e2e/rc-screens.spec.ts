@@ -5844,6 +5844,7 @@ for (const size of RC12_SIZES) {
         await box(name).press('Tab')
       }
       const thisYear = await page.evaluate(() => Number(document.querySelector('[data-path-row]')!.getAttribute('data-path-row')))
+      await expect(dialog.getByText(slots.mixPathFromHelp(thisYear + 1), { exact: true }), `${who}: the last box's help is in view before any scroll`).toBeInViewport({ ratio: 1 })
       await enter(copy.workbenchRailMixStocks, 40)
       await enter(copy.workbenchRailMixBonds, 45)
       await enter(copy.workbenchRailMixCash, 5)

@@ -2809,7 +2809,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assetWhatIfFrom: slots.assetWhatIfFrom('New what-if'),
     assetUnresolved: slots.assetUnresolved(['your Roth IRA', 'Sam’s 401(k)'], true),
     assetOneMixLine: slots.assetOneMixLine(62),
-    assetOneMixLinePath: slots.assetOneMixLinePath(62, 40, 2040),
+    assetOneMixLinePath: slots.assetOneMixLinePath(62, 2026, 40, 2040),
     yieldMixMoves: slots.yieldMixMoves(2040),
     mixPathValue: slots.mixPathValue(40, 50, 10, 2040),
     mixPathToday: slots.mixPathToday(62, 30, 8),

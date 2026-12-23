@@ -9,7 +9,7 @@
  * against bonds and cash; between them the table of each part's current and what-if share. No annual return or standard
  * deviation lines (no engine output stands behind them). Detail: the same scope picker (its Current column reads the
  * accounts shown), then a table of each part (what the run grows it as, what it is held as, current, what-if) beside
- * diverging bars centred on 0. Under either: the one-mix line (under a scope narrower than all accounts: the run grows
+ * diverging bars centred on 0. Under either: the one-mix line (under a scope narrower than all accounts, or under every scope while the mix shifts: the run grows
  * every account at the household's one blend), the one-split note and the cash line. The charts ride Highcharts'
  * lazy chunk.
  */

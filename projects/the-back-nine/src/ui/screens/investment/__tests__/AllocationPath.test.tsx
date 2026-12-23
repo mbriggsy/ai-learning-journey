@@ -162,7 +162,7 @@ describe('where else it shows', () => {
       const v = assetAllocationView({ draft: { ...dip, mixPath: { ...PATH, byYear: by } }, scope, whatIf: { name: '', levers: [] } })
       if (v.kind !== 'mix' || v.scope !== scope) throw new Error('[test setup] the picker')
       // The accounts' blend is 97.17% stocks (the run's own share, read off the built params).
-      expect(v.notes[0]).toBe(slots.assetOneMixLinePath(97, 40, by))
+      expect(v.notes[0]).toBe(slots.assetOneMixLinePath(97, dip.startCalendarYear, 40, by))
     }
   })
 

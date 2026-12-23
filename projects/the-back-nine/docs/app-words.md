@@ -3,7 +3,7 @@
 Every sentence the app shows follows these rules. They are Simplified Technical English (ASD-STE100) in style, fitted to this
 app: we take its style, not its dictionary. Briggsy asked for it on 2026-12-21, while typing his real plan: "Let's figure out
 how to get all of the content in STE style language." The entry screens were rewritten by them first (his sit-down's notes 33
-to 42). The results pages come next.
+to 42). The results pages followed on 2026-12-23.
 
 The reader is one person: smart, not a finance person, working from a spreadsheet and a pay stub.
 
@@ -44,7 +44,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | Add / Delete / Save | the buttons | create, remove, submit |
 | you / the two of you / a first name | the people | client, co-client, household, spouse, owner (where a name fits) |
 | B9 | the app doing something | the tool, the plan, the engine, we |
-| your plan | what he is building | scenario, projection |
+| your plan / a what-if | what he is building / a changed copy beside it | scenario, projection, baseline, alternative |
 | stop working | the date work ends | retire, separation, work-stop |
 | Expenses while you work / Retirement expenses | the two spending cards | living expenses, pre-retirement, budget |
 | line | one row of an itemized list | item, entry |
@@ -59,9 +59,49 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | How often? | the unit choice's question, on every card | |
 | Not answered yet | a blank that is owed | |
 | If one of you works longer | the card about the second stop, on Income and on Goals | |
-| passes / on your own | one of the two dying | dies |
+| passes / on your own | one of the two dying / the one left | dies, widow, survivor (in a sentence), alone |
 | long-term care | help with daily living, at home or in a care home | LTC, nursing care, elder care |
 | the last years of life | when B9 charges long-term care | end of life, final years |
+
+## The word list, results pages
+
+| Use | For | Not |
+|---|---|---|
+| your date | the first year you can stop working and stay on track | retirement date, work-optional date |
+| your first year with no one working | the first year with no pay | first retired year |
+| futures; "9 of 10 futures" | the many runs of the plan, and every count of them | simulations, paths; "in 10", "out of 10" |
+| odds | how many of 10 futures the money lasts in | probability, chance, success rate |
+| the middle future | the median | median, typical, average |
+| the steady market / the rough market | the two single futures the year pages show; "in", never "on" | steady path |
+| found no date | B9 tried every year and none is on track; name the last year where it is known | "the next 10 years" |
+| Well on track / On track / Borderline / Off track / Runs out soon | the five outcomes | |
+| your savings | everything in the accounts together | portfolio, assets |
+| the money ran out / your money lasts | savings reaching $0, and the opposite | used up, gone, depleted |
+| comes up short / shortfall | a WORKING year whose pay does not cover its costs; savings pay it | never for money run out |
+| Shortage | what a year needed and could not pay, after the money ran out | shortfall, short |
+| needed / owed / paid | a year's spending / its tax and premiums / what it paid of either | asked for, billed |
+| draw (verb), withdrawal (noun) | taking money out of savings | take out, tap, distribution |
+| shows | what a chart does | draws, reads |
+| Taxable | the label for brokerage and bank accounts; say once a page what it holds | Brokerage |
+| about $N; ~$N on a chart mark or in a table cell | a rounded figure, one hedge each | roughly, "about ~$N" |
+| left to your heirs, after taxes | what remains at the end | estate, legacy |
+| your spending; spending as entered | the figure after any cut or raise; with none | budget, living spending |
+| your Essential lines / the part of your spending that can't be cut | what a cut never goes below, line by line / one figure; "the essentials alone" in a short label | the floor, needs |
+| extras | lines not marked Essential | discretionary |
+| premiums beyond Part B | Part D, Medigap, Medicare Advantage | Medicare extras |
+| spending style; then its own name | Keeps pace with inflation, Guardrails, Floor and Ceiling | the rule, strategy |
+| a cut / a raise / the raise for inflation / a skipped raise | the style's moves, and the yearly step with prices | trim, boost, COLA |
+| the lower limit / the upper limit | Floor and Ceiling's two bounds | the floor, the cap |
+| strategy | a withdrawal order plus a Roth conversion choice, nothing else | plan, approach |
+| the marketplace discount | what lowers a marketplace premium; "premium tax credit" once a page at most | subsidy, credit |
+| Medicare's income surcharge; the surcharge line | the added premium at higher income; the income where it starts or goes up | IRMAA, tier |
+| start Social Security; benefit | when it begins; what it pays | claim, file, payment |
+| a purchase | a one-time cost in a year you choose | big purchase, one-off |
+| Action items, Refresh, Apply | the tray and its buttons, spelled as shown | |
+| in this browser, passphrase, recovery word, backup file, Reload the page, View only | saving and opening a plan | vault, this device, recovery passphrase |
+
+Two seats keep other words on purpose. The range on Snapshot and Confidence spells its share out ("Eight in ten futures"),
+because it is not the odds. The one-line price in Analysis's tab row keeps "typically", because the full words don't fit.
 
 A page heading is the step's name: "Expenses", not "Spending". The same for the other five.
 

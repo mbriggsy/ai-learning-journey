@@ -1004,6 +1004,7 @@ function RothRows({
  *  levers. */
 function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; readonly control: Extract<TrayRowView['control'], { kind: 'stops' }>; readonly set: WhatIf['setLever']; readonly draft: ScenarioDraft }) {
   const { offer } = control
+  const payHelpId = useId()
   const [form, setForm] = useState<StopsForm>(control.value)
   const [wait, setWait] = useHeldWords(row.id)
   const [waitOn, setWaitOn] = useState<0 | 1 | 'job' | 'pay' | 'covers'>(0)
@@ -1034,7 +1035,8 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
   const settled = stopsCommit(offer, form)
   const idle = row.changed && settled.kind === 'levers' && settled.stop === null && settled.later === null
   // The first stop alone can be the stale one, beside a later stop that still says something. Its way back sends the same
-  // years again, which drops that lever and keeps the later stop.
+  // years again, which drops that lever and keeps the later stop: your plan's own year for that person can be another one,
+  // where your plan has the other of them stop first.
   const staleStop = control.holdsStop && settled.kind === 'levers' && settled.stop === null
   // Your plan's own answers stand beside these only where they are of the same person.
   const planOwn = later !== undefined && plan.who === later ? plan : undefined
@@ -1065,7 +1067,7 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
             {...mine}
             label={label}
             compared={String(plan.years[i])}
-            back={<Back label={label} pulled={moved || idle || (staleStop && i !== later)} onBack={() => move(undefined)} />}
+            back={<Back label={label} pulled={moved || idle || (staleStop && i !== later)} onBack={() => (staleStop && later !== undefined && i !== later ? send(form) : move(undefined))} />}
             {...error(i)}
             control={
               <>
@@ -1106,14 +1108,20 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
               rowId="stop-year:pay"
               {...mine}
               indent
-              label={copy.laterStopPayLabel}
+              label={copy.trayStopsPay}
               compared={planOwn?.pay === undefined ? '' : slots.trayDollars(formatMoney(planOwn.pay))}
               {...(planOwn?.pay === undefined ? {} : planBack(copy.laterStopPayLabel, form.pay !== planOwn.pay, { ...form, pay: planOwn.pay }))}
-              notes={<Notes notes={[copy.laterStopPayHelp]} error={waitOn === 'pay' ? wait : undefined} />}
+              notes={
+                <>
+                  <p id={payHelpId}>{copy.trayStopsPayHelp}</p>
+                  <Notes notes={[]} error={waitOn === 'pay' ? wait : undefined} />
+                </>
+              }
               control={
                 <MoneyInput
                   label={copy.laterStopPayLabel}
                   hideLabel
+                  describedByIds={payHelpId}
                   value={form.pay}
                   changed={form.pay !== undefined && form.pay !== planOwn?.pay}
                   invalidMessage={copy.errBudgetAmountNonFinite}

@@ -3432,6 +3432,9 @@ export const copy = {
   // --- The what-if tray's own later stop, new income and new account ---
   trayStopsRow: 'The year each of you stops working',
   trayStopsNote: 'B9 works out the year the first of you stops. You can try another year here, but Apply never writes it.',
+  // Short, as its row's column is narrow; the box itself is named by Profile's whole label (`laterStopPayLabel`).
+  trayStopsPay: 'Yearly pay',
+  trayStopsPayHelp: 'Enter it before anything is taken out, in today’s dollars. Deposits and the employer match stop when the main job ends.',
   trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
   // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
   trayStopsApplyNote: 'Apply writes how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
@@ -9135,9 +9138,9 @@ export const slots = {
   trayStopsWindow: (min: number, max: number): string => `The first of you can stop from ${min} to ${max}. Enter a year in that range.`,
   trayStopsGap: (years: number): string => `B9 can try up to ${years} years between your two stops. Enter a closer year.`,
   trayIncomePays: (amount: string, fromAge: number | null, toAge?: number): string => {
-    if (fromAge === null) return `$${amount} a year${toAge === undefined ? '' : `, to age ${toAge}`}`
+    if (fromAge === null) return `$${amount} a year${toAge === undefined ? '' : `, through age ${toAge}`}`
     if (fromAge === toAge) return `$${amount} a year, at age ${fromAge} only`
-    return `$${amount} a year, from age ${fromAge}${toAge === undefined ? '' : ` to ${toAge}`}`
+    return `$${amount} a year, from age ${fromAge}${toAge === undefined ? '' : `\u00a0through\u00a0${toAge}`}`
   },
   trayAccountPutIn: (amount: string): string => `$${amount} a year put in`,
   /** The tray's compared value for a claim age. */

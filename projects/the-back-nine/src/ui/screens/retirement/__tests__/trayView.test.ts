@@ -1776,11 +1776,12 @@ describe('an income and an account a what-if adds (schema version 24)', () => {
     const pays = (startAge: number, endAge?: number) =>
       addedIncomeWords(draft, { id: 'income-new', name: 'Consulting', ownerIndex: 0, type: 'other', annualRealToday: 30_000, startAge, ...(endAge !== undefined ? { endAge } : {}), colaMode: 'real-flat', survivorPct: 0 })
     expect(pays(62)).toBe('$30,000 a year, from age 62')
-    expect(pays(62, 65)).toBe('$30,000 a year, from age 62 to 65')
+    expect(pays(62, 65)).toBe('$30,000 a year, from age 62\u00a0through\u00a065')
     expect(pays(62, 62)).toBe('$30,000 a year, at age 62 only')
     // Alex is 57: an income that began before then is already paying.
     expect(pays(57)).toBe('$30,000 a year')
-    expect(pays(57, 65)).toBe('$30,000 a year, to age 65')
+    expect(pays(57, 65)).toBe('$30,000 a year, through age 65')
+    expect(pays(50, 56), 'over before today: the run pays none of it').toBe(slots.profileEndedAt(56))
   })
 
   it('a new account is offered only while someone works', () => {

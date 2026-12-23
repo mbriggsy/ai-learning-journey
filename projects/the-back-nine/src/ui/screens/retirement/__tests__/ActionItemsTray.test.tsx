@@ -1190,7 +1190,7 @@ describe('who works longer, an income and an account in the tray (schema version
     const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
     const row = () => tray().querySelector('[data-tray-row="stop-year:pay"]') as HTMLElement
     const back = () => row().querySelector(`[aria-label="${slots.workbenchRailBackName(copy.laterStopPayLabel)}"]`) as HTMLElement
-    expect(row()).toHaveTextContent(copy.laterStopPayHelp)
+    expect(within(row()).getByLabelText(copy.laterStopPayLabel)).toHaveAccessibleDescription(copy.trayStopsPayHelp)
     expect(back(), 'your plan’s own pay: nothing to go back from').toHaveAttribute('inert')
     typeIn(copy.laterStopPayLabel, '20,000')
     expect(back()).not.toHaveAttribute('inert')
@@ -1225,6 +1225,26 @@ describe('who works longer, an income and an account in the tray (schema version
     expect(draftNow().laterStop, 'the later stop is kept: two more years').toEqual({ personIndex: 1, years: 2, coversBoth: true })
   })
 
+  it('the same where your plan has the other one work longer: the way back keeps the what-if’s own later stop', async () => {
+    // Your plan has Alex work 3 more years; the what-if has Sam work 2 more, and its first stop is the year the plan's date then reaches.
+    const draft = DEV_SEEDS.datetwostops
+    const Y = draft.startCalendarYear
+    const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
+    typeIn(stopLabel(draft, 1), String(Y + 8))
+    typeIn(stopLabel(draft, 0), String(Y + 6))
+    await pick(copy.laterStopJobLegend, copy.laterStopJobSame)
+    await pick(copy.laterStopRowCovers, copy.laterStopCoversYes)
+    fireEvent.click(refresh())
+    await l.settleWhatIf()
+    l.view.rerender(<Room answer={dated({ ...draft, seed: SEED }, 6, 'k2')} tableLanes={l.tableLanes} whatIfLanes={l.whatIfLanes} />)
+    await l.settleWhatIf()
+    fireEvent.click(tray().querySelector(`[data-tray-row="stop-year:0"] [aria-label="${slots.workbenchRailBackName(stopLabel(draft, 0))}"]`)!)
+    fireEvent.click(refresh())
+    await l.settleWhatIf()
+    fireEvent.click(applyButton())
+    expect(draftNow().laterStop).toEqual({ personIndex: 1, years: 2, coversBoth: true })
+  })
+
   it('Edit adds an income: the form refuses each blank by name, then the row stands with its words, and its name opens it again', async () => {
     const draft = DEV_SEEDS.dip
     const l = openTray(draft, { answer: dated({ ...draft, seed: SEED }, 5) })
@@ -1242,7 +1262,7 @@ describe('who works longer, an income and an account in the tray (schema version
     fill(copy.incomeSurvivorLabel, '0')
     save()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(rowOf('Harbor pension')).toHaveTextContent('$30,000 a year, from age 62 to 65')
+    expect(rowOf('Harbor pension')).toHaveTextContent('$30,000 a year, from age 62 through 65')
     expect(rowOf('Harbor pension'), 'marked as added, in words').toHaveTextContent(copy.workbenchRailLineNew)
     fireEvent.click(refresh())
     expect(l.many.request).toHaveBeenCalledTimes(1)

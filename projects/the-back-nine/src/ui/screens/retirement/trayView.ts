@@ -1104,9 +1104,10 @@ export function stopsCommit(
   return { kind: 'levers', stop, later: sameLaterStop(laterStop, offer.planLater) ? null : { kind: 'later-stop', choice: { kind: 'later', laterStop } } }
 }
 
-/** An added income's words on its row: what it pays in a year, from when, and to when where it ends. */
+/** An added income's words on its row: what it pays in a year, from when, and its last age where it ends; or that it has ended (Profile's words). */
 export function addedIncomeWords(draft: ScenarioDraft, s: WhatIfIncomeStreamV24): string {
   const age = draft.people[s.ownerIndex]?.currentAge
+  if (age !== undefined && s.endAge !== undefined && s.endAge < age) return slots.profileEndedAt(s.endAge)
   return slots.trayIncomePays(railMoney(s.annualRealToday), age !== undefined && s.startAge <= age ? null : s.startAge, s.endAge)
 }
 

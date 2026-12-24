@@ -71,6 +71,37 @@ describe('Social Security’s limit on pay, through the run', () => {
     const paid = [[], [6_000, 0]].map((x) => rowsOf(buildCandidateParams(buildDateInput(at(x))!, 3, 1))[0]!.socialSecurity)
     expect(paid[1]! - paid[0]!).toBeCloseTo(2_760, 6)
   })
+
+  it('a worker of 63 on a spousal part: the limit reads the pay without the premium, and the months it holds are fewer', () => {
+    // Alex: $800 a month at full retirement age (67), from 62: 60 months early, 30% off, $560. Sam: $3,000, from 66, this year:
+    // 12 months early, 6.6667% off, $2,800. Alex's spousal part, $1,500 less $800, starts with Sam's checks, at 63: 48 months early,
+    // 25% + 12 × 5/12% = 30% off $700, $490. Alex's checks: $1,050 a month; the couple's year $46,200. One year of work, $30,000.
+    //   No premium: (30,000 − 24,480) ÷ 2 = 2,760: January, February and $660 of March. Three months held on both benefits.
+    //   $3,520: 26,480 counts, (26,480 − 24,480) ÷ 2 = 1,000: January alone. One month.
+    //   $6,000: 24,000 is under the limit. None.
+    // From 2031, the year after Alex turns 67, each benefit is paid without its held months:
+    //   three: own 57 early, 28.75% off $800, $570.00; the part 45 early, 28.75% off $700, $498.75, paid $498.70.
+    //   one: own 59 early, 29.5833% off, $563.33, paid $563.30; the part 47 early, 29.5833% off, $492.92, paid $492.90.
+    const at = (pretax: number): ScenarioDraft => {
+      const d = DEV_SEEDS.dateshort
+      const couple = {
+        ...d,
+        people: [
+          { ...d.people[0], pia: 9_600 },
+          { ...d.people[1], pia: 36_000, socialSecurityClaimAge: 66 },
+        ],
+      } as ScenarioDraft
+      return { ...couple, workingYearCost: { ...twoPartWorkingYearCost(couple, 64_000, 6_000, 'year'), ...(pretax > 0 ? { pretaxPremiumsByPerson: [pretax, 0] } : {}) } }
+    }
+    const cents = (x: number) => Math.round(x * 100) / 100
+    const read = (pretax: number) => {
+      const rows = rowsOf(buildCandidateParams(buildDateInput(at(pretax))!, 1, 1))
+      return [pictureOf(at(pretax)).year0.socialSecurityHeldBack.dollars, cents(rows[0]!.socialSecurity), cents(rows[5]!.socialSecurity)]
+    }
+    expect(read(0)).toEqual([2_760, 43_440, 46_424.4])
+    expect(read(3_520)).toEqual([1_000, 45_200, 46_274.4])
+    expect(read(6_000)).toEqual([0, 46_200, 46_200])
+  })
 })
 
 describe('a premium taken before tax is never an itemized medical cost too (26 U.S.C. §213(a); IRS Publication 502, "Employer-Sponsored Health Insurance Plan")', () => {

@@ -10,9 +10,11 @@ import { buildDateInput, carriesWorkingYearCost, isDateRoute, medicareExtrasView
 import { missingFactLines } from '@intake/missingFacts'
 import type { MemoryModel } from '@store/memoryModel'
 import { DEV_SEEDS } from '../devSeeds'
+import { movedToYear } from '../planMove'
 import { copy, slots } from '../copy'
 import { profileStore } from '../screens/profile/__tests__/profileStore'
 import { extrasValue } from '../screens/profile/profileView'
+import { setupPage } from '../screens/setup/stepperView'
 import { saveEdit } from '../screens/profile/drawers/drawerSave'
 import { buildPerson, ownNothing, ownPersonField, personFormFrom } from '../screens/profile/drawers/familyFields'
 import { buildSalary, buildWorkInvest, salaryFormFrom, workInvestFormFrom } from '../screens/profile/drawers/incomeFields'
@@ -112,5 +114,30 @@ describe('the W withhold: Profile → Family to an answer (council wf_4e81f0de-8
     expect(missingRequiredFacts(bareOwed).length, '[test setup] the spending is owed').toBeGreaterThan(0)
     expect(extrasValue(bareOwed, 0)).toBe(copy.profileNotAnswered)
     expect(extrasValue(bare, 0)).toBe(copy.profileNotAnswered)
+  })
+
+  // Setup asks the extras of nobody under 64, and the run charges B9's figure for any blank. A plan moved to a new year with
+  // an inherited IRA owes that year's withdrawal, so no run is built, and the card said "Not answered yet" (2026-12-24).
+  const IRA = DEV_SEEDS.inherited.enteredAccounts.find((a) => a.kind === 'inherited-ira')!
+  it.each(['date', 'health'] as const)('%s: a blank keeps B9’s figure in a year whose new figures are still owed', (key) => {
+    const seed = DEV_SEEDS[key]
+    expect(seed.medicareExtrasByPerson, '[test setup] never asked').toBeUndefined()
+    const moved = movedToYear({ ...seed, enteredAccounts: [...seed.enteredAccounts, { ...IRA, ownerIndex: 0 }] }, seed.startCalendarYear + 1, 'pick-up')
+    expect(missingRequiredFacts(moved).length, '[test setup] the move owes a figure').toBeGreaterThan(0)
+    const answered = { ...moved, enteredAccounts: moved.enteredAccounts.filter((a) => a.kind !== 'inherited-ira') }
+    expect(medicareExtrasView(answered), '[test setup] answered, its run charges Medicare').not.toBeNull()
+    for (const i of [0, 1] as const) {
+      expect(extrasValue(moved, i)).toBe(extrasValue(answered, i))
+      expect(extrasValue(moved, i)).toContain('B9’s own figure')
+    }
+  })
+
+  it('setup at 64 or older: a blank still says "Not answered yet" while it is being asked', () => {
+    const { medicareExtrasByPerson: _e, annualSpendingReal: _s, ...asked } = DEV_SEEDS.offtracktypical
+    const page = setupPage(asked, 'goals')
+    if (page.kind !== 'cards') throw new Error('[test setup] Goals is a page of cards')
+    const card = page.view.cards.find((c) => c.id === 'medicare')!
+    expect(card.rows.slice(0, 2).map((r) => r.value)).toEqual([copy.profileNotAnswered, copy.profileNotAnswered])
+    expect(extrasValue(asked, 0), 'after setup, what the run will charge').toContain('B9’s own figure')
   })
 })

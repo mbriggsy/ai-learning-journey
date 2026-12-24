@@ -837,6 +837,15 @@ export const workingYearsContribute = (d: ScenarioDraft): boolean =>
         (a.hsaEmployerAnnual ?? 0) > 0),
   )
 
+/** Whether anything opens the run's tax and health overlay: `buildOverlay`'s early return, which says why each one does.
+ *  `income`: the plan's other income, compiled. */
+const opensOverlay = (d: ScenarioDraft, income: ReturnType<typeof compileIncomeStreams>): boolean =>
+  d.enteredAccounts.length > 0 ||
+  marketplaceFigures(d).enrolled !== undefined ||
+  income !== undefined ||
+  (d.oneTimeInflows ?? []).length > 0 ||
+  careHomeSaleOf(d) !== undefined
+
 function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceShift): OverlayParams | undefined {
   const accounts = d.enteredAccounts
   // R40 — compile the ongoing other-income streams ONCE here (income is Y-invariant, KTD-8a: the
@@ -859,16 +868,9 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // the engine refuses the list without `taxEnabled`, so a household with no accounts, no premium and no income but a
   // gift gets an overlay carrying it (its run still ends in year 0 on a $0 portfolio, before the money's year).
   const oneTimeInflows = (d.oneTimeInflows ?? []).map((item) => oneTimeInflowParams(d, item, priceShift))
+  // A home sold when care begins opens it too: the money lands in the taxable account the tax overlay keeps.
   const { enrolled, slcsp } = marketplaceFigures(d)
-  if (
-    accounts.length === 0 &&
-    enrolled === undefined &&
-    income === undefined &&
-    oneTimeInflows.length === 0 &&
-    // A home sold when care begins opens it too: the money lands in the taxable account the tax overlay keeps.
-    careHomeSaleOf(d) === undefined
-  )
-    return undefined
+  if (!opensOverlay(d, income)) return undefined
 
   // The ledger balances, summed from the ONE grouping the year-by-year table names its sources from.
   const sources = accountSources(d)
@@ -1542,6 +1544,15 @@ export function resolveMedicareExtrasMonthly(
     }
     return typical // 'typical' | 'unanswered'
   })
+}
+
+/** Whether the run charges Medicare once every fact the plan still owes is in, for a card with no run to read. Someone
+ *  working: a date needs savings to test. Someone under 65: the marketplace price is owed until it is in, and it opens the
+ *  overlay. Everyone 65 or older: only where something opens it, so a couple with no accounts and no other income reads no. */
+export function chargesMedicareOnceAnswered(d: ScenarioDraft): boolean {
+  const ages = d.people.map((p) => p.currentAge)
+  if (isDateRoute(d) || ages.some((a) => a === undefined || a < 65)) return true
+  return opensOverlay(d, compileIncomeStreams(d.incomeStreams, ages as number[], horizonFor(d), productionMarket.value.inflation.mean))
 }
 
 /** One person's extras disclosure state (the F5 three-way, per person). */

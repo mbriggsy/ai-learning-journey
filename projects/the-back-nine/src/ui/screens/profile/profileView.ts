@@ -29,9 +29,9 @@ import {
   anyRetiredPre65WhileAnotherWorks,
   blendOf,
   carriesWorkingYearCost,
+  chargesMedicareOnceAnswered,
   isDateRoute,
   medicareExtrasView,
-  missingRequiredFacts,
   resolveMedicareExtrasMonthly,
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
@@ -778,15 +778,12 @@ export function firstToStop(d: ScenarioDraft, later: 0 | 1): string {
 }
 
 /** One person's Medicare extras, from the run's own read (`medicareExtrasView`: an affirmed zero reads "$0 a month", an
- *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. A budget's
- *  out-of-pocket figure still owed is read past (it decides nothing about Medicare), on either route. Past that, a chosen
- *  "use the tool's figure" is an answer, so on the date route, while no run can be built for a fact still owed (the
- *  working-year cost), it reads as the tool's figure, the one the run will charge (`resolveMedicareExtrasMonthly`, the
- *  builder's own resolver), never "Not answered yet" (the W withhold's review, 2026-12-09). Only there, where every run
- *  that can build prices the extras (a date needs savings to test, so the overlay always opens, with its health arm on).
- *  An all-retired household with no accounts, no premium and no other income builds a run that prices no Medicare at
- *  all, with a fact owed or not, and the card must not name a figure nothing will charge (round 2 of that review). */
-export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
+ *  entered figure exactly, and B9's own figure says it is B9's). With no run to read, because a fact is still owed, it says
+ *  what the run will charge once that fact is in: the stored answer, and B9's figure for a blank as for a chosen "use B9's
+ *  figure" (`resolveMedicareExtrasMonthly`). So a card never turns to "Not answered yet" because another card owes a figure
+ *  (a plan moved to a new year with an inherited IRA). A couple whose run charges no Medicare at all still names no figure
+ *  (`chargesMedicareOnceAnswered`). `inSetup`: the question is still being asked there, so a blank says so. */
+export function extrasValue(d: ScenarioDraft, i: 0 | 1, inSetup = false): string {
   // An out-of-pocket figure still owed builds no run, on either route, yet it decides nothing about Medicare (the
   // overlay's health arms never read it): so the card reads the run the household gets once that card is answered, the
   // same extras figures at any answer, never "Not answered yet" over a chosen "use the tool's figure" (the build's
@@ -801,7 +798,8 @@ export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
   const e = d.medicareExtrasByPerson?.[i]
   if (e?.kind === 'none') return perMonth(0)
   if (e?.kind === 'entered') return perMonth(e.monthly)
-  const typical = e?.kind === 'typical' && isDateRoute(d) && missingRequiredFacts(d).length > 0 ? resolveMedicareExtrasMonthly(d)[i] : undefined
+  const asking = inSetup && e?.kind !== 'typical'
+  const typical = !asking && chargesMedicareOnceAnswered(d) ? resolveMedicareExtrasMonthly(d)[i] : undefined
   return typical !== undefined ? slots.workbenchFactExtrasToolFigure(formatMoney(typical)) : copy.profileNotAnswered
 }
 
@@ -901,8 +899,9 @@ function mixPathCard(d: ScenarioDraft): CardView {
 export const goalsAdd = (readOnly: boolean): AddMenuView | null =>
   readOnly ? null : { label: copy.profileAddGoal, items: [{ id: 'purchase', label: copy.purchaseKind, target: { kind: 'new-purchase' } }] }
 
-/** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day. */
-export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: number = currentEpochDay()): CardsPageView {
+/** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day.
+ *  `inSetup`: the first-run steps' own Goals ({@link extrasValue}). */
+export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: number = currentEpochDay(), inSetup = false): CardsPageView {
   const steps = intakeStepIds(d)
   // While both work, each card says who works on after the first stop and opens that question (his sit-down's note 21: both
   // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
@@ -994,7 +993,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
     icon: 'medicare',
     name: copy.profileMedicareName,
     rows: [
-      ...BOTH.map((i) => ({ label: slots.profileExtrasOf(person(d, i).possessive), value: extrasValue(d, i) })),
+      ...BOTH.map((i) => ({ label: slots.profileExtrasOf(person(d, i).possessive), value: extrasValue(d, i, inSetup) })),
       ...(steps.includes('irmaa-seed')
         ? [
             { label: slots.irmaaSeedLabel(d.startCalendarYear - 2), value: seed?.[0] === undefined ? copy.profileNotAnswered : dollars(seed[0]) },

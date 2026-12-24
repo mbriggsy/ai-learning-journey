@@ -7,12 +7,13 @@
  */
 import { showsAsZero, type FieldPath } from '@intake/sanity'
 import { carriedPrices, marketplaceAreaOf } from '@intake/marketplaceFigures'
-import { writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
+import { intakeStepIds, writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { copy } from '../../../copy'
+import { copy, slots } from '../../../copy'
 import type { FieldErrors } from './drawerSave'
 
-type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
+/** `fields` beside a draft: refusals of its own, shown with the save check's (`saveEdit`). */
+type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft; readonly fields?: FieldErrors<K> } | { readonly ok: false; readonly fields: FieldErrors<K> }
 
 // ── Health care before Medicare: the marketplace quote pair, and who covers a retired member while the other works ──
 
@@ -96,6 +97,10 @@ export function buildMedicare(d: ScenarioDraft, seed: MedicareForm, form: Medica
     if (pick === 'entered' && form.amounts[i] !== seed.amounts[i]) next = writeMedicareExtrasAmount(next, i, form.amounts[i])
   }
   for (const i of [0, 1] as const) if (form.seed[i] !== seed.seed[i]) next = writeIrmaaSeed(next, i, form.seed[i])
+  // The later year alone would save as [null, figure], which the save check refuses: ask for the older, and keep what he typed.
+  // Only where the drawer shows the two boxes.
+  if (form.seed[0] === undefined && form.seed[1] !== undefined && intakeStepIds(d).includes('irmaa-seed'))
+    return { ok: true, draft: next, fields: { seed0: slots.errIrmaaSeedOlderBlank(d.startCalendarYear - 2, d.startCalendarYear - 1) } }
   return { ok: true, draft: next }
 }
 

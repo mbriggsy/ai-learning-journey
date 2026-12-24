@@ -251,7 +251,7 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
       }
     }
     case 'goals': {
-      const base = goalsView(d, false)
+      const base = goalsView(d, false, undefined, true)
       const cards = goalsCards(d, base.cards)
       return { kind: 'cards', view: { ...base, intro: cards.some((c) => c.id === 'medicare') ? copy.setupIntroGoals : copy.setupIntroGoalsTypicalMedicare, cards } }
     }

@@ -706,3 +706,59 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesElsewhere)
   })
 })
+
+describe('Medicare’s two years of income: the later one alone is refused', () => {
+  const { irmaaMagiSeed: _seed, ...health } = DEV_SEEDS.retired.health
+  const openAt = (seed?: readonly number[]) => {
+    const store = profileStore({ ...DEV_SEEDS.retired, health: { ...health, ...(seed !== undefined ? { irmaaMagiSeed: seed } : {}) } })
+    let closed = 0
+    render(<DrawerFor target={{ kind: 'medicare' }} model={store.model} open readOnly={false} onClose={() => { closed += 1 }} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = within(screen.getByRole('dialog'))
+    const first = DEV_SEEDS.retired.startCalendarYear
+    return {
+      ...store,
+      closed: () => closed,
+      older: dialog.getByLabelText(slots.irmaaSeedLabel(first - 2)),
+      newer: dialog.getByLabelText(slots.irmaaSeedLabel(first - 1)),
+      words: slots.errIrmaaSeedOlderBlank(first - 2, first - 1),
+      type: (box: HTMLElement, text: string) => {
+        act(() => box.focus())
+        fireEvent.change(box, { target: { value: text } })
+        act(() => box.blur())
+      },
+      save: () => act(() => fireEvent.click(dialog.getByRole('button', { name: copy.profileDrawerSave }))),
+    }
+  }
+
+  it('says so under the older box, keeps what he typed, and saves once either box answers it', () => {
+    const d = openAt()
+    const before = d.model.getSnapshot().draft
+    d.type(d.newer, '75,000')
+    d.save()
+    expect(d.older).toHaveAccessibleDescription(expect.stringContaining(d.words))
+    expect(d.newer).toHaveValue('75,000')
+    expect(d.model.getSnapshot().draft, 'the plan is untouched').toBe(before)
+    expect(d.recompute).not.toHaveBeenCalled()
+    d.type(d.newer, '')
+    expect(d.older, 'clearing the later one answers it').not.toHaveAccessibleDescription(expect.stringContaining(d.words))
+    d.type(d.newer, '75,000')
+    d.type(d.older, '80,000')
+    d.save()
+    expect(d.model.getSnapshot().draft.health.irmaaMagiSeed).toEqual([80_000, 75_000])
+    expect(d.closed()).toBe(1)
+  })
+
+  it('the older box cleared later is refused too; the older alone saves', () => {
+    const d = openAt([80_000, 75_000])
+    const before = d.model.getSnapshot().draft
+    d.type(d.older, '')
+    d.save()
+    expect(d.older).toHaveAccessibleDescription(expect.stringContaining(d.words))
+    expect(d.model.getSnapshot().draft).toBe(before)
+    cleanup()
+    const alone = openAt()
+    alone.type(alone.older, '80,000')
+    alone.save()
+    expect(alone.model.getSnapshot().draft.health.irmaaMagiSeed).toEqual([80_000])
+  })
+})

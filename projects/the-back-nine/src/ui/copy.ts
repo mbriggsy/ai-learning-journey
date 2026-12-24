@@ -13054,6 +13054,8 @@ export const slots = {
   irmaaSeedLabel: (year: number): string => `Income in ${year}`,
   /** Under the later of the two boxes: until he files, last year's return doesn't exist. */
   irmaaSeedEstimateHelp: (year: number): string => `If you haven’t filed your ${year} tax return yet, enter an estimate. Change it after you file.`,
+  /** The later year's income in and the older one blank: no save holds that pair. */
+  errIrmaaSeedOlderBlank: (older: number, newer: number): string => `Enter your income in ${older} too, or clear the one for ${newer}.`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one

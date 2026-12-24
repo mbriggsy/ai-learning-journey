@@ -398,7 +398,8 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
                 invalidMessage={copy.profileInvalidMoney}
                 readOnly={readOnly}
                 {...(check.fields.seed1 !== undefined ? { error: check.fields.seed1 } : {})}
-                onCommit={(v) => set('seed1', { seed: pair(form.seed, 1, v) })}
+                // Its only refusal sits under the older box, and clearing this one answers it.
+                onCommit={(v) => set('seed0', { seed: pair(form.seed, 1, v) })}
               />
             </DrawerFields>
           </section>

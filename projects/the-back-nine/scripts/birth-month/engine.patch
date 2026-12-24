@@ -1,0 +1,540 @@
+diff --git a/src/engine/benefitYear.ts b/src/engine/benefitYear.ts
+index 6da2da8..a225c8d 100644
+--- a/src/engine/benefitYear.ts
++++ b/src/engine/benefitYear.ts
+@@ -32,8 +32,15 @@ export interface PersonOffsets {
+    *  START at max(this person's claim, the higher earner's claim) and its END at the first death (it lives
+    *  only in the all-alive branch — once a spouse dies the §202 survivor benefit replaces it; plan §7). */
+   readonly spousalExcessAnnual: number
++  /** BIRTH: months paid in the claim year, and in the year the spousal excess starts. Absent: twelve. */
++  readonly claimMonths?: number
++  readonly spousalMonths?: number
+ }
+ 
++/** BIRTH: a yearly amount in its start year, by its months. */
++export const inStartYear = (annual: number, t: number, start: number, months: number | undefined): number =>
++  months === undefined || t !== start ? annual : Math.round((annual * 100 * months) / 12) / 100
++
+ /** The earnings test's crediting months IN EFFECT in one survivor year — see {@link survivorYearBenefit}. */
+ export interface SurvivorYearCredits {
+   /** On the survivor's own retirement benefit: 0 until the year after the survivor's FRA year. */
+@@ -137,7 +144,10 @@ export function survivorYearBenefit(
+         : adjustOwnBenefitAnnual(s.pia, s.socialSecurityClaimAge, s.birthYear, credits.survivorOwn)
+       : 0
+   const payableSurvivor = survivorEligible ? survivorStream : 0
+-  const paid = Math.max(ownStream, payableSurvivor)
++  const whole = Math.max(ownStream, payableSurvivor)
++  // BIRTH: in the survivor's own claim year the months before it pay the widow(er) benefit alone.
++  const k = t === sOff.claim ? sOff.claimMonths : undefined
++  const paid = k === undefined ? whole : Math.round(((payableSurvivor * (12 - k) + whole * k) * 100) / 12) / 100
+   const winner = paid === 0 ? 'none' : payableSurvivor > ownStream ? 'survivor' : 'own'
+   return { survivorIdx, deceasedIdx, deceased, survivorStartAge, survivorStream, survivorEligible, ownStream, paid, winner }
+ }
+@@ -182,7 +192,7 @@ export function bothAliveYearBenefit(
+   return {
+     ownStart,
+     spousalStart,
+-    own: t >= ownStart ? ownAnnual : 0,
+-    spousal: t >= spousalStart ? spousalAnnual : 0,
++    own: t >= ownStart ? inStartYear(ownAnnual, t, ownStart, offset.claimMonths) : 0,
++    spousal: t >= spousalStart ? inStartYear(spousalAnnual, t, spousalStart, offset.spousalMonths) : 0,
+   }
+ }
+diff --git a/src/engine/birthMonth.ts b/src/engine/birthMonth.ts
+new file mode 100644
+index 0000000..0454c66
+--- /dev/null
++++ b/src/engine/birthMonth.ts
+@@ -0,0 +1,21 @@
++/** SCRATCH ONLY (lane-birth's measurement; never on main). The birth months and the rules that read them, off a global the
++ *  measuring script sets. Unset, every reader below returns "not known" and each patched line takes main's own path.
++ *  A month is 1 to 12, a birthday in the middle of the month. `marketplaceAge` reads no month. */
++export type BirthRule = 'claim' | 'checks' | 'heldBack' | 'creditSooner' | 'medicare' | 'marketplaceAge' | 'hold' | 'pa'
++interface BirthConfig {
++  readonly months: readonly (number | undefined)[]
++  readonly rules: readonly BirthRule[]
++}
++const config = (): BirthConfig | undefined => (globalThis as { __BIRTH?: BirthConfig }).__BIRTH
++export const ruleOn = (rule: BirthRule): boolean => config()?.rules.includes(rule) ?? false
++export const monthFor = (rule: BirthRule, person: number): number | undefined => (ruleOn(rule) ? config()!.months[person] : undefined)
++
++/** Months of benefit in the calendar year a claim age is reached: from the birthday's month (20 CFR 404.311), but from the
++ *  month after it at 62, the first month 62 "throughout". Undefined: the month is not known (all twelve, as main pays). */
++export function claimYearMonths(person: number, claimAge: number): number | undefined {
++  const m = monthFor('claim', person)
++  // `checks` (with `claim`): counted when paid. Each month's benefit comes the month after (62 FR 6114, 26 U.S.C. 86(d)(5)).
++  return m === undefined ? undefined : Math.max(0, (claimAge <= 62 ? 12 - m : 13 - m) - (ruleOn('checks') ? 1 : 0))
++}
++/** Months of the 65th calendar year before Medicare starts (42 CFR 406.10(b)(1)): the birthday month is Medicare's. */
++export const monthsBeforeMedicare = (person: number): number => (monthFor('medicare', person) ?? 1) - 1
+diff --git a/src/engine/earningsTest.ts b/src/engine/earningsTest.ts
+index f54b1ff..31438fd 100644
+--- a/src/engine/earningsTest.ts
++++ b/src/engine/earningsTest.ts
+@@ -79,6 +79,7 @@ import {
+ import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
+ import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
+ import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
++import { monthFor, ruleOn } from '@engine/birthMonth'
+ import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
+ import type { PersonInputs } from '@shared/model'
+ 
+@@ -212,19 +213,26 @@ interface PersonFrame {
+   /** The survivor-FRA pair, for the widow(er) benefit's crediting and its recompute. */
+   readonly survivorFraYearAge: number
+   readonly survivorCreditBeforeAge: number
++  /** BIRTH: months of the FRA year before FRA, where the month is known. */
++  readonly knownPreFra: number | undefined
+ }
+ 
+-const frameFor = (birthYear: number): PersonFrame => {
++const frameFor = (birthYear: number, person: number): PersonFrame => {
+   const fraMonths = fraMonthsForBirthYear(birthYear, 'retirement')
+   const survivorFraMonths = fraMonthsForBirthYear(birthYear, 'survivor')
++  // BIRTH: with the month known, FRA falls in one month of one year.
++  const month = monthFor('heldBack', person) ?? monthFor('creditSooner', person)
++  const reached = month === undefined ? undefined : fraMonths + month - 1
++  const exact = monthFor('heldBack', person) !== undefined && reached !== undefined
+   return {
++    knownPreFra: reached === undefined ? undefined : reached % MONTHS,
+     fraMonths,
+     survivorFraMonths,
+-    fraYearAge: Math.floor((fraMonths + MONTHS - 1) / MONTHS),
++    fraYearAge: exact ? Math.floor(reached / MONTHS) : Math.floor((fraMonths + MONTHS - 1) / MONTHS),
+     // A December birth reaches FRA (fraMonths + 11) months after the January it was born in: that
+     // month's place in its calendar year is the count of pre-FRA months before it.
+-    fraYearMonthsAtMost: (fraMonths + MONTHS - 1) % MONTHS,
+-    creditBeforeAge: Math.floor(fraMonths / MONTHS),
++    fraYearMonthsAtMost: exact ? reached % MONTHS : (fraMonths + MONTHS - 1) % MONTHS,
++    creditBeforeAge: exact ? Math.floor(reached / MONTHS) + 1 : Math.floor(fraMonths / MONTHS),
+     survivorFraYearAge: Math.floor((survivorFraMonths + MONTHS - 1) / MONTHS),
+     survivorCreditBeforeAge: Math.floor(survivorFraMonths / MONTHS),
+   }
+@@ -315,7 +323,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+   assertPath(path)
+   const { people, offsets, deathOffsets, higherClaimOffset, horizonYears } = path
+   const n = people.length
+-  const frames = people.map((p) => frameFor(p.birthYear))
++  const frames = people.map((p, i) => frameFor(p.birthYear, i))
+   const exempt = exemptCentsFor(path.priceShift)
+   // A claim priced as early (reduced): the own benefit, and — under deemed filing, at the same claim
+   // age — the spousal excess.
+@@ -363,10 +371,14 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+   const auxEarly = [false, false]
+   let auxIsWidow = false
+   let widowPayable = 0
++  // BIRTH: the first month (0 to 12) each piece is paid in the year being composed.
++  const ownFrom = [0, 0]
++  const auxFrom = [0, 0]
+   let gross = 0
+ 
+   const compose = (t: number): void => {
+     ownA[0] = ownA[1] = auxA[0] = auxA[1] = 0
++    ownFrom[0] = ownFrom[1] = auxFrom[0] = auxFrom[1] = 0
+     let aliveCount = 0
+     for (let i = 0; i < n; i++) if (t < deathOffsets[i]!) aliveCount++
+     gross = 0
+@@ -381,8 +393,10 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+         const pieces = bothAliveYearBenefit(t, offsets[i]!, higherClaimOffset, ownAmount(i, t), spousalAmount(i, t))
+         gross += pieces.own
+         gross += pieces.spousal
+-        ownA[i] = pieces.own
+-        auxA[i] = pieces.spousal
++        ownA[i] = t >= pieces.ownStart ? ownAmount(i, t) : 0
++        auxA[i] = t >= pieces.spousalStart ? spousalAmount(i, t) : 0
++        if (t === pieces.ownStart) ownFrom[i] = MONTHS - (offsets[i]!.claimMonths ?? MONTHS)
++        if (t === pieces.spousalStart) auxFrom[i] = MONTHS - (offsets[i]!.spousalMonths ?? MONTHS)
+         ownStart[i] = pieces.ownStart
+         auxStart[i] = pieces.spousalStart
+         auxEarly[i] = claimedEarly[i]!
+@@ -413,10 +427,11 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+     ownStart[s] = offsets[s]!.claim
+     auxStart[s] = Math.max(deathOffsets[d]!, 60 - people[s]!.currentAge) // the first year the widow(er) benefit is payable
+     auxEarly[s] = sy.survivorStartAge * MONTHS < sFrame.survivorFraMonths
+-    if (sy.winner === 'own') ownA[s] = sy.paid
++    // BIRTH: a survivor's own claim year keeps the whole-year pieces for the test (its cash is `sy.paid`, by its months).
++    if (sy.winner === 'own') ownA[s] = sy.ownStream
+     else if (sy.winner === 'survivor') {
+       ownA[s] = sy.ownStream
+-      auxA[s] = sy.paid - sy.ownStream
++      auxA[s] = Math.max(sy.ownStream, sy.survivorEligible ? sy.survivorStream : 0) - sy.ownStream
+     }
+   }
+ 
+@@ -489,6 +504,8 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+         fullAux[i] = monthlyCents(auxA[i]!, `person ${i}'s ${auxIsWidow ? 'widow(er)' : 'spousal'} benefit`)
+         remOwn[i]!.fill(fullOwn[i]!)
+         remAux[i]!.fill(fullAux[i]!)
++        for (let m = 0; m < ownFrom[i]!; m++) remOwn[i]![m] = 0
++        for (let m = 0; m < auxFrom[i]!; m++) remAux[i]![m] = 0
+         dedOwn[i]!.fill(0)
+         dedAux[i]!.fill(0)
+       }
+@@ -563,12 +580,17 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+         let ownMonths = 0
+         let auxMonths = 0
+         for (let m = 0; m < MONTHS; m++) {
+-          withheldCents += fullOwn[i]! - remOwn[i]![m]! + (fullAux[i]! - remAux[i]![m]!)
++          const owedOwn = m < ownFrom[i]! ? 0 : fullOwn[i]!
++          const owedAux = m < auxFrom[i]! ? 0 : fullAux[i]!
++          withheldCents += owedOwn - remOwn[i]![m]! + (owedAux - remAux[i]![m]!)
+           paidCents += remOwn[i]![m]! + remAux[i]![m]!
+-          ownMonths += dedOwn[i]![m]!
+-          auxMonths += dedAux[i]![m]!
+-          if (remOwn[i]![m]! < fullOwn[i]!) reasons |= heldBackReason(dedOwn[i]![m]! === 1, age, frame.creditBeforeAge, frame.fraYearAge)
+-          if (remAux[i]![m]! < fullAux[i]!) reasons |= heldBackReason(dedAux[i]![m]! === 1, age, auxCreditAge, auxFraYearAge)
++          // BIRTH: a month from full retirement age on is never a crediting month (42 U.S.C. 402(q)(7)).
++          if (!(age === frame.fraYearAge && age < frame.creditBeforeAge && m >= frame.fraYearMonthsAtMost)) {
++            ownMonths += dedOwn[i]![m]!
++            auxMonths += dedAux[i]![m]!
++          }
++          if (remOwn[i]![m]! < owedOwn) reasons |= heldBackReason(dedOwn[i]![m]! === 1, age, frame.creditBeforeAge, frame.fraYearAge)
++          if (remAux[i]![m]! < owedAux) reasons |= heldBackReason(dedAux[i]![m]! === 1, age, auxCreditAge, auxFraYearAge)
+         }
+         if (age < frame.creditBeforeAge) ownCredits[i] = ownCredits[i]! + ownMonths
+         if (auxIsWidow) {
+@@ -583,6 +605,21 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+     // (R18). A year with withholding pays its remaining months, summed in exact cents: owed − withheld
+     // in floating point leaves a crumb (a year withheld in full read −3.6e-12).
+     paid[t] = withheldCents === 0 ? gross : paidCents / 100
++    // BIRTH: a credited benefit is paid from the month of full retirement age (20 CFR 404.412(b)), not the next January.
++    if (ruleOn('creditSooner') && !auxIsWidow) {
++      for (let i = 0; i < n; i++) {
++        const frame = frames[i]!
++        if (frame.knownPreFra === undefined || !(t < deathOffsets[i]!) || people[i]!.currentAge + t !== frame.fraYearAge) continue
++        const p = people[i]!
++        const share = (MONTHS - frame.knownPreFra) / MONTHS
++        if (ownCredits[i]! > 0 && ownA[i]! > 0) paid[t] = paid[t]! + (adjustOwnBenefitAnnual(p.pia, p.socialSecurityClaimAge, p.birthYear, ownCredits[i]) - offsets[i]!.socialSecurityReal) * share
++        if (spousalCredits[i]! > 0 && auxA[i]! > 0) {
++          const credits: BenefitCredits[] = people.map((_, j) => ({ own: 0, spousal: j === i ? spousalCredits[i]! : 0 }))
++          const all = householdBenefits(people.map((q) => ({ piaAnnual: q.pia, claimAge: q.socialSecurityClaimAge, birthYear: q.birthYear })), credits)
++          paid[t] = paid[t]! + (all[i]!.spousalExcessAnnual - offsets[i]!.spousalExcessAnnual) * share
++        }
++      }
++    }
+   }
+ 
+   return {
+diff --git a/src/engine/healthOverlay.ts b/src/engine/healthOverlay.ts
+index 2ce3c4a..bd5128d 100644
+--- a/src/engine/healthOverlay.ts
++++ b/src/engine/healthOverlay.ts
+@@ -39,6 +39,7 @@
+  *      AGI, the federal tax or the surtax. Touching the MAGIs alone would still understate IRMAA-MAGI (the taxable SS
+  *      feeding it is computed from the provisional income), and the provisional income alone would understate both.
+  */
++import { monthsBeforeMedicare } from '@engine/birthMonth'
+ import {
+   acaAgeRatingCurve,
+   acaApplicablePercentageByCoverageYear,
+@@ -448,10 +449,12 @@ export function slidingScalePtc(
+   slcsp: number,
+   fplDollar: number,
+   table: AcaApplicablePercentageTable,
++  /** BIRTH: the share of the year's months anyone holds a marketplace policy (26 U.S.C. 36B(b)(2): a sum over months). */
++  monthsShare = 1,
+ ): number {
+   const fplFraction = magi / fplDollar
+   if (fplFraction < table.eligibilityFloorFplFraction) return 0
+-  const contribution = applicableContributionFraction(fplFraction, table) * magi
++  const contribution = applicableContributionFraction(fplFraction, table) * magi * monthsShare
+   return Math.max(0, slcsp - contribution)
+ }
+ 
+@@ -517,6 +520,7 @@ export function solveAcaFundedGross(
+   table: AcaApplicablePercentageTable,
+   fundNet: FundNet,
+   outsideIncome: number,
++  monthsShare = 1,
+ ): AcaSolution {
+   // (1) R19 backstop — finiteness FIRST (a NaN sails through every relational guard; insight 010).
+   // validateParams shields `simulate`; this is the engine's own fail-loud backstop for a direct
+@@ -534,7 +538,7 @@ export function solveAcaFundedGross(
+     const sol = fundNet(baseNet + p)
+     const magi = marketplaceIncome(sol.components, outsideIncome)
+     if (!Number.isFinite(magi)) throw new Error('[healthOverlay] non-finite ACA-MAGI in the ACA solve (insight 010 — finiteness before any compare)')
+-    const ptc = slidingScalePtc(magi, slcsp, fplDollar, table)
++    const ptc = slidingScalePtc(magi, slcsp, fplDollar, table, monthsShare)
+     const netPremium = Math.max(0, enrolled - Math.min(ptc, enrolled))
+     return { sol, magi, ptc, netPremium }
+   }
+@@ -1308,7 +1312,9 @@ export interface PremiumSplitInputs {
+  */
+ export function premiumsByPerson(inputs: PremiumSplitInputs): readonly PersonPremiums[] {
+   const { ages, alive, medicareEnrolledIndices: enrolled } = inputs
+-  const factors = ages.map((age, i) => (inputs.marketplacePriced && alive[i] === true && age < 65 ? marketplaceAgeFactor(age) : 0))
++  const factors = ages.map((age, i) =>
++    inputs.marketplacePriced && alive[i] === true && age <= 65 ? marketplaceAgeFactor(age) * (age < 65 ? 1 : monthsBeforeMedicare(i) / 12) : 0,
++  )
+   const factorSum = factors.reduce((a, b) => a + b, 0)
+   if ((inputs.acaNet > 0 && !(factorSum > 0)) || (inputs.medicare > 0 && enrolled.length === 0)) {
+     throw new Error('[healthOverlay] a premium was charged in a year with nobody in the household to carry it — a defect')
+diff --git a/src/engine/simulate.ts b/src/engine/simulate.ts
+index e134d88..4655610 100644
+--- a/src/engine/simulate.ts
++++ b/src/engine/simulate.ts
+@@ -37,6 +37,7 @@ import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } f
+ import { portfolioTotal } from '@engine/sequencing'
+ import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
+ import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
++import { claimYearMonths, ruleOn } from '@engine/birthMonth'
+ import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
+ import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
+ import { workingYearBottomLine } from '@engine/moneyGrain'
+@@ -481,7 +482,12 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
+     claimAge: p.socialSecurityClaimAge,
+     birthYear: p.birthYear,
+   }))
+-  const benefits = householdBenefits(benefitPeople)
++  // BIRTH: a claim at 62 starts at 62 and one month (20 CFR 404.311(a)(2)), so it is reduced for 59 months, not 60.
++  const later = people.map((p, i) => (p.socialSecurityClaimAge === 62 && claimYearMonths(i, 62) !== undefined ? 1 : 0))
++  const whole = householdBenefits(benefitPeople)
++  const benefits = later.includes(1)
++    ? householdBenefits(benefitPeople, later.map((x, i) => ({ own: x, spousal: (whole[i]?.spousalExcessAnnual ?? 0) > 0 ? x : 0 })))
++    : whole
+   const offsets: PersonOffsets[] = people.map((p, i) => ({
+     retire: p.retirementAge - p.currentAge,
+     claim: p.socialSecurityClaimAge - p.currentAge,
+@@ -493,6 +499,17 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
+   }))
+   let higherIdx = 0
+   for (let i = 1; i < people.length; i++) if ((people[i]?.pia ?? 0) > (people[higherIdx]?.pia ?? 0)) higherIdx = i
++  // BIRTH: the months of each start year, where a month is known. The spousal excess starts with the later of the two claims.
++  if (ruleOn('claim')) {
++    const own = people.map((p, i) => claimYearMonths(i, p.socialSecurityClaimAge))
++    const high = offsets[higherIdx]
++    const highMonths = own[higherIdx]
++    offsets.forEach((o, i) => {
++      const mine = own[i]
++      const spousal = high === undefined || o.claim > high.claim ? mine : o.claim < high.claim ? highMonths : mine === undefined || highMonths === undefined ? undefined : Math.min(mine, highMonths)
++      offsets[i] = { ...o, ...(mine !== undefined ? { claimMonths: mine } : {}), ...(spousal !== undefined ? { spousalMonths: spousal } : {}) }
++    })
++  }
+   return { offsets, higherClaimOffset: offsets[higherIdx]?.claim ?? 0 }
+ }
+ 
+diff --git a/src/engine/taxOverlay.ts b/src/engine/taxOverlay.ts
+index 1449892..3620eb1 100644
+--- a/src/engine/taxOverlay.ts
++++ b/src/engine/taxOverlay.ts
+@@ -148,6 +148,7 @@ import {
+   type CommittedYearIncome,
+   type LineFrame,
+ } from '@engine/magiLandscape'
++import { monthFor, monthsBeforeMedicare } from '@engine/birthMonth'
+ import { premiumsByPerson, solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, medicareExtrasGrowth, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
+ import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
+ import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
+@@ -891,6 +892,19 @@ export { ordinaryIncomeTax, taxableSocialSecurity, capitalGainsTax, ordinaryPlus
+ // Ages
+ // =========================================================================
+ 
++/** BIRTH: (someone 65 in the plan's first year gives no marketplace price, so that year stays main's: all Medicare.)
++ *  Months of year t a living person in their 65th year holds a marketplace policy, before Medicare starts. */
++function monthsBeforeMedicareIn(household: Household, living: readonly (OverlayPerson | undefined)[], t: number): readonly [number, number] {
++  const of = (p: OverlayPerson | undefined, i: number): number =>
++    p !== undefined && living.includes(p) && t > 0 && ageInSimYear(p, household.startCalendarYear, t) === AGE_65_THRESHOLD ? monthsBeforeMedicare(i) : 0
++  return [of(household.owner, 0), of(household.spouse, 1)]
++}
++/** BIRTH: the share of year t's months anyone living is on the marketplace: 1 while someone is under 65, else the longest
++ *  stretch before a 65th birthday; 0 closes the year, as main's `pre65 > 0` does. */
++function marketplaceShare(household: Household, regime: ResolvedYear, t: number): number {
++  if (regime.livingCount - regime.count65 > 0) return 1
++  return Math.max(...monthsBeforeMedicareIn(household, [regime.rmdOwner, regime.rmdSpouse], t)) / 12
++}
+ function ageInSimYear(person: OverlayPerson, startCalendarYear: number, t: number): number {
+   return startCalendarYear + t - person.birthYear
+ }
+@@ -1039,6 +1053,13 @@ export interface OverlayYearContext extends ResolvedYear {
+  * (`workingYearLedger.ts`, the pay check's KTD12) both read it, so the two can never disagree on a year's household. The living
+  * set is resolveYear's (`householdYears[t]`, else the static household). Reads ZERO draws (CRN-safe).
+  */
++/** BIRTH: a person born January to June reaches 59½ in the year they turn 59; a conversion can wait for that day. */
++function qualifiedAgeIn(p: OverlayPerson, household: Household, t: number): number {
++  const age = ageInSimYear(p, household.startCalendarYear, t)
++  const m = monthFor('pa', p === household.owner ? 0 : 1)
++  return age === 59 && m !== undefined && m <= 6 ? 60 : age
++}
++
+ export function overlayYearContext(
+   household: Household,
+   householdYears: readonly HouseholdYear[],
+@@ -1053,7 +1074,7 @@ export function overlayYearContext(
+   const livingPeople = [resolved.rmdOwner, resolved.rmdSpouse].filter((p): p is OverlayPerson => p !== undefined)
+   const minLivingAge =
+     livingPeople.length > 0
+-      ? Math.min(...livingPeople.map((p) => ageInSimYear(p, household.startCalendarYear, t)))
++      ? Math.min(...livingPeople.map((p) => qualifiedAgeIn(p, household, t)))
+       : Number.POSITIVE_INFINITY
+   const state = household.retirementState
+   return {
+@@ -1215,6 +1236,8 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
+   if (partBYear === undefined) {
+     throw new Error(`[taxOverlay] the Part B pricing schedule does not cover sim year ${t} — it is built for the run's whole horizon`)
+   }
++  // BIRTH: a person's 65th year is billed from the birthday month.
++  const before = monthsBeforeMedicareIn(household, year.medicareEnrolledIndices.map((i) => (i === 0 ? household.owner : household.spouse)), t)
+   // One tier lookup prices the bill and its surcharge slice, at the year's own trend scales — the
+   // readout's base = cost − surcharge is exact by construction.
+   const bill = medicareAnnualCharge(
+@@ -1228,7 +1251,11 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
+   let extras = 0
+   if (inputs.medicareExtrasMonthly !== undefined) {
+     const growth = medicareExtrasGrowth(household.startCalendarYear, household.startCalendarYear + t)
+-    for (const idx of year.medicareEnrolledIndices) extras += medicareExtrasForYear(inputs.medicareExtrasMonthly, idx, growth)
++    for (const idx of year.medicareEnrolledIndices) extras += medicareExtrasForYear(inputs.medicareExtrasMonthly, idx, growth) * (1 - before[idx as 0 | 1] / 12)
++  }
++  if (before[0] + before[1] > 0) {
++    const share = year.medicareEnrolledIndices.reduce((s, i) => s + 1 - before[i as 0 | 1] / 12, 0) / year.medicareEnrolledCount
++    return { cost: bill.cost * share, surcharge: bill.surcharge * share, extras }
+   }
+   return { cost: bill.cost, surcharge: bill.surcharge, extras }
+ }
+@@ -1414,8 +1441,28 @@ export function retirementHeldAt(
+   rothOwners: readonly boolean[],
+   startCalendarYear: number,
+   t: number,
++  /** BIRTH: the taxable savings, each person's pre-tax savings, and what the year must fund (its premium at full price). */
++  taxable = 0,
++  pretaxOf: readonly number[] = [],
++  need = 0,
+ ): { readonly owners: readonly boolean[]; readonly roth: boolean } | undefined {
+-  const owners = people.map((p, i) => alive[i] === true && ageInSimYear(p, startCalendarYear, t) < PENALTY_FREE_AGE)
++  const owners = people.map((p, i) => {
++    if (alive[i] !== true) return false
++    const age = ageInSimYear(p, startCalendarYear, t)
++    const m = monthFor('hold', i)
++    // 59½ falls six months after the 59th birthday. In that calendar year the accounts open, if other savings cover the
++    // months before it (a mid-month birthday); else they stay shut all year, main's own reading of a year under the line.
++    const shutMonths = m === undefined ? undefined : age === 59 && m <= 6 ? m + 5.5 : age === 60 && m >= 7 ? m - 6.5 : undefined
++    // Other savings: the taxable account, and a spouse's accounts already open all year (an open Roth and the HSA left out).
++    if (shutMonths !== undefined) {
++      const open = pretaxOf.reduce((s, x, j) => {
++        const a = ageInSimYear(people[j]!, startCalendarYear, t)
++        return j !== i && (a > 60 || (a === 60 && (monthFor('hold', j) ?? 1) <= 6)) ? s + x : s
++      }, 0)
++      return taxable + open < (need * shutMonths) / 12
++    }
++    return age < PENALTY_FREE_AGE
++  })
+   if (!owners.includes(true)) return undefined
+   return { owners, roth: rothOwners.some((owns, i) => owns && (alive[i] === true ? owners[i] === true : true)) }
+ }
+@@ -2720,7 +2767,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
+       // line or over the cliff), and its components are the gross-up's at net 0, the ones the history entry reads.
+       let acaNet = 0
+       const enrolled = inputs.enrolledPremium[t]
+-      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && regime.livingCount - regime.count65 > 0) {
++      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && marketplaceShare(household, regime, t) > 0) {
+         if (inputs.bridgeYearMask[t] === true) {
+           throw new Error(
+             `[taxOverlay] a priced ACA year cannot land on BRIDGE year ${t} — ACA-MAGI is wage-blind ` +
+@@ -2736,6 +2783,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
+           acaTableFor(regime.calendarYear),
+           (netTotal) => solveGrossWithdrawal(netTotal, ctx),
+           0, // nobody works in a priced tail year (a clamped one is walked above, never priced)
++          marketplaceShare(household, regime, t),
+         ).netPremium
+       }
+       premiums = { acaNet, medicare: charge.cost, irmaaSurcharge: charge.surcharge, medicareExtras: charge.extras }
+@@ -3947,7 +3995,7 @@ export function runTaxAwareDecumulation(
+       // AGE GATE (red-team blocker): ACA prices ONLY when ≥1 living member is pre-65. With every living
+       // member ≥ 65 (all on Medicare) there is no marketplace household — zero the ACA cost (post-65 is
+       // IRMAA's job above), never a phantom subsidy. pre65 = livingCount − living-65+.
+-      const pre65 = regime.livingCount - regime.count65
++      const pre65 = marketplaceShare(config.household, regime, t)
+       const enrolledThisYear = enrolledPremium[t]
+       // The per-year ACA price/skip gate (`acaTableFor !== undefined` IS the healthcareEnabled gate; the
+       // up-front backstop already rejected any PRESENT non-finite/negative enrolled/slcsp). A priced year
+@@ -4145,7 +4193,7 @@ export function runTaxAwareDecumulation(
+     // held money (it is not a withdrawal), and what it moves stays held in the Roth pot. Nothing held ⇒ the pool itself.
+     const heldThisYear =
+       rothOwnersNow !== undefined && alive !== null && household
+-        ? retirementHeldAt(people, alive, rothOwnersNow, household.startCalendarYear, t)
++        ? retirementHeldAt(people, alive, rothOwnersNow, household.startCalendarYear, t, buckets.taxable, pretaxLedger ?? [], (beforeSettle?.fundingNet ?? net) + (enrolledPremium[t] ?? 0))
+         : undefined
+     const holdLedger = pretaxLedger
+     const holdRmd = perRmd
+@@ -4213,6 +4261,7 @@ export function runTaxAwareDecumulation(
+           before.aca.table,
+           fundNet,
+           before.aca.outsideIncome,
++          marketplaceShare(before.household, before.regime, t),
+         )
+         solved = { grossUpCtx, components: aca.components, aca: { netPremium: aca.netPremium, overCliff: aca.overCliff } }
+         grossWithdrawal = aca.gross
+@@ -4254,7 +4303,7 @@ export function runTaxAwareDecumulation(
+         enrolledForRail !== undefined &&
+         Number.isFinite(enrolledForRail) &&
+         enrolledForRail > 0 &&
+-        yearRegime.livingCount - yearRegime.count65 > 0
++        marketplaceShare(household, yearRegime, t) > 0
+           ? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))
+           : null
+       // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
+diff --git a/src/intake/intakeMap.ts b/src/intake/intakeMap.ts
+index 25335fa..6b2db74 100644
+--- a/src/intake/intakeMap.ts
++++ b/src/intake/intakeMap.ts
+@@ -32,7 +32,8 @@
+  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
+  * candidate (never reshapes — its §3b contract).
+  */
+-import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
++import { monthsBeforeMedicare, ruleOn } from '@engine/birthMonth'
++import { marketplaceAgeFactor as mainAgeFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
+ import { cpiGrowth, priceFrameBase, priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
+ import {
+   expandRothConversion,
+@@ -522,6 +523,9 @@ export function householdStockWeight(d: ScenarioDraft): number | null {
+  *  premiums for one fixed age have outgrown prices by each sim year
+  *  (`healthOverlay.marketplaceGrowthFactors`), required, so no caller can price a later
+  *  year at today's quote without saying so. Exported for the test battery. */
++/** BIRTH: a policy is priced at the age on the day it starts, January 1: a year under the age reached that year. */
++const ageFactor = (age: number): number => mainAgeFactor(ruleOn('marketplaceAge') ? age - 1 : age)
++
+ export function escalateQuote(
+   monthlyToday: number,
+   ages: readonly number[],
+@@ -530,14 +534,16 @@ export function escalateQuote(
+ ): readonly number[] {
+   const members = ages.filter((a) => a < 65)
+   if (members.length === 0) return new Array<number>(horizonYears).fill(0)
++  const months = ages.flatMap((a, i) => (a < 65 ? [monthsBeforeMedicare(i)] : []))
+   const factorSum = members.reduce((s, a) => s + ageFactor(a), 0)
+   const out: number[] = []
+   for (let t = 0; t < horizonYears; t += 1) {
+     let yearTotal = 0
+     const grown = growth[t]
+     if (grown === undefined) throw new Error(`[intakeMap] escalateQuote: no growth factor for sim year ${t}`)
+-    for (const age of members) {
++    for (const [j, age] of members.entries()) {
+       const ageAtT = age + t
++      if (ageAtT === 65 && months[j]! > 0) yearTotal += ((monthlyToday * ageFactor(65)) / factorSum) * (months[j]! / 12)
+       if (ageAtT >= 65) continue // their 65th sim-year ends their ACA pricing
+       const share = monthlyToday * (ageFactor(age) / factorSum)
+       yearTotal += share * (ageFactor(ageAtT) / ageFactor(age))
+diff --git a/src/intake/marketplaceFigures.ts b/src/intake/marketplaceFigures.ts
+index f035116..5f8df6a 100644
+--- a/src/intake/marketplaceFigures.ts
++++ b/src/intake/marketplaceFigures.ts
+@@ -12,6 +12,7 @@
+  * `enrolledPremiumMonthlyToday` or `slcspMonthlyToday`. A place that no longer fits the state prices nothing, so both
+  * figures are asked again rather than read from the wrong county.
+  */
++import { ruleOn } from '@engine/birthMonth'
+ import {
+   countyMarketplaceQuote,
+   MARKETPLACE_PRICES_DUE_ON,
+@@ -94,9 +95,10 @@ export function b9Prices(d: MarketplaceInputs): B9Prices | null {
+   const area = marketplaceAreaOf(d)
+   const ages = marketplaceAges(d)
+   if (area === undefined || ages === null) return null
++  const priced = ruleOn('marketplaceAge') ? ages.map((a) => Math.max(21, a - 1)) : ages
+   const places = marketplacePlaces(d.retirementState)
+   const county = places?.kind === 'counties' ? (places.counties.find((c) => c.fips === area)?.name ?? null) : null
+-  const quote: MarketplaceQuote | null = county === null ? stateAverageMarketplaceQuote(area, ages) : countyMarketplaceQuote(area, ages)
++  const quote: MarketplaceQuote | null = county === null ? stateAverageMarketplaceQuote(area, priced) : countyMarketplaceQuote(area, priced)
+   if (quote === null) return null
+   const inPlanYear = (monthly: number): number => quoteInPlanYear(monthly, quote.coverageYear, d.startCalendarYear)
+   return {

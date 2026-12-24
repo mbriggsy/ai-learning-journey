@@ -539,11 +539,13 @@ export function detailsView(input: DetailsInput): DetailsView {
       ...(medicareRows.length === 0
         ? []
         : [
-            slots.taxStratIrmaaLineNote(
-              pinned.billYear,
-              formatEnteredDollar(pinned.tiers[0]!.mfjMagiThreshold),
-              formatEnteredDollar(pinned.tiers[0]!.singleMagiThreshold),
-            ),
+            run.meta.people.length === 1
+              ? slots.taxIrmaaLineNoteOne(pinned.billYear, formatEnteredDollar(pinned.tiers[0]!.singleMagiThreshold))
+              : slots.taxStratIrmaaLineNote(
+                  pinned.billYear,
+                  formatEnteredDollar(pinned.tiers[0]!.mfjMagiThreshold),
+                  formatEnteredDollar(pinned.tiers[0]!.singleMagiThreshold),
+                ),
           ]),
       ...scope,
     ],

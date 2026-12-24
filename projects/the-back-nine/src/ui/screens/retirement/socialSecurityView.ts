@@ -34,6 +34,7 @@ import { birthMonthsOf } from '../../birthMonthWords'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { countedPia, hasBenefitToStart } from '@intake/benefitCut'
+import { survivorBenefitOf } from '@intake/survivorBenefit'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { LedgerYearRow, WhatIfLeverV6 } from '@shared/model'
@@ -120,8 +121,9 @@ export type ClaimChoices =
       /** A line per person whose age is fixed (already claiming, or no benefit). */
       readonly fixed: readonly string[]
     }
-  /** Everyone with a benefit already claims it: no choice left. */
-  | { readonly kind: 'all-claimed'; readonly people: readonly ClaimPerson[] }
+  /** Everyone with a benefit already claims it: no choice left. `survivorLine`: on a plan for the one left, the benefit on the
+   *  record of the one who passed, which can be the only one there is. */
+  | { readonly kind: 'all-claimed'; readonly people: readonly ClaimPerson[]; readonly survivorLine?: string }
   /** No one has a benefit. */
   | { readonly kind: 'none' }
 
@@ -190,6 +192,16 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
   })
 }
 
+/** On a plan for the one left, what the record of the one who passed pays and from when; null on any other plan, and where it
+ *  pays nothing. The larger of the two is what a year counts, so their own benefit alone is never "your Social Security". */
+export function survivorLineOf(draft: ScenarioDraft): string | null {
+  const s = survivorBenefitOf(draft)
+  if (s === null) return null
+  const left = draft.people[0]
+  const held = left.workStatus === 'working' && s.age <= fraWholeYears(left.birthYear!)
+  return slots.claimsSurvivorOne(tablePerson(draft, 1, 0, 0).possessive, formatDeltaDollar(s.yearlyReal), s.ahead ? s.year : null, s.waitsForJanuary, held, hasBenefitToStart(draft, 0))
+}
+
 /** Each strategy's age for one person who chooses. */
 function ageFor(id: Exclude<StrategyId, 'searched'>, p: ClaimPerson): number {
   if (id === 'plan') return p.planAge
@@ -205,7 +217,9 @@ const listWords = (items: readonly string[]): string => (items.length <= 1 ? (it
 export function claimStrategies(draft: ScenarioDraft, found: readonly number[] | null = null): ClaimChoices {
   const people = claimPeople(draft)
   const choosers = people.filter((p) => p.chooser)
+  const survivorLine = survivorLineOf(draft)
   if (choosers.length === 0) {
+    if (survivorLine !== null) return { kind: 'all-claimed', people, survivorLine }
     return people.some((p) => p.claimed && p.benefit > 0) ? { kind: 'all-claimed', people } : { kind: 'none' }
   }
   // Past full retirement age, starting "at" it can only mean starting now: with every chooser past it the choice goes, and
@@ -220,7 +234,8 @@ export function claimStrategies(draft: ScenarioDraft, found: readonly number[] |
       const age = ages[i]
       if (age !== null && age !== undefined && age !== p.planAge) bundle.push({ kind: 'claim-age', personIndex: p.index, claimAge: age })
     })
-    return { id, label: LABEL[id], phrase: PHRASE[id], ages, bundle }
+    const one = id === 'plan' && draft.forOne !== undefined
+    return { id, label: one ? copy.claimsStrategyPlanOne : LABEL[id], phrase: one ? copy.claimsPhrasePlanOne : PHRASE[id], ages, bundle }
   })
   const kept: ClaimStrategy[] = []
   const groups: ClaimStrategy[][] = []
@@ -248,7 +263,7 @@ export function claimStrategies(draft: ScenarioDraft, found: readonly number[] |
     if (p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsFixedSpousalPending(capitalize(p.words.mid), p.words.you, p.words.possessive, other.words.mid, other.words.you)
     return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack, draft.socialSecurityCutPct !== undefined)
   }
-  const fixed = people.filter((p) => !p.chooser).map(fixedLine)
+  const fixed = [...people.filter((p) => !p.chooser).map(fixedLine), ...(survivorLine !== null ? [survivorLine] : [])]
   return { kind: 'choices', people, strategies: kept, coincide, fixed }
 }
 
@@ -484,7 +499,8 @@ export function claimsComparisonView(input: ClaimsComparisonInput): ClaimsCompar
   const items = pickerItems(strategies)
   const fixedNotes = [...choices.fixed, ...choices.coincide]
   const words = (w: string): ClaimsComparisonView => ({ kind: 'words', words: w, a, b, items, side: fixedNotes })
-  if (a === b) return words(copy.claimsPickTwo)
+  const one = choices.people.length === 1
+  if (a === b) return words(one ? copy.claimsPickTwoOne : copy.claimsPickTwo)
   const sa = strategies.find((s) => s.id === a)!
   const sb = strategies.find((s) => s.id === b)!
   const got = readyOrWords([input.rows[a], input.rows[b]])
@@ -533,8 +549,8 @@ export function claimsComparisonView(input: ClaimsComparisonInput): ClaimsCompar
   if (!cumulativeChart) {
     const diff = snapToGrain(lifetimeTotal(ya)) - snapToGrain(lifetimeTotal(yb))
     const fig = formatDeltaDollar(diff)
-    if (fig === '0') return { ...base, hero: copy.claimsAboutSame, heroLine: slots.claimsSameLine(sa.phrase, sb.phrase) }
-    return { ...base, hero: slots.claimsMoreHero(fig, diff > 0 ? 'more' : 'less'), heroLine: slots.claimsMoreLine(sa.phrase, sb.phrase) }
+    if (fig === '0') return { ...base, hero: copy.claimsAboutSame, heroLine: (one ? slots.claimsSameLineOne : slots.claimsSameLine)(sa.phrase, sb.phrase) }
+    return { ...base, hero: slots.claimsMoreHero(fig, diff > 0 ? 'more' : 'less'), heroLine: (one ? slots.claimsMoreLineOne : slots.claimsMoreLine)(sa.phrase, sb.phrase) }
   }
   const t = breakEvenIndex(va, vb)
   const year = (i: number) => meta.startCalendarYear + i
@@ -607,6 +623,7 @@ export type ClaimsSummaryView =
 export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView {
   const { choices, rule } = input.notes
   const fixedNotes = [...choices.fixed, ...choices.coincide]
+  const one = choices.people.length === 1
   const strategies = choices.strategies
   const got = readyOrWords(strategies.map((s) => input.rows[s.id]))
   if ('words' in got) return { kind: 'words', words: got.words, side: fixedNotes }
@@ -629,7 +646,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
     const odds = oddsWords(reading.reading, r.meta.startCalendarYear)
     const figure = total === null ? copy.claimsNoTotal : slots.claimsFigure(formatDeltaDollar(total))
     const compactFigure = total === null ? copy.claimsNoTotal : slots.claimsFigure(compactDollars(total))
-    return { id: s.id, name: s.label, total, figure, compactFigure, odds, role: s.id === 'plan' ? 'compared' : 'alternative', point: slots.claimsBarPoint(s.label, figure, odds, rule) }
+    return { id: s.id, name: s.label, total, figure, compactFigure, odds, role: s.id === 'plan' ? 'compared' : 'alternative', point: (one ? slots.claimsBarPointOne : slots.claimsBarPoint)(s.label, figure, odds, rule) }
   })
   const totals = bars.flatMap((b) => (b.total === null ? [] : [b.total]))
   const lattice = niceLattice(Math.max(1, ...totals))
@@ -656,12 +673,12 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
     heroLine: top === null ? '' : slots.claimsSummaryLine(leadPhrase, leaders.length, totals.length < bars.length),
     oddsLine:
       leaders.length === 1 && leaders[0]!.id !== 'plan' && planBar !== undefined
-        ? slots.claimsSummaryOdds(said(leaders[0]!), said(planBar), rule)
+        ? (one ? slots.claimsSummaryOddsOne : slots.claimsSummaryOdds)(said(leaders[0]!), said(planBar), rule)
         : planBar !== undefined
-          ? slots.claimsSummaryOddsPlan(said(planBar), rule)
+          ? (one ? slots.claimsSummaryOddsPlanOne : slots.claimsSummaryOddsPlan)(said(planBar), rule)
           : '',
-    description: copy.claimsBarsDescription,
-    side: [rule === null ? copy.claimsOddsNote : slots.claimsOddsNoteWithout(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : [])],
+    description: one ? copy.claimsBarsDescriptionOne : copy.claimsBarsDescription,
+    side: [rule === null ? (one ? copy.claimsOddsNoteOne : copy.claimsOddsNote) : (one ? slots.claimsOddsNoteWithoutOne : slots.claimsOddsNoteWithout)(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : [])],
     fixed: under ? [] : fixedNotes,
     notes,
     updating: ready.some((r) => r.updating) || shownReadings.some((r) => r.updating),
@@ -682,15 +699,23 @@ export interface ClaimsSettledView {
  *  steady lifespans), which no spending rule moves, and the plan's "rule-invariant readers take no line" holds. The
  *  run-out year is a spending outcome: Guardrails with a typed starting share acts on a steady market
  *  (`spendingRule.ts`, the scale set from the typed rate and the test `x = m × steadySavings ÷ savings ÷ scale`). */
-export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null, cut = false): ClaimsSettledView {
+export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null, cut = false, survivorLine?: string): ClaimsSettledView {
+  const one = people.length === 1
+  const own = one ? people[0]! : null
   const each = people.map((p) =>
     p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit), p.heldBack, cut) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
   )
-  const lines = [copy.claimsNoChoiceLeft, ...each]
+  const lines =
+    own === null
+      ? [copy.claimsNoChoiceLeft, ...each]
+      : [
+          ...(own.benefit > 0 ? [copy.claimsNoChoiceLeftOne, slots.claimsReceivesOne(formatDeltaDollar(own.benefit), own.heldBack, cut)] : [copy.claimsNoOwnBenefitOne]),
+          ...(survivorLine !== undefined ? [survivorLine] : []),
+        ]
   if (plan.kind !== 'ready') return { lines: [...lines, plan.kind === 'withheld' ? plan.words : plan.kind === 'error' ? copy.claimsRunsError : copy.claimsRunsWaiting], notes: [] }
   const last = lastIndexOf(plan.meta, plan.rows)
   const out = ranOutBefore(plan.meta, plan.rows)
-  const total = slots.claimsLifetimeTotal(formatDeltaDollar(snapToGrain(lifetimeTotal(yearly(plan.rows, last)))))
+  const total = (one ? slots.claimsLifetimeTotalOne : slots.claimsLifetimeTotal)(formatDeltaDollar(snapToGrain(lifetimeTotal(yearly(plan.rows, last)))))
   return {
     lines: [...lines, out === null ? total : slots.claimsRanOut(copy.claimsStrategyPlan, plan.meta.startCalendarYear + out), ...(plan.updating ? [copy.answerRefiguringCaption] : [])],
     notes: [...runNotes(plan.meta, planClockYears, people), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null && out !== null ? [ruleClause] : [])],
@@ -708,9 +733,24 @@ export interface ClaimsSteps {
   readonly asOf?: string
 }
 
+/** The steps of the one left, in the order they come: their own benefit, and the survivor benefit where it starts in the plan and
+ *  is ever the larger of the two at this choice's age. */
+function stepsForOne(strategy: ClaimStrategy, p: ClaimPerson, draft: ScenarioDraft, planClockYears: number): ClaimsSteps {
+  const start = draft.startCalendarYear
+  const age = strategy.ages[0] ?? p.planAge
+  const s = survivorBenefitOf(draft, age)
+  const steps = [
+    { year: start + (age - p.currentAge), words: slots.claimsStepOwnOne(age, start + (age - p.currentAge)) },
+    ...(s !== null && s.ahead && s.larger ? [{ year: s.year, words: slots.claimsStepSurvivorOne(tablePerson(draft, 1, 0, 0).possessive, s.age, s.year) }] : []),
+  ].sort((a, b) => a.year - b.year)
+  const asOf = asOfLine(start, planClockYears)[0]
+  return { heading: slots.claimsStepsHeading(strategy.label), steps: steps.map((x) => x.words), note: copy.claimsStepsNote, ...(asOf !== undefined ? { asOf } : {}) }
+}
+
 /** The numbered filing instructions composed from strategy A (RightCapital's Action Items here are instructions).
  *  `planClockYears` is the plan's age in years: the ages and years are the build year's, said once where that is past. */
-export function claimsSteps(strategy: ClaimStrategy, people: readonly ClaimPerson[], startCalendarYear: number, planClockYears: number): ClaimsSteps {
+export function claimsSteps(strategy: ClaimStrategy, people: readonly ClaimPerson[], startCalendarYear: number, planClockYears: number, draft?: ScenarioDraft): ClaimsSteps {
+  if (draft?.forOne !== undefined) return stepsForOne(strategy, people[0]!, draft, planClockYears)
   const steps = people.map((p) => {
     const who = capitalize(p.words.mid)
     const age = strategy.ages[p.index]

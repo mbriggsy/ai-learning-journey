@@ -1981,14 +1981,14 @@ export default function Shell({
     if (!onClaims) return null
     if (claimsAnswer === null || claimChoices === null) return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const start = claimsAnswer.draft.startCalendarYear
-    if (claimChoices.kind === 'none') return { kind: 'words', words: claimsAnswer.draft.socialSecurityCutPct !== undefined && claimsAnswer.draft.people.some((p) => (p.pia ?? 0) > 0) ? copy.claimsNoneCut : copy.claimsNone }
+    if (claimChoices.kind === 'none') return { kind: 'words', words: claimsAnswer.draft.socialSecurityCutPct !== undefined && (claimsAnswer.draft.people.some((p) => (p.pia ?? 0) > 0) || (claimsAnswer.draft.forOne?.record?.pia ?? 0) > 0) ? copy.claimsNoneCut : claimsAnswer.draft.forOne !== undefined ? copy.claimsNoneOne : copy.claimsNone }
     // A committed answer whose plan run is withheld (no dates, no run behind the date, no yearly ledger): page words.
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
     const clock = answerAnchor.yearsSincePlanBuilt
     // R23 (gap 9's U9): every claim strategy runs with spending as entered, the plan's own included.
     const ruleClause = planRuleScope(claimsAnswer)
-    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause, claimsAnswer.draft.socialSecurityCutPct !== undefined) }
+    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause, claimsAnswer.draft.socialSecurityCutPct !== undefined, claimChoices.survivorLine) }
     const slotsOf = [...claimOthers.map((st, i) => ({ st, v: [claimRun0.view, claimRun1.view, claimRun2.view][i] ?? null })), ...(claimSearched !== undefined ? [{ st: claimSearched, v: claimRun3.view }] : [])]
     const rows: Partial<Record<StrategyId, ReturnType<typeof planRows>>> = { plan: planSteady }
     const plan = planReadingFor(snapshot.answer)
@@ -2013,7 +2013,7 @@ export default function Shell({
       kind: 'choices',
       comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
-      steps: claimsSteps(a, claimChoices.people, start, clock),
+      steps: claimsSteps(a, claimChoices.people, start, clock, claimsAnswer.draft),
       ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause, ruleAlone: planRuleScopeAlone(claimsAnswer), ruleReason: planRuleScopeReason(claimsAnswer), touch: coarsePointer() }) : { kind: 'none' },
       // The banner over a plan opened in a later year, or the longest notes: one still working, one who has started.
       tight: clock > 0 || (started && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),

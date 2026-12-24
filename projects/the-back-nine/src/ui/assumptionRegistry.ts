@@ -274,7 +274,9 @@ const FIRST_STOP_WORK_STATE_KEY: Partial<Record<WorkingYearStateTaxReading, Copy
   'class-based': 'assumptionWorkingYearCheckStatePayFirst',
   unpriced: 'assumptionWorkingYearCheckStateTaxFirst',
 }
-const WORK_STATE_FAMILY: ReadonlySet<CopyKey> = new Set([...Object.values(WORK_STATE_KEY), ...Object.values(FIRST_STOP_WORK_STATE_KEY)])
+// Sets of strings, never of `CopyKey`: a set of that union makes the compiler compare every copy key with every other, and past
+// about 3,200 keys that passes its limit (TS2859, on every line after it).
+const WORK_STATE_FAMILY: ReadonlySet<string> = new Set<string>([...Object.values(WORK_STATE_KEY), ...Object.values(FIRST_STOP_WORK_STATE_KEY)])
 
 /** Build 2's left-over line (KTD11; it replaced K9) — by R3's shown state, ONE static line per state, exhaustive
  *  over the seven so a state added later fails to compile here (insight 147), and by the act where the state
@@ -305,7 +307,7 @@ const LEFT_OVER_KEY: Readonly<Record<LeftOverShownState, Readonly<Record<LeftOve
   spent: sameForEitherAct('assumptionWorkingYearCheckLeftOverSpent'),
   'not-sure': sameForEitherAct('assumptionWorkingYearCheckLeftOverNotSure'),
 }
-const LEFT_OVER_FAMILY: ReadonlySet<CopyKey> = new Set(Object.values(LEFT_OVER_KEY).flatMap((byAct) => Object.values(byAct)))
+const LEFT_OVER_FAMILY: ReadonlySet<string> = new Set<string>(Object.values(LEFT_OVER_KEY).flatMap((byAct) => Object.values(byAct)))
 
 /** Build 2's left-over line for a shown state in the draft's waiting words: the ONE selector over `LEFT_OVER_KEY`, read by
  *  {@link methodologyLines}, by Settings' left-over row and by Profile's Expenses card, so none words one state two ways. */
@@ -316,7 +318,7 @@ export function leftOverLineKey(leftOver: LeftOverShownState, waiting: LeftOverW
 /** Can a working year draw from a retirement account before 59½? `'held'`: the household told B9 to leave those accounts
  *  alone until then (`retirementAccountsHeld`), so no such draw happens and the line on its missing penalty is not read. */
 export type EarlyDraws = 'free' | 'held'
-const BIRTH_MONTH_KEYS: ReadonlySet<CopyKey> = new Set<CopyKey>(['assumptionWorkingYearCheckFullYearClaim', 'assumptionWorkingYearCheckBirthMonth'])
+const BIRTH_MONTH_KEYS: ReadonlySet<string> = new Set<string>(['assumptionWorkingYearCheckFullYearClaim', 'assumptionWorkingYearCheckBirthMonth'])
 const EARLY_DRAW_KEY: CopyKey = 'assumptionWorkingYearCheckEarlyCharge'
 
 /** A methodology row's lines for an arm — the ONE selector Settings and the disclosure test both

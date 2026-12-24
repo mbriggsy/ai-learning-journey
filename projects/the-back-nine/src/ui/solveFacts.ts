@@ -13,6 +13,8 @@ export interface SolveFacts {
   readonly inheritedHeld: boolean
   /** The run carries set withdrawals, which every strategy keeps. */
   readonly setHeld: boolean
+  /** The plan is for the one of a couple who is left, so a sentence about starting ages speaks of one. */
+  readonly forOne: boolean
 }
 
 export function solveFactsFor(draft: ScenarioDraft): SolveFacts {
@@ -23,5 +25,6 @@ export function solveFactsFor(draft: ScenarioDraft): SolveFacts {
     healthcarePriced: working ? dateMedicarePriced(draft) : spineMedicarePriced(draft),
     inheritedHeld: working ? (buildDateInput(draft)?.params.overlay?.inheritedIras?.length ?? 0) > 0 : spineInheritedHeld(draft),
     setHeld: overlay?.setWithdrawals !== undefined,
+    forOne: draft.forOne !== undefined,
   }
 }

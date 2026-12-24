@@ -27,7 +27,7 @@
  */
 import type { PriceShift } from '@engine/priceIndex'
 import type { CatalogMessage, CopyKey } from '@ui/copy'
-import { homeSaleTaxableGain, type HomeSaleGain } from '@engine/homeSale'
+import { homeSaleDeathOffsets, homeSaleTaxableGain, type HomeSaleGain } from '@engine/homeSale'
 import type {
   HomeSaleGainInput,
   InheritedLeftTo,
@@ -42,6 +42,7 @@ import { oneTimeFlagged } from '@store/staleness'
 import { formatMoney } from './moneyFormat'
 import { nominalDeflator } from './priceFrame'
 import { priceFrameOf } from './ownRates'
+import { planForOne } from './planForOne'
 
 /** The calendar years an item can fall in: the plan's first year through its last horizon year, both inclusive. `last`
  *  is undefined while a person's age is unknown: the horizon reads the youngest age, and the household's own missing
@@ -280,12 +281,13 @@ const EARLIEST_FIRST_YEAR_NOT_LIVING = 1
  * {@link EARLIEST_FIRST_YEAR_NOT_LIVING}, so not before sim year 2 (U10's review, wf_efe2d165-3c0: in years 0 and 1 every
  * path leaves out the joint amount, and naming a smaller one would be a case no path runs).
  */
-export function homeSaleReadBack(d: ScenarioDraft, item: OneTimeHomeSale): HomeSaleReadBack {
+export function homeSaleReadBack(typed: ScenarioDraft, item: OneTimeHomeSale): HomeSaleReadBack {
+  const d = planForOne(typed)
   // The plan's own figures (a read-back is never a stress copy's).
   const input = homeSaleGainInput(d, item, priceFrameOf(d))
   const t = item.year - d.startCalendarYear
   const couple = d.people.length > 1
-  const gain = homeSaleTaxableGain(input, t, couple ? [t + 1, t + 1] : [t + 1])
+  const gain = homeSaleTaxableGain(input, t, couple ? [t + 1, t + 1] : homeSaleDeathOffsets([t + 1], d.forOne?.year, d.startCalendarYear))
   const survivorReachable = couple && t - 1 >= EARLIEST_FIRST_YEAR_NOT_LIVING
   const survivor = survivorReachable ? homeSaleTaxableGain(input, t, [t - 1, t + 1]) : undefined
   return {

@@ -18,7 +18,7 @@ import type { RunRows } from '../retirement/cashFlowsView'
 import type { MapsScrubber } from '../retirement/mapsView'
 import { charitableGiving, medicalDeductionFloor } from '@engine/constants'
 import type { TableMeta } from '../../workbench/tableRun'
-import { chosenYear, dollars, pastLossesOf, pastLossesWords, printed, printedDeductionPartsOf, printedSigned, stateClauseIn, yearDollarLines, yearTaxNotes, type SplitRow } from './taxEstimateView'
+import { chosenYear, dollars, passedYearNote, pastLossesOf, pastLossesWords, printed, printedDeductionPartsOf, printedSigned, stateClauseIn, yearDollarLines, yearTaxNotes, type SplitRow } from './taxEstimateView'
 
 export interface FormLine {
   /** The form's own line number, or two that share a row; empty for a part of the row above and for lines off the form. */
@@ -192,7 +192,7 @@ export function form1040View(input: Form1040Input): Form1040View {
   return {
     kind: 'form',
     year,
-    filing: row.filing === 'mfj' ? copy.form1040Joint : copy.form1040Single,
+    filing: [row.filing === 'mfj' ? copy.form1040Joint : copy.form1040Single, ...passedYearNote(plan.meta, year)].join(' '),
     about: inEachYearsDollars(plan.meta) ? slots.form1040NotAReturnEach(Math.max(year, priceFrameYear(priceFrameOfMeta(plan.meta)))) : copy.form1040NotAReturn,
     scrubber,
     heading: scrubber.years[scrubber.index]!.text,

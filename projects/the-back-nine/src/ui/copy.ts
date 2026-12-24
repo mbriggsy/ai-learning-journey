@@ -4925,6 +4925,58 @@ export const copy = {
   claimsBarsDescription:
     'Each bar shows one choice’s lifetime Social Security in the steady market. Your plan’s odds with those ages are under it. Your plan’s own ages are hatched.',
   claimsStepsNote: 'To start, apply to Social Security directly. B9 doesn’t apply for you.',
+  // === lane-op-b: the plan for the one of a couple who is left (Health Care, Social Security, Tax, Settings, saving and
+  // reopening). Each is the form for one of the key its name starts with; a plan for two never prints one. ===
+  healthChartTitleOne: 'Health premiums each year',
+  healthHeroLineOne: 'in health premiums over your lifetime in the middle future, on top of your spending',
+  healthHeroLineSteadyOne: 'in health premiums over your lifetime in the steady market, on top of your spending',
+  healthHeroLineSteadyEssentialsOne: 'in health premiums over your lifetime in the steady market, on top of your Essential lines after you stop working',
+  healthMedicarePricedOne:
+    'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending.',
+  healthOmissionsMarketplaceOne:
+    'B9 also leaves out some things that could change what you pay. Copays and deductibles differ from plan to plan, and B9 uses only the medical costs you entered. Some states add their own help with premiums.',
+  healthOmissionsOtherCoverOne:
+    'B9 also leaves out some things that could change what you pay. Copays and deductibles differ from plan to plan, and B9 uses only the medical costs you entered.',
+  healthOmissionsMedicareOne: 'B9 also leaves out something that could change what you pay.',
+  // 20 CFR 418.1205(a): a spouse's passing is an event Social Security sets the surcharge again for, on request.
+  healthNewerIncomeOne: 'Medicare’s surcharge uses your income from two years before. After a passing, Social Security can use a newer year’s income if you ask.',
+  healthNewerIncomeOneWorking:
+    'Medicare’s surcharge uses your income from two years before. After a passing, or when you stop working, Social Security can use a newer year’s income if you ask.',
+  healthExtrasLeadOne: 'B9 adds your premiums beyond Part B on top of your spending. Here they are at today’s price:',
+  healthExtrasPointerYours:
+    'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The line below gives the amount.',
+  healthExtrasNoneYours:
+    'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the line below adds none.',
+  healthTrendNoteYours: 'Even in today’s dollars, your Part B premium is likely to keep rising.',
+  // Social Security: the ages here are their own benefit's; the survivor benefit has its own line.
+  claimsStrategyPlanOne: 'Your plan’s age',
+  claimsPhrasePlanOne: 'your plan’s own age',
+  claimsPickTwoOne: 'Both sides show the same age. To compare, choose a different age on one side.',
+  claimsOddsNoteOne: 'Under each bar: how many of 10 futures your money lasts in, with that age.',
+  claimsBarsDescriptionOne:
+    'Each bar shows one choice’s lifetime Social Security in the steady market. Your plan’s odds with that age are under it. Your plan’s own age is hatched.',
+  claimsNoneOne: 'Your plan has no Social Security benefit, so there is no starting age to compare.',
+  claimsNoChoiceLeftOne: 'You have already started your own Social Security, so there is no starting age left to choose.',
+  claimsNoOwnBenefitOne: 'You have no Social Security benefit of your own, so there is no starting age to choose.',
+  // Settings.
+  settingsShareName: 'Spending for one person, as a share of spending for two',
+  settingsShareLine:
+    'Research finds that one person spends about 75% of what a couple does. B9 uses this share on each card typed for two, until you save that card again. It keeps the medical costs you enter at the full amount.',
+  settingsShareDoor: 'Open Retirement expenses',
+  settingsLongevityOne:
+    'In each future, B9 gives you a lifespan from Social Security’s life tables (2024 Trustees Report), by sex. Your plan has no single end age.',
+  settingsWorkingTaxNameOne: 'Tax while you still work',
+  settingsWorkingTaxNoneOne: 'You don’t work now, so your plan has no working year. This row changes nothing in your answer.',
+  settingsWorkingTaxOtherOne: 'B9 counts your “Other interest and dividends” only in a working year. It doesn’t ask for them once you stop.',
+  settingsLeftOverSavedOne:
+    'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year. No year adds more than your first working year has left over. That amount is before any purchase that does not come every year. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
+  // Tax, and the plan's record of a saved strategy.
+  taxRecordSupersededOne: 'It may no longer fit your plan.',
+  taxClaimAgeFixedOne: 'B9 assumes you start your own Social Security at the age you entered. Every strategy here uses that age.',
+  // Reopening a saved plan.
+  reentryShareMovedOne:
+    'B9 changed a starting figure after you saved: how much one person spends, as a share of what two do. Your plan keeps the old figure until you save the cards typed for two again.',
+  // === end of lane-op-b ===
   // --- The words a figured page with no table prints while it has no answer to read (Social Security, Health Care,
   // Stress Test). Cash Flows keeps its own table words (`workbenchWithheld*`). ---
   pageWordsAnswerError: 'B9 couldn’t work out your answer, so this page has nothing to show. Choose Try again on Analysis.',
@@ -6954,6 +7006,14 @@ const irmaaStepPrice = (line: string, addEachFormatted: string, addBothFormatted
       ? `Crossing ${line} could add about $${addBothFormatted} a year for the two of you.`
       : `Crossing ${line} could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`
 
+/** lane-op-b: the two above on a plan for the one left. Nobody else is on Medicare, so a step's price is said once, never doubled. */
+const stepPriceYours = (line: string, addFormatted: string, partBill: PartYearBill | null): string =>
+  partBill !== null
+    ? `Crossing ${line} could add about $${partBill.addFormatted} to your ${partBill.year} bills. In them, B9 counts ${monthsCount(partBill.months)} of Medicare.`
+    : `Crossing ${line} could add about $${addFormatted} a year.`
+const youStillBuyCover = (span: string): string =>
+  `${span.charAt(0).toUpperCase()}${span.slice(1)}, you still buy marketplace cover for part of the year. So the income limit for the discount still applies, and it counts the whole year’s income.`
+
 /** The Medicare step card's bill sentence (council wf_5bb94d33-81d, 2026-12-07): where the card prints the income Medicare's
  *  first bill looks back to, it names that bill and that year, so a year before anyone's Medicare never reads as a stray.
  *  A fact the run decided (the bill's year, from the compared schedule), so it carries no hedge; never "first" (a
@@ -7502,7 +7562,8 @@ export type LineAbsentReason =
   | { readonly kind: 'before-first-bill'; readonly billYear: number; readonly incomeYear: number }
   | { readonly kind: 'after-last-bill'; readonly billYear: number; readonly incomeYear: number }
   | { readonly kind: 'ran-out'; readonly year: number }
-  | { readonly kind: 'no-discount' }
+  /** `who: 'one'`: a plan with one person in it. */
+  | { readonly kind: 'no-discount'; readonly who?: 'one' }
   | { readonly kind: 'ended'; readonly lastYear: number }
   | { readonly kind: 'outlived'; readonly lastYear: number; readonly couple: boolean; readonly unbilled?: readonly number[] }
   | { readonly kind: 'outlived-bill'; readonly lastYear: number; readonly couple: boolean }
@@ -7544,7 +7605,7 @@ const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
           ? `${lead} you’re on Medicare, so ${noLimit}.`
           : `${lead}, in the steady market, one of you is on your own and on Medicare. So ${noLimit}.`
     case 'no-discount':
-      return `${lead} neither of you can get the marketplace discount, so ${noLimit}.`
+      return `${lead} ${reason.who === 'one' ? 'you can’t' : 'neither of you can'} get the marketplace discount, so ${noLimit}.`
     case 'no-limit-rules':
       return `${lead} your plan uses the bigger discount. It has no income limit, so there’s nothing to fill up to.`
     case 'before-first-bill':
@@ -13243,6 +13304,68 @@ export const slots = {
   claimsStepSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
     `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
   claimsAsOfBuild: (year: number): string => `Ages here are for ${year}, the year your plan starts. Some may have passed.`,
+  // === lane-op-b: the plan for the one of a couple who is left ({@link copy.healthChartTitleOne}'s block). ===
+  healthMedicareStartYours: (totalFormatted: string, yearsFromNow: number, calendarYear: number): string =>
+    `${yearsFromNow <= 0 ? `Around ${calendarYear}` : `About ${yearsFromNowPhrase(yearsFromNow)}, around ${calendarYear}`}, you’re on Medicare. Your Part B premiums and any surcharge start at about $${totalFormatted} a year.`,
+  healthExtrasAddYours: (extrasFormatted: string): string =>
+    `That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. The line below adds those, starting at about $${extrasFormatted} a year.`,
+  healthCostNetFullYours: (amountFormatted: string, year: number): string =>
+    `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted}. In the middle future, that year’s income is over the limit for the discount, so that’s the full price. The price rises every year until Medicare. Premiums go up with age, and faster than other prices.`,
+  healthMixedRoomYours: (span: string, many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
+    `${youStillBuyCover(span)} ${mixedRoomWords(many, year, magiFormatted, cliffFormatted, roomFormatted)}`,
+  healthMixedPastYours: (span: string, many: boolean, cliffLowFormatted: string, cliffHighFormatted: string, pastCount: number, count: number): string =>
+    `${youStillBuyCover(span)} The limit is about $${cliffLowFormatted}${cliffLowFormatted === cliffHighFormatted ? '' : ` to $${cliffHighFormatted}, depending on the year`}.${mixedPastWords(many, pastCount, count)}`,
+  /** {@link slots.irmaaStepNext}, {@link slots.irmaaStepNextLimitFirst} and {@link slots.irmaaStepNextDiscountShrinks} for one
+   *  person: what a step adds is one person's, said once. */
+  healthStepNextYours: (incomeYear: number, thresholdFormatted: string, magiFormatted: string, headroomFormatted: string, addFormatted: string, billYear: number | null, partBill: PartYearBill | null): string =>
+    `${billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `}The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. B9 expects about $${magiFormatted} of income that year, about $${headroomFormatted} under it. ${copy.calibrationGapGuard} ${stepPriceYours('that line', addFormatted, partBill)}`,
+  healthStepLimitFirstYours: (
+    incomeYear: number,
+    limitFormatted: string,
+    pastOfTen: number | null,
+    pointsToMixed: boolean,
+    thresholdFormatted: string,
+    addFormatted: string,
+    billYear: number | null,
+    partBill: PartYearBill | null,
+  ): string =>
+    `In ${incomeYear}, you still buy marketplace cover in most futures. So the income limit for the discount comes first, at about $${limitFormatted}. Over it, you lose that year’s whole discount.` +
+    (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already over it.`) +
+    (pointsToMixed ? ` For that year’s room, see “${copy.healthFactMixedPart}”.` : '') +
+    (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
+    ` The next Medicare surcharge line for ${incomeYear}’s income is higher, about $${thresholdFormatted}. ${stepPriceYours('it', addFormatted, partBill)}`,
+  healthStepDiscountShrinksYours: (incomeYear: number, thresholdFormatted: string, addFormatted: string, billYear: number | null, partBill: PartYearBill | null): string =>
+    `In ${incomeYear}, you still buy marketplace cover in most futures. The bigger discount here is a what-if, not current law. More income that year makes it smaller, and enough income can end it.` +
+    (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
+    ` The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. ${stepPriceYours('it', addFormatted, partBill)}`,
+  claimsSurvivorOne: (whose: string, fig: string, from: number | null, waitsForJanuary: boolean, held: boolean, own: boolean): string =>
+    `The survivor benefit on ${whose} record ${from === null ? 'is' : `starts in ${from}, at`} about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.${waitsForJanuary ? ' B9 starts it in the January after a passing.' : ''}${own ? ` ${from === null ? 'Each year' : 'From then on'}, B9 counts the larger of that and your own benefit.` : ''}`,
+  claimsReceivesOne: (fig: string, held: boolean, cut: boolean): string =>
+    `${cut ? 'Your plan counts your own benefit at' : 'Your own benefit is'} about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
+  claimsLifetimeTotalOne: (fig: string): string => `Over the rest of your life, your Social Security comes to about $${fig} in the steady market.`,
+  claimsMoreLineOne: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetime in the steady market`,
+  claimsSameLineOne: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetime in the steady market`,
+  claimsBarPointOne: (name: string, figure: string, odds: string, rule: string | null): string =>
+    `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with that age${rule === null ? '' : `, without ${rule}`}: ${odds}`,
+  claimsOddsNoteWithoutOne: (rule: string): string => `Under each bar: how many of 10 futures your money lasts in with that age, without ${rule}.`,
+  claimsSummaryOddsOne: (topOdds: string, planOdds: string, rule: string | null): string =>
+    openedWithout(rule, `Your plan’s odds with that age: ${topOdds}. With its own age: ${planOdds}.`),
+  claimsSummaryOddsPlanOne: (planOdds: string, rule: string | null): string => openedWithout(rule, `Your plan’s odds with its own age: ${planOdds}.`),
+  claimsStepOwnOne: (age: number, year: number): string => `You apply for your own Social Security benefit at ${age}, in ${year}.`,
+  claimsStepSurvivorOne: (whose: string, age: number, year: number): string => `You apply for the survivor benefit on ${whose} record at ${age}, in ${year}.`,
+  settingsRecordOne: (whose: string): string => `Social Security on ${whose} record`,
+  settingsAgePastOne: (move: 'cut' | 'raise', age: number): string => `You are already ${age}, so this ${move} never comes.`,
+  /** `jointThrough`: the last year a sale still leaves out the larger amount (the year after the passing), or null where the plan starts after it. */
+  settingsSaleLineOne: (joint: string, single: string, jointThrough: number | null): string =>
+    `B9 taxes a home sale’s gain, the price less what you paid, as a long-term capital gain that year. For a main home, B9 leaves part of it out of tax. That is up to ${jointThrough === null ? `$${single}` : `$${joint} for a sale by ${jointThrough}, and up to $${single} after that`}. What you paid and ${jointThrough === null ? 'this amount' : 'these two amounts'} don’t rise with prices, so a later sale can owe more tax. The law can allow $${joint} for 2 years after a passing, and a lower gain on the other’s half. B9 doesn’t count all of that extra help, so your tax can look too high.`,
+  settingsSurtaxLineOne: (rate: string, single: string): string =>
+    `If your yearly income is over $${single}, B9 adds a ${rate}% federal tax. It’s on your investment income, up to the amount over that line. The line doesn’t rise with prices, so each year a lower income, in today’s dollars, reaches it. Your income here is all that’s taxed, before deductions, with Roth conversions and pre-tax withdrawals included. Investment income is the interest, dividends, rent and gains in it, and the taxed part of a non-qualified annuity. B9 counts your “Other” income as investment income too, so if it isn’t, this tax can look too high.`,
+  /** Why the year of the passing shows one person's rates, where the law lets the one left file jointly (IRS Pub. 501). */
+  taxPassedYearOne: (who: string, year: number): string =>
+    `${upperFirst(who)} passed in ${year}, so the law lets you file jointly for that year. B9 doesn’t hold what ${who} was paid in it, so it uses one person’s rates. Your real tax can differ.`,
+  taxIrmaaLineNoteOne: (pinnedYear: number, single: string): string =>
+    `Medicare’s income surcharge starts above a line that rises with prices. In ${pinnedYear} the line is $${single} for one person. B9 compares each year’s income with the line for the bill it sets two years later, in today’s dollars. That line is a forecast, so a strategy that fills up to it stops about a year’s price rise short. The year then stays under its line unless prices fall or the law changes. For years further out, a filled year could land a little over if prices barely rise.`,
+  // === end of lane-op-b ===
   // --- Retirement → Health Care (Act 6 · RC10). Figures arrive in the delta dialect; the cliff count rides the sheet's
   // own adverse phrase (`acaCostCliff`'s: "about 2 of 10", the "more than 9 of 10" ceiling, never "10 of 10"). ---
   healthInSteady: (title: string): string => `${title}, in the steady market`,

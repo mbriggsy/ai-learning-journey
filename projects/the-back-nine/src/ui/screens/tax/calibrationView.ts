@@ -63,7 +63,7 @@ import { priceFrameOfMeta, type TableMeta } from '../../workbench/tableRun'
 import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { beforeTaxNotes, chosenYear, deductionWords, dollars, isSplit, makesPretaxDeposits, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
+import { beforeTaxNotes, chosenYear, deductionWords, dollars, isSplit, makesPretaxDeposits, passedYearNote, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
 import { axisPastNote, comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
 export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
@@ -830,6 +830,8 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
     ...(shown.some((x) => isSplit(x) && (chart === 'brackets' ? pastLossesOf(x) > 0 : pastLossesWords(x, start + x.t, {}).length > 0)) ? [copy.calibrationPastLossesNote] : []),
     ...aloneNote,
+    // The bracket and gain lines open at one person's in the year of a passing, where the law allows the couple's.
+    ...(chart === 'brackets' || chart === 'gains' ? passedYearNote(meta, start + shown[0]!.t) : []),
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
   ]
 

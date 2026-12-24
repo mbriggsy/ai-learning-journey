@@ -387,6 +387,7 @@ function healthAxis(timeAxis: TimeAxis, ageTitle: string, startYear: number, sta
 
 /** Long-term care's line: nobody has a cost, both do, or one does and the other is named as having none. */
 function careHealthNote(draft: ScenarioDraft): string {
+  if (draft.forOne !== undefined) return hasCareCost(draft.longTermCareByPerson?.[0]) ? copy.careHealthNoteEntered : copy.careHealthNoteBlank
   const has = ([0, 1] as const).map((i) => hasCareCost(draft.longTermCareByPerson?.[i]))
   if (!has[0] && !has[1]) return copy.careHealthNoteBlank
   if (has[0] && has[1]) return copy.careHealthNoteEntered
@@ -401,17 +402,21 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
   // A household with no marketplace years (everyone 65 or older, or everyone under 65 on another plan) gets no line that
   // speaks of the discount. One under 65 still has a plan's copays and deductibles, so that fact stays for them.
   const marketplace = marketplaceDiscountApplies(draft)
+  const one = draft.forOne !== undefined
+  const newerIncome = draft.people[0].workStatus === 'working' ? copy.healthNewerIncomeOneWorking : copy.healthNewerIncomeOne
+  const omissionsOne = marketplace ? copy.healthOmissionsMarketplaceOne : nobodyOnMarketplace(draft) ? copy.healthOmissionsOtherCoverOne : copy.healthOmissionsMedicareOne
   return [
     // The affirmation and its residual ship together (the affirmation alone would claim all of Medicare is priced). The
     // residual carries the page's one state clause and the extras' held-flat sentence.
-    copy.verdictMedicarePriced,
+    one ? copy.healthMedicarePricedOne : copy.verdictMedicarePriced,
     composeVerdictMedicareResidual(priced, false, spendsFromFirstStop(draft)),
     // No typical-figure note here: each person's line under the Medicare card says it ({@link extrasBlock}).
     // Under the bigger discount no line ends the discount, so its survivor note names the smaller discount instead.
-    marketplace ? (draft.enhancedSubsidies === true ? copy.healthSurvivorNoteEnhanced : copy.controlHealthSurvivorNote) : copy.healthSurvivorNoteMedicare,
+    // On a plan for the one left the run is one person's from its first year, so there is no later step to one to warn of.
+    ...(one ? [] : [marketplace ? (draft.enhancedSubsidies === true ? copy.healthSurvivorNoteEnhanced : copy.controlHealthSurvivorNote) : copy.healthSurvivorNoteMedicare]),
     // The residual above names state income tax already (priced or not), so the omissions list drops its state item
     // here: one state clause per page.
-    marketplace ? composeControlHealthOmissionsNote(true) : nobodyOnMarketplace(draft) ? copy.healthOmissionsNoteOtherCover : copy.healthOmissionsNoteMedicare,
+    one ? `${omissionsOne} ${newerIncome}` : marketplace ? composeControlHealthOmissionsNote(true) : nobodyOnMarketplace(draft) ? copy.healthOmissionsNoteOtherCover : copy.healthOmissionsNoteMedicare,
     // Build 1: long-term care is on no chart here, so the page says whether the plan counts one (the list above read as
     // complete without it; the register's *Long-term care is neither modeled nor listed as left out*).
     careHealthNote(draft),
@@ -422,7 +427,7 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
 /** The extras block (F5's door home): its lead and each person's line, or nothing where no extras are priced. */
 function extrasBlock(draft: ScenarioDraft): string[] {
   const lines = composeMedicareExtrasLines(medicareExtrasDisclosureView(draft))
-  return lines === null ? [] : [copy.medicareExtrasSheetLead, ...lines]
+  return lines === null ? [] : [draft.forOne !== undefined ? copy.healthExtrasLeadOne : copy.medicareExtrasSheetLead, ...lines]
 }
 
 export function healthCareView(input: HealthCareInput): HealthCareView {
@@ -587,7 +592,8 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(coveredAtFirst ? [spendsFromFirstStop(draft) ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : [])] : []
   // A provisional date reads as settled without a word (Snapshot and Analysis tag theirs), and the final one can move it.
   const provisional = futures.route === 'date' && futures.provisional && !input.refiguring
-  const people = peopleFromReadout(
+  // "Each of you" is the same premiums by person: with one person the Cost tab is all of it.
+  const people = draft.forOne !== undefined ? undefined : peopleFromReadout(
     readout.byPerson,
     {
       people: persons,
@@ -601,7 +607,7 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     kind: 'charts',
     route: futures.route,
     ...(other ? { intro: copy.healthIntroOtherCover } : {}),
-    title: copy.healthChartTitle,
+    title: draft.forOne !== undefined ? copy.healthChartTitleOne : copy.healthChartTitle,
     description: copy.healthDescription,
     axisTitle: axis.title,
     axisOffset: axis.offset,
@@ -610,7 +616,7 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     hero: life === undefined ? '' : slots.healthFigure(lifeFig(life.total)),
-    heroLine: life === undefined ? '' : copy.healthHeroLine,
+    heroLine: life === undefined ? '' : draft.forOne !== undefined ? copy.healthHeroLineOne : copy.healthHeroLine,
     metricLines:
       life === undefined
         ? chartsStop
@@ -683,6 +689,7 @@ function workingView(
   // less income, a bigger discount and a smaller surcharge, so these premiums read lower than the full budget's. Said
   // in the hero and in a note (Snapshot's `snapshotStatFloorTrack`, Cash Flows' `workbenchFloorTrack`, for these rows).
   const floor = meta.track === 'floor'
+  const one = draft.forOne !== undefined
   const turning65 = turning65Block(
     draft,
     meta.people,
@@ -697,7 +704,7 @@ function workingView(
     kind: 'charts',
     route: 'working',
     ...(other ? { intro: copy.healthIntroOtherCover } : {}),
-    title: slots.healthInSteady(copy.healthChartTitle),
+    title: slots.healthInSteady(one ? copy.healthChartTitleOne : copy.healthChartTitle),
     description: copy.healthDescriptionSteady,
     axisTitle: axis.title,
     axisOffset: axis.offset,
@@ -706,10 +713,12 @@ function workingView(
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     hero: slots.healthFigure(lifeFig(aca + medicare)),
-    heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
+    heroLine: floor
+      ? one ? copy.healthHeroLineSteadyEssentialsOne : copy.healthHeroLineSteadyEssentials
+      : one ? copy.healthHeroLineSteadyOne : copy.healthHeroLineSteady,
     metricLines: [slots.healthLifetimeAca(lifeFig(aca), other), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
-    people: peopleFromRows(rows.slice(0, last + 1), { people: meta.people, startCalendarYear: meta.startCalendarYear, calendarAxis: timeAxis === 'years', ...(at !== undefined ? { workEnds: workEndsIn(at), spendsFromFirst: meta.spendingFrom !== undefined } : {}) }, floor),
+    ...(one ? {} : { people: peopleFromRows(rows.slice(0, last + 1), { people: meta.people, startCalendarYear: meta.startCalendarYear, calendarAxis: timeAxis === 'years', ...(at !== undefined ? { workEnds: workEndsIn(at), spendsFromFirst: meta.spendingFrom !== undefined } : {}) }, floor) }),
     footnotes: [steadyAloneLine(draft, meta), ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [answerOnEssentials(meta) ? copy.healthFloorTrack : copy.healthFloorTrackAlone] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
     updating,
     updatingLabel: copy.healthRowsWaiting,

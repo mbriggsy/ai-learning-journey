@@ -292,6 +292,9 @@ export function chosenYear(plan: Extract<RunRows, { kind: 'ready' }>, asked: num
 const leavesOutStateOnPay = (row: SplitRow, stateReading: string, spendingFrom: number | undefined): boolean =>
   row.workingYear !== undefined && stateReading === 'class-based' && (spendingFrom === undefined || row.t < spendingFrom)
 
+/** On a plan for the one left, in the year of the passing alone: why it shows one person's rates. */
+export const passedYearNote = (meta: TableMeta, year: number): string[] => (meta.passed?.year === year ? [slots.taxPassedYearOne(meta.passed.who, year)] : [])
+
 /** What one year's taxes leave out, said in a year it touches: Pennsylvania's tax on pay (it sits in the household's own
  *  working-year cost), and the 10% tax on an early withdrawal. Both tabs print it. */
 export function yearTaxNotes(row: SplitRow, stateReading: string, spendingFrom: number | undefined): string[] {
@@ -418,7 +421,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     gainBrackets: bandRows(raisedTops(capitalGainsBandsFor(row.filing, year, priceShift), level), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
-    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year, meta), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom), ...rest],
+    yearNotes: [...passedYearNote(meta, year), ...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year, meta), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom), ...rest],
     notes: [
       copy.taxEstimateIncomeNote,
       ...axisPastNote(meta, plan.rows, input.timeAxis),

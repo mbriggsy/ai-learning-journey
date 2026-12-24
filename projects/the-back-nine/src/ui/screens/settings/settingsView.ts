@@ -36,6 +36,7 @@ import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
 import { KIND_TO_BUCKET, draftPretaxTotal, isDateRoute, marketplaceDiscountApplies, nobodyOnMarketplace, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { liveMixPath } from '@intake/mixPath'
+import { storedPerson } from '@intake/planForOne'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { LEFT_OVER_FACE, leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -53,6 +54,7 @@ import { paceOffers, paceWords, POLICY_HELP, policyWords, rothDoorOpen } from '.
 import { lineEchoWords, type CommittedPlanRows } from '../../rothLinePlan'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
+import { survivorLineOf } from '../retirement/socialSecurityView'
 import { spendRuleRows } from './spendRuleRows'
 
 export const SETTINGS_TABS = ['methodology', 'returns', 'tax', 'health', 'other'] as const
@@ -174,13 +176,25 @@ function settingsOneTimeValue(item: OneTimeInflow): string {
  *  year is out of date, a stored "Spent" or "Not sure" reads its own line, never the "Until you update…" wait. */
 const leftOverWords = (d: ScenarioDraft): LeftOverShownState => leftOverWordsState(workingYearLeftOverShownState(d), d.workingYearLeftOver?.kind)
 
+/** The methodology lines that speak of two people, on a plan for the one left: the words for one, or null for a line that only
+ *  two living people can need. */
+const FOR_ONE: Readonly<Partial<Record<CopyKey, string | null>>> = {
+  assumptionLongevityValue: copy.settingsLongevityOne,
+  assumptionWorkingYearTaxValue: copy.settingsWorkingTaxNoneOne,
+  assumptionWorkingYearTaxOmissions: copy.settingsWorkingTaxOtherOne,
+  assumptionWorkingYearCheckLeftOverSaved: copy.settingsLeftOverSavedOne,
+  assumptionWorkingYearCheckSurvivorYear: null,
+  assumptionWorkingYearCheckSpouseMedicare: null,
+}
+
 function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values: readonly string[] = []): SettingsRow {
   const m = disclosure(id)
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
       : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in', pretaxPremiumsOf(d).some((x) => x > 0))
-  return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
+  if (d.forOne === undefined) return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
+  return { seat: m.seat, name: id === 'working-year-tax' ? copy.settingsWorkingTaxNameOne : copy[m.nameKey], values, lines: keys.flatMap((k) => (k in FOR_ONE ? (FOR_ONE[k] ?? []) : [copy[k]])) }
 }
 
 const personName = (d: ScenarioDraft, i: 0 | 1): string => tablePerson(d, i, 0, 0).possessive
@@ -252,12 +266,13 @@ export function settingsRows(
     ],
     ...trayDoor(rothDoorOpen, { kind: 'tray', lever: 'roth', label: roth === undefined ? copy.leverRothDoorCta : several ? copy.leverRothDoorEditSeveralCta : copy.leverRothDoorEditCta } as const),
   }
+  const one = d.forOne
   const survivor: SettingsRow = {
     seat: 'survivor-ratio',
-    name: copy.assumptionSurvivorRatioLabel,
+    name: one !== undefined ? copy.settingsShareName : copy.assumptionSurvivorRatioLabel,
     values: [`${formatPercent(d.survivorSpendingRatio)}%`],
-    lines: [copy.assumptionSurvivorRatioHelp],
-    ...door(true, { kind: 'drawer', target: { kind: 'living' }, label: copy.settingsSurvivorRatioDoor } as const),
+    lines: [one !== undefined ? copy.settingsShareLine : copy.assumptionSurvivorRatioHelp],
+    ...door(true, { kind: 'drawer', target: { kind: 'living' }, label: one !== undefined ? copy.settingsShareDoor : copy.settingsSurvivorRatioDoor } as const),
   }
   const methodology: SettingsRow[] = [drawdown, rothRow]
   // Each inherited IRA's pace (U17): one row, a line per account (as Medicare's extras name each person), its one door the
@@ -289,7 +304,10 @@ export function settingsRows(
         ...(oneTime.some((item) => item.kind === 'homeSale' && item.closed === true) ? [copy.settingsOneTimeClosedLine] : []),
         ...(gifts ? [copy.settingsOneTimeGiftLine] : []),
         ...(sales
-          ? [slots.settingsOneTimeSaleLine(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single)), copy.settingsOneTimeSaleUnknowable]
+          ? [
+              one !== undefined
+                ? slots.settingsSaleLineOne(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single), one.year + 1 >= d.startCalendarYear ? one.year + 1 : null)
+                : slots.settingsOneTimeSaleLine(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single)), copy.settingsOneTimeSaleUnknowable]
           : []),
         ...(oneTime.some((item) => 'heirIndex' in item && item.heirIndex !== undefined) ? [copy.settingsOneTimeHeirLine] : []),
       ],
@@ -299,7 +317,9 @@ export function settingsRows(
   // what the plan's rule does to this household, then how B9 reads each rule, the plan's own first. Its door is the Living
   // expenses drawer, the style's one home; the two reading rows have none.
   methodology.push(...spendRuleRows(d, door, startRateNow, oneTimeNow))
-  methodology.push(survivor)
+  // On a plan for the one left the share steps down each card typed for two, and nothing once those are saved again.
+  const shareInUse = one === undefined || one.forTwo.retirement || (one.forTwo.working && d.people[0].workStatus === 'working') || (one.forTwo.deductions && (d.taxDeductions?.giving?.amount ?? 0) > 0)
+  if (shareInUse) methodology.push(survivor)
   if (dateRoute) {
     // W: the value line is the sentence (it names the figure and where it came from, or that it is unanswered or stale).
     methodology.push({
@@ -382,7 +402,7 @@ export function settingsRows(
     seat: 'investment-income-tax',
     name: copy.assumptionInvestmentTaxName,
     values: [],
-    lines: [slots.assumptionInvestmentTaxLine(formatPercent(surtax.rate), formatMoney(surtax.thresholdMfj), formatMoney(surtax.thresholdSingle))],
+    lines: [one !== undefined ? slots.settingsSurtaxLineOne(formatPercent(surtax.rate), formatMoney(surtax.thresholdSingle)) : slots.assumptionInvestmentTaxLine(formatPercent(surtax.rate), formatMoney(surtax.thresholdMfj), formatMoney(surtax.thresholdSingle))],
   }
   // The yearly yield build's U5 (R17): how the interest and dividends are figured, after the surtax row, hand-built the same
   // way (its line carries the yield table's as-of date). Every household: the run charges the yield wherever it holds
@@ -431,7 +451,7 @@ export function settingsRows(
     {
       seat: 'medicare-extras',
       name: copy.assumptionMedicareExtrasName,
-      values: ([0, 1] as const).map((i) => `${slots.profileExtrasOf(personName(d, i))}: ${extrasValue(d, i)}`),
+      values: (one !== undefined ? ([0] as const) : ([0, 1] as const)).map((i) => `${slots.profileExtrasOf(personName(d, i))}: ${extrasValue(d, i)}`),
       lines: typicalNote !== undefined ? [typicalNote] : [],
       ...door(true, { kind: 'drawer', target: { kind: 'medicare' }, label: copy.settingsMedicareDoor } as const),
     },
@@ -443,10 +463,11 @@ export function settingsRows(
     // The household's own cut, or that none is entered: one editor, the Social Security drawer (either person's holds the box).
     {
       ...disclosureRow(d, 'social-security-cut', [d.socialSecurityCutPct === undefined ? copy.ssCutNone : slots.ssCutValue(d.socialSecurityCutPct)]),
-      ...door(true, { kind: 'drawer', target: { kind: 'social-security', index: 0 }, label: copy.settingsSsCutDoor } as const),
+      ...door(true, { kind: 'drawer', target: { kind: 'social-security', index: storedPerson(d, 0) }, label: copy.settingsSsCutDoor } as const),
     },
-    disclosureRow(d, 'survivor-ss'),
-    disclosureRow(d, 'outlive-order'),
+    one === undefined ? disclosureRow(d, 'survivor-ss') : { ...disclosureRow(d, 'survivor-ss'), name: slots.settingsRecordOne(tablePerson(d, 1, 0, 0).possessive), values: [survivorLineOf(d)].filter((x) => x !== null) },
+    // With one person there is no order to who lives longer.
+    ...(one === undefined ? [disclosureRow(d, 'outlive-order')] : []),
   ]
 
   return { methodology, returns, tax, health, other }

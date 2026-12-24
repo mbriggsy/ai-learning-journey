@@ -14,6 +14,7 @@
  * not be laundered into a freshness claim (R19).
  */
 import type { CurrentScenario, OneTimeInflow } from '@shared/model'
+import { livingOf } from '@shared/passed'
 import { KIND_TO_BUCKET, type KindBucket, type MissingFact } from '@intake/intakeMap'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import type { WorkingYearCostStaleLine } from '@intake/workingYearLeftOver'
@@ -252,7 +253,8 @@ export function composeReentry(
   // The intro's register (Caddie card #1). It USED to double as the blend note's route-true
   // wording selector; U17 §S4 made the blend clock nameless on both routes, so this predicate
   // now has exactly one consumer (insight 087 — the comment is swept with the code it described).
-  const allRetired = scenario.people.every((p) => p.workStatus === 'retired')
+  const passed = scenario.passed
+  const allRetired = livingOf(scenario).every((p) => p.workStatus === 'retired')
 
   // ── the per-bucket read-back ─────────────────────────────────────────────────────────
   const sums: Record<KindBucket, number> = {
@@ -273,9 +275,12 @@ export function composeReentry(
   // ── the Social Security fold-in ──────────────────────────────────────────────────────
   // `pia` is the persisted ANNUAL real benefit (stored ×12 from the monthly entry) — read
   // back monthly, the frame the statement and the intake asked in.
-  // A name saved blank reads "You" or "Your spouse", as on every page.
+  // A name saved blank reads "You" or "Your spouse", as on every page. With one of them passed, the one left is "You" in either
+  // place, and the other one's figure stays: the survivor benefit rests on it.
+  const labelOf = (name: string, i: number): string =>
+    passed === undefined ? name.trim() || (i === 0 ? copy.personYou : copy.personSpouse) : i === passed.personIndex ? name.trim() || copy.personSpouse : copy.personYou
   const benefits = scenario.people.flatMap((p, i) =>
-    p.pia > 0 ? [{ label: p.name.trim() || (i === 0 ? copy.personYou : copy.personSpouse), value: slots.reentryBenefitMonthly(formatDollar(p.pia / 12)) }] : [],
+    p.pia > 0 ? [{ label: labelOf(p.name, i), value: slots.reentryBenefitMonthly(formatDollar(p.pia / 12)) }] : [],
   )
   // The figures stay as entered; the household's own cut to them is read back beside them.
   const cut = scenario.socialSecurityCutPct
@@ -295,7 +300,12 @@ export function composeReentry(
     clauseHost ??= noteLines.length
     noteLines.push(line)
   }
-  if (report.spine.appDefaultMoved) noteLines.push(copy.stalenessAppDefault)
+  if (report.spine.appDefaultMoved) {
+    // With one of them passed, the share steps down only the cards typed for two and not saved again since.
+    const works = passed !== undefined && scenario.people[1 - passed.personIndex]?.workStatus === 'working'
+    if (passed === undefined) noteLines.push(copy.stalenessAppDefault)
+    else if (passed.savedSince?.retirement === undefined || (works && passed.savedSince?.working === undefined)) noteLines.push(copy.reentryShareMovedOne)
+  }
   if (report.controls.taxMoved) pushHost(copy.stalenessTax)
   // S4/S5.4 — the state-tax clock's own line (fires only for a household whose RUN priced a
   // state whose own profile drifted; `deriveStaleness` gates on the injected producer's-output

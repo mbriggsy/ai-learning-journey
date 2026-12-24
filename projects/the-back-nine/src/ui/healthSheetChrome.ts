@@ -27,6 +27,7 @@
  * note to the what-if variant (an applied hypothesis must never read as current law —
  * council condition Q1).
  */
+import type { ForOne } from '@shared/passed'
 import type { FilingStatus, HealthReadout, HealthReadoutYear, ItemizedYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
 import { conversionRequested, isRothLinePlan, isRothStretches, MARKETPLACE_LIMIT_LINE, planAsEntered, rothStretches } from '@shared/model'
 import { marketplacePlaceName } from './screens/profile/profileView'
@@ -307,10 +308,11 @@ export function stateConversionMarginal(at: {
  *  poverty line (the marketplace limit by coverage year, gap 6's U12: the engine's `acaTableForCoverageYear` and
  *  `fplForHousehold`, so the sheet's line is the run's line in every year). One home: the composer and
  *  {@link conversionCounterYears} read it, so the second run is asked exactly where the conversion tile will look.
- *  `frame` is the plan's own price frame, whose dollars the line is in. */
-function sheetCliff(enhancedSubsidies: boolean | undefined, calendarYear: number, frame: PriceShift) {
+ *  `frame` is the plan's own price frame, whose dollars the line is in. `people`: how many the plan has, two or, for the one of a
+ *  couple who is left, one, whose limit is far lower. */
+function sheetCliff(enhancedSubsidies: boolean | undefined, calendarYear: number, frame: PriceShift, people: number) {
   const table = acaTableForCoverageYear(enhancedSubsidies === true, calendarYear)
-  const fplDollar = fplForHousehold(2, calendarYear, frame)
+  const fplDollar = fplForHousehold(people, calendarYear, frame)
   return { table, fplDollar, cliff: cliffMagiFor(table, fplDollar) }
 }
 
@@ -332,13 +334,14 @@ function laterLimitLine(
   startCalendarYear: number,
   enhancedSubsidies: boolean | undefined,
   frame: PriceShift,
+  people: number,
 ): string | undefined {
   let low: number | undefined
   for (const y of quotableYears(readout)) {
     // "Before Medicare" is the line's own scope: a mixed year (a Medicare bill landed while most futures still price
     // marketplace cover) is the mixed years' card's ({@link mixedFact}; council wf_cab79ec0-d53, 2026-12-07).
     if (y.yearsFromNow <= anchor.yearsFromNow || y.acaPricedFraction < 0.5 || y.medicareBaseP50 > 0) continue
-    const cliff = sheetCliff(enhancedSubsidies, readoutCalendarYear(startCalendarYear, y), frame).cliff
+    const cliff = sheetCliff(enhancedSubsidies, readoutCalendarYear(startCalendarYear, y), frame, people).cliff
     if (cliff !== null && (low === undefined || cliff < low)) low = cliff
   }
   return low !== undefined && roundDollar(low) < roundDollar(anchorCliff) ? slots.shadowRateLaterLimit(formatDollar(low)) : undefined
@@ -406,11 +409,12 @@ export function conversionCounterYears(
   /** The plan's build year (`draft.startCalendarYear`): each year's line is its own calendar year's (gap 6's U12). */
   startCalendarYear: number,
   frame: PriceShift,
+  people = 2,
 ): readonly number[] | null {
   if (readout === undefined) return null
   // An applied enhanced regime has no line in any year (its table carries no cliff).
   if (enhancedSubsidies === true) return null
-  const cliffIn = (y: HealthReadoutYear): number => sheetCliff(enhancedSubsidies, readoutCalendarYear(startCalendarYear, y), frame).cliff!
+  const cliffIn = (y: HealthReadoutYear): number => sheetCliff(enhancedSubsidies, readoutCalendarYear(startCalendarYear, y), frame, people).cliff!
   const years = marketplaceConversionYears(readout)
   if (years.length === 0) return null
   const anchor = acaAnchor(readout)
@@ -434,7 +438,7 @@ export function conversionCounterRequest(
   // A plan that fills to the marketplace limit is priced by its own arm ({@link marketplaceLineFact}, gap 6's KTD13), which
   // reads no second run. A list that also converts another way is priced by the second run wherever one is owed.
   if (fillsOnlyToMarketplaceLimit(draft.rothConversion)) return null
-  const years = conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear, priceFrameOf(draft))
+  const years = conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear, priceFrameOf(draft), draft.people.length)
   if (years === null || years.length === 0) return null
   const params = buildSpineParams(draft)
   // On the plan as entered (map gap 9, KTD10): the counter prices the plan's own conversions, never under a spending
@@ -499,11 +503,12 @@ export function mixedYears(
   enhancedSubsidies: boolean | undefined,
   startCalendarYear: number,
   frame: PriceShift,
+  people = 2,
 ): readonly MixedYear[] {
   return quotableYears(readout).flatMap((y) => {
     if (!(y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5)) return []
     const calendarYear = readoutCalendarYear(startCalendarYear, y)
-    const cliff = sheetCliff(enhancedSubsidies, calendarYear, frame).cliff
+    const cliff = sheetCliff(enhancedSubsidies, calendarYear, frame, people).cliff
     return cliff === null ? [] : [{ y, calendarYear, cliff }]
   })
 }
@@ -522,9 +527,10 @@ export function mixedYears(
  * Where any of the years is a part year, the eyebrow and the opening are the ones true of every year named (`part`): "one of
  * you is on Medicare and the other still buys" is false of a year one person, or both, move in.
  */
-function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; readonly printedYear: number | null; readonly part: boolean } | null {
+function mixedFact(years: readonly MixedYear[], forOne: boolean): { readonly fact: HealthFact; readonly printedYear: number | null; readonly part: boolean } | null {
   if (years.length === 0) return null
-  const part = years.some((m) => m.y.partYear === true)
+  // One person's only such year is the one they turn 65 in.
+  const part = forOne || years.some((m) => m.y.partYear === true)
   const eyebrow = part ? copy.healthFactMixedPart : copy.healthFactMixed
   const span = yearSpanWords(years.map((m) => m.calendarYear))
   const many = years.length > 1
@@ -541,7 +547,7 @@ function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; re
         eyebrow,
         figure: slots.healthFigRoomIn(formatDollar(room), tightest.calendarYear),
         lines: [
-          (part ? slots.acaCostMixedRoomPart : slots.acaCostMixedRoom)(span, many, tightest.calendarYear, formatDollar(tightest.y.acaMagiP50), formatDollar(tightest.cliff), formatDollar(room)),
+          (forOne ? slots.healthMixedRoomYours : part ? slots.acaCostMixedRoomPart : slots.acaCostMixedRoom)(span, many, tightest.calendarYear, formatDollar(tightest.y.acaMagiP50), formatDollar(tightest.cliff), formatDollar(room)),
           ...(ofTen >= 1 ? [slots.acaCostMixedOdds(tightest.calendarYear, ofTen)] : []),
           copy.calibrationGapGuard,
         ],
@@ -555,7 +561,7 @@ function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; re
     fact: {
       id: 'mixed',
       eyebrow,
-      lines: [(part ? slots.acaCostMixedPastPart : slots.acaCostMixedPast)(span, many, formatDollar(Math.min(...cliffs)), formatDollar(Math.max(...cliffs)), pastCount, years.length)],
+      lines: [(forOne ? slots.healthMixedPastYours : part ? slots.acaCostMixedPastPart : slots.acaCostMixedPast)(span, many, formatDollar(Math.min(...cliffs)), formatDollar(Math.max(...cliffs)), pastCount, years.length)],
     },
   }
 }
@@ -750,6 +756,8 @@ export function composeHealthSheet(
      *  ENROLLMENT is read off the wire (`medicareEnrolledP50`), never re-derived here from ages
      *  (council 2026-09-13); the era year needs only the household's COUNT. */
     readonly people: MarketplaceInputs['people']
+    /** Present on a plan for the one of a couple who is left: every sentence is then one person's. */
+    readonly forOne?: ForOne
     /** `irmaaMagiSeed`: the incomes the household entered for Medicare's look-back before the plan's first year (index 0
      *  two years back, 1 one year back) — the step card credits a pre-plan bill's income to them, never to the plan. */
     readonly health: MarketplaceInputs['health'] & { readonly irmaaMagiSeed?: readonly (number | undefined)[] }
@@ -793,7 +801,7 @@ export function composeHealthSheet(
   const anchor = acaAnchor(readout)
   if (anchor !== null) {
     // The anchor year's own line, table and poverty line (gap 6's U12: keyed by coverage year).
-    const { table, fplDollar, cliff } = sheetCliff(draft.enhancedSubsidies, readoutCalendarYear(draft.startCalendarYear, anchor), priceFrameOf(draft))
+    const { table, fplDollar, cliff } = sheetCliff(draft.enhancedSubsidies, readoutCalendarYear(draft.startCalendarYear, anchor), priceFrameOf(draft), draft.people.length)
     // The middle path PAST a live cliff: its median net premium is the full price (every credit past the line is 0, and the
     // net premium only rises with income, so the median income's premium is the median premium), so the coverage line says
     // so rather than "after the discount" (the U6 card's M17).
@@ -806,7 +814,7 @@ export function composeHealthSheet(
       figure: slots.healthFigPerYear(formatDollar(anchor.acaNetPremiumP50)),
       lines: [
         otherCover === undefined
-          ? past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor))
+          ? past ? (draft.forOne !== undefined ? slots.healthCostNetFullYours : slots.acaCostNetFull)(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor))
           : past ? slots.acaCostNetFullOtherCover(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNetOtherCover(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)),
         ...(b9 !== null ? [slots.healthPriceBehindCost(marketplacePlaceName(draft.retirementState, b9), b9.county === null, otherCover !== undefined)] : []),
       ],
@@ -904,7 +912,7 @@ export function composeHealthSheet(
     // b9-cloud-23). The branch still reads the unrounded gap.
     const headroom = cliff !== null ? cliff - anchor.acaMagiP50 : 0
     const shownGap = cliff !== null ? roundDollar(cliff) - roundDollar(anchor.acaMagiP50) : 0
-    const laterLimit = cliff !== null ? laterLimitLine(readout, anchor, cliff, draft.startCalendarYear, draft.enhancedSubsidies, priceFrameOf(draft)) : undefined
+    const laterLimit = cliff !== null ? laterLimitLine(readout, anchor, cliff, draft.startCalendarYear, draft.enhancedSubsidies, priceFrameOf(draft), draft.people.length) : undefined
     if (cliff !== null && headroom > 0) {
       facts.push({
         id: 'discount',
@@ -955,16 +963,16 @@ export function composeHealthSheet(
     const perDollar: HealthFact = past
       ? { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateTaxOnly(cents)] }
       : { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateLine(cents)] }
-    const blockOwed = cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear, priceFrameOf(draft)) !== null
+    const blockOwed = cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear, priceFrameOf(draft), draft.people.length) !== null
     facts.push(
       marketplaceLine !== undefined && (marketplaceLine.others !== true || (!blockOwed && marketplaceLine.years?.length !== 0))
-        ? marketplaceLineFact(readout, marketplaceLine, draft.startCalendarYear, draft.enhancedSubsidies, priceFrameOf(draft))
+        ? marketplaceLineFact(readout, marketplaceLine, draft.startCalendarYear, draft.enhancedSubsidies, priceFrameOf(draft), draft.people.length)
         : blockOwed
         ? conversionBlockFact(
             readout.byYear,
             marketplaceConversionYears(readout),
             counter,
-            (y) => sheetCliff(draft.enhancedSubsidies, readoutCalendarYear(draft.startCalendarYear, y), priceFrameOf(draft)).cliff!,
+            (y) => sheetCliff(draft.enhancedSubsidies, readoutCalendarYear(draft.startCalendarYear, y), priceFrameOf(draft), draft.people.length).cliff!,
             (y) => readoutCalendarYear(draft.startCalendarYear, y),
           )
         : perDollar,
@@ -972,7 +980,7 @@ export function composeHealthSheet(
   }
 
   // The mixed years' card, after the marketplace cards it belongs with (council wf_cab79ec0-d53, 2026-12-07).
-  const mixed = mixedFact(mixedYears(readout, draft.enhancedSubsidies, draft.startCalendarYear, priceFrameOf(draft)))
+  const mixed = mixedFact(mixedYears(readout, draft.enhancedSubsidies, draft.startCalendarYear, priceFrameOf(draft), draft.people.length), draft.forOne !== undefined)
   if (mixed !== null) facts.push(mixed.fact)
 
   const medicare = medicareAnchor(readout)
@@ -1025,7 +1033,25 @@ export function composeHealthSheet(
     // An entry under the $100 grain (below ~$4 a month): a year that rounds to $0 beside it is not "nothing".
     const extrasTinyEntry = extrasMonthly.some((m) => m > 0 && roundDollar(m * 12) === 0)
     const extrasNoneOne = extrasAllNone ? copy.irmaaStepExtrasNoneOne : copy.medicareExtrasPointerOne
-    if (era === medicare) {
+    if (era === medicare && draft.forOne !== undefined) {
+      // The one of a couple who is left: the couple's one-figure card, dated the same way, with one person on it.
+      facts.push({
+        id: 'medicare',
+        eyebrow: copy.healthFactMedicare,
+        figure: slots.healthFigPerYear(nowF),
+        lines: [
+          copy.irmaaStepStory,
+          slots.healthMedicareStartYours(nowF, startsIn - sincePlanBuilt, draft.startCalendarYear + startsIn),
+          surcharged ? slots.irmaaStepSurchargeOf(nowF, formatDollar(medicare.irmaaSurchargeP50)) : copy.irmaaStepOnRampBase,
+          ...(surcharged ? [] : [copy.healthTrendNoteYours]),
+          roundDollar(medicare.medicareExtrasP50) > 0
+            ? slots.healthExtrasAddYours(formatDollar(medicare.medicareExtrasP50))
+            : extrasAllNone
+              ? copy.healthExtrasNoneYours
+              : copy.healthExtrasPointerYours,
+        ],
+      })
+    } else if (era === medicare) {
       // ONE figure on this card — the singular carve-out, the no-era arm's own law.
       const extrasLine =
         roundDollar(medicare.medicareExtrasP50) > 0
@@ -1218,13 +1244,21 @@ export function composeHealthSheet(
       // `healthnc`'s 2028 "roughly ~$146,100 under it" read as room to convert to five of six seats, while converting it
       // loses the year's whole discount and overshoots the line. The marketplace leads instead (`irmaaStepNextDiscountShrinks`).
       const marketplaceYear = printed.acaPricedFraction >= 0.5
-      const limitFirst = marketplaceYear ? sheetCliff(draft.enhancedSubsidies, incomeYear, priceFrameOf(draft)).cliff : null
-      const stepLine =
-        limitFirst !== null && limitFirst < step.threshold
+      const limitFirst = marketplaceYear ? sheetCliff(draft.enhancedSubsidies, incomeYear, priceFrameOf(draft), draft.people.length).cliff : null
+      const past = printed.overCliffFraction >= 0.5 ? Math.round(printed.overCliffFraction * 10) : null
+      const roomUnder = formatDollar(roundDollar(step.threshold) - roundDollar(printed.irmaaMagiP50))
+      const forOne = draft.forOne !== undefined
+      const stepLine = forOne
+        ? limitFirst !== null && limitFirst < step.threshold
+          ? slots.healthStepLimitFirstYours(incomeYear, formatDollar(limitFirst), past, mixed?.printedYear === incomeYear, formatDollar(step.threshold), addEach, billSentenceYear, partBill)
+          : marketplaceYear && limitFirst === null
+            ? slots.healthStepDiscountShrinksYours(incomeYear, formatDollar(step.threshold), addEach, billSentenceYear, partBill)
+            : slots.healthStepNextYours(incomeYear, formatDollar(step.threshold), formatDollar(printed.irmaaMagiP50), roomUnder, addEach, billSentenceYear, partBill)
+        : limitFirst !== null && limitFirst < step.threshold
           ? slots.irmaaStepNextLimitFirst(
               incomeYear,
               formatDollar(limitFirst),
-              printed.overCliffFraction >= 0.5 ? Math.round(printed.overCliffFraction * 10) : null,
+              past,
               mixed?.printedYear === incomeYear && (mixed.part ? 'part' : true),
               formatDollar(step.threshold),
               addEach,
@@ -1239,7 +1273,7 @@ export function composeHealthSheet(
                 incomeYear,
                 formatDollar(step.threshold),
                 formatDollar(printed.irmaaMagiP50),
-                formatDollar(roundDollar(step.threshold) - roundDollar(printed.irmaaMagiP50)),
+                roomUnder,
                 addEach,
                 addBoth,
                 bothEnrolled,
@@ -1249,7 +1283,7 @@ export function composeHealthSheet(
       facts.push({
         id: 'step',
         eyebrow: copy.healthFactStep,
-        figure: partBill !== null ? slots.healthFigStepAddIn(partBill.addFormatted, partBill.year) : bothEnrolled ? slots.healthFigStepAdd(addBoth) : slots.healthFigStepAddEach(addEach),
+        figure: partBill !== null ? slots.healthFigStepAddIn(partBill.addFormatted, partBill.year) : forOne ? slots.healthFigStepAdd(addEach) : bothEnrolled ? slots.healthFigStepAdd(addBoth) : slots.healthFigStepAddEach(addEach),
         lines: [
           stepLine,
           ...(firstLater === undefined
@@ -1409,7 +1443,7 @@ export interface MarketplaceLineFill {
  * where someone died meets a lower limit and keeps a LARGER discount, never a smaller one). Fails closed to the line and
  * the figure-free price where the rows are not in hand, and to the line alone where no year is at its limit.
  */
-function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, startCalendarYear: number, enhancedSubsidies: boolean | undefined, frame: PriceShift): HealthFact {
+function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, startCalendarYear: number, enhancedSubsidies: boolean | undefined, frame: PriceShift, people: number): HealthFact {
   const eyebrow = copy.healthFactConversion
   const echo = fill.echo ?? slots.rothPlanEchoLine(conversionLineName(MARKETPLACE_LIMIT_LINE), fill.years, fill.none, fill.absent)
   const others = fill.others === true ? [copy.healthConversionOtherStretches] : []
@@ -1420,7 +1454,7 @@ function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, 
     const t = year - startCalendarYear
     const y = quotable.find((r) => r.yearsFromNow === t + 1)
     const full = fill.fullPremium[t]
-    const limit = sheetCliff(enhancedSubsidies, year, frame).cliff
+    const limit = sheetCliff(enhancedSubsidies, year, frame, people).cliff
     if (y === undefined || full === undefined || limit === null || y.acaPricedFraction < 0.5) return []
     // At the limit in the middle future: within its last whole dollar under it, and not past it.
     if (!(y.acaMagiP50 >= limit - 1 && y.acaMagiP50 <= limit)) return []

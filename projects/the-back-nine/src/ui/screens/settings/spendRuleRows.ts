@@ -97,7 +97,7 @@ export function spendRuleRows(
   const otherAge = d.people[1]?.currentAge
   const agePast = (moves: boolean, move: 'cut' | 'raise', age: number): string[] =>
     moves && ageNow !== undefined && ageNow >= age
-      ? [slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null)]
+      ? [d.forOne !== undefined ? slots.settingsAgePastOne(move, ageNow) : slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null)]
       : []
   const settingsLines: string[] = gPlan
     ? [

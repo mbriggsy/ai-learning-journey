@@ -85,8 +85,8 @@ export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | 
   const waiting: SummaryView = { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
   if (solve.kind !== 'committed') return saved ? { ...waiting, words: copy.taxStratWaitingSaved } : waiting
   if (solve.payload.kind !== 'recommended') return waiting
-  const { pricedState, healthcarePriced, inheritedHeld, setHeld } = solveFactsFor(snapshot.draft)
-  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, setHeld })
+  const { pricedState, healthcarePriced, inheritedHeld, setHeld, forOne } = solveFactsFor(snapshot.draft)
+  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, setHeld, forOne })
   if (view.kind !== 'recommended') return waiting
   if (view.bars === undefined) return { kind: 'words', words: view.grade.heroLine }
   const { hero, average } = heroWords(view, healthcarePriced)

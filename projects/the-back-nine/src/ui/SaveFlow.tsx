@@ -44,6 +44,7 @@ import { useUnloadGuard } from './unloadGuard'
 import { PassphraseStep } from './PassphraseStep'
 import { ExportConfirm } from './ExportConfirm'
 import type { CurrentScenario } from '@shared/model'
+import { livingOf } from '@shared/passed'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'passphrase' | 'recovery' | 'securing' | 'export' | 'complete' | 'error'
@@ -91,7 +92,7 @@ export function SaveFlow({
 
   // State-adaptive recovery framing: a solo household has no second head for a "shared" word,
   // so it gets the estate-handoff intro; a couple gets the shared-memory framing.
-  const solo = scenario.people.length === 1
+  const solo = livingOf(scenario).length === 1
 
   // The ONE polite live region — a stable announcer children can hold as a steady prop even
   // before its node mounts (useLiveAnnouncer's callback ref binds late; insight 060).

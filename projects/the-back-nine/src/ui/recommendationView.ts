@@ -93,10 +93,10 @@ export interface RecommendationDisclosure {
  *  consumer here, and the pay-less-tax hero arm in `recommendedView` reads the same value. */
 const DISCLOSURE_BUILDERS: Record<
   RecommendationDisclosureId,
-  (p: SolveRecommendation, pricedState: PricedState | undefined, healthcarePriced: boolean, inheritedHeld: boolean, setHeld: boolean) => RecommendationDisclosure | null
+  (p: SolveRecommendation, pricedState: PricedState | undefined, healthcarePriced: boolean, inheritedHeld: boolean, setHeld: boolean, forOne: boolean) => RecommendationDisclosure | null
 > = {
   // Always: the Social Security claim ages are held FIXED (not optimized in the comparison).
-  'ss-claim-fixed': () => ({ id: 'ss-claim-fixed', text: copy.recDiscSsClaimFixed, disposition: 'disclosure' }),
+  'ss-claim-fixed': (_p, _pricedState, _healthcarePriced, _inheritedHeld, _setHeld, forOne) => ({ id: 'ss-claim-fixed', text: forOne ? copy.taxClaimAgeFixedOne : copy.recDiscSsClaimFixed, disposition: 'disclosure' }),
   // Only on a run that carries an inherited IRA's ledger (the Act 5 plan's U13, KTD21): the solver never searches the
   // pace in version 1, so every candidate keeps the pace set for each inherited IRA. Its head noun is the pace held
   // (insight 140), the Social Security note's own register.
@@ -163,8 +163,9 @@ export function disclosuresFor(
   healthcarePriced: boolean,
   inheritedHeld: boolean,
   setHeld = false,
+  forOne = false,
 ): readonly RecommendationDisclosure[] {
-  return DISCLOSURE_ORDER.map((id) => DISCLOSURE_BUILDERS[id](payload, pricedState, healthcarePriced, inheritedHeld, setHeld)).filter(
+  return DISCLOSURE_ORDER.map((id) => DISCLOSURE_BUILDERS[id](payload, pricedState, healthcarePriced, inheritedHeld, setHeld, forOne)).filter(
     (d): d is RecommendationDisclosure => d !== null,
   )
 }
@@ -499,6 +500,8 @@ export interface RecommendationViewOpts {
   readonly inheritedHeld?: boolean
   /** Does this run carry set withdrawals ({@link solveFactsFor})? It gates the sentence that every strategy keeps them. */
   readonly setHeld?: boolean
+  /** A plan for the one of a couple who is left ({@link solveFactsFor}). Absent: a plan for two. */
+  readonly forOne?: boolean
   /** The household's plan clock (`planClockAnchor(draft.startCalendarYear, wallCalendarYear)`) — the
    *  ONE derivation, minted by the caller and passed by reference, never re-derived here (this layer
    *  reads no clock). Feeds the winning-plan card's conversion start, which must speak the CALENDAR
@@ -846,7 +849,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     // It says what the average hides, for the strategy the card names: the no-dollar card shows no average and names none.
     skew: noDollar ? undefined : skewQuote(payload),
     withheldConversion: withheldConversionView(payload),
-    disclosures: disclosuresFor(payload, opts?.pricedState, healthcarePriced, opts?.inheritedHeld === true, opts?.setHeld === true),
+    disclosures: disclosuresFor(payload, opts?.pricedState, healthcarePriced, opts?.inheritedHeld === true, opts?.setHeld === true, opts?.forOne === true),
     // The Summary tab's two bars: ACTIVE mode only. No-change, the seed-B display inversion and a $0 collapse show no
     // bars (the inversion would paint the winner AHEAD against the ranking; a $0 collapse would draw a fabricated
     // compare). Both goals since RC8: the bars print their values and the hero's own goal words sit beside them.

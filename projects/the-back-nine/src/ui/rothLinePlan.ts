@@ -204,7 +204,7 @@ export function lineAbsentRuns(plan: RothConversionLinePlan, committed: Committe
     }
     if (plan.line !== MARKETPLACE_LIMIT_LINE) return { kind: 'this-future' }
     if (row.acaIncome !== undefined) return { kind: 'no-limit-rules' }
-    if (run?.kind === 'no-discount') return { kind: 'no-discount' }
+    if (run?.kind === 'no-discount') return { kind: 'no-discount', ...(row.alive.length < 2 ? { who: 'one' as const } : {}) }
     const alive = row.alive
     if (run?.kind === 'working') {
       // Who works and who is covered how in THIS future's year: a worker who has died works no more (`this-future`).
@@ -278,7 +278,7 @@ export function heldLineWindow(
         if (a.turning65.length > 0) return { kind: 'turning-65', who: !couple ? 'one' : a.turning65.length >= 2 ? 'both' : 'one-of-two' }
         return { kind: 'on-medicare', living: couple ? 'both' : 'one' }
       case 'no-discount':
-        return { kind: 'no-discount' }
+        return { kind: 'no-discount', ...(couple ? {} : { who: 'one' as const }) }
       case 'no-limit-rules':
         return { kind: 'no-limit-rules' }
       case 'before-first-bill':

@@ -794,6 +794,50 @@ describe('cashFlowsView — Net Worth', () => {
     expect(v.tableNotes).not.toContain(copy.netWorthOtherHome)
   })
 
+  it('a home sold, no next one, and then the money runs out: no home is left, so the line names the year alone', () => {
+    const sold = { ...house, nextHomeReal: 0 }
+    const v = tab({ oneTimeInflows: [sold] }, [at(0, 5_000), at(1, 3_000), at(2, 0, { ranOut: true })])
+    expect(v.netWorth!.lead).toBe('In this future, the money ran out in 2028.')
+    // The same plan without that "no next home" still counts one after the sale.
+    expect(tab({ oneTimeInflows: [house] }, [at(0, 5_000), at(1, 3_000), at(2, 0, { ranOut: true })]).netWorth!.lead).toBe(slots.netWorthRanOut(2028, true))
+  })
+
+  it('on the engine’s own run: the home sold once both are in a care home, in the year a loan is paid off early; it counts as a home or as savings, never as both', () => {
+    const base: ScenarioDraft = {
+      ...DEV_SEEDS.retired,
+      enteredAccounts: DEV_SEEDS.retired.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday! * 2 })),
+      longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 60_000, years: 2 }, { kind: 'nursing-home', yearlyCost: 60_000, years: 2 }],
+      careHomeChanges: { homeSale: { soldForReal: 600_000, amountReal: 600_000, paidDollars: 150_000, mainHome: true } },
+    }
+    const metaOf = (d: ScenarioDraft) => {
+      const table = buildTableBase(d, undefined, 'entered')
+      if (table.kind === 'withheld') throw new Error(table.reason)
+      return tableRequestsOn(d, table, d).meta
+    }
+    const T = Math.max(...metaOf(base).people.map((p) => p.lastAge - p.currentAge)) - 1
+    expect(T, 'both are in a care home from here').toBe(25)
+    const mortgage = { id: 'm', name: 'Mortgage', owner: 'both' as const, balance: 200_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_100, payoffYear: 2026 + T }
+    const draft: ScenarioDraft = { ...base, loans: [mortgage] }
+    const params = { ...buildSpineParams(draft)!, paths: 1 }
+    const out = simulate(params, draft.seed!, { namedFuture: steadyFuture(params), ledgerRows: true })
+    if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+    const rows = out.distribution.ledgerRows!
+    expect(rows.some((r) => r.ranOut), '[test setup] the money lasts').toBe(false)
+    const v = cashFlowsView(input({ tab: 'net-worth', plan: ready(rows, metaOf(draft)), netWorth: { draft, runInflows: [], loans: [mortgage], timeAxis: 'years' } }))
+    const cell = (t: number, id: string) => tableOf(v).rows[t]!.cells[id]!.value
+    const savings = (t: number) => Math.floor(Object.values(rows[t]!.end).reduce((a, b) => a + b, 0))
+    // By hand, on the closed form: 200,000 × 1.005^300 − 1,100 × (1.005^300 − 1) / 0.005 = $130,700.60 owed after December
+    // 2050's payment. Prices rise 2.41% a year through 2035 and 2.4% after (the 2026 Trustees Report), so 2050's are
+    // 1.0241^9 × 1.024^15 of today's: $73,908.94, and paid off the next year, over one more 1.024, $72,176.70. The last
+    // year of payments is $13,200 over 2050's: $7,464.37.
+    expect([T - 1, T, T + 1].map((t) => [cell(t, 'home-care'), cell(t, 'loan-m')])).toEqual([[600_000, -73_908], [0, 0], [0, 0]])
+    expect([T - 1, T, T + 1].map((t) => cell(t, 'net-worth'))).toEqual([savings(T - 1) + 600_000 - 73_908, savings(T), savings(T + 1)])
+    // The run takes the $600,000 in, and pays what is still owed, in that one year.
+    expect(rows.map((r) => r.oneTimeInByItem?.[0] ?? 0).flatMap((x, t) => (x > 0 ? [[t, Math.round(x)]] : []))).toEqual([[T, 600_000]])
+    expect([rows[T - 1]!, rows[T]!, rows[T + 1]!].map((r) => Math.round(r.loanPayments ?? 0))).toEqual([7_464, 72_177, 0])
+    expect(v.tableNotes).not.toContain(copy.netWorthCareNever)
+  })
+
   it('a pair held from another tab reads your plan, as Maps does', () => {
     const v = tab({ oneTimeInflows: [house] }, [at(0, 1)], { pick: 'paired', offers: { working: 'New what-if', kept: [], recommended: false, paired: 'New what-if' } })
     expect(v.planSelect.value).toBe('plan')

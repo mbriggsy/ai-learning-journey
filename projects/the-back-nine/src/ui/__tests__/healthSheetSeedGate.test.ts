@@ -261,29 +261,29 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
  *  3.99¢. All told: 12 + 0 + 3.99 = 15.99 → 16¢ (26¢ while the yield was left out: 12 + 9.96 + 3.99); the twin 12 + 0 =
  *  12¢ (22¢ before). */
 describe('the mixed years on the shipped seeds, through the real engine (council wf_cab79ec0-d53, 2026-12-07, 8/10)', () => {
-  /** Each figure is the engine's own, read off this file's pipeline (2,000 paths; re-measured 2026-12-24, cash earning its own return on the 2027 figures). The marketplace limit
+  /** Each figure is the engine's own, read off this file's pipeline (2,000 paths; re-measured 2026-12-24, cash earning its own return, ledger v33). The marketplace limit
    *  for two in 2030 and later is the 2026 guidelines held flat, deflated: 4 × 21,640 ÷ 1.0241 = 84,523 → 84,500. */
   const sheetOf = (name: 'health' | 'healthnc' | 'healthgap' | 'healthss' | 'retired', r: HealthReadout = readoutOf(name)) =>
     composeHealthSheet(r, DEV_SEEDS[name], FRESH, pricedStateForRun(DEV_SEEDS[name]))
 
   it('`healthnc` and `health` (61/59): 2030 and 2031 are mixed, the least room is 2031’s own (its marketplace income against its own limit, never 2030’s or the Medicare income), the odds about 1 of 10, the gap guard last; the step card leads with 2030’s limit', () => {
     const nc = sheetOf('healthnc')
-    // healthnc 2031: its marketplace income reads 66,944 (66,817 while cash grew as bonds), against 2031's own limit;
+    // healthnc 2031: its marketplace income reads 66,957 (66,828 while cash grew as bonds), against 2031's own limit;
     // overCliffFraction 0.12 → 1 of 10. It rose though cash earns less: the 7% of its savings in cash no longer swings, which alone
-    // lifts the middle future's income to 67,004, and the lower return takes 60 of that back.
+    // lifts the middle future's income to 67,025, and the lower return takes 68 of that back.
     expect(factOf(nc, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      figure: slots.healthFigRoomIn('17,600', 2031),
-      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,900', '84,500', '17,600'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
+      figure: slots.healthFigRoomIn('17,500', 2031),
+      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,000', '84,500', '17,500'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
     })
     const h = sheetOf('health')
-    // health 2031: 66,344 (66,186 before, the same two parts: +224, then -66); overCliffFraction 0.105 → 1 of 10.
+    // health 2031: 66,356 (66,197 before, the same two parts: +225, then -66); overCliffFraction 0.105 → 1 of 10.
     expect(factOf(h, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      figure: slots.healthFigRoomIn('18,200', 2031),
-      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,300', '84,500', '18,200'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
+      figure: slots.healthFigRoomIn('18,100', 2031),
+      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,400', '84,500', '18,100'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
     })
     // The step card prints 2028 (the 2030 bill's look-back year), a marketplace year 0.55 past (council wf_5bb94d33-81d).
     expect(factOf(h, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 6, false, '230,700', '1,700', '3,400', false, 2030))
@@ -425,9 +425,9 @@ describe('the conversions that take their years past the line, through the real 
     // Re-measured 2026-12-23 on the 2027 tax tables (ledger v30): the tax moved by under $50 over the four years, inside the
     // $100 grain, so every figure of 2026-12-19 stood (the first household spends more, so its 2026 is its own). And
     // 2026-12-24 on the age on January 1 (ledger v31): a typed price keeps 2026's figures and moves the later years.
-    // With cash's own return (2026-12-24, ledger v33) `healthnc`'s cost and tax round $100 lower.
+    // With cash's own return (2026-12-24, ledger v33) `healthnc`'s cost and discount round $100 higher: the discount is $20 more.
     ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '61,000', tax: '11,500', discount: '49,500', first: '13,200' }],
-    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,700', tax: '15,300', discount: '49,400', first: '14,300' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,900', tax: '15,400', discount: '49,500', first: '14,300' }],
     ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '64,300', tax: '15,300', discount: '49,000', first: '14,300' }],
     ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,500', tax: '11,500', discount: '48,000', first: '12,800' }],
   ] as const) {
@@ -508,12 +508,12 @@ describe('the conversions that take their years past the line, through the real 
     const withoutRows = ledger(d, req.params)
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_999)
     expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_232)
-    // The four years on the ledger: $11,478 of tax and $49,603 of discount, each year past its own line (gap 6's U12: 2027
+    // The four years on the ledger: $11,482 of tax and $49,681 of discount, each year past its own line (gap 6's U12: 2027
     // to 2029 meet their own, lower one). The discount is nearly $4 more than while cash grew as bonds: without the conversions the
     // savings and their income are a little smaller, so its premiums are that much lower. The first year's two figures above are 2026's.
     const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
-    expect(Math.round(four((r) => r.taxPaid))).toBe(11_478)
-    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_603)
+    expect(Math.round(four((r) => r.taxPaid))).toBe(11_482)
+    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_681)
   }, 180_000)
 })
 
@@ -764,7 +764,7 @@ describe('the conversion tile on a plan that fills to a line, through the real e
  *  past 2027 (10.413 % and 10.610 %), × 84,523 = 12,337 and 2,343. BRACKET: the 12 % fill stops
  *  at the deduction and the 12 % top together, 32,200 + 100,800 = 133,000 in 2026, and from 2027 (33,200 + 104,050) ÷ 1.0241 =
  *  134,020, then 133,645 and 133,271 (0.28 % less a year). The steady rows' ordinary income sits within $1 of each. With cash
- *  earning its own return (2026-12-24) the brokerage account pays and gains a little less, so the same line leaves $82.50 more
- *  room over the three later years: 314,032 → 314,114.50. */
+ *  earning its own return (2026-12-24) the brokerage account pays and gains a little less, so the same line leaves $84.50 more
+ *  room over the three later years: 314,015 → 314,099.50. */
 const LINE_MEASURED = { low: '2,300', high: '12,300' } as const
-const BRACKET_MEASURED = { cost: '93,900', converted: '314,100', tax: '44,200', discount: '49,700', first: '21,000' } as const
+const BRACKET_MEASURED = { cost: '94,000', converted: '314,100', tax: '44,200', discount: '49,800', first: '21,000' } as const

@@ -18,7 +18,7 @@ import type { EnteredAccount, IncomeStream, KeptWhatIfV6, LateSpouseParams, Long
 import { undoPassed, type ForOne } from '@shared/passed'
 import type { PairDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { coverKindOf, needsMarketplacePrice, onAskedQuote } from './marketplaceFigures'
-import { inCareHome } from './longTermCare'
+import { careHomeSaleOf, inCareHome } from './longTermCare'
 import { workingYearCostStaleness } from './workingYearQuote'
 
 /** Social Security's first age for a benefit of one's own. */
@@ -254,6 +254,7 @@ function compose(d: PairDraft, passed: PassedRecordV49): ScenarioDraft {
   } = d
   const whatIfs = keptWhatIfs?.filter((k) => k.madeForOne === true)
   const giving = taxDeductions?.giving
+  const homeNotSold = inCareHome(care) ? undefined : careHomeSaleOf(d)
   return {
     ...rest,
     people: [leftOne],
@@ -289,6 +290,7 @@ function compose(d: PairDraft, passed: PassedRecordV49): ScenarioDraft {
       forTwo,
       ownPolicy: (policies?.[left] ?? null) !== null,
       lateLongInCare: longInCareHome(d.longTermCareByPerson?.[late]),
+      ...(homeNotSold !== undefined ? { homeNotSold } : {}),
       priceWasForTwo,
     },
   }

@@ -193,6 +193,24 @@ describe.each([
     expect(undoPassed(v.draft())).toEqual(couple)
   })
 
+  it('a card started for two, changed and saved still unfinished, is one person’s from then on, and Undo gives the couple’s half back', () => {
+    const { workingYearCost: _yes, ...rest } = dip
+    const couple: ScenarioDraft = { ...rest, workingYearCostStarted: { entryPeriod: 'month', spendingReal: 36_000 } }
+    const v = open(mark(couple, late), { kind: 'working-cost', costOnly: true })
+    v.type(copy.workingCostSpendLabelMonth, '2,000')
+    v.save()
+    expect(v.draft().workingYearCostStarted).toEqual({ entryPeriod: 'month', spendingReal: 24_000 })
+    expect(v.draft().passed!.savedSince).toEqual({ working: { workingYearCostStarted: { entryPeriod: 'month', spendingReal: 36_000 } } })
+    expect(undoPassed(v.draft())).toEqual(couple)
+    // Opened again and finished, the first Save's record is still the couple's.
+    const again = open(v.draft(), { kind: 'working-cost', costOnly: true })
+    expect(again.text('[data-profile-drawer-note]')).not.toBe(copy.passedStartedForTwo)
+    again.type(copy.workingCostPremiumsLabelMonth, '100')
+    again.save()
+    expect(planForOne(again.draft()).workingYearCost).toMatchObject({ amountReal: 25_200 })
+    expect(undoPassed(again.draft())).toEqual(couple)
+  })
+
   it('what they spend now, and their lines, are not offered to a card being made one person’s', () => {
     const itemized = { lines: [{ category: 'food' as const, label: 'Food', annualAmountReal: 36_000 }], medicalReal: 0 }
     const { budget: _lines, ...rest } = dip

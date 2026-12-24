@@ -8,6 +8,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { scenarioFromDraft } from '@ui/scenarioFromDraft'
 import { applyToStored, savedForOne } from '../applyForOne'
 import { buildDateInput, buildSpineParams, isDateRoute, missingRequiredFacts } from '../intakeMap'
+import { netWorthToday, planHomes } from '../netWorth'
 import { planForOne, runnableWhatIfs } from '../planForOne'
 import { applyStress } from '../stress'
 import { applyBundle } from '../whatIf'
@@ -96,6 +97,29 @@ describe('planForOne', () => {
     const plan = planForOne(mark(lines, 1))
     expect(plan.budget!.map((l) => l.annualAmountReal)).toEqual([20_000, 7_500, 15_000])
     expect(plan.annualSpendingReal).toBe(46_500)
+  })
+
+  it('a home only the late one’s care would have sold is still owned: net worth counts it to the end, and never twice', () => {
+    const nursing = { kind: 'nursing-home', yearlyCost: 120_000, years: 3 } as const
+    const none = { kind: 'none' } as const
+    const homeSale = { soldForReal: 400_000, amountReal: 300_000, paidDollars: 100_000, mainHome: true }
+    const at = (care: ScenarioDraft['longTermCareByPerson'], kept: number | undefined) => {
+      const { loans: _loans, oneTimeInflows: _money, homeKept: _home, ...rest } = DEV_SEEDS.retired
+      const typed = { ...rest, longTermCareByPerson: care, careHomeChanges: { homeSale }, ...(kept !== undefined ? { homeKept: { worthReal: kept, asOf: 20_000 } } : {}) } as ScenarioDraft
+      const accounts = typed.enteredAccounts.reduce((s, a) => s + (a.valueToday ?? 0), 0)
+      const plan = planForOne(mark(typed, 1))
+      return { plan, homes: netWorthToday(plan, { year: 2026, month: 6 })!.total! - accounts }
+    }
+    // Savings plus the $400,000 home. A "$0, no other home" beside it stays true, and a $90,000 cabin adds to it.
+    expect(at([none, nursing], 0).homes).toBe(400_000)
+    expect(at([none, nursing], undefined).homes).toBe(400_000)
+    expect(at([none, nursing], 90_000).homes).toBe(490_000)
+    const { plan } = at([none, nursing], 0)
+    expect(planHomes(plan, [], null, null).map((h) => [h.id, h.worthReal, h.soldT])).toEqual([['kept', 0, null], ['care', 400_000, null]])
+    expect(built(plan)?.careHome).toBeUndefined()
+    // The one left has a care home of their own: the sale is theirs, and the home counts once.
+    expect(at([nursing, nursing], 0).homes).toBe(400_000)
+    expect(at([nursing, nursing], 0).plan.forOne!.homeNotSold).toBeUndefined()
   })
 
   it('a start age they never reached is a plan: the run takes 62, never the planned age', () => {

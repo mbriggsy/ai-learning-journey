@@ -136,15 +136,15 @@ export function workingCostFormFrom(d: ScenarioDraft): WorkingCostForm {
 }
 
 /** `d` with the form's W and left-over answer (an absent one stripped, never an undefined-valued key: DND 009). THE one
- *  write that lands a finished answer in the store, so it drops a half beside it (note 34). Not the couple's, where one of
- *  them has passed: the answer wins over it, and Undo, which takes the answer away, gives it back. */
+ *  write that lands a finished answer in the store, so it drops a half beside it (note 34). A couple's half, where one of them
+ *  has passed, is kept beside the mark (`savedForOne`), and Undo gives it back. */
 export function withWorkingCostForm(d: ScenarioDraft, form: Pick<WorkingCostForm, 'w' | 'leftOver'>): ScenarioDraft {
   if (d.workingYearCost === form.w && d.workingYearLeftOver === form.leftOver) return d
   const { workingYearCost: _w, workingYearLeftOver: _l, workingYearCostStarted: half, ...rest } = d
   return {
     ...rest,
     ...(form.w !== undefined ? { workingYearCost: form.w } : {}),
-    ...(half !== undefined && (form.w === undefined || lateIn(d) !== null) ? { workingYearCostStarted: half } : {}),
+    ...(half !== undefined && form.w === undefined ? { workingYearCostStarted: half } : {}),
     ...(form.leftOver !== undefined ? { workingYearLeftOver: form.leftOver } : {}),
   }
 }

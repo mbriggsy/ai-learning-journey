@@ -12,7 +12,7 @@
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import type { PriceShift } from '@engine/priceIndex'
 import { ledgerRowEndTotal } from '@engine/sequencing'
-import { countedBalance, owesBalance, type CareHomeChanges, type EnteredAccount, type HomeKept, type LedgerYearRow, type LoanRecord, type LongTermCareEntryV25, type LedgerAfterRunOut, type OneTimeHomeSale, type OneTimeInflow, type PastSpending } from '@shared/model'
+import { countedBalance, owesBalance, type CareHomeChanges, type CareHomeSale, type EnteredAccount, type HomeKept, type LedgerYearRow, type LoanRecord, type LongTermCareEntryV25, type LedgerAfterRunOut, type OneTimeHomeSale, type OneTimeInflow, type PastSpending } from '@shared/model'
 import { careHomeSaleOf } from './longTermCare'
 import { loanBalancesReal, loanOwedNow } from './loanBalances'
 import type { LoanMonth } from './loanSchedule'
@@ -25,6 +25,8 @@ export interface NetWorthDraft {
   readonly oneTimeInflows?: readonly OneTimeInflow[]
   readonly longTermCareByPerson?: readonly LongTermCareEntryV25[]
   readonly careHomeChanges?: CareHomeChanges
+  /** On a plan for the one left: a home its care no longer sells (`ForOne.homeNotSold`). */
+  readonly forOne?: { readonly homeNotSold?: CareHomeSale }
 }
 
 /** One home over the plan's sim years. */
@@ -32,6 +34,8 @@ export interface PlanHome {
   /** `kept`, `care`, or the dated sale's own id. */
   readonly id: string
   readonly kind: 'kept' | 'dated' | 'care'
+  /** On the `care` home of a plan for the one left who counts no care home of their own: no future sells it. */
+  readonly noCare?: true
   /** A dated sale's own name. */
   readonly name?: string
   readonly worthReal: number
@@ -54,7 +58,7 @@ export interface PlanHome {
 /** Whether the plan says anything about a home that is owned today: the one gate for printing a net worth. A sale that has
  *  closed holds none. */
 export const holdsHomeFigure = (d: Omit<NetWorthDraft, 'startCalendarYear'>): boolean =>
-  d.homeKept !== undefined || careHomeSaleOf(d) !== undefined || (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.closed !== true)
+  d.homeKept !== undefined || careHomeSaleOf(d) !== undefined || d.forOne?.homeNotSold !== undefined || (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.closed !== true)
 
 /** What no run reads, taken off a draft for the key of a run: the two home figures, and what past months cost. Typing one then
  *  asks for no run. */
@@ -135,6 +139,8 @@ export function planHomes(
       ...(sold && !after ? { next: { worthReal: s.nextHomeReal ?? null }, ...unplacedOf(s) } : {}),
     })
   }
+  const notSold = plan.forOne?.homeNotSold
+  if (notSold !== undefined) homes.push({ id: 'care', kind: 'care', noCare: true, worthReal: notSold.soldForReal, fromT: 0, soldT: null, saleLeftOut: false })
   const care = careHomeSaleOf(plan)
   if (care !== undefined) {
     const sold = careSaleT !== null && paid(careSaleT)

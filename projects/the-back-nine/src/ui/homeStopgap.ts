@@ -8,7 +8,7 @@ import { holdsHomeFigure } from '@intake/netWorth'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from './copy'
 
-type HomeAnswers = Pick<ScenarioDraft, 'homeKept' | 'oneTimeInflows' | 'longTermCareByPerson' | 'careHomeChanges'>
+type HomeAnswers = Pick<ScenarioDraft, 'homeKept' | 'oneTimeInflows' | 'longTermCareByPerson' | 'careHomeChanges' | 'forOne'>
 
 export function homeStopgap(d: HomeAnswers): string {
   if (!holdsHomeFigure(d)) return countsHomeSale(d) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap

@@ -3,7 +3,7 @@
  * living, and the couple's plan given back by Undo. The codec checks a saved record by the plan this Undo would give, and the
  * Family card presses it, so the two can never disagree. What the one left's own runs read is `src/intake/planForOne.ts`.
  */
-import type { CurrentScenario, LateSpouseParams, PassedCard, PassedRecordV49 } from './model'
+import type { CareHomeSale, CurrentScenario, LateSpouseParams, PassedCard, PassedRecordV49 } from './model'
 
 type Fields = Partial<Omit<CurrentScenario, 'people' | 'schemaVersion' | 'health'>> & { readonly health?: Partial<CurrentScenario['health']> }
 
@@ -33,7 +33,7 @@ export function undoPassed<D extends { readonly passed?: PassedRecordV49 | undef
     out = putBack(out, retirement, ['annualSpendingReal', 'spendEntryPeriod', 'budget', 'holdFigureReal', 'survivorSpendingRatio'])
     out = { ...out, health: putBack(out.health ?? {}, retirement, ['oopMedicalAnnual']) }
   }
-  if (working !== undefined) out = putBack(out, working, ['workingYearCost', 'workingYearLeftOver'])
+  if (working !== undefined) out = putBack(out, working, ['workingYearCost', 'workingYearLeftOver', 'workingYearCostStarted'])
   if (deductions !== undefined) out = putBack(out, deductions, ['lossCarryover', 'taxDeductions'])
   if (health !== undefined) {
     out = { ...out, health: putBack(out.health ?? {}, health, ['enrolledPremiumMonthlyToday', 'slcspMonthlyToday', 'marketplaceQuoteYear', 'preMedicareCoverByPerson']) }
@@ -70,6 +70,9 @@ export interface ForOne {
   readonly ownPolicy: boolean
   /** The late one's care home years were four or more, so a home sold for care leaves out one person's amount alone. */
   readonly lateLongInCare: boolean
+  /** The home the couple's plan sold for care where only the late one was ever in a care home: this plan never sells it, and the
+   *  one left still owns it. ABSENT: no such home. */
+  readonly homeNotSold?: CareHomeSale
   /** A marketplace price in the plan was for the two of them, so it is not used. */
   readonly priceWasForTwo: boolean
 }

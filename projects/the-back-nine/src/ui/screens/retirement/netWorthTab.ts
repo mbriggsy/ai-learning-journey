@@ -96,7 +96,7 @@ function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readon
       const year = h.kind === 'care' ? start + careT! : runInflows.find((i) => i.id === h.id)!.year
       if (year <= start + lastT || h.kind === 'dated') out.push(slots.netWorthSaleLeftOut(name, year))
     }
-    if (h.kind === 'care' && h.soldT === null && !h.saleLeftOut) out.push(forOne ? copy.netWorthCareNeverOne : copy.netWorthCareNever)
+    if (h.kind === 'care' && h.soldT === null && !h.saleLeftOut) out.push(h.noCare === true ? copy.netWorthNoCareOne : forOne ? copy.netWorthCareNeverOne : copy.netWorthCareNever)
     if (h.kind === 'dated' && h.soldT === null && !h.saleLeftOut) out.push(slots.netWorthKeptByWhatIf(name))
     if (h.soldT !== null && h.soldT <= lastT) {
       if (h.next?.worthReal === null) out.push(slots.netWorthNextMissing(start + h.soldT))

@@ -15,7 +15,7 @@ const COUPLE_FIGURES: { readonly [K in PassedCard]: (d: ScenarioDraft) => NonNul
     ...pick(d, ['annualSpendingReal', 'spendEntryPeriod', 'budget', 'holdFigureReal', 'survivorSpendingRatio']),
     ...pick(d.health, ['oopMedicalAnnual']),
   }),
-  working: (d) => pick(d, ['workingYearCost', 'workingYearLeftOver']),
+  working: (d) => pick(d, ['workingYearCost', 'workingYearLeftOver', 'workingYearCostStarted']),
   deductions: (d) => pick(d, ['lossCarryover', 'taxDeductions']),
   // The draft's covers can hold a person not yet answered; a saved plan's can't, and neither can what Undo puts back.
   health: (d) => pick(d.health, ['enrolledPremiumMonthlyToday', 'slcspMonthlyToday', 'marketplaceQuoteYear', 'preMedicareCoverByPerson']) as NonNullable<CoupleFiguresV49['health']>,

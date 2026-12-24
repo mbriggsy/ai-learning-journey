@@ -4951,7 +4951,7 @@ export interface CoupleFiguresV49 {
     readonly survivorSpendingRatio?: number
     readonly oopMedicalAnnual?: number
   }
-  readonly working?: { readonly workingYearCost?: WorkingYearCostV3; readonly workingYearLeftOver?: WorkingYearLeftOverV5 }
+  readonly working?: { readonly workingYearCost?: WorkingYearCostV3; readonly workingYearLeftOver?: WorkingYearLeftOverV5; readonly workingYearCostStarted?: WorkingYearCostStartedV23 }
   readonly deductions?: { readonly lossCarryover?: LossCarryover; readonly taxDeductions?: TaxDeductions }
   readonly health?: Pick<HealthIntakeV3, 'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceQuoteYear' | 'preMedicareCoverByPerson'>
 }

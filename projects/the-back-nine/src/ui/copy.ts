@@ -6371,6 +6371,7 @@ export const copy = {
   verdictMedicarePricedOne:
     'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending.',
   careStopsNoteOne: 'Your retirement expenses stop once you are in a care home. The medical costs you pay yourself go on.',
+  netWorthNoCareOne: 'Your plan has no care home for you, so it never sells your home. B9 counts it at the sale price you entered, after fees.',
   netWorthCareNeverOne: 'In this future your home never sells, because you are never in a care home. So it counts to the end.',
   afterRunOutClaimNoteOne: 'Social Security starts in the year your plan counts it from. It does not start sooner because your money ran out.',
   trayLoanOwedOne: 'If you still owe on a loan when you pass, B9 doesn’t take it off your savings.',

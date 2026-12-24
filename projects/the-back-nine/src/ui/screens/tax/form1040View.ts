@@ -110,7 +110,7 @@ export function formSections(r: SplitRow, year: number, { statePriced, deducts }
           blank('12f', copy.form1040Charity, copy.form1040CharityItemized),
         ]
       : [
-          line('12e', copy.form1040Standard, used.standard, { why: deducts === undefined ? copy.form1040StandardWhy : r.ranOut ? copy.form1040StandardRanOut : copy.form1040StandardLarger }),
+          line('12e', copy.form1040Standard, used.standard, { why: deducts === undefined ? copy.form1040StandardWhy : copy.form1040StandardLarger }),
           deducts?.giving === true ? line('12f', copy.form1040Charity, used.giving, given > 0 ? { why: copy.form1040CharityFromIra } : {}) : blank('12f', copy.form1040Charity, copy.form1040CharityNone),
         ]
   return [

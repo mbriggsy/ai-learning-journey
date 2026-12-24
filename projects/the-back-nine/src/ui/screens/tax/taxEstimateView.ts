@@ -123,11 +123,11 @@ export function printedDeductionPartsOf(r: SplitRow): PrintedDeduction {
 export const printedDeductionOf = (r: SplitRow): number => Math.max(0, Math.min(printedIncomeOf(r), printedDeductionPartsOf(r).total))
 
 /** Which deduction the year used and why, on a plan that holds costs to deduct; nothing on any other. Tax Estimate and
- *  Calibration print the same words. The run counts no cost in the year the money runs out, so that year gives no reason. */
+ *  Calibration print the same words. The year the money runs out takes the larger deduction as any other does. */
 export function deductionWords(r: SplitRow, year: number, meta: Pick<TableMeta, 'deducts'>): string[] {
   if (meta.deducts === undefined) return []
   const { itemized } = printedDeductionPartsOf(r)
-  return [itemized !== undefined ? slots.taxYearItemized(year, printed(itemized.total)) : slots.taxYearStandard(year, !r.ranOut)]
+  return [itemized !== undefined ? slots.taxYearItemized(year, printed(itemized.total)) : slots.taxYearStandard(year)]
 }
 
 /** A year's whole taxable income as the 1040's line 15 prints it. Calibration's gains and income charts print the same one. */

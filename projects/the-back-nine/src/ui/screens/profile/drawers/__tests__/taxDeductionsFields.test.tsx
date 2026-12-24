@@ -52,6 +52,15 @@ describe('the card', () => {
     expect(old.note).toBe(`This figure is for ${Y - 1}. Your plan starts in ${Y}, so B9 does not count it.`)
   })
 
+  it('giving from an IRA is a Yes only where someone has one; else the note says none can come from one yet', () => {
+    const giving = { taxDeductions: { giving: { amount: 6_000, inExpenses: true, fromIra: true as const } } }
+    const workplace: ScenarioDraft = { ...plan, ...giving, enteredAccounts: plan.enteredAccounts.map((a) => (a.kind === 'traditional-ira' ? { ...a, kind: '401k' as const } : a)) }
+    expect(answered({ ...plan, ...giving }).map(([label]) => label)).toContain(copy.taxDeductionsRowFromIra)
+    expect(card({ ...plan, ...giving }).note).toBeUndefined()
+    expect(answered(workplace).map(([label]) => label)).not.toContain(copy.taxDeductionsRowFromIra)
+    expect(card(workplace).note).toBe(copy.taxDeductionsFromIraNone)
+  })
+
   it('names every cost that counts, and says what waits for Expenses', () => {
     const loans = DEV_SEEDS.mortgage
     const full = (d: ScenarioDraft): ScenarioDraft => ({

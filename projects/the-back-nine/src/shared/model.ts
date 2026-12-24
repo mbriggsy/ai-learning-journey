@@ -3773,6 +3773,9 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   /** The year after the senior bonus's last year, for a household whose return carried the bonus and whose
    *  federal tax on the outside income that year is above $0 — so losing the bonus raised it. */
   'seniorBonusSunset',
+  /** The first year of the law's $10,000 cap on the state and local tax a return deducts (2030), for a household that
+   *  itemized more than that the year before and owes federal tax on the outside income: the smaller deduction raised it. */
+  'saltCapDrop',
   /** A short year no named event can have made short — no event, or only ones that raise the bottom line or sit
    *  outside it (listed beside it) — the year before not short. */
   'erosion',
@@ -3787,6 +3790,7 @@ export const WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES = [
   'earningsTestStep',
   'stateRateStep',
   'seniorBonusSunset',
+  'saltCapDrop',
   'erosion',
   'stillShort',
 ] as const satisfies readonly WorkingYearLedgerEventCode[]

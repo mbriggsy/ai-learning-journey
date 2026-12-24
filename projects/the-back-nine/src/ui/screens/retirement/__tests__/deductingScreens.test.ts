@@ -6,6 +6,7 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEDUCTING_RETIRED, DEDUCTING_WORKING } from '../../../__tests__/deductingPlans'
 import { copy } from '../../../copy'
 import { tableRunFor } from '../../../workbench/tableRun'
+import type { PairedColumnId } from '../../../workbench/railChrome'
 import { composeYearTable } from '../../../workbench/yearTableChrome'
 import { calibrationView } from '../../tax/calibrationView'
 import { form1040View } from '../../tax/form1040View'
@@ -54,7 +55,7 @@ const piecesOf = (plan: Ready, year: number) => {
   if (v.kind !== 'pieces') throw new Error(v.kind)
   return v
 }
-const tableOf = (plan: Ready, tab: CashFlowsTab, accounts: AccountsTable = 'end', drill: SummaryDrill | null = null) => {
+const tableOf = (plan: Ready, tab: CashFlowsTab, accounts: AccountsTable = 'end', drill: SummaryDrill | null = null, paired?: readonly PairedColumnId[]) => {
   const v = cashFlowsView({
     tab,
     drill,
@@ -62,8 +63,9 @@ const tableOf = (plan: Ready, tab: CashFlowsTab, accounts: AccountsTable = 'end'
     readOnly: false,
     accounts,
     future: 'steady',
-    pick: 'plan',
-    offers: { working: null, kept: [], recommended: false, paired: null },
+    pick: paired === undefined ? 'plan' : 'paired',
+    ...(paired === undefined ? {} : { other: plan, pairedColumns: paired }),
+    offers: { working: null, kept: [], recommended: false, paired: paired === undefined ? null : 'Work to 63' },
     plan,
     roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
     wallCalendarYear: plan.meta.startCalendarYear,
@@ -88,6 +90,21 @@ describe('[test setup] the two filled plans', () => {
 })
 
 describe('the tax pages name the deduction and add up', () => {
+  it('the year the money runs out takes the larger deduction as every year does, and gives the same reason', () => {
+    const seen = new Set<boolean>()
+    for (const spend of [2, 3, 4, 6]) {
+      const plan = rowsOf({ ...DEDUCTING_RETIRED, annualSpendingReal: DEDUCTING_RETIRED.annualSpendingReal! * spend })
+      const last = plan.rows.at(-1)!
+      if (!last.ranOut) continue
+      const itemized = last.taxParts!.itemized !== undefined
+      seen.add(itemized)
+      const year = yearOf(plan, last)
+      expect(formOf(plan, year).find((l) => l.line === '12e')!.why).toBe(itemized ? copy.form1040ItemizedWhy : 'Itemizing would come to less this year.')
+      if (!itemized) expect(estimateOf(plan, year).yearNotes).toContain(`In ${year}, B9 uses the standard deduction. Itemizing would come to less.`)
+    }
+    expect(seen, '[test setup] a run-out year of each kind').toEqual(new Set([true, false]))
+  })
+
   it('every year: the 1040’s parts sum to line 12e, its deductions to line 14, and line 4a is line 4b and the giving', () => {
     for (const plan of PLANS)
       for (const r of plan.rows) {
@@ -165,6 +182,12 @@ describe('giving from an IRA on the withdrawal pages', () => {
       expect(t.csv, drill).toContain(copy.cashFlowsColIraGift)
       expect(tableOf(blank, 'summary', 'end', drill).ids).not.toContain(id)
     }
+  })
+
+  it('beside a what-if, a required withdrawal or a pre-tax column says giving met part of it, only where some year gives', () => {
+    const notes = (plan: Ready, column: 'required' | 'taken-pretax' | 'spending') => tableOf(plan, 'summary', 'end', null, [column, 'income-tax', 'end-total']).footnotes
+    expect([notes(retired, 'required'), notes(retired, 'taken-pretax')].map((n) => n.includes(copy.cashFlowsIraGiftNote))).toEqual([true, true])
+    expect([notes(retired, 'spending'), notes(blank, 'required')].map((n) => n.includes(copy.cashFlowsIraGiftNote))).toEqual([false, false])
   })
 
   it('Accounts: the withdrawals add up to what the engine says left savings, and the required part met by giving has its column', () => {

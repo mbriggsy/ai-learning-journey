@@ -648,6 +648,25 @@ describe('the solver’s frames and the refusals', () => {
     expect(itemizedYearSteady({ ...p, overlay: { ...p.overlay!, itemized: undefined } }, 0)).toBeUndefined()
   })
 
+  it('where income covers the spending, the frame’s required withdrawal is never under what the run’s gift leaves', () => {
+    // `retired` at 75, all of it in IRAs, giving $20,000 a year. At $30,000 of spending Social Security pays it all, so the run
+    // gives no more than Medicare's bill; at $78,000 the need is nearly the whole gift.
+    const elder = (annualSpendingReal: number): SimulationParams => {
+      const base = DEV_SEEDS.retired
+      const people = base.people.map((p) => ({ ...p, birthYear: base.startCalendarYear - 75, currentAge: 75 })) as unknown as typeof base.people
+      return withItems(buildSpineParams({ ...base, annualSpendingReal, people })!, { givingReal: 20_000, iraGiftShareByPerson: [1, 1] })
+    }
+    for (const spending of [30_000, 78_000]) {
+      const row = tableOf(elder(spending))[0]!
+      expect(row.iraGift!.towardRequired, '[test setup] the gift meets part of it').toBeGreaterThan(0)
+      const left = row.rmd - row.iraGift!.towardRequired
+      const frame = committedIncomeForYear(elder(spending), 0).rmd
+      expect(frame, `${spending}`).toBeGreaterThanOrEqual(left - 1e-6)
+      expect(frame, `${spending}`).toBeLessThanOrEqual(row.rmd)
+    }
+    expect(committedIncomeForYear(elder(78_000), 0).rmd).toBeLessThan(tableOf(elder(78_000))[0]!.rmd - 15_000)
+  })
+
   it('refuses what is malformed, and an entry with nothing in it', () => {
     const p = spine('retired')
     const h = p.maxHorizonYears
@@ -681,6 +700,36 @@ describe('the solver’s frames and the refusals', () => {
     })
     expect(events(older(base, 4))).toEqual([2027, 2029])
     expect(events(older(heavy, 4))).toEqual([2027])
+  })
+})
+
+describe('the state and local cap falls to $10,000 in 2030, in the working-year picture', () => {
+  const years = (p: SimulationParams, x: number) => Array.from({ length: p.maxHorizonYears }, () => x)
+  /** `tablewidest` still working in 2030, with $30,000 of property tax and $30,000 of interest a year, and so much more cost. */
+  const picture = (property: number, more = 0) => {
+    const base = dated('tablewidest', 8)
+    const accumulation = { ...base.overlay!.accumulation!, workingYearCostReal: base.overlay!.accumulation!.workingYearCostReal! + more }
+    const p: SimulationParams = { ...base, paths: 1, overlay: { ...base.overlay!, accumulation, ...(property > 0 ? { itemized: { propertyTaxReal: years(base, property), homeInterestReal: years(base, 30_000), givingReal: 0 } } : {}) } }
+    return workingYearLedger({ params: p, draftEvents: [] })
+  }
+  const eventsIn = (l: ReturnType<typeof picture>, year: number) => l.laterYears.find((y) => y.calendarYear === year)?.events.map((e) => e.code)
+
+  it('2030 is named by it where the year before deducted more than the new cap', () => {
+    const l = picture(30_000)
+    const cash = (year: number) => l.workingYears.find((y) => y.calendarYear === year)!.cash
+    expect(cash(2029) - cash(2030), '[test setup] the year keeps thousands less').toBeGreaterThan(3_000)
+    expect(eventsIn(l, 2030)).toEqual(['saltCapDrop'])
+    expect(l.laterYears.flatMap((y) => y.events).filter((e) => e.code === 'saltCapDrop')).toHaveLength(1)
+  })
+
+  it('a 2030 it alone makes short is never called small changes', () => {
+    const whole = picture(30_000)
+    const left = whole.workingYears.find((y) => y.calendarYear === 2030)!.cash
+    expect(eventsIn(picture(30_000, left + 500), 2030)).toEqual(['saltCapDrop'])
+  })
+
+  it('no such year on the standard deduction, or under the new cap', () => {
+    for (const l of [picture(0), picture(5_000)]) expect(eventsIn(l, 2030)?.includes('saltCapDrop') ?? false).toBe(false)
   })
 })
 

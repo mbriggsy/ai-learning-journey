@@ -68,6 +68,7 @@ import type { AccountFacet } from './drawers/accountFields'
 import { homeStopgap } from '../../homeStopgap'
 import { formatEpochDay } from './drawers/balancesFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
+import { holdsIra } from './drawers/taxDeductionsFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
@@ -418,10 +419,12 @@ function taxDeductionsCard(d: ScenarioDraft): CardView {
   const said = d.taxDeductions
   const counted = countedDeductions(d)
   const yearly = (amount: number | undefined): string => (amount === undefined ? copy.taxDeductionsNone : slots.taxDeductionsRowYearly(dollars(amount)))
+  const noIra = counted.fromIra && !holdsIra(d)
   const waiting = [waitsForExpenses(said?.propertyTax), waitsForExpenses(said?.giving)]
   const notes = [
     ...(lossFromAnotherYear(d) ? [slots.taxDeductionsLossOldCard(loss!.year, d.startCalendarYear)] : []),
     ...(waiting.includes(true) ? [slots.taxDeductionsWaiting(waiting[0] && waiting[1] ? 'both' : waiting[0] ? 'property tax' : 'giving')] : []),
+    ...(noIra ? [copy.taxDeductionsFromIraNone] : []),
   ]
   return {
     id: 'tax-deductions',
@@ -435,7 +438,7 @@ function taxDeductionsCard(d: ScenarioDraft): CardView {
       // The rest show once they count: blank, they would add three rows of nothing to every plan.
       ...(counted.homeLoans.length > 0 ? [{ label: copy.taxDeductionsRowLoans, value: counted.homeLoans.map((l) => l.name).join(', ') }] : []),
       ...(counted.medical ? [{ label: copy.taxDeductionsRowMedical, value: counted.care ? copy.taxDeductionsCountedCare : copy.taxDeductionsCounted }] : []),
-      ...(counted.fromIra ? [{ label: copy.taxDeductionsRowFromIra, value: copy.profileYes }] : []),
+      ...(counted.fromIra && !noIra ? [{ label: copy.taxDeductionsRowFromIra, value: copy.profileYes }] : []),
     ],
     ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
     target: { kind: 'tax-deductions' },

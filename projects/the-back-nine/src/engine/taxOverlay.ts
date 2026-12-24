@@ -129,6 +129,7 @@ import {
   taxableSocialSecurity,
   deductionStack,
   yearDeduction,
+  type YearDeduction,
 } from '@engine/taxCore'
 import { stateIncomeTax } from '@engine/stateTax'
 import { carriesHomeSale, homeSaleYear, type HomeSaleStateChannels, type HomeSaleYear } from '@engine/homeSale'
@@ -157,7 +158,7 @@ import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import { framePriceStep, type PriceShift, priceShiftFor } from '@engine/priceIndex'
 import { capitalLossLimitReal, capitalLossUsed, splitCapitalLoss, type CapitalLossSplit } from '@engine/capitalLoss'
-import { iraGiftAge, iraGiftLimitReal, iraGiftsForYear, itemizedRefusal, saltCapReal, type IraGiftYear } from '@engine/itemized'
+import { iraGiftAge, iraGiftLimitReal, iraGiftsForYear, itemizedRefusal, SALT_CAP_DROP_YEAR, saltCapReal, type IraGiftYear } from '@engine/itemized'
 import {
   NEVER_DEPLETED,
   conversionEntryWellFormed,
@@ -2499,15 +2500,20 @@ function outsideIncomeMagi(floor: PreparedWorkingYearFloor): number {
   return federalMagi(costliest.ordinaryBase + ssTaxable, costliest.gainBase)
 }
 
-/** Does turning 65 raise the deduction a working year takes? Always on the standard deduction. A year that itemizes gave up
- *  the age-65 addition, so only the senior deduction can, while the law still has it. */
-export function deductionRisesAt65(floor: PreparedWorkingYearFloor): boolean {
-  if (floor.items === undefined) return true
-  const taken = yearDeduction(floor.filing, floor.count65, outsideIncomeMagi(floor), floor.calendarYear, floor.priceShift, {
+/** The deduction a working year takes on its outside income alone; undefined for a run that enters nothing to itemize. */
+function outsideIncomeDeduction(floor: PreparedWorkingYearFloor): YearDeduction | undefined {
+  if (floor.items === undefined) return undefined
+  return yearDeduction(floor.filing, floor.count65, outsideIncomeMagi(floor), floor.calendarYear, floor.priceShift, {
     ...floor.items,
     stateTax: floor.stateFloor?.baseTax ?? 0,
   })
-  return taken.itemized === undefined || taken.seniorBonus > 0
+}
+
+/** Does turning 65 raise the deduction a working year takes? Always on the standard deduction. A year that itemizes gave up
+ *  the age-65 addition, so only the senior deduction can, while the law still has it. */
+export function deductionRisesAt65(floor: PreparedWorkingYearFloor): boolean {
+  const taken = outsideIncomeDeduction(floor)
+  return taken?.itemized === undefined || taken.seniorBonus > 0
 }
 
 /** The pinned law steps between two consecutive working years — see {@link workingYearLawSteps}. */
@@ -2516,6 +2522,8 @@ export interface WorkingYearLawSteps {
   readonly stateRateStep: boolean
   /** This is the first year past the OBBBA senior bonus's window, and the year before carried a bonus. */
   readonly seniorBonusSunset: boolean
+  /** This is the first year of the low cap on state and local tax, and the year before itemized more than it. */
+  readonly saltCapDrop: boolean
 }
 
 /**
@@ -2530,6 +2538,8 @@ export interface WorkingYearLawSteps {
  *    reading carried a bonus (so the prior year was inside it) — evaluated at that reading's own MAGI (its
  *    ordinary base, the taxable Social Security beside it and its gain: the MAGI the deduction stack read),
  *    on the return's 65+ count.
+ *  - `saltCapDrop`: the cap on the state and local tax a return deducts falls to its low figure this year
+ *    (`itemized.saltCapReal`), and the prior year itemized more of it than this year's cap allows.
  * Whether a step MOVES the household's tax is the caller's to read off the composed lines
  * ({@link WorkingYearCashLines}`.taxOnOutsideIncomeParts`). THROWS when the floors are not consecutive years.
  */
@@ -2547,7 +2557,10 @@ export function workingYearLawSteps(prior: PreparedWorkingYearFloor, floor: Prep
     const magi = outsideIncomeMagi(prior)
     seniorBonusSunset = seniorBonusFor(prior.filing, prior.count65, magi, prior.calendarYear, prior.priceShift) > 0
   }
-  return { stateRateStep, seniorBonusSunset }
+  const saltCapDrop =
+    floor.calendarYear === SALT_CAP_DROP_YEAR &&
+    (outsideIncomeDeduction(prior)?.itemized?.stateAndLocal ?? 0) > saltCapReal(outsideIncomeMagi(floor), floor.calendarYear, floor.priceShift)
+  return { stateRateStep, seniorBonusSunset, saltCapDrop }
 }
 
 /**

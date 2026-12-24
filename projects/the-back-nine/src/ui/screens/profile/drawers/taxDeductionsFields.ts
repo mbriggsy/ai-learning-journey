@@ -58,17 +58,19 @@ export interface TaxDeductionsAsks {
   readonly hasHsa: boolean
 }
 
+/** Whether someone's pre-tax money is in an IRA today: without one the run sends no giving from it. */
+export const holdsIra = (d: ScenarioDraft): boolean => iraShares(accountSources(d).pretaxByPerson).some((share) => share > 0)
+
 export function taxDeductionsAsks(d: ScenarioDraft, form: TaxDeductionsForm): TaxDeductionsAsks {
   const giving = (form.giving ?? 0) > 0
-  const sources = accountSources(d)
   return {
     propertyTaxIn: (form.propertyTax ?? 0) > 0,
     givingIn: giving,
     loans: d.loans ?? [],
     care: form.medical && planCountsCare(d.longTermCareByPerson),
     fromIra: giving,
-    hasIra: iraShares(sources.pretaxByPerson).some((share) => share > 0),
-    hasHsa: sources.hsa.length > 0,
+    hasIra: holdsIra(d),
+    hasHsa: accountSources(d).hsa.length > 0,
   }
 }
 

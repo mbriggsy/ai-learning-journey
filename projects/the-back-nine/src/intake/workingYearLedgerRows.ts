@@ -128,6 +128,8 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: nu
       return copy.workingLedgerEventStateRate
     case 'seniorBonusSunset':
       return copy.workingLedgerEventSeniorBonusEnds
+    case 'saltCapDrop':
+      return copy.workingLedgerEventSaltCapDrop
     case 'erosion':
       return copy.workingLedgerErosion
     case 'stillShort':

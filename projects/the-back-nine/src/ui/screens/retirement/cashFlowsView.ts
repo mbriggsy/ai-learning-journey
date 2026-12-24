@@ -1213,6 +1213,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...payCheck,
       ...(kept.has('required') ? [copy.workbenchRequiredPairedNote] : []),
       ...(kept.has('taken-pretax') && (movesRequired(input.plan.rows) || movesRequired(other.rows)) ? [copy.cashFlowsPretaxDrawnNote] : []),
+      // The pair has no column for giving from an IRA, which meets part of the one and is in neither.
+      ...((kept.has('required') || kept.has('taken-pretax')) && [...input.plan.rows, ...other.rows].some((r) => (r.iraGift?.total ?? 0) >= 1) ? [copy.cashFlowsIraGiftNote] : []),
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.

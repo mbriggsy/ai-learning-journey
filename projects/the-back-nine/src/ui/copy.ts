@@ -894,6 +894,8 @@ export const copy = {
   // deduction for 65 and over, which the plain "extra deduction … ends" read as (the whole-file review).
   workingLedgerEventSeniorBonusEnds:
     'The temporary tax deduction for people 65 and over ends. The usual extra deduction at 65 stays.',
+  // The first year of the law's $10,000 cap (`itemized.saltCapReal`), for a household that itemized more than it the year before.
+  workingLedgerEventSaltCapDrop: 'The law lowers its limit on the state and local tax you can deduct.',
   workingLedgerWhoYou: 'you',
   workingLedgerWhoSpouse: 'your spouse',
   // The `'unknown'` face: no `<dl>`, no zeros — one calm line, then the strip's own names.
@@ -4409,11 +4411,10 @@ export const copy = {
   form1040AdjustmentsWhy: 'B9 takes pre-tax IRA deposits off your pay on line 1a. It doesn’t count HSA deposits or any other adjustment.',
   form1040Agi: 'Adjusted gross income',
   form1040Standard: 'Standard deduction',
-  // On a plan whose Tax deductions card holds nothing B9 can count yet, then on one with costs to deduct, then in the year the
-  // money runs out.
+  // On a plan whose Tax deductions card holds nothing B9 can count yet, then on one with costs to deduct. "Itemizing", never
+  // the costs: they can come to a little more than line 12e and lose to it with line 12f's giving beside it.
   form1040StandardWhy: 'To compare it with your own costs, fill in the Tax deductions card under Profile → Income.',
-  form1040StandardLarger: 'The costs you can deduct come to less this year.',
-  form1040StandardRanOut: 'B9 uses this one in the year your money runs out.',
+  form1040StandardLarger: 'Itemizing would come to less this year.',
   form1040Itemized: 'Itemized deductions',
   form1040ItemizedWhy: 'These costs come to more than the standard deduction this year.',
   form1040PartStateLocal: 'State and local tax, up to the law’s limit',
@@ -5157,12 +5158,12 @@ export const copy = {
   taxDeductionsInNo: 'B9 does not count it yet. Add it to Expenses first, then choose Yes.',
   taxDeductionsLoans: 'Which loans bought, built or improved your home?',
   taxDeductionsMedical: 'Count medical costs and Medicare premiums',
-  taxDeductionsMedicalHelp: 'B9 counts them only in years no one works.',
-  taxDeductionsMedicalHelpHsa: 'B9 counts them only in years no one works, less what your HSA pays.',
+  taxDeductionsMedicalHelp: 'B9 counts them only in years with no one working.',
+  taxDeductionsMedicalHelpHsa: 'B9 counts them only in years with no one working, less what your HSA pays.',
   taxDeductionsCare: 'Count long-term care costs too',
   taxDeductionsCareHelp: 'Choose this only if the person needs daily help or constant watching, and a doctor or nurse plans the care.',
   taxDeductionsFromIra: 'Send your giving straight from an IRA',
-  taxDeductionsFromIraHelp: 'B9 starts in the year a person turns 71, and only in years no one works.',
+  taxDeductionsFromIraHelp: 'B9 starts in the year a person turns 71, and only in years with no one working.',
   taxDeductionsFromIraNone: 'Your plan has no traditional IRA, so none of your giving can come from one yet.',
   taxDeductionsCostsLead: 'What B9 does with these costs:',
   taxDeductionsFactStateTax: 'B9 adds your state income tax, its own figure for each year.',
@@ -12265,7 +12266,7 @@ export const slots = {
     `For federal tax in ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that income, so B9 keeps that part of the loss.` : ''}${left !== null ? ` That leaves ${left} at the end of the year.` : ''}`,
   /** Which deduction the shown year used, on a plan that holds costs to deduct. */
   taxYearItemized: (year: number, amount: string): string => `In ${year}, B9 itemizes your deductions. They come to ${amount}, more than the standard deduction.`,
-  taxYearStandard: (year: number, less: boolean): string => `In ${year}, B9 uses the standard deduction.${less ? ' The costs you can deduct come to less.' : ''}`,
+  taxYearStandard: (year: number): string => `In ${year}, B9 uses the standard deduction. Itemizing would come to less.`,
   /** The 1040's parts of line 12e, each over the share of income the law leaves out, and why line 4a is over line 4b. */
   form1040PartGiving: (percent: string): string => `Giving to charity, above ${percent}% of your income`,
   form1040PartMedical: (percent: string): string => `Medical costs, above ${percent}% of your income`,

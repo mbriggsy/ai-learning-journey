@@ -54,7 +54,7 @@
  * arguments.
  */
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
-import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, itemizedYearSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
+import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, itemizedYearSteady, netWithdrawalForYear, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { discountRulesInYear } from '@engine/acaRegime'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
@@ -124,6 +124,17 @@ function rmdYear0(base: SimulationParams, byPerson: number[] = []): number {
   return overlay.buckets.pretax / selectRmdDivisor(ageOf(0), spouseAgeOf(0))
 }
 
+/** The least year 0 needs from savings, nobody at work: its draw less the medical costs an HSA may pay (Medicare's bill only
+ *  adds to it). A gift from an IRA never passes the need, so the frame takes no more than this off the required withdrawal. $0
+ *  where the run carries a working year's cost: its cash terms need the earnings test, and a smaller gift only stops short. */
+function leastNeedYear0(base: SimulationParams): number {
+  const overlay = base.overlay
+  if (overlay?.accumulation?.workingYearCostReal !== undefined) return 0
+  const { offsets, higherClaimOffset } = personOffsetsFor(base.people)
+  const net = netWithdrawalForYear(0, base, offsets, base.people.map(() => base.maxHorizonYears), higherClaimOffset)
+  return Math.max(0, net - ((overlay?.buckets.hsa ?? 0) > 0 ? (overlay?.oopMedical?.[0] ?? 0) : 0))
+}
+
 /**
  * The committed, gross-independent income skeleton of window sim year `t` (both alive — the anchor's
  * deterministic frame), every term read from the seam the engine's year-t iteration reads:
@@ -176,9 +187,9 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
   const requiredByPerson: number[] = []
   const required = t === 0 ? rmdYear0(base, requiredByPerson) : 0
   const itemized = itemizedYearSteady(base, t, requiredByPerson)
-  const requiredMet = itemized?.iraGift?.requiredMet
+  const requiredMet = (itemized?.iraGift?.requiredMet ?? []).reduce((a, b) => a + b, 0)
   return {
-    rmd: requiredMet === undefined ? required : required - requiredMet.reduce((a, b) => a + b, 0),
+    rmd: requiredMet > 0 ? required - Math.min(requiredMet, leastNeedYear0(base)) : required,
     conversion: 0, // the baseline skeleton; the enumerator adds each trial amount
     ongoingTaxable,
     ssBenefit: ssBenefitForYear(base, t),

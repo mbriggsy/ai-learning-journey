@@ -30,6 +30,9 @@ import type { FilingStatus, ItemizedDeduction, ItemizedParams, ItemizedYear } fr
 /** The first tax year the itemizing figures cover. An earlier year throws: nothing here says what it allowed. */
 export const FIRST_ITEMIZED_YEAR = saltCap.value.firstYear
 
+/** The first year of the state and local cap's low figure, after its last rising one. */
+export const SALT_CAP_DROP_YEAR = saltCap.value.lastRisingYear + 1
+
 /** The most state and local tax a return may deduct in `calendarYear` at an income of `agi`, real dollars. */
 export function saltCapReal(agi: number, calendarYear: number, priceShift: PriceShift): number {
   const law = saltCap.value

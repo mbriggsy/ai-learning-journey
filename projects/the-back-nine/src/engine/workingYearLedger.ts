@@ -44,7 +44,8 @@
  *  - a pinned law step (`workingYearLawSteps`): a state rate step where the year's state line, before or after,
  *    is above 0; the senior bonus's sunset where the year before carried the bonus and THIS year's federal tax on
  *    the outside income is above 0 — losing a deduction can only raise a tax, so it moves the year exactly then
- *    (the A7 review, `wf_b97c0055-346`: gated on the year before, a bonus that had zeroed 2028's tax hid 2029's).
+ *    (the A7 review, `wf_b97c0055-346`: gated on the year before, a bonus that had zeroed 2028's tax hid 2029's);
+ *    the state and local cap's drop in 2030 the same way, where the year before itemized more than the new cap.
  * A short year that no named event can have made short — none, or only events that raise the bottom line or sit
  * outside it ({@link CAN_LOWER_THE_BOTTOM_LINE}) — is short by drift, so it is `erosion` (the year before not
  * short) or `stillShort` too, beside any events it names (the b9-9 review: a short year whose one reason was
@@ -242,7 +243,7 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * benefit); a release or a credit pays more; the larger deduction at 65
  * only lowers a tax; a deposit that steps down leaves more (its tax is under the deposit); an income that starts
  * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
- * payment) takes a line of money out away. An income's end and the senior bonus's end can lower it, and so can a
+ * payment) takes a line of money out away. An income's end, the senior bonus's end and the state and local cap's drop can lower it, and so can a
  * state rate step (the law steps say THAT the rate moved, not which way), a loan's start, a loan's early payoff (its year pays
  * what is still owed at once, gap 4's U12) and a purchase. Exhaustive over the codes, so a new code must say which it is.
  */
@@ -263,6 +264,7 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   purchase: true,
   stateRateStep: true,
   seniorBonusSunset: true,
+  saltCapDrop: true,
   erosion: false,
   stillShort: false,
 }
@@ -538,6 +540,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       events.push({ code: 'stateRateStep' })
     }
     if (steps.seniorBonusSunset && aboveZero(year.lines.taxOnOutsideIncomeParts.federal)) events.push({ code: 'seniorBonusSunset' })
+    if (steps.saltCapDrop && aboveZero(year.lines.taxOnOutsideIncomeParts.federal)) events.push({ code: 'saltCapDrop' })
     const bottomLine = workingYearBottomLine(year.lines.cash)
     // A short year no named event can have made short is short by drift: it says so beside what it names, so
     // a run of short years it anchors never borrows a reason that only helped (the b9-9 review).

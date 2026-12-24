@@ -9,9 +9,10 @@
  *  - The widow(er) benefit: he was born in 1958 (full retirement age 66 and 8 months) and claimed $3,000 at 67, 4 months of
  *    delayed credits, 2 2/3% more, $3,080. Hers starts at 65, born in 1962: 24 months before survivor full retirement age (67)
  *    of the 84 from 60, 28.5% x 24/84 = 8.142857% off, $2,829.20.
- *  - The earnings test before the full-retirement-age year: $1 for each $2 over $24,480.
+ *  - The earnings test before the full-retirement-age year: $1 for each $2 over the lower exempt amount.
  */
 import { describe, expect, it } from 'vitest'
+import { workingYearsRowsByYear } from '@engine/constants'
 import { earningsTestSchedule, type EarningsTestSchedule, type EarningsTestYears } from '@engine/earningsTest'
 import { personOffsetsFor } from '@engine/simulate'
 import type { PersonInputs } from '@shared/model'
@@ -19,7 +20,8 @@ import type { PersonInputs } from '@shared/model'
 const START = 2026
 /** The widow(er) benefit, a month. */
 const W = 2_829.2
-const EXEMPT = 24_480
+/** The lower exempt amount of the row a run with no calendar reads. */
+const EXEMPT = workingYearsRowsByYear[0]!.exemptAmounts.value.lowerAnnual
 /** The yearly pay whose excess is exactly `checks` widow(er) checks, on whole dollars. */
 const payHolding = (checks: number): number => EXEMPT + 2 * Math.floor(checks * W)
 /** Far past any year's benefits. */

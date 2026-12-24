@@ -18,9 +18,9 @@ const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ defaul
 
 /** The heights a seat can reserve, each its chart's real size in px (the Analysis charts at his window and on the phone,
  *  `AnalysisRunsFrame`'s `RUNS_*_HEIGHT`; Floor and Ceiling's chart on the phone, `RetirementDetails`' `LIMITS_PHONE_HEIGHT`, and
- *  at his window on a still-working plan `LIMITS_WORKING_HEIGHT`; the income donuts', `INCOME_DONUT_*`). */
-export type SeatHeight = 236 | 244 | 280 | 360 | 156 | 140
-const SEAT_RESERVE: Readonly<Record<SeatHeight, string>> = { 236: 'h-[236px]', 244: 'h-[244px]', 280: 'h-[280px]', 360: 'h-[360px]', 156: 'h-[156px]', 140: 'h-[140px]' }
+ *  at his window on a still-working plan `LIMITS_WORKING_HEIGHT`; `Savings`' `WRAPPED_KEY_HEIGHT`; the income donuts', `INCOME_DONUT_*`). */
+export type SeatHeight = 236 | 244 | 257 | 280 | 360 | 156 | 140
+const SEAT_RESERVE: Readonly<Record<SeatHeight, string>> = { 236: 'h-[236px]', 244: 'h-[244px]', 257: 'h-[257px]', 280: 'h-[280px]', 360: 'h-[360px]', 156: 'h-[156px]', 140: 'h-[140px]' }
 
 /** A chart's seat: named, a fallback if it fails to load.
  *  `height`: the chart's real height, held while its code loads (map gap 9's U8, the plan's step 7), so a cold load moves

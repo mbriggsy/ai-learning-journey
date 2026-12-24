@@ -9877,7 +9877,7 @@ export const slots = {
   balancesMoveTitle: (year: number): string => `Move your plan to ${year}`,
   balancesMoveSave: (year: number): string => `Save and move to ${year}`,
   balancesMoveIntro: (planYear: number, year: number): string =>
-    `Your plan starts in ${planYear}. Enter every balance. Save then moves your plan to ${year}, with your ages and dates.`,
+    `Your plan starts in ${planYear}. Enter every balance. Save then moves your plan to ${year}. Your ages go up with it, and the years you entered stay the same.`,
   /** Marketplace prices he entered himself, on a plan with someone under 65 (`moveChecks`): B9 works the new year's out from
    *  them (`marketplaceFigures`), and his own new prices are better. `from`: the year he entered them for. */
   balancesMoveCheckPrices: (from: number, year: number): string =>
@@ -9891,7 +9891,7 @@ export const slots = {
   balancesMoveCheckMix: (year: number): string => `Your mix changes over the years. Check each account’s mix for ${year}.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
-    `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. Delete ${names.length === 1 ? 'it on Expenses if it is done' : 'each one that is done on Expenses'}.`,
+    `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. ${names.length === 1 ? 'If it is done, delete it on Expenses' : 'On Expenses, delete each one that is done'}.`,
   /** An account's own drawer, on a saved plan whose first year is behind the calendar: beside the balance, and its
    *  Save's refusal of a new one (`buildAccountSave`). */
   accountBalanceNeedsMove: (planYear: number): string =>

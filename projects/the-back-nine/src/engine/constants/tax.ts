@@ -527,6 +527,20 @@ export const homeSaleExclusion = sourced(
   },
 )
 
+/** The most a net capital loss may take off income other than capital gains in one year (IRC §1211(b)(1); lane tax-b5's
+ *  Build A). FROZEN in nominal dollars: the consumer (`capitalLoss.capitalLossLimitReal`) divides it by the year's price
+ *  level. The $1,500 half is for a married person's separate return, which the engine never files, so it is not carried. */
+export const capitalLossLimit = sourced(
+  3_000,
+  {
+    citation:
+      'IRC §1211(b)(1) ("$3,000 ($1,500 in the case of a married individual filing a separate return)"), read 2026-12-24 at uscode.house.gov, release 119-162; second path Schedule D (Form 1040) 2026, line 21 ("($3,000), or if married filing separately, ($1,500)"), https://www.irs.gov/pub/irs-pdf/f1040sd.pdf; no indexing clause, and absent from Rev. Proc. 2025-32 and 2026-35',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §1211(b)(1)',
+    note: 'The carryforward itself has no time limit (§1212(b)(1)). The amount a year uses up is the worksheet’s (Schedule D instructions, Capital Loss Carryover Worksheet), in capitalLoss.ts.',
+  },
+)
+
 /** The net-investment-income tax (NIIT, IRC §1411; the surtax build, `docs/plans/features/niit-surtax-build-spec.md`,
  *  KTD1): 3.8% of the SMALLER of the year's net investment income and its MAGI over the filing's line (Form 8960 lines
  *  12 to 17), never below 0. PRICED since the surtax build's U3, inside `taxCore.ordinaryPlusCapitalGainsTax` through
@@ -625,6 +639,7 @@ export const taxConstants = {
   capitalGainsBreakpoints2027,
   mfjToSingleTransition,
   homeSaleExclusion,
+  capitalLossLimit,
   niit,
   stateIncomeTax,
   inOutRule,

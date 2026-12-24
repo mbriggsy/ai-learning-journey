@@ -14,6 +14,7 @@
  *  - the engine's R19 half: invalid/degenerate input returns the defined indeterminate
  *    output rather than computing — no NaN/Infinity escapes a percentile.
  */
+import { capitalLossLimitReal, splitCapitalLoss, type CapitalLossSplit } from '@engine/capitalLoss'
 import { mulberry32, standardNormal, simpleReturnFromNormal, toLogMoments } from '@engine/rng'
 import { runDecumulation, stockDropAt, type PortfolioState, type DecumulationResult } from '@engine/decumulation'
 import { middleLifespanScores, sampleCouplePath, type LongevityPerson } from '@engine/longevity'
@@ -21,6 +22,7 @@ import { SURVIVAL_MAX_AGE } from '@engine/reference/mortality'
 import {
   inheritedCommittedIncome,
   runTaxAwareDecumulation,
+  taxableYieldForYear,
   taxableYieldProfileValid,
   taxableYieldShiftValid,
   type HealthYearSink,
@@ -248,6 +250,35 @@ export function homeSaleCommittedGainAllLiving(params: SimulationParams, t: numb
   if (overlay === undefined || !carriesHomeSale(items)) return undefined
   const living = params.people.map(() => params.maxHorizonYears)
   return homeSaleYear(items, overlay.startCalendarYear + t, t, living)?.taxedReal ?? 0
+}
+
+/** One year of {@link capitalLossSteady}: its split, and what comes off other income in a year with no gain at all (the
+ *  offset a working year's floor takes). */
+export interface SteadyLossYear extends CapitalLossSplit {
+  readonly withNoGain: number
+}
+
+/**
+ * A carried-over capital loss in each of the first `rows` sim years, as that year opens, on one deterministic walk:
+ * everyone living, no draw's gain, year 0's gain distributions held every year, the home sales on their dates, and the
+ * whole yearly limit used. Entry `t` is the year's split; `undefined` where none is left. `undefined` for a run with no
+ * loss. Year 0 is exact; a later year is a frame for the solver's anchor and the working-year money picture, never the run's own.
+ */
+export function capitalLossSteady(params: SimulationParams, rows: number): (SteadyLossYear | undefined)[] | undefined {
+  const overlay = params.overlay
+  if (overlay?.capitalLossCarryover === undefined) return undefined
+  const shift = priceShiftOfRun(params)
+  const distributions = overlay.taxableYield === undefined ? 0 : (taxableYieldForYear(overlay.buckets.taxable, overlay.taxableYield.pool)?.capitalGainDistributions ?? 0)
+  let balance = overlay.capitalLossCarryover
+  return Array.from({ length: rows }, (_, t) => {
+    if (!(balance > 0)) return undefined
+    const year = overlay.startCalendarYear + t
+    const limit = capitalLossLimitReal(year, shift)
+    const withNoGain = splitCapitalLoss(balance, limit, 0).other
+    const split = splitCapitalLoss(balance, limit, (homeSaleCommittedGainAllLiving(params, t) ?? 0) + distributions)
+    balance = (balance - split.gain - split.other) / framePriceStep(overlay.startCalendarYear, year, shift)
+    return { ...split, withNoGain }
+  })
 }
 
 /** A resolved simulation: the full distribution (with the tax-aware solver surfaces when
@@ -1843,6 +1874,8 @@ export function validateParams(params: SimulationParams): string | null {
     // predicate). A NaN would poison every year's yield once U4 charges it; a negative rate would net income away.
     if (o.taxableYield !== undefined && !taxableYieldProfileValid(o.taxableYield))
       return 'overlay taxableYield rates must be finite and ≥ 0 in both profiles (pool and built)'
+    if (o.capitalLossCarryover !== undefined && !(finiteNonNeg(o.capitalLossCarryover) && o.capitalLossCarryover > 0 && o.taxEnabled))
+      return 'overlay capitalLossCarryover must be finite, above 0 and beside tax on (absent when there is no loss: one OFF shape)'
     // The mix that shifts: the profile's own path, when carried, rides only beside the shares it follows, one share a year.
     if (o.taxableYield?.shift !== undefined) {
       if (params.stockWeightByYear === undefined) return 'overlay taxableYield shift rides only beside stockWeightByYear'
@@ -3398,6 +3431,8 @@ export function simulate(
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
           // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),
+          // A capital loss from past years, spread ONLY when carried, inside `taxInputs` so every pass uses up the SAME loss.
+          ...(overlay.capitalLossCarryover !== undefined ? { capitalLossCarryover: overlay.capitalLossCarryover } : {}),
           ...(options?._workingYearProbe !== undefined ? { _workingYearProbe: options._workingYearProbe } : {}),
           ...(overlay.healthcareEnabled || overlay.accumulation ? { bridgeYearMask: bridgeMask } : {}),
           // U3 · M3 Slice 4 healthcare streams: spread ONLY when the overlay is enabled, so a

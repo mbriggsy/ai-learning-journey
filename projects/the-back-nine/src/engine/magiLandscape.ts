@@ -118,6 +118,11 @@ export interface CommittedYearIncome {
    *  association the frame folded it in before, so their bits are unmoved. PRESENT whenever the year carries a yield (even
    *  at $0), so every frame without one keeps its literal arithmetic. */
   readonly committedYieldOrdinary?: number
+  /** A carried-over capital loss's part against OTHER income this year (`capitalLoss.ts`), with only the committed gains
+   *  counted (its part against those gains is already off {@link committedGain}): it comes off ordinary income in every
+   *  rail, the marketplace sum included, in the solve's own place. A draw's gain can only make it smaller, so a fill sized on
+   *  it can land over; `taxOverlay`'s rail search re-solves that year. PRESENT exactly in a year that carries a loss. */
+  readonly committedLossOffset?: number
 }
 
 // Bisection controls — the fail-loud discipline mirrors the ACA solver's (burned/062):
@@ -129,8 +134,13 @@ const LANDSCAPE_EPSILON = 1e-6 // dollars
  *  marketplace sum reads ({@link ordinaryAtFill}, the ACA-cliff closed form), bit for bit the value the frame carried
  *  folded before the part rode its own field. */
 function ongoingWithYield(c: CommittedYearIncome): number {
-  return c.committedYieldOrdinary === undefined ? c.ongoingTaxable : c.ongoingTaxable + c.committedYieldOrdinary
+  const withYield = c.committedYieldOrdinary === undefined ? c.ongoingTaxable : c.ongoingTaxable + c.committedYieldOrdinary
+  return c.committedLossOffset === undefined ? withYield : withYield - c.committedLossOffset
 }
+
+/** What a rail search adds to its upper bound: ordinary income at a fill `f` can sit this far under `f` (0 with no
+ *  carried-over loss). */
+export const boundSlack = (c: CommittedYearIncome): number => c.committedLossOffset ?? 0
 
 /** Ordinary income (excl. SS inclusion) at discretionary pre-tax fill `f` — the fill model's
  *  one nonlinearity below the RMD: `max(f, rmd)` (a fill under the forced RMD is free). An inherited withdrawal is
@@ -146,7 +156,8 @@ function ordinaryAtFill(c: CommittedYearIncome, f: number): number {
  * the conversion, the ongoing taxable income, the inherited income (U12, its own addend) and the yield's ordinary part
  * (U4), added in that order. ONE producer: the solve's components (`taxOverlay`'s `solveGrossWithdrawal`) and the
  * marketplace sum every rail and anchor judges the limit by ({@link acaMagiAtFill}), so neither can add the year's
- * income in an order the other does not (insight 146).
+ * income in an order the other does not (insight 146). A carried-over loss's part against other income comes off last; with
+ * little other income the sum can then sit under $0, as adjusted gross income can.
  */
 export function portfolioOrdinaryIncome(
   pretaxDistribution: number,
@@ -154,12 +165,14 @@ export function portfolioOrdinaryIncome(
   ongoingTaxable: number,
   inheritedIncome: number | undefined,
   yieldOrdinary: number | undefined,
+  lossOffset: number | undefined,
 ): number {
   const beforeYield =
     inheritedIncome === undefined
       ? pretaxDistribution + conversion + ongoingTaxable
       : pretaxDistribution + conversion + ongoingTaxable + inheritedIncome
-  return yieldOrdinary === undefined ? beforeYield : beforeYield + yieldOrdinary
+  const beforeLoss = yieldOrdinary === undefined ? beforeYield : beforeYield + yieldOrdinary
+  return lossOffset === undefined ? beforeLoss : beforeLoss - lossOffset
 }
 
 /** ACA-MAGI at fill `f`, in the SOLVE's own sum: its ordinary income ({@link portfolioOrdinaryIncome}), then the gain
@@ -171,7 +184,7 @@ export function portfolioOrdinaryIncome(
  *  anchor is judged in the rail module's order of addition…*). An absent term adds 0, which moves no bit. */
 export function acaMagiAtFill(c: CommittedYearIncome, f: number): number {
   return acaMagi({
-    nonSSordinary: portfolioOrdinaryIncome(Math.max(f, c.rmd), c.conversion, c.ongoingTaxable, c.inheritedDistribution, c.committedYieldOrdinary),
+    nonSSordinary: portfolioOrdinaryIncome(Math.max(f, c.rmd), c.conversion, c.ongoingTaxable, c.inheritedDistribution, c.committedYieldOrdinary, c.committedLossOffset),
     realizedGain: c.committedGain ?? 0,
     ssBenefitFull: c.ssBenefit,
     ssBenefitTaxable: 0, // not an ACA term (the full benefit is)
@@ -367,8 +380,8 @@ export function medicareStepAimAbove(magi: number, filing: FilingStatus, schedul
 /** The largest fill keeping this year's IRMAA income ({@link irmaaMagiAtFill}) at or under `aim`, the committed
  *  baseline at or under it (the caller's check). */
 export function irmaaStepFillTo(c: CommittedYearIncome, aim: number): number {
-  // Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f, so f = aim + 1 provably crosses.
-  return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)
+  // Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f − the loss offset, so f = aim + 1 + that offset provably crosses.
+  return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1 + boundSlack(c))
 }
 
 /**
@@ -394,7 +407,7 @@ export function bracketEdgeFillTo(c: CommittedYearIncome, edge: number): number 
   // MAGI rises; in a post-sunset year D₀ is simply smaller) — so f = edge + D₀ + 1
   // provably crosses.
   const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
-  return largestFillWithin((f) => taxableIncomeAtFill(c, f), edge, edge + d0 + 1)
+  return largestFillWithin((f) => taxableIncomeAtFill(c, f), edge, edge + d0 + 1 + boundSlack(c))
 }
 
 // =========================================================================
@@ -647,7 +660,7 @@ export function bracketTopFillRoom(c: CommittedYearIncome, line: BracketTopLine)
   const top = bracketTopLineValue(line, c.filing, c.calendarYear, c.priceShift) // the aim is the value: a bracket top is no forecast (KTD7)
   if (taxableIncomeAtFill(c, 0) > top) return 0
   const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
-  return largestFillWithin((f) => taxableIncomeAtFill(c, f), top, top + d0 + 1)
+  return largestFillWithin((f) => taxableIncomeAtFill(c, f), top, top + d0 + 1 + boundSlack(c))
 }
 
 /**
@@ -666,7 +679,7 @@ export function medicareLineFillRoom(c: CommittedYearIncome, line: MedicareLine,
   assertSameFrame('medicareLineFillRoom', c, schedule)
   const aim = medicareTierAim(schedule, medicareLineTierIndex(line), c.filing)
   if (irmaaMagiAtFill(c, 0) > aim) return 0
-  return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)
+  return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1 + boundSlack(c))
 }
 
 /**

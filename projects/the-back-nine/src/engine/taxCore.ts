@@ -367,8 +367,8 @@ const CG_TWENTY_RATE = 0.2
  * small gain past the 0% ceiling. Both ceilings are `calendarYear`'s, in the run's frame ({@link bracketsFor}'s rule).
  *
  * `gainSubjectToTax` is the gain AFTER any unused deduction has sheltered it (see
- * {@link ordinaryPlusCapitalGainsTax}). It is floored at 0: a realized LOSS is not a negative tax
- * — MVP forgoes the §1211 $3k ordinary offset + carryforward (an OUT-but-disclosed conservatism).
+ * {@link ordinaryPlusCapitalGainsTax}). It is floored at 0: a loss is never a negative tax. A loss carried over from past
+ * years comes off the gain and the ordinary income before this is called (`capitalLoss.ts`).
  */
 export function capitalGainsTax(
   gainSubjectToTax: number,

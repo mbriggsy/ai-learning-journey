@@ -39,6 +39,7 @@
  *      AGI, the federal tax or the surtax. Touching the MAGIs alone would still understate IRMAA-MAGI (the taxable SS
  *      feeding it is computed from the provisional income), and the provisional income alone would understate both.
  */
+import type { CapitalLossSplit } from '@engine/capitalLoss'
 import {
   acaAgeRatingCurve,
   acaApplicablePercentageByCoverageYear,
@@ -100,6 +101,10 @@ export interface MagiComponents {
    *  §86's provisional income). REQUIRED, so no producer can leave it out and read calm; 0 in a year with none, where
    *  each calculator's `+ 0` keeps its sum's bits. */
   readonly taxFreeInterest: number
+  /** A carried-over capital loss's year (`capitalLoss.ts`): what it took off the gains and off other income. Both are
+   *  ALREADY off {@link realizedGain} and {@link nonSSordinary} (which can then sit under $0), so no calculator reads it;
+   *  the year loop does, to move the balance on. ABSENT in a year with no loss. */
+  readonly capitalLoss?: CapitalLossSplit
 }
 
 /**

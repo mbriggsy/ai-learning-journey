@@ -54,7 +54,7 @@
  * arguments.
  */
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
-import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
+import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
@@ -164,7 +164,10 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
   const inherited = inheritedCommittedIncomeSteady(base, t + 1)
   const saleGain = homeSaleCommittedGainAllLiving(base, t)
   const y = yieldSkeleton(base)
-  const committedGain = y === undefined ? saleGain : saleGain === undefined ? y.longTerm : saleGain + y.longTerm
+  const gainBeforeLoss = y === undefined ? saleGain : saleGain === undefined ? y.longTerm : saleGain + y.longTerm
+  // A capital loss from past years, on the steady roll: off the year's gains, then off its other income.
+  const loss = capitalLossSteady(base, t + 1)?.[t]
+  const committedGain = gainBeforeLoss === undefined || loss === undefined ? gainBeforeLoss : Math.max(0, gainBeforeLoss - loss.gain)
   return {
     rmd: t === 0 ? rmdYear0(base) : 0,
     conversion: 0, // the baseline skeleton; the enumerator adds each trial amount
@@ -178,6 +181,7 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
     ...(committedGain !== undefined ? { committedGain } : {}),
     ...(y !== undefined && y.taxFree > 0 ? { committedTaxFree: y.taxFree } : {}),
     ...(y !== undefined ? { committedYieldOrdinary: y.ordinary } : {}),
+    ...(loss !== undefined ? { committedLossOffset: loss.other } : {}),
   }
 }
 

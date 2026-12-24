@@ -51,6 +51,7 @@ import {
 } from '@shared/model'
 import {
   acaMagiAtFill,
+  boundSlack,
   irmaaMagiAtFill,
   irmaaTierStepLine,
   medicareTierAim,
@@ -433,6 +434,10 @@ function assertFrames(
     if (f.committedYieldOrdinary !== undefined && !(Number.isFinite(f.committedYieldOrdinary) && f.committedYieldOrdinary >= 0)) {
       throw new Error(`[candidates] ${label}[${k}].committedYieldOrdinary must be finite ≥ 0 (got ${f.committedYieldOrdinary}) — insight 010`)
     }
+    // A carried-over loss runs out inside a window, so a frame may carry its offset or not; each is its own year's.
+    if (f.committedLossOffset !== undefined && !(Number.isFinite(f.committedLossOffset) && f.committedLossOffset >= 0)) {
+      throw new Error(`[candidates] ${label}[${k}].committedLossOffset must be finite ≥ 0 (got ${f.committedLossOffset}) — insight 010`)
+    }
     if (
       y === skeleton.calendarYear &&
       (f.rmd !== skeleton.rmd ||
@@ -442,7 +447,8 @@ function assertFrames(
         f.inheritedDistribution !== skeleton.inheritedDistribution ||
         f.committedGain !== skeleton.committedGain ||
         f.committedTaxFree !== skeleton.committedTaxFree ||
-        f.committedYieldOrdinary !== skeleton.committedYieldOrdinary)
+        f.committedYieldOrdinary !== skeleton.committedYieldOrdinary ||
+        f.committedLossOffset !== skeleton.committedLossOffset)
     ) {
       throw new Error(`[candidates] ${label}' ${y} frame is not the anchor skeleton — one year-0 truth for every rail`)
     }
@@ -623,7 +629,7 @@ export function anchoredConversionAmounts(
           (k) => {
             const aim = aims[k]!
             const metric = (a: number): number => metricAt(k, a)
-            return largestWholeDollarWithin(metric, aim, largestAmountWithin(metric, aim, aim + 1))
+            return largestWholeDollarWithin(metric, aim, largestAmountWithin(metric, aim, aim + 1 + boundSlack(billedYears[k]!)))
           },
           (k, firstCrossingMagiYear) => ({
             kind: 'irmaa-step',
@@ -663,7 +669,7 @@ export function anchoredConversionAmounts(
             const edge = edges[k]!
             const d0 = deductionStack(f.filing, f.count65, 0, f.calendarYear, f.priceShift)
             const metric = (a: number): number => metricAt(k, a)
-            return largestWholeDollarWithin(metric, edge, largestAmountWithin(metric, edge, edge + d0 + 1))
+            return largestWholeDollarWithin(metric, edge, largestAmountWithin(metric, edge, edge + d0 + 1 + boundSlack(f)))
           },
           (k, firstCrossingYear) => ({ kind: 'bracket-edge', edge: edges[k]!, calendarYear: taxYears[k]!.calendarYear, firstCrossingYear }),
           `bracket-edge ${edges[0]}`,

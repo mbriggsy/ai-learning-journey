@@ -83,6 +83,7 @@ import { WORKING_YEAR_LEDGER_EVENT_CODES, WORKING_YEAR_LEDGER_LOAN_EVENT_CODES, 
 import {
   bothAliveYearBenefit,
   cashTermsForYear,
+  capitalLossSteady,
   homeSaleCommittedGainAllLiving,
   inheritedCommittedIncomeSteady,
   overlayHouseholdFor,
@@ -318,6 +319,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     }
   }
 
+  // A capital loss from past years, on its steady roll (year 0 is the run's own): it lowers the tax the pay carries.
+  const losses = capitalLossSteady(params, span)
   const years: ComposedYear[] = []
   for (let t = 0; t < span; t++) {
     const cash = cashTermsForYear(t, params, offsets, noDeath, higherClaimOffset, schedule)
@@ -337,6 +340,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       priceShift: context.priceShift,
       ...(context.pricedState !== undefined ? { pricedState: context.pricedState } : {}),
       minLivingAge: context.minLivingAge,
+      ...(losses?.[t] !== undefined ? { lossOffset: losses[t]!.withNoGain } : {}),
       ...(params.taxRateFactor !== undefined ? { taxRateFactor: params.taxRateFactor } : {}),
     })
     years.push({ t, ss: cash.ss, context, floor, lines: workingYearCashLines(cash.workingYearCheck, floor) })

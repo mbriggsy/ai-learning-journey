@@ -920,6 +920,11 @@ export interface OverlayParams {
    *  `buildOverlay` to every tax-on run. Carried and validated since U3; charged since U4 (`taxOverlay.ts`, KTD6): each
    *  funded year whose opening taxable balance is above $0 pays that balance times the running profile, reinvested. */
   readonly taxableYield?: TaxableYieldProfile
+  /** The capital loss carried into the plan's first year (`engine/capitalLoss.ts`), in that year's dollars: finite and
+   *  above $0. It comes off each year's gains, then off other income up to the law's yearly limit, working years included,
+   *  and what is left loses value with prices. Requires `taxEnabled`. ABSENT ⇒ no loss: byte-identical (a $0 is refused, so
+   *  there is one OFF shape). */
+  readonly capitalLossCarryover?: number
 }
 
 /**
@@ -1204,8 +1209,12 @@ export interface LedgerTaxParts {
   readonly qualifiedDividends: number
   readonly taxFreeInterest: number
   /** The year's whole long-term gain: sales, a home sale's taxed part, gain distributions, and
-   *  {@link qualifiedDividends} too. */
+   *  {@link qualifiedDividends} too. What {@link capitalLoss} took off the gains is already off it. */
   readonly gain: number
+  /** A loss carried over from past years, in a year that opens with any left: what came off the year's gains, what came off
+   *  its other income (already off {@link agi}, and off no other part here), and what goes on to later years, in this
+   *  year's dollars. ABSENT in every other year. */
+  readonly capitalLoss?: { readonly gains: number; readonly other: number; readonly left: number }
   /** The investment income entered for a working year. */
   readonly enteredInvestment: number
   /** The part of Social Security the federal return taxes. */

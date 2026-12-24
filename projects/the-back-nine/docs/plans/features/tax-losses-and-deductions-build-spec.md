@@ -6,7 +6,8 @@ primary documents unless marked; the quotes and links are in each constant's cit
 # Build A: a loss carried over from past years
 
 ## What he gets
-One card on Profile → Income, "Tax deductions", with one box: the loss his last return carried forward. B9 uses it year by year.
+One card on Profile → Income, "Tax deductions", with one box: the loss carried into the plan's first year. The label names that year, because the last
+return he filed can be a year older. B9 uses it year by year.
 
 ## The law
 - §1211(b): a net loss lowers other income by at most $3,000 a year, joint or single. Fixed dollars, no index.
@@ -17,19 +18,20 @@ One card on Profile → Income, "Tax deductions", with one box: the loss his las
 - It lowers adjusted gross income, so it lowers taxed Social Security, the marketplace income, Medicare's income and the senior deduction's income.
 - The 3.8% tax: up to $3,000 also lowers other investment income (Reg. §1.1411-4(d)(3)(ii) Example 1; Form 8960 line 5a).
 - When one of them passes: the return for that year is joint and uses the whole loss. After it, the share that belonged to the one who passed is
-  gone (Publication 550, "Decedent's capital loss").
+  gone (Publication 550, "Decedent's capital loss"). The one left keeps only the losses that were theirs.
 - States: Pennsylvania's own guide and North Carolina's D-401 could not be opened from this machine. Rule from the brief: unread means no help there.
   Neither state's tax moves. Florida has no income tax.
 
 ## Decisions
 - A1. One combined box, treated as long-term. Exact unless the plan has short-term gains; B9 models none.
-- A2. After the first of them passes, HALF of what is left stays. B9 does not ask whose loss it is. The card says so.
+- A2. After the first of them passes, HALF of what is left stays. That is B9's guess, not the law: it does not ask whose loss it is. The card says "B9
+  assumes half". Goes in the ready report as a pick.
 - A3. Only the loss he enters counts. A loss B9's own sales would make stays at zero (the brief's pick).
 - A4. It is used up in a working year too. Where the plan carries the pay check, the lower tax on pay reaches the year's left over. Where it does not,
   B9 charges no tax on pay, so the loss is used up and helps nothing.
 - A5. The worksheet, not the statute's add-back of §151 deductions, decides the amount used (what people file; at most $3,000 a year apart, to 2028).
 - A6. Saved as `lossCarryover: { amount, year }`. `year` is the plan's first year when he typed it, the year the loss is carried into. A
-  plan whose first year is later than `year` counts nothing and the card asks for the newer figure (a December setup finished in January).
+  plan whose first year is not `year` counts nothing and the card asks for the figure again (a December setup finished in January).
   Absent = blank. A typed 0 is saved and builds the same run as blank.
 
 ## Engine

@@ -166,7 +166,7 @@ describe('restore OVER a damaged vault (the survivor device-rot path — was unc
   // Every other restore test wipes to no-vault (clearVault) first. The REAL survivor
   // scenario is a device whose on-disk vault bit-rotted to a partial/damaged set — the
   // `damaged` arm restore actually flows through. restoreVault refuses only `kind:'vault'`
-  // (backup.ts:165,239), so it proceeds over `damaged`; writeVault clears the store IN the
+  // (both `refusesRestore` checks in `restoreVault`), so it proceeds over `damaged`; writeVault clears the store IN the
   // same transaction before writing (`writeVault`, db.ts), so no pre-clearVault is needed and none
   // is called — a pre-clear would destroy this recoverable vault if the restore then failed.
   it('restores a partial (2-of-3) damaged vault to a clean vault, openable with the new passphrase', async () => {

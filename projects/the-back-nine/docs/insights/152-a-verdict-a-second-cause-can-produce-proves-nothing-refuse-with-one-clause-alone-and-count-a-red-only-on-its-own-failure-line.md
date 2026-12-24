@@ -42,12 +42,12 @@ The same flaw three times: each result had a second way to happen.
    clause alone. Null cannot pin its own clause either: delete `model === null ||` and `model.schemaVersion` throws on
    null, and the effect's catch (`IntakeApp.tsx:955`) shows the same screen.
 2. The store tests lock their session near the end, after the assertions. The version-3 unlock arm checks the label at
-   `session.test.ts:933` and locks at `:936` (line numbers as of `1fb8b25e`). Under M1 that check failed, so the lock
+   `session.test.ts:1221` and locks at `:1224` (line numbers as of `1fb8b25e`). Under M1 that check failed, so the lock
    never ran. The session had already claimed the writer role. Its BroadcastChannel (opened inside `createSession`,
-   `session.ts:296`; a claimed session's channel is closed only by `lock()`) kept answering the "is another tab using
+   `session.ts:321`; a claimed session's channel is closed only by `lock()`) kept answering the "is another tab using
    this plan?" check (the single-writer probe). Each suite's `beforeEach` gives every test a fresh IndexedDB, so the
    tests looked isolated, but the channel does not live in the database. The next test's `firstSave` heard the stranded
-   session and refused with "open-in-another-tab" (`session.ts:377`). The baseline ran 383 green: the leak shows only
+   session and refused with "open-in-another-tab" (`session.ts:449`). The baseline ran 383 green: the leak shows only
    once a test fails before its lock, which is exactly when the reds need reading.
 3. The codec judges "newer" on the label stored on disk, before any version step runs (`scenarioCodec.ts:2789`; the
    plan's own U2 step 2 puts it there). With the constant at 3, a fresh save's 3 is not newer (3 > 3 is false). The

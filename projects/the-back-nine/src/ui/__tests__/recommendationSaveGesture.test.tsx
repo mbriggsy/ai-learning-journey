@@ -35,7 +35,7 @@ import { resolve } from 'node:path'
 
 const h = vi.hoisted(() => ({
   /** What `session.status()` answers ON THE TAP. A fresh, never-saved session really does report
-   *  'locked' (session.ts:251), which is what keeps R1's ceremony route live on the no-vault path. */
+   *  'locked' (session.ts:276), which is what keeps R1's ceremony route live on the no-vault path. */
   status: 'locked' as 'locked' | 'unlocked' | 'recovery-unlocked',
   /** What the ONE write producer answers. */
   saveResult: { ok: true } as

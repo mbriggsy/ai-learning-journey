@@ -1995,7 +1995,7 @@ function checkV3Fields(o: Obj): string[] {
   // WHY THE DIVERGENCE IS RIGHT HERE AND NOWHERE ELSE. Every other field in this codec is part
   // of the ANSWER: a bad `people[0].pia` or a bad budget line means the plan we would recompute
   // is not the plan that was saved, so refusing loudly (→ the terminal "data damaged" door,
-  // session.ts:474-479 / 516-520) is the honest outcome. This record is a MEMORY OF A PAST
+  // session.ts:550-555 / 516-520) is the honest outcome. This record is a MEMORY OF A PAST
   // RECOMMENDATION — nothing in the household's plan depends on it. Bouncing the entire vault,
   // and with it every balance, budget line and date the household entered, because their saved
   // recommendation went bad would be a catastrophic over-reaction: the plan is the asset, the

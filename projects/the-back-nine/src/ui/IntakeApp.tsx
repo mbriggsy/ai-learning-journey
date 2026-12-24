@@ -525,7 +525,7 @@ export default function IntakeApp({
    * U17 §S5 — THE REMEMBERED RECOMMENDATION'S TRICHOTOMY, DERIVED ONCE PER FRAME.
    *
    * THE OPERAND IS THE DISK, NEVER THE DRAFT. `persist.scenario` is documented as "the LAST
-   * COMMITTED model" (resultSave.ts:41-42) and is the only value with an on-disk guarantee; the
+   * COMMITTED model" (resultSave.ts:42-43) and is the only value with an on-disk guarantee; the
    * DRAFT carries a record from the instant the gesture mints one, several awaits BEFORE any write
    * lands (and forever, if the write fails). Reading it here would render a
    * minted-but-never-persisted record as a remembered one — the cardinal calm-but-wrong sin, in
@@ -545,7 +545,7 @@ export default function IntakeApp({
    * a render body for the same reason.
    *
    * `!saveReady.ready ⇒ undefined` mirrors `deriveResultSave`'s own `!ready.ready ⇒ none`
-   * (resultSave.ts:113): conjunct 3 needs a normalized household scenario to overlay the record's
+   * (resultSave.ts:118): conjunct 3 needs a normalized household scenario to overlay the record's
    * era onto, and an unencodable answer has none.
    *
    * WITH SOMEONE STILL WORKING the record waits for this plan's FIRST final date (`firstDateComing`): its
@@ -635,7 +635,7 @@ export default function IntakeApp({
   // unreachable (deriveResultSave can never offer the ceremony once a vault exists). The gate
   // reads the store's CURRENT draft, never the render closure (insight 036 — a commit-on-blur
   // edit and this click can share a task). `session.save` is total over typed results and its
-  // {ok:true} arm has no post-commit throw window (session.ts:640-658), so the catch below only
+  // {ok:true} arm has no post-commit throw window (`save`, session.ts), so the catch below only
   // ever speaks for a save that did NOT land — "didn't finish" stays honest (insight 052).
   //
   // U17 §S5 — IT IS THE ONE WRITE PRODUCER, AND IT NOW RETURNS ITS OUTCOME. There is exactly one
@@ -748,11 +748,11 @@ export default function IntakeApp({
       // A mount-time status read would open the DB on every one of those routes.
       //
       // A RECOVERY-UNLOCKED SESSION CANNOT PERSIST AT ALL, and no existing parameter covers it:
-      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:581) which `writable()`
+      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:663) which `writable()`
       // requires (:305), and `RecoveryUnlockResult` carries no `readOnly` bit for
       // `deriveResultSave`'s parameter to have been threaded from. Refuse ALOUD here rather than
       // mint a record and discover it at the write. Never reachable on the no-vault path — a fresh
-      // session initialises 'locked' (session.ts:251) — so R1's ceremony route stays live.
+      // session initialises 'locked' (session.ts:276) — so R1's ceremony route stays live.
       // THE DB OPEN CAN REJECT, AND A GESTURE THAT PROMISED AN AFFORDANCE OWES A RENDERED OUTCOME
       // (insight 100). `getVaultSession()` → `openVaultDb()` → idb's `openDB()` (db.ts:64-72) REJECTS
       // on a blocked / unavailable / version-errored IndexedDB — a storage policy, Firefox private

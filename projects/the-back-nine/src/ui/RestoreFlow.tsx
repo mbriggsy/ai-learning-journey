@@ -422,7 +422,7 @@ export function RestoreFlow({
             {opError === 'restoreStoredUnopenable' && <NewerVersionDoor variant="primary" />}
             <div className={VAULT_ACTIONS}>
               {opError === 'restoreVaultExists' || opError === 'restoreReplaceChanged' ? (
-                // vault-exists is NOT transient — a retry deterministically re-refuses (backup.ts:194),
+                // vault-exists is NOT transient — a retry deterministically re-refuses (`refusesRestore`, backup.ts),
                 // so the primary action matches the copy's own instruction: reload (re-probes fresh,
                 // and the healthy vault routes to the unlock screen). Ultramode review 2026-07-02.
                 <Button variant="primary" onClick={() => window.location.reload()}>

@@ -321,7 +321,7 @@ describe('deriveResultSave — the dirty compare is key-order-INSENSITIVE (never
  * record on the way to the compare.
  *
  * WHY THE OPERAND IS BUILT THROUGH THE REAL PIPELINE AND NEVER HAND-WRITTEN. `deriveResultSave` does
- * not run the codec — it compares two `scenarioIdentityKey`s (resultSave.ts:63-64) — so a
+ * not run the codec — it compares two `scenarioIdentityKey`s (resultSave.ts:64-65) — so a
  * hand-assembled `SaveReady` whose scenario simply LACKS a record would make every assertion below
  * pass against a hand-typed ABSENCE, while the mutant that matters (removing
  * `delete o.savedRecommendation`, scenarioCodec.ts:2034) stayed green. Driving the live operand

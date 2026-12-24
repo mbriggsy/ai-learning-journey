@@ -360,6 +360,9 @@ export interface StalenessExposure {
    *  own test over the built run's people)? The ledger's `reach: 'spousal-part'` read. `'unpriced'` is a PROOF: the row moved
    *  nothing for them, to the byte. */
   readonly spousalPart: ExposureRead
+  /** Can THIS run reach a first year alone where a check held back in December meets a year pay holds whole
+   *  (`carriedCheckForRun`, the earnings test's own read)? The ledger's `reach: 'carried-check'` read; `'unpriced'` is a PROOF. */
+  readonly carriedCheck: ExposureRead
   /** The priced state code THIS run actually priced (`pricedStateForRun`'s built-overlay
    *  read), or `undefined` for a household whose run prices no state tax. Closes the state
    *  clock's former KNOWN QUIET LIMITATION — see the clock below. */
@@ -405,6 +408,7 @@ const PRICING_FAMILY_READS: Readonly<
 const PRICING_REACH_READS: Readonly<Record<PricingReach, (e: StalenessExposure) => ExposureRead>> = {
   'working-years': (e) => e.workingYearTax,
   'spousal-part': (e) => e.spousalPart,
+  'carried-check': (e) => e.carriedCheck,
 }
 
 /** The narrower of two exposure reads on ONE row: `'unpriced'` beats `'unknown'` beats `'priced'`. A

@@ -61,6 +61,7 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       yieldTable: 'priced', // its required withdrawals can move money into taxable, at the estimate (the yearly yield build's KTD12)
       socialSecurity: 'priced',
       spousalPart: 'unpriced',
+      carriedCheck: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -124,6 +125,34 @@ describe('exposureForDraft — a spousal part that turns on its start or on dela
   })
 })
 
+describe('exposureForDraft — a check held back in December that can meet a year pay holds whole (ledger v33)', () => {
+  type Person = Partial<ScenarioDraft['people'][number]>
+  /** One who claims last with their month in, beside one still working whose month is blank and who claimed at 62. */
+  const couple = (key: 'health' | 'date', worker: Person = {}, other: Person = {}): ScenarioDraft => {
+    const d: ScenarioDraft = DEV_SEEDS[key]
+    const at = d.people.findIndex((p) => key === 'health' || p.workStatus === 'working')
+    const year = d.startCalendarYear
+    const person = (i: 0 | 1): Person =>
+      i === at
+        ? { ...d.people[i]!, birthMonth: undefined, currentAge: 62, birthYear: year - 62, pia: 6_000, socialSecurityClaimAge: 62, ...worker }
+        : { ...d.people[i]!, birthMonth: 6, currentAge: 63, birthYear: year - 63, pia: 36_000, socialSecurityClaimAge: 65, ...other }
+    return { ...d, people: [person(0), person(1)] }
+  }
+  const readOf = (d: ScenarioDraft) => {
+    expect(missingRequiredFacts(d), 'a run is built').toEqual([])
+    return exposureForDraft(d).carriedCheck
+  }
+  it('is priced only where the one still working has a blank month and a spousal part that starts by the other’s month', () => {
+    expect(readOf(couple('date'))).toBe('priced')
+    expect(readOf(couple('date', { birthMonth: 3 })), 'both months in').toBe('unpriced')
+    expect(readOf(couple('date', {}, { birthMonth: undefined })), 'both blank').toBe('unpriced')
+    expect(readOf(couple('date', { pia: 18_000 })), 'no spousal part').toBe('unpriced')
+    expect(readOf(couple('date', { socialSecurityClaimAge: 67 })), 'the one with the blank month claims last: no late check').toBe('unpriced')
+    expect(readOf(couple('date', {}, { socialSecurityClaimAge: 70 })), 'it starts too late for a whole year alone before full retirement age').toBe('unpriced')
+    expect(readOf(couple('health')), 'nobody works').toBe('unpriced')
+  })
+})
+
 describe('exposureForDraft — a spending line at its own rate (gap 4’s leftover (c))', () => {
   it('reads the built run’s rated track on either route: a fixed-dollar or rising line is priced; none is a proof of unpriced', () => {
     expect(exposureForDraft(DEV_SEEDS.datefixed).ratedSpending).toBe('priced')
@@ -168,6 +197,7 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       yieldTable: 'unpriced', // nothing built, so nothing reads the table
       socialSecurity: 'priced',
       spousalPart: 'unpriced',
+      carriedCheck: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -307,6 +337,7 @@ describe('exposureForDraft — no run at all', () => {
       yieldTable: 'unknown',
       socialSecurity: 'unknown',
       spousalPart: 'unknown',
+      carriedCheck: 'unknown',
       pricedState: undefined,
     })
     // …and the working-year read's own producer says the same off the missing-facts arm (it is not

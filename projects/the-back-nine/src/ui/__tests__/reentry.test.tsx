@@ -873,9 +873,9 @@ describe('composeReentry — the engine-pricing lines', () => {
     expect(lineFor(['tax', 'contributions', 'medicare'])).toEqual([
       slots.stalenessPricing([`${copy.stalenessPricingTax}, ${copy.stalenessPricingContributions} and ${copy.stalenessPricingMedicare}`], true),
     ])
-    expect(lineFor(['tax', 'stateTax', 'contributions', 'socialSecurity', 'aca', 'spending', 'cash', 'medicare'])).toEqual([
+    expect(lineFor(['tax', 'stateTax', 'contributions', 'socialSecurity', 'cash', 'aca', 'spending', 'medicare'])).toEqual([
       // All eight, typed out: a sentence never passes 20 words, so the families take four.
-      'After you saved, B9 changed how it works out your taxes, your state tax and your yearly deposit limits. It did the same for your Social Security and the cost of your marketplace cover. It did the same for your spending if one of you is on your own, and what your cash earns. It did the same for your Medicare costs. This can include the income levels where Medicare’s income surcharge starts. B9 now uses the new method, so your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.',
+      'After you saved, B9 changed how it works out your taxes, your state tax and your yearly deposit limits. It did the same for your Social Security, what your cash earns and the cost of your marketplace cover. It did the same for your spending if one of you is on your own, and your Medicare costs. This can include the income levels where Medicare’s income surcharge starts. B9 now uses the new method, so your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.',
     ])
   })
 

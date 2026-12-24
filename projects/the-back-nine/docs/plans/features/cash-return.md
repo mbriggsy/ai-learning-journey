@@ -57,17 +57,20 @@ on one rounding step: CBO's prices print 2.2% in every year from 2027 to 2034.
 Measured on the same futures: 2,000 retired, 16,000 at each stop year while someone works. The whole table is the commit on
 `ready/lane-cash-measure`.
 
-Measured again on 2026-12-24 over the printed 2027 figures (ledger 30; cash is ledger 33, solver 38). Made-up plans at 55% stocks, the cash
-taken out of the bonds, 16,000 futures, odds in 100:
+Measured again on 2026-12-24 on the code that ships it (ledger 33, solver 38; the age on January 1 and the spousal part are in both
+sides). Made-up couples at 55% stocks, the cash taken out of the bonds, 16,000 futures, odds in 100:
 
 | Plan | Cash grown as bonds | 0% | 7% | 20% | 40% |
 |---|---|---|---|---|---|
-| Retired, on track or nearly | 85.41 | 85.41 | 85.46 | 85.48 | 85.22 |
+| Retired, on track or nearly | 85.41 | 85.41 | 85.46 | 85.49 | 85.22 |
 | Retired, off the line | 66.14 | 66.14 | 66.06 | 65.89 | 65.34 |
 | Retired, off the line, line by line | 67.67 | 67.67 | 67.59 | 67.29 | 66.84 |
 | Working: the date, years from the plan's first | 9 | 9 | 9 | 9 | 9 |
 | Working: stopping at once | 28.9 | 28.9 | 28.4 | 27.9 | 27.0 |
 | Working: stopping at the date | 85.6 | 85.6 | 85.7 | 85.8 | 85.4 |
+| Working, a second couple: the date | 8 | 8 | 8 | 8 | 8 |
+| The second couple: stopping at once | 11.0 | 11.0 | 10.8 | 10.5 | 10.0 |
+| The second couple: stopping at the date | 86.2 | 86.2 | 86.3 | 86.5 | 86.1 |
 
 The lines below were measured before the 2027 figures.
 

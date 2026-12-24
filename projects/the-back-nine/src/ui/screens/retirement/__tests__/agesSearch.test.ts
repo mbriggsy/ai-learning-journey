@@ -146,7 +146,7 @@ describe('on your own, four corners by hand', () => {
 
   it('reads a birth month: starting at 62 is then 59 months early, not 60', () => {
     // §402(a) pays from the first month 62 the whole month: 36 × 5/9% + 23 × 5/12% = 29.583…% off $3,000 is $2,112.50 own.
-    const months = { ...draft, people: draft.people.map((p) => ({ ...p, birthMonth: 6 })) } as ScenarioDraft
+    const months = couple({ ...BORN_1964, pia: 36_000, birthMonth: 6 }, { ...BORN_1964, pia: 12_000, birthMonth: 6 })
     expect(onYourOwn(months, [62, 62])[0]).toBeCloseTo(2_112.5 * 12, 6)
   })
 

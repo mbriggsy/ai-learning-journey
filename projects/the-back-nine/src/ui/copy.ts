@@ -12803,7 +12803,7 @@ export const slots = {
     `While ${possessive} birth month is blank, B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that. Add the month under Profile → Family.`,
   /** Both months blank, and both years whole: one line for the two. `second` is null where they turn 65 in one year. */
   healthTurning65BlankBoth: (first: { readonly mid: string; readonly year: number }, second: { readonly mid: string; readonly year: number } | null): string =>
-    `Both birth months are blank. So B9 counts ${second === null ? `the two of you on Medicare for all of ${first.year}` : `${first.mid} on Medicare for all of ${first.year}, and ${second.mid} for all of ${second.year}`}. The months before those birthdays can cost more or less than that. Add both under Profile → Family.`,
+    `Both birth months are blank. So B9 counts ${second === null ? `the two of you on Medicare for all of ${first.year}` : `${first.mid} on Medicare for all of ${first.year}, and ${second.mid} for all of ${second.year}`}. The months before those birthdays can cost more or less than that. Add both birth months under Profile → Family.`,
   healthPersonNoPremium: (mid: string, span: string): string =>
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>

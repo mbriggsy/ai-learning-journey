@@ -17,6 +17,7 @@
  */
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
+import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
 import type { PriceShift } from '@engine/priceIndex'
 import { buildTableBase, hasOtherCover, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
@@ -113,7 +114,7 @@ export interface TableClaim {
 }
 
 /** The claims of a run's people that start in the plan's years and pay something. */
-export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: number, priceShift: PriceShift): readonly TableClaim[] {
+export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: number, priceShift: PriceShift, pretaxPremium: PretaxPremiumTerms | undefined): readonly TableClaim[] {
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
   return offsets.flatMap((o, person): TableClaim[] => {
     if (o.socialSecurityReal === 0 && o.spousalExcessAnnual === 0) return []
@@ -127,7 +128,7 @@ export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: 
     // Pay over the year's exempt amount holds back a month owed while its earner works and is not yet at full retirement age. Theirs reaches whatever starts
     // here; the other one's reaches only a spousal part, so only where that part starts here too.
     const payCanHold = people.some(
-      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * offsets[i]!.retire, testStopsAt(p)) && payOverExemptAt(p, offsets[i]!.earnedIncomeReal, start.owed, startCalendarYear, priceShift),
+      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * offsets[i]!.retire, testStopsAt(p)) && payOverExemptAt(p, i, offsets[i]!.earnedIncomeReal, pretaxPremium, start.owed, startCalendarYear, priceShift),
     )
     return [{ person, t, start: { checkYear: startCalendarYear + first, checkMonth: (start.check % 12) + 1, fullFrom: firstFullYear(start), payCanHold } }]
   })
@@ -751,7 +752,7 @@ export function tableRequestsOn(
       startCalendarYear: draft.startCalendarYear,
       people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge)),
       ...(() => {
-        const claims = claimsAhead(params.people, draft.startCalendarYear, priceShiftOfRun(params))
+        const claims = claimsAhead(params.people, draft.startCalendarYear, priceShiftOfRun(params), pretaxPremiumTermsOf(params))
         return claims.length === 0 ? {} : { claims }
       })(),
       ...(() => {

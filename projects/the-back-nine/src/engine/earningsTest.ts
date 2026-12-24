@@ -316,13 +316,15 @@ function exemptCentsFor(row: WorkingYearsRow, priceShift: PriceShift): ExemptCen
 
 /** Whether pay of `pay` a year holds anything back from a benefit first owed in month `owed` (months from January of sim year
  *  0): the pay of that month's own year is over the year's exempt amount. A December claim is so asked of its own year, though
- *  its check comes in January. The caller has checked that the earner still works and is short of {@link testStopsAt} then.
+ *  its check comes in January. Person `i`'s premiums taken before tax are out of it, as they are below, in a year everyone is
+ *  living. The caller has checked that the earner still works and is short of {@link testStopsAt} then.
  *  For a page's words; the schedule below charges the same excess. */
-export const payOverExemptAt = (p: PersonInputs, pay: PayByYear, owed: number, startCalendarYear: number, priceShift: PriceShift): boolean => {
+export const payOverExemptAt = (p: PersonInputs, i: number, pay: PayByYear, pretaxPremium: PretaxPremiumTerms | undefined, owed: number, startCalendarYear: number, priceShift: PriceShift): boolean => {
   const frame = frameFor(p)
   const t = Math.floor(owed / MONTHS)
   const kind = testKind(frame, p.currentAge + t)
-  return kind !== 'none' && excessDollars(payInYear(pay, t), kind, frame.fraYearMonthsAtMost, exemptCentsFor(workingYearsRowFor(startCalendarYear + t), priceShift)) > 0
+  const wages = Math.max(0, payInYear(pay, t) - (pretaxPremium === undefined ? 0 : pretaxPremiumInYear(pretaxPremium, i, t, true)))
+  return kind !== 'none' && excessDollars(wages, kind, frame.fraYearMonthsAtMost, exemptCentsFor(workingYearsRowFor(startCalendarYear + t), priceShift)) > 0
 }
 
 /** An annual benefit as whole monthly cents. The sub-engine dime-floors every monthly amount

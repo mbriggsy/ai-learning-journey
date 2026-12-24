@@ -199,7 +199,7 @@ describe('Health Care’s Medicare notes', () => {
   const blankLine = (whose: string, mid: string, year: number): string =>
     `While ${whose} birth month is blank, B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that. Add the month under Profile → Family.`
   const bothBlank = (counted: string): string =>
-    `Both birth months are blank. So B9 counts ${counted}. The months before those birthdays can cost more or less than that. Add both under Profile → Family.`
+    `Both birth months are blank. So B9 counts ${counted}. The months before those birthdays can cost more or less than that. Add both birth months under Profile → Family.`
   const ALEX_THEN_SAM = bothBlank('Alex on Medicare for all of 2030, and Sam for all of 2032')
   /** The lines about the year someone turns 65, in the page's order. */
   const about65 = (v: HealthCareView): readonly string[] => {

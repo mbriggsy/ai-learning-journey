@@ -55,12 +55,12 @@ describe('the line on a claim year counted whole', () => {
 describe('a claim ahead', () => {
   const people = (over: readonly object[]) => buildSpineParams(withMonths(6, 3))!.people.map((p, i) => ({ ...p, ...over[i] }))
   it('someone with no record of their own is paid only once the other files too', () => {
-    const [him, her] = claimsAhead(people([{ currentAge: 66, pia: 36_000, socialSecurityClaimAge: 70 }, { currentAge: 65, pia: 0, socialSecurityClaimAge: 66 }]), 2026, 0)
+    const [him, her] = claimsAhead(people([{ currentAge: 66, pia: 36_000, socialSecurityClaimAge: 70 }, { currentAge: 65, pia: 0, socialSecurityClaimAge: 66 }]), 2026, 0, undefined)
     expect(him!.start).toMatchObject({ checkYear: 2030, checkMonth: 7 })
     expect(her).toMatchObject({ t: 4, start: { checkYear: 2030, checkMonth: 7 } })
   })
   it('a claim before full retirement age by someone still working: pay can hold it back, and the note says so', () => {
-    const [claim] = claimsAhead(people([{ currentAge: 61, retirementAge: 67, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026, 0)
+    const [claim] = claimsAhead(people([{ currentAge: 61, retirementAge: 67, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026, 0, undefined)
     expect(claim!.start).toMatchObject({ checkYear: 2027, checkMonth: 8, payCanHold: true })
   })
 })
@@ -69,7 +69,7 @@ describe('whether pay can hold back a first payment', () => {
   // Alex was born in 1968: full retirement age 67, reached in the birthday month of 2035. The plan starts in 2026.
   const alex = { birthYear: 1968, currentAge: 58, birthMonth: 6, pia: 36_000, retirementAge: 72, earnedIncomeReal: 150_000 }
   const base = buildSpineParams(plan)!.people
-  const pair = (a: object, b: object) => claimsAhead([{ ...base[0]!, ...a }, { ...base[1]!, ...b }], 2026, 0)
+  const pair = (a: object, b: object) => claimsAhead([{ ...base[0]!, ...a }, { ...base[1]!, ...b }], 2026, 0, undefined)
   // Sam has a record of the same size, so no spousal part, and does not work.
   const sam = { birthYear: 1964, currentAge: 62, birthMonth: 3, pia: 36_000, retirementAge: 62, earnedIncomeReal: 0, socialSecurityClaimAge: 70 }
   const held = (claimAge: number, over: object = {}) => pair({ ...alex, socialSecurityClaimAge: claimAge, ...over }, sam)[0]!.start
@@ -127,6 +127,13 @@ describe('whether pay can hold back a first payment', () => {
     expect(pair({ ...worker, socialSecurityClaimAge: 67 }, sam)[0]!.start).toMatchObject({ checkYear: 2027, checkMonth: 1, payCanHold: false })
   })
 
+  it('premiums taken from pay before tax are out of the pay that can hold it back, as they are in the run', () => {
+    const people = [{ ...base[0]!, ...alex, socialSecurityClaimAge: 66, earnedIncomeReal: between }, { ...base[1]!, ...sam }]
+    const canHold = (premium: number) => claimsAhead(people, 2026, 0, { byPerson: [Array<number>(20).fill(premium), []], survivorShare: 0.75, wholeFrom: Infinity })[0]!.start!.payCanHold
+    expect(canHold(0)).toBe(true)
+    expect(canHold(between - 1_000), '$1,000 of pay left to count').toBe(false)
+  })
+
   it.each([
     ['high enough to hold back every check', 1_500_000, 200],
     ['between the two exempt amounts', between, 200],
@@ -143,7 +150,7 @@ describe('whether pay can hold back a first payment', () => {
             const { offsets, higherClaimOffset } = personOffsetsFor(people)
             const run = earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
             const heldBack = run.tested && run.withheld[firstCheckYear(offsets[0]!.ownStart!)]! > 0
-            expect(claimsAhead(people, 2026, 0)[0]!.start!.payCanHold, `${birthYear}-${birthMonth}, claims at ${socialSecurityClaimAge}, stops at ${retirementAge}`).toBe(heldBack)
+            expect(claimsAhead(people, 2026, 0, undefined)[0]!.start!.payCanHold, `${birthYear}-${birthMonth}, claims at ${socialSecurityClaimAge}, stops at ${retirementAge}`).toBe(heldBack)
             if (heldBack) can++
             else cannot++
           }

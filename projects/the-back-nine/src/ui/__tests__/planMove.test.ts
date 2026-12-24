@@ -152,7 +152,7 @@ describe('a purchase keeps its calendar year through a move', () => {
     const saved = scenarioFromDraft(moved)
     if (!saved.ready) throw new Error(`[test setup] ${saved.detail}`)
     const read = decodeScenario(encodeScenario(saved.scenario))
-    if (!read.ok) throw new Error(read.reason)
+    if (!read.ok || read.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('[test setup] the save opens')
     const opened = draftFromScenario(read.scenario)
     expect(opened.ok && opened.draft.purchases).toEqual(moved.purchases)
   })

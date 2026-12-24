@@ -19,12 +19,13 @@
  * first year is behind the calendar a new one is refused (`buildAccountSave`: the balances drawer moves the plan, with every
  * balance), and the balance says where to go before he types it. Delete, on both pages, removes the account from both, and Savings says so.
  */
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { AccountKind, SpendEntryPeriod } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { isBankAccount, kindLabel } from '@intake/accountKinds'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
+import { formatMoney } from '@intake/moneyFormat'
 import { takesYieldForm } from '@intake/accountForm'
 import { INHERITED_QUESTION_IDS, type InheritedQuestionId } from '@intake/inheritedIraQuestions'
 import { ChoiceGroup, DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
@@ -41,6 +42,7 @@ import {
   accountYieldSentence,
   bankYieldShort,
   deleteAccount,
+  depositStepShortYears,
   dropsWithKind,
   FACET_FIELDS,
   holdingsBlank,
@@ -73,6 +75,8 @@ import {
 import { buildAccountSave, movesToYear } from './balancesFields'
 import { commitEdit, openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
+import { depositStepErrors, someStepLowers, stepLimit } from './depositStepFields'
+import { DepositStepsFields } from './DepositStepsFields'
 import { Fact } from './Fact'
 import { HoldingsFields, LegsFields, UnknownTicker } from './HoldingsFields'
 import { InheritedIraFields } from './InheritedIraFields'
@@ -115,6 +119,7 @@ const fieldLabels = (taxYear: number): Readonly<Record<AccountField, string>> =>
   deposit: copy.accountContributionLabel,
   match: copy.accountMatchLabel,
   hsaEmployer: copy.accountHsaEmployerLabel,
+  steps: copy.depositStepsLabel,
   'yield.taxYear': copy.yieldFormTaxYearLabel,
   ...(Object.fromEntries(YIELD_BOXES.map((b) => [yieldField(b), yieldBoxLabel(b, taxYear)])) as Record<Exclude<YieldFormField, 'yield.taxYear'>, string>),
   // An inherited IRA's questions show on both facets that open it, so a refusal on one is never named from the top.
@@ -221,7 +226,7 @@ export function AccountDrawer({
   const hidden = (Object.keys(check.fields) as AccountField[]).filter(
     (k) =>
       !(isYieldField(k) && !takesYieldForm(kind)) &&
-      (!shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' ? !ownerWorking : false) || (isYieldField(k) && !yieldShown)),
+      (!shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' || k === 'steps' ? !ownerWorking : false) || (isYieldField(k) && !yieldShown)),
   )
   const labels = fieldLabels(form.yieldForm.taxYear)
   const errors = [...hidden.map((k) => slots.profileRefusedHidden(labels[k], check.fields[k]!)), ...check.elsewhere]
@@ -236,6 +241,9 @@ export function AccountDrawer({
     readOnly,
   })
   const typedDeposit = (v: number | undefined) => (v === undefined ? undefined : annualOf(v, edit.read().depositPeriod))
+  // The last Save's refusals of the later deposits, each on its own box, until one of them is edited.
+  const stepErrors = check.fields.steps !== undefined ? depositStepErrors(opened, form) : {}
+  const stepShort = useMemo(() => depositStepShortYears(opened, index, seed, form), [opened, index, seed, form])
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as
   // soon as it is answered, in the words Save refuses with; Save's own refusals (a blank answer) stand under the rest.
@@ -546,6 +554,7 @@ export function AccountDrawer({
                       set('deposit', withDepositPeriod(now, period))
                       set('match', {})
                       set('hsaEmployer', {})
+                      set('steps', {})
                     }}
                   />
                   </Fact>
@@ -580,6 +589,29 @@ export function AccountDrawer({
                 ) : null}
               </DrawerFields>
               {byMonth ? <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p> : null}
+              <Fact stamp="account.depositSteps">
+                <DepositStepsFields
+                  form={form}
+                  period={form.depositPeriod}
+                  onRows={(next) => set('steps', { steps: next(edit.read().steps) })}
+                  readOnly={readOnly}
+                  rowErrors={stepErrors}
+                  {...(check.fields.steps !== undefined && Object.keys(stepErrors).length === 0 ? { error: check.fields.steps } : {})}
+                  limitWords={(row) => {
+                    const l = stepLimit(opened, form.ownerIndex, kind, row)
+                    return l === null ? null : slots.depositStepLimit(l.year, `$${formatMoney(l.limit)}`)
+                  }}
+                />
+              </Fact>
+              {someStepLowers(form) ? <p className="text-label text-stone-600">{copy.depositStepSpent}</p> : null}
+              {stepShort !== null ? (
+                <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900 tabular-nums" data-deposit-step-short="">
+                  {stepShort.count === 1
+                    ? slots.depositStepShortOne(stepShort.first, formatMoney(stepShort.worst))
+                    : slots.depositStepShortMany(stepShort.first, stepShort.last, stepShort.count, formatMoney(stepShort.worst))}{' '}
+                  {copy.depositStepShortWhy}
+                </p>
+              ) : null}
               {/* A deposit joins the account's dollars as a whole, and the engine grows every dollar at the one household mix
                   (`householdStockWeight`): no line of a list ever gets it (his sit-down's note 14). */}
               {form.mixHow === 'lines' && form.lines.length > 0 ? <p className="text-label text-stone-600">{copy.accountDepositWhole}</p> : null}

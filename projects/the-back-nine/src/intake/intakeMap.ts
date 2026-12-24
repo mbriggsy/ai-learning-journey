@@ -68,6 +68,7 @@ import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend
 import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
+import { anyDollar, depositsInYear, everDeposits } from '@shared/depositSteps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
@@ -717,6 +718,9 @@ function familyScaleAt(
    *  engine-stresses plan's KTD6.3), read by the `'runway'` frame only: the limits in the plan's dollars, and the frozen
    *  HSA catch-up. The `'band'` frame reads the plan's build year itself. */
   priceShift: PriceShift,
+  /** The year whose DEPOSITS the ceiling is held against: year `t` itself, but for {@link catchUpStepDowns}, which compares two
+   *  years' room for one year's deposits. */
+  depositsOf: number = t,
 ): number {
   const owner = d.people[ownerIndex]
   // A non-working owner contributes nothing, so no scale (and no step-down) —
@@ -731,13 +735,11 @@ function familyScaleAt(
   // must include the employer dollar too, or a future HSA step-down would under-trim
   // the combined inflow (the optimistic sin). hsaEmployerAnnual is 0 off the HSA
   // family, so this is inert for employerPlan/ira.
-  const combined = d.enteredAccounts.reduce(
-    (s, a) =>
-      a.ownerIndex === ownerIndex && familyOf(a.kind) === family
-        ? s + (a.annualContribution ?? 0) + (a.hsaEmployerAnnual ?? 0)
-        : s,
-    0,
-  )
+  const combined = d.enteredAccounts.reduce((s, a) => {
+    if (a.ownerIndex !== ownerIndex || familyOf(a.kind) !== family) return s
+    const goesIn = depositsInYear(a, d.startCalendarYear + depositsOf)
+    return s + (goesIn.annualContribution ?? 0) + (goesIn.hsaEmployerAnnual ?? 0)
+  }, 0)
   if (combined <= 0) return 1
   const sampleKind: AccountKind =
     family === 'employerPlan' ? '401k' : family === 'hsa' ? 'hsa' : 'traditional-ira'
@@ -770,7 +772,8 @@ interface CatchUpStepDown {
  *  check's KTD12, as built A7). Reads the `'band'` frame, so the HSA catch-up's continuous real
  *  erosion is never a window closing, and the `'runway'` frame beside it, so a window whose room a new year's higher
  *  limits give back is never told as a fall. `familyScaleAt`'s early returns already confine a drop to a
- *  WORKING owner who DEPOSITS in that family, so every entry moves a real deposit. One entry per
+ *  WORKING owner who DEPOSITS in that family, so every entry moves a real deposit. Both years are read on the later one's
+ *  deposits: a dated change (`depositSteps`) moves the sum the ceiling is held against, and is no window closing. One entry per
  *  (year, owner) however many of the owner's families step down together; in year order, then owner. */
 function catchUpStepDowns(d: ScenarioDraft, horizonYears: number): readonly CatchUpStepDown[] {
   const shift = ownPriceFrame(d)
@@ -778,7 +781,7 @@ function catchUpStepDowns(d: ScenarioDraft, horizonYears: number): readonly Catc
   for (let t = 1; t < horizonYears; t += 1) {
     for (let ownerIndex = 0; ownerIndex < d.people.length; ownerIndex += 1) {
       const falls = (family: OwnerFamilyKey['family'], frame: 'runway' | 'band'): boolean =>
-        familyScaleAt(d, ownerIndex, family, t, frame, shift) < familyScaleAt(d, ownerIndex, family, t - 1, frame, shift)
+        familyScaleAt(d, ownerIndex, family, t, frame, shift) < familyScaleAt(d, ownerIndex, family, t - 1, frame, shift, t)
       const stepsDown = (['employerPlan', 'ira', 'hsa'] as const).some((family) => falls(family, 'band') && falls(family, 'runway'))
       if (stepsDown) out.push({ yearsIn: t, ownerIndex })
     }
@@ -827,18 +830,19 @@ function contributionChannelsFor(
       // An inherited IRA takes no deposits (U13, KTD20: the codec and the account form refuse one), and its ledger is not
       // a deposit channel, so it adds nothing here.
       if (bucket === 'inherited') continue
+      const goesIn = depositsInYear(a, d.startCalendarYear + t)
       const family = familyOf(a.kind)
       const scale = family === null ? 1 : familyScaleAt(d, ownerIndex, family, t, 'runway', priceShift)
-      sums[bucket] += (a.annualContribution ?? 0) * scale
-      if (a.kind === 'hsa' && a.hsaEmployerAnnual !== undefined) {
+      sums[bucket] += (goesIn.annualContribution ?? 0) * scale
+      if (a.kind === 'hsa' && goesIn.hsaEmployerAnnual !== undefined) {
         // Employer HSA money joins the owner's OWN hsa inflow (same bucket, same
         // family scale) — never the pretax employer-match channel. The combined
         // employer+employee HSA ceiling is the sanity-layer guard, not a stream trim.
-        const employer = a.hsaEmployerAnnual * scale
+        const employer = goesIn.hsaEmployerAnnual * scale
         sums.hsa += employer
         employerHsaT += employer
       }
-      if (a.employerMatchAnnual !== undefined && isEmployerPlanKind(a.kind)) {
+      if (goesIn.employerMatchAnnual !== undefined && isEmployerPlanKind(a.kind)) {
         // §415(c) additions: cap contribution+match at the per-year additions
         // ceiling (the band on top), trimming the MATCH first (it is the
         // employer's dollars that lose room when the band expires).
@@ -849,11 +853,11 @@ function contributionChannelsFor(
             : null
         const additionsCeiling =
           ageAtT !== null && ageAtT <= 120 ? annualAdditionsCeilingInYear(ageAtT, d.startCalendarYear + t, priceShift) : null
-        const employee = (a.annualContribution ?? 0) * scale
+        const employee = (goesIn.annualContribution ?? 0) * scale
         const match =
           additionsCeiling === null
-            ? a.employerMatchAnnual
-            : Math.min(a.employerMatchAnnual, Math.max(0, additionsCeiling - employee))
+            ? goesIn.employerMatchAnnual
+            : Math.min(goesIn.employerMatchAnnual, Math.max(0, additionsCeiling - employee))
         sums.employerMatch += match
       }
     }
@@ -934,15 +938,13 @@ export function oneTimeYearRange(d: ScenarioDraft): OneTimeYearRange {
 }
 
 /** Some working owner's account takes money while they work (their own deposit, an employer's match, or an employer's HSA
- *  dollar): the accumulation construct's presence key, and the one read for any word that says the working years save. */
+ *  dollar), today or from a later year: the accumulation construct's presence key, and the one read for any word that says the working years save. */
 export const workingYearsContribute = (d: ScenarioDraft): boolean =>
-  d.enteredAccounts.some(
-    (a) =>
-      isWorkingOwner(d, a.ownerIndex) &&
-      ((a.annualContribution ?? 0) > 0 ||
-        (a.employerMatchAnnual ?? 0) > 0 ||
-        (a.hsaEmployerAnnual ?? 0) > 0),
-  )
+  d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && everDeposits(a))
+
+/** Whether a working owner's account takes money in `calendarYear` itself: a dated change can stop every deposit before then. */
+export const depositsGoInDuring = (d: ScenarioDraft, calendarYear: number): boolean =>
+  d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && anyDollar(depositsInYear(a, calendarYear)))
 
 /** Whether anything opens the run's tax and health overlay: `buildOverlay`'s early return, which says why each one does.
  *  `income`: the plan's other income, compiled. */
@@ -2123,6 +2125,8 @@ export function workingYearCostForRun(d: ScenarioDraft): ExposureRead {
  *     which pays what is still owed at once and no payments (the year after its last monthly payment too, so it names
  *     no second `loanEnds`). A loan that charges nothing in the plan's years (paid off before its first) names
  *     nothing, and one whose payments outlive a century of them has no end to name.
+ *   · each year a person's dated deposit changes land (`depositSteps`), named by the way their own deposits move
+ *     ({@link depositChangeEvents}).
  *  `horizonYears` is the run's own (`params.maxHorizonYears`), so every year here is the run's frame. */
 export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): readonly WorkingYearDraftEvent[] {
   const events: WorkingYearDraftEvent[] = catchUpStepDowns(d, horizonYears).map(({ yearsIn, ownerIndex }) => ({
@@ -2130,6 +2134,7 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
     code: 'catchUpStepDown',
     person: ownerIndex,
   }))
+  events.push(...depositChangeEvents(d, horizonYears))
   const currentAges = d.people.map((p) => p.currentAge!)
   for (const s of d.incomeStreams) {
     const gross = compileIncomeStreams([s], currentAges, horizonYears, productionMarket.value.inflation.mean)
@@ -2164,6 +2169,33 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
       events.push({ yearsIn: y - d.startCalendarYear, code: 'purchase', purchase: index, ...(everyYear ? { everyYear: true as const } : {}) })
     }
   }
+  return events
+}
+
+/** What a person's dated deposit changes do to their own deposits (the match and the employer's HSA dollar left out), in each year
+ *  one lands: `depositsUp` or `depositsDown` where both the figures they entered and the deposits the run makes moved that way
+ *  (a legal limit can hold a rise still), and `depositsLessPretax` where money moved out of pre-tax without the total rising:
+ *  that raises the year's tax, so it can make a year short on its own. All read at the cent. */
+function depositChangeEvents(d: ScenarioDraft, horizonYears: number): WorkingYearDraftEvent[] {
+  const events: WorkingYearDraftEvent[] = []
+  d.people.forEach((_, person) => {
+    if (!isWorkingOwner(d, person)) return
+    const own = d.enteredAccounts.filter((a) => a.ownerIndex === person)
+    const landing = new Set(own.flatMap((a) => (a.depositSteps ?? []).map((s) => s.fromYear - d.startCalendarYear)))
+    if (landing.size === 0) return
+    const cents = (x: number): number => Math.round(x * 100)
+    const entered = (t: number): number => cents(own.reduce((s, a) => s + (depositsInYear(a, d.startCalendarYear + t).annualContribution ?? 0), 0))
+    const { streams, employerHsa } = contributionChannelsFor(d, person, horizonYears, ownPriceFrame(d))
+    const at = (s: readonly number[] | undefined, t: number): number => s?.[t] ?? 0
+    const pretax = (t: number): number => cents(at(streams.pretax, t))
+    const total = (t: number): number => cents(at(streams.pretax, t) + at(streams.roth, t) + at(streams.taxable, t) + at(streams.hsa, t) - at(employerHsa, t))
+    for (const t of [...landing].sort((a, b) => a - b)) {
+      if (t < 1 || t >= horizonYears) continue
+      const moved = Math.sign(total(t) - total(t - 1))
+      if (moved !== 0 && Math.sign(entered(t) - entered(t - 1)) === moved) events.push({ yearsIn: t, code: moved > 0 ? 'depositsUp' : 'depositsDown', person })
+      if (moved <= 0 && pretax(t) < pretax(t - 1) && total(t) - pretax(t) > total(t - 1) - pretax(t - 1)) events.push({ yearsIn: t, code: 'depositsLessPretax', person })
+    }
+  })
   return events
 }
 

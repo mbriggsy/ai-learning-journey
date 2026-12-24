@@ -13,7 +13,7 @@ import { medicareExtrasTypical } from '@engine/constants/health'
 import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, isDateRoute } from './intakeMap'
 import { medicalExceedsTotal } from './budgetChecks'
 import { carriedCover, carriedPrices } from './marketplaceFigures'
-import { accountField, personField, WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, type FieldPath } from './sanity'
+import { accountField, depositStepField, personField, WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, type FieldPath } from './sanity'
 
 /** The notes a governing budget's spending total carries, wherever it is shown (the spend step's governed face, the
  *  panel's governed row, the workbench's facts page): the year-0 figure is an anchor, not every year's spending, when
@@ -149,7 +149,11 @@ export function walkStepFields(d: ScenarioDraft, id: StepSectionId): readonly Fi
     case 'medicare-extras':
       return ['medicareExtrasByPerson.0.monthly', 'medicareExtrasByPerson.1.monthly']
     case 'accounts':
-      return d.enteredAccounts.flatMap((_, i) => [accountField(i, 'annualContribution'), accountField(i, 'employerMatchAnnual')])
+      return d.enteredAccounts.flatMap((a, i) => [
+        accountField(i, 'annualContribution'),
+        accountField(i, 'employerMatchAnnual'),
+        ...(a.depositSteps ?? []).flatMap((_, k) => [depositStepField(i, k, 'annualContribution'), depositStepField(i, k, 'employerMatchAnnual')]),
+      ])
     case 'working-cost':
       // The pay check's W (KTD3): its own gate, required through this step alone.
       return [WORKING_COST_FIELD, WORKING_COST_ANSWER_FIELD]

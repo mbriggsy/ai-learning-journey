@@ -21,7 +21,7 @@ import { yieldTableBonds, yieldTableCash, yieldTableStocks } from '@engine/const
 import { encodeScenario, decodeScenario } from '@shared/scenarioCodec'
 import { draftFromScenario } from '../../../../draftFromScenario'
 import { currentEpochDay, scenarioFromDraft } from '../../../../scenarioFromDraft'
-import { accountBalanceOf, accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
+import { accountBalanceOf, accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, starterBlank, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
 import { buildAccountSave } from '../balancesFields'
 import { saveEdit } from '../drawerSave'
 import { epochDayToCalendarYear } from '@store/staleness'
@@ -1430,6 +1430,133 @@ describe('deposits by the month or the year (his sit-down’s note 17)', () => {
     type(within(held.dialog).getByLabelText(copy.accountValueLabel), '51,000')
     save(held.dialog)
     expect(held.model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ valueToday: 51_000, annualContribution: 6_000, depositPeriod: 'month' })
+  })
+})
+
+/** An account's deposits from a later year on (schema version 45, lane savesteps). Alex is 61 in 2026, still working. */
+describe('deposits from a later year on', () => {
+  const withAccount = (over: object, start: ScenarioDraft = at61): ScenarioDraft => ({
+    ...start,
+    enteredAccounts: [{ id: 'acct-d', ownerIndex: 0, kind: '401k', valueToday: 50_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, ...over }],
+  })
+  const TODAY = { annualContribution: 10_000, employerMatchAnnual: 4_000 }
+  const open = (start: ScenarioDraft) => renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, start)
+  const press = (dialog: HTMLElement, name: string) => fireEvent.click(within(dialog).getByRole('button', { name }))
+  const save = (dialog: HTMLElement) => press(dialog, copy.profileDrawerSave)
+  const row = (dialog: HTMLElement, i = 0) => within(dialog.querySelectorAll<HTMLElement>('[data-deposit-step]')[i]!)
+  const fill = (dialog: HTMLElement, i: number, year: string, own: string) => {
+    press(dialog, copy.depositStepAdd)
+    type(row(dialog, i).getByLabelText(copy.depositStepYearLabel), year)
+    type(row(dialog, i).getByLabelText(copy.accountContributionLabel), own)
+  }
+
+  it('a rise opens the employer’s box with the figure before it; a lower deposit asks for it, and never carries it', () => {
+    const { dialog, model } = open(withAccount(TODAY))
+    fill(dialog, 0, '2030', '12,000')
+    expect(row(dialog).getByLabelText(copy.accountMatchLabel)).toHaveValue('4,000')
+    type(row(dialog).getByLabelText(copy.accountContributionLabel), '6,000')
+    expect(row(dialog).getByLabelText(copy.accountMatchLabel)).toHaveValue('')
+    expect(within(dialog).getByText(copy.depositStepSpent)).toBeInTheDocument()
+    save(dialog)
+    expect(row(dialog).getByRole('alert')).toHaveTextContent(copy.errDepositStepEmployer)
+    type(row(dialog).getByLabelText(copy.accountMatchLabel), '1,500')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2030, annualContribution: 6_000, employerMatchAnnual: 1_500 }])
+  })
+
+  it('several are saved in order of year, each asked against the one before it, and open again as saved', () => {
+    const { dialog, model, view } = open(withAccount(TODAY))
+    fill(dialog, 0, '2032', '0')
+    fill(dialog, 1, '2029', '12,000')
+    type(row(dialog, 0).getByLabelText(copy.accountMatchLabel), '0')
+    save(dialog)
+    const saved = model.getSnapshot().draft
+    expect(saved.enteredAccounts[0]!.depositSteps).toEqual([
+      { fromYear: 2029, annualContribution: 12_000, employerMatchAnnual: 4_000 },
+      { fromYear: 2032, annualContribution: 0, employerMatchAnnual: 0 },
+    ])
+    view.unmount()
+    const again = open(saved)
+    save(again.dialog)
+    expect(again.model.getSnapshot().draft, 'nothing edited, nothing written').toBe(saved)
+    press(again.dialog, slots.depositStepDelete(2032, 2))
+    save(again.dialog)
+    expect(again.model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toHaveLength(1)
+    press(again.dialog, slots.depositStepDelete(2029, 1))
+    save(again.dialog)
+    expect(again.model.getSnapshot().draft.enteredAccounts[0], 'the last one deleted takes the list with it').not.toHaveProperty('depositSteps')
+  })
+
+  it('refused on its own box: no year, a year not after the plan’s first, the same year twice, no deposit; a row left blank is no change', () => {
+    const { dialog, model } = open(withAccount(TODAY))
+    fill(dialog, 0, '2026', '12,000')
+    fill(dialog, 1, '2030', '')
+    fill(dialog, 2, '2030', '13,000')
+    fill(dialog, 3, '', '13,000')
+    press(dialog, copy.depositStepAdd)
+    save(dialog)
+    const alerts = [0, 1, 2, 3, 4].map((i) => row(dialog, i).queryAllByRole('alert').map((a) => a.textContent))
+    expect(alerts).toEqual([[expect.stringContaining('from 2027 to')], [copy.errDepositStepAmount], [copy.errDepositStepSameYear], [copy.errDepositStepYear], []])
+    press(dialog, slots.depositStepDelete(undefined, 4))
+    for (const i of [2, 1]) fireEvent.click(row(dialog, i).getByRole('button', { name: slots.depositStepDelete(2030, i + 1) }))
+    type(row(dialog, 0).getByLabelText(copy.depositStepYearLabel), '2027')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2027, annualContribution: 12_000, employerMatchAnnual: 4_000 }])
+  })
+
+  it('the year’s own limit stands under the row, and a figure over it is refused with the year and the limit', () => {
+    // At 65 in 2030: (25,500 + 8,500) ÷ 1.0241 = 33,199.88.
+    const { dialog, model } = open(withAccount({ annualContribution: 10_000 }))
+    fill(dialog, 0, '2030', '34,000')
+    expect(row(dialog).getByText(slots.depositStepLimit(2030, '$33,200'))).toBeInTheDocument()
+    save(dialog)
+    expect(within(dialog).getByText(slots.errDepositStepCeiling('2030', '33,200'))).toHaveAttribute('role', 'alert')
+    type(row(dialog).getByLabelText(copy.accountContributionLabel), '33,200')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2030, annualContribution: 33_200 }])
+  })
+
+  it('by the month the digits stay and the year’s figure is saved; a balance edit carries the changes; a kind with no match drops its figure', () => {
+    const steps = [{ fromYear: 2030, annualContribution: 12_000, employerMatchAnnual: 4_000 }]
+    const { dialog, model, view } = open(withAccount({ ...TODAY, depositSteps: [{ fromYear: 2030, annualContribution: 1_000, employerMatchAnnual: 400 }] }))
+    fireEvent.click(within(dialog).getByRole('radio', { name: copy.periodMonth }))
+    expect(row(dialog).getByLabelText(copy.accountContributionLabelMonth)).toHaveValue('1,000')
+    type(within(dialog).getAllByLabelText(copy.accountContributionLabelMonth)[0]!, '900')
+    type(within(dialog).getAllByLabelText(copy.accountMatchLabelMonth)[0]!, '300')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ annualContribution: 10_800, depositPeriod: 'month', depositSteps: [{ fromYear: 2030, annualContribution: 12_000, employerMatchAnnual: 4_800 }] })
+    view.unmount()
+    const held = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, withAccount({ ...TODAY, depositSteps: steps }))
+    type(within(held.dialog).getByLabelText(copy.accountValueLabel), '51,000')
+    save(held.dialog)
+    expect(held.model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ valueToday: 51_000, depositSteps: steps })
+    const d = withAccount({ ...TODAY, depositSteps: steps })
+    const seed = accountFormFromDraft(d, { index: 0 })
+    const res = buildAccountEdit(d, 0, seed, { ...seed, kind: 'brokerage', basis: 1 })
+    expect(res.ok && res.draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2030, annualContribution: 12_000 }])
+  })
+
+  it('the first-run card with only a later deposit is not blank', () => {
+    const seed = accountFormFromDraft(at61, { kind: '401k', ownerIndex: 0 })
+    expect(starterBlank(seed, seed)).toBe(true)
+    expect(starterBlank({ ...seed, steps: [{ key: '0', fromYear: 2030, annualContribution: 6_000, employer: undefined, employerTyped: false }] }, seed)).toBe(false)
+  })
+
+  it('a rise the pay can’t cover is taken, and the drawer says the years, the worst of them, and that savings pay; a plan with no working cost says nothing', () => {
+    const brokerage = (start: ScenarioDraft) => withAccount({ kind: 'brokerage', basis: 1, annualContribution: 0 }, start)
+    const { dialog, model, view } = open(brokerage(at61))
+    fill(dialog, 0, '2030', '1,000')
+    expect(dialog.querySelector('[data-deposit-step-short]')).toBeNull()
+    type(row(dialog).getByLabelText(copy.accountContributionLabel), '200,000')
+    const said = dialog.querySelector('[data-deposit-step-short]')!.textContent!
+    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 takes that money from your savings\. B9 keeps your pay the same/)
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toHaveLength(1)
+    view.unmount()
+    const { workingYearCost: _w, ...none } = at61
+    const early = open(brokerage(none))
+    fill(early.dialog, 0, '2030', '200,000')
+    expect(early.dialog.querySelector('[data-deposit-step-short]')).toBeNull()
   })
 })
 

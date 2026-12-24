@@ -21,7 +21,7 @@ import { commitBudgetPatch } from '@budget/budgetToSpending'
 import { isWorkingOwner } from '@intake/intakeMap'
 import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
 import { purchaseYears } from '@intake/purchases'
-import type { EnteredAccount } from '@shared/model'
+import { everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { asOfYear } from '@store/setupDraft'
@@ -44,12 +44,11 @@ export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): Scen
  *  A pick-up alone names balances, and it has no other line for a purchase the move just passed, so last year's counts there.
  *  Pay and deposits count only for someone who works; a retired person's old deposit runs nothing (`isWorkingOwner`). */
 export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly MovedFigure[] {
-  const deposits = (a: EnteredAccount): number => (a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0)
   const held: Readonly<Record<MovedFigure, boolean>> = {
     balances: balances && d.enteredAccounts.some((a) => a.valueToday !== undefined),
     pay: d.people.some((p) => p.workStatus === 'working' && p.earnedIncomeReal !== undefined),
     spending: d.annualSpendingReal !== undefined || budgetGoverns(d.budget) || d.workingYearCost !== undefined,
-    deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && deposits(a) > 0),
+    deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && everDeposits(a)),
     // A year's care at the old first year's prices; how many of the last years it lasts needs no change.
     'long-term care cost': planCountsCare(d.longTermCareByPerson),
     // Dated on Income or once everyone still living is in a care home: its price and the money kept are at the old first

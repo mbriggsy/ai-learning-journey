@@ -43,6 +43,9 @@ import { accountName } from '../../investment/investmentView'
 import { isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
+import { carriesWorkingYearCost, workingYearLedgerForRun } from '@intake/intakeMap'
+import { workingYearCostStaleness } from '@intake/workingYearQuote'
+import { depositStepRefusal, depositStepRows, depositStepsOf, depositStepsReread, type DepositStepRow } from './depositStepFields'
 import { findBlendRow, type TickerBlendRow } from '@engine/reference/tickerBlend'
 import {
   canonicalIdentityToken,
@@ -193,11 +196,12 @@ export type AccountField =
   | 'deposit'
   | 'match'
   | 'hsaEmployer'
+  | 'steps'
   | YieldFormField
   | InheritedQuestionId
 
 /** What Savings asks of an account, new or already saved: one list, so a saved one never loses its basics (note 36). */
-const SAVINGS_FIELDS: readonly AccountField[] = ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer']
+const SAVINGS_FIELDS: readonly AccountField[] = ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer', 'steps']
 
 /** The fields each facet shows (the rest of the record is the other card's). An inherited IRA's questions sit with its
  *  holdings: it takes no deposits, so Savings never opens it. Savings asks an account's name, owner and kind with its
@@ -207,7 +211,7 @@ export const FACET_FIELDS: Readonly<Record<AccountFacet, readonly AccountField[]
   deposits: SAVINGS_FIELDS,
   saving: SAVINGS_FIELDS,
   holdings: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, ...INHERITED_QUESTION_IDS],
-  all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', ...INHERITED_QUESTION_IDS],
+  all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', 'steps', ...INHERITED_QUESTION_IDS],
 }
 
 /** What a ticker the fund table doesn't know is: one company's stock, or a fund whose split the household gives. */
@@ -240,6 +244,8 @@ export interface AccountDrawerForm {
   readonly hsaEmployerAnnual: number | undefined
   /** How the three deposit boxes are typed and shown. The figures above stay the year's ({@link withDepositPeriod}). */
   readonly depositPeriod: SpendEntryPeriod
+  /** The deposits from a later year on, as typed (`depositStepFields.ts`). */
+  readonly steps: readonly DepositStepRow[]
   readonly mixHow: 'hand' | 'fund' | 'lines'
   /** The hand-typed legs (whole or decimal percents, as typed). */
   readonly legs: Legs
@@ -266,7 +272,7 @@ export interface AccountDrawerForm {
 }
 
 /** The deposits read by the other period: the digits in each box stay and what they mean moves, as a budget line's do.
- *  All three move, the ones this kind doesn't show included, or a kind changed later would bring one back twelve times off. */
+ *  All three move, and every later year's with them, the ones this kind doesn't show included, or a kind changed later would bring one back twelve times off. */
 export function withDepositPeriod(form: AccountDrawerForm, to: SpendEntryPeriod): Partial<AccountDrawerForm> {
   const reread = (annual: number | undefined) => (annual === undefined ? undefined : rereadIn(annual, form.depositPeriod, to))
   return {
@@ -274,6 +280,7 @@ export function withDepositPeriod(form: AccountDrawerForm, to: SpendEntryPeriod)
     annualContribution: reread(form.annualContribution),
     employerMatchAnnual: reread(form.employerMatchAnnual),
     hsaEmployerAnnual: reread(form.hsaEmployerAnnual),
+    steps: depositStepsReread(form.steps, form.depositPeriod, to),
   }
 }
 
@@ -441,6 +448,7 @@ export const starterBlank = (form: AccountDrawerForm, seed: AccountDrawerForm): 
   form.ownerIndex === seed.ownerIndex &&
   form.kind === seed.kind &&
   form.bank === seed.bank &&
+  form.steps.length === 0 &&
   [form.name, form.valueToday, form.annualContribution, form.employerMatchAnnual, form.hsaEmployerAnnual].every((v) => v === undefined)
 
 /** Does the other person already have an HSA, and is this account one too? B9 can price only one (the gate's
@@ -488,6 +496,7 @@ export function accountFormFromDraft(
     employerMatchAnnual: base.employerMatchAnnual,
     hsaEmployerAnnual: base.hsaEmployerAnnual,
     depositPeriod: base.depositPeriod,
+    steps: depositStepRows(a),
     mixHow: bank || a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
     bank,
     legs: legsOf(a?.manualBlend),
@@ -625,6 +634,7 @@ export function buildAccountEdit(
     employerMatchAnnual: form.employerMatchAnnual,
     hsaEmployerAnnual: form.hsaEmployerAnnual,
     depositPeriod: form.depositPeriod,
+    depositSteps: undefined,
     manualBlend: hand?.kind === 'valid' ? hand.blend : undefined,
     allocationInvalid: hand?.kind === 'invalid',
     ticker: fund ? normalTicker(form.ticker) : undefined,
@@ -658,6 +668,12 @@ export function buildAccountEdit(
   const leftBank = balanceMayWait && initial !== undefined && isBankAccount(initial)
   const dropsHeld: FieldErrors<AccountField> =
     hand?.kind === 'blank' && !leftBank && (initial?.holdings !== undefined || initial?.ticker !== undefined) ? { mix: copy.errAccountMixRequired } : {}
+  // The later deposits are read only where the drawer asks them: for an owner still working.
+  if (d.people[form.ownerIndex]?.workStatus === 'working') {
+    const refused = depositStepRefusal(d, form)
+    if (refused !== null) return refuse({ steps: refused })
+    state.depositSteps = depositStepsOf(form)
+  }
   const built = buildAccount(state, d, initial, { balanceMayWait })
   if (!built.ok) {
     const b = built.block
@@ -709,7 +725,28 @@ export function forgetDeletedAccount(d: ScenarioDraft, index: number): ScenarioD
 
 /** The rules' fields on this account (`index` is where it sits, or will sit once added), by the drawer's names. */
 export function ownAccountField(index: number): (field: FieldPath) => AccountField | null {
-  return (field) => (field === accountField(index, 'annualContribution') ? 'deposit' : field === accountField(index, 'employerMatchAnnual') ? 'match' : null)
+  return (field) => (field === accountField(index, 'annualContribution') ? 'deposit' : field === accountField(index, 'employerMatchAnnual') ? 'match' : field.startsWith(accountField(index, 'depositSteps.')) ? 'steps' : null)
+}
+
+/** The first change to the end of the ten-year picture, where a year comes up short after it: the years, and the worst of them.
+ *  Read off the money picture of the plan this Save would write, never summed here; null where that picture is not known, its
+ *  figure for a working year is out of date, or no such year is short. */
+export function depositStepShortYears(
+  d: ScenarioDraft,
+  index: number | 'new',
+  seed: AccountDrawerForm,
+  form: AccountDrawerForm,
+): { readonly first: number; readonly last: number; readonly count: number; readonly worst: number } | null {
+  if (form.steps.length === 0) return null
+  const built = buildAccountEdit(d, index, seed, form, { balanceMayWait: true })
+  if (!built.ok) return null
+  const from = built.draft.enteredAccounts[index === 'new' ? built.draft.enteredAccounts.length - 1 : index]?.depositSteps?.[0]?.fromYear
+  if (from === undefined || !carriesWorkingYearCost(built.draft) || workingYearCostStaleness(built.draft) !== null) return null
+  const ledger = workingYearLedgerForRun(built.draft)
+  if (ledger === 'unknown') return null
+  const short = ledger.workingYears.filter((y) => y.calendarYear >= from && y.bottomLine < 0)
+  if (short.length === 0) return null
+  return { first: short[0]!.calendarYear, last: short.at(-1)!.calendarYear, count: short.length, worst: Math.max(...short.map((y) => -y.bottomLine)) }
 }
 
 /**

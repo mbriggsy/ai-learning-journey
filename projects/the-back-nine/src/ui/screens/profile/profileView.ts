@@ -13,7 +13,7 @@
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
  */
-import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, PreMedicareCoverKind, RetirementState, TickerClassification } from '@shared/model'
+import type { AccountKind, DepositStep, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, PreMedicareCoverKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
 import { startedWords } from '@intake/workingCostStarted'
@@ -674,6 +674,12 @@ function limitRowValue(d: ScenarioDraft, a: EnteredAccount): string {
   return limit === null ? copy.profileNotAnswered : dollars(limit)
 }
 
+/** A dated deposit change on its card: the deposit, and the employer's figure beside it where there is one. */
+const depositStepValue = (kind: AccountKind, s: DepositStep): string => {
+  const employer = s.employerMatchAnnual ?? s.hsaEmployerAnnual ?? 0
+  return employer > 0 ? slots.profileDepositFromBoth(dollars(s.annualContribution), dollars(employer), kind === 'hsa') : dollars(s.annualContribution)
+}
+
 export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView {
   const anyWorking = BOTH.some((i) => working(d, i))
   const cards: CardView[] = []
@@ -683,6 +689,7 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
     const rows: { label: string; value: string }[] = [{ label: copy.accountContributionLabel, value: a.annualContribution === undefined ? copy.profileNone : dollars(a.annualContribution) }]
     if (isEmployerPlanKind(a.kind)) rows.push({ label: copy.accountMatchLabel, value: a.employerMatchAnnual === undefined ? copy.profileNone : dollars(a.employerMatchAnnual) })
     if (a.kind === 'hsa') rows.push({ label: copy.accountHsaEmployerLabel, value: a.hsaEmployerAnnual === undefined ? copy.profileNone : dollars(a.hsaEmployerAnnual) })
+    for (const s of a.depositSteps ?? []) rows.push({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(a.kind, s) })
     rows.push({ label: slots.profileRowLimit(contributionLimitsFor(d.startCalendarYear).year), value: limitRowValue(d, a) })
     cards.push({
       id: `account-${index}`,

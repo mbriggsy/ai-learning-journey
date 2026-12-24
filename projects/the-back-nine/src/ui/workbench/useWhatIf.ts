@@ -213,10 +213,11 @@ export function useWhatIf({
   const pendingRef = useRef(pending)
   // The plan moved to a later year (the header): both bundles with it, before anything below reads them.
   const planYear = snapshot.draft.startCalendarYear
-  const [bundleYear, setBundleYear] = useState(planYear)
-  if (planYear !== bundleYear) {
-    setBundleYear(planYear)
-    const from = { startCalendarYear: bundleYear, people: snapshot.draft.people }
+  // The plan as last seen: the move takes an account's passed deposit changes off, and the levers' rule reads them.
+  const [lastPlan, setLastPlan] = useState(snapshot.draft)
+  if (snapshot.draft !== lastPlan) setLastPlan(snapshot.draft)
+  if (planYear !== lastPlan.startCalendarYear) {
+    const from = { startCalendarYear: lastPlan.startCalendarYear, people: snapshot.draft.people, enteredAccounts: lastPlan.enteredAccounts }
     const movedOwn = leversAsOfYear(own, from, planYear)
     const movedPending = leversAsOfYear(pending, from, planYear)
     ownRef.current = movedOwn

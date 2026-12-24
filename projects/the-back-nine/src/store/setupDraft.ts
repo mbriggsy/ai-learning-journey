@@ -15,6 +15,7 @@
  * ONE TAB KEEPS. Each write carries a fresh token and lands only over the token this tab last read or wrote, so a second
  * tab can't silently drop the first one's cards: it stops (`elsewhere`) and says so.
  */
+import { depositStepIn, depositsAsOfYear } from '@shared/depositSteps'
 import { CURRENT_SCHEMA_VERSION, rothPlanOf, rothStretches, type BudgetLineItem, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import { climbSetupDraft } from '@shared/scenarioCodec'
 import { freshStableId, withMissingIds } from '@shared/stableIds'
@@ -81,6 +82,15 @@ export function linesPassedBy(draft: ScenarioDraft, year: number): readonly Budg
   return draft.budget.filter((l) => l.endYear !== undefined && nextDue(l, gap) > l.endYear)
 }
 
+/** Whether a deposits lever's years have all passed by `year`: it holds up to its account's first dated change. */
+const depositTryPassed = (l: WhatIfLeverV6, accounts: ScenarioDraft['enteredAccounts'], year: number): boolean =>
+  l.kind === 'deposits' && accounts.some((a) => a.id === l.accountId && depositStepIn(a, year) !== undefined)
+
+/** The kept what-ifs a move to `year` takes a deposit change out of ({@link leversAsOfYear}), by name: whoever moves the plan
+ *  says so. */
+export const keptDepositsPassedBy = (draft: ScenarioDraft, year: number): readonly string[] =>
+  year <= draft.startCalendarYear ? [] : (draft.keptWhatIfs ?? []).filter((k) => k.levers.some((l) => depositTryPassed(l, draft.enteredAccounts, year))).map((k) => k.name)
+
 /** A Roth plan `gap` years on: each stretch's calendar years as he typed them, those already past taken off. A stretch with
  *  none left goes; no stretch left, no plan. */
 const rothPlanOn = (plan: RothConversionPlan, gap: number): RothConversionPlan | undefined =>
@@ -103,12 +113,14 @@ const lineOn = <L extends BudgetLineItem>(l: L, gap: number): L => {
 
 /** A what-if's levers as the plan moves from `from`'s first year to `year`: the one rule for the kept what-ifs on the plan
  *  ({@link asOfYear}) and for the one open in the tray (`useWhatIf.ts`), so the two can't differ. The SAME list where the
- *  first year does not rise. */
-export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<ScenarioDraft, 'startCalendarYear' | 'people'>, year: number): readonly WhatIfLeverV6[] {
+ *  first year does not rise. `from` is the plan BEFORE the move, its accounts' dated deposit changes not yet taken off. */
+export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<ScenarioDraft, 'startCalendarYear' | 'people' | 'enteredAccounts'>, year: number): readonly WhatIfLeverV6[] {
   const gap = year - from.startCalendarYear
   if (gap <= 0) return levers
   const retired = linesCountFromFirstYear(from)
-  return levers.map((l): WhatIfLeverV6 => {
+  // A deposit he tried holds up to the account's first dated change. Once the plan starts at or past that year, the years it was
+  // for have passed: kept, it would take the change's own place, a planned stop's included.
+  return levers.filter((l) => !depositTryPassed(l, from.enteredAccounts, year)).map((l): WhatIfLeverV6 => {
     switch (l.kind) {
       case 'roth': {
         if (l.conversion.kind !== 'plan') return l
@@ -154,6 +166,7 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
  *  - where both are retired, a budget line's first and last year, in the plan and in a kept what-if's line. One whose years
  *    have passed stays, in the first year: a cost he typed is never dropped without a word, and counting it leans cautious
  *    (`linesPassedBy` names them). A working couple's lines count from the stop, so they don't move.
+ *  - an account's dated deposit changes: the last one reached becomes today's deposits, and the ones passed go.
  *  The saved recommendation goes: it was worked out for the old first year, and its Roth years count from that year.
  *  The other dated facts hold a calendar year or an age already (a purchase's years, one behind the new first year charging
  *  nothing; a loan's own month too, one that starts later included:
@@ -176,6 +189,7 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
     ...rest,
     startCalendarYear: year,
     people: [people[0], people[1]],
+    ...(draft.enteredAccounts.some((a) => depositStepIn(a, year) !== undefined) ? { enteredAccounts: draft.enteredAccounts.map((a) => depositsAsOfYear(a, year)) } : {}),
     health: {
       ...health,
       ...(typedPrice && health.marketplaceQuoteYear === undefined ? { marketplaceQuoteYear: draft.startCalendarYear } : {}),

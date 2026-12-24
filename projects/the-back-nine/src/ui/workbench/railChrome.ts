@@ -85,6 +85,8 @@ export interface DepositOffer {
   /** "Sam’s 401(k)", "your HSA". */
   readonly name: string
   readonly planDeposit: number
+  /** The year the plan's own dated deposit change takes over from this row's figure (absent: none is planned). */
+  readonly planChangesFrom?: number
   /** The employer's dollar this account carries in the plan, and the field it rides in (absent: none). */
   readonly employer?: { readonly field: 'employerMatchAnnual' | 'hsaEmployerAnnual'; readonly plan: number }
 }
@@ -299,6 +301,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
       kind: a.kind,
       name: enteredAccountName(draft, a),
       planDeposit: a.annualContribution ?? 0,
+      ...(a.depositSteps !== undefined ? { planChangesFrom: a.depositSteps[0]!.fromYear } : {}),
       ...(field !== undefined && planEmployer !== undefined && planEmployer > 0 ? { employer: { field, plan: planEmployer } } : {}),
     })
   }
@@ -942,7 +945,7 @@ const LOAN_CHANGE_WORDS: { readonly [K in LoanChangeProblem['kind']]: (name: str
 /** A refusal in words, by name (exhaustive over U14's refusals and the runner's). */
 export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarYear: number): string {
   if (r.kind === 'stop-year-outside-window') return slots.workbenchRailRefusedStopWindow(startCalendarYear, startCalendarYear + DATE_OFFSET_WINDOW_TOP)
-  if (r.kind === 'deposits-over-limit') return copy.workbenchRailRefusedOverLimit
+  if (r.kind === 'deposits-over-limit') return r.year === undefined ? copy.workbenchRailRefusedOverLimit : slots.workbenchRailRefusedOverLimitIn(r.year)
   if (r.kind === 'one-time-sale-closed') return slots.workbenchRailRefusedOneTimeClosed(r.name)
   if (r.kind === 'one-time-unsettled') return ONE_TIME_UNSETTLED_WORDS[r.itemKind](r.name, r.year, r.balancesYear)
   if (r.kind === 'one-time-main-homes') return slots.workbenchRailRefusedOneTimeMainHomes(r.name, r.otherName)

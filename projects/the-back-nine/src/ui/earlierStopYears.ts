@@ -4,7 +4,7 @@
  * composer's note (`headlineWords.ts`) and a dipped bar on Odds by stop year (`probabilityView.ts`). A leaf like the
  * composer: it takes only types from `whatIfRun.ts`, so nothing that reads the words pulls in the run code.
  */
-import { carriedWorkingYearLeftOver, workingYearsContribute } from '@intake/intakeMap'
+import { carriedWorkingYearLeftOver, depositsGoInDuring } from '@intake/intakeMap'
 import { datedOffset } from '@intake/stopYears'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { offsetHasPassed } from '@viz/curveMarks'
@@ -30,9 +30,9 @@ export interface EarlierStopYears {
 /** What a later stop adds, in the run's own working years: deposits into the accounts, or none. */
 export type EarlierCause = 'saving' | 'stop'
 
-/** The run's working years put money into the accounts: a working owner's own deposit, an employer's dollar, or the left-over
+/** The working year a later stop adds, `offset` years into the plan, puts money into the accounts: a working owner's own deposit, an employer's dollar, or the left-over
  *  pay the run carries as saved (`buildDateInput`'s own two reads, so the words and the run can never disagree). */
-const workingYearsSave = (draft: ScenarioDraft): boolean => workingYearsContribute(draft) || carriedWorkingYearLeftOver(draft) !== undefined
+const workingYearSaves = (draft: ScenarioDraft, offset: number): boolean => depositsGoInDuring(draft, draft.startCalendarYear + offset) || carriedWorkingYearLeftOver(draft) !== undefined
 
 /**
  * S8's years, or null where none is left. `planClockYears`: calendar years since the plan was built. A stop year that has
@@ -53,5 +53,5 @@ export function earlierStopYears({ state, draft, track, curve }: Pick<Extract<He
   const yearBefore = gone === undefined ? undefined : at(gone - 1)
   const rises = atMiss !== undefined && yearBefore !== undefined && atMiss.facts.lostFuturesAbovePlan > yearBefore.facts.lostFuturesAbovePlan
   const said = rises && (state === 'later' || state === 'none-with' || state === 'neither')
-  return { clear, miss, first, cause: !said ? null : workingYearsSave(draft) ? 'saving' : 'stop' }
+  return { clear, miss, first, cause: !said ? null : workingYearSaves(draft, gone! - 1) ? 'saving' : 'stop' }
 }

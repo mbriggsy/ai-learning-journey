@@ -19,6 +19,7 @@ import type { TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatEnteredDollar } from '../../money'
+import { everOwnDeposit } from '@shared/depositSteps'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { stillHeld } from '../retirement/analysisRuns'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
@@ -244,9 +245,9 @@ export interface TaxEstimateInput {
   readonly ownHsaDeposits: boolean
 }
 
-/** Whether the household puts its own money in an HSA. The employer's is never pay, so it leaves nothing uncounted. */
+/** Whether the household puts its own money in an HSA, now or from a later year. The employer's is never pay, so it leaves nothing uncounted. */
 export const makesHsaDeposits = (draft: Pick<ScenarioDraft, 'enteredAccounts'>): boolean =>
-  (draft.enteredAccounts ?? []).some((a) => a.kind === 'hsa' && (a.annualContribution ?? 0) > 0)
+  (draft.enteredAccounts ?? []).some((a) => a.kind === 'hsa' && everOwnDeposit(a))
 
 /** The chosen year among the plan's split years, clamped to them, and the slider over them. */
 export function chosenYear(plan: Extract<RunRows, { kind: 'ready' }>, asked: number | null): { readonly rows: readonly SplitRow[]; readonly row: SplitRow; readonly year: number; readonly scrubber: MapsScrubber } | null {

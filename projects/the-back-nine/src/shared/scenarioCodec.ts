@@ -164,8 +164,11 @@
  *     then relabels to its LITERAL successor, 43, and reads version 42 forever.
  *   · 43 → 44 (Estate → Flowchart: the household's heirs, `heirs`), LABEL ONLY: it refuses first a plan whose disk label is 3
  *     to 43 and that carries it (a writer bug, named), then relabels to its LITERAL successor, 44, and reads version 43 forever.
+ *   · 44 → 45 (lane savesteps: an account's deposits from a later year on, `depositSteps`), LABEL ONLY: it refuses first a
+ *     plan whose disk label is 3 to 44 and that carries any (a writer bug, named), then relabels to its LITERAL successor,
+ *     45, and reads version 44 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 44 carry, plus the fields versions 5 to 44 added).
+ *     field GENERATION, which versions 4 to 45 carry, plus the fields versions 5 to 45 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -178,6 +181,7 @@
 import {
   PRE_MEDICARE_COVER_KINDS,
   ACCOUNT_KINDS,
+  type AccountKind,
   BUDGET_CATEGORIES,
   BUDGET_TIERS,
   COLA_MODES,
@@ -634,7 +638,7 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   // custom withdrawal order is checked against its order). The kind takes no basis and no deposits (KTD20): a stored
   // one would be a writer bug the account form refuses (`buildAccount`).
   if (v.kind === 'inherited-ira') {
-    refuseFields(v, ['basis', 'annualContribution', 'employerMatchAnnual', 'hsaEmployerAnnual', 'depositPeriod'], path, 'an inherited IRA takes no basis and no deposits')
+    refuseFields(v, ['basis', 'annualContribution', 'employerMatchAnnual', 'hsaEmployerAnnual', 'depositPeriod', 'depositSteps'], path, 'an inherited IRA takes no basis and no deposits')
     checkInheritedIraV7(v.inherited, peopleCount, `${path}.inherited`)
   } else {
     refuseFields(v, ['inherited'], path, "only an 'inherited-ira' account carries inherited facts")
@@ -678,7 +682,29 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   if (v.depositPeriod !== undefined && v.depositPeriod !== 'month') {
     throw new Corrupt(`${path}.depositPeriod: expected 'month' (by the year is written as absence)`)
   }
+  if (v.depositSteps !== undefined) checkDepositSteps(v.depositSteps, v.kind as AccountKind, `${path}.depositSteps`)
 }
+
+/** An account's deposits from a later year on (schema version 45): at least one change, their calendar years rising, every
+ *  figure whole and in range, and an employer figure only on a kind that carries one. Never whether a year is still ahead of the
+ *  plan's first year: a plan's move takes the passed ones off, and a clock set back must never make a plan that can't be saved. */
+function checkDepositSteps(v: unknown, kind: AccountKind, path: string): void {
+  if (!Array.isArray(v) || v.length === 0) throw new Corrupt(`${path}: expected at least one change (leave the list out instead)`)
+  let before = -Infinity
+  v.forEach((step: unknown, i) => {
+    const at = `${path}[${i}]`
+    needObject(step, at)
+    needInteger(step, 'fromYear', at)
+    if (!((step.fromYear as number) > before)) throw new Corrupt(`${at}.fromYear: the changes must be in order of year, no two the same`)
+    before = step.fromYear as number
+    needDollar(step, 'annualContribution', at)
+    if (!EMPLOYER_MATCH_KINDS.has(kind)) refuseFields(step, ['employerMatchAnnual'], at, 'only a plan at work carries an employer match')
+    if (kind !== 'hsa') refuseFields(step, ['hsaEmployerAnnual'], at, "only an 'hsa' account carries an employer's HSA deposit")
+    for (const field of ['employerMatchAnnual', 'hsaEmployerAnnual'] as const) if (step[field] !== undefined) needDollar(step, field, at)
+  })
+}
+/** The kinds that carry an employer match (`isEmployerPlanKind`, `src/intake/sanity.ts`, which this leaf can't import). */
+const EMPLOYER_MATCH_KINDS: ReadonlySet<AccountKind> = new Set(['401k', '403b', 'roth-401k'])
 
 /** Balances with their days ({@link PastBalance}): at least one. Their order is not checked: a clock set back must never
  *  make a plan that can't be saved, and the reader sorts them. */
@@ -1628,7 +1654,7 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     // A brokerage account with no cost basis owes a fact, and the what-if would build no run.
     if (a.basis !== (a.kind === 'brokerage' ? 0 : undefined)) throw new Corrupt(`${at}.basis: $0 on a brokerage account that opens at $0, and absent on any other`)
     if (a.manualBlend === undefined) throw new Corrupt(`${at}.manualBlend: expected the mix as typed`)
-    refuseFields(a, ['ticker', 'holdings', 'yieldForm'], at, 'an account a what-if adds carries its typed mix alone')
+    refuseFields(a, ['ticker', 'holdings', 'yieldForm', 'depositSteps'], at, 'an account a what-if adds carries its typed mix alone')
     return `account:${needId(a, 'id', at)}`
   },
   // Schema version 27: a higher payment, an earlier payoff year, or both, on the loan it names. Never whether the loan is
@@ -2783,6 +2809,14 @@ function versionFortyThreeFieldIn(o: Obj): string | undefined {
 /** The path of the field only version 44 writes (their heirs) — `undefined` when the plan doesn't carry it. */
 const versionFortyFourFieldIn = (o: Obj): string | undefined => (o.heirs !== undefined ? 'scenario.heirs' : undefined)
 
+/** The path of the first field only version 45 writes (an account's deposits from a later year on) — `undefined` when the plan
+ *  carries none. */
+function versionFortyFiveFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.enteredAccounts)) return undefined
+  const i = o.enteredAccounts.findIndex((a: unknown) => isObj(a) && a.depositSteps !== undefined)
+  return i === -1 ? undefined : `enteredAccounts[${i}].depositSteps`
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3403,6 +3437,18 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 44
     version = 44
+  }
+  // 44 → 45, LABEL ONLY (lane savesteps): version 45 adds one optional list on an account, so a version-44 plan is a version-45
+  // plan without it. Refused first where a plan labeled 3 to 44 carries one. The LITERAL successor again. Read forever.
+  if (version === 44) {
+    const newer = versionFortyFiveFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 45
+    version = 45
   }
   return { version, stepDrops }
 }

@@ -621,6 +621,11 @@ const WITH_V44: CurrentScenario = {
   ...WITH_V43,
   heirs: [{ id: 'heir-1', name: 'Riley', sharePercent: 60 }, { id: 'heir-2', sharePercent: 40 }],
 }
+/** Version 45 (lane savesteps): the first account's deposits from two later years on, the second one a stop. Made up. */
+const V45_STEPS = [{ fromYear: 2030, annualContribution: 9_000.04 }, { fromYear: 2034, annualContribution: 0 }] as const
+const withSteps = (base: CurrentScenario, depositSteps: unknown = V45_STEPS, at = 0): CurrentScenario =>
+  ({ ...base, enteredAccounts: base.enteredAccounts.map((a, i) => (i === at ? { ...a, depositSteps } : a)) }) as CurrentScenario
+const WITH_V45: CurrentScenario = withSteps(WITH_V44)
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1830,8 +1835,8 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  // The schema-v44 bump's own literal (Estate → Flowchart). Under a reverted constant (43) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 44: a plan labeled with the literal 44 decodes as version 44, its heirs with typed shares or equal ones', () => {
+  // The schema-v44 bump's own literal (Estate → Flowchart).
+  it('THE ABSOLUTE PIN AT 44: a plan labeled with the literal 44 opens in this build, its heirs with typed shares or equal ones', () => {
     for (const heirs of [
       WITH_V44.heirs!,
       [{ id: 'a' }],
@@ -1843,7 +1848,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
       const decoded = decodeScenario(asVersion(plan, 44))
       expect(decoded.ok, 'a version-44 save must open in this build and in every later one').toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(44)
+      expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
       expect(decoded.droppedAtoms).toEqual([])
       expect(decoded.scenario).toEqual(plan)
     }
@@ -1875,6 +1880,54 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
         ok: false,
         reason: 'corrupt',
         detail: `scenario.heirs: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  // The schema-v45 bump's own literal (lane savesteps). Under a reverted constant (44) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 45: a plan labeled with the literal 45 decodes as version 45, an account’s later deposits included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V45, 45))
+    expect(decoded.ok, 'a version-45 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(45)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V45)
+  })
+
+  it('an account’s later deposits: at least one, their years rising, figures of $0 or more, and an employer’s only where its kind has one', () => {
+    const account = (kind: string, depositSteps: unknown) =>
+      mutated(WITH_V44, (o) => {
+        const { basis: _b, yieldForm: _y, inherited: _i, annualContribution: _o, employerMatchAnnual: _m, hsaEmployerAnnual: _h, depositPeriod: _p, ...a } = (o.enteredAccounts as Obj[])[0]!
+        ;(o.enteredAccounts as Obj[])[0] = { ...a, kind, depositSteps }
+      })
+    const at = 'enteredAccounts[0].depositSteps'
+    for (const [kind, steps, words] of [
+      ['401k', [], `${at}: expected at least one change`],
+      ['401k', {}, `${at}: expected at least one change`],
+      ['401k', [{ fromYear: 2030.5, annualContribution: 1 }], `${at}[0].fromYear`],
+      ['401k', [{ fromYear: 2030, annualContribution: 1 }, { fromYear: 2030, annualContribution: 2 }], `${at}[1].fromYear: the changes must be in order`],
+      ['401k', [{ fromYear: 2031, annualContribution: 1 }, { fromYear: 2030, annualContribution: 2 }], `${at}[1].fromYear: the changes must be in order`],
+      ['401k', [{ fromYear: 2030 }], `${at}[0].annualContribution`],
+      ['401k', [{ fromYear: 2030, annualContribution: -1 }], `${at}[0].annualContribution`],
+      ['401k', [{ fromYear: 2030, annualContribution: 1, employerMatchAnnual: null }], `${at}[0].employerMatchAnnual`],
+      ['401k', [{ fromYear: 2030, annualContribution: 1, hsaEmployerAnnual: 1 }], `${at}[0].hsaEmployerAnnual`],
+      ['roth-ira', [{ fromYear: 2030, annualContribution: 1, employerMatchAnnual: 1 }], `${at}[0].employerMatchAnnual`],
+      ['hsa', [{ fromYear: 2030, annualContribution: 1, employerMatchAnnual: 1 }], `${at}[0].employerMatchAnnual`],
+      ['inherited-ira', V45_STEPS, at],
+    ] as const) {
+      expect(refusalOf(account(kind, steps)), JSON.stringify([kind, steps])).toContain(words)
+    }
+    for (const [kind, employer] of [['401k', 'employerMatchAnnual'], ['403b', 'employerMatchAnnual'], ['roth-401k', 'employerMatchAnnual'], ['hsa', 'hsaEmployerAnnual']] as const) {
+      expect(decodeScenario(account(kind, [{ fromYear: 2030, annualContribution: 0, [employer]: 500 }])).ok, kind).toBe(true)
+    }
+  })
+
+  it('a plan whose DISK label is 23, 29, 37 or 44 and that holds an account’s later deposits is refused as a writer bug naming it (insight 152)', () => {
+    for (const [label, plan] of [[44, WITH_V44], [37, WITH_V37], [29, WITH_V29], [23, WITH_V23]] as const) {
+      expect(decodeScenario(asVersion(withSteps(plan, V45_STEPS, 1), label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `enteredAccounts[1].depositSteps: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
       })
     }
   })
@@ -2523,7 +2576,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

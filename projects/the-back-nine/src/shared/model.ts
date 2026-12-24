@@ -3760,6 +3760,11 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   'turns65',
   /** A member's savings deposit steps down as a catch-up window closes. */
   'catchUpStepDown',
+  /** A member's own deposits go up, or down, by a dated change they entered (schema version 45). */
+  'depositsUp',
+  'depositsDown',
+  /** A member moves deposits out of pre-tax, by a dated change, with no rise in the total: the year's tax goes up. */
+  'depositsLessPretax',
   /** A member's pension or other income starts. */
   'incomeStarts',
   /** A member's pension or other income ends. */
@@ -4182,6 +4187,11 @@ export interface EnteredAccount {
    *  for by the year. Display only: the figures stay the year's, and no params builder reads this. Present only beside a
    *  deposit (`buildAccount`), and left out of the balances' own clock (`balancesYearFor`). */
   readonly depositPeriod?: 'month'
+  /** The deposits from a later year on (schema version 45): each change holds the whole figures from its year, and the three
+   *  above hold until the first one. In rising order of year, no two the same, and at least one when present
+   *  (codec-enforced); never on an inherited IRA, nor on an account a what-if adds. Read only through
+   *  `src/shared/depositSteps.ts`. */
+  readonly depositSteps?: readonly DepositStep[]
   /** An inherited IRA's own facts (schema version 7, the Act 5 plan's U13): PRESENT exactly when `kind` is
    *  `'inherited-ira'` (codec-enforced both ways). The account's owner (`ownerIndex`) is the HEIR. An inherited IRA
    *  carries no basis, deposit, match or HSA employer dollar (codec-refused on the kind). */
@@ -4192,6 +4202,16 @@ export interface EnteredAccount {
    *  included, and dropped only on a kind change away from brokerage (`buildAccount`); a what-if's mix lever sets it
    *  aside (it describes holdings the lever replaced). No drawer asks it until the build's U5. */
   readonly yieldForm?: YieldFormV12
+}
+
+/** What goes into an account from a calendar year on (schema version 45, {@link EnteredAccount.depositSteps}): whole figures a year
+ *  in today's dollars, never an amount added to the ones before. $0 is a stop. An employer figure that is ABSENT means none
+ *  from that year, never "as before"; each is legal only on the kinds that carry it today. */
+export interface DepositStep {
+  readonly fromYear: number
+  readonly annualContribution: number
+  readonly employerMatchAnnual?: number
+  readonly hsaEmployerAnnual?: number
 }
 
 /** One balance a newer one replaced (schema version 29, {@link EnteredAccount.pastBalances}). */
@@ -4776,7 +4796,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43 and 43 → 44), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44 and 44 → 45), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4787,7 +4807,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 44
+export const CURRENT_SCHEMA_VERSION = 45
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4847,7 +4867,7 @@ export interface Heir {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 43 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 44 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4873,7 +4893,8 @@ export interface Heir {
  *  life insurance at 41;
  *  what they may deduct on their tax return at 42;
  *  the health premiums taken from pay before tax at 43;
- *  their heirs at 44 — and relabel at decode).
+ *  their heirs at 44;
+ *  an account's deposits that change in a later year at 45 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

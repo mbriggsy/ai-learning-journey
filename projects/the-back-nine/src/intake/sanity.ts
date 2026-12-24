@@ -39,7 +39,8 @@
  */
 import type { CatalogMessage, SlottedErrorParams } from '@ui/copy'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { AccountKind } from '@shared/model'
+import type { AccountKind, EnteredAccount } from '@shared/model'
+import { depositsInYear } from '@shared/depositSteps'
 import { colaRateInRange } from '@shared/incomeBounds'
 import { formatMoney } from './moneyFormat'
 import {
@@ -244,6 +245,79 @@ const combinedContribution = (
       (Number.isFinite(a.hsaEmployerAnnual ?? NaN) ? a.hsaEmployerAnnual! : 0)
     )
   }, 0)
+
+/** The same sum in `calendarYear`, each account's dated change in force counted. */
+const combinedInYear = (d: ScenarioDraft, ownerIndex: number, family: CatchUpAccountKind, calendarYear: number): number =>
+  d.enteredAccounts.reduce((sum, a) => {
+    if (a.ownerIndex !== ownerIndex || KIND_TO_CATCHUP[a.kind] !== family) return sum
+    const goesIn = depositsInYear(a, calendarYear)
+    return sum + (goesIn.annualContribution ?? 0) + (goesIn.hsaEmployerAnnual ?? 0)
+  }, 0)
+
+/** The age the owner of account `a` turns in `calendarYear`, or null where the limits have no age to read: an unknown one, past
+ *  the table's 120, or an owner who has stopped working (whose deposits run nothing). */
+function limitAgeIn(d: ScenarioDraft, a: Pick<EnteredAccount, 'ownerIndex'>, calendarYear: number): number | null {
+  const owner = d.people[a.ownerIndex]
+  if (owner?.workStatus !== 'working' || owner.currentAge === undefined || !Number.isInteger(owner.currentAge)) return null
+  const age = owner.currentAge + calendarYear - d.startCalendarYear
+  return Number.isInteger(age) && age >= 0 && age <= 120 ? age : null
+}
+
+/** The legal limit on this person's deposits of one kind in a later year, in the plan's dollars, or null where there is none to
+ *  give: an uncapped kind, one that takes no deposits, or no age to read ({@link limitAgeIn}). */
+export function depositLimitIn(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>, calendarYear: number): number | null {
+  const age = limitAgeIn(d, a, calendarYear)
+  return age === null || !takesDeposits(a.kind) ? null : contributionCeilingInYear(a.kind, age, calendarYear, priceShiftFor(undefined, d.startCalendarYear))
+}
+
+/** The path of one dated change's figure (schema version 45). */
+export const depositStepField = (account: number, step: number, field: 'annualContribution' | 'employerMatchAnnual'): FieldPath =>
+  accountField(account, `depositSteps.${step}.${field}`)
+
+/** Every dated deposit change over the limit of its OWN year, at that year's age (R19 by year): the deposits of all that person's
+ *  accounts of the kind together, whichever of them the change is on. The limit is the run's own for that year
+ *  ({@link contributionCeilingInYear}), so a figure it refuses is one the run would trim. */
+function depositStepsOverCeiling(d: ScenarioDraft): SanityViolation[] {
+  return d.enteredAccounts.flatMap((a, i) => {
+    const family = KIND_TO_CATCHUP[a.kind]
+    if (family === null || family === 'takes-no-deposits') return []
+    return (a.depositSteps ?? []).flatMap((s, k): SanityViolation[] => {
+      const ceiling = depositLimitIn(d, a, s.fromYear)
+      if (ceiling === null || !overLegalLimit(combinedInYear(d, a.ownerIndex, family, s.fromYear), ceiling)) return []
+      return [
+        {
+          rule: 'contribution-over-ceiling',
+          field: depositStepField(i, k, 'annualContribution'),
+          messageKey: 'errDepositStepCeiling',
+          params: { year: String(s.fromYear), ...ceilingParams(ceiling) },
+        },
+      ]
+    })
+  })
+}
+
+/** Every dated change whose deposit and match together pass its own year's §415(c) limit. */
+function depositStepsOverAdditions(d: ScenarioDraft): SanityViolation[] {
+  const shift = priceShiftFor(undefined, d.startCalendarYear)
+  return d.enteredAccounts.flatMap((a, i) =>
+    !isEmployerPlanKind(a.kind)
+      ? []
+      : (a.depositSteps ?? []).flatMap((s, k): SanityViolation[] => {
+          const age = limitAgeIn(d, a, s.fromYear)
+          if (age === null) return []
+          const ceiling = annualAdditionsCeilingInYear(age, s.fromYear, shift)
+          if (!overLegalLimit(s.annualContribution + (s.employerMatchAnnual ?? 0), ceiling)) return []
+          return [
+            {
+              rule: 'additions-over-415c',
+              field: depositStepField(i, k, 'employerMatchAnnual'),
+              messageKey: 'errDepositStepAdditions',
+              params: { year: String(s.fromYear), ...ceilingParams(ceiling) },
+            },
+          ]
+        }),
+  )
+}
 
 /** A violation = the rule + the field it lands on + its catalog-addressed message. The
  *  message rides the ONE typed channel copy.ts exports ({@link CatalogMessage}): a static
@@ -465,9 +539,9 @@ const RULES: readonly SanityRule[] = [
     // Violations attach to EVERY contributing account field of that family so
     // the message lands where the user is looking.
     id: 'contribution-over-ceiling',
-    target: (d) => d.enteredAccounts.map((_, i) => accountField(i, 'annualContribution')),
+    target: (d) => d.enteredAccounts.flatMap((a, i) => [accountField(i, 'annualContribution'), ...(a.depositSteps ?? []).map((_, k) => depositStepField(i, k, 'annualContribution'))]),
     check: (d) => {
-      const out: SanityViolation[] = []
+      const out: SanityViolation[] = depositStepsOverCeiling(d)
       d.enteredAccounts.forEach((a, i) => {
         const family = KIND_TO_CATCHUP[a.kind]
         if (family === null) return // uncapped
@@ -498,9 +572,9 @@ const RULES: readonly SanityRule[] = [
     // §415(c) annual additions per plan: employee + employer match above the
     // cap PLUS the catch-up band (the band sits on top — never the bare cap).
     id: 'additions-over-415c',
-    target: (d) => d.enteredAccounts.map((_, i) => accountField(i, 'employerMatchAnnual')),
+    target: (d) => d.enteredAccounts.flatMap((a, i) => [accountField(i, 'employerMatchAnnual'), ...(a.depositSteps ?? []).map((_, k) => depositStepField(i, k, 'employerMatchAnnual'))]),
     check: (d) => {
-      const out: SanityViolation[] = []
+      const out: SanityViolation[] = depositStepsOverAdditions(d)
       d.enteredAccounts.forEach((a, i) => {
         if (!isEmployerPlanKind(a.kind)) return
         const owner = d.people[a.ownerIndex]

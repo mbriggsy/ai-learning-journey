@@ -21,6 +21,10 @@ export const fieldErrorText = (m: CatalogMessage): string => {
       return slots.errOneTimeYearRange(m.params.firstYear, m.params.lastYear)
     case 'errOneTimeSaleYearRange':
       return slots.errOneTimeSaleYearRange(m.params.firstYear, m.params.lastYear)
+    case 'errDepositStepCeiling':
+      return slots.errDepositStepCeiling(m.params.year, m.params.limitFormatted)
+    case 'errDepositStepAdditions':
+      return slots.errDepositStepAdditions(m.params.year, m.params.limitFormatted)
     default:
       return slots[m.messageKey](m.params.limitFormatted)
   }

@@ -107,7 +107,7 @@ import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { withPurchases } from './purchases'
-import { accountField, isEmployerPlanKind, takesDeposits, validateDraft } from './sanity'
+import { accountField, depositCeilingOf, depositStepField, isEmployerPlanKind, takesDeposits, validateDraft } from './sanity'
 
 // ---------------------------------------------------------------------------
 // The lever writers — the one write of each lever, shared by the front-room sheets (`src/ui/editorSheets.tsx`),
@@ -208,7 +208,13 @@ export type WhatIfRefusal =
   | { readonly kind: 'deposits-kind-takes-none'; readonly accountId: string }
   | { readonly kind: 'deposits-owner-not-working'; readonly accountId: string }
   | { readonly kind: 'deposits-field-not-on-kind'; readonly accountId: string; readonly field: 'employerMatchAnnual' | 'hsaEmployerAnnual' }
-  | { readonly kind: 'deposits-over-limit'; readonly accountId: string; readonly rule: string }
+  | {
+      readonly kind: 'deposits-over-limit'
+      readonly accountId: string
+      readonly rule: string
+      /** The later year that goes over, where a dated deposit change starts in it; absent for the plan's first year. */
+      readonly year?: string
+    }
   | { readonly kind: 'person-gone'; readonly personIndex: number }
   | { readonly kind: 'claim-age-already-claimed'; readonly personIndex: number }
   | { readonly kind: 'claim-age-in-the-past'; readonly personIndex: number; readonly claimAge: number }
@@ -800,12 +806,26 @@ export function applyBundle(
     }
   }
   if (w.depositIndices.length > 0) {
-    const touched = new Set(w.depositIndices.flatMap((i) => [accountField(i, 'annualContribution'), accountField(i, 'employerMatchAnnual')]))
+    // A changed deposit holds until its account's first dated change, so it can put a LATER year over the limit too: the year a
+    // change on another of that person's accounts of the kind starts. Every such change is judged with it.
+    const accounts = w.draft.enteredAccounts
+    const sharesLimit = (i: number, j: number): boolean =>
+      i === j || (accounts[i]?.ownerIndex === accounts[j]?.ownerIndex && depositCeilingOf(accounts[i]!.kind) === depositCeilingOf(accounts[j]!.kind))
+    const touched = new Set(
+      w.depositIndices.flatMap((i) => [
+        accountField(i, 'annualContribution'),
+        accountField(i, 'employerMatchAnnual'),
+        ...accounts.flatMap((a, j) =>
+          sharesLimit(i, j) ? (a.depositSteps ?? []).flatMap((_, k) => [depositStepField(j, k, 'annualContribution'), depositStepField(j, k, 'employerMatchAnnual')]) : [],
+        ),
+      ]),
+    )
     const over = validateDraft(w.draft, touched).find((v) => CEILING_RULES.has(v.rule))
     if (over !== undefined) {
-      const index = w.depositIndices.find((i) => over.field.startsWith(accountField(i, '')))
+      const on = accounts.findIndex((_, i) => over.field.startsWith(accountField(i, '')))
+      const index = w.depositIndices.includes(on) ? on : w.depositIndices.find((i) => sharesLimit(i, on))
       const accountId = (index !== undefined ? w.draft.enteredAccounts[index]?.id : undefined) ?? ''
-      return { ok: false, refusal: { kind: 'deposits-over-limit', accountId, rule: over.rule } }
+      return { ok: false, refusal: { kind: 'deposits-over-limit', accountId, rule: over.rule, ...(over.params !== undefined && 'year' in over.params ? { year: over.params.year } : {}) } }
     }
   }
   return { ok: true, draft: w.draft, ...(w.stopOffsetYears !== undefined ? { stopOffsetYears: w.stopOffsetYears } : {}) }

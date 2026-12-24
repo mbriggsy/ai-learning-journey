@@ -603,7 +603,7 @@ export function trayView(input: TrayInput): TrayView {
       label: offer.name,
       compared: dollars(offer.planDeposit),
       changed: lever !== undefined || awaiting !== undefined,
-      notes: [],
+      notes: offer.planChangesFrom === undefined ? [] : [slots.trayDepositUntil(offer.planChangesFrom)],
       control: { kind: 'deposit', offer, value: deposit },
     })
     if (offer.employer !== undefined && deposit < offer.planDeposit) {

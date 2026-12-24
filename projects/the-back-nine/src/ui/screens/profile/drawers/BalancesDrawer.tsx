@@ -16,7 +16,7 @@
 import { useId, useState } from 'react'
 import { lineDisplayName } from '@intake/budgetLines'
 import { formatMoney } from '@intake/moneyFormat'
-import { linesPassedBy } from '@store/setupDraft'
+import { keptDepositsPassedBy, linesPassedBy } from '@store/setupDraft'
 import { MoneyInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { currentEpochDay } from '../../../scenarioFromDraft'
@@ -48,7 +48,7 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
   const ids = useId()
   const moveTo = readOnly ? null : movesToYear(opened, today)
   // Read once, on the plan at open: the drawer is modal, so nothing moves it underneath.
-  const [move] = useState(() => (moveTo === null ? null : { checks: moveChecks(opened, moveTo), passed: linesPassedBy(opened, moveTo).map(lineDisplayName) }))
+  const [move] = useState(() => (moveTo === null ? null : { checks: moveChecks(opened, moveTo), passed: linesPassedBy(opened, moveTo).map(lineDisplayName), whatIfs: keptDepositsPassedBy(opened, moveTo) }))
   const [notes] = useState(() => (readOnly ? [] : balancesNotes(opened, moveTo ?? opened.startCalendarYear)))
 
   const enter = (row: BalanceRow, box: BalanceBox, value: number | undefined) => {
@@ -105,6 +105,7 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
             </p>
           ))}
           {move.passed.length > 0 ? <p data-balances-passed="">{slots.balancesMovePassed(move.passed, moveTo)}</p> : null}
+          {move.whatIfs.length > 0 ? <p data-balances-whatifs-passed="">{slots.balancesMoveWhatIfs(move.whatIfs, moveTo)}</p> : null}
           <p>{copy.balancesMoveAsks}</p>
           {opened.savedRecommendation !== undefined ? <p>{copy.balancesMoveRecommendation}</p> : null}
         </div>

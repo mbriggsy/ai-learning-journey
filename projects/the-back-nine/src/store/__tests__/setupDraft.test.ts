@@ -10,7 +10,7 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
 import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
 import type { EngineClient } from '../engineClient'
-import { asOfYear, createSetupKeeper, decodeSetupRecord, leversAsOfYear, linesPassedBy, type SetupKeeper } from '../setupDraft'
+import { asOfYear, createSetupKeeper, decodeSetupRecord, keptDepositsPassedBy, leversAsOfYear, linesPassedBy, type SetupKeeper } from '../setupDraft'
 
 let db: VaultDb
 beforeEach(async () => {
@@ -87,6 +87,28 @@ describe('what he typed comes back', () => {
     const next = asOfYear(half, 2027)
     expect([next.startCalendarYear, next.people[0].currentAge, next.people[1].currentAge]).toEqual([2027, 57, undefined])
     expect(asOfYear(half, 2026)).toBe(half)
+  })
+
+  it('an account’s later deposits at a move: the year before one keeps them all; its year makes it today’s; past it, the ones passed go', () => {
+    const account = { id: 'a', ownerIndex: 0, kind: '401k', annualContribution: 10_000, employerMatchAnnual: 4_000, depositPeriod: 'month' } as const
+    const steps = [{ fromYear: 2030, annualContribution: 6_000 }, { fromYear: 2033, annualContribution: 9_000, employerMatchAnnual: 3_000 }] as const
+    const plan: ScenarioDraft = {
+      ...half,
+      enteredAccounts: [{ ...account, depositSteps: steps }],
+      keptWhatIfs: [{ id: 'k', name: 'Save more', levers: [{ kind: 'deposits', accountId: 'a', annualContribution: 20_000 }] }],
+    }
+    const { employerMatchAnnual: _gone, ...noMatch } = account
+    const before = asOfYear(plan, 2029)
+    expect(before.enteredAccounts).toStrictEqual(plan.enteredAccounts)
+    expect(before.keptWhatIfs![0]!.levers).toHaveLength(1)
+    expect(keptDepositsPassedBy(plan, 2029)).toEqual([])
+    for (const year of [2030, 2032]) {
+      const next = asOfYear(plan, year)
+      expect(next.enteredAccounts, 'no match in the change means none').toStrictEqual([{ ...noMatch, annualContribution: 6_000, depositSteps: [steps[1]] }])
+      expect(next.keptWhatIfs![0]!.levers, 'the deposit he tried held only until 2030').toEqual([])
+      expect(keptDepositsPassedBy(plan, year)).toEqual(['Save more'])
+    }
+    expect(asOfYear(plan, 2033).enteredAccounts).toStrictEqual([{ ...account, annualContribution: 9_000, employerMatchAnnual: 3_000 }])
   })
 
   it('after New Year every year he typed is still the year he typed: the Roth plan, the look-back income, a retired couple’s lines', () => {
@@ -582,7 +604,7 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     }
   })
 
-  it('a half-typed setup kept at any version from 23 opens as typed at 42; what they may deduct, half answered, opens only under its own', () => {
+  it('a half-typed setup kept at any version from 23 opens as typed; what they may deduct, half answered, opens from 42, and an account’s later deposits only under 45', () => {
     const deducting: ScenarioDraft = { ...half, taxDeductions: { propertyTax: { amount: 9_000 }, medical: true } }
     const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
     const own = 42
@@ -590,6 +612,9 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
     expect(read(own, deducting)).toStrictEqual({ kind: 'kept', kept: { draft: deducting, step: 'income', completed: false } })
     for (const label of before) expect(read(label, deducting).kind, String(label)).toBe('unreadable')
+    const steps: ScenarioDraft = { ...deducting, enteredAccounts: [{ id: 'a', ownerIndex: 0, kind: '401k', depositSteps: [{ fromYear: 2030, annualContribution: 6_000 }] }] }
+    expect(read(45, steps)).toStrictEqual({ kind: 'kept', kept: { draft: steps, step: 'income', completed: false } })
+    for (const label of [...before, own, 43, 44]) expect(read(label, steps).kind, String(label)).toBe('unreadable')
   })
 
   // Health premiums taken from pay before tax: a half-filled working year and a finished one.

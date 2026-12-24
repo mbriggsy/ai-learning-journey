@@ -483,6 +483,18 @@ export const copy = {
   accountMatchLabelMonth: 'Employer match each month',
   accountHsaEmployerLabelMonth: 'Employer deposit each month',
   accountDepositPaychecks: 'If you’re paid every two weeks, choose “Each year” and enter 26 paychecks’ worth.',
+  // The deposits from a later year on (schema version 45): under the boxes above, a row for each change.
+  depositStepsLabel: 'Deposits from a later year',
+  depositStepAdd: 'Add a change',
+  depositStepAddHelp: 'Add one if the deposit goes up, goes down or stops in a later year.',
+  depositStepRowsHelp: 'Enter each figure in full, in today’s dollars. Each change holds until the next one, or until the main job ends.',
+  depositStepYearLabel: 'From year',
+  depositStepSpent: 'If a deposit goes down, B9 counts that money as spent.',
+  depositStepShortWhy: 'B9 takes that money from your savings. B9 keeps your pay the same every year, in today’s dollars.',
+  errDepositStepYear: 'Enter the year this change starts.',
+  errDepositStepSameYear: 'Another change starts in that year. Enter a different year.',
+  errDepositStepAmount: 'Enter the deposit from that year. If it stops, enter 0.',
+  errDepositStepEmployer: 'Enter what the employer puts in from that year. If it stops, enter 0.',
   // --- A brokerage account's 1099 figures (the yearly yield build's U5, R14; KTD5): the account drawer's optional form,
   // all or nothing. The heading, the balance's label and the dollar sentence carry slots (`slots.yieldForm*`,
   // `slots.accountYield*`). PILOT-DRAFTED, shipped flagged for Briggsy's read. ---
@@ -5112,8 +5124,8 @@ export const copy = {
   shellPageFamily: 'Family',
   profileFamilyIntro: 'The two of you, the state you’ll live in once you stop working, and your heirs. Choose a card to change it.',
   profileIncomeIntro: 'Your pay, Social Security, other income and tax deductions. Choose a card to change it.',
-  profileSavingsIntro: 'What goes into each account every year while its owner works at their main job. Choose a card to change it.',
-  profileSavingsIntroNoCards: 'What goes into each account every year while its owner works at their main job.',
+  profileSavingsIntro: 'What goes into each account while its owner works at their main job. Choose a card to change it.',
+  profileSavingsIntroNoCards: 'What goes into each account while its owner works at their main job.',
   profileNetWorthIntro: 'What each account holds today, and any mortgage or other loan. Choose one to change it.',
   profileAddIncome: 'Add income',
   profileAddSaving: 'Add account',
@@ -6148,12 +6160,18 @@ export interface OneTimeYearRangeParams {
   readonly firstYear: string
   readonly lastYear: string
 }
+/** A dated deposit change over a later year's legal limit (schema version 45): the year, plain digits, and that year's limit. */
+export interface DepositStepLimitParams {
+  readonly year: string
+  readonly limitFormatted: string
+}
 export type CatalogMessage =
   | { readonly messageKey: CopyKey; readonly params?: undefined }
   | { readonly messageKey: SlottedErrorKey; readonly params: SlottedErrorParams }
   | { readonly messageKey: 'errWorkingCostStaleBelowQuote'; readonly params: WorkingCostStaleBelowQuoteParams }
   | { readonly messageKey: 'errWorkingCostStaleKeep'; readonly params: WorkingCostStaleKeepParams }
   | { readonly messageKey: 'errOneTimeYearRange' | 'errOneTimeSaleYearRange'; readonly params: OneTimeYearRangeParams }
+  | { readonly messageKey: 'errDepositStepCeiling' | 'errDepositStepAdditions'; readonly params: DepositStepLimitParams }
 
 /**
  * The hedge vocabulary — the words a probabilistic reading is authored FROM (U10's
@@ -8522,7 +8540,7 @@ export const slots = {
   // reason market growth is excluded, with a named figure for "it". It reads the picture only, never the answer
   // (R6: the text above the group is the same under every answer), so the partial saver's reply lives in the lines
   // below the group: walk 4 found a partial-saver sentence here contradicting the moved line's own way out.
-  workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. That’s on top of your $${depositsFormatted} in deposits, so $${totalFormatted} in all. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
+  workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. That’s on top of this year’s $${depositsFormatted} in deposits, so $${totalFormatted} in all this year. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
   workingLedgerLeftOverCheckNoDeposits: (leftOverFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
   // The cap's reason is the household's own answer (walk 3: "the figure you chose “All of it” at" read as choosing a
   // figure, when the reader chose a reply).
@@ -8566,6 +8584,10 @@ export const slots = {
   workingLedgerEventMedicareStarts: (who: string): string => `Medicare starts for ${who}, paid from savings.`,
   workingLedgerEventTurns65: (who: string): string => `A larger tax deduction at 65 starts for ${who}.`,
   workingLedgerEventCatchUpStepDown: (who: string): string => `Deposits go down for ${who}, because a catch-up limit ends.`,
+  /** A dated deposit change (schema version 45) lands in this year. */
+  workingLedgerEventDepositsUp: (who: string): string => `Deposits go up for ${who}, as you entered.`,
+  workingLedgerEventDepositsDown: (who: string): string => `Deposits go down for ${who}, as you entered.`,
+  workingLedgerEventDepositsLessPretax: (who: string): string => `Less goes into pre-tax accounts for ${who}, so the tax goes up.`,
   workingLedgerEventIncomeStarts: (who: string): string => `A pension or other income starts for ${who}.`,
   workingLedgerEventIncomeEnds: (who: string): string => `A pension or other income ends for ${who}.`,
   /** Gap 4's U12 (R10, KTD12): a loan's end, in the year after its last payment (`lastYear` is that payment's year), and
@@ -8746,6 +8768,12 @@ export const slots = {
    *  bare cap — annualAdditionsCeilingFor owns that composition, never this template). */
   errAdditionsCeiling: (limitFormatted: string): string =>
     `The deposit and the employer match together are over $${limitFormatted}. That is the legal limit at this age, in the year your plan starts. Enter less in one of them.`,
+  /** The same two limits in the year a dated deposit change starts (schema version 45), at that year's age. A later year's limit is
+   *  in today's dollars, as the figures typed are. */
+  errDepositStepCeiling: (year: string, limitFormatted: string): string =>
+    `In ${year}, the legal limit at that age is $${limitFormatted}, in today’s dollars. It covers all of this person’s accounts of this kind together.`,
+  errDepositStepAdditions: (year: string, limitFormatted: string): string =>
+    `In ${year}, the deposit and the employer match together are over $${limitFormatted}, in today’s dollars. That is the legal limit at that age.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which
@@ -10858,6 +10886,9 @@ export const slots = {
    *  and B9 charges it again. `next`: a repeat's next year, null where there is none. */
   balancesNotePurchase: (name: string, year: number, next: number | null): string =>
     `B9 still charges “${name}” in ${year}. If you have paid for it, ${next === null ? 'delete it' : `change its first year to ${next}`} under Profile → Goals.`,
+  /** Kept what-ifs whose own deposit held only until a change in the plan, now reached (`keptDepositsPassedBy`). */
+  balancesMoveWhatIfs: (names: readonly string[], year: number): string =>
+    `${andList(names.map((n) => `“${n}”`))} tried another deposit, only until a change already in your plan. By ${year}, that change has started. So the what-if${names.length === 1 ? ' uses' : 's use'} your plan’s own deposit.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
     `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. ${names.length === 1 ? 'If it is done, delete it on Expenses' : 'On Expenses, delete each one that is done'}.`,
@@ -13396,6 +13427,22 @@ export const slots = {
     `If you save this change, B9 deletes this account’s ${andList(drops.map((d) => ACCOUNT_DROP_WORDS[d]))}.${hasBalance ? ' Its balance stays.' : ''}`,
   // The other person already has an HSA (his sit-down's note 36): said in the drawer, before he fills this one in.
   accountHsaTaken: (possessive: string): string => `${upperFirst(possessive)} HSA is already in your plan. B9 can price only one, so with two it can’t give an answer.`,
+  /** A dated deposit change (schema version 45): its row's name for a screen reader, its Delete, its own year's limit, and the
+   *  working years it leaves short (worded conditionally, as the money picture's later years are). */
+  depositStepLegend: (n: number): string => `Change ${n}`,
+  depositStepDelete: (year: number | undefined, n: number): string => (year === undefined ? `Delete change ${n}` : `Delete the change in ${year}`),
+  depositStepLimit: (year: number, limit: string): string => `The limit in ${year} is ${limit}, in today’s dollars, across all accounts of this kind.`,
+  depositStepShortOne: (year: number, short: string): string => `If you’re still working in ${year}, that year comes up $${short} short.`,
+  depositStepShortMany: (first: number, last: number, count: number, worst: string): string =>
+    count === last - first + 1
+      ? `If you’re still working from ${first} through ${last}, each year comes up short, by up to $${worst}.`
+      : `If you’re still working from ${first} through ${last}, ${count} of those years come up short, by up to $${worst}.`,
+  /** The Savings card's row for a dated change, and the tray's note under the deposit it changes. */
+  profileDepositFrom: (year: number): string => `From ${year}`,
+  profileDepositFromBoth: (own: string, employer: string, hsa: boolean): string => `${own}, ${hsa ? 'employer' : 'match'} ${employer}`,
+  trayDepositUntil: (year: number): string => `This changes the deposit until ${year}. From then on, B9 uses the change in your plan.`,
+  workbenchRailRefusedOverLimitIn: (year: string): string =>
+    `In ${year}, these deposits, added up, go over the law’s yearly limit. Lower one to try this what-if.`,
   profileLimitFamilyPlan: (): string => 'every 401(k), 403(b) and Roth 401(k)',
   /** The later stop's years (the separate-stops build's U4): the card's row, and the drawer's refusal. */
   laterStopYearsValue: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'}`,

@@ -6,7 +6,7 @@
  * component's header holds the why of each arm.
  */
 import type { SlottedErrorKey, SlottedErrorParams } from '@ui/copy'
-import type { AccountKind, EnteredAccount, HoldingV17, InheritedIraV7, SpendEntryPeriod, TickerClassification, YieldFormV12 } from '@shared/model'
+import type { AccountKind, DepositStep, EnteredAccount, HoldingV17, InheritedIraV7, SpendEntryPeriod, TickerClassification, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { classifyLegs, legsOf } from './allocation'
@@ -24,6 +24,9 @@ export interface AccountFormState {
   hsaEmployerAnnual: number | undefined
   /** How the deposits are shown (schema version 20). The three figures above stay the year's. */
   depositPeriod: SpendEntryPeriod
+  /** The deposits from a later year on (schema version 45): carried through every rebuild, an edit that shows none of them
+   *  included. {@link keptDepositSteps} says which of their figures the account's kind and owner keep. */
+  depositSteps: readonly DepositStep[] | undefined
   manualBlend: TickerClassification | undefined
   /** The account's one ticker, or the lines it holds: carried through every rebuild, so an edit that shows neither (a
    *  Savings deposit) keeps both. At most one of `manualBlend`, `ticker` and `holdings` is set (the codec's rule). */
@@ -69,6 +72,7 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
     employerMatchAnnual: initial?.employerMatchAnnual,
     hsaEmployerAnnual: initial?.hsaEmployerAnnual,
     depositPeriod: initial?.depositPeriod ?? 'year',
+    depositSteps: initial?.depositSteps,
     manualBlend: initial?.manualBlend,
     ticker: initial?.ticker,
     holdings: initial?.holdings,
@@ -78,6 +82,20 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
       initial?.manualBlend !== undefined && classifyLegs(legsOf(initial.manualBlend)).kind === 'invalid',
     inherited: initial?.inherited,
     yieldForm: initial?.yieldForm,
+  }
+}
+
+/** The dated changes an account of this kind keeps, on today's deposits' own rules: only for a working owner and a kind that takes
+ *  deposits, a match only at work, an employer's HSA dollar only on an HSA. Never an empty list. */
+function keptDepositSteps(form: Pick<AccountFormState, 'depositSteps'>, kind: AccountKind, ownerWorking: boolean): Pick<EnteredAccount, 'depositSteps'> {
+  if (!ownerWorking || !takesDeposits(kind) || form.depositSteps === undefined || form.depositSteps.length === 0) return {}
+  return {
+    depositSteps: form.depositSteps.map(({ fromYear, annualContribution, employerMatchAnnual, hsaEmployerAnnual }) => ({
+      fromYear,
+      annualContribution,
+      ...(isEmployerPlanKind(kind) && employerMatchAnnual !== undefined ? { employerMatchAnnual } : {}),
+      ...(kind === 'hsa' && hsaEmployerAnnual !== undefined ? { hsaEmployerAnnual } : {}),
+    })),
   }
 }
 
@@ -143,7 +161,7 @@ export function buildAccount(
       }
     }
   }
-  const deposits: Pick<EnteredAccount, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual'> = {
+  const deposits: Pick<EnteredAccount, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'depositSteps'> = {
     // A kind that takes no deposits carries none, not even a $0 one (the codec refuses the field on it, U13).
     ...(ownerWorking && takesDeposits(form.kind) && form.annualContribution !== undefined
       ? { annualContribution: form.annualContribution }
@@ -154,6 +172,7 @@ export function buildAccount(
     ...(ownerWorking && isHsa && form.hsaEmployerAnnual !== undefined
       ? { hsaEmployerAnnual: form.hsaEmployerAnnual }
       : {}),
+    ...keptDepositSteps(form, form.kind, ownerWorking),
   }
   return {
     ok: true,

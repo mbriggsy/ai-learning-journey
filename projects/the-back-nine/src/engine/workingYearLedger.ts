@@ -35,7 +35,7 @@
  *    deduction can only lower a tax, so it moves the year exactly when the year would owe without it: a year
  *    that owes proves it, and a year before that owed reads a tax the larger deduction takes to $0 (the b9-9
  *    review: gated on the year before alone, a claim that made the year itself owe hid it);
- *  - a catch-up step-down and an income stream starting or ending — named by the draft, which the compiled run
+ *  - a catch-up step-down, a person's own dated deposit change and an income stream starting or ending — named by the draft, which the compiled run
  *    has lost (a person's streams are pre-summed into one leaf; the 'band' ceiling frame lives in intake); two
  *    of a member's streams stepping in one year name it once;
  *  - a loan ending (the year after its last payment) or paid off early (its payoff year) — named by the draft
@@ -121,7 +121,7 @@ import { bottomLineFromCents, finite, toCents, workingYearBottomLine } from '@en
 export { workingYearBottomLine } from '@engine/moneyGrain'
 
 /** The later-year events only the draft can name (see the module docblock). */
-export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds', 'loanStarts', 'loanEnds', 'loanPaidOff', 'purchase'] as const
+export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'depositsUp', 'depositsDown', 'depositsLessPretax', 'incomeStarts', 'incomeEnds', 'loanStarts', 'loanEnds', 'loanPaidOff', 'purchase'] as const
 export type WorkingYearDraftEventCode = (typeof WORKING_YEAR_DRAFT_EVENT_CODES)[number]
 
 /** One event the draft names for a later working year — `yearsIn` in the run's sim-year frame. A member's deposit or
@@ -242,11 +242,12 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * or sits outside it: a benefit that starts adds to what is paid (an excess can hold back at most the new
  * benefit, but for the dollar floors of a month 404.439 splits — under $2 — and the tax on it is under the
  * benefit); a release or a credit pays more; the larger deduction at 65
- * only lowers a tax; a deposit that steps down leaves more (its tax is under the deposit); an income that starts
+ * only lowers a tax; a deposit that steps or goes down leaves more (its tax is under the deposit); an income that starts
  * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
  * payment) takes a line of money out away. An income's end, the senior bonus's end and the state and local cap's drop can lower it, and so can a
  * state rate step (the law steps say THAT the rate moved, not which way), a loan's start, a loan's early payoff (its year pays
- * what is still owed at once, gap 4's U12) and a purchase. Exhaustive over the codes, so a new code must say which it is.
+ * what is still owed at once, gap 4's U12), a purchase, a deposit that goes up, and money moved out of pre-tax deposits at no
+ * higher total (it is taxed now). Exhaustive over the codes, so a new code must say which it is.
  */
 const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boolean>> = {
   claim: false,
@@ -257,6 +258,9 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   medicareStarts: false,
   turns65: false,
   catchUpStepDown: false,
+  depositsUp: true,
+  depositsDown: false,
+  depositsLessPretax: true,
   incomeStarts: false,
   incomeEnds: true,
   loanStarts: true,
@@ -526,6 +530,14 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     }
     for (const e of draftEvents) {
       if (e.yearsIn !== t) continue
+      // Money moved out of pre-tax is a reason only where the tax it adds is more than the deposits it saves: anywhere else the
+      // year has more left, and naming it would hide that the year was short anyway.
+      if (
+        e.code === 'depositsLessPretax' &&
+        toCents(year.lines.taxOnOutsideIncome - prior.lines.taxOnOutsideIncome) <= toCents(prior.lines.ownDeposits - year.lines.ownDeposits)
+      ) {
+        continue
+      }
       const event: WorkingYearLedgerEvent = isLoanDraftEvent(e)
         ? { code: e.code, loan: e.loan }
         : isPurchaseDraftEvent(e)

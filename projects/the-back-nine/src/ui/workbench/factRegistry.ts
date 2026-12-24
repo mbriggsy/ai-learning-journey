@@ -195,6 +195,7 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   employerMatchAnnual: shown(...ACCOUNT_DRAWERS),
   hsaEmployerAnnual: shown(...ACCOUNT_DRAWERS),
   depositPeriod: shown(...ACCOUNT_DRAWERS),
+  depositSteps: shown(...ACCOUNT_DRAWERS),
   // An inherited IRA's own facts (schema version 7): walked by their own record, by the gate-scope rule.
   inherited: { kind: 'nested', record: 'inherited' },
   ticker: shown(...ACCOUNT_DRAWERS),

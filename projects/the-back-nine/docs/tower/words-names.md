@@ -412,6 +412,9 @@ All from the entry drawer's `spendStyle*` keys.
   never tell him to "count" or work out a share. On a plan already retired the year is "your plan’s first year", never "this year", since it can be opened later.
 - **49. Net worth over time (`wt-lane-networth-3`):** "net worth" is what you own less what you owe, on Cash Flows → Net worth and Balance Sheet only. History and the invested total never use it. A new sentence sends him to "Profile → Net Worth", the whole way, since two
   places now have the name. One market’s run-out is "In this future, the money ran out in 2041". A sale is named in “ ”: "the home in “Selling the house”".
+- **50. Itemizing and giving (`wt-lane-tax-b5-3c`):** a sentence on which deduction a year uses starts "For federal tax in 2031", since those pages show a state tax too. "Giving from an IRA" is the one name (not QCD, not a charitable distribution). Where B9 leaves out a deduction the law
+  allows, it says the tax "can look too high".
+- **51. Life insurance (`wt-lane-life-2`):** the money is a "payout", and it comes "at the end of the first year one of you is on your own". Beside a gift or a home sale the column is "One-time money".
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

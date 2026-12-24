@@ -5537,7 +5537,7 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       if (seed === 'health') {
         expect(lead.lines[0], 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10 futures.* Combined shows 2 of 10 futures\.$/)
         // How likely "all at once" is, straight after Combined's count, above the chart with it ((d)).
-        expect(lead.lines[1], 'health PHONE: the how-likely note follows Combined’s count').toBe(slots.stressCombinedHowLikely(7))
+        expect(lead.lines[1], 'health PHONE: the how-likely note follows Combined’s count').toBe(slots.stressCombinedHowLikely(8))
       }
       if (lead.bottom !== null) {
         expect(lead.bottom, `${seed} PHONE: the count lines sit above the chart`).toBeLessThanOrEqual(lead.chartTop)

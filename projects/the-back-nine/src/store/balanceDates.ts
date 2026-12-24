@@ -9,12 +9,12 @@
  * in a later year ({@link withUndatedFrom}, through `src/ui/planMove.ts`).
  *
  * THE OLD FIGURE IS KEPT. A balance a newer one replaces goes on the account's `pastBalances`, with the day it had been
- * entered, for a later net worth history. A correction on the same day replaces the figure and adds no point.
+ * entered, and Balance Sheet's History reads them ({@link balanceHistory}). A correction on the same day replaces the figure and adds no point.
  *
  * Days are LOCAL epoch days, `savedAt`'s unit (`currentEpochDay`, `src/ui/scenarioFromDraft.ts`). No params builder reads
  * either field: they are the household's bookkeeping, never an input to a run.
  */
-import type { EnteredAccount, PastBalance } from '@shared/model'
+import { countedBalance, type DeletedAccount, type EnteredAccount, type PastBalance } from '@shared/model'
 
 type Dated = Pick<EnteredAccount, 'balanceAsOf' | 'valueToday'>
 
@@ -72,3 +72,80 @@ export function withUndatedFrom(accounts: readonly EnteredAccount[], year: numbe
 /** Does the plan hold a balance entered before `year`? One with no day on it is from before balances had days, so it counts. */
 export const holdsBalanceBefore = (accounts: readonly EnteredAccount[], year: number): boolean =>
   accounts.some((a) => a.valueToday !== undefined && (a.balanceAsOf === undefined || a.balanceAsOf < Date.UTC(year, 0, 1) / 86_400_000))
+
+/** One point of the history: what every account held on the last day of a month on which a balance was entered or an account
+ *  was deleted. */
+export interface HistoryPoint {
+  readonly day: number
+  readonly total: number
+  /** Why a total can jump with no money made or lost: the accounts first counted here (never on the first point, where all
+   *  of them are), and the ones deleted since the point before. Each with what it held. */
+  readonly joined: readonly { readonly account: EnteredAccount | DeletedAccount; readonly balance: number }[]
+  readonly left: readonly { readonly account: DeletedAccount; readonly balance: number }[]
+}
+
+export interface BalanceHistory {
+  /** Oldest first, one at most in a calendar month. */
+  readonly points: readonly HistoryPoint[]
+  /** The accounts holding money whose balance has no day, so no point counts them. */
+  readonly undated: readonly EnteredAccount[]
+}
+
+/** A day number's calendar month, counted from year 0. The number is its own calendar, so it is read in UTC. */
+const monthOf = (epochDay: number): number => {
+  const t = new Date(epochDay * 86_400_000)
+  return t.getUTCFullYear() * 12 + t.getUTCMonth()
+}
+
+/** Every balance of an account that has a day, oldest first. The saved order is not trusted (a clock can be set back); of two
+ *  on one day the later in the list stands. */
+export function datedBalances(a: Pick<EnteredAccount, 'balanceAsOf' | 'valueToday' | 'pastBalances'>): readonly PastBalance[] {
+  const now = a.valueToday !== undefined && a.balanceAsOf !== undefined ? [{ asOf: a.balanceAsOf, valueToday: a.valueToday }] : []
+  return [...(a.pastBalances ?? []), ...now].sort((x, y) => x.asOf - y.asOf)
+}
+
+/** Whether a deleted account belongs in the history: it held a balance in an earlier month than `today`'s. One entered and
+ *  deleted within a month is a typing mistake, and no point ever counted it for long. */
+export const heldInEarlierMonth = (balances: readonly PastBalance[], today: number): boolean => balances.some((b) => monthOf(b.asOf) < monthOf(today))
+
+/** What the accounts held over time. ONE POINT A MONTH, the month's last: a setup entered over three days is no climb. An
+ *  account not entered again keeps its last balance, and a deleted one counts until the day it was deleted. Each balance is
+ *  rounded to the dollar and then summed, as every total on the page is. Dollars are the day's own, never restated. */
+export function balanceHistory(accounts: readonly EnteredAccount[], deleted: readonly DeletedAccount[] = []): BalanceHistory {
+  const held = [
+    ...accounts.map((account) => ({ account, balances: datedBalances(account), until: Infinity })),
+    ...deleted.map((account) => ({ account, balances: [...account.balances].sort((x, y) => x.asOf - y.asOf), until: account.deletedOn })),
+  ]
+  const lastOfMonth = new Map<number, number>()
+  for (const day of [...held.flatMap((h) => h.balances.map((b) => b.asOf)), ...deleted.map((d) => d.deletedOn)]) {
+    const month = monthOf(day)
+    lastOfMonth.set(month, Math.max(day, lastOfMonth.get(month) ?? day))
+  }
+  const newest = (balances: readonly PastBalance[], day: number): number | undefined => {
+    const b = balances.findLast((x) => x.asOf <= day)
+    return b === undefined ? undefined : Math.round(b.valueToday)
+  }
+  const at = (h: (typeof held)[number], day: number): number | undefined => (day >= h.until ? undefined : newest(h.balances, day))
+  const days = [...lastOfMonth.values()].sort((x, y) => x - y)
+  const points = days.map((day, i): HistoryPoint => {
+    const before = days[i - 1]
+    return {
+      day,
+      total: held.reduce((sum, h) => sum + (at(h, day) ?? 0), 0),
+      joined:
+        before === undefined
+          ? []
+          : held.flatMap((h) => {
+              const balance = at(h, day)
+              return balance !== undefined && newest(h.balances, before) === undefined ? [{ account: h.account, balance }] : []
+            }),
+      left:
+        before === undefined
+          ? []
+          : deleted.flatMap((account) =>
+              account.deletedOn > before && account.deletedOn <= day ? [{ account, balance: newest([...account.balances].sort((x, y) => x.asOf - y.asOf), day) ?? 0 }] : [],
+            ),
+    }
+  })
+  return { points, undated: accounts.filter((a) => a.balanceAsOf === undefined && countedBalance(a) > 0) }
+}

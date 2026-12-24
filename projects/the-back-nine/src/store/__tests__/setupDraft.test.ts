@@ -393,9 +393,9 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [23, 24, 25]) expect(read(label, shifting).kind, String(label)).toBe('unreadable')
   })
 
-  it('a half-typed setup kept at version 23 to 30 opens as typed, an owed balance still owed and never $0', () => {
+  it('a half-typed setup kept at version 23 to 31 opens as typed, an owed balance still owed and never $0', () => {
     const owed = { ...half, enteredAccounts: [{ id: 'acct-1', ownerIndex: 0, kind: 'roth-ira', annualContribution: 1_000 }] }
-    for (const label of [23, 24, 25, 26, 27, 28, 29, 30]) for (const draft of [half, owed]) {
+    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31]) for (const draft of [half, owed]) {
       expect(decodeSetupRecord({ schemaVersion: label, token: 't', step: 'savings', completed: false, draft }), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'savings', completed: false } })
     }
   })
@@ -441,6 +441,24 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     ]) {
       expect(read(30, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
       for (const label of [23, 24, 25, 26, 27, 28, 29]) expect(read(label, draft).kind, String(label)).toBe('unreadable')
+    }
+  })
+
+  // The net worth history and the notes page: a setup kept at 31 crosses with every entry as typed.
+  it('a half-typed setup kept at version 31 opens as entered, its blanks blank; a deleted account or his notes open only under version 32', () => {
+    const entered: ScenarioDraft = {
+      ...half,
+      enteredAccounts: [
+        { id: 'acct-a', ownerIndex: 0, kind: 'brokerage', valueToday: 50_000, balanceAsOf: 20_810, pastBalances: [{ asOf: 20_445, valueToday: 48_000 }] },
+        { id: 'acct-b', ownerIndex: 1, kind: '401k', annualContribution: 6_000 },
+      ],
+    }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'net-worth', completed: false, draft })
+    for (const draft of [entered, half]) expect(read(31, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'net-worth', completed: false } })
+    for (const added of [{ planNotes: 'Pay stub of March.' }, { deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_900, balances: [{ asOf: 20_810, valueToday: 5 }] }] }]) {
+      const draft = { ...entered, ...added }
+      expect(read(32, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'net-worth', completed: false } })
+      expect(read(31, draft).kind).toBe('unreadable')
     }
   })
 })

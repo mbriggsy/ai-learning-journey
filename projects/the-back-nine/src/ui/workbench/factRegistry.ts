@@ -33,8 +33,9 @@ import type { DrawerTarget } from '../screens/profile/profileView'
 export type FactDrawerId = DrawerTarget['kind']
 
 /** Where a fact that has no drawer is changed: the Action Items tray (a lever tried beside the plan and applied, U15's
- *  rule, RC4b), or Tax Strategies (the recommendation's goal and the heirs' bracket it ranks with, RC8). */
-export type FactElsewhereId = 'tray' | 'tax-strategies'
+ *  rule, RC4b), Tax Strategies (the recommendation's goal and the heirs' bracket it ranks with, RC8), or Profile's Notes
+ *  page. */
+export type FactElsewhereId = 'tray' | 'tax-strategies' | 'notes'
 
 /** How one field reaches its editing home. */
 export type FactDisposition =
@@ -137,6 +138,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   mixPath: shown('mix-path'),
   // One shared box, in each person's Social Security drawer.
   socialSecurityCutPct: shown('social-security'),
+  deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
+  planNotes: elsewhere('notes', 'His own words, written on Profile’s Notes page, which is a page and not a drawer.'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

@@ -232,6 +232,10 @@ export interface ScenarioDraft
       // A Social Security cut, a whole percent (schema version 31; ABSENT = full benefits, never filled in by B9). A USER
       // FACT carried via `...draft` at Save.
       | 'socialSecurityCutPct'
+      // The accounts he deleted, kept for Balance Sheet's History, and his notes on the plan (schema version 32; ABSENT =
+      // none). Carried via `...draft` at Save, never seeded, never held empty, and read by no params builder.
+      | 'deletedAccounts'
+      | 'planNotes'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

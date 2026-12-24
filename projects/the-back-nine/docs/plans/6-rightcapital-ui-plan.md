@@ -983,8 +983,8 @@ panel's bottom edge. *(the pilot's call, 2026-11-24, b9-3 (Briggsy pre-approved 
   **"Apply to my plan"** (U15's Apply through the intake writers, withheld for a stop year or the mix with
   `applyState`'s reasons, `workbenchRailApplyWithheldStop`, `workbenchRailApplyWithheldMix`,
   `workbenchRailApplyWithheldBoth`; Apply after a spending what-if on a confirmed W says the working-year cost must be
-  confirmed again). Each pulled row keeps its own "back to the plan". No Notes link (RightCapital's Notes are left
-  out). *(the pilot's call, 2026-11-24, b9-3 (Briggsy pre-approved all changes))*
+  confirmed again). Each pulled row keeps its own "back to the plan". No Notes link (his notes are one
+  page, Profile → Notes). *(the pilot's call, 2026-11-24, b9-3 (Briggsy pre-approved all changes))*
 - Everything U15's test list proves about the levers carries over unchanged in the composer tests (deposits checked
   with the family-wide `validateDraft`; the employer figure asked again on a lowered deposit; refusals by name; the
   stop-year words for two earners; no lean words).
@@ -1763,7 +1763,7 @@ before what its question reads):
   years an event changes it, `workingYearLines.ts`).
 - **Where the rest live**: the plan's withdrawal order, Roth plan and ACA rules are changed in the tray and applied
   (U15's rule) and read in Settings (RC18); the recommendation's goal and heirs' bracket live on Tax Strategies.
-- **No Notes** link anywhere (RightCapital's Notes are left out; B9 has no notes field). *(the pilot's call,
+- **No Notes** link on a card or a drawer (his notes are one page since 2026-12-23, Profile → Notes). *(the pilot's call,
   2026-11-24, b9-3 (Briggsy pre-approved all changes))*
 
 **The fact registry.** `factRegistry.ts`'s doors re-point from the facts page and its step sheets to the drawers:
@@ -2003,7 +2003,8 @@ date, never a provisional one without its tag.
 
 **Clones.** Ref 2.2. Screens: `rc-shell/balsheet-01.png`, `balsheet-02.png`.
 
-**What it shows.** Folder tabs Current and Details (Historical left out: B9 keeps no history). Current: the sentence
+**What it shows.** Folder tabs Current and Details (and, since 2026-12-23, History, RightCapital's Historical:
+`docs/plans/features/net-worth-history-and-notes.md`). Current: the sentence
 "Your invested accounts total ~$X, as entered" with the aged-balances year where it applies, and one bar per kind
 (taxable, pre-tax, Roth, HSA) with its name on the axis and its value printed; **no Liabilities and no Net worth bars**
 (critique 4); the stopgap line. Details: accounts by kind and owner. DETAILS pull tab.
@@ -2306,7 +2307,8 @@ and print, the Iris assistant, the chat button, the advisor portal and client sw
 Add Item and drag, the Notes links, Health Care's Medicare Options and Preferences tabs. The top bar keeps
 RightCapital's order so any of them could slot back in. **Back in, by his build menu picks of 2026-12-21:** Investment's
 Concentration, built 2026-12-23 as Investment → Single Stocks (`singleStocksView.ts`), and Dashboard's Liquidity, built
-the same day as Dashboard → Cash Cushion (`cashCushionView.ts`).
+the same day as Dashboard → Cash Cushion (`cashCushionView.ts`). **Back in, by the tower's brief of 2026-12-23:** Notes,
+as one page, Profile → Notes (`Notes.tsx`). The Notes links on cards and the tray stay out.
 
 ---
 

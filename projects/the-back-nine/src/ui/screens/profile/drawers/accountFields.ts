@@ -38,6 +38,8 @@
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
 import { liveMixPath } from '@intake/mixPath'
 import { isBankAccount } from '@intake/accountKinds'
+import { datedBalances, heldInEarlierMonth } from '@store/balanceDates'
+import { accountName } from '../../investment/investmentView'
 import { isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
@@ -687,9 +689,22 @@ export function buildAccountEdit(
 }
 
 /** Delete: the account leaves the list (the walk's Remove). A kept what-if that names it is refused by name from then on
- *  (`whatIf.ts`'s `account-gone`), never re-aimed. */
-export function deleteAccount(d: ScenarioDraft, index: number): ScenarioDraft {
-  return { ...d, enteredAccounts: d.enteredAccounts.filter((_, j) => j !== index) }
+ *  (`whatIf.ts`'s `account-gone`), never re-aimed. One that held a balance in an earlier month is kept for Balance Sheet's
+ *  History (`deletedAccounts`), under the name the screens show now: an unnamed account's is worked out from the live list. */
+export function deleteAccount(d: ScenarioDraft, index: number, today: number): ScenarioDraft {
+  const gone = d.enteredAccounts[index]
+  const next: ScenarioDraft = { ...d, enteredAccounts: d.enteredAccounts.filter((_, j) => j !== index) }
+  if (gone === undefined) return next
+  const balances = datedBalances(gone)
+  if (!heldInEarlierMonth(balances, today)) return next
+  return { ...next, deletedAccounts: [...(d.deletedAccounts ?? []), { name: accountName(d, gone), kind: gone.kind, deletedOn: today, balances }] }
+}
+
+/** History's own Delete: an account kept there by mistake leaves the history too. The list is never left empty. */
+export function forgetDeletedAccount(d: ScenarioDraft, index: number): ScenarioDraft {
+  const { deletedAccounts, ...rest } = d
+  const left = (deletedAccounts ?? []).filter((_, j) => j !== index)
+  return left.length === 0 ? rest : { ...rest, deletedAccounts: left }
 }
 
 /** The rules' fields on this account (`index` is where it sits, or will sit once added), by the drawer's names. */

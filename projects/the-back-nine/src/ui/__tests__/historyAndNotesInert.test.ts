@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
+import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
+import { buildSolveRequest } from '@intake/solveDispatch'
+import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
+import type { DatesOutcome, ScenarioDraft } from '@store/memoryModel'
+import { AGED_PLANTS, DEV_SEEDS, GATE_DAY } from '../devSeeds'
+import { draftFromScenario } from '../draftFromScenario'
+import { scenarioFromDraft } from '../scenarioFromDraft'
+import { exposureForDraft } from '../stalenessExposure'
+import { tableRequestsOn } from '../workbench/tableRun'
+
+/**
+ * The accounts he deleted and his notes reach no run: on every dev seed and every aged plant, the run's input, the ranking's
+ * request, both year tables' requests and the staleness read are the same bytes with the two fields and without. No engine
+ * runs here: these are the inputs.
+ */
+const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts'> = {
+  planNotes: 'Pay stub of March.',
+  deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_800, balances: [{ asOf: 20_445, valueToday: 88_000 }] }],
+}
+
+const drafts: [string, ScenarioDraft][] = Object.entries(DEV_SEEDS)
+for (const [key, plant] of Object.entries(AGED_PLANTS)) {
+  const day = plant!.viewDay ?? GATE_DAY
+  const base = scenarioFromDraft(DEV_SEEDS[plant!.base])
+  if (!base.ready) throw new Error(key)
+  const round = decodeScenario(encodeScenario(plant!.doctor({ ...base.scenario, savedAt: day }, day)))
+  if (!round.ok) throw new Error(key)
+  const opened = draftFromScenario(round.scenario as Parameters<typeof draftFromScenario>[0])
+  if (!opened.ok) throw new Error(key)
+  drafts.push([key, opened.draft])
+}
+
+/** A made-up date answer, so a couple still working has the stop year its requests need. */
+const dated = (seed: number): DatesOutcome => {
+  const track = { kind: 'confirmed-date', offsetYears: 3, grade: {}, nonMonotoneOffsets: [], curve: [] }
+  return { kind: 'dates', tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed, lifestyle: track, floor: track, band: { offsetYears: 3, track: 'lifestyle' } } as unknown as DatesOutcome
+}
+
+function inputsOf(d: ScenarioDraft) {
+  const outcome = isDateRoute(d) ? dated(d.seed!) : undefined
+  const solve = buildSolveRequest({ ...d, chosenGoal: d.chosenGoal ?? 'leave-more' }, GATE_DAY, outcome)
+  const tables = (['entered', 'headline'] as const).map((which) => {
+    const base = buildTableBase(d, outcome, which)
+    return base.kind === 'run' ? [base, tableRequestsOn(d, base, d)] : base
+  })
+  return { run: JSON.stringify(isDateRoute(d) ? buildDateInput(d) : buildSpineParams(d)), solve: JSON.stringify(solve), tables: JSON.stringify(tables), exposure: JSON.stringify(exposureForDraft(d)) }
+}
+
+describe('the deleted accounts and the notes reach no run', () => {
+  it('every seed and plant builds the same inputs with them and without; $1 more in an account moves them, so the check can fail', () => {
+    const moved = { run: 0, solve: 0, tables: 0 }
+    for (const [key, d] of drafts) {
+      const plain = inputsOf(d)
+      expect(inputsOf({ ...d, ...BOTH }), key).toEqual(plain)
+      const [first, ...rest] = d.enteredAccounts
+      if (first?.valueToday === undefined) continue
+      const dollar = inputsOf({ ...d, enteredAccounts: [{ ...first, valueToday: first.valueToday + 1 }, ...rest] })
+      for (const k of ['run', 'solve', 'tables'] as const) if (dollar[k] !== plain[k]) moved[k] += 1
+    }
+    expect(drafts.length).toBeGreaterThan(90)
+    for (const [k, n] of Object.entries(moved)) expect(n, k).toBeGreaterThan(80)
+  })
+})

@@ -940,7 +940,7 @@ describe('the stable id (schema version 6)', () => {
     expect(saveEdit(model, (d) => buildAccountEdit(d, 0, seed, { ...seed, valueToday: 260_000 }), ownAccountField(0)).saved).toBe(true)
     expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ id: first, valueToday: 260_000 })
     expect(saveNew(model, 'brokerage', { valueToday: 50_000 }).saved).toBe(true)
-    model.update((d) => deleteAccount(d, 0))
+    model.update((d) => deleteAccount(d, 0, 20_810))
     expect(saveNew(model, 'brokerage', { valueToday: 50_000 }).saved).toBe(true) // two accounts with identical facts
     const after = ids()
     expect(after).toHaveLength(2)

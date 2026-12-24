@@ -127,8 +127,11 @@
  *   · 30 → 31 (a Social Security cut in the plan: `socialSecurityCutPct`), LABEL ONLY: it refuses first a plan whose disk
  *     label is 3 to 30 and that carries it (a writer bug, named), then relabels to its LITERAL successor, 31, and reads
  *     version 30 forever.
+ *   · 31 → 32 (the net worth history and the notes page: the accounts he deleted, `deletedAccounts`, and his notes,
+ *     `planNotes`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 31 and that carries either (a writer bug,
+ *     named), then relabels to its LITERAL successor, 32, and reads version 31 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 31 carry, plus the fields versions 5 to 31 added).
+ *     field GENERATION, which versions 4 to 32 carry, plus the fields versions 5 to 32 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -191,6 +194,7 @@ import {
   type WhatIfSpendingOp,
   type WhatIfOneTimeOp,
 } from './model'
+import { PLAN_NOTES_MAX } from './nameBounds'
 import { itemizedWorkingCostReal, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
 import {
@@ -618,18 +622,7 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   // The day the balance was entered, and the balances it replaced (schema version 29), each optional. An empty list is
   // refused, as an empty `holdings` is: none replaced is written as absence.
   if (v.balanceAsOf !== undefined) needEpochDay(v, 'balanceAsOf', path)
-  if (v.pastBalances !== undefined) {
-    const past = v.pastBalances
-    if (!Array.isArray(past) || past.length === 0) {
-      throw new Corrupt(`${path}.pastBalances: expected at least one balance (leave the list out instead)`)
-    }
-    past.forEach((entry: unknown, i) => {
-      const at = `${path}.pastBalances[${i}]`
-      needObject(entry, at)
-      needEpochDay(entry, 'asOf', at)
-      needDollar(entry, 'valueToday', at)
-    })
-  }
+  if (v.pastBalances !== undefined) checkDatedBalances(v.pastBalances, `${path}.pastBalances`)
   for (const field of ['basis', 'annualContribution', 'employerMatchAnnual', 'hsaEmployerAnnual'] as const) {
     if (v[field] !== undefined) {
       needFinite(v, field, path)
@@ -640,6 +633,28 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   if (v.depositPeriod !== undefined && v.depositPeriod !== 'month') {
     throw new Corrupt(`${path}.depositPeriod: expected 'month' (by the year is written as absence)`)
   }
+}
+
+/** Balances with their days ({@link PastBalance}): at least one. Their order is not checked: a clock set back must never
+ *  make a plan that can't be saved, and the reader sorts them. */
+function checkDatedBalances(v: unknown, path: string): void {
+  if (!Array.isArray(v) || v.length === 0) throw new Corrupt(`${path}: expected at least one balance (leave the list out instead)`)
+  v.forEach((entry: unknown, i) => {
+    const at = `${path}[${i}]`
+    needObject(entry, at)
+    needEpochDay(entry, 'asOf', at)
+    needDollar(entry, 'valueToday', at)
+  })
+}
+
+/** An account he deleted (schema version 32, {@link DeletedAccount}). */
+function checkDeletedAccount(v: unknown, path: string): void {
+  needObject(v, path)
+  needString(v, 'name', path)
+  if ((v.name as string).trim() === '') throw new Corrupt(`${path}.name: a name is never blank`)
+  needVocab(v, 'kind', ACCOUNT_KINDS, path)
+  needEpochDay(v, 'deletedOn', path)
+  checkDatedBalances(v.balances, `${path}.balances`)
 }
 
 /** The lines an account holds (schema version 17, {@link HoldingV17}): at least one, each a ticker or cash with its dollars
@@ -2078,6 +2093,18 @@ function checkV3Fields(o: Obj): string[] {
     const cut = o.socialSecurityCutPct as number
     if (cut < 1 || cut > 100) throw new Corrupt('scenario.socialSecurityCutPct: expected a whole percent in [1, 100], or no field at all')
   }
+  // The accounts he deleted (schema version 32), optional. An EMPTY list decodes as none, as `loans` does; no writer stores one.
+  if (o.deletedAccounts !== undefined) {
+    needArray(o.deletedAccounts, 'scenario.deletedAccounts')
+    o.deletedAccounts.forEach((d, i) => checkDeletedAccount(d, `deletedAccounts[${i}]`))
+  }
+  // His notes (schema version 32), optional: never blank, and within the box's own limit.
+  if (o.planNotes !== undefined) {
+    needString(o, 'planNotes', 'scenario')
+    const notes = o.planNotes as string
+    if (notes.trim() === '') throw new Corrupt('scenario.planNotes: notes are never blank (leave them out instead)')
+    if (notes.length > PLAN_NOTES_MAX) throw new Corrupt(`scenario.planNotes: ${notes.length} characters, over the ${PLAN_NOTES_MAX} limit`)
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2463,6 +2490,13 @@ function versionThirtyFieldIn(o: Obj): string | undefined {
 
 /** The path of the field only version 31 writes (a Social Security cut). */
 const versionThirtyOneFieldIn = (o: Obj): string | undefined => (o.socialSecurityCutPct !== undefined ? 'scenario.socialSecurityCutPct' : undefined)
+
+
+/** The path of the first field only version 32 writes (the accounts he deleted, his notes) — `undefined` when the plan
+ *  carries neither. */
+function versionThirtyTwoFieldIn(o: Obj): string | undefined {
+  return ['deletedAccounts', 'planNotes'].find((f) => o[f] !== undefined)
+}
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -2912,6 +2946,19 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 31
     version = 31
+  }
+  // 31 → 32, LABEL ONLY (the net worth history and the notes page): a version-31 plan is a version-32 plan that deleted no
+  // account and holds no notes. Before the relabel, a plan whose DISK label is 3 to 31 and that carries either is refused: no
+  // build writing those labels writes them. The LITERAL successor again. Read forever.
+  if (version === 31) {
+    const newer = versionThirtyTwoFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 32
+    version = 32
   }
   return { version, stepDrops }
 }

@@ -8,7 +8,8 @@ import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { refusalWords } from '../../../../workbench/railChrome'
 import { profileStore } from '../../__tests__/profileStore'
-import { accountFormFromDraft, buildAccountEdit, deleteAccount, ownAccountField } from '../accountFields'
+import { accountFormFromDraft, buildAccountEdit, deleteAccount, forgetDeletedAccount, ownAccountField } from '../accountFields'
+import { accountName } from '../../../investment/investmentView'
 import { saveEdit } from '../drawerSave'
 import { birthYearMoves, buildPerson, ownPersonField, personFormFrom } from '../familyFields'
 import { buildSocialSecurity, ownSocialSecurityField, socialSecurityFormFrom } from '../incomeFields'
@@ -134,10 +135,35 @@ describe('a passed Save', () => {
 })
 
 describe('delete', () => {
+  const MARCH = Date.UTC(2026, 2, 20) / 86_400_000
+  const dated = (over: Partial<(typeof working.enteredAccounts)[number]>): ScenarioDraft => ({ ...working, enteredAccounts: [{ ...working.enteredAccounts[0]!, ...over }, ...working.enteredAccounts.slice(1)] })
+
+  it('an account that held a balance in an earlier month is kept for the history, with every dated balance and the name the screens showed', () => {
+    const before = dated({ valueToday: 91_000, balanceAsOf: MARCH - 5, pastBalances: [{ asOf: MARCH - 60, valueToday: 88_000 }] })
+    const after = deleteAccount(before, 0, MARCH)
+    expect(after.enteredAccounts).toEqual(before.enteredAccounts.slice(1))
+    expect(after.deletedAccounts).toEqual([
+      { name: accountName(before, before.enteredAccounts[0]!), kind: before.enteredAccounts[0]!.kind, deletedOn: MARCH, balances: [{ asOf: MARCH - 60, valueToday: 88_000 }, { asOf: MARCH - 5, valueToday: 91_000 }] },
+    ])
+    const { valueToday: _v, balanceAsOf: _b, ...bare } = before.enteredAccounts[1] ?? before.enteredAccounts[0]!
+    const twice = deleteAccount({ ...after, enteredAccounts: [{ ...bare, name: 'Second', valueToday: 5, balanceAsOf: MARCH - 40 }] }, 0, MARCH + 1)
+    expect(twice.deletedAccounts!.map((a) => a.name)).toEqual([after.deletedAccounts![0]!.name, 'Second'])
+    // History's own Delete: by place, and the last one takes the key with it.
+    const one = forgetDeletedAccount(twice, 0)
+    expect(one.deletedAccounts!.map((a) => a.name)).toEqual(['Second'])
+    expect('deletedAccounts' in forgetDeletedAccount(one, 0)).toBe(false)
+  })
+
+  it('one entered and deleted in the same month, or with no dated balance, leaves nothing behind', () => {
+    for (const over of [{ valueToday: 91_000, balanceAsOf: MARCH - 19 }, { valueToday: 91_000 }]) {
+      expect('deletedAccounts' in deleteAccount(dated(over), 0, MARCH), JSON.stringify(over)).toBe(false)
+    }
+  })
+
   it('an account a kept what-if changes: the what-if is then refused by name, never aimed at another account', () => {
     const lever = { kind: 'deposits', accountId: working.enteredAccounts[0]!.id!, annualContribution: 10_000 } as unknown as WhatIfLeverV6
     expect(applyBundle(working, [lever], BALANCES_YEAR).ok, '[test setup] the what-if runs while the account stands').toBe(true)
-    const after = deleteAccount(working, 0)
+    const after = deleteAccount(working, 0, 20_810)
     const applied = applyBundle(after, [lever], BALANCES_YEAR)
     expect(applied.ok).toBe(false)
     if (applied.ok) return

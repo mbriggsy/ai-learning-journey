@@ -399,6 +399,10 @@ All from the entry drawer's `spendStyle*` keys.
   first. What is left is "at the end of the year", never "for later years": half goes after one of you passes.
 - **43. A year with a purchase in it (small batch 5):** "This year’s costs include about $38,000 for purchases", never "this year’s spending": a purchase comes on top of your spending. The column label "Spending" keeps its own notes.
   Where B9 can't know whether his numbers moved, it says so last: "B9 can’t tell whether your numbers have changed too."
+- **44. The search over every starting age (`wt-lane-ages`):** "Ages B9 found", never "best" or "recommended". "Your money lasts in the most futures with this one" always carries "but others can do about as well". Dollars there are
+  "lifetime Social Security in the steady market".
+- **45. Roth conversions in several stretches (`wt-lane-roth`):** a "stretch" is one run of years that converts one way; not "window", "phase" or "segment". Two of them are "both stretches". In a new sentence a line "applies" in a year, or doesn't; the tray's
+  short values keep "in each year that has it".
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

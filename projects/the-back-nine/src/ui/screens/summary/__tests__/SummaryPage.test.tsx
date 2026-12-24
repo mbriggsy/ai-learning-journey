@@ -39,7 +39,7 @@ describe('Summary, the page he prints', () => {
   it('the PDF is named after the page, with no figure, and the old title comes back on leaving', () => {
     document.title = 'The Back Nine'
     const { unmount } = render(<SummaryPage headingRef={createRef()} gate={{ ready: false, words: '' }} view={null} onOpenFact={() => {}} />)
-    expect(document.title).toBe('The Back Nine summary')
+    expect(document.title).toBe('The Back Nine plan')
     unmount()
     expect(document.title).toBe('The Back Nine')
   })
@@ -48,7 +48,7 @@ describe('Summary, the page he prints', () => {
     act(() => appModel.update(() => snapshot.draft))
     render(<RoutedShell save={{ kind: 'clean' }} snapshot={snapshot} lanes={lanes} ruleLanes={lanes} whatIfLanes={{ many: never, ...lanes }} compareLanes={{ many: never, ...lanes }} wallCalendarYear={snapshot.draft.startCalendarYear} initialRoute={{ module: 'dashboard', page: 'snapshot' }} model={appModel} />)
     expect(screen.queryByRole('link', { name: copy.shellPageSummary })).toBeNull()
-    fireEvent.click(screen.getByRole('link', { name: 'Print or save as PDF' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Open your plan on paper' }))
     expect(shownScreen()).toBe('summary')
     // The years have not landed (these lanes never answer), so nothing prints yet.
     expect(document.querySelector('[data-paper-off]')).toHaveTextContent('Working out your plan year by year…')

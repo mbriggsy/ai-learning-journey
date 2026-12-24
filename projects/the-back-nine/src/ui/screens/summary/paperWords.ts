@@ -16,6 +16,8 @@ const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On
 const POINTS: readonly RegExp[] = [
   /\bunder Profile → /,
   /^Retirement → /,
+  /^Estate → /,
+  /^Enter the part of the premiums taken before tax in “Expenses while you work”/,
   /^(Probability|Retirement Details|Tax Assumptions|Settings|Snapshot|Stress Test|Cash Flows|Health Care|Analysis|Balance Sheet) (shows?|says?|lists?|has|counts?) /,
   /^B9 can’t show future dollars yet\.$/,
   /^Net worth on Balance Sheet counts it\.$/,

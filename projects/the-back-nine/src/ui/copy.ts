@@ -2998,10 +2998,10 @@ export const copy = {
   shellPageSnapshot: 'Snapshot',
   // --- Summary (`summaryPageView.ts`): the one page he can print or save as a PDF. Every other word on it is its own
   // page's (`paperWords.ts` leaves out what only a screen can carry). `paperFileTitle` names the PDF: never a figure in it. ---
-  shellPageSummary: 'Summary',
-  lockMenuSummary: 'Print or save as PDF',
-  snapshotSummaryOpen: 'Print or save as PDF',
-  paperFileTitle: 'The Back Nine summary',
+  shellPageSummary: 'Your plan on paper',
+  lockMenuSummary: 'Open your plan on paper',
+  snapshotSummaryOpen: 'Open your plan on paper',
+  paperFileTitle: 'The Back Nine plan',
   paperTitle: 'Your plan on paper',
   paperPrint: 'Print or save as PDF',
   paperNotLocked: 'This copy is not locked. Anyone who has it can read it.',
@@ -3013,7 +3013,9 @@ export const copy = {
   paperStrategyTitle: 'Your withdrawals and Roth conversions',
   paperYearsTitle: 'Your plan year by year, in the steady market',
   paperYearNotesTitle: 'What changes in these years',
-  paperAssumesTitle: 'What B9 assumes',
+  paperAssumesTitle: 'Choices and assumptions behind your answer',
+  // The ring's count, said whole: on screen Analysis says it a press away, and paper has no press.
+  paperCount: `The ring counts the futures your money lasts in. On track is ${ON_TRACK_LINE}.`,
   paperEstimate: 'Every figure B9 works out here is an estimate. Your real years will differ.',
   snapshotRingTitle: 'Your plan across many futures',
   // The ring's caption where the reading carries no outcome word (a what-if or answer the engine could not grade).

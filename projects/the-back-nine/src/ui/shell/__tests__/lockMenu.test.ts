@@ -36,7 +36,7 @@ describe('lockMenu — each save state', () => {
       for (const readOnly of [false, true]) {
         const input = { save, readOnly, canBackUp: true }
         const without = composeLockMenu(input)
-        expect(composeLockMenu({ ...input, summary: true })).toEqual({ ...without, items: [...without.items, { action: 'summary', label: 'Print or save as PDF' }] })
+        expect(composeLockMenu({ ...input, summary: true })).toEqual({ ...without, items: [...without.items, { action: 'summary', label: 'Open your plan on paper' }] })
       }
     }
   })

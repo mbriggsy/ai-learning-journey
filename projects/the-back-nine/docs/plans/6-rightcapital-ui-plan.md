@@ -2309,7 +2309,7 @@ Concentration, built 2026-12-23 as Investment → Single Stocks (`singleStocksVi
 the same day as Dashboard → Cash Cushion (`cashCushionView.ts`). Notes too: he picked it for his Build 4 on 2026-12-21, and it
 was built 2026-12-23 as one page, Profile → Notes (`Notes.tsx`). Dashboard's Budget, for months he types, was built 2026-12-24 as Dashboard →
 Past Spending (`pastSpendingView.ts`): no bank links, no import, no single purchases. The Notes links on cards and the tray stay out.
-Print too: his menu pick, built 2026-12-24 as one page, Summary (`summaryPageView.ts`), which he prints or saves as a PDF. It is no nav word: the
+Print too: his menu pick, built 2026-12-24 as one page, Your plan on paper (`summaryPageView.ts`), which he prints or saves as a PDF. It is no nav word: the
 lock menu, beside the backup, and Snapshot open it. RightCapital's other reports stay out.
 
 ---

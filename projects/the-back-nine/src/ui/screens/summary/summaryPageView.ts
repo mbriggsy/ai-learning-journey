@@ -168,7 +168,7 @@ const cardsGroup = (screen: ProfileScreenId, view: CardsPageView): PaperGroup =>
 const netWorthCard = (c: NetWorthCategoryView): PaperCard => ({
   id: c.id,
   name: c.header,
-  rows: c.rows.map((r) => ({ label: paperLines([r.name, r.meta, r.detail, r.entered, r.owed]).join(' · '), value: r.balance })),
+  rows: c.rows.map((r) => ({ label: paperLines([r.name, r.meta, r.detail, r.entered, r.owed]).map((l) => l.replace(/\.$/, '')).join(' · '), value: r.balance })),
   values: [],
   notes: paperLines([c.empty]),
 })
@@ -289,6 +289,7 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
       lead: paperLines([lead, priced('date'), ...(read?.lines ?? [])]),
       ring: read === null ? null : { arc: read.face.arc, centre: read.face.centre, caption: read.face.caption },
       notes: paperLines([
+        read?.face.centre === undefined ? null : copy.paperCount,
         read?.face.note,
         ring.closeToLine,
         ring.basis,
@@ -311,7 +312,7 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
     },
     assumes: assumedRows(rows, plan.socialSecurityCutPct !== undefined, draft.spendingStyle?.style).map(rowCard),
     estimate: [copy.paperEstimate, staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate],
-    linesLeftOut: budgetGoverns(draft.budget),
+    linesLeftOut: budgetGoverns(draft.budget) || (draft.workingYearCost?.kind === 'entered' && draft.workingYearCost.itemized !== undefined),
     notesLeftOut: (draft.planNotes ?? '').trim() !== '',
   }
 }

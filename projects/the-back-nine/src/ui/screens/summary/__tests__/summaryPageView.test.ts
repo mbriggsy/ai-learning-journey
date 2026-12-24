@@ -103,6 +103,7 @@ describe('paper says what the screens say', () => {
     const input = inputFor(RETIRED)
     const page = pageOf(input)
     expect(page.answer.ring).toMatchObject({ arc: 9, centre: '9 of 10', caption: 'On track' })
+    expect(page.answer.notes[0], 'what the count is of').toBe('The ring counts the futures your money lasts in. On track is 9 of 10 or better.')
     expect(page.answer.notes).toContain('With your Guardrails, your money lasts in 9 of 10 futures. Without it, 7 of 10.')
     expect(page.answer.notes.some((n) => n.startsWith('The cost is less spending: the middle future spends 85% of your plan'))).toBe(true)
     expect(page.years.above).toContain('This table uses spending as entered, without Guardrails.')
@@ -194,6 +195,8 @@ describe('what the fresh reader found missing', () => {
 describe('no sentence on paper points at a screen', () => {
   /** What a sentence that sends him somewhere is made of. */
   const POINTS = / → |\b(this|the) (card|row|drawer|box|button|tab)\b|\b(press|click|tap|open it|on this page|delete it here)\b|Action items|\bon (Probability|Settings|Snapshot|Balance Sheet|Tax Estimate|Analysis)\b|(Probability|Assumptions|Details|Settings|Health Care|Cash Flows|Balance Sheet|Analysis) (shows?|says?|lists?|has|counts?)\b/i
+  /** An instruction: paper has nothing to press or type in. */
+  const TELLS = /(^|[.!?] )(Enter|Add|Choose|Change|Open|See|Answer|Confirm|Update|Delete|Go to) /
   /** True on paper as it stands: this page is the page it speaks of. */
   const HERE = /^Every (other )?figure on this page uses spending as entered, without /
 
@@ -205,13 +208,13 @@ describe('no sentence on paper points at a screen', () => {
       if (answerOwed(draft)) return []
       const own = { ...(isDateRoute(draft) ? WORKING : PLAIN), draft } as Answered
       const page = pageOf(inputFor(own))
-      return wordsOf(page).filter((w) => POINTS.test(w) && !HERE.test(w)).map((w) => `${key}: ${w}`)
+      return wordsOf(page).filter((w) => (POINTS.test(w) || TELLS.test(w)) && !HERE.test(w)).map((w) => `${key}: ${w}`)
     })
     expect(found).toEqual([])
   })
 
   it('on the plans read with a spending style', () => {
-    const found = [RETIRED, WORKING].flatMap((a) => wordsOf(pageOf(inputFor(a)))).filter((w) => POINTS.test(w) && !HERE.test(w))
+    const found = [RETIRED, WORKING].flatMap((a) => wordsOf(pageOf(inputFor(a)))).filter((w) => (POINTS.test(w) || TELLS.test(w)) && !HERE.test(w))
     expect(found).toEqual([])
   })
 
@@ -220,5 +223,7 @@ describe('no sentence on paper points at a screen', () => {
     expect(paperWords('If this sale has already closed, open it and say so. B9 then counts its money once.')).toBe('If this sale has already closed, B9 counts its money twice.')
     expect(paperWords('B9 does not count your giving yet. Add it to Expenses first, then choose Yes on this card.')).toBe('B9 does not count your giving yet.')
     expect(paperWords('If you save income left over in years with no one working, say so under Profile → Income.')).toBeNull()
+    expect(paperWords('None entered. Estate → Flowchart shows what each one gets. Your answer doesn’t need them.')).toBe('None entered. Your answer doesn’t need them.')
+    expect(paperWords('Then your tax looks a little high. Enter the part of the premiums taken before tax in “Expenses while you work”, and B9 stops taxing it.')).toBe('Then your tax looks a little high.')
   })
 })

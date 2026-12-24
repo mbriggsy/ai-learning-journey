@@ -24,6 +24,11 @@
  * second unless an early payoff year inside the century ends it (that year's lump is the walk's exact balance); the
  * codec never runs this walk (KTD9), so only a hand-made record reaches the walk with one.
  *
+ * WHAT A YEAR'S INTEREST IS (lane tax-b5's Build B, for the tax return alone). The walk's own months: each month's interest is
+ * what it adds to the balance, never more than that month's payment, so a year's interest is always inside its charge. The
+ * months charged before the balance was read carry none, because nothing here knows them (cautious: a deduction left out). An
+ * early payoff year pays its lump at the year's start, so it carries none either.
+ *
  * DOLLARS. Everything here is in the loan's own fixed dollars (a payment never changes in dollars, R7). Deflating to the
  * engine's real dollars is U6's job, never this module's.
  */
@@ -55,6 +60,12 @@ export interface LoanSchedule {
   /** What is still owed at the end of each of the same calendar years, in the loan's fixed dollars: 0 from the year of its
    *  last charge on. `null` where the walk holds no balance: a year before the balance was read, or past its century. */
   readonly endBalanceByYear: readonly (number | null)[]
+  /** The interest inside each of the same years' charges, in the loan's fixed dollars (the header's rule). */
+  readonly interestByYear: readonly number[]
+  /** The balance each of the same years' interest is charged on: the mean over the walk's months in the year, each as it
+   *  started. A year charged before the balance was read holds the balance as read, the least it can have been. 0 in a year
+   *  that owes nothing. */
+  readonly averageBalanceByYear: readonly number[]
   /** The month of the walk's last payment, on the payments alone (the early payoff year aside): what the drawer's
    *  read-back names ("paid off in December 2055"). `null` when the balance outlives a century of payments. */
   readonly naturalPayoff: LoanMonth | null
@@ -73,6 +84,9 @@ interface Walk {
   /** The balance the walk holds at the start of each calendar year it enters after the read year, before January's
    *  payment; the read year's own start holds the read balance. Years after the payoff are absent (0). */
   readonly balanceAtStart: ReadonlyMap<number, number>
+  /** The interest the walk's payments hold, and the months' opening balances added up with their count, by calendar year. */
+  readonly interest: ReadonlyMap<number, number>
+  readonly openings: ReadonlyMap<number, { readonly sum: number; readonly months: number }>
   readonly naturalPayoff: LoanMonth | null
 }
 
@@ -81,19 +95,24 @@ function walk(loan: LoanRecord): Walk {
   const payment = loan.monthlyPayment
   const paid = new Map<number, number>()
   const balanceAtStart = new Map<number, number>([[loan.balanceYear, loan.balance]])
+  const interest = new Map<number, number>()
+  const openings = new Map<number, { sum: number; months: number }>()
   let balance = loan.balance
   let year = loan.balanceYear
   let month = loan.balanceMonth
   for (let step = 0; step < MAX_MONTHS; step++) {
     const due = balance * (1 + rate)
     let pay = Math.min(payment, due)
+    interest.set(year, (interest.get(year) ?? 0) + Math.min(pay, balance * rate))
+    const opened = openings.get(year)
+    openings.set(year, { sum: (opened?.sum ?? 0) + balance, months: (opened?.months ?? 0) + 1 })
     balance = due - pay
     if (balance > 0 && balance < LEFTOVER_SHARE * payment) {
       pay += balance
       balance = 0
     }
     paid.set(year, (paid.get(year) ?? 0) + pay)
-    if (balance <= 0) return { paid, balanceAtStart, naturalPayoff: { year, month } }
+    if (balance <= 0) return { paid, balanceAtStart, interest, openings, naturalPayoff: { year, month } }
     month += 1
     if (month > 12) {
       month = 1
@@ -101,7 +120,7 @@ function walk(loan: LoanRecord): Walk {
       balanceAtStart.set(year, balance)
     }
   }
-  return { paid, balanceAtStart, naturalPayoff: null }
+  return { paid, balanceAtStart, interest, openings, naturalPayoff: null }
 }
 
 /**
@@ -118,9 +137,15 @@ export function loanSchedule(loan: LoanRecord, firstYear: number, lastYear: numb
   const last = early ?? naturalYear
   const byYear: number[] = []
   const endBalanceByYear: (number | null)[] = []
+  const interestByYear: number[] = []
+  const averageBalanceByYear: number[] = []
   for (let y = firstYear; y <= lastYear; y++) {
     // A year ends on the balance the next one starts with, December's payment made.
     endBalanceByYear.push(y < loan.balanceYear ? null : last !== null && y >= last ? 0 : (w.balanceAtStart.get(y + 1) ?? null))
+    const owes = early === undefined || y < early
+    const opened = owes ? w.openings.get(y) : undefined
+    interestByYear.push(owes ? (w.interest.get(y) ?? 0) : 0)
+    averageBalanceByYear.push(opened !== undefined ? opened.sum / opened.months : owes && y < loan.balanceYear && loan.startsThen !== true ? loan.balance : 0)
     if (loan.startsThen === true) {
       // Not yet taken when it was entered: nothing before its first payment, then the walk's own payments, year by year.
       byYear.push(y === early ? payoffLump! : y < loan.balanceYear || (early !== undefined && y > early) ? 0 : (w.paid.get(y) ?? 0))
@@ -135,6 +160,8 @@ export function loanSchedule(loan: LoanRecord, firstYear: number, lastYear: numb
   return {
     byYear,
     endBalanceByYear,
+    interestByYear,
+    averageBalanceByYear,
     naturalPayoff: w.naturalPayoff,
     ...(payoffLump !== undefined ? { payoffLump } : {}),
     lastChargeYear: last,

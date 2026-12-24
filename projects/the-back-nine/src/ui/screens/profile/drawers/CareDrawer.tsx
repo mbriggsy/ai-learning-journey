@@ -57,6 +57,8 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
   // The default is on screen and counts nothing yet: say so, once, until the first Save.
   const [showsDefault] = useState(() => careNeverAnswered(draft) && !readOnly)
   const hasHsa = draft.enteredAccounts.some((a) => a.kind === 'hsa')
+  // The yes on the Tax deductions card is about these same costs, so it stands while the kind and the cost are being typed.
+  const careDeducted = draft.taxDeductions?.medical === true && draft.taxDeductions.care === true
   const stillWorks = draft.people.some((p) => p.workStatus === 'working')
   const boxesTitleId = useId()
   const edit = useDrawerEdit<CareForm, CareField>(seed, open)
@@ -180,7 +182,7 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
         <p className="text-label text-stone-600">{slots.careGrowthHelp(GROWTH_PERCENT)}</p>
         {stillWorks ? <p className="text-label text-stone-600">{copy.careWorkingNote}</p> : null}
         <p className="text-label text-stone-600">{copy.careMedicare}</p>
-        <HelpList lead={copy.careNotCountedLead} items={[copy.careNotCountedMedicaid, copy.careNotCountedDeduction, copy.careNotCountedPolicy, ...(hasHsa ? [copy.careNotCountedHsa] : [])]} />
+        <HelpList lead={copy.careNotCountedLead} items={[copy.careNotCountedMedicaid, ...(careDeducted ? [] : [copy.careNotCountedDeduction]), copy.careNotCountedPolicy, ...(hasHsa ? [copy.careNotCountedHsa] : [])]} />
       </div>
     </ProfileDrawer>
   )

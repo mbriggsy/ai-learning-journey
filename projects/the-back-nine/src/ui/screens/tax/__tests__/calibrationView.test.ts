@@ -524,6 +524,14 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
       // And the year really sits under its top, so "up to" it would have been false.
       expect(at(v, 'bracket-22')?.state).toBe('under')
     }
+    // Giving from an IRA past the required withdrawal comes out before the conversion, so a year that converts the rest still
+    // converts all that is left (made up: $5,000 given, $2,000 of it met the withdrawal).
+    const cap = capped[0]!
+    const year = d.startCalendarYear + cap.t
+    const gave = { ...cap, conversion: cap.conversion - 3_000, iraGift: { total: 5_000, byPerson: [5_000, 0], towardRequired: 2_000 } }
+    const saidOf = (row: LedgerYearRow) => viewOf(d, 'brackets', { year, plan: { ...plan, rows: plan.rows.map((r) => (r.t === cap.t ? row : r)) } }).readout.conversion
+    expect(saidOf(gave)).toMatch(/all that is left in your pre-tax accounts after the year’s (required withdrawal and )?giving\./)
+    expect(saidOf({ ...gave, conversion: gave.conversion - 100 }), 'short of it, the search reached its line').toContain('up to')
     // A year the search stopped at the top keeps "up to".
     const full = plan.rows.find((r) => r.lineFill !== undefined && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 1)!
     expect(viewOf(d, 'brackets', { year: d.startCalendarYear + full.t }).readout.conversion).toContain(`up to ${copy.conversionLineBracket22}`)

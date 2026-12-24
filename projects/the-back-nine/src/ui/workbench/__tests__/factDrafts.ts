@@ -209,6 +209,8 @@ export const FULL: ScenarioDraft = {
   socialSecurityCutPct: 15,
   // A loss carried over from past years (schema version 37), for the plan's own first year, so the box holds it.
   lossCarryover: { amount: 24_000, year: Y },
+  // What they may deduct (schema version 42), every question answered, so the drawer draws each of them.
+  taxDeductions: { propertyTax: { amount: 9_000, inExpenses: true }, giving: { amount: 6_000, inExpenses: true, fromIra: true }, homeLoanIds: ['loan-full'], medical: true, care: true },
   retirementState: 'NC',
   drawdownPolicy: 'custom',
   drawdownOrder: ['taxable', 'pretax', 'roth'],

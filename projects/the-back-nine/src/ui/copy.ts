@@ -3885,6 +3885,13 @@ export const copy = {
   // stays: the plan's settled heading, never a second "Income tax" (RC6).
   cashFlowsColPayIncomeTax: 'Pay\u00a0check’s income\u00a0tax',
   cashFlowsColRmdMoved: 'Required, moved to Taxable',
+  // Giving sent straight from an IRA (lane tax-b5's Build B): one name on every results page. The note stands under each table
+  // and map that shows it, on the money coming in or inside Spending.
+  cashFlowsColIraGift: 'Giving from an IRA',
+  cashFlowsColRmdGiven: 'Required, met by giving',
+  cashFlowsIraGiftNote: 'Giving from an IRA goes straight to charity and counts toward the required withdrawal. Spending already includes it.',
+  workbenchLineGiven: 'Given from an IRA',
+  pretaxHoldsGiving: 'Pre-tax includes giving from an IRA.',
   cashFlowsColIrmaa: 'Income surcharge, part of Medicare',
   // Gap 4's U10 (R10, KTD8): the year's loan payments, a part of Spending (the row's `spending` holds them), never on top.
   cashFlowsColLoanPayments: 'Loan payments, part of Spending',
@@ -4402,8 +4409,21 @@ export const copy = {
   form1040AdjustmentsWhy: 'B9 takes pre-tax IRA deposits off your pay on line 1a. It doesn’t count HSA deposits or any other adjustment.',
   form1040Agi: 'Adjusted gross income',
   form1040Standard: 'Standard deduction',
-  form1040StandardWhy: 'B9 always uses this one. It doesn’t work out itemized deductions.',
+  // On a plan whose Tax deductions card holds nothing B9 can count yet, then on one with costs to deduct, then in the year the
+  // money runs out.
+  form1040StandardWhy: 'To compare it with your own costs, fill in the Tax deductions card under Profile → Income.',
+  form1040StandardLarger: 'The costs you can deduct come to less this year.',
+  form1040StandardRanOut: 'B9 uses this one in the year your money runs out.',
+  form1040Itemized: 'Itemized deductions',
+  form1040ItemizedWhy: 'These costs come to more than the standard deduction this year.',
+  form1040PartStateLocal: 'State and local tax, up to the law’s limit',
+  form1040PartHomeLoans: 'Home-loan interest',
+  form1040PartCut: 'The law’s cut at a high income',
   form1040Charity: 'Gifts to charity, without itemizing',
+  form1040CharityNone: 'You entered no giving for B9 to count.',
+  form1040CharityItemized: 'This line is only for a year with the standard deduction.',
+  form1040CharityFromIra: 'Giving from an IRA is not deducted, because it is not taxed.',
+  form1040RetirementAll: 'IRA and 401(k) money, all of it (not added)',
   form1040NotCounted: 'B9 doesn’t count this.',
   // The temporary one: the usual extra deduction at 65 stays, and sits inside line 12e.
   // A word joiner after the hyphen keeps "1-A" on one line.
@@ -4462,6 +4482,9 @@ export const copy = {
   calibrationPiecesGains: 'Long-term gains and qualified dividends',
   calibrationPiecesTotal: 'Income before deductions',
   calibrationPiecesDeduction: 'Deductions used',
+  // On a plan with costs to deduct. Either holds the temporary deduction for people 65 and over too.
+  calibrationPiecesDeductionItemized: 'Deductions used (itemized)',
+  calibrationPiecesDeductionStandard: 'Deductions used (standard)',
   calibrationPiecesTaxable: 'Taxable income, gains included',
   calibrationPiecesNote:
     'These are the parts of your income that count for tax, before deductions. Roth withdrawals, tax-free interest and the untaxed part of Social Security aren’t in them. A sale from a brokerage account counts only its gain.',
@@ -5119,6 +5142,42 @@ export const copy = {
   taxDeductionsLossPasses: 'After one of you passes, B9 assumes half of what is left stays.',
   taxDeductionsLossStates: 'B9 lowers no state tax with it. So any state tax in your plan can look too high.',
   taxDeductionsLossOwnSales: 'If B9 sells an investment at a loss in your plan, that loss lowers no tax.',
+  // What they may deduct (Build B). B9 never adds one of these to spending, so property tax and giving count only once the
+  // expenses hold them. Each fact is what the run does (`src/engine/itemized.ts`, `src/intake/taxDeductions.ts`); the
+  // law's figures ride slots, and a fact shows only where the plan holds what it is about. "Giving", never "gift": a gift on
+  // Income is money that comes in.
+  taxDeductionsCostsTitle: 'Costs you can deduct',
+  taxDeductionsCostsIntro: 'A tax return deducts a standard amount, or these costs added up. Each year B9 uses the larger one.',
+  taxDeductionsPropertyTax: 'Property tax each year',
+  taxDeductionsGiving: 'Giving to charity each year',
+  taxDeductionsGivingHelp: 'Count money you give, not goods or stock.',
+  taxDeductionsPropertyTaxIn: 'Is your property tax in your expenses?',
+  taxDeductionsGivingIn: 'Is your giving in your expenses?',
+  taxDeductionsInUnsaid: 'B9 counts it only when your expenses include it.',
+  taxDeductionsInNo: 'B9 does not count it yet. Add it to Expenses first, then choose Yes.',
+  taxDeductionsLoans: 'Which loans bought, built or improved your home?',
+  taxDeductionsMedical: 'Count medical costs and Medicare premiums',
+  taxDeductionsMedicalHelp: 'B9 counts them only in years no one works.',
+  taxDeductionsMedicalHelpHsa: 'B9 counts them only in years no one works, less what your HSA pays.',
+  taxDeductionsCare: 'Count long-term care costs too',
+  taxDeductionsCareHelp: 'Choose this only if the person needs daily help or constant watching, and a doctor or nurse plans the care.',
+  taxDeductionsFromIra: 'Send your giving straight from an IRA',
+  taxDeductionsFromIraHelp: 'B9 starts in the year a person turns 71, and only in years no one works.',
+  taxDeductionsFromIraNone: 'Your plan has no traditional IRA, so none of your giving can come from one yet.',
+  taxDeductionsCostsLead: 'What B9 does with these costs:',
+  taxDeductionsFactStateTax: 'B9 adds your state income tax, its own figure for each year.',
+  taxDeductionsFactMedicalOut: 'B9 leaves out marketplace premiums, and medical costs in working years.',
+  taxDeductionsFactFromIra: 'Giving from an IRA is not taxed, and it counts toward that person’s required withdrawal.',
+  taxDeductionsFactWorkplace: 'Money in a workplace plan must move to an IRA before you can give it this way.',
+  // B9's own choice, never the state's rule: its rule could not be read (the build spec's B8).
+  taxDeductionsFactNoStateFromIra: 'B9 still counts giving from an IRA as income in North Carolina.',
+  taxDeductionsRowPropertyTax: 'Property tax',
+  taxDeductionsRowGiving: 'Giving to charity',
+  taxDeductionsRowLoans: 'Home loans',
+  taxDeductionsRowMedical: 'Medical costs',
+  taxDeductionsRowFromIra: 'Giving from an IRA',
+  taxDeductionsCounted: 'Counted',
+  taxDeductionsCountedCare: 'Counted, with long-term care',
   // --- AN INHERITANCE OR GIFT ON INCOME (gap 5's U4; `profileView.ts`'s card, `drawers/OneTimeDrawer.tsx`, the fields'
   //     pure half `drawers/oneTimeFields.ts`; R1 to R3, R11, R14, R15, R17). The drawer's refusals are U3's `errOneTime*`
   //     (above). Shipped flagged for Briggsy's later read (his 2026-11-22 rulings: the words ship). ---
@@ -5578,7 +5637,8 @@ export const copy = {
   // Only on a plan that holds an HSA: the run pays care from the other accounts.
   careNotCountedHsa: 'Paying for care from your HSA',
   careNotCountedMedicaid: 'Medicaid, which pays only for people with little income and savings',
-  careNotCountedDeduction: 'The tax deduction for care costs. Without it, a Roth conversion can also look better than it is.',
+  // Until the Tax deductions card counts care.
+  careNotCountedDeduction: 'The tax deduction for care costs. To count it, use the Tax deductions card on Income. Without it, a Roth conversion can also look better than it is.',
   careNotCountedPolicy: 'A long-term care insurance policy',
   // The spending-by-year build: a purchase in its own calendar year (Goals' Add menu, its card and its drawer).
   profileAddGoal: 'Add',
@@ -6777,7 +6837,7 @@ const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
 /** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
  *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
-export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'home’s worth' | 'purchases' | 'past losses'
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'home’s worth' | 'purchases' | 'past losses' | 'tax deductions'
 const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
@@ -12203,6 +12263,13 @@ export const slots = {
    *  for none. */
   taxYearPastLosses: (year: number, gains: string | null, other: string | null, kept: string | null, left: string | null): string =>
     `For federal tax in ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that income, so B9 keeps that part of the loss.` : ''}${left !== null ? ` That leaves ${left} at the end of the year.` : ''}`,
+  /** Which deduction the shown year used, on a plan that holds costs to deduct. */
+  taxYearItemized: (year: number, amount: string): string => `In ${year}, B9 itemizes your deductions. They come to ${amount}, more than the standard deduction.`,
+  taxYearStandard: (year: number, less: boolean): string => `In ${year}, B9 uses the standard deduction.${less ? ' The costs you can deduct come to less.' : ''}`,
+  /** The 1040's parts of line 12e, each over the share of income the law leaves out, and why line 4a is over line 4b. */
+  form1040PartGiving: (percent: string): string => `Giving to charity, above ${percent}% of your income`,
+  form1040PartMedical: (percent: string): string => `Medical costs, above ${percent}% of your income`,
+  form1040GivenWhy: (amount: string): string => `This holds ${amount} of giving from an IRA. It is not taxed, so line 4b leaves it out.`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
   taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
   taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains falls in the federal ${pct} rate.`,
@@ -12232,8 +12299,8 @@ export const slots = {
   /** A line year whose search stopped at the pre-tax money it may convert (the year's pre-tax balance less its required
    *  withdrawal, `taxOverlay.ts`'s `cMax`), short of its line (U11: "up to the 22% top" beside "About $211,000 under" it
    *  on `health` 2030). `rmd`: the year has a required withdrawal. */
-  calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean): string =>
-    `In ${year} your plan converts about $${fig}. That is all that is left in your pre-tax accounts${rmd ? ' after the year’s required withdrawal' : ''}. So it stops short of ${line}.`,
+  calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean, given = false): string =>
+    `In ${year} your plan converts about $${fig}. That is all that is left in your pre-tax accounts${rmd || given ? ` after the year’s ${andList([...(rmd ? ['required withdrawal'] : []), ...(given ? ['giving'] : [])])}` : ''}. So it stops short of ${line}.`,
   calibrationConvertsNothing: (year: number): string => `In ${year} your plan converts nothing.`,
   /** The year's income on the shown chart, and each over and gap beside it, print to the dollar with no "about" or "~"
    *  (the fill-to-a-line plan's U9 card, (d)): every over and gap is the printed income less the printed line, so a reader
@@ -13002,6 +13069,19 @@ export const slots = {
   taxDeductionsLossOther: (limit: string): string => `Then B9 takes up to $${limit} a year off the rest of your income, in working years too.`,
   /** The card's note, then the drawer's line, for a figure typed for another year than the plan's first. */
   taxDeductionsLossOldCard: (typedFor: number, start: number): string => `This figure is for ${typedFor}. Your plan starts in ${start}, so B9 does not count it.`,
+  /** The card's note while a figure waits for the answer that the expenses hold it. */
+  taxDeductionsWaiting: (what: 'property tax' | 'giving' | 'both'): string =>
+    what === 'both'
+      ? 'B9 does not count your property tax or giving yet. Add them to Expenses first, then choose Yes on this card.'
+      : `B9 does not count your ${what} yet. Add it to Expenses first, then choose Yes on this card.`,
+  taxDeductionsRowYearly: (amount: string): string => `${amount} a year`,
+  taxDeductionsLoanItem: (name: string, balance: string): string => `${name}, $${balance}`,
+  taxDeductionsFactSaltCap: (cap: string, year: number, capAfter: string, afterYear: number): string =>
+    `State and local tax counts up to $${cap} in ${year}, and less at a high income. The limit is $${capAfter} from ${afterYear}.`,
+  taxDeductionsFactLoans: (limit: string): string => `Home-loan interest counts on up to $${limit} of loans.`,
+  taxDeductionsFactMedical: (percent: string): string => `Medical costs count only above ${percent}% of your income.`,
+  taxDeductionsFactHomeSold: (year: number): string => `You sell your main home in ${year}. After that year, B9 counts no property tax and no home-loan interest.`,
+  taxDeductionsFactState: (state: string): string => `B9 does not lower your ${state} tax with these costs.`,
   taxDeductionsLossOldDrawer: (amount: string, typedFor: number, start: number): string =>
     `You entered $${amount} for ${typedFor}. Your plan starts in ${start}, so B9 does not count it. Enter the loss carried into ${start}.`,
   // The mix that shifts (the shifting mix build).

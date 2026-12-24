@@ -179,6 +179,10 @@ export interface TableMeta {
   /** Whether this run prices the household's state income tax (its own overlay's state, roster-filtered): where it
    *  doesn't, no income tax figure here holds a state tax, and the heading says so. */
   readonly statePriced: boolean
+  /** Where the run can deduct the household's own costs in place of the standard deduction (its own `OverlayParams.itemized`):
+   *  the tax pages then name the deduction each year used. `giving`: giving to charity is among them. PRESENT only then, so a
+   *  plan with a blank Tax deductions card reads as it did. */
+  readonly deducts?: { readonly giving: boolean }
   /** Build 2's left-over shown state for the answer's draft (the one draft-level read): why a working year's left
    *  over the run credits nothing is not kept. */
   readonly leftOverState: LeftOverShownState
@@ -757,6 +761,7 @@ export function tableRequestsOn(
       ...(base.stopOffsetYears !== undefined && lastStopOffset > base.stopOffsetYears ? { lastStop: { person: lastStopper, year: draft.startCalendarYear + lastStopOffset, ...(lastStopperMedicare !== undefined && lastStopperMedicare < lastStopOffset ? { medicareFrom: draft.startCalendarYear + Math.max(0, lastStopperMedicare) } : {}) } } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
+      ...(params.overlay?.itemized !== undefined ? { deducts: { giving: params.overlay.itemized.givingReal > 0 } } : {}),
       leftOverState,
       ...(answerKind !== undefined ? { leftOverAnswer: answerKind } : {}),
       ...(planKeepsNone ? { leftOverPlanKeepsNone: true as const } : {}),

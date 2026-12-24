@@ -206,6 +206,13 @@ describe('what a move tells him to check: only the figures the plan holds', () =
     }
   })
 
+  it('property tax and giving are a year’s dollars too, so either is named; a $0 and the yes-or-no answers are not', () => {
+    const said = (taxDeductions: ScenarioDraft['taxDeductions']) => figuresToCheck({ ...family, taxDeductions: taxDeductions! }, false)
+    expect(said({ propertyTax: { amount: 9_000 } })).toEqual(['tax deductions'])
+    expect(said({ giving: { amount: 6_000, inExpenses: true } })).toEqual(['tax deductions'])
+    expect(said({ propertyTax: { amount: 0 }, medical: true, homeLoanIds: ['a'] })).toEqual([])
+  })
+
   it('a retired couple: spending and balances, by one figure or by lines', () => {
     expect(figuresToCheck(DEV_SEEDS.retired, true)).toEqual(['balances', 'spending'])
     const { annualSpendingReal: _total, ...lines } = DEV_SEEDS.budget

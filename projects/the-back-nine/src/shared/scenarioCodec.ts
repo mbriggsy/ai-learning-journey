@@ -156,8 +156,11 @@
  *     successor, 40, and reads version 39 forever.
  *   · 40 → 41 (life insurance: `lifeInsuranceByPerson`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 40 and
  *     that carries it (a writer bug, named), then relabels to its LITERAL successor, 41, and reads version 40 forever.
+ *   · 41 → 42 (lane tax-b5: what the household may deduct on their tax return, `taxDeductions`), LABEL ONLY: it refuses
+ *     first a plan whose disk label is 3 to 41 and that carries it (a writer bug, named), then relabels to its LITERAL
+ *     successor, 42, and reads version 41 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 41 carry, plus the fields versions 5 to 41 added).
+ *     field GENERATION, which versions 4 to 42 carry, plus the fields versions 5 to 42 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -1352,6 +1355,31 @@ function checkMixPercents(v: Obj, p: string): void {
   }
 }
 
+/** What they may deduct on their tax return (schema version 42). Each yearly cost is $0 or more; the marks that are only ever
+ *  on are `true` or absent; a home loan's id is not checked against the loans list (deleting a loan leaves one behind). */
+function checkTaxDeductions(v: unknown, p: string): void {
+  needObject(v, p)
+  const onlyTrue = (o: Obj, field: string, path: string): void => {
+    if (o[field] !== undefined && o[field] !== true) throw new Corrupt(`${path}.${field}: expected true, or no key`)
+  }
+  for (const key of ['propertyTax', 'giving'] as const) {
+    const cost = v[key]
+    if (cost === undefined) continue
+    needObject(cost, `${p}.${key}`)
+    needDollar(cost, 'amount', `${p}.${key}`)
+    optBoolean(cost, 'inExpenses', `${p}.${key}`)
+    if (key === 'giving') onlyTrue(cost, 'fromIra', `${p}.${key}`)
+  }
+  if (v.homeLoanIds !== undefined) {
+    needArray(v.homeLoanIds, `${p}.homeLoanIds`)
+    v.homeLoanIds.forEach((id, i) => {
+      if (typeof id !== 'string') throw new Corrupt(`${p}.homeLoanIds[${i}]: expected a string`)
+    })
+  }
+  onlyTrue(v, 'medical', p)
+  onlyTrue(v, 'care', p)
+}
+
 /** A mix that shifts (schema version 26): its target, then its years, whole calendar years with the start at or before the end.
  *  An end at or before the plan's first year is legal: the change is over, and the run reads none of it. */
 function checkMixPath(v: unknown, p: string): void {
@@ -2246,6 +2274,8 @@ function checkV3Fields(o: Obj): string[] {
     needDollar(o.lossCarryover, 'amount', 'scenario.lossCarryover')
     needInteger(o.lossCarryover, 'year', 'scenario.lossCarryover')
   }
+  // What they may deduct on their tax return (schema version 42), optional.
+  if (o.taxDeductions !== undefined) checkTaxDeductions(o.taxDeductions, 'scenario.taxDeductions')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2687,6 +2717,9 @@ function versionFortyFieldIn(o: Obj): string | undefined {
 
 /** The path of the field only version 41 writes (life insurance) — `undefined` when the plan doesn't carry it. */
 const versionFortyOneFieldIn = (o: Obj): string | undefined => (o.lifeInsuranceByPerson !== undefined ? 'scenario.lifeInsuranceByPerson' : undefined)
+
+/** The path of the field only version 42 writes (what they may deduct) — `undefined` when the plan doesn't carry it. */
+const versionFortyTwoFieldIn = (o: Obj): string | undefined => (o.taxDeductions !== undefined ? 'scenario.taxDeductions' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3270,6 +3303,18 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 41
     version = 41
+  }
+  // 41 → 42, LABEL ONLY (lane tax-b5): version 42 adds one optional record, so a version-41 plan is a version-42 plan without
+  // it. Refused first where a plan labeled 3 to 41 carries it. The LITERAL successor again. Read forever.
+  if (version === 41) {
+    const newer = versionFortyTwoFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 42
+    version = 42
   }
   return { version, stepDrops }
 }

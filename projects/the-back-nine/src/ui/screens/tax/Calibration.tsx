@@ -220,7 +220,7 @@ function Pieces({ view, onChart, onYear }: { readonly view: CalibrationPieces; r
               <tbody>
                 {view.pieces.map((p) => row(p.id, p.name, p.amount, false))}
                 {row('total', copy.calibrationPiecesTotal, view.total, true)}
-                {row('deduction', copy.calibrationPiecesDeduction, `(${view.deduction})`, false)}
+                {row('deduction', view.deductionName, `(${view.deduction})`, false)}
                 {row('taxable', copy.calibrationPiecesTaxable, view.taxable, true)}
               </tbody>
             </table>

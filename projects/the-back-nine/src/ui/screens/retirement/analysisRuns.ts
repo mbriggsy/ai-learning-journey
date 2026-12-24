@@ -330,6 +330,13 @@ export const startTotal = (r: LedgerYearRow): number => ledgerRowOpeningSavings(
  *  inherited ledgers, so it counts their spending too (the Act 5 plan's U12). */
 export const withdrawn = (r: LedgerYearRow): number => ledgerRowWatchedDollars(r)
 
+/** What a year took from pre-tax toward its need, giving sent straight from an IRA with it: the charts' one pre-tax part
+ *  (Cash Flows and Maps show the giving apart). */
+export const pretaxPaid = (r: LedgerYearRow): number => (r.iraGift === undefined ? r.draw.pretax : r.draw.pretax + r.iraGift.total)
+
+/** Said beside a chart whose pre-tax part holds some. */
+export const pretaxGivingNote = (rows: readonly LedgerYearRow[]): string[] => (rows.some((r) => (r.iraGift?.total ?? 0) >= 1) ? [copy.pretaxHoldsGiving] : [])
+
 /** The year's health premiums: the marketplace premium after its credit, the Medicare bill (its surcharge already in it,
  *  `irmaaSurcharge` is part of `medicare`) and the entered extras. */
 export const premiumsOf = (r: LedgerYearRow): number => r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras

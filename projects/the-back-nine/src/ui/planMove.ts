@@ -62,6 +62,8 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     // The loss carried into the old first year counts for nothing after a move (`src/intake/lossCarryover.ts`): its card, on
     // Income, says so and asks for the new year's.
     'past losses': (d.lossCarryover?.amount ?? 0) > 0,
+    // Property tax and giving are a year's dollars of the old first year, asked again on the same card.
+    'tax deductions': [d.taxDeductions?.propertyTax, d.taxDeductions?.giving].some((cost) => (cost?.amount ?? 0) > 0),
   }
-  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses'] as const).filter((f) => held[f])
+  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses', 'tax deductions'] as const).filter((f) => held[f])
 }

@@ -49,6 +49,45 @@ describe('the balance at each year’s end', () => {
   })
 })
 
+describe('a year’s interest and the balance it is charged on (for the tax return)', () => {
+  /** A year's interest by the closed form: its payments less what the balance fell. */
+  const interestBy = (from: number, to: number): number => (to - from) * 1_798.65 - (closedForm(300_000, 0.06, 1_798.65, from) - closedForm(300_000, 0.06, 1_798.65, to))
+
+  it('is that year’s payments less the balance’s fall, on the mean of the months’ opening balances', () => {
+    const s = loanSchedule(AE3, 2026, 2057)
+    expect(s.interestByYear[0]).toBeCloseTo(interestBy(0, 12), 4)
+    expect(s.interestByYear[9]).toBeCloseTo(interestBy(108, 120), 4)
+    // A full year's interest is 6% of its mean balance.
+    expect(s.averageBalanceByYear[0]).toBeCloseTo(interestBy(0, 12) / 0.06, 3)
+    expect(s.averageBalanceByYear[9]).toBeCloseTo(interestBy(108, 120) / 0.06, 3)
+    // Nothing owed after the payoff year, 2055.
+    expect([s.interestByYear.slice(30), s.averageBalanceByYear.slice(30)]).toEqual([[0, 0], [0, 0]])
+    for (const [t, interest] of s.interestByYear.entries()) expect(interest, String(t)).toBeLessThanOrEqual(s.byYear[t]!)
+  })
+
+  it('counts only the months from the one the balance was read in, though the year charges twelve payments', () => {
+    const july = loanSchedule({ ...AE3, balanceMonth: 7 }, 2025, 2026)
+    expect(july.byYear).toEqual([expect.closeTo(YEARLY, 6), expect.closeTo(YEARLY, 6)])
+    // Before it was read: no interest known, and the balance at least what was read.
+    expect(july.interestByYear).toEqual([0, expect.closeTo(interestBy(0, 6), 4)])
+    expect(july.averageBalanceByYear).toEqual([300_000, expect.closeTo((interestBy(0, 6) / 0.06) * 2, 3)])
+  })
+
+  it('an early payoff year pays its lump at the year’s start, so it holds no interest', () => {
+    const s = loanSchedule({ ...AE3, payoffYear: 2036 }, 2035, 2037)
+    expect(s.interestByYear).toEqual([expect.closeTo(interestBy(108, 120), 4), 0, 0])
+    expect(s.averageBalanceByYear.slice(1)).toEqual([0, 0])
+  })
+
+  it('a loan that starts later holds none before its first payment; a 0% loan holds none; a payment under the interest counts only what is paid', () => {
+    const later = loanSchedule({ ...AE3, balanceYear: 2030, balanceMonth: 9, startsThen: true }, 2029, 2030)
+    expect(later.interestByYear).toEqual([0, expect.closeTo(interestBy(0, 4), 4)])
+    expect(later.averageBalanceByYear[0]).toBe(0)
+    expect(loanSchedule({ ...AE3, interestRate: 0 }, 2026, 2026).interestByYear).toEqual([0])
+    expect(loanSchedule({ ...AE3, monthlyPayment: 1_000 }, 2026, 2026).interestByYear).toEqual([12_000])
+  })
+})
+
 /** $25,000 at 6% over 60 payments of $483.32, the first in September 2030. Worked outside the module by the closed form in
  *  40-digit decimals: 4 payments in 2030, 12 a year to 2034, then 8, the last in August 2035. */
 describe('a loan that starts later (schema version 28)', () => {

@@ -233,6 +233,7 @@ function columnSpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): ColumnSpe
         always: (meta.sources.pretaxByPerson[i]?.length ?? 0) > 0,
         lines: [
           { label: copy.workbenchLineTakenOut, read: (r) => r.pretaxDrawByPerson?.[i], sign: '−' },
+          { label: copy.workbenchLineGiven, read: (r) => r.iraGift?.byPerson[i], sign: '−' },
           { label: copy.workbenchLineLeft, read: (r) => r.pretaxEndByPerson?.[i], sign: '', balance: true },
         ],
       })
@@ -245,6 +246,7 @@ function columnSpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): ColumnSpe
       always: meta.sources.pretax.length > 0,
       lines: [
         { label: copy.workbenchLineTakenOut, read: (r) => r.draw.pretax, sign: '−' },
+        { label: copy.workbenchLineGiven, read: (r) => r.iraGift?.total, sign: '−' },
         { label: copy.workbenchLineLeft, read: (r) => r.end.pretax, sign: '', balance: true },
       ],
     })

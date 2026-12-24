@@ -208,6 +208,8 @@ function inSpecs(meta: TableMeta): LeafSpec[] {
     { id: 'draw-pretax', name: slots.workbenchPairTakenFrom(copy.workbenchSourcePretax), group: 'distribution', read: (r) => r.draw.pretax },
     { id: 'draw-roth', name: slots.workbenchPairTakenFrom(copy.workbenchSourceRoth), group: 'distribution', read: (r) => r.draw.roth },
     { id: 'hsa-spend', name: copy.cashFlowsColHsaSpent, group: 'distribution', read: (r) => r.hsaSpend },
+    // Giving sent straight from an IRA pays for giving that Spending already holds, so it comes in here and goes out there.
+    { id: 'ira-gift', name: copy.cashFlowsColIraGift, group: 'distribution', read: (r) => r.iraGift?.total },
     // Each inherited IRA's whole withdrawal (the Act 5 plan's U13), one leaf per account under its Summary column's id: the
     // part the year didn't need goes out again under Planned saving (`outSpecs`), so the year balances on single fields.
     ...meta.inherited.map((inh, k): LeafSpec => ({ id: `draw-inherited-${k}`, name: slots.workbenchPairTakenFrom(inh.label), group: 'distribution', read: (r) => r.inherited?.[k]?.taken })),
@@ -454,6 +456,7 @@ export function mapsView(input: MapsInput): MapsView {
       : []),
     ...(tableFigure(r.conversion, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsConversion(formatTableDollars(r.conversion))] : []),
     ...(tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null ? [copy.mapsRmdOff] : []),
+    ...(tableFigure(r.iraGift?.total, { sign: '', entered: false, t: r.t }) !== null ? [copy.cashFlowsIraGiftNote] : []),
     ...((r.inherited ?? []).some((e) => tableFigure(e.movedToTaxable, { sign: '', entered: false, t: r.t }) !== null) ? [copy.mapsInheritedMoved] : []),
     // Named by the kinds whose money came in this year (gap 5's U11): a sale's kept money is never called a gift.
     ...(shows('one-time-kept') ? [ONE_TIME_WORDS[runOneTimeMixOf((meta.oneTime ?? []).flatMap((i, k) => ((r.oneTimeInByItem?.[k] ?? 0) > 0 ? [i.kind] : []))) ?? 'gift'].mapsKept] : []),

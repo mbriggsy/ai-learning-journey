@@ -397,6 +397,9 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
               : []),
             { id: 'draw-roth', header: slots.workbenchPairTakenFrom(copy.workbenchSourceRoth), read: (r) => r.draw.roth },
             { id: 'hsa-spend', header: copy.cashFlowsColHsaSpent, read: (r) => r.hsaSpend },
+            // Giving sent straight from an IRA: it pays for giving that Spending holds, so it is income here and inside
+            // Spending there (its own line in the Expenses drill), and the two totals still meet.
+            { id: 'ira-gift', header: copy.cashFlowsColIraGift, read: (r) => r.iraGift?.total },
             // Each inherited IRA's own withdrawal (the Act 5 plan's U13): one column per account, never pooled (KTD22).
             ...meta.inherited.map((inh, k): FieldSpec => ({ id: `draw-inherited-${k}`, header: slots.workbenchPairTakenFrom(inh.label), read: (r) => r.inherited?.[k]?.taken })),
             // Beside an inherited IRA's columns the household's own required column names its source, as Accounts →
@@ -452,6 +455,8 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
             // The part of Spending that is purchases, on the care's terms (blank in a run-out year as paid). A plan with none
             // never draws the column. Year 0's is the household's own amount, exact as the Spending that holds it.
             { id: 'purchases', header: copy.cashFlowsColPurchases, read: (r) => (asPaid(r) ? undefined : r.purchaseCost), entered: enteredYear0, drillOnly: true, wrapHeader: true },
+            // The part of Spending that is giving sent straight from an IRA. Blank in a run-out year as paid, as care is.
+            { id: 'ira-gift-spent', header: copy.cashFlowsColIraGift, read: (r) => (asPaid(r) ? undefined : r.iraGift?.total), drillOnly: true, wrapHeader: true },
             { id: 'aca-net', header: coverBeforeMedicareName(meta), read: (r) => r.premiums.acaNet, after: priced((y) => y.premiums.acaNet) },
             { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, after: priced((y) => y.premiums.medicare) },
             { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, after: priced((y) => y.premiums.irmaaSurcharge), drillOnly: true, wrapHeader: true },
@@ -552,6 +557,7 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
           : [{ id: 'pretax', header: copy.workbenchSourcePretax, read: (r: LedgerYearRow) => r.draw.pretax }]),
         { id: 'roth', header: copy.workbenchSourceRoth, read: (r) => r.draw.roth },
         { id: 'hsa', header: copy.cashFlowsColHsaSpent, read: (r) => r.hsaSpend },
+        { id: 'ira-gift', header: copy.cashFlowsColIraGift, read: (r) => r.iraGift?.total },
         ...meta.inherited.flatMap((inh, k): FieldSpec[] => [
           { id: `inherited-${k}`, header: inh.label, read: (r) => r.inherited?.[k]?.taken },
           { id: `inherited-${k}-already-out`, header: slots.cashFlowsInheritedAlreadyOut(inh.label), read: (r) => r.inherited?.[k]?.booked },
@@ -560,6 +566,7 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
     case 'rmd': {
       const own: FieldSpec[] = [
         { id: 'rmd', header: copy.workbenchPairRequired, read: (r) => r.rmd, always: true },
+        { id: 'rmd-given', header: copy.cashFlowsColRmdGiven, read: (r) => r.iraGift?.towardRequired },
         { id: 'rmd-to-taxable', header: copy.cashFlowsColRmdMoved, read: (r) => r.rmdToTaxable },
       ]
       return [
@@ -928,6 +935,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('care') ? [meta.careStops === true ? `${copy.cashFlowsCareNote} ${copy.careStopsNote}` : copy.cashFlowsCareNote] : []),
     ...(shown.has('purchases') ? [copy.cashFlowsPurchasesNote] : []),
+    ...(shown.has('ira-gift') || shown.has('ira-gift-spent') || shown.has('rmd-given') ? [copy.cashFlowsIraGiftNote] : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

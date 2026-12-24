@@ -138,6 +138,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   planNotes: { kind: 'profile', why: 'His notes on the plan, which no run reads: Profile → Notes.' },
   deletedAccounts: { kind: 'internal', why: 'Kept at a delete for Balance Sheet’s History, where each has its Delete; no run reads it.' },
   lossCarryover: { kind: 'profile', why: 'The loss from past years still to use on their taxes, and the year it is carried into: Profile → Income.' },
+  taxDeductions: { kind: 'profile', why: 'Property tax, giving, the home’s loans and medical costs their tax return may deduct: Profile → Income.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',

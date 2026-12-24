@@ -63,7 +63,7 @@ import type { TableMeta } from '../../workbench/tableRun'
 import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, isSplit, makesPretaxDeposits, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
+import { chosenYear, deductionWords, dollars, isSplit, makesPretaxDeposits, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
 import { axisPastNote, comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
 export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
@@ -202,6 +202,8 @@ export type CalibrationPieces = ComparisonAxis & {
   readonly pieces: readonly { readonly id: string; readonly name: string; readonly amount: string }[]
   readonly total: string
   readonly deduction: string
+  /** Its row's name: it says which deduction the year used on a plan that holds costs to deduct. */
+  readonly deductionName: string
   readonly taxable: string
   readonly crossing: string | null
   readonly chartNotes: readonly string[]
@@ -459,10 +461,18 @@ interface Payout {
   readonly mixMoves: boolean
 }
 
+/** The pre-tax money a year may convert: what it opened with, less the required withdrawal and any giving from an IRA past the
+ *  part that met it (`taxOverlay.ts`' cMax), within a cent. */
+const mayConvert = (r: LedgerYearRow): number => {
+  const left = r.start.pretax - r.rmd
+  return (r.iraGift === undefined ? left : left - givenPastRequired(r)) - 0.01
+}
+const givenPastRequired = (r: LedgerYearRow): number => (r.iraGift === undefined ? 0 : r.iraGift.total - r.iraGift.towardRequired)
+
 /** The year's search filled to this line: its row records the line, converts a dollar or more, and was not stopped by
  *  the pre-tax money left (the conversion sentence's own test). */
 const filledTo = (r: LedgerYearRow, line: ConversionLine): boolean =>
-  r.lineFill?.kind === line && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 0.01
+  r.lineFill?.kind === line && r.conversion >= 1 && r.conversion < mayConvert(r)
 
 function payoutOf(r: LedgerYearRow, source: YieldSource, mixMoves: boolean): Payout | null {
   const y = r.taxableYield
@@ -536,10 +546,9 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
   const fig = formatActionableDollar(r.conversion)
   // `lineFill` is on a row only in a year its plan fills to a line.
   if (r.lineFill !== undefined) {
-    // The search stopped at the pre-tax money it may convert (`taxOverlay.ts`'s cMax: the opening pre-tax less the
-    // year's required withdrawal), within a cent: it did not reach its line, so the sentence never says "up to" it.
+    // The search stopped at the pre-tax money it may convert ({@link mayConvert}): it did not reach its line, so the sentence never says "up to" it.
     const line = conversionLineName(r.lineFill.kind)
-    if (r.conversion >= r.start.pretax - r.rmd - 0.01) return slots.calibrationConvertsAllLeft(year, fig, line, r.rmd >= 1)
+    if (r.conversion >= mayConvert(r)) return slots.calibrationConvertsAllLeft(year, fig, line, r.rmd >= 1, givenPastRequired(r) >= 1)
     return slots.calibrationConvertsToLine(year, fig, line)
   }
   return slots.calibrationConverts(year, fig)
@@ -645,6 +654,7 @@ function piecesView(
     ],
     total: printedSigned(total),
     deduction: printed(deduction),
+    deductionName: plan.meta.deducts === undefined ? copy.calibrationPiecesDeduction : row.taxParts.itemized !== undefined ? copy.calibrationPiecesDeductionItemized : copy.calibrationPiecesDeductionStandard,
     taxable: printed(printedTaxableOf(row)),
     crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false, start) : null,
     chartNotes: [
@@ -652,6 +662,7 @@ function piecesView(
       copy.calibrationPiecesNote,
       ...(input.cutLine != null ? [input.cutLine] : []),
       ...pastLossesWords(row, year),
+      ...deductionWords(row, year, plan.meta),
       ...(drawn.some((r) => pastLossesOf(r) > 0) ? [slots.calibrationPiecesPastLossesChart(formatEnteredDollar(capitalLossLimit.value))] : []),
       ...axisPastNote(plan.meta, plan.rows, input.timeAxis),
       ...(makesPretaxDeposits(rows) ? [copy.calibrationPiecesPayNote] : []),

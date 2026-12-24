@@ -6509,7 +6509,8 @@ for (const size of RC12_SIZES) {
 
 // ── Tax deductions on Income (lane tax-b5) ───────────────────────────────────────────────────────────────────────────────
 // ?seed=retired: the card is there blank, its drawer fits both windows (RC13a opens only each page's FIRST card), and a loss
-// saved through it shows on the card and, as a figure under $0, on the 1040's line 7a.
+// saved through it shows on the card and, as a figure under $0, on the 1040's line 7a. ?seed=mortgage with a care cost: every
+// question of the drawer drawn and answered, which is the drawer at its longest, then what it changes on two pages.
 for (const size of RC12_SIZES) {
   test.describe(`Tax deductions · the card and its drawer ${size.title}`, () => {
     test.use(size.use)
@@ -6524,7 +6525,7 @@ for (const size of RC12_SIZES) {
       await card.click()
       await assertDrawerFits(page, who, size.phone)
       const drawer = page.getByRole('dialog', { name: copy.taxDeductionsName })
-      await drawer.getByRole('textbox').fill('24,000')
+      await drawer.getByRole('textbox', { name: /^Loss carried into/ }).fill('24,000')
       await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
       await expect(drawer).toHaveCount(0)
       await expect(card).toContainText('$24,000')
@@ -6534,6 +6535,51 @@ for (const size of RC12_SIZES) {
       await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
       await expect(page.getByRole('row', { name: new RegExp(`^7a ${copy.form1040Gain}`) }), `${who}: line 7a`).toContainText('($3,000)', { timeout: FINAL_TIER_MS })
       await noSidewaysScroll(page, `${who}: the 1040`)
+    })
+
+    test('?seed=mortgage with every question answered: the drawer still fits, the card names each cost, the 1040 itemizes, and Cash Flows shows the giving from an IRA', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 3 + 60_000)
+      const who = `tax deductions, all filled ${size.phone ? 'phone' : 'laptop'}`
+      await gotoSeedFinal(page, 'mortgage')
+      await toProfile(page, RC13B_PAGES.goals, size.phone)
+      await page.locator('[data-profile-card="long-term-care"]').click()
+      const care = page.getByRole('dialog', { name: copy.profileCareName })
+      await care.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(care).toHaveCount(0)
+      await toProfile(page, PROFILE.income, size.phone)
+      const card = page.locator('[data-profile-card="tax-deductions"]')
+      await card.click()
+      const drawer = page.getByRole('dialog', { name: copy.taxDeductionsName })
+      await drawer.getByRole('textbox', { name: /^Loss carried into/ }).fill('24,000')
+      await drawer.getByRole('textbox', { name: copy.taxDeductionsPropertyTax }).fill('16,000')
+      await drawer.getByRole('textbox', { name: copy.taxDeductionsGiving }).fill('9,000')
+      // Pressed with the giving box still in focus: its question opens above on that press, and the press must still land.
+      await drawer.getByRole('checkbox', { name: /^Mortgage/ }).click()
+      await expect(drawer.getByRole('checkbox', { name: /^Mortgage/ }), `${who}: the press right after typing`).toBeChecked()
+      await drawer.getByRole('checkbox', { name: copy.taxDeductionsMedical }).click()
+      await drawer.getByRole('checkbox', { name: copy.taxDeductionsCare }).click()
+      await drawer.getByRole('checkbox', { name: copy.taxDeductionsFromIra }).click()
+      for (const question of [copy.taxDeductionsPropertyTaxIn, copy.taxDeductionsGivingIn])
+        await drawer.getByRole('group', { name: question }).getByText(copy.profileYes, { exact: true }).click()
+      await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(drawer).toHaveCount(0)
+      await expect(card).toContainText(copy.taxDeductionsCountedCare)
+      await noSidewaysScroll(page, `${who}: Income`)
+      await card.click()
+      await assertDrawerFits(page, who, size.phone)
+      await drawer.getByRole('button', { name: copy.profileDrawerCancel }).click()
+      await expect(drawer).toHaveCount(0)
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await page.evaluate(() => (location.hash = '#/tax/estimate'))
+      await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
+      await expect(page.getByRole('row', { name: new RegExp(`^12e ${copy.form1040Itemized}`) }), `${who}: line 12e`).toBeVisible({ timeout: FINAL_TIER_MS })
+      await noSidewaysScroll(page, `${who}: the 1040`)
+      await page.evaluate(() => (location.hash = '#/retirement/cash-flows'))
+      await cfLanded(page)
+      await cfFrame(page).locator('th[data-group="distribution"]').getByRole('button', { name: copy.cashFlowsGroupDistribution, exact: true }).click()
+      await expect(cfFrame(page).locator('thead th[data-col="ira-gift"]')).toHaveText(copy.cashFlowsColIraGift)
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsIraGiftNote)
+      await noSidewaysScroll(page, `${who}: Cash Flows`)
     })
   })
 }

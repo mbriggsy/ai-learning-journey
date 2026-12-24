@@ -34,7 +34,7 @@ import { copy, slots } from '../../copy'
 import { offsetFromYear, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import type { RunRows } from '../retirement/cashFlowsView'
-import { roughCaption, type RoughYears } from '../retirement/analysisRuns'
+import { pretaxGivingNote, pretaxPaid, roughCaption, type RoughYears } from '../retirement/analysisRuns'
 import { holdsSaved, type StrategiesView } from './strategiesView'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 
@@ -290,7 +290,7 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
       title: name,
       sources: {
         taxable: { name: copy.taxStratSourceTaxable, points: yearPoints(run.meta, run.rows, (r) => r.draw.taxable) },
-        pretax: { name: copy.taxStratSourcePretax, points: yearPoints(run.meta, run.rows, (r) => r.draw.pretax) },
+        pretax: { name: copy.taxStratSourcePretax, points: yearPoints(run.meta, run.rows, pretaxPaid) },
         roth: { name: copy.taxStratSourceRoth, points: yearPoints(run.meta, run.rows, (r) => r.draw.roth) },
         hsa: { name: copy.taxStratSourceHsa, points: yearPoints(run.meta, run.rows, (r) => r.hsaSpend) },
         // The inherited IRAs' part (U13): what they paid toward the year, each one's withdrawal less the part moved to
@@ -298,7 +298,7 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
         inherited: { name: copy.taxStratSourceInherited, points: yearPoints(run.meta, run.rows, inheritedPaid) },
       },
     })
-    const tops = [winner, baseline].flatMap((run) => run.rows.map((r) => r.draw.taxable + r.draw.pretax + r.draw.roth + r.hsaSpend + inheritedPaid(r)))
+    const tops = [winner, baseline].flatMap((run) => run.rows.map((r) => r.draw.taxable + pretaxPaid(r) + r.draw.roth + r.hsaSpend + inheritedPaid(r)))
     const inheritedDrawn = [winner, baseline].some((run) => run.rows.some((r) => inheritedPaid(r) > 0))
     const lattice = niceLattice(Math.max(1, ...tops))
     return {
@@ -308,7 +308,7 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
       stacks: [stack(copy.recVizWithLabel, winner), stack(copy.recVizWithoutLabel, baseline)],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      notes: [inheritedDrawn ? copy.taxStratStackOrderInherited : copy.taxStratStackOrder, ...(out !== undefined ? [out.note(false)] : []), ...rough, ...scope],
+      notes: [inheritedDrawn ? copy.taxStratStackOrderInherited : copy.taxStratStackOrder, ...pretaxGivingNote([...winner.rows, ...baseline.rows]), ...(out !== undefined ? [out.note(false)] : []), ...rough, ...scope],
       ...captionField,
       updating,
     }
@@ -483,7 +483,7 @@ export function detailsView(input: DetailsInput): DetailsView {
           ...lead(r),
           conversion: r.conversion,
           'from-taxable': r.draw.taxable,
-          'from-pretax': r.draw.pretax,
+          'from-pretax': pretaxPaid(r),
           'from-roth': r.draw.roth,
           'taxable-end': r.end.taxable,
           'pretax-end': r.end.pretax,
@@ -493,7 +493,7 @@ export function detailsView(input: DetailsInput): DetailsView {
           ...(inherited ? { 'from-inherited': ledgerRowInheritedSpent(r), 'inherited-end': (r.inherited ?? []).reduce((t, e) => t + e.end, 0) } : {}),
         },
       })),
-      notes: [...(inherited ? [...ranOut, copy.taxStratDetailsInheritedNote, ...left] : ranOut), ...(hsaLeft ? [copy.cashFlowsRunOutHsaLeft] : []), copy.investBucketTaxableHolds, ...scope],
+      notes: [...(inherited ? [...ranOut, copy.taxStratDetailsInheritedNote, ...left] : ranOut), ...(hsaLeft ? [copy.cashFlowsRunOutHsaLeft] : []), copy.investBucketTaxableHolds, ...pretaxGivingNote(run.rows), ...scope],
       updating: run.updating,
     }
   }

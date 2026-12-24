@@ -15,6 +15,7 @@ import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
+import type { TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatEnteredDollar } from '../../money'
@@ -94,8 +95,40 @@ export function printedIncomeOf(r: SplitRow): number {
   return pieces.reduce((s, x) => s + dollars(x), 0) - pastLossesOf(r)
 }
 
+/** A year's deductions as they print, one figure a line, adding up by hand: the itemized costs less the high-income cut, or the
+ *  standard deduction and the giving allowed beside it; then the senior deduction. */
+export interface PrintedDeduction {
+  /** PRESENT only in a year the itemized costs beat the standard deduction; `total` is what they come to. */
+  readonly itemized?: { readonly stateAndLocal: number; readonly homeInterest: number; readonly giving: number; readonly medical: number; readonly cut: number; readonly total: number }
+  readonly standard: number
+  readonly giving: number
+  readonly senior: number
+  readonly total: number
+}
+
+export function printedDeductionPartsOf(r: SplitRow): PrintedDeduction {
+  const p = r.taxParts
+  const senior = dollars(p.seniorBonus)
+  if (p.itemized !== undefined) {
+    const [stateAndLocal, homeInterest, giving, medical, cut] = [p.itemized.stateAndLocal, p.itemized.homeInterest, p.itemized.giving, p.itemized.medical, p.itemized.cut].map(dollars) as [number, number, number, number, number]
+    const total = stateAndLocal + homeInterest + giving + medical - cut
+    return { itemized: { stateAndLocal, homeInterest, giving, medical, cut, total }, standard: 0, giving: 0, senior, total: total + senior }
+  }
+  const total = dollars(p.deduction)
+  const giving = dollars(p.nonItemizerGiving ?? 0)
+  return { standard: total - senior - giving, giving, senior, total }
+}
+
 /** The deductions a year uses, as they print: never more than its printed income, and none against an income under $0. */
-export const printedDeductionOf = (r: SplitRow): number => Math.max(0, Math.min(printedIncomeOf(r), dollars(r.taxParts.deduction)))
+export const printedDeductionOf = (r: SplitRow): number => Math.max(0, Math.min(printedIncomeOf(r), printedDeductionPartsOf(r).total))
+
+/** Which deduction the year used and why, on a plan that holds costs to deduct; nothing on any other. Tax Estimate and
+ *  Calibration print the same words. The run counts no cost in the year the money runs out, so that year gives no reason. */
+export function deductionWords(r: SplitRow, year: number, meta: Pick<TableMeta, 'deducts'>): string[] {
+  if (meta.deducts === undefined) return []
+  const { itemized } = printedDeductionPartsOf(r)
+  return [itemized !== undefined ? slots.taxYearItemized(year, printed(itemized.total)) : slots.taxYearStandard(year, !r.ranOut)]
+}
 
 /** A year's whole taxable income as the 1040's line 15 prints it. Calibration's gains and income charts print the same one. */
 export const printedTaxableOf = (r: SplitRow): number => Math.max(0, printedIncomeOf(r) - printedDeductionOf(r))
@@ -347,7 +380,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
-    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
+    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
     notes: [
       copy.taxEstimateIncomeNote,
       ...axisPastNote(meta, plan.rows, input.timeAxis),

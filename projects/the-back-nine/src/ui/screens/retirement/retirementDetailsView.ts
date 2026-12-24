@@ -76,6 +76,8 @@ import {
   planRunsTo,
   planStyleSplit,
   premiumsOf,
+  pretaxGivingNote,
+  pretaxPaid,
   ranOutNote,
   retiredPaidRows,
   scopeLeadOf,
@@ -114,7 +116,7 @@ export const INCOME_PARTS: readonly Part[] = [
   { id: 'social-security', name: copy.rdSourceSocialSecurity, colorIndex: 9, pattern: 'solid', read: (r) => r.socialSecurity },
   { id: 'other', name: copy.rdSourceOther, colorIndex: 3, pattern: 'vlines', read: (r) => r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) },
   { id: 'taxable', name: copy.rdSourceTaxable, colorIndex: 0, pattern: 'solid', read: (r) => r.draw.taxable },
-  { id: 'pretax', name: copy.rdSourcePretax, colorIndex: 2, pattern: 'hatch', read: (r) => r.draw.pretax },
+  { id: 'pretax', name: copy.rdSourcePretax, colorIndex: 2, pattern: 'hatch', read: pretaxPaid },
   { id: 'roth', name: copy.rdSourceRoth, colorIndex: 1, pattern: 'dots', read: (r) => r.draw.roth },
   { id: 'hsa', name: copy.rdSourceHsa, colorIndex: 4, pattern: 'lines', read: (r) => r.hsaSpend },
   {
@@ -482,6 +484,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
           windowNote,
           ...outNotes,
           ...(sums.some((x) => x.parts[INCOME_PARTS.findIndex((p) => p.id === 'taxable')]! > 0) ? [copy.investBucketTaxableHolds] : []),
+          ...pretaxGivingNote(sides.flatMap((s) => inWindow(s))),
           ...leftOutOf(sides.flatMap(inWindow), copy.rdNotKeptShares, copy.rdLeftOverShares),
           ...tail,
         ],
@@ -579,7 +582,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
         ...(first === undefined || last === undefined || share === null ? [] : [slots.rdShare(pctWords(share), yearOf(side.meta, first), yearOf(side.meta, last), market)]),
         largest === '0' ? slots.rdNoneShortDrawn(out.year, ages, market, spends) : slots.rdShortDrawn(out.year, ages, market, { fig: largest, year: most.year }, spends),
       ],
-      notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null ? leftOutOf(rows, slots.rdNotKeptShortNote(pctWords(share)), slots.rdLeftOverShortNote(pctWords(share))) : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...tail],
+      notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null ? leftOutOf(rows, slots.rdNotKeptShortNote(pctWords(share)), slots.rdLeftOverShortNote(pctWords(share))) : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...pretaxGivingNote(rows), ...tail],
     }
   }
   // No retired year to draw: where the money ran out first, its note alone says why; else the plain words.
@@ -631,7 +634,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       metrics: [share === null ? slots.rdShareNone(market) : slots.rdShare(pctWords(share), from, through, market), short.line],
       // The columns draw every dollar paid; the share leaves out income past spending, said only where a year has some, with the
       // metric's own figure. The legend always names "From taxable" here (no `whenDrawn`), so what "Taxable" holds is always said.
-      notes: [...(share !== null ? leftOutOf(rows, slots.rdNotKeptNote(pctWords(share)), slots.rdLeftOverNote(pctWords(share))) : []), copy.investBucketTaxableHolds, ...tail],
+      notes: [...(share !== null ? leftOutOf(rows, slots.rdNotKeptNote(pctWords(share)), slots.rdLeftOverNote(pctWords(share))) : []), copy.investBucketTaxableHolds, ...pretaxGivingNote(rows), ...tail],
     }
   }
   const total = tops.reduce((a, b) => a + b, 0)

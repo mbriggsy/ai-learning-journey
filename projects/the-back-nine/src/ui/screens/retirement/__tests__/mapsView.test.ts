@@ -5,6 +5,7 @@ import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { LedgerAfterRunOut, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { DEDUCTING_RETIRED, DEDUCTING_WORKING } from '../../../__tests__/deductingPlans'
 import { copy, slots } from '../../../copy'
 import { tableRunFor, type TableMeta, type TableView } from '../../../workbench/tableRun'
 import { formatTableDollars, payCheckNotes } from '../../../workbench/yearTableChrome'
@@ -22,11 +23,14 @@ import { MAP_GAP_MIN, mapsView, type MapNode, type MapsInput, type MapsView } fr
 
 type Run = { readonly name: string; readonly meta: TableMeta; readonly view: TableView; readonly rows: readonly LedgerYearRow[]; readonly after?: LedgerAfterRunOut | null }
 
-/** Every dev seed's table runs in both futures, from the same request the page makes (`tableRunFor`; a working seed at a
+/** Every dev seed, and the two plans with the whole Tax deductions card filled. */
+const PLANS = { ...DEV_SEEDS, deductingRetired: DEDUCTING_RETIRED, deductingWorking: DEDUCTING_WORKING }
+
+/** Every plan's table runs in both futures, from the same request the page makes (`tableRunFor`; a working seed at a
  *  band four years out, its lifestyle track). */
 function seedRuns(names?: readonly string[], track: 'lifestyle' | 'floor' = 'lifestyle'): Run[] {
   const out: Run[] = []
-  for (const [name, draft] of Object.entries(DEV_SEEDS)) {
+  for (const [name, draft] of Object.entries(PLANS)) {
     if (names !== undefined && !names.includes(name)) continue
     let run = tableRunFor({ kind: 'headline', tier: 'final', draft, inputKey: 'k' } as unknown as ModelAnswer)
     if (run.kind === 'withheld' && run.reason === 'no-date-answer') {
@@ -96,7 +100,7 @@ describe('mapsView — the balance over every dev seed, both futures', () => {
       const v = cashFlowsView(mapsInput(run, { tab: 'summary' }))
       if (v.body.kind !== 'table') throw new Error(run.name)
       const ids = leavesOf(v.body.columns).map((l) => l.id)
-      const [moneyIn, moneyOut] = [/^(pay|other)-\d$|^social-security$|^draw-|^hsa-spend$|^other-inflows$/, /^(spending|aca-net|medicare|medicare-extras|income-tax|tax-on-pay|payroll|kept-in-taxable|one-time-kept)$|^put-in-|^inherited-\d-moved$/]
+      const [moneyIn, moneyOut] = [/^(pay|other)-\d$|^social-security$|^draw-|^hsa-spend$|^ira-gift$|^other-inflows$/, /^(spending|aca-net|medicare|medicare-extras|income-tax|tax-on-pay|payroll|kept-in-taxable|one-time-kept)$|^put-in-|^inherited-\d-moved$/]
       run.rows.forEach((r, k) => {
         const row = v.body.kind === 'table' ? v.body.rows[k]! : null
         const cell = (id: string) => row!.cells[id]?.value ?? 0
@@ -264,7 +268,7 @@ describe('mapsView — one source of truth: every leaf is the Summary’s own ce
   // Lifestyle runs and a floor-band run (its spending after work the essentials, `meta.track === 'floor'`),
   // `surpluswidest` (its other income: leaf `other-0`) and `dateinherit` (an inheritance: leaves `other-inflows-0` and
   // `one-time-kept`, gap 5's U5).
-  for (const run of [...seedRuns(['retired', 'dip', 'tablewidest', 'surpluswidest', 'dateinherit']), ...seedRuns(['dip'], 'floor').map((r) => ({ ...r, name: `${r.name} floor` }))]) {
+  for (const run of [...seedRuns(['retired', 'dip', 'tablewidest', 'surpluswidest', 'dateinherit', 'deductingRetired']), ...seedRuns(['dip'], 'floor').map((r) => ({ ...r, name: `${r.name} floor` }))]) {
     it(`${run.name} ${run.view}: each leaf's id, field and printed words match the Summary's cell in every year`, () => {
       const input = (drill: SummaryDrill | null): CashFlowsInput => ({
         tab: 'summary',
@@ -310,6 +314,7 @@ describe('mapsView — one source of truth: every leaf is the Summary’s own ce
         }
       }
       expect(checked, '[test setup] leaves checked').toBeGreaterThan(20)
+      if (run.name === 'deductingRetired') expect(ids.has('ira-gift'), '[test setup] it gives from an IRA').toBe(true)
       if (run.name === 'surpluswidest') expect(ids.has('other-0'), '[test setup] surpluswidest reaches other income').toBe(true)
       if (run.name === 'dateinherit') expect(['other-inflows-0', 'one-time-kept'].every((id) => ids.has(id)), '[test setup] dateinherit reaches its inheritance').toBe(true)
     })

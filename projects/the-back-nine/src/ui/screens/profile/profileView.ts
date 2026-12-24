@@ -70,6 +70,7 @@ import { formatEpochDay } from './drawers/balancesFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
+import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { lifePolicyNotes } from './drawers/lifeInsuranceFields'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
@@ -410,16 +411,33 @@ export const oneTimeTargetOf = (item: OneTimeInflow, index: number): DrawerTarge
 export const oneTimeKindWord = (item: OneTimeInflow): string => ONE_TIME_CARD[item.kind].kind
 
 /** Income's Tax deductions card (lane tax-b5), there on every plan: blank, nothing is owed. A figure typed for another year
- *  than the plan's first keeps its own year on the row, and the note says B9 leaves it out. */
+ *  than the plan's first keeps its own year on the row, and the note says B9 leaves it out; so does a property tax or giving
+ *  figure not yet said to be in their expenses. */
 function taxDeductionsCard(d: ScenarioDraft): CardView {
   const loss = d.lossCarryover
+  const said = d.taxDeductions
+  const counted = countedDeductions(d)
+  const yearly = (amount: number | undefined): string => (amount === undefined ? copy.taxDeductionsNone : slots.taxDeductionsRowYearly(dollars(amount)))
+  const waiting = [waitsForExpenses(said?.propertyTax), waitsForExpenses(said?.giving)]
+  const notes = [
+    ...(lossFromAnotherYear(d) ? [slots.taxDeductionsLossOldCard(loss!.year, d.startCalendarYear)] : []),
+    ...(waiting.includes(true) ? [slots.taxDeductionsWaiting(waiting[0] && waiting[1] ? 'both' : waiting[0] ? 'property tax' : 'giving')] : []),
+  ]
   return {
     id: 'tax-deductions',
     kind: copy.taxDeductionsKind,
     icon: 'tax-deductions',
     name: copy.taxDeductionsName,
-    rows: [{ label: slots.taxDeductionsLoss(loss?.year ?? d.startCalendarYear), value: loss === undefined ? copy.taxDeductionsNone : dollars(loss.amount) }],
-    ...(lossFromAnotherYear(d) ? { note: slots.taxDeductionsLossOldCard(loss!.year, d.startCalendarYear) } : {}),
+    rows: [
+      { label: slots.taxDeductionsLoss(loss?.year ?? d.startCalendarYear), value: loss === undefined ? copy.taxDeductionsNone : dollars(loss.amount) },
+      { label: copy.taxDeductionsRowPropertyTax, value: yearly(said?.propertyTax?.amount) },
+      { label: copy.taxDeductionsRowGiving, value: yearly(said?.giving?.amount) },
+      // The rest show once they count: blank, they would add three rows of nothing to every plan.
+      ...(counted.homeLoans.length > 0 ? [{ label: copy.taxDeductionsRowLoans, value: counted.homeLoans.map((l) => l.name).join(', ') }] : []),
+      ...(counted.medical ? [{ label: copy.taxDeductionsRowMedical, value: counted.care ? copy.taxDeductionsCountedCare : copy.taxDeductionsCounted }] : []),
+      ...(counted.fromIra ? [{ label: copy.taxDeductionsRowFromIra, value: copy.profileYes }] : []),
+    ],
+    ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
     target: { kind: 'tax-deductions' },
   }
 }

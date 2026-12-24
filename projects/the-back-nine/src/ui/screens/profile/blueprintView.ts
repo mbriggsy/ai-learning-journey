@@ -626,8 +626,12 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
     })
   // Where left over income goes, and Tax deductions, are tiles only once answered: they owe nothing, and blank would add a row
   // to every plan.
-  const answered: Readonly<Record<string, boolean>> = { 'retired-income': d.retiredIncomeLeft !== undefined, 'tax-deductions': d.lossCarryover !== undefined }
-  const income = incomeView(d, readOnly, balances).cards.filter((c) => answered[c.id] ?? true)
+  const income = incomeView(d, readOnly, balances).cards.flatMap((c) => {
+    if (c.id === 'retired-income') return d.retiredIncomeLeft === undefined ? [] : [c]
+    if (c.id !== 'tax-deductions') return [c]
+    const rows = c.rows.filter((r) => r.value !== copy.taxDeductionsNone)
+    return rows.length > 0 ? [{ ...c, rows }] : []
+  })
   // The household's own income (a both-people inheritance or gift): a "Both of you" row under the two cells, the Expenses
   // lane's shape (gap 5's U4). Absent while there is none.
   const sharedIncome = income.filter((c) => ownerOf(d, c.target) === null).map((c) => tileOf(c, c.id === 'tax-deductions' ? { ...iseLegend('income'), label: copy.taxDeductionsKind } : iseLegend('income')))

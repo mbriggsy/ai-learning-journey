@@ -74,6 +74,7 @@ import { loanSchedule } from './loanSchedule'
 import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
 import { countedLoss } from './lossCarryover'
 import { countsLifeInsurance, lifeInsuranceParams } from './lifeInsurance'
+import { itemizedParamsFor } from './taxDeductions'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice } from './marketplaceFigures'
 import { cobraInYear, composeCover, type ComposedCover, type PersonCoverInput } from '@engine/healthcareStreams'
@@ -1044,6 +1045,8 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // A capital loss from past years (lane tax-b5): PRESENCE-keyed, so blank, $0 and an older year's figure build one run. A
   // household the early return above leaves with no overlay is charged no tax at all, so its loss has nothing to lower.
   const loss = countedLoss(d)
+  // What their tax return may deduct (lane tax-b5's Build B), PRESENCE-keyed the same way.
+  const itemized = itemizedParamsFor(d, sources.pretaxByPerson, horizonYears, priceShift)
   // The mix that shifts: the yield moves with it, by the change in the estimate between today's mix and the target's.
   const path = liveMixPath(d)
   const shift =
@@ -1115,6 +1118,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     ...(oneTimeInflows.length > 0 ? { oneTimeInflows } : {}),
     taxableYield: { pool, built, ...(shift !== undefined ? { shift } : {}) },
     ...(loss !== undefined ? { capitalLossCarryover: loss } : {}),
+    ...(itemized !== undefined ? { itemized } : {}),
   }
 }
 

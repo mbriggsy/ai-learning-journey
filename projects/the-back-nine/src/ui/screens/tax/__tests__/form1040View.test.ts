@@ -87,6 +87,7 @@ describe('form1040View', () => {
     const { all } = linesOf(rowsOf(DEV_SEEDS.retired))
     const blanks = all.filter((l) => l.amount === null)
     expect(blanks.map((l) => l.line)).toEqual(['10', '12f', '13b', '17', '19, 20'])
+    expect(all.find((l) => l.line === '12e')!.why).toBe('To compare it with your own costs, fill in the Tax deductions card under Profile → Income.')
     for (const b of blanks) expect((b.why ?? '').length, b.line).toBeGreaterThan(0)
   })
 

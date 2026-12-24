@@ -247,6 +247,9 @@ export interface ScenarioDraft
       // A capital loss carried over from past years (schema version 37; lane tax-b5; ABSENT = not answered, which runs as no
       // loss). A USER FACT carried via `...draft` at Save, with the year he typed it for, never re-stamped with a newer one.
       | 'lossCarryover'
+      // What they may deduct on their tax return (schema version 42; lane tax-b5; ABSENT = not answered, the standard
+      // deduction every year). A USER FACT carried via `...draft` at Save.
+      | 'taxDeductions'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

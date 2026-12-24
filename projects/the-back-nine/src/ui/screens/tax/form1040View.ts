@@ -12,7 +12,9 @@
 import { copy, slots } from '../../copy'
 import type { RunRows } from '../retirement/cashFlowsView'
 import type { MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, pastLossesOf, pastLossesWords, printed, printedSigned, stateClauseIn, yearTaxNotes, type SplitRow } from './taxEstimateView'
+import { charitableGiving, medicalDeductionFloor } from '@engine/constants'
+import type { TableMeta } from '../../workbench/tableRun'
+import { chosenYear, dollars, pastLossesOf, pastLossesWords, printed, printedDeductionPartsOf, printedSigned, stateClauseIn, yearTaxNotes, type SplitRow } from './taxEstimateView'
 
 export interface FormLine {
   /** The form's own line number, or two that share a row; empty for a part of the row above and for lines off the form. */
@@ -57,8 +59,11 @@ export interface Form1040Input {
 
 const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + dollars(x), 0)
 
-/** The form's lines for one row, in its order. */
-export function formSections(r: SplitRow, year: number, statePriced: boolean): readonly FormSection[] {
+/** A share of income as its lines name it: "7.5", "0.5". */
+const percentOf = (share: number): string => String(Math.round(share * 1000) / 10)
+
+/** The form's lines for one row, in its order. `deducts`: what the plan's run could deduct (`TableMeta.deducts`). */
+export function formSections(r: SplitRow, year: number, { statePriced, deducts }: Pick<TableMeta, 'statePriced' | 'deducts'>): readonly FormSection[] {
   const p = r.taxParts
   const wages = sum(r.payTaxableByPerson)
   const qualified = dollars(p.qualifiedDividends)
@@ -75,8 +80,9 @@ export function formSections(r: SplitRow, year: number, statePriced: boolean): r
     ...(r.otherIncomeByPerson.some((o) => dollars(o.taxable) > 0) ? [copy.form1040AdditionalWhy] : []),
   ]
   const total = wages + dividends + retirement + security + gain + additional
-  const bonus = dollars(p.seniorBonus)
-  const standard = dollars(p.deduction) - bonus
+  const used = printedDeductionPartsOf(r)
+  const { itemized } = used
+  const given = dollars(r.iraGift?.total ?? 0)
   const tax = sum([p.ordinaryTax, p.gainsTax])
   const extra = sum([p.surtax, p.additionalMedicare])
   const unknown = dollars(p.unknownKindTax)
@@ -92,6 +98,21 @@ export function formSections(r: SplitRow, year: number, statePriced: boolean): r
     ...(r.workingYear !== undefined ? [line('', copy.form1040Payroll, payroll)] : []),
   ]
   const part = (label: string, n: number, no = ''): FormLine[] => (dollars(n) === 0 ? [] : [line(no, label, n, { role: 'part' })])
+  const deductionLines: FormLine[] =
+    itemized !== undefined
+      ? [
+          line('12e', copy.form1040Itemized, itemized.total, { why: copy.form1040ItemizedWhy }),
+          ...part(copy.form1040PartStateLocal, itemized.stateAndLocal),
+          ...part(copy.form1040PartHomeLoans, itemized.homeInterest),
+          ...part(slots.form1040PartGiving(percentOf(charitableGiving.value.floorShareOfIncome)), itemized.giving),
+          ...part(slots.form1040PartMedical(percentOf(medicalDeductionFloor.value)), itemized.medical),
+          ...(itemized.cut > 0 ? [signed('', copy.form1040PartCut, -itemized.cut, { role: 'part' })] : []),
+          blank('12f', copy.form1040Charity, copy.form1040CharityItemized),
+        ]
+      : [
+          line('12e', copy.form1040Standard, used.standard, { why: deducts === undefined ? copy.form1040StandardWhy : r.ranOut ? copy.form1040StandardRanOut : copy.form1040StandardLarger }),
+          deducts?.giving === true ? line('12f', copy.form1040Charity, used.giving, given > 0 ? { why: copy.form1040CharityFromIra } : {}) : blank('12f', copy.form1040Charity, copy.form1040CharityNone),
+        ]
   return [
     {
       id: 'income',
@@ -101,6 +122,7 @@ export function formSections(r: SplitRow, year: number, statePriced: boolean): r
         line('2a', copy.form1040TaxFree, p.taxFreeInterest, { role: 'part' }),
         line('3a', copy.form1040Qualified, qualified, { role: 'part' }),
         line('2b, 3b', copy.form1040Dividends, dividends, { why: copy.form1040DividendsWhy }),
+        ...(given > 0 ? [line('4a, 5a', copy.form1040RetirementAll, retirement + given, { role: 'part', why: slots.form1040GivenWhy(printed(given)) })] : []),
         line('4b, 5b', copy.form1040Retirement, retirement, { why: copy.form1040RetirementWhy }),
         ...part(copy.form1040RetirementDraw, p.pretaxTaxed),
         ...part(copy.form1040RetirementConversion, r.conversion),
@@ -118,12 +140,11 @@ export function formSections(r: SplitRow, year: number, statePriced: boolean): r
       id: 'deductions',
       title: copy.form1040Deductions,
       lines: [
-        line('12e', copy.form1040Standard, standard, { why: copy.form1040StandardWhy }),
-        blank('12f', copy.form1040Charity, copy.form1040NotCounted),
-        line('13a', copy.form1040Senior, bonus),
+        ...deductionLines,
+        line('13a', copy.form1040Senior, used.senior),
         blank('13b', copy.form1040Business, copy.form1040NotCounted),
-        line('14', copy.form1040DeductionTotal, standard + bonus, { role: 'total' }),
-        line('15', copy.form1040Taxable, total - standard - bonus, { role: 'total', ...(dollars(p.gainTaxable) > 0 ? { why: copy.form1040TaxableWhy } : {}) }),
+        line('14', copy.form1040DeductionTotal, used.total, { role: 'total' }),
+        line('15', copy.form1040Taxable, total - used.total, { role: 'total', ...(dollars(p.gainTaxable) > 0 ? { why: copy.form1040TaxableWhy } : {}) }),
       ],
     },
     {
@@ -166,7 +187,7 @@ export function form1040View(input: Form1040Input): Form1040View {
     filing: row.filing === 'mfj' ? copy.form1040Joint : copy.form1040Single,
     scrubber,
     heading: scrubber.years[scrubber.index]!.text,
-    sections: formSections(row, year, plan.meta.statePriced),
+    sections: formSections(row, year, plan.meta),
     notes: [
       ...(input.cutLine != null ? [input.cutLine] : []),
       ...(plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),

@@ -584,7 +584,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
       expect.arrayContaining([
         'Market drop now and Market drop when you stop show better odds than your plan without Guardrails. Smaller savings mean smaller required withdrawals and investment income. Less income can keep the marketplace discount or lower Medicare’s income surcharge.',
         'Social Security shows better odds than your plan without Guardrails. Less income can keep the marketplace discount or lower Medicare’s income surcharge. That can save more than the benefit you lose.',
-        'Longer life shows better odds than your plan without Guardrails. When you both live longer, you have more years together, with two Social Security benefits and joint tax brackets. Those years can cost your savings less than years on your own.',
+        'Longer life shows better odds than your plan without Guardrails. When you both live longer, you have more years together. Those years can have more income, such as two Social Security benefits, and joint tax brackets. They can cost your savings less than years on your own.',
         'Higher inflation shows better odds than your plan without Guardrails. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also keep the marketplace discount or lower Medicare’s income surcharge.',
         'Combined includes Market drop now, Market drop when you stop, Social Security, Longer life and Higher inflation, whose own bars show better odds than your plan without Guardrails.',
       ]),
@@ -600,7 +600,7 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(v.description).toContain('Your plan on the essentials alone comes first, as an outlined bar. Combined comes last, as a cross-hatched bar.')
     expect(v.notes[0]).toBe('Higher taxes keeps your plan on the essentials alone at 7 of 10 futures. It can still lower your odds. Together the stresses hit harder: Combined shows 4 of 10 futures.')
     expect(v.notes).toContain(
-      'Longer life shows better odds than your plan on the essentials alone. When you both live longer, you have more years together, with two Social Security benefits and joint tax brackets. Those years can cost your savings less than years on your own.',
+      'Longer life shows better odds than your plan on the essentials alone. When you both live longer, you have more years together. Those years can have more income, such as two Social Security benefits, and joint tax brackets. They can cost your savings less than years on your own.',
     )
     expect(v.notes).toContain('Combined includes Longer life, whose own bar shows better odds than your plan on the essentials alone.')
     expect(v.readsAt.at(-1), 'the ring’s own line still says which spending').toBe('These odds use the essentials alone, not your full spending.')
@@ -844,7 +844,7 @@ describe('stressTrayView — the sentence rows', () => {
     expect(health.rows.find((r) => r.id === 'longer-life')).toMatchObject({ label: 'Everyone in your plan lives longer than B9 estimates', value: '5 years longer', slider: { min: 1, max: 10, step: 1, value: 5 } })
     expect(slots.stressYearsLonger(1)).toBe('1 year longer')
     expect(slots.stressAboveCoupleYears([copy.stressLongerLife])).toBe(
-      'Longer life shows better odds than your plan. When you both live longer, you have more years together, with two Social Security benefits and joint tax brackets. Those years can cost your savings less than years on your own.',
+      'Longer life shows better odds than your plan. When you both live longer, you have more years together. Those years can have more income, such as two Social Security benefits, and joint tax brackets. They can cost your savings less than years on your own.',
     )
     // Market drop now, a percent of the stocks held, from its 20% start; the tray's sentence says when.
     expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall at the start of your plan', value: '20% stock drop', slider: { min: 5, max: 50, step: 5, value: 20 } })

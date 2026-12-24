@@ -6,7 +6,7 @@ Built 2026-12-23 on `lane-ss`, in one saved-shape step (31). This is the record;
 ## What he gets
 
 - **One box, "Social Security pays this much less", in percent,** in each person's Social Security drawer. It is one figure for both of
-  them, and it is blank until he fills it in. Blank is full benefits.
+  them, and it is blank until he fills it in. Blank is the benefits he entered.
 - With a figure in, his date, his odds, the yearly tables, the recommendation, the what-ifs and Stress Test all count the smaller benefits.
 - The Income cards, Settings and the screen that opens a saved plan show it beside the figures he entered, which stay as entered.
 - Every page that prints Social Security dollars says it is on: Social Security, Cash Flows and its file, Snapshot, Probability's

@@ -22,6 +22,9 @@ a year), `healthOverlay.premiumsByPerson` (who pays what), `intakeMap.coverInput
 ## Forks taken
 - Whole years. A year that is part COBRA is charged at the dearer of COBRA and the marketplace, with no discount. A stop in the
   past is known only to the year, so its COBRA years are all part years.
+- The year someone turns 65, with their birth month in: that same plan's price for the months before the birthday, then Medicare. COBRA's
+  second year is COBRA's own price where those months are six or fewer and the stop is known to the start of a year; otherwise the
+  dearer of the two, as any part year.
 - "Could they join?" is one yes or no. B9 never asks what that plan costs, so a Yes can leave the discount too low; the card says so.
 - No third price list. Where one is on the marketplace and one is not, the benchmark is held at the marketplace plan's own price,
   so the discount can never pay for the other plan. It leans gloomy, by up to the household's own share of the benchmark.

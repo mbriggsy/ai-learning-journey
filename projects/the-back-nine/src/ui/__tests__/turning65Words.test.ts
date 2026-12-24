@@ -29,7 +29,7 @@ const run = (d: ScenarioDraft, paths = 60): { readonly readout: HealthReadout; r
   if (many.indeterminate || many.infeasible || steady.indeterminate || steady.infeasible) throw new Error('unexpected refusal')
   return { readout: many.distribution.healthReadout!, rows: steady.distribution.ledgerRows! }
 }
-const seed = (key: 'health' | 'healthline' | 'birthmonthhealth'): ScenarioDraft => {
+const seed = (key: 'health' | 'healthline' | 'birthmonthhealth' | 'healthcobra'): ScenarioDraft => {
   const d = DEV_SEEDS[key] as ScenarioDraft
   expect(d.startCalendarYear, '[non-vacuity] the years below are read off this start').toBe(START)
   return d
@@ -151,8 +151,8 @@ describe('each of you', () => {
   it('one bar holds both, named as both, with its months under the chart; its marketplace dollars sit before 65', () => {
     for (const [view, steady] of [[peopleFromReadout(known.readout.byPerson, ctx, false)!, false], [peopleFromRows(known.rows, ctx, false), true]] as const) {
       const [alex, sam] = view.people
-      expect(alex!.years.find((y) => y.year === 2030)!.point).toContain('Marketplace cover after the discount, then Medicare and the premiums beyond Part B')
-      expect(sam!.years.find((y) => y.year === 2030)!.point).toContain('Marketplace cover, after the discount')
+      expect(alex!.years.find((y) => y.year === 2030)!.point).toContain('Marketplace cover after any discount, then Medicare and the premiums beyond Part B')
+      expect(sam!.years.find((y) => y.year === 2030)!.point).toContain('Marketplace cover, after any discount')
       expect(alex!.lines).toEqual(['In 2030, B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.'])
       expect(sam!.lines).toEqual(['In 2032, B9 counts 9 months of marketplace cover for Sam, then 3 months of Medicare.'])
       if (steady) {
@@ -225,6 +225,19 @@ describe('Health Care’s Medicare notes', () => {
     // January has no months before it, and nobody asked for a price for someone 65 in the plan's first year.
     expect(retired(withMonths(seed('health'), [1, 1]))).toEqual([])
     expect(retired(agedIn2026([65, 59]))).toEqual([blankLine('Sam’s', 'Sam', 2032)])
+  })
+
+  it('COBRA then the marketplace, and a former employer’s plan until Medicare: the same two lines, and those months are never called marketplace cover', () => {
+    expect(retired(seed('healthcobra'))).toEqual([blankLine('Alex’s', 'Alex', 2030), blankLine('Sam’s', 'Sam', 2032)])
+    expect(retired(withMonths(seed('healthcobra'), [6, 10]))).toEqual([
+      'In 2030, B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.',
+      'In 2032, B9 counts 9 months of cover before Medicare for Sam, then 3 months of Medicare.',
+      BARS,
+    ])
+    // Nobody on the marketplace, so no marketplace price at all: the line still speaks.
+    const { enrolledPremiumMonthlyToday: _plan, slcspMonthlyToday: _benchmark, ...health } = seed('healthcobra').health
+    const former = { kind: 'former-employer', premiumMonthlyToday: 420 } as const
+    expect(retired({ ...seed('healthcobra'), health: { ...health, preMedicareCoverByPerson: [former, former] } })).toEqual([blankLine('Alex’s', 'Alex', 2030), blankLine('Sam’s', 'Sam', 2032)])
   })
 
   it('with someone working, only where bought cover would have filled those months', () => {

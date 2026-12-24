@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import type { HealthPersonBand, HealthPersonReadout, HealthPersonYear, LedgerYearRow, PersonPremiums } from '@shared/model'
 import { copy, slots } from '../../../copy'
 import type { TablePerson } from '../../../workbench/tableRun'
-import { peopleFromReadout, peopleFromRows, type HealthPeopleContext } from '../healthPeopleView'
+import { turning65Line } from '../../../turning65Words'
+import { coverOf, peopleFromReadout, peopleFromRows, type HealthPeopleContext } from '../healthPeopleView'
 
 const who = (label: string, currentAge: number): TablePerson => ({ label, mid: label, possessive: `${label}’s`, pronoun: `${label}’s`, you: false, currentAge, lastAge: 95 })
 const ctx = (over: Partial<HealthPeopleContext> = {}): HealthPeopleContext => ({ people: [who('Alex', 63), who('Sam', 60)], startCalendarYear: 2026, calendarAxis: false, ...over })
@@ -57,6 +58,14 @@ describe('across the futures', () => {
     expect(former.people[1]!.years[0]!.point).toBe(slots.healthPersonYearPoint('Sam’s age', 60, 2026, 'other', '5,000', false))
     expect(former.lines).toContain(copy.healthPeopleOtherCover)
     expect(across().lines).not.toContain(copy.healthPeopleOtherCover)
+  })
+
+  it('the year they turn 65 on another plan than the marketplace’s: one bar for both, and the months are never called marketplace cover', () => {
+    expect(coverOf(year(5, 4_000, { marketplaceFraction: 0, otherFraction: 1, medicareFraction: 1 }))).toBe('other-then-medicare')
+    expect(coverOf(year(5, 4_000, { marketplaceFraction: 1, medicareFraction: 1 }))).toBe('marketplace-then-medicare')
+    const sixty = { mid: 'Sam', currentAge: 60, birthMonth: 6 }
+    expect(turning65Line(sixty, 5, 'other-then-medicare', 2031)).toBe('In 2031, B9 counts 5 months of cover before Medicare for Sam, then 7 months of Medicare.')
+    expect(turning65Line(sixty, 5, 'marketplace-then-medicare', 2031)).toBe('In 2031, B9 counts 5 months of marketplace cover for Sam, then 7 months of Medicare.')
   })
 
   it('a year the discount covers whole is a real $0, and keeps its place', () => {

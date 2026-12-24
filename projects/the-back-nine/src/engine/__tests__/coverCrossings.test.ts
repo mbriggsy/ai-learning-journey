@@ -11,7 +11,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
+import { cobraInYear } from '@engine/healthcareStreams'
 import { simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { partYearsFor } from '@engine/turning65'
 import type { SimulationParams } from '@shared/model'
 import { buildDateInput, buildSpineParams, chargesMedicareOnceAnswered, missingRequiredFacts, stateTaxForRun } from '@intake/intakeMap'
 import { applyStress, planFacts } from '@intake/stress'
@@ -106,5 +108,80 @@ describe('no savings, no other income and no marketplace price: a former employe
     expect(overlay.healthcareEnabled).toBe(true)
     expect([overlay.enrolledPremium![0], overlay.slcsp![0]]).toEqual([5_040, 0])
     expect(stateTaxForRun(draft(420))).toBe('NC')
+  })
+})
+
+describe('the year someone turns 65 with cover off the marketplace: that plan for the months before the birthday, then Medicare', () => {
+  // Alex, 64, stopped at 64 and was born in June: five months of 2027 before Medicare, seven on it. Every price typed for 2026 has
+  // grown (703/624) / 1.0241 = 1.1000904 by 2027. Medicare in 2027 is $209.40 a month, over 1.0241. Money is all Roth, so the only
+  // income is Alex's pension.
+  const { rothConversion: _roth, ...base } = DEV_SEEDS.health
+  const GROWN = 703 / 624 / 1.0241
+  const PART_B = 209.4 / 1.0241
+  const plan = (samAge: number, pension: number, health: Partial<ScenarioDraft['health']>): ScenarioDraft => {
+    const [alex, sam] = base.people
+    return {
+      ...base,
+      retirementState: 'FL',
+      people: [
+        { ...alex, birthYear: 1962, birthMonth: 6, currentAge: 64, retirementAge: 64, socialSecurityClaimAge: 70 },
+        { ...sam, birthYear: 2026 - samAge, currentAge: samAge, retirementAge: samAge, socialSecurityClaimAge: 70 },
+      ],
+      medicareExtrasByPerson: [{ kind: 'none' }, { kind: 'none' }],
+      enteredAccounts: [{ ...base.enteredAccounts[0]!, kind: 'roth-ira', valueToday: 2_000_000 }],
+      incomeStreams: pension === 0 ? [] : [{ ownerIndex: 0, type: 'pension', annualRealToday: pension, startAge: 60, colaMode: 'real-flat', survivorPct: 1 }],
+      health: { ...base.health, irmaaMagiSeed: [80_000, 80_000], ...health },
+    }
+  }
+  const coversIn = (rows: ReturnType<typeof rowsOf>) => rows.slice(0, 3).map((r) => r.premiumsByPerson.map((p) => p.cover))
+
+  it('COBRA into the June they turn 65: COBRA’s own price for five months, though the marketplace costs more, and no discount', () => {
+    // COBRA is $950 a month, the marketplace $1,500. 2026: 12 x 950 = $11,400. 2027: the 18 months run to the end of June, so the five
+    // before the birthday are all COBRA's: 5 x 950 x 1.1000904 = $5,225.43. Medicare: Sam's 12 months and Alex's 7.
+    const d = plan(69, 0, { enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_500, preMedicareCoverByPerson: [{ kind: 'cobra', premiumMonthlyToday: 950 }, { kind: 'marketplace' }] })
+    const rows = rowsOf(buildSpineParams(d)!)
+    expect(rows[0]!.premiums.acaNet).toBeCloseTo(11_400, 6)
+    expect(rows[1]!.premiums.acaNet).toBeCloseTo(5_225.43, 2)
+    expect(rows[1]!.premiums.medicare).toBeCloseTo(19 * PART_B, 2)
+    expect(rows[2]!.premiums.acaNet).toBe(0)
+    expect(coversIn(rows)).toEqual([['other', 'medicare'], ['other-then-medicare', 'medicare'], ['medicare', 'medicare']])
+    expect(rows[1]!.acaIncome, 'no discount to figure').toBeUndefined()
+  })
+
+  it('a former employer’s plan until June beside the other one’s marketplace cover: five months at its own price, and the discount is Sam’s alone, over all twelve', () => {
+    // Alex's plan is $420 a month: 5 x 420 x 1.1000904 = $2,310.19. Sam is 60, then 61: the age curve's 2.714 and 2.810. Sam's own plan
+    // is $900 a month and the benchmark $800: 12 x 900 x (2.810 / 2.714) x 1.1000904 = $12,301.23, and $10,934.43.
+    // The income is $64,000: 302.9% of two people's $21,640, so their share is 10.22%, $6,540.80. The discount is 10,934.43 - 6,540.80 =
+    // $4,393.63, and Sam pays $7,907.60. Medicare: Alex's 7 months.
+    const d = plan(60, 64_000, { enrolledPremiumMonthlyToday: 900, slcspMonthlyToday: 800, preMedicareCoverByPerson: [{ kind: 'former-employer', premiumMonthlyToday: 420 }, { kind: 'marketplace' }] })
+    const rows = rowsOf(buildSpineParams(d)!)
+    const year = rows[1]!
+    expect(year.acaIncome).toBeCloseTo(64_000, 6)
+    expect(year.premiumsByPerson.map((p) => p.acaNet)).toEqual([expect.closeTo(5 * 420 * GROWN, 2), expect.closeTo(7_907.6, 1)])
+    expect(year.premiums.acaNet).toBeCloseTo(10_217.79, 1)
+    expect(year.premiums.medicare).toBeCloseTo(7 * PART_B, 2)
+    expect(coversIn(rows)).toEqual([['other', 'marketplace'], ['other-then-medicare', 'marketplace'], ['medicare', 'marketplace']])
+    // With the month blank Alex is on Medicare all year, and Sam pays the very same.
+    const [alex, sam] = d.people
+    const { birthMonth: _blank, ...noMonth } = alex
+    const whole = rowsOf(buildSpineParams({ ...d, people: [noMonth, sam] })!)[1]!
+    expect(whole.premiumsByPerson.map((p) => p.acaNet)).toEqual([0, expect.closeTo(year.premiumsByPerson[1]!.acaNet, 6)])
+    expect(whole.premiums.medicare).toBeCloseTo(12 * PART_B, 2)
+  })
+
+  it('COBRA’s second year, by the months someone needs of it: six are COBRA’s own, a seventh may be the marketplace’s, and so may any where the stop’s month isn’t known', () => {
+    expect([5, 6, 7, 12].map((months) => cobraInYear(0, 1, true, months))).toEqual(['cobra', 'cobra', 'dearer', 'dearer'])
+    expect([cobraInYear(0, 1, false, 5), cobraInYear(-1, 1, false, 5), cobraInYear(0, 2, true, 5)]).toEqual(['dearer', 'dearer', null])
+  })
+
+  it('the discount’s stretches hold whoever is on the marketplace alone; with everyone on it, they are the plain ones', () => {
+    const people = [{ currentAge: 64, birthMonth: 6 }, { currentAge: 60 }]
+    const parts = (marketplace: readonly number[]) => ({ marketplace, other: [] })
+    expect(partYearsFor(people, undefined, [parts([0, 0]), parts([10, 12])])![1]!.stretches).toEqual([{ months: 12, share: 1 }])
+    expect(partYearsFor(people, undefined, [parts([0, 0]), parts([0, 0])])![1]!.stretches).toEqual([])
+    // Prices for the months held, at 3.000 and 2.810: 5 x 3 = 15 and 12 x 2.81 = 33.72.
+    const both = partYearsFor(people, undefined, [parts([36, 15]), parts([32.568, 33.72])])![1]!.stretches
+    expect(both.map((s) => s.months)).toEqual([5, 7])
+    partYearsFor(people, undefined)![1]!.stretches.forEach((s, i) => expect(both[i]!.share).toBeCloseTo(s.share, 12))
   })
 })

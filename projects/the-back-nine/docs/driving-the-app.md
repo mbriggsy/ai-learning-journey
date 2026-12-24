@@ -44,9 +44,10 @@ like prod; re-planting is an explicit re-entry of the URL, never a refresh side 
 | `rec` · `recold` | `retired` | the saved record card — holds / superseded |
 | `datearrived` | `dip` | the hero's arrived arm ("that year has already come and gone") |
 | `yearwork` | `date` | a working couple's plan opened the year after it was saved: the gate's new-year line, and the balances drawer that moves the plan (one box an account) |
+| `yearworkstyled` | `dateguardrails` | Social Security's tallest page: the working couple with Guardrails, under both later-year banners |
 | `yearlines` | `buckets` | the same for a retired couple, with a brokerage account by lines and a bank account: a box for each line and one for cash |
 
-`yearwork` and `yearlines` show the new year only with the page's clock pinned to their view day BEFORE the page loads: UTC noon
+`yearwork`, `yearworkstyled` and `yearlines` show the new year only with the page's clock pinned to their view day BEFORE the page loads: UTC noon
 of `RETURN_DAY` (`devSeeds.ts`; it moves with `GATE_DAY`, so read it, never type it). In a harness, `gotoVaultFinal`, or
 `pinPlantDay(page, key)` and then `goto` (`e2e/reviewSurface.ts`). On the build year's own clock each plan reads as this year's.
 

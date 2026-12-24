@@ -4921,8 +4921,8 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
   // chart; from January 1 every plan built the year before is one.
   // `datestale` is a couple still working, whose notes run longest. Its search is `yearworkstyled`'s, below: the same couple
   // with a spending style, one long search and not two.
-  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): each tab one frame to the handle${plant === 'yearrec' ? ', the ages B9 found included' : ''}`, async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + (plant === 'yearrec' ? AGES_SEARCH_MS : 0) + 600_000)
+  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): ${plant === 'yearrec' ? 'each tab one frame to the handle, the ages B9 found included' : 'Comparison and Summary one frame to the handle'}`, async ({ page }) => {
+    test.setTimeout((plant === 'yearrec' ? FINAL_TIER_MS + AGES_SEARCH_MS : COLD_DATE_FINAL_MS) + 600_000)
     await gotoVaultFinal(page, plant, plant === 'datestale' ? COLD_DATE_FINAL_MS : undefined)
     await showPage(page, CLAIMS_PAGE)
     await claimsChartDrawn(page, 'claims-annual')
@@ -4953,17 +4953,26 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     console.log(`[rc9-search] yearworkstyled: ${Math.round((Date.now() - searched) / 1000)} s`)
     const banner = page.locator('[data-stale-banner]')
     await expect(banner.getByText(copy.stalenessHeroNote), 'the rules banner').toBeInViewport({ ratio: 1 })
-    await expect(banner.getByText(slots.staleAgedBalances(2026)), 'the balances banner').toBeInViewport({ ratio: 1 })
+    await expect(banner.getByText(slots.staleAgedBalances(SEED_BUILD_YEAR)), 'the balances banner').toBeInViewport({ ratio: 1 })
     const how = page.locator('details[data-claims-ages-how]')
     await expect(how, 'the row that says how B9 counted, closed').toHaveCount(1)
     await expect(page.locator('details[data-claims-ages-how][open]')).toHaveCount(0)
-    const at = await how.evaluate((e) => ({ scrollY: window.scrollY, bottom: e.getBoundingClientRect().bottom }))
-    console.log(`[rc9-frame] yearworkstyled Every age: the closed row's bottom at ${at.bottom.toFixed(1)} of ${REAL.height}`)
+    const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
+    const tray = (await handle.boundingBox())!
+    const at = await how.evaluate((e) => ({
+      scrollY: window.scrollY,
+      bottom: e.getBoundingClientRect().bottom,
+      banners: document.querySelector('[data-stale-banner]')!.getBoundingClientRect().bottom,
+      title: document.querySelector('main.result h1')!.getBoundingClientRect().top,
+    }))
+    console.log(`[rc9-frame] yearworkstyled Every age: the closed row's bottom at ${at.bottom.toFixed(1)} of ${REAL.height}, the handle's at ${(tray.y + tray.height).toFixed(1)}`)
     expect(at.scrollY).toBe(0)
+    expect(at.banners, 'the banners over the page’s title').toBeLessThanOrEqual(at.title)
+    expect(tray.y, 'the handle under the closed row').toBeGreaterThanOrEqual(at.bottom)
     expect(at.bottom, 'the closed row inside the first frame').toBeLessThanOrEqual(REAL.height)
     for (const part of ['[data-claims-ages-table]', '[data-claims-ages-try]']) await expect(page.locator(part)).toBeInViewport({ ratio: 1 })
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    await expect(page.getByRole('button', { name: copy.trayHandle, exact: true }), 'the handle, reached by scrolling').toBeInViewport({ ratio: 1 })
+    await expect(handle, 'the handle, reached by scrolling').toBeInViewport({ ratio: 1 })
     await noSidewaysScroll(page, 'yearworkstyled Every age')
   })
 

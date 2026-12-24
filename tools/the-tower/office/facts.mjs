@@ -1,7 +1,7 @@
 // The facts, in the board's own words. Pure: it imports nothing and touches no page.
 //
-//   read(snap, { now, away })              the feed made ready to draw
-//   card(facts, snap, ids, { now, away })  the lines of one card
+//   read(snap, { now, away })        the feed made ready to draw
+//   card(facts, ids, { now, away })  the lines of one card
 //
 // The first part is copied from ../index.html, under the same names, with the clock handed in as `now`. The board page
 // wins: change a rule or a word there first, then here. office-check.mjs holds the two pages together.
@@ -11,6 +11,8 @@ const STALL_MS = 5 * 60000
 const FOLD_AT = 4
 const WEEK_MS = 7 * 24 * 3600000
 const PICTURES = 8 // the most the sky holds
+const LATELY = 3 * 3600000 // the board looks this far back for the busiest, and at the whole day when nobody wrote in that time
+const LONGEST = 300 // letters. The longest summary seen is 72, and the board cuts a cloud's closing words at 200
 
 // ---- the board's rules and words ----
 function howLong(since, now) {
@@ -101,7 +103,7 @@ function person(s, snap, now) {
   if (unread) extras.push([unread + ' not read yet', unread + ' not read'])
   if (agents) extras.push([plural(agents, 'agent', 'agents') + ' helping', plural(agents, 'agent', 'agents')])
   if (helpers) extras.push([plural(helpers, 'helper', 'helpers')])
-  if (busiest) extras.push(['busiest lately', 'busiest'])
+  if (busiest) extras.push([now - (snap.feed[0]?.at ?? 0) < LATELY ? 'busiest lately' : 'busiest today', 'busiest'])
   if (!s.said && look !== 'ready') extras.push(['no messages today'])
   return {
     id: s.id, name: s.name, look, status: s.status, since: s.since, mins: minutes(s.since, now), ask,
@@ -141,7 +143,7 @@ const one = (snap, now) => (c) => {
   }
 }
 const FOLD_WORDS = {
-  done: ['done'], stopped: ['stopped, not read yet', 'stopped'], unknown: ['state not known', 'not known'], due: ['not started yet', 'not started'], paused: ['paused'], working: ['working'],
+  done: ['done'], stopped: ['idle, not read yet', 'idle'], unknown: ['state not known', 'not known'], due: ['not started yet', 'not started'], paused: ['paused'], working: ['working'],
   asked: ['asked another session', 'asked'], stuck: ['stuck'], asksYou: ['asked you'], cannot: ['we cannot tell'],
 }
 function fold(list, what) {
@@ -185,7 +187,7 @@ function week(w, now) {
 function look(k, now, away) {
   const none = !k.any && !k.busy
   return {
-    show: !none && !away, any: Boolean(k.any), busy: Boolean(k.busy), failed: k.failed === 'guard' ? 'guard' : k.failed ? 'cloud' : null,
+    show: !none && !away, any: Boolean(k.any), busy: Boolean(k.busy), failed: none || !k.failed ? null : k.failed === 'guard' ? 'guard' : 'cloud',
     button: k.busy ? 'Asking the cloud' : 'Check now',
     words: none ? '' : (
       k.busy ? 'A stopped session’s closing words take about ten seconds each to read.'
@@ -197,12 +199,17 @@ function look(k, now, away) {
 }
 const tagOf = (m) => [m.read ? '' : 'not read yet', m.asks === 'open' ? 'not answered yet' : ''].filter(Boolean).join(', ')
 
-export function read(snap, { now, away }) {
+// A name or a summary can be of any length, and thousands of letters hang a page that measures and lays them out. They
+// are cut here, once, before anything reads them, and never through the middle of an emoji.
+const short = (snap) => JSON.parse(JSON.stringify(snap), (_, v) => (typeof v === 'string' && v.length > LONGEST ? v.slice(0, LONGEST - 1).replace(/[\uD800-\uDBFF]$/, '') + '…' : v))
+
+export function read(whole, { now, away }) {
+  const snap = short(whole)
   const people = snap.sessions.map((s) => person(s, snap, now)), cloud = (snap.cloud ?? []).filter(asksYou).length, n = people.filter((p) => p.look === 'waiting').length + cloud
   const inCloud = !cloud ? '' : cloud < n ? cloud + ' of them in the cloud' : n === 1 ? 'in the cloud' : 'all in the cloud'
   return {
-    away, people, sky: sky(snap, now),
-    need: { n, cloud, big: !n ? 'Nobody needs you' : n === 1 ? '1 needs you' : n + ' need you', small: people.length ? inCloud : ['No sessions are open on this laptop', inCloud].filter(Boolean).join(', ') },
+    snap, away, people, sky: sky(snap, now),
+    need: { n, cloud, big: !n ? 'Nobody needs you' : n === 1 ? '1 needs you' : n + ' need you', small: inCloud || (people.length ? '' : 'No sessions are open on this laptop') },
     title: (n ? `(${n}) ` : '') + 'The Office',
     log: { total: snap.total, rows: snap.feed.map((m) => ({ id: m.id, at: m.at, time: clock(m.at), from: m.from, to: m.to, text: m.summary || '', tag: tagOf(m) })) },
     week: week(snap.week, now), look: look(snap.look ?? {}, now, away),
@@ -306,7 +313,8 @@ function weekCard(w, now) {
   ]
 }
 
-export function card(facts, snap, ids, { now, away }) {
+export function card(facts, ids, { now, away }) {
+  const { snap } = facts
   if (ids[0] === 'week') return snap.week ? weekCard(snap.week, now) : []
   const cloud = snap.cloud ?? [], s = snap.sessions.find((x) => x.id === ids[0]), c = cloud.find((x) => x.id === ids[0])
   if (ids.length > 1) { // a folded cloud, or the bunch at the end of the line: everybody in it, each one a door

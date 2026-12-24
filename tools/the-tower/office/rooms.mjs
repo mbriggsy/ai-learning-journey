@@ -1,8 +1,10 @@
 // A room: a desk with its person, in every state the board knows.
 //
-//   picture(person, room, { out, coming })  what the drawing depends on, and nothing else. Its text is the redraw key.
-//   drawRoom(picture, L, w, h, scale)       { wall, svg, marks: { head, plate } }
-//   drawToLet(w, h)                         the same, for an empty room
+//   picture(person, room, { out, coming, jolt })  what the drawing depends on, and nothing else. Its text is the
+//                                                 redraw key. jolt: a message has just landed, and it shows in the face
+//   drawRoom(picture, L, w, h, scale)             { wall, svg, marks: { head, plate } }
+//   drawToLet(w, h)                               the same, for an empty room
+//   WALL                                          the color of a wall says how somebody is
 //
 // drawRoom draws in units: (0,0) is the floor at the end away from the shaft, x runs to w / scale at the shaft, up is
 // minus. The stage scales it and turns it round for the right side of the building; marks are in the same units.
@@ -21,8 +23,6 @@ export const css = `
 @keyframes swoon{0%,100%{transform:rotate(-3deg)}12.5%{transform:rotate(-1deg)}25%{transform:rotate(2.5deg)}50%{transform:rotate(4deg) translate(0,1px)}62.5%{transform:rotate(1.5deg)}75%{transform:rotate(-1.5deg)}}
 .tune{animation:tune 3s steps(1) infinite}
 @keyframes tune{0%{transform:translate(6px,12px) scale(.6);opacity:1}16%{transform:translate(1px,7px) scale(.8) rotate(8deg)}33%{transform:translate(3px,2px) rotate(-8deg)}50%{transform:translate(-2px,-3px) rotate(8deg)}66%{transform:translate(1px,-8px) rotate(-8deg);opacity:1}83%,100%{transform:translate(1px,-8px);opacity:0}}
-.puff{animation:puff 1.5s steps(1) infinite}
-@keyframes puff{0%{transform:translate(0,6px) scale(.5);opacity:1}20%{transform:translate(2px,2px) scale(.8)}40%{transform:translate(0,-2px)}60%{transform:translate(4px,-5px) scale(1.2);opacity:1}80%,100%{transform:translate(4px,-5px) scale(1.2);opacity:0}}
 .sweat{animation:sweat 1s steps(1) infinite}
 @keyframes sweat{0%{transform:none;opacity:1}25%{transform:translate(-4px,-3px)}50%{transform:translate(-9px,-3px);opacity:1}75%,100%{transform:translate(-9px,-3px);opacity:0}}
 .wind{animation:wind 2.8s steps(1) infinite}
@@ -39,11 +39,14 @@ export const css = `
 @keyframes drip{0%,55%{transform:none;opacity:0}60%{transform:none;opacity:1}68%{transform:translate(0,6px);opacity:1}76%{transform:translate(0,13px);opacity:1}84%,100%{opacity:0}}
 .swing{animation:swing 1.5s steps(1) infinite}
 @keyframes swing{0%,100%{transform:rotate(-9deg)}25%{transform:rotate(-5deg)}50%{transform:rotate(-2deg)}75%{transform:rotate(-6deg)}}
-@media (prefers-reduced-motion:reduce){svg .run{transform:translate(calc(var(--sp)*var(--k)),0)}svg .swing{transform:rotate(-9deg)}}
+@media (prefers-reduced-motion:reduce){svg .run{transform:translate(calc(var(--sp)*.5),0)}svg .swing{transform:rotate(-9deg)}}
 `
 
 const DESK = -32 // the desk's top
 const PLATE = 15 // the figure's plate, in pixels: its words are 13 px whatever the room's size
+// At work, idle, gone or asleep in the dark, or in a state the page does not know. The idle wall is deeper than HAM, so
+// that a ham face stands out from it; the break room, where the idle sit, has it too.
+export const WALL = { busy: PIST, idle: '#D9958F', dark: NIGHT, unknown: '#DAD4CC' }
 
 // ---- things on and around a desk ----
 const desk = (x, w, busiest) => line(`M${x + 6},${DESK + 4}L${x + 3},0M${x + w - 6},${DESK + 4}L${x + w - 3},0`, 2.4) +
@@ -74,13 +77,30 @@ const crumple = (x, y, r = 4) => at(x, y, slip(`M${-r},0L${-r * 0.8},${-r}L0,${-
 const dart = () => slip('M12,0L-10,-7L-5,0L-9,4Z', CHALK, 0.6, 0.4, 1.1) + line('M12,0L-5,0', 0.9)
 
 // ---- helpers: an intern is an agent of a workflow, the coat is a plain helper ----
-function intern(i) {
+// An edge of the wall's color round an intern keeps him apart from the desk and the legs he runs past.
+function intern(i, wall, runs = true) {
   const c = [INK, DUSK, TOB][i % 3], legs = (a, b) => line(`M-1,-9L${a},0M1,-9L${b},0`, 2) + line(`M${a},0h3M${b},0h3`, 2.2)
-  return cels(0.5, legs(-7, 6), legs(1, -1)) + slip('M-4,-8L3,-8L4,-17L-2,-17Z', c, 0.8, 0.4, 1.1) + slip('M-6,-17C-9,-29 8,-31 8,-21C8,-17 0,-15-6,-17Z', i % 2 ? HAM : CHALK, 0.8, 0.4, 1.2) + dot(3.4, -23, 1) + line('M8,-22l3,1.4', 1.3) + (i % 3 ? fill('M-7,-22C-8,-31 4,-32 7,-26Z') : line('M-2,-28l-3,-4M0,-29l0,-4', 1.2)) + slip('M5,-17L12,-18L12.6,-9L6,-8.6Z', CHALK, 0.6, 0.4, 1.1) + line('M1,-14L7,-12', 1.6)
+  return line('M-4,-8L3,-8L4,-17M-6,-17C-9,-29 8,-31 8,-21C8,-17 0,-15-6,-17M5,-17L12,-18L12.6,-9L6,-8.6Z', 5, wall) + (runs ? cels(0.5, legs(-7, 6), legs(1, -1)) : legs(-7, 6)) + slip('M-4,-8L3,-8L4,-17L-2,-17Z', c, 0.8, 0.4, 1.1) + slip('M-6,-17C-9,-29 8,-31 8,-21C8,-17 0,-15-6,-17Z', i % 2 ? HAM : CHALK, 0.8, 0.4, 1.2) + dot(3.4, -23, 1) + line('M8,-22l3,1.4', 1.3) + (i % 3 ? fill('M-7,-22C-8,-31 4,-32 7,-26Z') : line('M-2,-28l-3,-4M0,-29l0,-4', 1.2)) + slip('M5,-17L12,-18L12.6,-9L6,-8.6Z', CHALK, 0.6, 0.4, 1.1) + line('M1,-14L7,-12', 1.6)
 }
-// Round and round the desk. The beats are uneven, so that two who meet pass at once and never run as one. --sp is how
-// far, --k where one stands when nothing moves.
-const crew = (n, span) => Array.from({ length: n }, (_, i) => at(-24, 0, `<g class="run" data-s="animation-delay:${(-3.6 * ((i * 0.618) % 1)).toFixed(2)}s;--sp:${f(span)}px;--k:${(i / Math.max(1, n - 1)).toFixed(2)}">${intern(i)}</g>`)).join('')
+// As many as the words say, so that they can be counted: they run up and down in single file, and each turns a beat
+// after the one before him. More than eight are a crowd: small, and two rows deep from wall to wall. `floors` are the
+// free pieces of floor, [from, to]; --sp is how far they run.
+const MOST = 8, WIDE = 22 // an intern with his paper
+function crew(n, floors, wall) {
+  const front = Math.min(n, MOST), long = floors.map(([a, b]) => b - a), last = floors.length > 1 ? Math.round((front * long[1]) / (long[0] + long[1])) : 0, share = [front - last, last]
+  const k = Math.min(1, ...floors.map((_, i) => long[i] / (share[i] * WIDE + 6))), run = (x, sp, late, who) => at(x, 0, `<g class="run" data-s="animation-delay:${f2(late)}s;--sp:${f(sp / k)}px">${who}</g>`, 0, k)
+  if (n > MOST) return floors.map(([a, b]) => {
+    const m = Math.floor((b - a - 12) / 17), rank = (y, late, first) => at((a + b) / 2 - 3, y, `<g class="run" data-s="animation-delay:${late}s;--sp:6px">${Array.from({ length: m }, (_, j) => at(17 * (j - (m - 1) / 2), j % 2, intern(j * 5 + first, wall, false), 0, 0.72)).join('')}</g>`)
+    return rank(-9, 0, 1) + rank(0, -1.8, 3)
+  }).join('')
+  let row = '', who = 0
+  floors.forEach(([a], i) => {
+    const m = share[i], free = long[i] - (WIDE + 5) * k, gap = m > 1 ? Math.max(WIDE * k, Math.min(40, (free - 24) / (m - 1))) : 0, sp = Math.min(140, free - gap * (m - 1)), x = a + (WIDE / 2 + 2.5) * k
+    for (let j = 0; j < m; j++) row += run(x + gap * j, sp, -0.125 * j, intern(who++, wall))
+  })
+  return row
+}
+const f2 = (n) => +n.toFixed(3)
 // Two small helpers in one trench coat. All line and no color, as the hollow lamp on the board: `wall` is what is behind.
 const coat = (wall) => line('M-7,-6L-8,0h5M6,-6L7,0h5M-2,-5L-2,0h4', 1.8) + slip('M-13,-7C-12,-22-11,-32-5,-38L6,-38C11,-31 12,-21 14,-7Z', wall, 0, 0, 1.6) +
   line('M-5,-38L0,-29L6,-38M1,-29L1,-25M1,-13L1,-7M-9,-33C-15,-28-17,-20-16,-12M10,-33C16,-29 18,-22 17,-14M-16,-12l-2,3M-16,-12l1,3M17,-14l2,3M17,-14l-1,3', 1.3) +
@@ -99,7 +119,9 @@ const flying = (n, air) => Array.from({ length: n }, (_, i) => at(56, -Math.min(
 const drops = (x, y) => [0, -0.4].map((d, i) => at(x - i * 5, y + i * 8, `<g class="sweat still" data-s="animation-delay:${d}s">${slip('M3,0C-1,-3-5,-1-5,2C-4,5-1,4 3,0Z', CHALK, 0, 0, 1)}</g>`)).join('')
 const steam = (x, y) => at(x, y, cels(1, line('M0,0c-4,-4 4,-6 0,-11M5,0c-4,-4 4,-6 0,-11', 1.1), line('M0,0c4,-4 -4,-6 0,-11M5,0c4,-4 -4,-6 0,-11', 1.1)))
 const mug = () => slip('M-5,-10L5,-10L4,0L-4,0Z', CHALK, 0.6, 0.4) + line('M5,-8c5,-1 5,5 0,5', 1.3)
-const blaze = (k) => at(0, 0, slip('M-6,2C-10,-5-4,-8-5,-14C0,-11 0,-7 2,-7C4,-9 3,-11 2,-14C8,-9 8,-1 5,2Z', TOB, 0.6, 0.4, 1.2) + fill('M-2,2C-4,-2-1,-4-1,-6C2,-4 3,0 2,2Z', CHALK), 0, k, 1)
+// The typewriter is on fire: three tongues out of the carriage, and one fat white cloud of smoke behind them.
+const blaze = (k) => at(0, 0, slip('M-13,3C-20,-5-13,-9-14,-17C-8,-14-7,-9-6,-8C-6,-15-1,-17-1,-25C6,-19 6,-12 7,-9C10,-10 11,-13 10,-17C16,-12 17,-3 12,3Z', TOB, 0.8, 0.5, 1.4) + fill('M-6,3C-10,-3-5,-5-5,-9C-2,-7-2,-4-1,-4C1,-6 1,-9 1,-12C5,-8 4,-5 5,-4C7,-5 7,-6 7,-7C10,-3 9,1 6,3Z', CHALK), 0, k, 1)
+const smoke = (k) => at(0, 0, slip('M-9,0C-20,2-22,-10-14,-12C-18,-22-4,-27 0,-19C5,-28 20,-23 15,-12C23,-9 20,3 9,0Z', CHALK, 0.8, 0.5, 1.6) + line('M-15,-5C-14,-9-9,-9-9,-5M4,-17C5,-22 12,-20 10,-16M12,-4C13,-8 17,-7 17,-4M-10,-17C-10,-20-6,-21-5,-18', 1.2), 0, k, 1)
 const pennant = () => line('M0,0L3,-25', 1.8) + slip('M3,-25L20,-19L4,-13Z', TOB, 0.6, 0.4)
 const note = (two) => (two ? fill('M-4,3a3.4,2.6 0 1 0 0.1,0ZM7,1a3.4,2.6 0 1 0 0.1,0Z') + line('M-1,5L0,-8L10,-10L10,3M0,-5L10,-7', 1.6) : fill('M-2,3a3.6,2.8 0 1 0 0.1,0Z') + line('M1.4,5L2,-9C4,-4 9,-5 7,1', 1.6))
 // a sheet of a big heap
@@ -114,7 +136,7 @@ const leaf = (x, y, r) => at(x, y, slip('M-9,-6L9,-7L10,6L-8,7Z', CHALK, 0.8, 0.
 // (machine) or pipe (pipe), and where a portrait fits on the wall. (0,0) is the floor under the seat; the desk starts
 // at x 30.
 const POSE = {
-  away: (L, p) => ({ a: at(pushed(p), 0, `<g class="swing">${seat()}</g>` + line('M-20,-52q-6,6-4,14M-27,-47q-4,5-3,10', 1.2, CHALK)), b: at(56, DESK, mug()) + steam(54, DESK - 13), wall: [22, -62] }),
+  away: (L, p) => ({ a: at(pushed(p), 0, `<g class="swing">${seat()}</g>` + line('M-20,-52q-6,6-4,14M-27,-47q-4,5-3,10', 1.2, CHALK)), b: at(56, DESK, mug() + (p.cold ? line('M-3.6,-7.6h7.2', 2) : '')) + (p.cold ? '' : steam(54, DESK - 13)), wall: [22, -62] }),
 
   // working, under 3 min: upright, two fingers, one at a time
   calmwork: (L, p, g) => {
@@ -148,9 +170,8 @@ const POSE = {
     const top = Math.min(72, g.air - 9), near = (x, y) => arm(L, -5, -31, 22, -26, x, y, 'limp', -20), far = (x, y) => arm(L, 2, -32, 30, -34, x, y, 'limp', -20)
     return {
       a: slip('M-2,-22C-14,-21-22,-14-28,-2L-20,-5L-16,-1C-11,-10-4,-13 4,-15Z', L.coat, 1.4, 0.8) + seat() + under() + `<g class="swoon">${torso(L, -1, -17, -9, -36, 4, 11, 6)}</g>` + cels(1.5, far(39, -top), far(42, -56), far(45, -50), far(42, -60)),
-      machine: typewriter(38) + at(Math.min(71, g.free - 4), -50, cels(0.5, blaze(1), blaze(-1))),
+      machine: typewriter(38) + at(Math.min(60, g.free - 18), 0, at(0, -54, cels(1, smoke(1), smoke(-1)), 0, 1, Math.min(1.15, (g.over - 54) / 27)) + at(0, -52, cels(0.5, blaze(1), blaze(-1)), 0, 0.8, Math.min(0.9, (g.over - 54) / 28))),
       b: `<g class="swoon">${g.H(-10, -37, -20, 'shut', ['sing', 'smile', 'whistle'][g.v])}</g>` + cels(1.5, near(40, -50), near(35, -58), near(27, 2 - top), near(34, -60)) +
-        [0, -0.75].map((d, i) => at(Math.min(72, g.free - 9) + i * 4, i * 3 - Math.min(67, g.air - 18), `<g class="puff" data-s="animation-delay:${d}s">${slip('M-5,2C-10,0-8,-7-3,-6C-2,-11 6,-10 5,-5C10,-4 8,3 4,2Z', DUSK, 0.6, 0.4, 1.1)}</g>`)).join('') +
         [[p.busiest ? 31 : -46, 0, 0], [p.busiest ? 27 : -43, -1.5, 1], [17, -2.2, 0]].map(([x, d, two]) => at(x, -Math.min(64, g.air - 18), `<g class="tune" data-s="animation-delay:${d}s">${note(two)}</g>`)).join(''),
     }
   },
@@ -216,7 +237,8 @@ const POSE = {
     return {
       a: at(pushed(p), 0, `<g class="swing">${seat()}</g>`) + leg(x - 3, -20, x - 14, -12, x - 8, 0) + leg(x + 5, -20, x + 14, -12, x + 6, 0) + torso(L, x, -18, x - 1, -34, -3, 10, 6),
       far: arm(L, x + 4, -29, x + 22, -34, px + 6, y - 9) + `<g class="snore">${g.H(x - 2, -34, -14, 'squeeze', ['o', 'wavy', 'tongue'][g.v])}</g>`,
-      pipe: tube(g.top, 13.4, INK) + tube(g.top, 10.4, CHALK) + tube(-g.air + 3, 10.4, INK, 'stroke-dasharray=".9 4.4"') + `<g class="snore">${at(px, y, slip('M4,-5L-6,-11L-6,11L4,5Z', CHALK, 0, 0, 1.5) + `<ellipse cx="-6" cy="0" rx="2.8" ry="11" fill="${INK}"/>`, -30)}${arm(L, x + 2, -28, x + 26, -20, px + 3, y + 8)}</g>`,
+      pipe: tube(g.top, 13.4, INK) + tube(g.top, 10.4, CHALK) + tube(-g.air + 3, 10.4, INK, 'stroke-dasharray=".9 4.4"') + `<g class="snore">${at(px, y, slip('M4,-5L-6,-11L-6,11L4,5Z', CHALK, 0, 0, 1.5) + `<ellipse cx="-6" cy="0" rx="2.8" ry="11" fill="${INK}"/>`, -30)}</g>`,
+      grip: `<g class="snore">${arm(L, x + 2, -28, x + 26, -20, px + 3, y + 8)}</g>`,
     }
   },
   // idle, and waiting longer: one very long neck, longer at 15 and at 25 min
@@ -265,15 +287,17 @@ function poseOf(p) {
 }
 const reachOf = (mins) => (mins < 15 ? 1 : mins < 25 ? 2 : 3)
 
-export function picture(p, room, { out = false, coming = 0 } = {}) {
+export function picture(p, room, { out = false, coming = 0, jolt = false } = {}) {
   const pose = out || p.look === 'waiting' ? 'away' : poseOf(p)
   return {
     pose, seed: room.key, // the same room always has the same jitter, so a redraw changes only what changed
-    light: ['away', 'sleep', 'buried'].includes(pose) ? 'dark' : p.look === 'idle' || p.look === 'unknown' ? 'dim' : 'lit',
+    wall: ['away', 'sleep', 'buried'].includes(pose) ? 'dark' : p.look === 'busy' ? 'busy' : p.look === 'unknown' ? 'unknown' : 'idle',
+    cold: p.look === 'waiting' && p.mins >= 10, // his coffee
+    jolt: jolt && pose !== 'away',
     pct: typeof p.pct === 'number' && p.look !== 'ready' ? Math.round(p.pct) : null,
     wrap: p.wrap,
     basket: Math.min(6, Math.max(0, p.unread - coming)),
-    agents: Math.min(6, p.agents), coats: Math.min(2, p.helpers),
+    agents: Math.min(MOST + 1, p.agents), coats: Math.min(2, p.helpers),
     web: Boolean(p.waits), reach: pose === 'neck' ? reachOf(p.waits.mins) : 0,
     crumples: p.look === 'busy' ? Math.min(9, Math.floor(p.mins / 2.6)) : 0,
     busiest: p.busiest,
@@ -285,17 +309,14 @@ const wayOf = (key) => {
   return Number.isFinite(f + s + c) ? ((s ? c : -1 - c) + f + 30) % 3 : 0
 }
 
-const DIM = { [PIST]: '#AEBB8B', [HAM]: '#D9958F', [CHALK]: '#DAD4CC' } // the same wall with the lamp off
-const wallOf = (p, L) => {
-  const lit = L.skin === HAM ? PIST : p.busiest ? CHALK : HAM
-  return p.light === 'dark' ? NIGHT : p.light === 'dim' ? DIM[lit] : lit
-}
+// The person and all that moves with him. The stage lifts every one of these for a jump, so it has no transform of its own.
+const jumps = (svg) => (svg ? `<g data-jump="">${svg}</g>` : '')
 
 export function drawRoom(p, L, w, h, scale) {
   const u = w / scale, air = (h - 17.6) / scale, ph = PLATE / scale
   const tall = Math.max(0.2, Math.min(0.44, (air - 32 - ph) / 84)) // how high a full window's paper is
   const side = p.pose === 'feet' ? -13 : 0, x0 = Math.max(53, 52 + (u - 200) * 0.3) - side // where the seat is, and how much further the things beside it are
-  const end = u - 10 - x0, bx = end - 15, sx = p.pose === 'neck' || p.pose === 'peer' ? 48 : bx - 33, wall = wallOf(p, L)
+  const end = u - 10 - x0, bx = end - 15, sx = p.pose === 'neck' || p.pose === 'peer' ? 48 : bx - 33, wall = WALL[p.wall]
   // the plate's place across. While somebody types it never hangs lower than the flying hands and the sheet of paper.
   const pw = Math.max(w >= 200 ? 50 : 28, measure(`${p.pct}%${w >= 200 ? ' full' : ''}`, 13) + 4) / scale, left = p.pose === 'peer' ? 34 : bx - 14 - pw
   const over = TYPES.has(p.pose) ? (left < 67 ? 73 : left < 86 ? 56 : 0) : p.pose === 'sleep' && left < 80 ? 69 : 0
@@ -303,24 +324,24 @@ export function drawRoom(p, L, w, h, scale) {
   const H = (x, y, rot, eye, mth, o = {}) => {
     const s = Math.min(1, (air + y - 1.5) / rise(L, rot, o.flip))
     eyes = gaze(L, x, y, rot, { ...o, s })
-    return head(L, x, y, rot, eye, mth, { ...o, s })
+    return head(L, x, y, rot, p.jolt ? (p.wall === 'dark' ? 'half' : 'pop') : eye, p.jolt ? 'o' : mth, { ...o, s })
   }
   seed(p.seed)
-  const it = (POSE[p.pose] ?? POSE.paper)(L, p, { air, top: (11 - h) / scale, bx, free: p.pct === null || over === 73 ? 99 : left, v: wayOf(p.seed), H })
+  const it = (POSE[p.pose] ?? POSE.paper)(L, p, { air, top: (11 - h) / scale, bx, free: p.pct === null || over === 73 ? 99 : left, over: p.pct !== null && over === 73 ? 75 : air, v: wayOf(p.seed), H })
   seed(p.seed)
-  // on the wall and behind the chair
-  let o = p.busiest && !p.coats && it.wall !== null ? portrait(L, ...(it.wall ?? [-37, -64]), air) : ''
+  // on the wall and behind the chair. The unknown state has a wallpaper of its own, for whoever does not see the color.
+  let o = p.wall === 'unknown' ? fill(Array.from({ length: Math.ceil(u / 18) }, (_, i) => box(i * 18 - x0, -air, 8, air)).join(''), INK, 0.09) : ''
+  o += p.busiest && !p.coats && it.wall !== null ? portrait(L, ...(it.wall ?? [-37, -64]), air) : ''
   if (p.coats > 1 && !p.wrap) o += at(side - 20, 0, coat(wall))
   if (p.coats) o += at(side - (p.wrap ? 31 : 37), 0, coat(wall))
-  o += it.a + desk(30, end - 30, p.busiest)
+  o += jumps(it.a) + desk(30, end - 30, p.busiest)
   if (TYPES.has(p.pose)) o += it.machine ?? typewriter(38)
   if (p.pct !== null) o += stack(sx, p.pct, p.wrap, tall)
   if (p.wrap && !it.packed) o += carton(side - 48, 0, 32, 20, at(9, -19, lampy()) + at(22, -19, slip('M-6,0L-7,-12L5,-13L6,0Z', CHALK, 0.8, 0.4)))
-  o += (it.far ?? '') + basket(bx, p.basket) + (it.b ?? '')
+  o += jumps(it.far) + basket(bx, p.basket) + jumps(it.b)
   for (let i = 0; i < p.crumples; i++) o += crumple((p.coats ? 74 : -18) - (i % 5) * 7 + rnd() * 3, -Math.floor(i / 5) * 5, 3.6 + rnd() * 1.4)
   if (p.pose === 'planes') o += at(80, -1, dart(), 14) + at(-24, -2, dart(), 160) + at(56, -2, dart(), 24)
   if (p.web) o += p.pose === 'neck' ? cobweb(bx - 11, -70, 0.9) + line(`M${bx - 8},-70L${bx - 17},-63M${bx - 2},-69L${bx - 14},-62`, 0.8) + spider(bx + 12, -70, 14) : at(bx + 10, -70, cobweb(0, 0), 0, -0.82, 0.82) + spider(bx - 3, -69, 9)
-  if (p.agents) o += crew(p.agents, u - x0 - 14)
 
   // The figure's plate stands on the stack, its right edge 14 units short of the pipe. It never reaches the ceiling pipe,
   // and it goes under the desk where a head is on top. Its size is the words' own, in pixels.
@@ -331,9 +352,12 @@ export function drawRoom(p, L, w, h, scale) {
     plate = { x: x0 + left, y: -foot - ph, w: pw, h: ph }
     o += at(left, -foot - ph, slip(`M0,.6L${f(pw)},0L${f(pw - 0.5)},${f(ph)}L.4,${f(ph - 0.4)}Z`, CHALK, 1 / scale, 0.7 / scale, 1.1 / scale))
   }
+  // a plate that stands on the floor has the floor to itself
+  const from = 5 - x0, to = u - 5 - x0
+  if (p.agents) o += crew(p.agents, plate && plate.y > DESK ? [[from, left - 3], [left + pw + 3, to]] : [[from, to]], wall)
   return {
     wall,
-    svg: at(x0, 0, `<g data-s="--p:${-(seed(p.seed) % 29) / 41}s">${o}${it.pipe ?? ''}</g>`) + (it.pipe ? '' : mouthOf(x0 + bx, (11 - h) / scale)),
+    svg: at(x0, 0, `<g data-s="--p:${-(seed(p.seed) % 29) / 41}s">${o}${it.pipe ?? ''}${jumps(it.grip)}</g>`) + (it.pipe ? '' : mouthOf(x0 + bx, (11 - h) / scale)),
     marks: { head: it.eyes === null || !eyes ? null : [x0 + eyes[0], eyes[1]], plate },
   }
 }

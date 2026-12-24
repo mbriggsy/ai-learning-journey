@@ -15,6 +15,7 @@ const NARROWEST = 126 // a room
 const THINNEST = 280 // a window: a browser can say 0 for a moment while it is resized
 const CLOUD_PLACES = 8
 const PHONE_REST = 104 // the break room on the phone: the words over it, then the heads
+const PHONE_LOG = 492 // the phone's list: all twelve messages, and a second line for two of them
 
 const clamp = (lo, x, hi) => Math.min(hi, Math.max(lo, x))
 const sum = (list) => list.reduce((a, b) => a + b, 0)
@@ -75,7 +76,7 @@ const sizeOf = ([C, F]) => 2 * C * F
 export function settle(book, facts, size, now, wait = 300000) {
   const open = new Set(facts.people.map((p) => p.id)), next = newBook()
   const bare = open.size ? null : book.bare ?? now
-  if (bare && Object.keys(book.rooms).length && now - bare < wait) return { ...book, bare }
+  if (bare && Object.keys(book.rooms).length && now - bare < wait) return { ...book, bare, sky: facts.sky.length ? placeSky(book, facts) : book.sky }
 
   const fresh = !Object.keys(book.rooms).length
   for (const [key, id] of Object.entries(book.rooms)) if (open.has(id)) next.rooms[key] = id
@@ -123,26 +124,31 @@ export function settle(book, facts, size, now, wait = 300000) {
     taken.add((next.faces[p.id] = n))
   }
 
-  const high = facts.sky.length > 6 ? CLOUD_PLACES : CLOUD_PLACES - 2
-  for (const c of facts.sky) if (book.sky[c.key] < high) next.sky[c.key] = book.sky[c.key]
-  const at = (place) => Object.keys(next.sky).find((key) => next.sky[key] === place)
+  next.sky = placeSky(book, facts)
+  return next
+}
+// the clouds' part of it: picture -> place
+function placeSky(book, facts) {
+  const sky = {}, high = facts.sky.length > 6 ? CLOUD_PLACES : CLOUD_PLACES - 2
+  for (const c of facts.sky) if (book.sky[c.key] < high) sky[c.key] = book.sky[c.key]
+  const at = (place) => Object.keys(sky).find((key) => sky[key] === place)
   for (const c of facts.sky) {
-    if (c.key in next.sky) continue
+    if (c.key in sky) continue
     let place = 0
     while (at(place)) place++
-    next.sky[c.key] = place
+    sky[c.key] = place
   }
   // the ones that ask him change places with whoever is at the top, beside his window
   const ask = new Set(facts.sky.filter((c) => c.kind === 'asksYou').map((c) => c.key))
   for (const key of ask) {
-    if (next.sky[key] < Math.max(2, ask.size)) continue
+    if (sky[key] < Math.max(2, ask.size)) continue
     let place = 0
     while (ask.has(at(place))) place++
     const other = at(place)
-    if (other) next.sky[other] = next.sky[key]
-    next.sky[key] = place
+    if (other) sky[other] = sky[key]
+    sky[key] = place
   }
-  return next
+  return sky
 }
 
 // ---- the line at his door: "The queue rule" ----
@@ -201,7 +207,7 @@ export function layout(book, facts, size, measure) {
   const scale = Math.min(rw / 200, ih / 101, 1.45)
   const cloudRows = [...new Set(facts.sky.map((c) => book.sky[c.key] >> 1))].sort(), rowsOfClouds = cloudRows.length // the phone leaves out an empty row
   const cloudsH = phone && rowsOfClouds ? 24 + 150 * rowsOfClouds : 0
-  const h = phone ? 104 + 144 + 118 * F + PHONE_REST + SLAB + cloudsH + 150 + 502 + 170 : Math.max(size.h, FIXED + F * fh)
+  const h = phone ? 104 + 144 + 118 * F + PHONE_REST + SLAB + cloudsH + 194 + PHONE_LOG + 170 : Math.max(size.h, FIXED + F * fh)
   const top = phone ? 0 : h - FIXED - F * fh // sky above a low building
   const roofH = phone ? 104 : 64, floorsY = top + roofH + 110 + SLAB, groundY = floorsY + F * fh
   const shaft = { x: cx - shaftW / 2, w: shaftW }
@@ -226,11 +232,11 @@ export function layout(book, facts, size, measure) {
   // the ground floor; on the phone the break room is one more floor, and the clouds come between it and the mail room
   const deskY = phone ? groundY + PHONE_REST + SLAB + cloudsH : groundY
   levels.ground = { y: groundY + (phone ? PHONE_REST : 108), scale: phone ? 0.78 : 0.84, pipeY: null }
-  const urn = phone ? box(tx, deskY + 652, tw, 170) : box(w - 4 - 289, groundY, 289, 108)
+  const urn = phone ? box(tx, deskY + 194 + PHONE_LOG, tw, 170) : box(w - 4 - 289, groundY, 289, 108)
   const rest = phone ? box(tx, groundY, tw, PHONE_REST) : box(shaft.x + shaft.w, groundY, urn.x - 4 - shaft.x - shaft.w, 108)
   const machine = phone ? box(cx - 80, deskY + 8, 160, 136) : box(shaft.x - 2 - 160, h - 3 - 136, 160, 136)
-  const mail = phone ? box(tx, deskY, tw, 652) : box(4, groundY, shaft.x - 4, 108)
-  const log = phone ? box(tx + 8, deskY + 150 + 32, tw - 16, 458) : box(18, groundY + 6, machine.x - 12 - 18, 96)
+  const mail = phone ? box(tx, deskY, tw, 194 + PHONE_LOG) : box(4, groundY, shaft.x - 4, 108)
+  const log = phone ? box(tx + 8, deskY + 182, tw - 16, PHONE_LOG) : box(18, groundY + 6, machine.x - 12 - 18, 96)
   const seatW = phone ? side / 2 : rest.w / 4
   const chairs = book.rest.map((id, i) => ({ id: here(id), x: phone && i > 1 ? shaft.x + shaft.w + (i - 2) * seatW : rest.x + i * seatW, w: seatW }))
 

@@ -128,7 +128,8 @@ done ones stand behind the chip.
 
 **http://localhost:9010/office** shows the same facts as a cartoon: an office building with its front wall cut off. Each
 open session is a person in a room, and messages travel through tubes. It is a second page over the board's own feed.
-The board page is not changed by it and does not link to it; the sign on the office's roof links back to the board.
+The board page is not changed by it and does not link to it; `To The Tower`, over the sign on the office's roof, links
+back to the board.
 
 Every joke carries a fact, and every fact is also printed in words. Color alone never says anything. The words and the
 rules are the board's own, copied, and a check compares the two pages.
@@ -141,21 +142,23 @@ rules are the board's own, copied, and a check compares the two pages.
 | `2 need you` on the roof | How many need you, cloud sessions included |
 | Ropes with nobody in line, and a tumbleweed | Nobody needs you |
 | A dark room with a swinging chair | Its session has gone up to you |
-| Typing | Working. Under 3 min it is calm; from 3 min it grits its teeth; from 10 min paper flies; from 20 min it plays the machine like a piano |
+| Typing | Working. Under 3 min it is calm; from 3 min it grits its teeth; from 10 min paper flies; from 20 min it plays the machine like a piano, and the machine is on fire |
 | Feet on the desk, then paper planes, then asleep in the dark | Idle: under 10 min, from 10 min, from 30 min |
 | Somebody packing a cactus, or a packed box beside the desk | Time to wrap: the window is at 60% or more |
 | The stack of paper with a figure on it | How full the session's window is |
 | Canisters in the basket by the pipe | Messages it has not read yet |
 | An ear at the pipe, an eye at the pipe, or a neck as long as the wait, and a cobweb | It waits for another session's answer, 5 min or more |
-| Small people running with paper | Agents of a workflow at work, up to six drawn |
+| Small people running with paper | Agents of a workflow at work, one drawn for each, up to eight. More than eight are a small crowd, two rows deep |
 | Two small ones in one trench coat | A plain helper. Two coats: two or more |
-| A desk with drawers, and often a portrait | The busiest session of the last three hours |
+| A desk with drawers, and often a portrait | The busiest session of the last three hours, or of the day when those were quiet |
 | Somebody behind a newspaper | A state the page does not know. The word is printed |
+| The wall of a room | Green: working. Pink: idle, and the break room has it too. Dark: gone up to you, or asleep. Gray stripes: a state the page does not know |
 | `TO LET` | A free room |
 | The break room | Sessions with nothing to do yet. With a box in their arms: ready, first day. On a stool: idle. On the couch: idle for 30 min or more |
+| A big `!` carried home from your door | You answered that session, or it no longer needs you |
 | A box carried out of the lift, or into it | A session has just opened, or closed |
 | A canister in the tubes, and the mail clerk going mad | One message, sent just now, on its way from the sender's room to the receiver's |
-| The coffee urn | The weekly limit. The coffee is the share used, and the bar across it is the share of the week that has gone. The man bites his nails when the coffee is past the bar, and panics when it is also at 90% or more |
+| The coffee urn | The weekly limit. The coffee, with `used` on it, is the share used. The bar across it, with `week` on it, is the share of the week that has gone. The man bites his nails when the coffee is past the bar, and panics when it is also at 90% or more |
 | The man on the roof | The lookout. Binoculars up: he is asking the cloud. Hands up: the cloud did not answer. A padlock: the guard failed. Behind a paper: there is nothing to ask about |
 | `THE TUBES ARE DOWN`, and eyes in the dark | The page has lost its feed. It comes back by itself |
 
@@ -192,7 +195,8 @@ A tube joins a cloud to the building when an open session started it or wrote to
 ### What you can do there
 
 - **Rest the pointer on somebody**, or tap, click or Tab to them: a card opens with what the board's strip says.
-  Escape, or a press elsewhere, closes it. A folded cloud's card, and the bunch's, lists everybody in it.
+  After a click the card stays, and the names in it can be pressed. Escape, or a press elsewhere, closes it; on the
+  phone a tap on the card itself does too. A folded cloud's card, and the bunch's, lists everybody in it.
 - **Double-click, or press Enter:** a session's terminal tab comes forward, or a cloud session's page opens.
 - **`Check now`** is the board's own button.
 - **`Sound off`**, under the message list, turns on five short sounds: a canister, its landing, the lift, a light
@@ -228,10 +232,11 @@ the ink line.
 - **A rule or a word that changes on the board** has to change in `facts.mjs` too. The check says where they differ.
 - **A new file** goes on the list in `office-files.mjs`. The board and the door serve only what is on it, and read it
   when they start.
-- **A drawing never holds a session's text.** Only `stage.mjs` and `doors.mjs` write it, as plain text.
+- **A drawing never holds a session's text.** Only `stage.mjs` and `doors.mjs` write it, as plain text. `read` in
+  `facts.mjs` cuts every text at 300 letters first, since one name of thousands of letters hangs the page.
 - **The moves are held poses, stepped eight times a second by one clock.** That keeps the page cheap. Measured
-  2026-12-23 on this laptop with `--cost`, as a share of one processor core: 13.5% with nothing happening, 12.2%
-  with a message every 30 seconds, and 19.8% with somebody nearly always on the way. Runs differ by one or two
+  2026-12-23 on this laptop with `--cost`, as a share of one processor core: 13.1% with nothing happening, 15.4%
+  with a message every 30 seconds, and 19.4% with somebody nearly always on the way. Runs differ by one or two
   points. The target is 15% at rest, and up to 20% is accepted.
 
 ## Where the facts come from

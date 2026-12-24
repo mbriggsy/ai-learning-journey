@@ -129,9 +129,9 @@ const OUT = () => ({ kind: 'out', level: 'ground', x: plan.cx, key: 'out' })
 const byLift = (w) => w.phase === 'unseen' || w.goal.kind === 'out' || w.goal.level !== w.level // unseen: a newcomer, still in the lift
 
 const STAND = { ms: 0, kx: 1, ky: 1, dy: 0, r: 0, still: true }
-const RISE = [{ ms: 70, kx: 1.1, ky: 0.84 }, { ms: 90, kx: 0.92, ky: 1.1 }] // out of the chair
+const RISE = [{ ms: 90, kx: 1.12, ky: 0.8 }, { ms: 110, kx: 0.9, ky: 1.12, dy: -7 }, { ms: 80, kx: 1.06, ky: 0.93 }, { ms: 220 }] // out of the chair, and there he stands with it
 const PACK = [{ ms: 110, kx: 1.08, ky: 0.88 }, { ms: 130, kx: 0.96, ky: 1.05 }, { ms: 110, kx: 1.07, ky: 0.9 }, { ms: 150 }] // two things dropped in the box
-const GLAD = [{ ms: 70, kx: 1.12, ky: 0.82 }, { ms: 120, kx: 0.94, ky: 1.04, dy: -7 }, { ms: 70, kx: 1.09, ky: 0.88 }] // an answer
+const GLAD = [{ ms: 90, kx: 1.12, ky: 0.82 }, { ms: 170, kx: 0.94, ky: 1.04, dy: -9 }, { ms: 90, kx: 1.09, ky: 0.88 }] // an answer
 
 const svg = (tag, parent) => parent.appendChild(document.createElementNS(NS, tag))
 
@@ -340,6 +340,7 @@ function behind(w) {
   if (out && car.level === 'ground') { // gone for good
     forget(w)
     on.lift(y, '', 0)
+    on.repaint() // his room is to let now
     return free
   }
   if (!out && w.goal.level === car.level) { // comes out
@@ -372,10 +373,12 @@ function free() {
 }
 
 // ---- a new set of facts ----
-const needOf = (p, spot, w) => {
+// What somebody has in his hands at a place, or on the way to it. had: what he had until now. A box is carried as far
+// as the desk, and whoever stood in line comes home with an answer.
+const needOf = (p, spot, had = '') => {
   if (spot.kind === 'out') return 'leaving'
   if (spot.kind === 'line') return p.ask === 'question' ? 'ask' : p.ask === 'permission' ? 'form' : 'hat'
-  return p.look === 'ready' || w?.prop === 'new' ? 'new' : w?.prop === 'leaving' ? 'leaving' : ''
+  return p.look === 'ready' ? 'new' : had === '' || had === 'new' || had === 'leaving' ? had : 'told'
 }
 // how much faster than SPEED a trip must go to be over in TRIP
 function hurry(w) {
@@ -384,10 +387,10 @@ function hurry(w) {
     if (leg.how === 'walk') onFoot += Math.abs(leg.x1 - leg.x0)
     else inLift = 4 * DOOR + 260 + 240 * Math.abs(floors().indexOf(leg.from) - floors().indexOf(leg.to))
   }
-  w.fast = Math.max(1, ((onFoot / SPEED) * 1000) / (TRIP - inLift - 400))
+  w.fast = Math.max(1, ((onFoot / SPEED) * 1000) / (TRIP - inLift - 600))
 }
 function aim(w, goal, p) {
-  const was = w.goal, prop = needOf(p, goal, w), faceN = plan.faces[w.id] ?? w.face, afoot = w.phase === 'walk' || w.phase === 'wait'
+  const was = w.goal, prop = needOf(p, goal, w.prop), faceN = plan.faces[w.id] ?? w.face, afoot = w.phase === 'walk' || w.phase === 'wait'
   const same = was.kind === goal.kind && was.level === goal.level && was.key === goal.key && Math.abs(was.x - goal.x) < 1, other = prop !== w.prop || faceN !== w.face
   w.goal = goal
   if (same && !other) return
@@ -447,18 +450,16 @@ export function take(newPlan, newFacts, how) {
   if (how === 'cut' || !before || grown) {
     settle()
     land()
+    for (const list of groups.values()) list.seen = undefined // everything is somewhere else now
   }
   if (how === 'cut' || !before) return
   taking = true
-  const now = performance.now(), here = new Set(facts.people.map((p) => p.id)), fresh = []
+  const now = performance.now(), here = new Set(facts.people.map((p) => p.id)), then = new Map(was.people.map((p) => [p.id, p])), fresh = []
   const go = (id, from, goal, p, pre, more) => {
-    const w = add(id, from, plan.faces[id] ?? before.faces[id], needOf(p, goal), pre)
+    const w = add(id, from, plan.faces[id] ?? before.faces[id], needOf(p, goal, then.has(id) ? needOf(then.get(id), from) : ''), pre)
     fresh.push(Object.assign(w, { goal, dir: w.x > plan.cx ? -1 : 1 }, more))
   }
-  for (const w of [...walkers.values()]) if (now - w.born > LOST) {
-    forget(w)
-    leaveLift(w)
-  }
+  if ([...walkers.values()].some((w) => now - w.born > LOST)) settle()
   for (const p of facts.people) {
     const goal = plan.spots[p.id], w = walkers.get(p.id), old = before.spots[p.id]
     if (w) { aim(w, goal, p); continue }
@@ -491,7 +492,7 @@ export function take(newPlan, newFacts, how) {
 
 // ---- canisters ----
 const MOST = 6, APART = 180, STALE = 8000, NOTE = 4000 // in the tubes at once; ms from one to the next; ms one waits for its turn; ms a note is up
-const SQUASH = 300, MACHINE = 700, DROP = 250
+const SQUASH = 300, MACHINE = 700, DROP = 250, JUMP = 360 // the last: how long whoever gets it jumps, before the note comes out
 const known = new Set(), waiting = [], flying = new Map() // ids already sent; { msg, at }; id -> { to, end }
 let sentAt = 0, gate = 0, inside = 0, lit = []
 
@@ -567,8 +568,8 @@ function arrived(msg) {
   const words = facts.log.rows.find((r) => r.id === msg.id)
   row(msg.id, true)
   on.flinch(msg.to)
-  if (words) on.note(msg.to, words.from, words.text)
-  setTimeout(() => row(msg.id, false), NOTE)
+  if (words) setTimeout(() => on.note(msg.to, words.from, words.text), calm.matches ? 0 : JUMP)
+  setTimeout(() => row(msg.id, false), JUMP + NOTE)
 }
 function pump() {
   clearTimeout(gate)
@@ -614,5 +615,6 @@ function fly(msg) {
     arrived(msg)
   }
   flying.set(msg.id, { to: msg.to, end })
+  on.flinch(msg.from, true)
   on.play('canister')
 }

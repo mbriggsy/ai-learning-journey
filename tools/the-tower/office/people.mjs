@@ -52,7 +52,8 @@ const SPECS = {
   horn: ([x, y]) => line(`M${x - 9},${y - 5}h10v9h-10ZM${x + 4},${y - 5}h10v9h-10ZM${x + 1},${y - 2}h3M${x - 9},${y - 3}l-8,-1`, 2),
 }
 
-// Any two differ in at least two of skull, hair and coat. pat is the coat's cloth: stripe, dots or pin.
+// Any two differ in at least two of skull, hair and coat. pat is the coat's cloth: stripe, dots or pin. No coat is PIST
+// or HAM: those are the walls of whoever works and whoever is idle.
 const FACES = [
   { skull: 'egg', hair: 'quiff', hc: INK, nose: 'bulb', skin: HAM, coat: DUSK, tie: TOB },
   { skull: 'block', hair: 'flat', hc: INK, nose: 'beak', skin: TOB, coat: CHALK, tie: INK },
@@ -68,11 +69,11 @@ const FACES = [
   { skull: 'wedge', hair: 'curls', hc: INK, nose: 'droop', skin: TOB, coat: CHALK, specs: 'horn', tie: DUSK },
   { skull: 'block', hair: 'bowler', hc: INK, nose: 'bulb', skin: HAM, coat: INK, pat: 'pin', tash: 1, tie: TOB },
   { skull: 'turnip', hair: 'beret', hc: TOB, nose: 'droop', skin: CHALK, coat: CHALK, pat: 'stripe' },
-  { skull: 'bean', hair: 'fez', hc: DUSK, nose: 'bulb', skin: TOB, coat: PIST, tie: INK },
+  { skull: 'bean', hair: 'fez', hc: DUSK, nose: 'bulb', skin: TOB, coat: CHALK, tie: INK },
   { skull: 'egg', hair: 'visor', hc: TOB, nose: 'beak', skin: HAM, coat: CHALK, specs: 'round', tie: INK },
   { skull: 'wedge', hair: 'cap', hc: DUSK, nose: 'up', skin: CHALK, coat: TOB, pat: 'dots' },
   { skull: 'turnip', hair: 'flip', hc: INK, nose: 'up', skin: TOB, coat: DUSK, pat: 'dots', skirt: 1 },
-  { skull: 'egg', hair: 'plaits', hc: INK, nose: 'bulb', skin: CHALK, coat: PIST, specs: 'round', skirt: 1 },
+  { skull: 'egg', hair: 'plaits', hc: INK, nose: 'bulb', skin: CHALK, coat: INK, pat: 'dots', specs: 'round', skirt: 1 },
   { skull: 'block', hair: 'scarf', hc: CHALK, nose: 'droop', skin: HAM, coat: DUSK, pat: 'dots', skirt: 1 },
   { skull: 'wedge', hair: 'spikes', hc: INK, nose: 'bulb', skin: TOB, coat: CHALK, pat: 'stripe' },
   { skull: 'block', hair: 'sprout', hc: TOB, nose: 'up', skin: HAM, coat: TOB, pat: 'stripe' },
@@ -163,7 +164,7 @@ const nose = (L) => {
 // eye: manic calm shut up wide worry back grump front half pop spin wink squeeze sly.
 // mth: grit smile grin o shout wavy gape frown flat snarl bite tongue whistle sing howl.
 // o: { flip, front, behind, s }: turned to look left; markup over the face (a cap); markup behind the head; its size.
-// The outer group is what stage.flinch moves; it carries no transform of its own.
+// The outer group marks a face: office-check.mjs counts them.
 export function head(L, x, y, rot, eye, mth, o = {}) {
   const K = SKULL[L.skull], [mx, my] = K.m, s = o.s ?? 1
   const tash = L.tash ? fill(`M${mx - 8},${my - 4}C${mx - 2},${my - 10} ${mx + 4},${my - 8} ${mx + 11},${my - 5}C${mx + 6},${my - 1} ${mx},${my - 5} ${mx - 8},${my - 4}Z`) : ''

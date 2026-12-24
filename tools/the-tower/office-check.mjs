@@ -135,7 +135,7 @@ function everyState() {
     full,
     { ...few, week: week(92, 0.2, { up: 1, over: 20 }), look: { any: true, busy: true } }, { ...few, week: week(60, 1.1, { over: 4 }), look: { any: true, at: at(70), failed: true } },
     { ...few, week: week(99.6, 0.01, { up: 9 }), look: { any: true, failed: 'guard' } }, { ...few, week: week(3, 6.9, { at: undefined }), look: { any: true } }, { ...few, hub: null, week: undefined, look: { every: 600000 } },
-    { ...few, cloud: [...cloud.slice(6, 9), over('done')], ties: [] }, { ...few, cloud: [over('asked')], sessions: sessions.slice(2, 4) }, { ...few, sessions: [], cloud: cloud.slice(9, 11), hub: null, ties: [] },
+    { ...few, cloud: [...cloud.slice(6, 9), over('done')], ties: [] }, { ...few, cloud: [c('idle', { stopped: at(80) }), c('idle'), ...Array.from({ length: 7 }, () => c('running'))], ties: [] }, { ...few, cloud: [over('asked')], sessions: sessions.slice(2, 4) }, { ...few, sessions: [], cloud: cloud.slice(9, 11), hub: null, ties: [] },
     nobody, { ...nobody, cloud: undefined, ties: undefined }, { ...nobody, sessions: [sessions[8]], total: 2 },
   ]
 }
@@ -162,18 +162,21 @@ const officeSays = async (snap) => { // runs in the office
   const { read, card } = await import('/office/facts.mjs'), away = !['localhost', '127.0.0.1'].includes(location.hostname), how = { now: Date.now(), away }
   office.apply(snap)
   const facts = read(snap, how), cloud = snap.cloud ?? [], alone = (c) => read({ ...snap, cloud: [c] }, how).sky[0]
-  const lines = (id) => card(facts, snap, [id], how).map((l) => (l.t === 'row' ? [l.label, ...l.values] : l.t === 'item' ? [l.text, ...(l.small ? [l.small] : [])] : [(l.t === 'gauge' ? l.label : '') + l.text]))
+  const lines = (id) => card(facts, [id], how).map((l) => (l.t === 'row' ? [l.label, ...l.values] : l.t === 'item' ? [l.text, ...(l.small ? [l.small] : [])] : [(l.t === 'gauge' ? l.label : '') + l.text]))
   const words = (q) => document.querySelector(q)?.textContent, spots = new Set([...document.querySelectorAll('.spot')].map((e) => e.getAttribute('aria-label')))
   return {
     unsaid: [...facts.people, ...facts.sky].filter((x) => !spots.has(x.label) && !office.plan.line.more?.ids.includes(x.id)).map((x) => x.label),
     count: /^\((\d+)\)/.exec(document.title)?.[1] ?? '0', total: words('#today span'),
     labels: [...facts.people.map((p) => p.label), ...cloud.map((c) => alone(c).label)], looks: facts.people.map((p) => p.look), asks: cloud.filter((c) => alone(c).kind === 'asksYou').map((c) => c.id), done: facts.sky.find((p) => p.key === 'fold:done')?.count ?? 0,
+    folds: facts.sky.filter((p) => p.count > 1).map((p) => [p.name, p.ids]),
     look: [document.querySelector('button.do').hidden, document.querySelector('button.do').disabled, words('button.do'), words('#said')],
     week: facts.week && [facts.week.label, facts.week.lines[0], facts.week.lines[2], facts.week.lines[3]],
     cards: Object.fromEntries([...snap.sessions, ...cloud].map((x) => [x.name, lines(x.id)]).concat(snap.week ? [['the week', lines('week')]] : [])),
     log: facts.log.rows.map((m) => [`${m.from} to ${m.to}`, m.time, (/not read yet/.test(m.tag) ? 'Not read yet. ' : '') + (/not answered yet/.test(m.tag) ? 'A question, not answered yet. ' : '') + m.text]),
   }
 }
+// what the board has to say of every one in a folded cloud, for the cloud's own word to be true
+const MEMBERS = { done: /Done/, stopped: /Stopped/, idle: /Stopped|Idle/, 'state not known': /State not known/, 'not started yet': /Starts|Was due/, paused: /Paused/, working: /Working/, 'asked another session': /Asked/, stuck: /Stuck/, 'asked you': /Needs you/, 'we cannot tell': /Stopped|Idle|State not known/ }
 // where the office says person, picture or roof and the board says lamp
 const OURS = [['Double-click the lamp to go', 'Double-click the person to go'], ['Double-click the lamp to open', 'Double-click the cloud to open'], ['The lamp shows', 'The picture shows'], ['so this lamp', 'so this picture'], ['above the cloud lamps', 'on the roof']]
 async function sameWords(browser, port) {
@@ -187,6 +190,10 @@ async function sameWords(browser, port) {
       if (a.done) same(what('done and folded'), a.done, b.done)
       a.labels.forEach((label, j) => same(what('label'), label, b.labels[j]))
       a.log.forEach((row, j) => same(what('log'), row, b.log[j]))
+      for (const [name, ids] of b.folds) for (const id of ids) {
+        const said = a.labels[snap.sessions.length + snap.cloud.findIndex((c) => c.id === id)].split(', in the cloud, ')[1], word = Object.keys(MEMBERS).find((w) => name.replace(/^\d+ /, '').startsWith(w))
+        if (!MEMBERS[word]?.test(said)) fail(`words: ${what('folded cloud')}: it says "${name}", and the board says "${said}" of one of them`)
+      }
       for (const name in a.cards) {
         const ours = a.cards[name].map((row) => row.map((v) => OURS.reduce((text, [x, y]) => text.replace(x, y), v))), skip = (row) => name === 'the week' && ['Week gone', 'Pace'].includes(row[0])
         const [x, y] = [ours, b.cards[name]].map((rows) => rows.filter((row) => !skip(row)))
@@ -258,6 +265,10 @@ function staysPut() {
   snap.sessions = all
   look('the board starts again and says for a moment that nobody is open')
   for (let n = 5; snap.sessions.length < 24; n++) { open(n); look(`${snap.sessions.length} sessions`) }
+
+  // nobody is open, and the rooms are held for a while: each new cloud still has a place of its own
+  const night = read({ ...snap, sessions: [], cloud: ['running', 'due', 'unknown'].map((state, i) => ({ id: 'c:trig_night' + i, name: 'cloud-' + i, state, at: now })), ties: [] }, { now, away: false }), kept = settle(book, night, size, now)
+  if (!Object.keys(kept.rooms).length || new Set(layout(kept, night, size, measure).clouds.map((c) => c.x + ' ' + c.y)).size !== 3) said('nobody is open, and three new clouds are on one spot')
 
   // the clouds: a place is kept, the fourth row is left, and the one that asks him goes to the top
   const c = (i, state, more) => ({ id: 'c:trig_' + i, name: 'cloud-' + i, state, at: now, ...more })
@@ -332,6 +343,13 @@ async function nothingOnAName(browser, port) {
     }
     await page.context().close()
   })())
+  pages.push((async () => { // the card of a big party goes on downward, and not into a third column that nobody can see
+    const page = await visit(browser, `http://localhost:${port}/office?demo=still&clouds=55`)
+    await page.locator('.spot[aria-label*=" done in the cloud"]').click()
+    const [wide, long] = await page.evaluate(() => { const box = document.querySelector('#card .in'); return [box.scrollWidth - box.clientWidth, document.getElementById('card').hasAttribute('data-long')] })
+    if (wide > 0 || !long) fail(`crowded: the card of the party ${wide > 0 ? `goes on for ${wide} px at its side` : 'does not say that it is long'}`)
+    await page.context().close()
+  })())
   await Promise.all(pages)
 }
 
@@ -368,7 +386,7 @@ const drawings = async () => { // runs in the page of the sheet
   const p = (more) => ({ look: 'waiting', ask: 'other', mins: 4, ...more }), pose = (kind, person) => () => stand.standing(stand.poseFor(person, kind), L)
   each('in line', [['a question', pose('line', p({ ask: 'question' }))], ['a permission', pose('line', p({ ask: 'permission' }))], ['other words', pose('line', p())]])
   each('in the break room', [['ready', pose('rest', p({ look: 'ready' }))], ['idle 12 min', pose('rest', p({ look: 'idle', mins: 12 }))], ['idle 40 min', pose('rest', p({ look: 'idle', mins: 40 }))]])
-  for (const step of [0, 1, 'still']) each('walking', ['new', 'leaving', 'form', 'ask', 'hat', ''].map((prop) => [prop || 'nothing in hand', () => stand.walking(L, step, prop)]))
+  for (const step of [0, 1, 'still']) each('walking', ['new', 'leaving', 'form', 'ask', 'told', 'hat', ''].map((prop) => [prop || 'nothing in hand', () => stand.walking(L, step, prop)]))
   each('the lift', [['empty', () => building.drawLift(44, 88)], ['with a rider', () => building.drawLift(44, 88, true) + stand.standing('ride', L)]])
   const cloud = (kind, count, h) => () => clouds.drawCloud({ kind, count, clockAt: count === 1 && ['due', 'late'].includes(kind) ? [17, 45] : null }, L, 222, h, false).svg
   for (const h of [196, 147]) for (const count of [1, 3, 6]) each(`${count} on a cloud`, sheet.CLOUDS.map((kind) => [kind, cloud(kind, count, h)]))

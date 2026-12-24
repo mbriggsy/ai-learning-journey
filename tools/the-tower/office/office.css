@@ -3,7 +3,7 @@
    every one of them. */
 html, body { margin: 0; background: #595C96 }
 body { position: relative; font: 13px var(--face); color: var(--ink); --out: cubic-bezier(.23, 1, .32, 1) }
-#picture { display: block }
+#picture { display: block; user-select: none; -webkit-user-select: none } /* a double-click beside somebody, or a drag, would paint its words blue */
 #touch { position: absolute; inset: 0; pointer-events: none }
 #touch > *, .spot { position: absolute; pointer-events: auto; box-sizing: border-box; margin: 0 }
 #touch > #people { position: static; pointer-events: none }
@@ -14,7 +14,7 @@ button { font: inherit; color: inherit; touch-action: manipulation }
 /* Where the keyboard is: chalk inside ink, which shows on every wall there is. */
 .spot { border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent }
 .spot:focus-visible, #sign:focus-visible, #log:focus-visible { outline: 3px solid var(--chalk); box-shadow: 0 0 0 5px var(--ink), inset 0 0 0 1.5px var(--ink); z-index: 1 } /* round the words, not over them */
-#sign { border-radius: 2px }
+#sign { border-radius: 2px; padding-left: 9px; font-size: 12px; line-height: 16px; color: var(--chalk) }
 
 button.do { border: 2px solid var(--ink); background: var(--chalk); padding: 0 8px; white-space: nowrap; cursor: pointer; border-radius: 0; box-shadow: 3px 3px 0 var(--ink); transition: transform 120ms var(--out), box-shadow 120ms var(--out) }
 button.do:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink) }
@@ -24,16 +24,19 @@ button.do:focus-visible, button.small:focus-visible { outline: 3px solid var(--c
 
 /* the log */
 #log { list-style: none; padding: 4px 8px; overflow-y: auto; line-height: 20px; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; scroll-snap-type: y mandatory; scroll-padding: 4px }
-#log li { display: flex; gap: 8px; box-sizing: border-box; height: 22px; align-items: center; white-space: nowrap; border-bottom: 1px solid rgb(34 26 46 / .35); scroll-snap-align: start }
+#log li { display: flex; gap: 8px; line-height: 22px; align-items: flex-start; white-space: nowrap; border-bottom: 1px solid rgb(34 26 46 / .35); margin-bottom: -1px; scroll-snap-align: start }
 #log li[data-lit] { background: var(--pist); box-shadow: inset 4px 0 0 var(--ink); padding-left: 8px }
-#log b { font-weight: normal; flex: none; min-width: 148px; max-width: 200px; overflow: hidden; text-overflow: ellipsis }
-#log span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-#log i { font-style: normal; font-size: 12px; background: var(--ham); padding: 0 5px; line-height: 16px; flex: none }
+#log b, #log span { white-space: normal; overflow-wrap: anywhere } /* a long one takes a second line, as high as a row, so the foot of the paper never cuts through letters */
+#log b { font-weight: normal; flex: none; min-width: 112px; max-width: 200px }
+#log span { flex: 1; min-width: 0 }
+#log i { font-style: normal; font-size: 12px; background: var(--ham); padding: 0 5px; line-height: 16px; margin-top: 4px; flex: none }
 #log time { flex: none; font-size: 12px }
 #log.tall { scroll-snap-type: none }
-#log.tall li { flex-wrap: wrap; gap: 0 8px; height: 37px; align-content: center; line-height: 17px }
+#log.tall li { flex-wrap: wrap; gap: 0 8px; padding: 1px 0; margin: 0; line-height: 17px } /* the message under its names: on the phone, and where the paper is narrow */
+#log.tall li[data-lit] { padding-left: 8px }
 #log.tall b { flex: 1; min-width: 0; max-width: none }
 #log.tall span { order: 4; flex: 0 0 100% }
+#log.tall i { margin: 0 }
 #none { line-height: 20px }
 #today { color: var(--chalk); font-size: 14px; display: flex; align-items: center; gap: 10px; white-space: nowrap }
 #today.ink { color: var(--ink) }
@@ -57,9 +60,9 @@ button.small:active { transform: translate(1px, 1px) }
 #card .head { fill: var(--dusk) }
 #card[data-taxi] .head { fill: var(--taxi) }
 #card .line, #card .rule { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round }
-#card .in { position: relative; box-sizing: border-box; max-height: calc(100vh - 18px); max-height: calc(100dvh - 18px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; padding: 0 14px 12px; font: 14px/1.35 var(--lite); overflow-wrap: anywhere }
-#card[data-wide] .in { columns: 2; column-gap: 26px; column-rule: 1px solid rgb(34 26 46 / .35) }
-#card[data-wide] h3 { column-span: all }
+#card .in { position: relative; box-sizing: border-box; max-height: calc(100vh - 18px); max-height: calc(100dvh - 18px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; padding: 0 14px 12px; font: 14px/1.35 var(--lite); overflow-wrap: anywhere }
+#card[data-long] .in { overscroll-behavior: contain; scroll-padding: 44px 0 6px } /* only a card that scrolls by itself holds on to the finger; Shift and Tab bring no name to a stop under its head */
+#card[data-wide] .body { columns: 2; column-gap: 26px; column-rule: 1px solid rgb(34 26 46 / .35) } /* it has no height limit of its own: with one, a long card would grow a third column out of sight */
 #card[data-wide] :is(p, dt, dd, li, .gauge) { break-inside: avoid }
 #card[data-wide] h4 { break-after: avoid }
 #card h3 { margin: 0 -14px 9px; padding: 6px 14px 6px; font: 19px/1.2 var(--face); color: var(--chalk) }
@@ -76,13 +79,14 @@ button.small:active { transform: translate(1px, 1px) }
 #card dd { margin: 0 }
 #card dd span { display: block }
 #card ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px }
-#card h4 + ul, #card[data-wide] h3 + ul { margin-top: 0 }
+#card h4 + ul, #card[data-wide] .body > ul:first-child { margin-top: 0 }
 #card[data-wide] ul { display: block }
 #card[data-wide] li { margin-bottom: 4px }
 #card li { position: relative; padding-left: 15px }
 #card li::before { content: ''; position: absolute; left: 1px; top: 6px; width: 7px; height: 7px; background: var(--ink); transform: rotate(8deg) }
 #card li small { display: block; font-size: 12px }
 #card .in button { border: 0; background: none; padding: 1px 0; font: 14px/1.3 var(--face); text-align: left; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer }
+#card:not([data-stays]) .in button { text-decoration: none } /* the pointer cannot reach a card that leaves with it */
 #card .in button:active { transform: translate(1px, 1px) }
 #card .in button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
 #card .in .page { margin-top: 11px }

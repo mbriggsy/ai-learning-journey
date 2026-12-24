@@ -4,7 +4,7 @@
 //                            whoever is in the lift.
 //   walking(L, step, prop, left)
 //                            step counts up; four drawings take turns, and 'still' has both feet on the ground, for a
-//                            wait. prop: new, leaving, form, ask, hat or ''. left: the caller turns it to the left, so
+//                            wait. prop: new, leaving, form, ask, told, hat or ''. left: the caller turns it to the left, so
 //                            the question mark is drawn the other way round and still reads right.
 //   STEP                     the ground covered from one drawing of the walk to the next, in the drawing's own units
 //   bunch(Ls)                up to four heads, for the end of a long line
@@ -15,10 +15,11 @@
 import { CHALK, DUSK, HAM, INK, PIST, TOB, at, carton, cels, dot, fill, lampy, line, slip, zeds } from './pen.mjs'
 import { arm, hand, head, limb, rise, shoe, torso } from './people.mjs'
 
+// A --p on a group around somebody shifts his beat, so that a whole line does not hop as one.
 export const css = `
-.hop{animation:hop 1.5s steps(1) infinite}
+.hop{animation:hop 1.5s steps(1) infinite;animation-delay:var(--p,0s)}
 @keyframes hop{0%,100%{transform:none}8%{transform:scale(1.06,.93)}16%{transform:translate(0,-4px) scale(.97,1.02)}26%{transform:translate(0,-7px)}36%{transform:translate(0,-3px)}44%{transform:scale(1.05,.95)}52%{transform:none}}
-.beg{animation:beg 1.1s steps(1) infinite}
+.beg{animation:beg 1.1s steps(1) infinite;animation-delay:var(--p,0s)}
 @keyframes beg{0%,100%{transform:none}20%{transform:translate(3px,-3px)}40%{transform:translate(4px,-5px)}60%{transform:translate(2px,-2px)}80%{transform:translate(-1px,1px)}}
 `
 
@@ -33,6 +34,8 @@ const qmark = (loose = 0) => {
   const d = 'M-9,-24C-10,-40 14,-40 12,-25C11,-16 1,-16 1,-7'
   return line(d, 9) + line(d, 5.4, CHALK) + `<circle cx="1" cy="${2 + loose}" r="4.6" fill="${INK}"/><circle cx="1.6" cy="${2 + loose}" r="2.8" fill="${CHALK}"/>`
 }
+// and the answer
+const bang = () => slip('M-7,-37C-8,-44 8,-44 7,-37L3.4,-10L-3.4,-10Z', CHALK, 0.8, 0.5, 2) + `<circle cx=".6" cy="1.3" r="4.6" fill="${CHALK}"/><circle cx="0" cy="1" r="4.8" fill="none" stroke="${INK}" stroke-width="2"/>`
 // a panama, held by the brim. It never has the color of the coat behind it.
 const WEARS = new Set(['bowler', 'beret', 'fez', 'cap', 'visor', 'scarf'])
 const bare = (L) => (WEARS.has(L.hair) ? { ...L, hair: 'ring', hc: INK } : L)
@@ -43,7 +46,7 @@ const hat = (L) => {
 const pennant = (up) => line('M0,0L6,-34', 1.8) + (up ? slip('M6,-34L-17,-33L4,-21Z', DUSK, 0.8, 0.5) : slip('M6,-34C-2,-31-8,-27-16,-29L4,-21Z', DUSK, 0.8, 0.5)) + line(up ? 'M-3,-30L1,-29' : 'M-2,-28L1,-27', 1.6, CHALK)
 // what a first day needs: a pass on a string round the neck, a pennant, and the bear that came along
 const pass = (sw = 0) => line(`M-6,-45L${1 + sw},-36M6,-45L${4 + sw},-36`, 1.1) + at(2 + sw, -36, slip('M-8,0L7,-0.8L8,16L-7,17Z', CHALK, 0.8, 0.5, 1.4) + dot(0, 5.4, 3.2) + line('M-4,12.6L4,12.2', 2), sw * -3)
-const bear = () => slip('M-7,-10C-11,-15-5,-18-3,-14L3,-14C5,-18 11,-15 7,-10C9,-3 7,2 0,2C-7,2-9,-3-7,-10Z', HAM, 0.7, 0.4, 1.3) + dot(-3, -8, 1.1) + dot(3, -8, 1.1) + fill('M-2,-5.4h4l-2,2.4Z')
+const bear = () => slip('M-7,-10C-11,-15-5,-18-3,-14L3,-14C5,-18 11,-15 7,-10C9,-3 7,2 0,2C-7,2-9,-3-7,-10Z', CHALK, 0.7, 0.4, 1.4) + dot(-6, -13.2, 1.3, HAM) + dot(6, -13.2, 1.3, HAM) + dot(-3, -8, 1.1) + dot(3, -8, 1.1) + fill('M-2,-5.4h4l-2,2.4Z')
 const droopy = () => slip('M-6,0L6,0L5,-8L-5,-8Z', CHALK, 0.6, 0.4) + slip('M-3.6,-8C-5,-20-2,-27 5,-24C11,-21 12,-14 9,-11C6,-11 6,-16 4,-17C2,-17 3,-12 4,-8Z', PIST, 0.8, 0.4) + line('M-3.4,-13C-8,-13-9,-10-9,-7M0,-13v-5M6,-20l3,2', 1.4)
 const newBox = (k = 0) => carton(17, -17, 32, 22, at(26, -20, pennant(k)) + at(9, -22, bear(), k ? -6 : 3))
 const oldBox = (k = 0) => at(22, -17, line(k ? 'M2,-4C-12,-2-14,8-34,12' : 'M2,-4C-10,0-12,10-34,10.6', 1.3) + at(-36, k ? 12 : 10.6, fill('M-1,-2.6h6v5.2h-6Z') + line('M-1,-1.3h-3.4M-1,1.3h-3.4', 1.2), k ? -16 : 0)) + carton(22, -17, 32, 21, at(25, -19, lampy(), 22) + at(12, -19, droopy()))
@@ -152,6 +155,10 @@ const CARRY = {
   },
   // the thing is as big as he is
   ask: (L, s, down, left) => torso(L, 1, -17, -5, -44, 3, 10) + head(L, -5, down ? -44 : -46, down ? -3 : -9, 'worry', 'o') + arm(L, 3, -38, 20, -46, 36, -34) + at(25, down ? -13 : -15, qmark(down ? 3 : -1), down ? 7 : -3, left ? -1.25 : 1.25, 1.25) + arm(L, -8, -37, -8, -14, 23, -22),
+  // the answer he got: held up as he jumps, then hugged all the way home
+  told: (L, s, down) => s === 'still'
+    ? at(36, -45, bang(), 6, 1.16) + arm(L, 5, -39, 20, -58, 38, -72) + torso(L, 0, -17, 0, -45, 0, 10) + head(L, -1, -46, -8, 'wide', 'grin') + arm(L, -5, -38, -26, -40, -25, -64)
+    : torso(L, 1, -17, -4, -44, 3, 10) + head(L, -5, down ? -44 : -46, down ? -2 : -8, 'wide', 'grin') + arm(L, 3, -38, 20, -48, 31, -52) + at(29, down ? -14 : -17, bang(), down ? 8 : 0, 1.3) + arm(L, -8, -37, -4, -20, 25, down ? -36 : -38),
   form: (L, s, down) => arm(L, 8, -38, 22, -34, 37, -50) + torso(L, -2, -17, 6, -43, -4, 10) + head(L, down ? 9 : 6, down ? -42 : -45, down ? 8 : -2, 'worry', 'flat') + at(43, -51, form(down ? 8 : 0), down ? 13 : 3) + arm(L, -2, -37, 8, -18, 36, -40),
   hat: (L, s, down) => limb(`M7,-36Q34,-42 43,${down ? -22 : -28}`, L.coat) + torso(L, -2, -17, 3, -43, -3, 10) + head(bare(L), down ? 5 : 3, down ? -40 : -43, down ? 12 : 5, 'worry', 'frown') + at(25, down ? -19 : -23, hat(L) + hand(20, -1, L.skin), down ? 9 : -9, 0.94) + arm(L, -5, -37, -12, -20, 6, down ? -21 : -20),
   new: (L, s, down) => torso(L, 1, -17, -2, -45, 1, 10) + head(L, -2, down ? -45 : -47, down ? 2 : -6, 'wide', 'grin') + arm(L, 5, -38, 22, -30, 47, -20) + at(0, down ? 1 : -2, newBox(down ? 0 : 1)) + arm(L, -6, -38, -12, -14, 19, -18) + pass(down ? 2 : -2),

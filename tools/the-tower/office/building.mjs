@@ -4,11 +4,13 @@
 //                                           plan.shape or the landing's light changes
 //   drawMachine drawUrn drawLift drawRest   pixels, from the top left corner of a box w x h
 //   drawRoofMan(look)                       (0,0) is where his feet stand
-//   drawLightsOut(plan, heads, time)        page pixels; heads are the points [x, y] where eyes blink
+//   drawLightsOut(plan, heads, time)        page pixels; heads are the points [x, y] where eyes blink. Three groups, the
+//                                           dark, the eyes and the signs, so that the stage can bring them in one by one
 //
 // The staff are not sessions: they all wear the same cap and carry no name.
-import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TAXI, TOB, at, box, canister, cels, cobweb, dot, f, fill, line, rnd, seed, sign, slip, wonk } from './pen.mjs'
+import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TAXI, TOB, at, box, canister, cels, cobweb, dot, f, fill, line, measure, rnd, seed, sign, slip, wonk } from './pen.mjs'
 import { arm, hand, head, leg, shoe, torso } from './people.mjs'
+import { WALL } from './rooms.mjs'
 
 export const css = `
 .hopping{animation:hopping .5s steps(1) infinite}
@@ -115,10 +117,10 @@ export function fabric(plan, facts) {
   walls += rect(L.x, L.y, L.w, L.h, lit ? TAXI : DUSK) + (lit ? line(`M${L.x + 4},${L.y + L.h}V${L.y + 4}H${L.x + L.w - 4}V${L.y + L.h}`, 1.6) : '') + liftDoors(plan) + doorOf(plan) + officeOf(plan)
   if (!lit) walls += nobody(plan)
   if (phone) {
-    walls += rect(0, mail.y, w, h - mail.y, INK) + wall({ ...mail, h: 150 }, PIST) + wall({ ...mail, y: mail.y + 150, h: 502 }, PIST) + wall({ ...urn, h: urn.h - 6 }, PIST)
-    for (const x of [rest.x, shaft.x + shaft.w]) walls += wall({ x, y: rest.y, w: shaft.x - rest.x, h: rest.h }, HAM) + skirt({ x, y: rest.y, w: shaft.x - rest.x, h: rest.h })
+    walls += rect(0, mail.y, w, h - mail.y, INK) + wall({ ...mail, h: 150 }, PIST) + wall({ ...mail, y: mail.y + 150, h: mail.h - 150 }, PIST) + wall({ ...urn, h: urn.h - 6 }, PIST)
+    for (const x of [rest.x, shaft.x + shaft.w]) walls += wall({ x, y: rest.y, w: shaft.x - rest.x, h: rest.h }, WALL.idle) + skirt({ x, y: rest.y, w: shaft.x - rest.x, h: rest.h })
     walls += at(machine.x - 95, machine.y + 38, rack()) + at(machine.x + machine.w + 30, machine.y + 134, sack(true)) + at(machine.x + machine.w + 72, machine.y + 134, sack(false), 0, 0.84)
-  } else walls += rect(0, mail.y - 6, w, h - mail.y + 6, INK) + wall(mail, PIST) + wall(rest, HAM) + skirt(rest) + wall(urn, PIST) + skirt(urn)
+  } else walls += rect(0, mail.y - 6, w, h - mail.y + 6, INK) + wall(mail, PIST) + wall(rest, WALL.idle) + skirt(rest) + wall(urn, PIST) + skirt(urn)
   walls += rect(shaft.x + 3, floorsY + 2, shaft.w - 6, (phone ? foot : h - 4) - floorsY - 2, DUSK)
   seed('log')
   walls += slip(wonk(log.x, log.y, log.w, log.h, 2), CHALK, 3, 2, 1.6)
@@ -209,6 +211,7 @@ export function drawMachine(mood, total, w, h) {
 }
 
 // ---- the coffee urn is the weekly limit: its level is the share used, the bar across it the share of the week gone ----
+// Both are written on the glass, each in a column of its own, so that they never meet: the coffee is what is used.
 const cup = (x, y, r = 0) => at(x, y, slip('M-5,-6L5,-6L4,5L-4,5Z', CHALK, 0.6, 0.4, 1.4) + line('M5,-4q5,1 0,6', 1.5), r)
 const drops = (x, y) => fill(`M${x},${y}q-3.4,5 0,7q3.4,-2 0,-7Z`, TOB)
 function coffeeMan(mood) {
@@ -232,7 +235,13 @@ export function drawUrn(week, w, h) {
     slip('M-29,-17L29,-17L31,-9L-31,-9Z', DUSK, 1, 0.6, 1.5) + line('M-26,-20L-38,-20L-38,-13M-40,-24L-30,-24', 2.6) + slip('M-44,-9L-33,-9L-34,0L-43,0Z', CHALK, 0.6, 0.4, 1.2) +
     (week ? line(`M-28,${f(level(week.gone))}L36,${f(level(week.gone))}`, 2.6) : '')
   const tx = x + 48 * k, ty = tall ? 68 : 30, words = week ? week.lines.filter(Boolean) : ['not known yet']
-  const man = at(34, y, coffeeMan(mood), 0, 0.9), pot = at(x, y, urn, 0, k)
+  const tag = measure('week', 12) + 7, end = x + 40 * k + 3, bar = week && y + level(week.gone) * k, inside = week && y + coffee * k, crossed = (line) => bar > line - 11 && bar < line + 3
+  let foot = inside + (mood === 'panic' ? 44 : 13) // under the surface, and lower when his arms are in the way
+  if (crossed(foot)) foot = bar + 13
+  const deep = foot < y - 16 * k - 2
+  if (!deep) foot = crossed(inside - 4) ? bar - 4 : inside - 4 // too little coffee to write on
+  const marks = week ? say(x - 23 * k, foot, 'used', 12, deep ? CHALK : INK) + slip(box(end - tag, bar - 7.5, tag, 15), CHALK, 0.8, 0.5, 1.3) + say(end - tag + 3.5, bar + 4.4, 'week', 12) : ''
+  const man = at(34, y, coffeeMan(mood), 0, 0.9), pot = at(x, y, urn, 0, k) + marks
   return (mood === 'panic' ? pot + man : man + pot) + words.map((s, i) => say(tx, ty + (i && 2 + i * 18), s, i || !week ? 13 : 22, INK, i > 1 ? ' class="lite"' : '')).join('')
 }
 
@@ -265,7 +274,8 @@ export function drawLightsOut(plan, heads, time) {
     return `<g data-s="--p:${f(-i * 0.7)}s">${cels(3.2, e(6) + dot(x - 4 + (i % 3), y + 1, 1.8) + dot(x + 6 + (i % 3), y + 1, 1.8), e(6) + dot(x - 6, y + 1, 1.8) + dot(x + 4, y + 1, 1.8), e(6) + dot(x - 4, y, 1.8) + dot(x + 7, y, 1.8), e(1))}</g>`
   }).join('')
   seed('down')
+  const words = time && 'Last heard from ' + time, half = Math.max(a.w / 2 + (phone ? 14 : 26), measure(words, 15) / 2 + 14) // the paper is as wide as what stands on it
   let signs = '' // on the phone the page is several screens long: one on each
-  for (let y = Math.min(h, 800) * 0.3; !signs || y < h - 300; y += 800) signs += at(w / 2, y, slip(wonk(-a.w / 2 - (phone ? 14 : 26), phone ? -32 : -48, a.w + (phone ? 28 : 52), phone ? 62 : 82, 3), CHALK, 4, 3, 2) + at(-a.w / 2, 0, a.svg) + (time ? say(0, phone ? 19 : 22, 'Last heard from at ' + time, 15, INK, ' text-anchor="middle"') : ''))
-  return rect(0, 0, w, h, INK, 0.93) + eyes + signs
+  for (let y = Math.min(h, 800) * 0.3; !signs || y < h - 300; y += 800) signs += at(w / 2, y, slip(wonk(-half, phone ? -32 : -48, half * 2, phone ? 62 : 82, 3), CHALK, 4, 3, 2) + at(-a.w / 2, 0, a.svg) + (words && say(0, phone ? 19 : 22, words, 15, INK, ' text-anchor="middle"')))
+  return `<g data-dark="">${rect(0, 0, w, h, INK, time ? 0.93 : 1)}</g><g data-eyes="">${eyes}</g><g data-sign="">${signs}</g>`
 }

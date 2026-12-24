@@ -40,14 +40,20 @@ const typist = (L) => {
   return at(-22, 0, chair() + leg(2, -20, 22, -26, 15, -2, 8) + leg(-2, -20, 16, -28, 6, -1, -4) + at(12, 3, cels(0.5, tail(0), tail(1))) + torso(L, -2, -20, 9, -41, -3) + cels(0.36, ...c.map((x) => x[0])) +
     slip('M30,-32L78,-32L78,-27L30,-27Z', TOB, 1.4, 0.8) + line('M34,-27L32,0M74,-27L76,0', 2.2) + typewriter(38) + `<g class="shake">${pilot(L, 13, -42, 9, 'manic', 'grit')}</g>` + cels(0.36, ...c.map((x) => x[1])))
 }
-const deckChair = () => at(0, -5, line('M-36,5L16,-52M12,6L-38,-26', 3.2) + slip('M14,-53C10,-32-2,-15-14,-14C-24,-13-32,-20-36,-29L-42,-25C-36,-12-26,-5-13,-6C4,-7 18,-28 22,-50Z', HAM, 1.6, 0.9, 1.6) + line('M10,-39L17,-35M3,-26L10,-21M-6,-17L-2,-9M-16,-14L-17,-6M-26,-17L-31,-10', 1.6))
+// Three quarters on: two crossed frames, the far one 16 to the right and 11 up, and between their bars the cloth.
+const deckChair = () => {
+  const hang = [[-28, -48], [-24, -26], [-12, -10], [4, -12], [14, -13], [22, -17], [28, -20]], side = (t) => hang.map(([x, y]) => `${f(x + 16 * t)},${f(y - 11 * t)}`)
+  const strip = (from, to) => { const a = side(from), b = side(to).reverse(); return `M${a[0]}C${a.slice(1, 4).join(' ')} ${a.slice(4).join(' ')}L${b[0]}C${b.slice(1, 4).join(' ')} ${b.slice(4).join(' ')}Z` }
+  const wood = (d) => line(d, 5) + line(d, 2.4, TOB)
+  return at(-18, -10, wood('M40,-11L-12,-59M-10,-11L44,-31') + slip(strip(0, 1), HAM, 1.4, 0.8, 1.6) + fill(strip(0.2, 0.4), CHALK) + fill(strip(0.6, 0.8), CHALK) + line(strip(0, 1), 1.6) + wood('M24,0L-28,-48M-26,0L28,-20') + wood('M-28,-48L-12,-59M28,-20L44,-31'))
+}
 function hands([h, m]) {
   const a = (m / 60) * 2 * Math.PI, b = (((h % 12) + m / 60) / 12) * 2 * Math.PI
   return line(`M0,0L${f(Math.sin(b) * 7)},${f(-Math.cos(b) * 7)}`, 2.8) + line(`M0,0L${f(Math.sin(a) * 12)},${f(-Math.cos(a) * 12)}`, 1.7) + dot(0, 0, 1.8)
 }
 const clockOnAPole = (time) => at(46, 0, line('M0,2L0,-34', 2.6) + `<circle cx="1.4" cy="-49" r="17" fill="${CHALK}"/><circle cx="0" cy="-50" r="17" fill="none" stroke="${INK}" stroke-width="1.6"/>` + line('M0,-65v3.4M0,-38v3.4M-15,-50h3.4M15,-50h-3.4', 1.4) + at(0, -50, time ? hands(time) : dot(0, 0, 1.8)))
 // The start time has gone by. A spider has the chair now, and has hung its web on the clock.
-const spider = () => at(-13, -26, line('M-5,2L-13,-5L-17,3M-5,4L-13,2L-15,10M5,2L13,-6L17,1M5,4L13,1L16,9', 1.5) + fill('M-7,3C-8,-6 8,-6 7,3C6,10-6,10-7,3Z') + `<circle cx="-2.6" cy="0" r="2.5" fill="${CHALK}"/><circle cx="3.2" cy="0" r="2.5" fill="${CHALK}"/>` + dot(-2, 0.4, 1) + dot(3.8, 0.4, 1) + line('M-2,5q2.6,2 5,-.4', 1, CHALK))
+const spider = () => at(-19, -39, line('M-5,2L-13,-5L-17,3M-5,4L-13,2L-15,10M5,2L13,-6L17,1M5,4L13,1L16,9', 1.5) + fill('M-7,3C-8,-6 8,-6 7,3C6,10-6,10-7,3Z') + `<circle cx="-2.6" cy="0" r="2.5" fill="${CHALK}"/><circle cx="3.2" cy="0" r="2.5" fill="${CHALK}"/>` + dot(-2, 0.4, 1) + dot(3.8, 0.4, 1) + line('M-2,5q2.6,2 5,-.4', 1, CHALK), 0, 1.15)
 const web = () => line('M45,-31L16,-57M45,-24L18,-46M45,-14L17,-30M45,-4L8,-13M45,-31L45,-4M38,-37.4Q34,-28 37,-7M30,-44.4Q24,-30 27,-9M22,-51.6Q14,-34 17,-11', 1.2, CHALK)
 const backSoon = () => {
   const a = sign('BACK', 12, 1.8), b = sign('SOON', 12, 1.8)
@@ -56,8 +62,10 @@ const backSoon = () => {
 const rainCloud = () => slip('M-44,-68C-60,-70-58,-88-42,-86C-40,-99-18,-101-12,-91C-4,-102 20,-100 24,-89C40,-95 56,-86 48,-76C50,-66 36,-64 26,-67C6,-63-24,-64-44,-68Z', INK, 0, 0, 1.6) + line('M-38,-78q4,-8 12,-6M-6,-86q8,-8 16,-3', 1.4, CHALK)
 // All of it is one drawing that moves down by the gap between two drops, so it costs one move and never seems to start over.
 const rain = () => `<g class="rain still">${line([0, 1, 2, 3, 4, 5, 6].flatMap((i) => [0, 1].map((k) => `M${-44 + i * 15 - k * 5},${-66 + ((i * 2) % 5) * 5 + k * 24}l-2,9`)).join(''), 1.8, CHALK)}</g>`
-// an umbrella that the wind has turned inside out
-const umbrella = () => at(44, 0, line('M0,2L3,-30', 2.2) + line('M2,-24L-13,-39M2,-24L-3,-43M2,-24L12,-42M2,-24L21,-34', 1.4) + slip('M-13,-39L-8,-34L-3,-43L4,-35L12,-42L14,-33L21,-34C17,-26 9,-22 2,-24C-5,-24-10,-31-13,-39Z', HAM, 1, 0.6), 8)
+// his umbrella: one panel is gone down to the bare ribs, and one hangs from its last thread
+const umbrella = () => at(56, -49, line('M0,-24V-31', 2.4) + line('M0,-22V22L6,27L1,42', 2.6) + line('M1,42C-1,51-13,50-11,41', 3.4) +
+  slip('M0,-24C-16,-24-28,-14-29,2Q-21,-5-14,1C-13,-10-8,-19 0,-24Z', HAM, 1, 0.6, 1.6) + slip('M0,-24C-8,-19-13,-10-14,1Q-7,-6 1,1C2,-8 2,-16 0,-24Z', CHALK, 1, 0.6, 1.6) + line('M0,-24C8,-20 13,-11 14,0', 1.6) + fill('M1,-10L5,-8L3,-4L7,-1L1,1Z', HAM) +
+  slip('M0,-24C16,-24 26,-16 29,-6L33,8L27,5L24,14L19,4L14,0C13,-11 8,-20 0,-24Z', HAM, 1, 0.6, 1.6), 12, 0.94)
 // gone, and nobody has read what he left: a letter with the seal still on it, on his chair, and his cap on the back
 const letter = () => at(-2, 0, at(0, 0, chair(), 0, 1.3) + at(-33, -45, hungCap(), -16, 0.6) + at(6, -39, slip('M-19,-13L20,-15L21,11L-18,13Z', CHALK, 1.4, 1, 1.5) + line('M-19,-13L2,3L20,-15M-18,13L-5,-2M21,11L8,-3', 1.2) + fill('M-4,0C-6,-5-1,-7 1,-5C4,-8 8,-5 7,-1C10,2 6,7 3,6C-1,8-5,4-4,0Z', TOB) + line('M0,1L2.4,3.4L4.6,-1.4', 1.3, CHALK), -7), 0, 1.18)
 // somebody is in there
@@ -110,7 +118,7 @@ const GUESTS = [
 ]
 function pool(n) {
   let left = n
-  const who = GUESTS.filter(([what]) => (left -= what === 'tall' ? 2 : 1) >= 0), big = n <= 4 ? 1.3 : n <= 8 ? 1.14 : 1, players = who.filter(([what]) => what === 'catch').length
+  const who = GUESTS.filter(([what]) => { const k = what === 'tall' ? 2 : 1; return k <= left && ((left -= k), true) }), big = n <= 4 ? 1.3 : n <= 8 ? 1.14 : 1, players = who.filter(([what]) => what === 'catch').length
   const put = ([what, x, y, back, bob], i) => {
     const it = what === 'diver' ? `<g class="dive">${at(0, 0, PARTY.diver(i + 1), -14, -1, 1)}</g>` : at(0, 0, PARTY[what](i + 1), 0, back ? -1 : 1, 1)
     return at(x, y, bob ? `<g class="bob" data-s="animation-delay:${f(-i * 0.45)}s">${it}</g>` : it, 0, big)
@@ -154,7 +162,7 @@ export function drawCloud(p, L, w, h, right) {
   const figure = party ? at(w / 2, y - 5, it.svg, 0, Math.min(1.1, w / 208, (y - 1) / (p.count <= 4 ? 76 : 70))) : at(w / 2, y + 20 * k, it.svg, 0, turned ? -k : k, k)
   const d = shape(w - 6, body)
   return {
-    svg: figure + at(3, y, `<path d="${d}" fill="${p.kind === 'asksYou' ? TAXI : CHALK}" transform="translate(2.4 1.8)"/>` + line(d, 1.6)),
+    svg: `<g data-jump="">${figure}</g>` + at(3, y, `<path d="${d}" fill="${p.kind === 'asksYou' ? TAXI : CHALK}" transform="translate(2.4 1.8)"/>` + line(d, 1.6)),
     marks: { head: it.eyes ? [w / 2 + it.eyes[0] * (turned ? -k : k), y + 20 * k + it.eyes[1] * k] : null, belly: { x: w * 0.08, y: y + 33, w: w * 0.84, h: 44 } },
   }
 }

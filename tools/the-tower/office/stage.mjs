@@ -21,8 +21,10 @@ const LAYERS = ['sky', 'tubes', 'walls', 'pipes', 'canisters', 'lift', 'rooms', 
 
 const layer = {}
 const drawn = new Map() // key -> { g, sig, place, marks }
-let last = null // { facts, plan } of the last paint
+let last = null // { facts, plan, walking, coming } of the last paint
 let mood = 'still', ride = null
+const leavers = new Map() // room -> whose it was: it is to let when he is out of the building
+const jolted = new Map() // id -> the timer that ends the face of somebody who was just startled
 let away = new Set() // who was walking at the last paint
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -81,8 +83,9 @@ function write(key, pieces, where = 'words') {
 }
 const cut = (s, w, px, lite) => {
   if (measure(s, px, lite) <= w) return s
-  while (s.length > 1 && measure(s + '…', px, lite) > w) s = s.slice(0, -1)
-  return s.trimEnd() + '…'
+  const a = [...s] // whole characters: half an emoji is a broken one
+  while (a.length > 1 && measure(a.join('') + '…', px, lite) > w) a.pop()
+  return a.join('').trimEnd() + '…'
 }
 // held poses, one after another: [ms, transform]. They come on top of the transform the thing already has.
 function poses(e, list) {
@@ -92,6 +95,8 @@ function poses(e, list) {
   const frames = list.map(([ms, transform]) => ({ offset: (t += ms) && (t - ms) / all, transform, easing: 'steps(1)' }))
   e.animate([...frames, { offset: 1, transform: 'none' }], { duration: all, composite: 'add' })
 }
+// the same for somebody at a desk or on a cloud, all of him together
+const jump = (g, list) => g?.querySelectorAll('[data-jump]').forEach((e) => poses(e, list))
 
 const SEP = ' · '
 // The two rows on a room's slab. Row one is the name and the state; row two is the extras, and the state if it did not
@@ -113,7 +118,9 @@ function slab(p, w, last) {
 
 export function paint(facts, plan, { walking, coming }) {
   if (last && last.plan.shape !== plan.shape) for (const end of [...notes.values()]) end() // their rooms are somewhere else now
-  last = { facts, plan }
+  const by = new Map(facts.people.map((p) => [p.id, p])), L = (id) => people.face(plan.faces[id])
+  for (const r of last?.plan.rooms ?? []) if (walking.has(r.id) && !by.has(r.id)) leavers.set(r.key, r.id)
+  last = { facts, plan, walking, coming }
   seen = new Set()
   const back = new Set([...away].filter((id) => !walking.has(id))) // has just arrived
   away = walking
@@ -121,7 +128,6 @@ export function paint(facts, plan, { walking, coming }) {
   if (svg.getAttribute('viewBox') !== `0 0 ${w} ${h}`) {
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('width', w); svg.setAttribute('height', h)
   }
-  const by = new Map(facts.people.map((p) => [p.id, p])), L = (id) => people.face(plan.faces[id])
   const box = (b) => ({ transform: `translate(${f(b.x)} ${f(b.y)})` })
 
   // the building
@@ -143,17 +149,19 @@ export function paint(facts, plan, { walking, coming }) {
     if (other) told.set(other[0], (top ? 'busiest, ' : '') + full(other[1]))
   }
   for (const r of plan.rooms) {
-    const p = r.id && by.get(r.id)
-    const pic = p ? rooms.picture(p, r, { out: walking.has(p.id), coming: coming.get(p.id) ?? 0 }) : null
+    const p = r.id && by.get(r.id), who = leavers.get(r.key), packs = !p && walking.has(who) && !by.has(who) // he may have come back, to another room
+    if (who && !packs) leavers.delete(r.key)
+    const pic = p ? rooms.picture(p, r, { out: walking.has(p.id), coming: coming.get(p.id) ?? 0, jolt: jolted.has(p.id) }) : packs ? rooms.picture(NOBODY, r) : null
     const sig = JSON.stringify([pic, p ? plan.faces[p.id] : 0, f(r.w), f(r.h), scale])
     let wall = drawn.get('room:' + r.key)?.wall
     const it = put('rooms', 'room:' + r.key, sig, { x: f(r.x), y: f(r.y), width: f(r.w), height: f(r.h) }, () => {
-      const made = p ? rooms.drawRoom(pic, L(p.id), r.w, r.h, scale) : rooms.drawToLet(r.w, r.h)
+      const made = pic ? rooms.drawRoom(pic, people.face(p ? plan.faces[p.id] : 0), r.w, r.h, scale) : rooms.drawToLet(r.w, r.h)
       wall = made.wall
-      return p ? { ...made, svg: `<g transform="translate(${r.s ? f(r.w) : 0} ${f(r.h)}) scale(${r.s ? -scale : scale} ${scale})">${made.svg}</g>` } : made
+      return pic ? { ...made, svg: `<g transform="translate(${r.s ? f(r.w) : 0} ${f(r.h)}) scale(${r.s ? -scale : scale} ${scale})">${made.svg}</g>` } : made
     }, 'svg')
     it.wall = wall
-    if (p && back.has(p.id)) poses(it.g.querySelector('[data-head]'), [[80, 'translate(0,5px)'], [90, 'translate(0,-3px)']]) // drops into the chair
+    if (p && back.has(p.id)) jump(it.g, [[80, 'translate(0,5px)'], [90, 'translate(0,-3px)']]) // drops into the chair
+    if (who && !pic) poses(it.g.firstElementChild, [[90, 'translate(0,-16px)'], [80, 'translate(0,3px)'], [80, 'translate(0,-1px)']]) // up goes the sign
     put('walls', 'wall:' + r.key, `${wall} ${f(r.w)} ${f(r.h)}`, { transform: `translate(${f(r.x)} ${f(r.y)})` }, () => `<rect x="3.4" y="6" width="${f(r.w - 4)}" height="${f(r.h - 4.4)}" fill="${wall}"/>` + fill(`M3.4,${f(r.h - 9)}L${f(r.w - 0.6)},${f(r.h - 14)}V${f(r.h + 1)}H3.4Z`, INK, 0.13))
     if (!p) continue
     const s = slab(p, r.w, told.get(r)), plate = it.marks.plate
@@ -173,7 +181,7 @@ export function paint(facts, plan, { walking, coming }) {
   for (const place of plan.line.places) {
     const p = by.get(place.id), x = place.x + place.w / 2, pose = stand.poseFor(p, 'line')
     under('up:' + p.id, x, place.w, land, p.name, p.up)
-    if (!walking.has(p.id)) stop(p.id, put('landing', 'line:' + p.id, pose + plan.faces[p.id], { transform: `translate(${f(x)} ${f(land)}) scale(${-f3(plan.line.scale)} ${f3(plan.line.scale)})` }, () => stand.standing(pose, L(p.id))))
+    if (!walking.has(p.id)) stop(p.id, put('landing', 'line:' + p.id, pose + plan.faces[p.id], { transform: `translate(${f(x)} ${f(land)}) scale(${-f3(plan.line.scale)} ${f3(plan.line.scale)})` }, () => `<g data-s="--p:${-((plan.faces[p.id] * 5) % 12) / 8}s">${stand.standing(pose, L(p.id))}</g>`)) // each with a beat of his own, by his face
   }
   const more = plan.line.more
   if (more) {
@@ -220,6 +228,8 @@ export function paint(facts, plan, { walking, coming }) {
     drawn.delete(key)
   }
 }
+// The desk that somebody is leaving, as rooms.picture() reads a person: he is up, his coffee is cold, nothing else is his.
+const NOBODY = { look: 'waiting', mins: 10, pct: null, wrap: false, unread: 0, agents: 0, helpers: 0, waits: null, busiest: false }
 const f3 = (n) => +n.toFixed(3)
 const hose = (tube) => {
   const d = 'M' + tube.map(([x, y]) => `${f(x)},${f(y)}`).join('L')
@@ -245,28 +255,42 @@ const spotGroup = (id) => {
   if (!s) return null
   return drawn.get(s.kind === 'room' ? 'room:' + s.key : s.kind === 'cloud' ? 'cloud:' + s.key : s.kind === 'rest' ? 'rest:' + id : s.key === 'more' ? 'line:more' : 'line:' + id)?.g ?? null
 }
-export function flinch(id) {
-  poses(spotGroup(id)?.querySelector('[data-head]'), [[70, 'translate(0,4px)'], [110, 'translate(-3px,-9px) rotate(-2deg)'], [90, 'translate(-2px,-5px) rotate(-1deg)'], [80, 'translate(0,2px)']])
+// Somebody gets a message, and jumps; or sends one, and only bends to the basket. Nothing for somebody on the way.
+export function flinch(id, sends) {
+  if (!last || still.matches || away.has(id)) return
+  if (sends) return jump(spotGroup(id), [[120, 'translate(0,2px)'], [140, 'translate(0,-3px)']])
+  const kind = last.plan.spots[id]?.kind, list = [[80, 'translate(0,3px)'], [120, 'translate(0,-8px)'], [90, 'translate(0,-4px)'], [70, 'translate(0,1px)']]
+  if (kind === 'line') return poses(spotGroup(id), list)
+  if (kind === 'room') { // the face with it, as long as the jump
+    const again = () => paint(last.facts, last.plan, last)
+    clearTimeout(jolted.get(id))
+    jolted.set(id, setTimeout(() => { jolted.delete(id); again() }, 360))
+    again()
+  }
+  jump(spotGroup(id), list)
 }
 // the note that comes out of the basket, or out of a cloud's tube: who it is from, and the sender's own summary.
-// It lies over the desk, below the face of whoever reads it.
+// It lies over the desk, below the face of whoever reads it; in a low room it is one line, and no wider than the room.
 const notes = new Map() // id -> how to take its note away
 export function note(id, from, text) {
   if (!last) return
   const { plan } = last, room = plan.rooms.find((r) => r.id === id), cloud = !room && plan.clouds.find((c) => c.key === plan.spots[id]?.key)
   if (!room && !cloud) return
   notes.get(id)?.()
-  const wide = Math.min(260, Math.max(measure(text, 13), measure('from ' + from, 12, true)) + 18), out = room ? room.s : cloud.right // out: it rolls out to the right
-  const mouth = room ? room.pipeX + (out ? 14 : -14) : cloud.right ? cloud.x + 6 : cloud.x + cloud.w - 6
-  const x = Math.max(6, Math.min(plan.w - wide - 6, out ? mouth : mouth - wide)), y = room ? room.floor - 39 : cloud.y + (drawn.get('cloud:' + cloud.key)?.marks.belly.y ?? 60) - 50
+  const low = room && room.h < 80, tall = low ? 19 : 36, sender = cut('from ' + from, low ? room.w - 26 : 242, 12, true), after = low ? measure(sender, 12, true) + 8 : 0
+  const says = text && (!low || room.w - 26 - after > 24) ? text : '' // beside a long name one line has no room for the summary: the log has it
+  const wide = Math.min(low ? room.w - 8 : 260, Math.max(says ? after + measure(says, 13) : 0, measure(sender, 12, true)) + 18), out = room ? room.s : cloud.right // out: it rolls out to the right
+  const mouth = room ? room.pipeX + (out ? 14 : -14) : cloud.right ? cloud.x + 6 : cloud.x + cloud.w - 6, [from0, to0] = low ? [room.x + 4, room.x + room.w - 4] : [6, plan.w - 6]
+  const x = Math.max(from0, Math.min(to0 - wide, out ? mouth : mouth - wide)), y = room ? room.floor - (low ? 21 : 33) : cloud.y + (drawn.get('cloud:' + cloud.key)?.marks.belly.y ?? 60) - 50
   const g = node('g', layer.notes, { transform: `translate(${f(x)} ${f(y)})` }), sheet = node('g', g)
   seed('note')
-  sheet.innerHTML = slip(wonk(0, 0, wide, 36, 1.6), CHALK, 2, 1.4, 1.5)
-  for (const [ty, s, px, lite] of !text ? [[22, 'from ' + from, 12, 1]] : [[15, 'from ' + from, 12, 1], [29, cut(text, wide - 18, 13), 13, 0]]) node('text', sheet, { x: 9, y: ty, 'font-size': px, fill: INK, class: lite ? 'lite' : '' }).textContent = s
+  sheet.innerHTML = slip(wonk(0, 0, wide, tall, 1.6), CHALK, 2, 1.4, 1.5)
+  const words = [[9, low ? 14 : says ? 15 : 22, sender, 12, 1], ...(says ? [[9 + after, low ? 14 : 29, cut(says, wide - 18 - after, 13), 13, 0]] : [])]
+  for (const [tx, ty, s, px, lite] of words) node('text', sheet, { x: tx, y: ty, 'font-size': px, fill: INK, class: lite ? 'lite' : '' }).textContent = s
   const shut = out ? 'inset(-4px 100% -4px -4px)' : 'inset(-4px -4px -4px 100%)', open = 'inset(-4px -6px -4px -4px)'
   if (!still.matches) { // the roll runs ahead of the sheet and is gone when it is flat
     const roll = node('g', g)
-    roll.innerHTML = slip('M-5,-3L4,-4L5,39L-4,40Z', CHALK, 1, 0.6, 1.5) + line('M1,0V36', 0.9)
+    roll.innerHTML = slip(`M-5,-3L4,-4L5,${tall + 3}L-4,${tall + 4}Z`, CHALK, 1, 0.6, 1.5) + line('M1,0V' + tall, 0.9)
     sheet.animate([{ clipPath: shut }, { clipPath: open }], { duration: 260, easing: 'steps(5)' })
     roll.animate([out ? 0 : wide, out ? wide : 0].map((v) => ({ transform: `translate(${v}px,0px)` })), { duration: 260, easing: 'steps(5)' }).onfinish = () => roll.remove()
   }
@@ -295,9 +319,20 @@ export function ring(id) {
 }
 export function lightsOut(on, time) {
   for (const end of [...notes.values()]) end()
+  const live = on && time && !layer.dark.firstChild && !still.matches // not when the dark page is drawn again, and not over a building nobody has told us about yet
   drop(layer.dark)
   layer.dark.innerHTML = on ? building.drawLightsOut(last.plan, headsOf(last), time) : ''
   if (on) adopt(layer.dark)
+  if (!live) return
+  const part = (name) => layer.dark.querySelector(`[data-${name}]`), held = (e, list) => { // [ms, what it looks like], one after another
+    const all = list.reduce((sum, [ms]) => sum + ms, 0)
+    let t = 0
+    e?.animate([...list.map(([ms, k]) => ({ ...k, offset: (t += ms) && (t - ms) / all, easing: 'steps(1)' })), { ...list.at(-1)[1], offset: 1 }], { duration: all })
+  }
+  const yes = { opacity: 1 }, no = { opacity: 0 }, up = (y) => ({ opacity: 1, transform: `translate(0,${y}px)` })
+  held(part('dark'), [[80, yes], [60, no], [90, yes], [50, no]]) // the light goes in two goes
+  ;[...part('eyes')?.children ?? []].forEach((e, i) => held(e, [[600 + 40 * i, no]])) // then pair by pair
+  held(part('sign'), [[1000, no], [80, up(-40)], [70, up(-14)], [80, up(0)], [90, up(-4)]])
 }
 function headsOf({ facts, plan }) {
   const out = []

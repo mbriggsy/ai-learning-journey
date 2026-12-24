@@ -34,6 +34,22 @@ function crowdedDay(now) {
     s(14, 'build-11', 'idle', 3, ready),
   ]
 }
+// The day's messages, the newest first: minutes ago, from, to, the sender's summary. The two questions are the ones that
+// build-2 and build-9 still wait on above, and one summary is as long as they get.
+const TALK = [
+  [2, 'lead-1', 'build-5', 'Wrap up, your window is nearly full', { read: false }],
+  [7, 'build-2', 'lead-1', 'Which of the two layouts do I build?', { asks: 'open' }],
+  [9, 'build-9', 'build-1', 'Are you done with the settings file?', { asks: 'open' }],
+  [14, 'lead-1', 'build-7', 'Map the six import folders'],
+  [20, 'lead-1', 'cloud-3', 'Go ahead with the wording fixes'],
+  [26, 'build-6', 'lead-1', 'Two of the six import checks failed. I fix them first, then push'],
+  [33, 'lead-1', 'build-3', 'The export page is yours next'],
+  [41, 'build-1', 'lead-1', 'The search page is ready for review'],
+  [48, 'build-8', 'lead-1', 'Done, pushed, nothing waiting'],
+  [56, 'lead-2', 'lead-1', 'Pictures are in the record folder'],
+  [64, 'build-4', 'lead-2', 'Note 30 is built and live'],
+  [75, 'lead-1', 'build-9', 'Start with the slow query'],
+]
 const byName = (list) => list.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
 
 export function crowd(now, { n = 14, clouds = 18, line = null } = {}) {
@@ -62,9 +78,7 @@ export function crowd(now, { n = 14, clouds = 18, line = null } = {}) {
   cloud.length = clouds
   const tie = (a, i, made) => ({ a: uuid(a), b: 'c:trig_demo' + i, n: made ? 0 : 1, last: now - 20 * MIN, ...(made ? { made: true } : {}) })
   const ties = [tie(2, 1, true), tie(1, 2, true), tie(1, 3, false), tie(7, 4, true), tie(3, 5, true), tie(1, 6, true)].filter((t) => sessions.some((s) => s.id === t.a) && cloud.some((x) => x.id === t.b))
-  const texts = ['Hold: build-2 has that file', 'Pictures are in the record folder', 'Two checks failed, fixing them', 'Take the county picker next', 'Note 30 is built and live', 'Done, pushed, nothing waiting']
-  const pairs = [['lead-1', 'build-5'], ['lead-1', 'cloud-1'], ['build-1', 'lead-1'], ['lead-1', 'build-3'], ['build-6', 'lead-1'], ['build-2', 'lead-1']]
-  const feed = n ? Array.from({ length: 12 }, (_, i) => ({ id: 'm-' + (12 - i), at: now - (2 + i * 7) * MIN, from: pairs[i % 6][0], to: pairs[i % 6][1], summary: texts[i % 6], read: i !== 0, ...(i === 5 ? { asks: 'open' } : {}) })) : []
+  const feed = n ? TALK.map(([mins, from, to, summary, more], i) => ({ id: 'm-' + (12 - i), at: now - mins * MIN - 5000, from, to, summary, read: true, ...more })) : []
   return {
     sessions: byName(sessions), hub: n ? uuid(1) : null, total: n ? 45 : 0, feed, cloud, ties,
     pairs: sessions.slice(1, 7).map((s, i) => ({ a: uuid(1), b: s.id, n: 3 + i * 2, last: now - i * 9 * MIN })),
@@ -78,13 +92,13 @@ export function crowd(now, { n = 14, clouds = 18, line = null } = {}) {
 const ASKED = 'it asked a question', PERMIT = 'permission prompt'
 const SCENES = {
   async mail(d) { // both on the left side
-    const m = d.say('build-1', 'build-5', 'Two checks failed, fixing them')
+    const m = d.say('build-1', 'build-5', 'The shared header changed, pull first')
     await d.sleep(6)
     d.read(m)
     await d.sleep(1)
   },
   async mailfar(d) { // the coordinator is always on the right
-    const m = d.say('lead-1', 'build-1', 'Take the county picker next')
+    const m = d.say('lead-1', 'build-1', 'Take the date picker next')
     await d.sleep(6)
     d.read(m)
     await d.sleep(1)
@@ -167,7 +181,7 @@ const SCENES = {
     await d.sleep(8)
   },
   async mailmany(d) {
-    const sent = [['lead-1', 'build-1'], ['build-2', 'lead-1'], ['lead-1', 'build-5'], ['build-6', 'build-7'], ['lead-1', 'build-8']].map(([from, to]) => d.say(from, to, 'Note 30 is built and live'))
+    const sent = [['lead-1', 'build-1', 'Answer build-9 first'], ['build-2', 'lead-1', 'All tests pass on my side'], ['lead-1', 'build-5', 'Push what you have'], ['build-6', 'build-7', 'The import folders moved'], ['lead-1', 'build-8', 'Nothing more for today']].map((m) => d.say(...m))
     await d.sleep(9)
     sent.forEach(d.read)
     await d.sleep(1)
@@ -335,9 +349,10 @@ export function start(page, query) {
   if (kind === '' && !['n', 'clouds', 'line', 'mail'].some((k) => query.has(k))) return void loop(d)
   const every = count('mail', kind === 'still' || d.state.sessions.length < 3 ? 0 : 7)
   if (!every) return
+  const talk = TALK.filter(([, from, to]) => d.find(from) && d.find(to)) // the day over again, from its first message
   let turn = 0
   setInterval(async () => {
-    const [a, b] = turn++ % 2 ? [uuid(1), uuid(3)] : [uuid(2), uuid(1)], m = d.say(a, b, turn % 2 ? 'Take the county picker next' : 'Two checks failed, fixing them')
+    const [, from, to, summary] = talk.at(-1 - (turn++ % talk.length)), m = d.say(from, to, summary)
     await d.sleep(5)
     d.read(m)
   }, every * 1000)

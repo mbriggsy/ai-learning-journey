@@ -123,7 +123,7 @@ These were decided here, not by Briggsy or the lead session. Each can be turned 
 
 - A new session goes to the break room with its box, and carries the box up to its room at its first turn. When it starts work within seconds, the two walks become one (U3).
 - The busiest session has no double room (KTD5). On a fresh deal it gets the middle floor next to the shaft (U3).
-- The words are `busiest lately`, not `busiest today`. The board counts the last three hours (U2).
+- The words are `busiest lately`, since the board counts the last three hours. When the newest message is three hours old or more the board counts the whole day, and they are `busiest today` (U2).
 - The line stands by `since`, as the board counts it. Somebody new is nearly always at the back. One that opens with an old question goes in by the age of that question (U3).
 - Working time picks the typing pose: under 3 min, 3 to 9, 10 to 19, 20 and up. Idle: under 10 min feet up, 10 to 29 paper planes, 30 and up asleep with the light off (U2, U4).
 - The coffee man bites his nails when the week is ahead, and panics when it is ahead and 90% or more is used (U6).
@@ -178,10 +178,10 @@ Change a name or a shape here only with the lead session's word.
 | `sheet` | `pen` and all drawing files |
 | `main` | everything but the drawing files, and `measure` of `pen`. `demo` and `sheet` are loaded only when the address asks for them |
 
-**Facts.** `facts.mjs` exports two functions. `read(snap, { now, away })` returns the object below. `card(facts, snap, ids, { now, away })` returns a card as a list of lines `{ t, text, label?, values?, small?, pct?, id? }`, where `t` is `h3`, `lead`, `gist`, `gauge`, `row`, `h4`, `item` or `cap`. `ids` is a list: one session, one cloud, or `week`; or the members of a folded cloud or of the bunch in line, which gives a card of names. A line with an `id` can be pressed.
+**Facts.** `facts.mjs` exports two functions. `read(snap, { now, away })` returns the object below. Its `snap` is the feed's snapshot with every text cut at 300 letters, and the cards are written from that. `card(facts, ids, { now, away })` returns a card as a list of lines `{ t, text, label?, values?, small?, pct?, id? }`, where `t` is `h3`, `lead`, `gist`, `gauge`, `row`, `h4`, `item` or `cap`. `ids` is a list: one session, one cloud, or `week`; or the members of a folded cloud or of the bunch in line, which gives a card of names. A line with an `id` can be pressed.
 
 ```
-Facts   { away, people: Person[], sky: Picture[],        // sky holds at most eight, already folded
+Facts   { snap, away, people: Person[], sky: Picture[],        // sky holds at most eight, already folded
           need:  { n, cloud, big: '3 need you', small: '1 of them in the cloud' },
           title: '(3) The Office',
           log:   { total, rows: [{ id, at, time, from, to, text, tag }] },
@@ -256,16 +256,16 @@ Spot  { kind: 'room' | 'line' | 'rest' | 'cloud' | 'out', level, x, key }
 | `pen` | `INK DUSK CHALK HAM PIST TOB TAXI NIGHT`; `seed rnd f at slip line fill dot box wonk sign cels` | look A's pen, same names and arguments |
 | `pen` | `canister typewriter carton cactus lampy zeds cobweb` | things more than one file draws |
 | `pen` | `measure(text, px, lite)`, `fit(wordings, width, px, lite)` | a width; the longest wording that fits, or `''`. `lite` is the lighter face, class `lite`, which state words use |
-| `people` | `face(n)`; `head torso arm leg hand shoe limb chair` | look A's parts, same arguments. `head` wraps itself in `<g data-head>`, which the flinch moves. Its last argument may hold `s`, its size |
+| `people` | `face(n)`; `head torso arm leg hand shoe limb chair` | look A's parts, same arguments. `head` wraps itself in `<g data-head>`, which marks a face for the check. Its last argument may hold `s`, its size |
 | `people` | `rise(L, rot, flip)`, `gaze(L, x, y, rot, o)` | how far a head reaches above its chin, so that a pose can keep it under a ceiling; the point between its eyes |
-| `rooms` | `picture(person, room, { out, coming })` | a small plain object of all this drawing depends on. Its text, with the face number, `w`, `h` and `scale`, is the redraw key. `out` gives the empty chair in the dark, whatever the state. `coming` is taken off the basket |
-| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color, painted by the stage under the pipes. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room and as wide as the words need in this font; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
-| `stand` | `standing(pose, L)`, `walking(L, step, prop, left)`, `bunch(Ls)`, `poseFor(person, kind)` | markup, 95 to 100 units tall. `poseFor` gives the pose's name for `line` or `rest`; the pose `ride` is for the lift. `prop` is `new`, `leaving`, `form`, `ask`, `hat` or `''`. `step` counts up, or is `still` for both feet on the ground. `left` says that the caller turns it to the left, so that the question mark still reads right |
+| `rooms` | `picture(person, room, { out, coming, jolt })` | a small plain object of all this drawing depends on. Its text, with the face number, `w`, `h` and `scale`, is the redraw key. `out` gives the empty chair in the dark, whatever the state. `coming` is taken off the basket. `jolt` gives the startled face of somebody whose message has just landed |
+| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color of `WALL` (`busy`, `idle`, `dark`, `unknown`), painted by the stage under the pipes. Everything that jumps with the person is in `<g data-jump>`; a cloud has one too. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room and as wide as the words need in this font; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
+| `stand` | `standing(pose, L)`, `walking(L, step, prop, left)`, `bunch(Ls)`, `poseFor(person, kind)` | markup, 95 to 100 units tall. `poseFor` gives the pose's name for `line` or `rest`; the pose `ride` is for the lift. `prop` is `new`, `leaving`, `form`, `ask`, `told` (the `!` of an answer), `hat` or `''`. `step` counts up, or is `still` for both feet on the ground. `left` says that the caller turns it to the left, so that the question mark still reads right |
 | `stand` | `STEP` | the ground covered from one drawing of the walk to the next, in units |
 | `stand` | `pilot pilotEyes hungCap tail` | the flying cap on a head, the point between its eyes, the cap with nobody in it, and the scarf; for `clouds` |
 | `clouds` | `drawCloud(picture, L, w, h, right)` | `{ svg, marks: { head, belly } }`. It flips only its own figure, so no sign or clock reads backwards |
 | `building` | `fabric(plan, facts)` | `{ sky, walls, pipes, front }`, drawn again only when `plan.shape` or the landing's wall changes |
-| `building` | `drawMachine(mood, total, w, h)`, `drawUrn(week, w, h)`, `drawLift(w, h, taken)`, `drawRest(w, h)`, `drawRoofMan(look)`, `drawLightsOut(plan, heads, time)` | markup. `taken`: somebody rides, and the operator turns to the wall. The urn writes `week.lines` itself, since they hold no session's text. `time` is the hour of the last event, printed under the sign: `Last heard from at 5:36 PM` |
+| `building` | `drawMachine(mood, total, w, h)`, `drawUrn(week, w, h)`, `drawLift(w, h, taken)`, `drawRest(w, h)`, `drawRoofMan(look)`, `drawLightsOut(plan, heads, time)` | markup. `taken`: somebody rides, and the operator turns to the wall. The urn writes `week.lines` itself, since they hold no session's text. `drawLightsOut` returns three groups, `data-dark`, `data-eyes` and `data-sign`. `time` is the day and hour of the last event, printed under the sign: `Last heard from Wed at 5:36 PM`. With no time nothing was ever heard, and the dark hides the building completely |
 
 Each drawing file also exports `css`, the keyframes and classes of its own moves, in look A's way. `pen` does too, for the ones that several files use: `cel`, `shake`, `rock`, `snore`, `zed`, and `still` (hidden with reduced motion). The stage puts them in one `<style>`, so no two files may use one name for a move; the check looks. Rules for all of them:
 
@@ -280,7 +280,7 @@ Each drawing file also exports `css`, the keyframes and classes of its own moves
 |---|---|
 | `stage.mount(svg)` | makes the layers; returns `{ walkers, canisters, lift }`, the three that `motion` draws in. While the lift's doors are shut the walker and the doors stand in the lift's layer, behind whoever is in line there |
 | `stage.paint(facts, plan, { walking, coming })` | draws each group whose key changed. `walking` is a set of ids; `coming` maps an id to canisters on the way |
-| `stage.flinch(id)`, `note(id, from, text)`, `machine(mood)`, `ring(id)`, `lightsOut(on, time)` | one-off effects. `ring` and `flinch` show nothing for somebody who is on the way |
+| `stage.flinch(id, sends)`, `note(id, from, text)`, `machine(mood)`, `ring(id)`, `lightsOut(on, time)` | one-off effects. `flinch` is the jump of whoever gets a message; with `sends` it is the small bend of whoever sends one. `ring` and `flinch` show nothing for somebody who is on the way |
 | `stage.lift(y, svg, ms)` | the car's floor goes to `y` in `ms`. `svg` is a rider, `''` for an empty car on duty, `null` for a parked one, which the phone hides; left out, whoever is in it stays |
 | `motion.start({ calm, layers, on })` | `on` is `{ flinch, note, machine, lift, lightRow, play, repaint }`, given by `main` |
 | `motion.adopt(group)`, `drop(group)`, `pause()`, `resume()` | the clock. `adopt` pauses the group's animations and gives them the page's time, at once after each redraw |
@@ -336,7 +336,7 @@ The right-hand tube crosses at y 715, under the lift, and runs on behind the mac
 | Each floor | 118: picture 84, slab 34. One room of 165 px each side of a 44 px shaft |
 | Break room | 138, as one more floor under the rooms, two places each side: picture 104, with the words `Break room` over the heads, and slab 34 |
 | Clouds | 150 a row, two a row, 24 of air |
-| Machine, log, urn | 150, 502 (twelve messages, no inner scroll), 170 |
+| Machine, log, urn | 150, 536 (twelve messages, two of them on two lines; with more it scrolls), 170 |
 
 On the phone the lift car, 40 wide, runs in front of the tubes and is drawn only while somebody rides.
 
@@ -465,8 +465,8 @@ stateDiagram-v2
 | Answered on the way up | Turn round where they are. In the lift, ride to the next floor first, then turn |
 | Asks again on the way down | The same, to its new place in line |
 | Somebody ahead is answered, somebody comes in ahead, or its own `since` changes | The goal moves, forward or back. The walker aims for the new spot |
-| Closes in line, or on the way | Take the box, go to the lift, ride out. The room is To Let at once and may be taken |
-| Closes at the desk | Pack the box, walk to the lift, ride out, light off |
+| Closes in line, or on the way | Take the box, go to the lift, ride out. The room is a dark, empty desk until they are out of the building, and then To Let. Somebody new may take it at once |
+| Closes at the desk | Light off, pack the box, walk to the lift, ride out. Then the room is To Let |
 | Opens again while walking out | The same walker gets a new goal and turns round. Its room is the first free one |
 | Opens, then starts work at once | Coming out of the lift with a box, goes on to its room, not the break room |
 | State changes, place does not | Nothing for the walker. The pose is right on arrival |
@@ -476,14 +476,14 @@ stateDiagram-v2
 
 **Canisters.** One `sent` is one canister, known by its message id, so it cannot run twice.
 
-- **Beat by beat:** a squash in the sender's basket (0.3 s), up the pipe and down the shaft (0.35 to 0.9 s), inside the machine (0.7 s, the only time it and the clerk go mad), out and up (0.35 to 0.9 s), a drop in the basket (0.25 s). Then the receiver flinches, the note unrolls for 4 s, and its log row stays lit until the note is gone.
+- **Beat by beat:** a squash in the sender's basket (0.3 s), up the pipe and down the shaft (0.35 to 0.9 s), inside the machine (0.7 s, the only time it and the clerk go mad), out and up (0.35 to 0.9 s), a drop in the basket (0.25 s). The sender bends to the basket at the start. At the end the receiver jumps, chair and all (0.36 s), and then the note unrolls for 4 s. Its log row stays lit until the note is gone. In a room under 80 px high the note is one line, no wider than the room.
 - **Up to six at once,** started 0.18 s apart. Others wait. One that has waited 8 s is let go.
 - **Where it starts and ends:** a session's canister uses its own room's pipe, also while the person is in line or walking. A cloud uses its tube, then the nearest ceiling pipe; a folded cloud uses the fold's tube. Somebody gone has no pipe: the canister starts or ends in the machine. The break room needs no pipe: a session with a message counts as `talked`, so it has a room before its `sent` arrives.
 - **The basket** shows unread messages less those still on the way. The words show the true count.
 - **Ceiling pipes** run the whole width of every floor, let or not, so no route depends on who is in.
 - **When `plan.shape` changes** or a cut comes, canisters on the way land at once.
 
-**Lost and back.** `onerror` starts a 3 second wait, then lights out. Any event ends it. If the browser has given up (`readyState` 2), or no event has come for 50 seconds once a `here` has been seen, the page closes its stream and opens a new one every 5 seconds. On lights out `main` calls `motion.take(plan, facts, 'cut')`, `stage.paint`, `stage.lightsOut(true, time)` and `doors.off(true)`. The first snapshot after it calls the last two with `false`.
+**Lost and back.** `onerror` starts a 3 second wait, then lights out: the light flickers for 0.3 s, the eyes come pair by pair, and the sign drops after 1 s. With reduced motion all of it is there at once. Any event ends it. If the browser has given up (`readyState` 2), or no event has come for 50 seconds once a `here` has been seen, the page closes its stream and opens a new one every 5 seconds. On lights out `main` calls `motion.take(plan, facts, 'cut')`, `stage.paint`, `stage.lightsOut(true, time)` and `doors.off(true)`. The first snapshot after it calls the last two with `false`.
 
 ### Every state a drawing must cover
 
@@ -491,23 +491,23 @@ Rules are the board's. Bands of minutes are this plan's.
 
 **Seated, the first row that fits**
 
-| Facts | Pose | Room light |
+| Facts | Pose | Wall |
 |---|---|---|
-| `waiting`, or still walking to this room | nobody: tipped chair, swinging | dark |
-| `ready`, only when the break room is full | first day, box in arms, bare desk | lit |
-| `unknown`, or any word the page does not know | behind an open newspaper; the slab prints the word | dim |
-| `busy`, wrap | one hand types, one puts the cactus in the box | lit |
-| `busy`, waits | one hand types, one holds the pipe to an ear | lit |
-| `busy`, under 3 min | upright, two fingers, calm | lit |
-| `busy`, 3 to 9 min | bent over, gritted teeth | lit |
-| `busy`, 10 to 19 min | wild, arms blurred, more paper in the air | lit |
-| `busy`, 20 min and up | concert pianist, eyes shut, machine smoking | lit |
-| `idle`, waits 5 to 9 min | pulls the pipe down to one eye | dim |
-| `idle`, waits 10 min and up | the rubber neck, in three lengths: 10, 15 and 25 min | dim |
+| `waiting`, or still walking to this room | nobody: tipped chair, swinging; the coffee steams for the first 10 min | dark |
+| `ready`, only when the break room is full | first day, box in arms, bare desk | idle |
+| `unknown`, or any word the page does not know | behind an open newspaper; the slab prints the word | unknown: gray, with stripes |
+| `busy`, wrap | one hand types, one puts the cactus in the box | busy |
+| `busy`, waits | one hand types, one holds the pipe to an ear | busy |
+| `busy`, under 3 min | upright, two fingers, calm | busy |
+| `busy`, 3 to 9 min | bent over, gritted teeth | busy |
+| `busy`, 10 to 19 min | wild, arms blurred, more paper in the air | busy |
+| `busy`, 20 min and up | concert pianist, eyes shut, machine on fire | busy |
+| `idle`, waits 5 to 9 min | pulls the pipe down to one eye | idle |
+| `idle`, waits 10 min and up | the rubber neck, in three lengths: 10, 15 and 25 min | idle |
 | `idle`, 30 min and up, wrap | buried to the neck in paper | dark |
 | `idle`, 30 min and up | asleep, drooling | dark |
-| `idle`, 10 to 29 min | paper planes | dim |
-| `idle`, under 10 min | feet up | dim |
+| `idle`, 10 to 29 min | paper planes | idle |
+| `idle`, under 10 min | feet up | idle |
 
 **On top of any of those**
 
@@ -515,7 +515,7 @@ Rules are the board's. Bands of minutes are this plan's.
 |---|---|---|
 | Window | stack of paper, and its figure on a small plate | no `pct`: no stack, no figure. 0 to 100. Raw 60 and up: teeters, box on the floor. 59.6 prints `60%` and is not wrap |
 | Not read | canisters in the basket, `1 not read yet` | 0, 1 to 5 drawn, more as a full basket |
-| Workflow agents | interns running, up to 6 drawn | 0, 1 to 6, more. A flow with 0 at work draws nothing. Idle and waiting sessions can have them too |
+| Workflow agents | interns running in single file, one for each up to 8; more are a small crowd, two rows deep | 0, 1 to 8, more. A flow with 0 at work draws nothing. Idle and waiting sessions can have them too |
 | Plain helpers | two small figures in one trench coat, in outline only | 0, 1, 2 or more (two coats) |
 | Waits | cobweb and spider on the pipe | with every pose but `waiting` |
 | Busiest | a drawer unit in the desk, a portrait where there is wall | in every pose; `hub` can be null |
@@ -769,8 +769,8 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Files:** `tools/the-tower/office/doors.mjs`, `tools/the-tower/office/sound.mjs`, `tools/the-tower/office/office.css`, `tools/the-tower/office/index.html`.
 - **Approach:**
   - One spot for each person, in this order for Tab: line, rooms, break room, clouds, urn. A person in line also has a spot on the dark room, outside the Tab order. A walker's spot is where it is going. A link to `/` lies over the roof sign.
-  - Card timing, closing and placing follow the board (`hold` 1201, `seat`, `shut`, `go` 1264). A card opened by a tap, a key or a mouse click stays until Escape or a press elsewhere. It takes the pointer, and its links can be pressed: a cloud's page, and the names in a fold or a bunch. On a fold or the bunch, Enter moves the keyboard to the first name in the card. Moving into the card does not shut it.
-  - The log is a real list over the drawn paper. On the laptop the paper is 96 px high with rows of 20; it shows four rows and scrolls to twelve, with `8 more` on the slab. On the phone all twelve show.
+  - Card timing, closing and placing follow the board (`hold` 1201, `seat`, `shut`, `go` 1264). A card opened by a tap, a key or a mouse click stays until Escape or a press elsewhere, and for a finger also a tap on its plain part. Only Tab opens a card by keyboard. A double-click on one person or cloud shuts it. It takes the pointer, and its links can be pressed: a cloud's page, and the names in a fold or a bunch. On a fold or the bunch, Enter moves the keyboard to the first name in the card. Moving into the card does not shut it.
+  - The log is a real list over the drawn paper. On the laptop the paper is 96 px high with lines of 22. A long message takes a second line, so it shows two to four messages and scrolls to twelve, with `8 more` on the slab, counted from the rows themselves. On the phone all twelve show, and the button comes only when they do not fit.
   - `Check now`, its words and its refusals follow the board's 1047 and 1059.
   - Sound uses the browser's audio with no files. A browser stays silent until the first click or key on a page, so a remembered `on` starts there. The choice is kept under `office-sound`. The other four effects never sound on a cut.
 - **Test scenarios:**

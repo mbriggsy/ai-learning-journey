@@ -7,8 +7,9 @@
 //   say(text)  lightRow(id)  off(on)          a note to him; the log row that is lit, or null; no layer while the lights are out
 //
 // What he can do. Rest the pointer on somebody: their card, gone again when the pointer leaves. Click, tap or Tab: the
-// card stays, and can be pressed, until Escape or a press elsewhere. Double-click or Enter: go there. On a folded cloud
-// or the bunch at the end of the line, Enter goes to the first name in the card.
+// card stays, and can be pressed, until Escape or a press elsewhere; for a finger, also a tap on the card's plain part.
+// Double-click or Enter: go there. On a folded cloud or the bunch at the end of the line, Enter goes to the first name
+// in the card.
 let root, ring, demo, sound
 let facts = null, plan = null, cardOf = () => [], linkOf = () => null
 let lit = null
@@ -27,7 +28,8 @@ export function mount(html, o) {
   root = html
   ;({ demo, sound, ring } = o)
   parts.people = el('div', { id: 'people' }) // first, so that Tab from the top reaches whoever is at the door
-  parts.sign = el('a', { id: 'sign', href: '/', title: 'To The Tower, the board of lamps', 'aria-label': 'The Tower, the board of lamps' })
+  parts.sign = el('a', { id: 'sign', href: '/', 'aria-label': 'To The Tower, the board of lamps' })
+  parts.sign.textContent = 'To The Tower' // in the sky over the sign, whose own words are drawn
   parts.look = el('button', { class: 'do', type: 'button' })
   parts.said = el('p', { id: 'said', role: 'status' })
   parts.log = el('ol', { id: 'log', 'aria-label': 'The latest messages', tabindex: '0' })
@@ -46,8 +48,8 @@ export function mount(html, o) {
   parts.look.addEventListener('click', lookNow)
   parts.log.addEventListener('scroll', moreRows, { passive: true })
   parts.more.addEventListener('click', () => {
-    const { log } = parts, end = rowsBelow() === 0
-    log.scrollTo({ top: end ? 0 : log.scrollTop + log.clientHeight - 8 })
+    const { log } = parts, next = rowsBelow().find((li) => li.offsetTop > log.scrollTop + 5)
+    log.scrollTo({ top: next ? next.offsetTop - 4 : 0 })
   })
   parts.sound.addEventListener('click', () => {
     if (sound.toggle()) sound.play('canister') // so that he hears what he turned on
@@ -62,7 +64,7 @@ export function mount(html, o) {
 export function paint(nextFacts, nextPlan, nextCard, nextLink = linkOf) {
   facts = nextFacts; plan = nextPlan; cardOf = nextCard; linkOf = nextLink
   const { sign, count, said, button } = plan.roof.at
-  put(parts.sign, { x: sign.x - 8, y: sign.y - sign.px - 6, w: Math.min(190, count.x - sign.x), h: sign.px + 14 })
+  put(parts.sign, { x: sign.x - 8, y: sign.y - sign.px - 22, w: Math.min(190, count.x - sign.x), h: sign.px + 30 })
   put(parts.look, button)
   parts.look.hidden = !facts.look.show
   parts.look.disabled = facts.look.busy || asking
@@ -112,17 +114,17 @@ function paintSpots() {
 }
 
 // ---- the log ----
-const ROW = 22
-const rowsBelow = () => Math.max(0, Math.round((parts.log.scrollHeight - parts.log.clientHeight - parts.log.scrollTop) / ROW))
+// the rows that are not wholly on the paper: a long message takes a second line, so they are not all of one height
+const rowsBelow = () => [...parts.log.children].filter((li) => li.offsetTop + li.offsetHeight - 4 > parts.log.scrollTop + parts.log.clientHeight)
 function moreRows() {
-  const { log, more } = parts, over = log.scrollHeight > log.clientHeight + ROW / 2, n = rowsBelow()
-  more.hidden = !over || plan?.phone
+  const { log, more } = parts, n = rowsBelow().length
+  more.hidden = log.scrollHeight <= log.clientHeight
   text(more, n ? n + ' more' : 'back to the top')
 }
 function paintLog() {
-  const { total, rows: list } = facts.log, { log, slab } = parts, { phone } = plan, atTop = log.scrollTop < ROW / 2, first = log.firstChild
+  const { total, rows: list } = facts.log, { log, slab } = parts, { phone } = plan, atTop = log.scrollTop < 11, first = log.firstChild
   put(log, plan.log)
-  log.classList.toggle('tall', phone)
+  log.classList.toggle('tall', phone || plan.log.w < 470) // where one line has no room for names, message, tag and time
   for (const [id, li] of rows) if (!list.some((m) => m.id === id)) { li.remove(); rows.delete(id) }
   let next = log.firstChild
   for (const m of list) {
@@ -136,7 +138,6 @@ function paintLog() {
     else log.insertBefore(li, next)
     const [names, words, tag, time] = li.children
     text(names, `${m.from} to ${m.to}`); text(words, m.text); text(tag, m.tag); text(time, m.time)
-    if (words.title !== m.text) words.title = m.text // a long one is cut off on the paper
     tag.hidden = !m.tag
     li.toggleAttribute('data-lit', m.id === lit)
   }
@@ -172,22 +173,26 @@ function fillCard() {
   if (!ids.length) return false
   let lines = cardOf(ids)
   if (!lines.length) return false
-  const page = ids.length === 1 && stays ? linkOf(ids[0]) : null, wide = window.innerWidth
+  const page = ids.length === 1 && stays ? linkOf(ids[0]) : null, names = ids.length > 1 && !stays, wide = window.innerWidth
   if (lines[0].t !== 'h3') lines = [{ t: 'h3', text: held === 'more' ? ids.length + ' more in line' : facts.sky.find((c) => c.key === held)?.name ?? '' }, ...lines]
-  const key = JSON.stringify([held, lines, page, wide, window.innerHeight])
+  const key = JSON.stringify([held, lines, page, names, wide, window.innerHeight])
   if (fillCard.key === key) return true // the feed resends every second; the card is written again only when its words change
   const same = fillCard.key?.startsWith(JSON.stringify([held]).slice(0, -1)), had = parts.in.contains(document.activeElement) ? document.activeElement.dataset.id : null, top = parts.in.scrollTop
   fillCard.key = key
   parts.in.replaceChildren()
+  parts.card.style.left = '0px' // where a wide card fits, while it is measured: over the edge a phone reports a larger window
+  el('h3', {}, parts.in).textContent = lines[0].text
+  if (names) el('p', { class: 'cap' }, parts.in).textContent = 'Click to keep this card open. Then press a name.'
+  const body = el('div', { class: 'body' }, parts.in) // what goes into two columns when it is long
   let list = null
-  const group = (tag) => (list?.localName === tag ? list : (list = el(tag, {}, parts.in)))
+  const group = (tag) => (list?.localName === tag ? list : (list = el(tag, {}, body)))
   const press = (id, words, parent) => {
     const b = el('button', { type: 'button' }, parent)
     b.dataset.id = id
     b.textContent = words
     return b
   }
-  for (const l of lines) {
+  for (const l of lines.slice(1)) {
     if (l.t === 'row') {
       const dl = group('dl')
       el('dt', {}, dl).textContent = l.label
@@ -201,20 +206,20 @@ function fillCard() {
     } else {
       list = null
       if (l.t === 'gauge') {
-        const g = el('div', { class: 'gauge' }, parts.in), top_ = el('p', {}, g), bar = el('div', { class: 'bar' }, g)
+        const g = el('div', { class: 'gauge' }, body), top_ = el('p', {}, g), bar = el('div', { class: 'bar' }, g)
         if (l.label) el('span', {}, top_).textContent = l.label
         top_.append(l.text ?? '')
         bar.toggleAttribute('data-over', l.pct >= 60)
         el('i', {}, bar).style.width = Math.min(100, Math.max(0, l.pct)).toFixed(1) + '%'
         el('b', {}, bar)
       } else {
-        const e = el(l.t === 'h3' || l.t === 'h4' ? l.t : 'p', l.t === 'h3' || l.t === 'h4' ? {} : { class: l.t }, parts.in)
+        const e = l.t === 'h4' ? el('h4', {}, body) : el('p', { class: l.t }, body)
         if (l.id) press(l.id, l.text, e)
         else e.textContent = l.text
       }
     }
   }
-  if (page && !parts.in.querySelector(`button[data-id="${CSS.escape(ids[0])}"]`)) press(ids[0], 'Open its page', el('p', { class: 'page' }, parts.in))
+  if (page && !parts.in.querySelector(`button[data-id="${CSS.escape(ids[0])}"]`)) press(ids[0], 'Open its page', el('p', { class: 'page' }, body))
   const { card } = parts
   card.toggleAttribute('data-taxi', asksHim(held))
   card.removeAttribute('data-wide')
@@ -227,14 +232,15 @@ function fillCard() {
   return true
 }
 
-// Beside a spot, or under or over it where there is no room beside. Always inside the window as it is scrolled now, and
-// with a tail that points at the person. It is part of the page, so it scrolls along with whoever it is about.
+// Beside a spot, or under or over it where there is no room beside. Always inside the window as it was scrolled when the
+// card was opened (seat.from), and with a tail that points at the person. It is part of the page, so it scrolls along
+// with whoever it is about, and new words do not bring it back.
 function seat() {
   const { box } = spots.get(held), { card } = parts, w = card.offsetWidth, h = card.offsetHeight, GAP = 18
-  const now = [held, w, h, spots.get(held).place].join()
+  const now = [held, w, h, spots.get(held).place, seat.from].join()
   if (seat.last === now) return
   seat.last = now
-  const left = 8, right = document.documentElement.clientWidth - 10, top = window.scrollY + 8, foot = window.scrollY + window.innerHeight - 10
+  const left = 8, right = document.documentElement.clientWidth - 10, top = seat.from + 8, foot = seat.from + window.innerHeight - 10
   const clamp = (lo, x, hi) => Math.max(lo, Math.min(x, hi)), at = plan.spots[idsOf(held)[0]]
   const px = held !== 'week' && at && at.x > box.x && at.x < box.x + box.w ? at.x : box.x + box.w / 2, py = box.y + Math.min(box.h * 0.45, 70)
   let x, y, side
@@ -289,6 +295,7 @@ function hold(key, how) {
     card.toggleAttribute('data-stays', stays)
     if (!fillCard()) return shut(true)
     card.toggleAttribute('data-instant', wasOpen || how === 'key')
+    seat.from = window.scrollY
     seat()
     card.setAttribute('data-open', '')
   }
@@ -304,12 +311,12 @@ function shut(now) {
     card.toggleAttribute('data-instant', Boolean(now))
     card.removeAttribute('data-open')
     card.removeAttribute('data-stays')
-    if (back) { quiet = true; back.focus({ preventScroll: true }); quiet = false }
+    back?.focus({ preventScroll: true })
   }
   if (now) close()
   else closeTimer = setTimeout(close, 90)
 }
-let quiet = false // the keyboard goes back to a spot whose card has just been shut: leave it shut
+let tabbed = false // the last key was Tab. Only that opens a card: the keyboard also comes back to a spot by itself, when a card is shut, a person moves or the window is his again
 
 const keyAt = (target) => target?.closest?.('.spot')?.dataset.key ?? null
 function listen() {
@@ -323,20 +330,31 @@ function listen() {
     else shut()
   })
   document.documentElement.addEventListener('pointerleave', () => { under = null; if (!stays) shut() })
-  document.addEventListener('focusin', (e) => { const key = keyAt(e.target); if (key && !quiet && e.target.matches(':focus-visible')) hold(key, 'key') })
+  document.addEventListener('focusin', (e) => { const key = keyAt(e.target); if (key && tabbed && e.target.matches(':focus-visible')) hold(key, 'key') })
   document.addEventListener('focusout', (e) => {
     if (!stays || !e.relatedTarget) return // to nowhere: a press on the picture, or another window. The press shuts it by itself
     if (!keyAt(e.relatedTarget) && !parts.card.contains(e.relatedTarget)) shut(true)
   })
   document.addEventListener('click', (e) => {
     const { target } = e, key = keyAt(target)
-    if (parts.card.contains(target)) return void (target.closest('button') && go(target.closest('button').dataset.id))
+    if (parts.card.contains(target)) {
+      const name = target.closest('button')
+      if (name) go(name.dataset.id)
+      else if (e.pointerType === 'touch' && !target.closest('li')) shut(true) // on a phone the card covers most of what is left to press. Beside a name is a near miss
+      return
+    }
     if (!key) return void (held && shut(true))
     if (stays && held === key && e.pointerType === 'touch') return shut(true) // a second tap
     hold(key, 'press')
   })
-  document.addEventListener('dblclick', (e) => { const ids = idsOf(keyAt(e.target)); if (ids.length === 1) go(ids[0]) })
+  document.addEventListener('dblclick', (e) => {
+    const ids = idsOf(keyAt(e.target))
+    if (ids.length !== 1) return
+    go(ids[0])
+    shut(true) // the first click opened it to stay, and he is on his way
+  })
   document.addEventListener('keydown', (e) => {
+    tabbed = e.key === 'Tab'
     if (e.key === 'Escape') return void (held && shut(true))
     const here = document.activeElement, key = keyAt(here), names = [...parts.in.querySelectorAll('button')]
     if (e.key === 'Enter' && key) {
@@ -344,7 +362,7 @@ function listen() {
       if (e.repeat) return
       const ids = idsOf(key)
       if (ids.length === 1) return go(ids[0])
-      if (held !== key) hold(key, 'key')
+      if (held !== key || !stays) hold(key, 'key')
       parts.in.querySelector('button')?.focus()
     } else if (e.key === 'Tab' && parts.card.contains(here)) { // out of the card is back to its person, and on from there
       const out = e.shiftKey ? here === names[0] : here === names.at(-1)

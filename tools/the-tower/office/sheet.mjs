@@ -13,7 +13,7 @@ import * as stand from './stand.mjs'
 import * as clouds from './clouds.mjs'
 import * as building from './building.mjs'
 
-const { CHALK, HAM, INK, NIGHT, TAXI, DUSK, at, line } = pen
+const { CHALK, INK, NIGHT, TAXI, DUSK, at, line } = pen
 const NS = 'http://www.w3.org/2000/svg'
 const LOOK = `
 body{background:${CHALK};color:${INK};padding:12px 16px;font:12px var(--face)}
@@ -49,14 +49,15 @@ const SEATED = [
 const ON_TOP = [
   ['no window figure', p({ pct: null })], ['window 0%', p({ pct: 0 })], ['window 100%', p({ pct: 100, wrap: true })], ['59.6: prints 60%, no wrap', p({ pct: 59.6 })],
   ['1 not read', p({ unread: 1 })], ['5 not read', p({ unread: 5 })], ['9 not read', p({ unread: 9 })], ['3 not read, 2 still on the way', p({ unread: 3 }), { coming: 2 }],
-  ['1 agent', p({ agents: 1 })], ['6 agents', p({ agents: 6 })], ['11 agents', p({ agents: 11 })], ['idle, 3 agents', p({ look: 'idle', mins: 2, agents: 3 })],
+  ['1 agent', p({ agents: 1 })], ['3 agents', p({ agents: 3 })], ['6 agents', p({ agents: 6 })], ['8 agents', p({ agents: 8 })], ['9 agents and up: a crowd', p({ agents: 9 })], ['idle, 3 agents', p({ look: 'idle', mins: 2, agents: 3 })],
+  ['idle, waits 7 min, 8 agents', p({ look: 'idle', waits: waits(7), agents: 8 })], ['idle, waits 12 min, 8 agents', p({ look: 'idle', waits: waits(12), agents: 8 })],
   ['1 helper', p({ helpers: 1 })], ['2 helpers', p({ helpers: 2 })], ['busiest', p({ busiest: true })], ['busiest, feet up', p({ busiest: true, look: 'idle', mins: 2 })],
-  ['waiting, 2 agents', p({ look: 'waiting', agents: 2 })], ['everything at once', p({ pct: 88, wrap: true, agents: 6, helpers: 1, unread: 5, waits: waits(9), busiest: true })],
+  ['waiting, 2 agents', p({ look: 'waiting', agents: 2 })], ['waiting 10 min and up: cold coffee', p({ look: 'waiting', mins: 300 })], ['a message has just landed', p({}), { jolt: true }], ['the same, asleep', p({ look: 'idle', mins: 48 }), { jolt: true }], ['everything at once', p({ pct: 88, wrap: true, agents: 6, helpers: 1, unread: 5, waits: waits(9), busiest: true })],
 ]
 const CLOUDS = ['working', 'due', 'late', 'done', 'asksYou', 'asked', 'paused', 'stuck', 'stopped', 'unknown']
 const FOLDS = [['done', 2], ['done', 13], ['done', 40], ['working', 6], ['due', 2], ['asked', 2], ['paused', 4], ['stuck', 2], ['stopped', 6], ['unknown', 3], ['asksYou', 2]]
 export { SEATED, ON_TOP, CLOUDS } // office-check.mjs draws the same states
-const WEEKS = [[0, 10], [38, 34], [60, 80], [92, 97], [95, 80]]
+const WEEKS = [[0, 10], [12, 4], [38, 34], [60, 80], [66, 55], [92, 97], [95, 80]]
 
 export function mount(body, query) {
   const [w, h] = (query.get('size') ?? '219x93').split('x').map(Number), scale = Math.min(w / 200, h / 101, 1.45), right = query.has('right'), only = query.get('only')
@@ -104,8 +105,10 @@ export function mount(body, query) {
 
   part('The twenty-four faces, seated')
   for (let n = 0; n < 24; n++) room(`face ${n}`, p({ look: 'idle', mins: 2 }), {}, n)
+  part('The twenty-four faces, at work')
+  for (let n = 0; n < 24; n++) room(`face ${n}`, p({ mins: 1 }), {}, n)
   part('The twenty-four faces, standing')
-  for (let n = 0; n < 24; n++) cell(`face ${n}`, 84, 110, at(36, 104, stand.standing('hire', people.face(n)), 0, 0.8), HAM)
+  for (let n = 0; n < 24; n++) cell(`face ${n}`, 84, 110, at(36, 104, stand.standing('hire', people.face(n)), 0, 0.8), rooms.WALL.idle)
 
   part('On their feet: in line, turned to the door')
   const up = (label, person, n) => cell(label, 150, 110, at(75, 110, stand.standing(stand.poseFor(person, 'line'), people.face(n)), 0, -0.96, 0.96), TAXI)
@@ -114,12 +117,12 @@ export function mount(body, query) {
   up('any other words, or none', p({ look: 'waiting', ask: 'other' }), 7)
   for (const n of [2, 3, 4]) cell(`a bunch of ${n}`, 90, 110, at(45, 110, stand.bunch(Array.from({ length: n }, (_, i) => people.face(i + 5))), 0, -0.96, 0.96), TAXI)
   part('On their feet: in the break room')
-  const sit = (label, person, n) => cell(label, 94, 108, at(stand.poseFor(person, 'rest') === 'couch' ? 51 : 35, 108, stand.standing(stand.poseFor(person, 'rest'), people.face(n)), 0, 0.84), HAM) // as the stage places them
+  const sit = (label, person, n) => cell(label, 94, 108, at(stand.poseFor(person, 'rest') === 'couch' ? 51 : 35, 108, stand.standing(stand.poseFor(person, 'rest'), people.face(n)), 0, 0.84), rooms.WALL.idle) // as the stage places them
   sit('ready', p({ look: 'ready' }), 9)
   sit('idle under 30 min', p({ look: 'idle', mins: 12 }), 10)
   sit('idle 30 min and up', p({ look: 'idle', mins: 180 }), 11)
   part('On their feet: walking')
-  for (const prop of ['new', 'leaving', 'form', 'ask', 'hat', '']) cell(`four steps and a wait, ${prop || 'nothing in hand'}`, 600, 110, [0, 1, 2, 3, 'still'].map((step, i) => at((right ? 70 : 50) + i * 120, 108, stand.walking(people.face(6), step, prop, right), 0, right ? -0.92 : 0.92, 0.92)).join(''), NIGHT)
+  for (const prop of ['new', 'leaving', 'form', 'ask', 'told', 'hat', '']) cell(`four steps and a wait, ${prop || 'nothing in hand'}`, 600, 110, [0, 1, 2, 3, 'still'].map((step, i) => at((right ? 70 : 50) + i * 120, 108, stand.walking(people.face(6), step, prop, right), 0, right ? -0.92 : 0.92, 0.92)).join(''), NIGHT)
 
   const picture = (kind, count) => ({ kind, count, clockAt: kind === 'due' ? [17, 45] : kind === 'late' ? [10, 35] : null })
   for (const ch of [196, 147]) {
@@ -137,6 +140,6 @@ export function mount(body, query) {
   const man = (label, look) => cell(label, 130, 120, at(52, 116, building.drawRoofMan({ any: true, busy: false, failed: null, show: true, ...look })))
   man('at rest', {}); man('looking', { busy: true }); man('nothing to ask', { any: false, show: false }); man('the last look failed', { failed: 'cloud' }); man('the guard failed', { failed: 'guard' })
   for (const [label, rider] of [['the lift', ''], ['the lift, with a rider', at(31, 86, stand.standing('ride', people.face(6)), 0, 0.6)]]) cell(label, 60, 100, at(8, 6, building.drawLift(44, 88, Boolean(rider)) + rider))
-  cell('lights out', 620, 230, building.drawLightsOut({ w: 620, h: 230, phone: false }, [[80, 160], [200, 170], [400, 150], [540, 190]], '5:36 PM'))
+  cell('lights out', 620, 230, building.drawLightsOut({ w: 620, h: 230, phone: false }, [[80, 160], [200, 170], [400, 150], [540, 190]], 'Wed at 5:36 PM'))
   return made
 }

@@ -43,7 +43,7 @@ function work() {
 }
 function paint() {
   stage.paint(facts, plan, { walking: motion.walking(), coming: motion.coming() })
-  doors.paint(facts, plan, (ids) => card(facts, snap ?? NOBODY, ids, { now: Date.now(), away: AWAY }), (id) => snap?.cloud?.find((c) => c.id === id)?.link)
+  doors.paint(facts, plan, (ids) => card(facts, ids, { now: Date.now(), away: AWAY }), (id) => snap?.cloud?.find((c) => c.id === id)?.link)
 }
 const redo = () => { // a new window, or back from a hidden tab
   if (!snap && !dark) return
@@ -53,6 +53,7 @@ const redo = () => { // a new window, or back from a hidden tab
 }
 
 function apply(next) {
+  const closed = dark || !snap // the html layer is away in the dark, and until the first snapshot
   snap = next
   if (dark) {
     dark = false
@@ -60,14 +61,18 @@ function apply(next) {
     asking = null
     work()
     stage.lightsOut(false)
-    doors.off(false)
   } else work()
+  if (closed) doors.off(false)
 }
 function sent(msg) {
   if (!plan || dark || document.hidden) return
   motion.post(msg)
 }
-const lastHeard = () => (heard ? new Date(heard).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
+// "Wed at 5:36 PM": with the day, since the sign is drawn once and the page can stay dark past midnight
+function lastHeard() {
+  const t = new Date(heard)
+  return heard ? t.toLocaleDateString([], { weekday: 'short' }) + ' at ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
+}
 function lost(yes) {
   if (yes === dark) return
   if (!yes) return snap ? apply(snap) : undefined
@@ -109,6 +114,7 @@ if (query.get('demo') === 'sheet') import('./sheet.mjs').then((sheet) => {
 else {
   const layers = stage.mount(document.getElementById('picture'))
   doors.mount(document.getElementById('touch'), { demo: DEMO, sound, ring: stage.ring })
+  doors.off(true)
   motion.start({ calm, layers, on: { flinch: stage.flinch, note: stage.note, machine: stage.machine, lift: stage.lift, lightRow: doors.lightRow, play: sound.play, repaint: paint } })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return motion.pause()

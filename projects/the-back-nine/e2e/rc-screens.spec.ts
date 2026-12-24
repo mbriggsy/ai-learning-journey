@@ -3571,10 +3571,10 @@ async function cfLanded(page: Page): Promise<void> {
   await settleLayout(page)
 }
 
-async function toCashFlows(page: Page, seed: string, phone: boolean): Promise<void> {
-  await gotoSeedFinal(page, seed)
+async function toCashFlows(page: Page, seed: string, phone: boolean, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  await gotoSeedFinal(page, seed, finalMs)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]')).toBeAttached({ timeout: 30_000 })
-  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: finalMs })
   if (phone) {
     await page.getByRole('button', { name: copy.shellMenuOpen, exact: true }).click()
     await page.getByRole('dialog', { name: copy.shellMenuTitle }).getByRole('link', { name: copy.shellPageCashFlows, exact: true }).click()
@@ -3625,8 +3625,10 @@ for (const size of [
     test.use(size.use)
     for (const seed of RC6_SEEDS) {
       test(`?seed=${seed}: no sideways page scroll; the table scrolls in its own frame, Year and Age held; Income tax no drill; a drill round-trips; the market switch moves no select`, async ({ page }) => {
-        test.setTimeout(FINAL_TIER_MS + 120_000)
-        await toCashFlows(page, seed, size.phone)
+        // `dip` is worked out cold here, the first arm of its third to open it (`COLD_DATE_FINAL_MS`).
+        const finalMs = seed === 'dip' ? COLD_DATE_FINAL_MS : FINAL_TIER_MS
+        test.setTimeout(finalMs + 120_000)
+        await toCashFlows(page, seed, size.phone, finalMs)
         await noSidewaysScroll(page, `${seed} Summary`)
         // The widest household is still the widest: every Summary column the table can draw is on screen (a seed whose
         // crown drifts to today, or that loses an account, would drop columns and leave every width law vacuous).

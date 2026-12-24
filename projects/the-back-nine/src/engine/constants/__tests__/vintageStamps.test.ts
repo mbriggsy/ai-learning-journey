@@ -99,7 +99,10 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
       // indexed). NO vintage bump: it prices only a loss carried over from past years, which no saved plan can hold before
       // schema version 37 (the same lane), so a bump would fire every saved vault's note on an identical answer. A
       // conscious re-pin.
-      contentDigest: 3_892_209_653,
+      // Re-pinned 2026-12-24 (the same lane's Build B): the itemizing figures and the gift from an IRA joined (`saltCap`,
+      // `homeLoanInterestLimit`, `charitableGiving`, `medicalDeductionFloor`, `itemizedDeductionCut`, `iraGiftToCharity`). NO
+      // vintage bump: no figure an existing plan reads moved, and each new one prices only a plan that enters it.
+      contentDigest: 2_555_084_567,
     })
   })
 })

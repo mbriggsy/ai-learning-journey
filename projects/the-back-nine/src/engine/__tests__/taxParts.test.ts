@@ -169,7 +169,7 @@ describe('a working year with investment income of no known kind', () => {
 
 describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) and the forms', () => {
   it('a joint return under 65: $45,500 of ordinary income and a $100,000 gain', () => {
-    const p = federalTaxParts(45_500, 100_000, 100_000, 'mfj', 0, 2026, 0, undefined)
+    const p = federalTaxParts(45_500, 100_000, 100_000, 'mfj', 0, 2026, 0, undefined, undefined)
     // $45,500 less the $32,200 deduction is $13,300, all in the 10% bracket.
     expect(p.ordinaryTaxable).toBeCloseTo(13_300, 6)
     expect(p.ordinaryTax).toBeCloseTo(1_330, 6)
@@ -181,7 +181,7 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
   })
 
   it('a single return at the top: $600,000 of ordinary income, a $100,000 gain, the surtax', () => {
-    const p = federalTaxParts(600_000, 100_000, 100_000, 'single', 0, 2026, 0, undefined)
+    const p = federalTaxParts(600_000, 100_000, 100_000, 'single', 0, 2026, 0, undefined, undefined)
     expect(p.ordinaryTaxable).toBeCloseTo(583_900, 6) // less $16,100
     // Table 3: $1,240 + $4,560 + $12,166 + $23,058 + $17,424, then 35% of the $327,675 over $256,225.
     expect(p.ordinaryTax).toBeCloseTo(173_134.25, 6)
@@ -190,15 +190,15 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
   })
 
   it('a joint return, both 65: the senior bonus is its own figure (Schedule 1-A, Part V)', () => {
-    const p = federalTaxParts(200_000, 0, 0, 'mfj', 2, 2026, 0, undefined)
+    const p = federalTaxParts(200_000, 0, 0, 'mfj', 2, 2026, 0, undefined, undefined)
     // Each $6,000 less 6% of the $50,000 over $150,000 leaves $3,000.
     expect(p.seniorBonus).toBeCloseTo(6_000, 6)
     expect(p.deduction).toBeCloseTo(32_200 + 2 * 1_650 + 6_000, 6)
-    expect(federalTaxParts(200_000, 0, 0, 'mfj', 2, 2029, 0, undefined).seniorBonus).toBe(0) // the bonus ends after 2028
+    expect(federalTaxParts(200_000, 0, 0, 'mfj', 2, 2029, 0, undefined, undefined).seniorBonus).toBe(0) // the bonus ends after 2028
   })
 
   it('ordinary income under the deduction: what is left of it shelters the gain first', () => {
-    const p = federalTaxParts(20_000, 150_000, 150_000, 'mfj', 0, 2026, 0, undefined)
+    const p = federalTaxParts(20_000, 150_000, 150_000, 'mfj', 0, 2026, 0, undefined, undefined)
     expect(p.ordinaryTaxable).toBe(0)
     expect(p.gainTaxable).toBeCloseTo(150_000 - 12_200, 6)
     expect(p.gainsTax).toBeCloseTo(0.15 * (137_800 - 98_900), 6)
@@ -210,8 +210,8 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
         for (const gain of [0, 60_000, 700_000])
           for (const factor of [undefined, 1.2])
             for (const frame of [priceShiftFor(undefined, 2026), priceShiftFor(undefined, 2030)]) {
-              const p = federalTaxParts(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, factor)
-              expect(p.ordinaryTax + p.gainsTax + p.surtax).toBeCloseTo(ordinaryPlusCapitalGainsTax(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, factor), 6)
+              const p = federalTaxParts(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, undefined, factor)
+              expect(p.ordinaryTax + p.gainsTax + p.surtax).toBeCloseTo(ordinaryPlusCapitalGainsTax(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, undefined, factor), 6)
             }
   })
 

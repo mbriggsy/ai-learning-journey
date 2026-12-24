@@ -15,12 +15,14 @@
  *    output rather than computing — no NaN/Infinity escapes a percentile.
  */
 import { capitalLossLimitReal, splitCapitalLoss, type CapitalLossSplit } from '@engine/capitalLoss'
+import { iraGiftAge, iraGiftLimitReal, iraGiftsForYear, itemizedRefusal, type IraGiftYear } from '@engine/itemized'
 import { mulberry32, standardNormal, simpleReturnFromNormal, toLogMoments } from '@engine/rng'
 import { runDecumulation, stockDropAt, type PortfolioState, type DecumulationResult } from '@engine/decumulation'
 import { middleLifespanScores, sampleCouplePath, type LongevityPerson } from '@engine/longevity'
 import { SURVIVAL_MAX_AGE } from '@engine/reference/mortality'
 import {
   inheritedCommittedIncome,
+  medicareExtrasForYear,
   runTaxAwareDecumulation,
   taxableYieldForYear,
   taxableYieldProfileValid,
@@ -36,6 +38,7 @@ import {
   type YearContribution,
 } from '@engine/taxOverlay'
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
+import { medicareExtrasGrowth } from '@engine/healthOverlay'
 import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
@@ -99,6 +102,7 @@ import {
   type HealthReadoutYear,
   personPremiumTotal,
   type IncomeParams,
+  type ItemizedYear,
   type LedgerAfterRunOut,
   type LedgerLoopRow,
   type LedgerYearAfterRunOut,
@@ -284,6 +288,68 @@ export function capitalLossSteady(params: SimulationParams, rows: number): (Stea
     balance = (balance - split.gain - split.other) / framePriceStep(overlay.startCalendarYear, year, shift)
     return { ...split, withNoGain }
   })
+}
+
+/** Is anyone at work in sim year `t` on a path with these death years: alive, not yet stopped, and paid (or inside the
+ *  accumulation construct, where the household lives on salary whatever the pay)? */
+function someoneWorksAt(t: number, offsets: readonly PersonOffsets[], deathOffsets: readonly number[], accumulating: boolean): boolean {
+  return offsets.some((o, i) => (payInYear(o.earnedIncomeReal, t) > 0 || accumulating) && t < o.retire && t < (deathOffsets[i] ?? 0))
+}
+
+/** One year of {@link itemizedYearSteady}: the deductible costs (state income tax at $0) and any gifts from an IRA. */
+export interface SteadyItemizedYear {
+  readonly items: ItemizedYear
+  readonly iraGift: IraGiftYear | undefined
+}
+
+/**
+ * What a run could itemize in sim year `t` on one steady timeline: everyone living, today's pre-tax balances, no spending
+ * style's cut and no market. It is the frame the solver's anchor and the working-year money picture read, never the run's own
+ * year. In a working year it is exact. In a year no one works it leaves out what the frame cannot know, on the side that
+ * deducts less: Medicare's own bill (it follows income from two years before) and long-term care (it falls in a life's last
+ * years), and with an HSA the medical costs that account would pay. `requiredByPerson`: the year's required withdrawals,
+ * which a gift meets first. `undefined` for a run that enters nothing to itemize.
+ */
+export function itemizedYearSteady(params: SimulationParams, t: number, requiredByPerson: readonly number[] = []): SteadyItemizedYear | undefined {
+  const overlay = params.overlay
+  const entered = overlay?.itemized
+  if (overlay === undefined || entered === undefined) return undefined
+  const year = overlay.startCalendarYear + t
+  const { offsets } = personOffsetsFor(params.people)
+  const idle = !someoneWorksAt(t, offsets, params.people.map(() => params.maxHorizonYears), overlay.accumulation !== undefined)
+  const shares = entered.iraGiftShareByPerson
+  const iraGift =
+    idle && shares !== undefined
+      ? iraGiftsForYear(
+          entered.givingReal,
+          params.people.map((p, i) =>
+            iraGiftAge(p.currentAge + t) ? { pretax: overlay.pretaxByPerson?.[i] ?? 0, required: requiredByPerson[i] ?? 0, iraShare: shares[i]! } : undefined,
+          ),
+          iraGiftLimitReal(year, priceShiftOfRun(params)),
+        )
+      : undefined
+  let medical = 0
+  if (entered.medical === true && idle) {
+    medical = (overlay.buckets.hsa ?? 0) > 0 ? 0 : (overlay.oopMedical?.[t] ?? 0)
+    if (overlay.healthcareEnabled === true && overlay.medicareExtrasMonthly !== undefined) {
+      const growth = medicareExtrasGrowth(overlay.startCalendarYear, year)
+      // In the year someone turns 65 partway through, their premiums start with their Medicare, as the bill's do.
+      const months = partYearsFor(params.people, overlay.medicareOnsetSimYear)?.[t]?.medicareMonths
+      params.people.forEach((p, i) => {
+        if (t >= (overlay.medicareOnsetSimYear?.[i] ?? 65 - p.currentAge)) medical += medicareExtrasForYear(overlay.medicareExtrasMonthly!, i, growth, months?.[i])
+      })
+    }
+  }
+  return {
+    items: {
+      propertyTax: entered.propertyTaxReal[t]!,
+      stateTax: 0,
+      homeInterest: entered.homeInterestReal[t]!,
+      giving: iraGift === undefined ? entered.givingReal : entered.givingReal - iraGift.total,
+      medical,
+    },
+    iraGift,
+  }
 }
 
 /** A resolved simulation: the full distribution (with the tax-aware solver surfaces when
@@ -1919,6 +1985,16 @@ export function validateParams(params: SimulationParams): string | null {
       return 'overlay taxableYield rates must be finite and ≥ 0 in both profiles (pool and built)'
     if (o.capitalLossCarryover !== undefined && !(finiteNonNeg(o.capitalLossCarryover) && o.capitalLossCarryover > 0 && o.taxEnabled))
       return 'overlay capitalLossCarryover must be finite, above 0 and beside tax on (absent when there is no loss: one OFF shape)'
+    if (o.itemized !== undefined) {
+      const refused = itemizedRefusal(o.itemized, {
+        firstYear: o.startCalendarYear,
+        years: params.maxHorizonYears,
+        people: params.people.length,
+        pretaxByPerson: o.pretaxByPerson !== undefined,
+        taxOn: o.taxEnabled,
+      })
+      if (refused !== null) return `overlay ${refused}`
+    }
     // The mix that shifts: the profile's own path, when carried, rides only beside the shares it follows, one share a year.
     if (o.taxableYield?.shift !== undefined) {
       if (params.stockWeightByYear === undefined) return 'overlay taxableYield shift rides only beside stockWeightByYear'
@@ -2582,6 +2658,8 @@ interface HealthAgg {
   readonly investmentIncome: number[][]
   readonly agi: number[][]
   readonly taxFreeInterest: number[][]
+  /** The year's deductible costs, one entry a funded future; absent for a run that enters nothing to itemize. */
+  readonly itemized?: ItemizedYear[][]
   readonly taxPaid: number[][]
   readonly conversion: number[][]
   readonly overCliff: number[]
@@ -2696,6 +2774,15 @@ const presentTaxFree = (
 ): { readonly agiP50?: number; readonly taxFreeInterestP50?: number } =>
   taxFree.some((x) => x > 0) ? { agiP50: median(agi), taxFreeInterestP50: median(taxFree) } : {}
 
+/** Each part of a year's deductible costs, its own median. */
+const itemizedMedians = (years: readonly ItemizedYear[], median: (values: readonly number[]) => number): ItemizedYear => ({
+  propertyTax: median(years.map((y) => y.propertyTax)),
+  stateTax: median(years.map((y) => y.stateTax)),
+  homeInterest: median(years.map((y) => y.homeInterest)),
+  giving: median(years.map((y) => y.giving)),
+  medical: median(years.map((y) => y.medical)),
+})
+
 /** Reduce the year-major healthcare observations into the {@link HealthReadout} series
  *  (P3·U11) — the {@link buildBandFan} discipline verbatim: medians among the year's funded
  *  living paths, ending at the first empty-cohort year (an empty year is never emitted), the
@@ -2735,6 +2822,7 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       ...presentInvestmentIncome(median(agg.investmentIncome[t] ?? [])),
       // The yearly yield build's KTD13: the AGI and tax-free medians, present only in a year tax-free interest rode.
       ...presentTaxFree(agg.agi[t] ?? [], agg.taxFreeInterest[t] ?? [], median),
+      ...(agg.itemized !== undefined ? { itemizedP50: itemizedMedians(agg.itemized[t] ?? [], median) } : {}),
       // The year's income tax the portfolio funds: the conversion tile's block price reads it beside the net premium,
       // in this run and in one without that year's conversion (observe-only, like every field here).
       taxPaidP50: median(agg.taxPaid[t] ?? []),
@@ -3193,6 +3281,7 @@ export function simulate(
         investmentIncome: Array.from({ length: maxHorizon }, (): number[] => []),
         agi: Array.from({ length: maxHorizon }, (): number[] => []),
         taxFreeInterest: Array.from({ length: maxHorizon }, (): number[] => []),
+        ...(overlay?.itemized !== undefined ? { itemized: Array.from({ length: maxHorizon }, (): ItemizedYear[] => []) } : {}),
         taxPaid: Array.from({ length: maxHorizon }, (): number[] => []),
         conversion: Array.from({ length: maxHorizon }, (): number[] => []),
         overCliff: new Array<number>(maxHorizon).fill(0),
@@ -3318,6 +3407,7 @@ export function simulate(
     const householdYears: HouseholdYear[] = []
     const contributionYears: YearContribution[] = []
     const bridgeMask: boolean[] = []
+    const itemizedPath = overlay?.itemized === undefined ? undefined : { entered: overlay.itemized, giving: [] as number[], care: [] as number[], nobodyWorks: [] as boolean[] }
     // R40 — the two KTD-9 taxable feeds, assembled per-path beside `ssBenefits` (the income SELECT
     // is per-OWNER-death-gated, and deaths are per-path). `ongoingTaxableGrossUp` enters
     // `nonSSordinary` (seam 2 — grossed up + nets); `ongoingTaxableIrmaaOnly` feeds IRMAA-MAGI ONLY
@@ -3406,12 +3496,13 @@ export function simulate(
         // mask IS the §7 clamp, the cross-check's second witness. A carried-over loss reads it too: a job with no pay on record uses the whole limit.
         if (overlay.healthcareEnabled || overlay.accumulation || overlay.capitalLossCarryover !== undefined) {
           const accumulating = overlay.accumulation !== undefined
-          bridgeMask.push(
-            offsets.some(
-              (o, i) =>
-                (payInYear(o.earnedIncomeReal, t) > 0 || accumulating) && t < o.retire && t < (deathOffsets[i] ?? 0),
-            ),
-          )
+          bridgeMask.push(someoneWorksAt(t, offsets, deathOffsets, accumulating))
+        }
+        // What the household could itemize, the parts this path's deaths and jobs move.
+        if (itemizedPath !== undefined) {
+          itemizedPath.giving.push(living.length === overlayPeople.length ? overlay.itemized!.givingReal : overlay.itemized!.givingReal * params.survivorSpendingRatio)
+          itemizedPath.care.push(overlay.itemized!.careCounts === true ? cash.careReal : 0)
+          itemizedPath.nobodyWorks.push(!someoneWorksAt(t, offsets, deathOffsets, overlay.accumulation !== undefined))
         }
         // C2 §7 (the B×C consequence): this PATH's per-year per-bucket contribution amounts,
         // assembled per-path because deathOffsets exist only inside the path loop (one
@@ -3435,7 +3526,7 @@ export function simulate(
     const floorSink = fanTrack === 'floor' ? pathBalances : undefined
     // P3·U11 — this path's healthcare observation sink (FULL track only; fresh per path).
     const healthSink: HealthYearSink | undefined = wantHealth
-      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [], people: [] }
+      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [], people: [], ...(itemizedPath !== undefined ? { itemized: [] } : {}) }
       : undefined
     // Map gap 9 (KTD4, KTD6): the ENTERED pass's record for the rule's centre (each year's watched dollars, year-end
     // credits and inherited exit), one entry per year of this future, 0 until the entered pass writes it; allocated only when the
@@ -3538,6 +3629,8 @@ export function simulate(
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),
           // A capital loss from past years, spread ONLY when carried, inside `taxInputs` so every pass uses up the SAME loss.
           ...(overlay.capitalLossCarryover !== undefined ? { capitalLossCarryover: overlay.capitalLossCarryover } : {}),
+          // What the household could itemize and give, spread ONLY when carried. The essentials pass takes its own (below).
+          ...(itemizedPath !== undefined ? { itemized: itemizedPath } : {}),
           ...(options?._workingYearProbe !== undefined ? { _workingYearProbe: options._workingYearProbe } : {}),
           ...(overlay.healthcareEnabled || overlay.accumulation || overlay.capitalLossCarryover !== undefined ? { bridgeYearMask: bridgeMask } : {}),
           // U3 · M3 Slice 4 healthcare streams: spread ONLY when the overlay is enabled, so a
@@ -3568,13 +3661,15 @@ export function simulate(
               }
             : {}),
       }
+      // The essentials pass spends nothing on giving, so it deducts none and sends none from an IRA.
+      const essentialsInputs = itemizedPath === undefined ? taxInputs : { ...taxInputs, itemized: { ...itemizedPath, giving: itemizedPath.giving.map(() => 0) } }
       // One pass of this future run once more for the years after its run-out: the same inputs with the tail's sink and none
       // of that pass's other sinks, so the pass already recorded is untouched. Called only inside a catch of its own: a
       // throw while pricing a year after the run-out never reaches the entered answer.
       const above = (track: readonly number[] | undefined): { readonly incomeAboveSpending?: readonly number[] } =>
         track === undefined || !overlay.taxEnabled ? {} : { incomeAboveSpending: track }
-      const runAgainWithTail = (nets: readonly number[], incomeAbove: readonly number[] | undefined): { readonly depletionYear: DepletionYear; readonly tail: RunOutTailEntry[] } => {
-        const { _workingYearProbe: _probeNotCarried, ...again } = taxInputs
+      const runAgainWithTail = (nets: readonly number[], incomeAbove: readonly number[] | undefined, inputs = taxInputs): { readonly depletionYear: DepletionYear; readonly tail: RunOutTailEntry[] } => {
+        const { _workingYearProbe: _probeNotCarried, ...again } = inputs
         const tail: RunOutTailEntry[] = []
         const { depletionYear } = runTaxAwareDecumulation(
           overlay.buckets,
@@ -3628,7 +3723,7 @@ export function simulate(
             params.stockWeight,
             params.drawdownPolicy,
             overlayConfig,
-            { ...taxInputs, ...above(aboveFloor), ...(floorSink ? { balancesOut: floorSink } : {}), ...(floorLedger ? { ledgerOut: floorLedger } : {}) },
+            { ...essentialsInputs, ...above(aboveFloor), ...(floorSink ? { balancesOut: floorSink } : {}), ...(floorLedger ? { ledgerOut: floorLedger } : {}) },
             params.drawdownOrder,
           )
         }
@@ -3666,7 +3761,7 @@ export function simulate(
           try {
             const nets = ledgerFloor ? withdrawalsFloor : withdrawals
             if (nets === undefined) throw new Error('[simulate] an essentials table with no essentials withdrawals — a defect')
-            const again = runAgainWithTail(nets, ledgerFloor ? aboveFloor : aboveFull)
+            const again = runAgainWithTail(nets, ledgerFloor ? aboveFloor : aboveFull, ledgerFloor ? essentialsInputs : taxInputs)
             const plant = params._ledgerAfterRunOutPlant
             if (plant === 'throw') throw new Error('a fault planted in the table’s second run (test-only `_ledgerAfterRunOutPlant`)')
             const ranOutYear = plant === 'other-year' ? again.depletionYear + 1 : again.depletionYear
@@ -3993,6 +4088,7 @@ export function simulate(
           healthAgg.investmentIncome[t]!.push(healthSink.investmentIncome[t]!)
           healthAgg.agi[t]!.push(healthSink.agi[t]!)
           healthAgg.taxFreeInterest[t]!.push(healthSink.taxFreeInterest[t]!)
+          healthAgg.itemized?.[t]!.push(healthSink.itemized![t]!)
           healthAgg.taxPaid[t]!.push(healthSink.taxPaid[t]!)
           healthAgg.conversion[t]!.push(healthSink.conversion[t]!)
           const cliffState = healthSink.acaCliffState[t]!

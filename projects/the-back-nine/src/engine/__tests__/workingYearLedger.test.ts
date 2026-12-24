@@ -1708,11 +1708,13 @@ const ALLOWED: Readonly<Record<string, readonly string[] | 'any'>> = {
   '@shared/model': 'any',
   // `inheritedCommittedIncomeSteady` (the Act 5 plan's U12, slice 2) is the overlay loop's own ledger functions on the
   // steady walk: the savings-tax line's inherited arm reads year 0 through it.
+  // `capitalLossSteady` and `itemizedYearSteady` are the steady frames of a carried-over loss and of what the household could
+  // itemize, which the solver's anchor reads too: both lower the tax the pay carries.
   // `homeSaleCommittedGainAllLiving` (gap 5's U9) is the year loop's own `homeSaleYear` with everyone living: the line's
   // home-sale arm reads year 0 through it.
   // `priceShiftOfRun` (2026-12-10) is the run's own price shift, built from the params' `inflationShift` and build year as the
   // year loop builds it: the picture of a stress copy reads its lines in the copy's frame.
-  '@engine/simulate': ['cashTermsForYear', 'personOffsetsFor', 'overlayHouseholdFor', 'bothAliveYearBenefit', 'validateParams', 'inheritedCommittedIncomeSteady', 'homeSaleCommittedGainAllLiving', 'capitalLossSteady', 'priceShiftOfRun'],
+  '@engine/simulate': ['cashTermsForYear', 'personOffsetsFor', 'overlayHouseholdFor', 'bothAliveYearBenefit', 'validateParams', 'inheritedCommittedIncomeSteady', 'homeSaleCommittedGainAllLiving', 'capitalLossSteady', 'priceShiftOfRun', 'itemizedYearSteady'],
   '@engine/earningsTest': 'any',
   '@engine/payrollTax': 'any',
   '@engine/taxOverlay': [
@@ -1723,6 +1725,7 @@ const ALLOWED: Readonly<Record<string, readonly string[] | 'any'>> = {
     'workingYearCashLines',
     'medicareChargeForYear',
     'workingYearLawSteps',
+    'deductionRisesAt65',
     // types only: the year-loop objects the composition passes through
     'HouseholdYear',
     'OverlayYearContext',

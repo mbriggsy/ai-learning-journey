@@ -94,17 +94,20 @@ export const openingSavings = (total: number, inheritedLeaving: number | undefin
   inheritedLeaving === undefined ? total : total - inheritedLeaving
 
 /** The WATCHED DOLLARS of a year (KTD9, the plan's R5d): what the accounts paid toward the year — the three draws, the
- *  HSA's spending and each inherited IRA's spent part. Never a conversion, never a required withdrawal moved to the
- *  brokerage account (both move money between accounts), never an inherited balance that left the run. */
+ *  HSA's spending, each inherited IRA's spent part and a gift sent straight from an IRA (it pays for giving in the year's
+ *  spending). Never a conversion, never a required withdrawal moved to the brokerage account (both move money between
+ *  accounts), never an inherited balance that left the run. */
 export const watchedDollars = (
   taxable: number,
   pretax: number,
   roth: number,
   hsaSpend: number,
   inheritedSpent: number | undefined,
+  iraGift: number | undefined,
 ): number => {
   const general = taxable + pretax + roth + hsaSpend
-  return inheritedSpent === undefined ? general : general + inheritedSpent
+  const beforeGift = inheritedSpent === undefined ? general : general + inheritedSpent
+  return iraGift === undefined ? beforeGift : beforeGift + iraGift
 }
 
 /** The WATCHED RATE (KTD9, R29): the year's watched dollars over its opening savings, a fraction (0.04 is 4%). On the
@@ -117,10 +120,10 @@ export const watchedRate = (dollars: number, opening: number): number => (openin
 export const ledgerRowOpeningSavings = (r: Pick<LedgerLoopRow, 'start' | 'inherited'>): number =>
   openingSavings(ledgerRowStartTotal(r), r.inherited?.reduce((s, e) => s + e.leftTheRun, 0))
 
-/** A sink row's watched dollars: {@link watchedDollars} over the row's own draws, HSA spend and
- *  {@link ledgerRowInheritedSpent}. */
-export const ledgerRowWatchedDollars = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited'>): number =>
-  watchedDollars(r.draw.taxable, r.draw.pretax, r.draw.roth, r.hsaSpend, r.inherited === undefined ? undefined : ledgerRowInheritedSpent(r))
+/** A sink row's watched dollars: {@link watchedDollars} over the row's own draws, HSA spend,
+ *  {@link ledgerRowInheritedSpent} and gift from an IRA. */
+export const ledgerRowWatchedDollars = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited' | 'iraGift'>): number =>
+  watchedDollars(r.draw.taxable, r.draw.pretax, r.draw.roth, r.hsaSpend, r.inherited === undefined ? undefined : ledgerRowInheritedSpent(r), r.iraGift?.total)
 
 /** A sink row's DEPOSITS, every account's together: the household's and the employer's (`contribution` holds both).
  *  Never the left-over credit or one-time money, which land beside them ({@link ledgerRowMoneyIn}). */
@@ -135,7 +138,7 @@ export const ledgerRowLeftTheRun = (r: Pick<LedgerLoopRow, 'inherited'>): number
  *  ({@link ledgerRowWatchedDollars}) plus an inherited balance left to someone else that year. Never a conversion and
  *  never a required withdrawal or inherited cash moved to the brokerage account: those stay inside the total. With no
  *  inherited ledger on the row it is the watched dollars themselves (never `+ 0`). */
-export const ledgerRowMoneyOut = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited'>): number => {
+export const ledgerRowMoneyOut = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited' | 'iraGift'>): number => {
   const left = ledgerRowLeftTheRun(r)
   return left === undefined ? ledgerRowWatchedDollars(r) : ledgerRowWatchedDollars(r) + left
 }
@@ -163,24 +166,27 @@ export const ledgerRowMoneyIn = (r: Pick<LedgerLoopRow, 'contribution' | 'leftOv
  *  of HSA or held money still there. 0 on a funded year whose `growthScale` is 0 (it closes on its inflows alone).
  *  Never `end − start`: that also holds the year's deposits and withdrawals. */
 export const ledgerRowMarketGrowth = (
-  r: Pick<LedgerLoopRow, 'start' | 'draw' | 'hsaSpend' | 'inherited' | 'growthScale' | 'ranOut'>,
+  r: Pick<LedgerLoopRow, 'start' | 'draw' | 'hsaSpend' | 'inherited' | 'iraGift' | 'growthScale' | 'ranOut'>,
 ): number | undefined =>
   r.ranOut ? undefined : r.growthScale === 0 ? 0 : (ledgerRowStartTotal(r) - ledgerRowMoneyOut(r)) * (r.growthScale - 1)
 
 /** The year's CASH COMING IN on a yearly row: pay, Social Security, other income, what the accounts paid out (each
- *  inherited IRA's whole withdrawal, the part moved to taxable included: it goes out again in {@link ledgerRowCashOut})
- *  and one-time money. Income with no money moved (a sale's taxed gain, the yield, a booked inherited withdrawal) is in
- *  neither side, nor is the employer's match, which never passes through the household's hands. */
-export const ledgerRowCashIn = (r: LedgerYearRow): number =>
-  r.payByPerson.reduce((s, x) => s + x, 0) +
-  r.socialSecurity +
-  r.otherIncomeByPerson.reduce((s, x) => s + x.gross, 0) +
-  r.draw.taxable +
-  r.draw.pretax +
-  r.draw.roth +
-  r.hsaSpend +
-  (r.inherited ?? []).reduce((s, e) => s + e.taken, 0) +
-  (r.oneTimeIn ?? 0)
+ *  inherited IRA's whole withdrawal, the part moved to taxable included: it goes out again in {@link ledgerRowCashOut}),
+ *  one-time money, and a gift sent straight from an IRA (the spending on the other side holds the giving). Income with no
+ *  money moved (a sale's taxed gain, the yield, a booked inherited withdrawal) is in neither side, nor is the employer's match, which never passes through the household's hands. */
+export const ledgerRowCashIn = (r: LedgerYearRow): number => {
+  const beforeGift =
+    r.payByPerson.reduce((s, x) => s + x, 0) +
+    r.socialSecurity +
+    r.otherIncomeByPerson.reduce((s, x) => s + x.gross, 0) +
+    r.draw.taxable +
+    r.draw.pretax +
+    r.draw.roth +
+    r.hsaSpend +
+    (r.inherited ?? []).reduce((s, e) => s + e.taken, 0) +
+    (r.oneTimeIn ?? 0)
+  return r.iraGift === undefined ? beforeGift : beforeGift + r.iraGift.total
+}
 
 /** The year's CASH SPENT AND SAVED on a yearly row: spending (medical, loan payments and a long-term care cost inside it), the health premiums
  *  (the income surcharge inside Medicare's), income tax, the pay

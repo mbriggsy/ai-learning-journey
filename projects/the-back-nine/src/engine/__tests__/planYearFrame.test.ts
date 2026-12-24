@@ -143,7 +143,7 @@ describe("the plan's own dollars: the same law in two units (every line k times,
         })
         for (const count65 of [0, 1, 2]) {
           for (const magi of [0, 90_000, 400_000]) {
-            close(deductionStack(filing, count65, magi * K, year, BUILT_2027), deductionStack(filing, count65, magi, year, 0) * K)
+            close(deductionStack(filing, count65, magi * K, year, BUILT_2027, undefined), deductionStack(filing, count65, magi, year, 0, undefined) * K)
           }
         }
       }
@@ -163,8 +163,8 @@ describe("the plan's own dollars: the same law in two units (every line k times,
         for (const c of cases) {
           for (const count65 of [0, 2]) {
             close(
-              ordinaryPlusCapitalGainsTax(c.ordinary * K, c.gain * K, c.investment * K, filing, count65, year, BUILT_2027),
-              ordinaryPlusCapitalGainsTax(c.ordinary, c.gain, c.investment, filing, count65, year, 0) * K,
+              ordinaryPlusCapitalGainsTax(c.ordinary * K, c.gain * K, c.investment * K, filing, count65, year, BUILT_2027, undefined),
+              ordinaryPlusCapitalGainsTax(c.ordinary, c.gain, c.investment, filing, count65, year, 0, undefined) * K,
             )
           }
         }

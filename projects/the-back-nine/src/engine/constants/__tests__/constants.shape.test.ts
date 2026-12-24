@@ -37,6 +37,13 @@ import {
   contributionLimitsByYear,
   contributionLimitsFor,
   irmaa,
+  capitalLossLimit,
+  charitableGiving,
+  homeLoanInterestLimit,
+  iraGiftToCharity,
+  itemizedDeductionCut,
+  medicalDeductionFloor,
+  saltCap,
   yieldTableConstants,
   marketplaceConstants,
   YIELD_TABLE_VERIFIED_ON,
@@ -640,6 +647,23 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(niit.citation).toMatch(/read 2026-11-28/)
     expect(niit.pinTo).toBeDefined()
     expect(niit.note).toMatch(/FROZEN in nominal dollars/)
+  })
+
+  it('the loss, itemizing and IRA gift figures are the law’s own, pinned whole, each read 2026-12-24', () => {
+    // Typed from the primaries (DND 012), quoted in each citation: IRC §1211(b), §164(b)(7), §163(h)(3)(F), §170(b) and (p),
+    // §213(a), §68(a), §408(d)(8), and the IRS notices that print the gift limit.
+    expect(capitalLossLimit.value).toBe(3_000)
+    expect(saltCap.value).toEqual({ firstYear: 2026, cap: 40_400, incomeLine: 505_000, yearlyRise: 0.01, lastRisingYear: 2029, incomeRate: 0.3, floor: 10_000, capAfter: 10_000 })
+    expect(homeLoanInterestLimit.value).toBe(750_000)
+    expect(charitableGiving.value).toEqual({ cashShareOfIncome: 0.6, floorShareOfIncome: 0.005, nonItemizerMfj: 2_000, nonItemizerSingle: 1_000 })
+    expect(medicalDeductionFloor.value).toBe(0.075)
+    expect(itemizedDeductionCut.value).toEqual({ numerator: 2, denominator: 37 })
+    expect(iraGiftToCharity.value).toEqual({ attainedAge: 70.5, limits: [{ taxYear: 2026, limit: 111_000 }, { taxYear: 2027, limit: 114_000 }] })
+    for (const entry of [capitalLossLimit, saltCap, homeLoanInterestLimit, charitableGiving, medicalDeductionFloor, itemizedDeductionCut, iraGiftToCharity]) {
+      expect(entry.directionalUntilPinned).toBe(false)
+      expect(entry.citation).toMatch(/read 2026-12-24/)
+      expect(entry.pinTo).toBeDefined()
+    }
   })
 
   it('the earnings-test figures are the primaries’ own, each from a dated read (FR Doc 2025-19763 and, for 2027, 2026-21796; 42 U.S.C. §403(f)(3))', () => {

@@ -94,10 +94,10 @@ describe('chained-indexed federal figures, after inflation', () => {
 
   it('the standard deduction and its age-65 addition move together', () => {
     // 2026 as printed. Joint, both 65: 32,200 + 2 × 1,650, plus the senior bonus, $12,000 at this income.
-    expect(deductionStack('mfj', 2, 140_000, 2026, 0)).toBeCloseTo(35_500 + 12_000, 6)
+    expect(deductionStack('mfj', 2, 140_000, 2026, 0, undefined)).toBeCloseTo(35_500 + 12_000, 6)
     // 2027's row. Joint, both 65: 33,200 + 2 × 1,700. Single, 65: 16,600 + 2,100. After 2028, so no senior bonus.
-    expect(deductionStack('mfj', 2, 150_000, 2035, 0)).toBeCloseTo(36_600 * law(2035), 6)
-    expect(deductionStack('single', 1, 80_000, 2046, 0)).toBeCloseTo(18_700 * law(2046), 6)
+    expect(deductionStack('mfj', 2, 150_000, 2035, 0, undefined)).toBeCloseTo(36_600 * law(2035), 6)
+    expect(deductionStack('single', 1, 80_000, 2046, 0, undefined)).toBeCloseTo(18_700 * law(2046), 6)
   })
 
   it('the same real income pays more in a later year: $150,000 joint and $80,000 single, both worked by hand', () => {
@@ -106,7 +106,7 @@ describe('chained-indexed federal figures, after inflation', () => {
       const single = taxByHand(80_000 - 18_700 * law(year), SINGLE, law(year))
       expect(ordinaryIncomeTax(150_000, 'mfj', 2, year, 0)).toBeCloseTo(joint, 6)
       expect(ordinaryIncomeTax(80_000, 'single', 1, year, 0)).toBeCloseTo(single, 6)
-      expect(ordinaryPlusCapitalGainsTax(150_000, 0, 0, 'mfj', 2, year, 0)).toBeCloseTo(joint, 6)
+      expect(ordinaryPlusCapitalGainsTax(150_000, 0, 0, 'mfj', 2, year, 0, undefined)).toBeCloseTo(joint, 6)
     }
     expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2035, 0)).toBeCloseTo(14_888.2578, 3)
     expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2046, 0)).toBeCloseTo(15_438.3549, 3)
@@ -144,7 +144,7 @@ describe('a higher-inflation stress', () => {
     }
     expect(Math.round(bracketsFor('mfj', 2027, stressed)[1]!.upTo!)).toBe(98_710)
     // 2040, past the senior bonus: the deduction is lower and the same income pays more, by the hand figures.
-    expect(deductionStack('mfj', 2, 150_000, 2040, stressed)).toBeCloseTo(36_600 * stressedPer(2040), 6)
+    expect(deductionStack('mfj', 2, 150_000, 2040, stressed, undefined)).toBeCloseTo(36_600 * stressedPer(2040), 6)
     const byHand = taxByHand(150_000 - 36_600 * stressedPer(2040), JOINT, stressedPer(2040))
     expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2040, stressed)).toBeCloseTo(byHand, 6)
     expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2040, stressed)).toBeCloseTo(15_648.6955, 3)
@@ -164,7 +164,7 @@ describe('a higher-inflation stress', () => {
       expect(bracketsFor('single', year, stressed)).toEqual(bracketsFor('single', year, plain))
     }
     expectTops(bracketsFor('mfj', 2040, stressed), JOINT, kept(2040))
-    expect(deductionStack('mfj', 2, 150_000, 2040, stressed)).toBe(deductionStack('mfj', 2, 150_000, 2040, plain))
+    expect(deductionStack('mfj', 2, 150_000, 2040, stressed, undefined)).toBe(deductionStack('mfj', 2, 150_000, 2040, plain, undefined))
     expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2040, stressed)).toBe(ordinaryIncomeTax(150_000, 'mfj', 2, 2040, plain))
   })
 })

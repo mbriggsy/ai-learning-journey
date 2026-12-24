@@ -54,7 +54,7 @@
  * arguments.
  */
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
-import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
+import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, itemizedYearSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { discountRulesInYear } from '@engine/acaRegime'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
@@ -93,8 +93,9 @@ function ssBenefitForYear(base: SimulationParams, t: number): number {
 /** The year-0 forced RMD (`perPersonRmd` at t=0, both alive): each person past their birth-year RMD
  *  start age distributes their OWN pre-tax share ÷ their OWN divisor (own age + the living spouse's age
  *  for the >10yr-younger JLLS relief). Falls back to the aggregate pool on the owner when no per-person
- *  pre-tax split is supplied (the M6a path — every live build supplies `pretaxByPerson`). */
-function rmdYear0(base: SimulationParams): number {
+ *  pre-tax split is supplied (the M6a path — every live build supplies `pretaxByPerson`). `byPerson`, when handed, takes
+ *  each person's part. */
+function rmdYear0(base: SimulationParams, byPerson: number[] = []): number {
   const overlay = base.overlay
   if (overlay === undefined || overlay.rmdEnabled !== true) return 0
   const startYear = overlay.startCalendarYear
@@ -111,7 +112,8 @@ function rmdYear0(base: SimulationParams): number {
       const pretaxI = perPerson[i] ?? 0
       if (pretaxI <= 0) return
       if (ageOf(i) < rmdStartAgeForBirthYear(p.birthYear)) return
-      rmd += pretaxI / selectRmdDivisor(ageOf(i), spouseAgeOf(i))
+      byPerson[i] = pretaxI / selectRmdDivisor(ageOf(i), spouseAgeOf(i))
+      rmd += byPerson[i]!
     })
     return rmd
   }
@@ -170,8 +172,13 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
   // A capital loss from past years, on the steady roll: off the year's gains, then off its other income.
   const loss = capitalLossSteady(base, t + 1)?.[t]
   const committedGain = gainBeforeLoss === undefined || loss === undefined ? gainBeforeLoss : Math.max(0, gainBeforeLoss - loss.gain)
+  // What the household could itemize, and a gift from an IRA: the gift meets part of a required withdrawal untaxed.
+  const requiredByPerson: number[] = []
+  const required = t === 0 ? rmdYear0(base, requiredByPerson) : 0
+  const itemized = itemizedYearSteady(base, t, requiredByPerson)
+  const requiredMet = itemized?.iraGift?.requiredMet
   return {
-    rmd: t === 0 ? rmdYear0(base) : 0,
+    rmd: requiredMet === undefined ? required : required - requiredMet.reduce((a, b) => a + b, 0),
     conversion: 0, // the baseline skeleton; the enumerator adds each trial amount
     ongoingTaxable,
     ssBenefit: ssBenefitForYear(base, t),
@@ -184,6 +191,7 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
     ...(y !== undefined && y.taxFree > 0 ? { committedTaxFree: y.taxFree } : {}),
     ...(y !== undefined ? { committedYieldOrdinary: y.ordinary } : {}),
     ...(loss !== undefined ? { committedLossOffset: loss.other } : {}),
+    ...(itemized !== undefined ? { committedItems: itemized.items } : {}),
   }
 }
 

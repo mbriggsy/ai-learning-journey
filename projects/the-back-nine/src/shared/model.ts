@@ -977,6 +977,56 @@ export interface OverlayParams {
    *  and what is left loses value with prices. Requires `taxEnabled`. ABSENT ⇒ no loss: byte-identical (a $0 is refused, so
    *  there is one OFF shape). */
   readonly capitalLossCarryover?: number
+  /** What the household could itemize, and its giving ({@link ItemizedParams}). Requires `taxEnabled`. ABSENT ⇒ the standard
+   *  deduction and no gift from an IRA: byte-identical (an entry with nothing in it is refused, so there is one OFF shape). */
+  readonly itemized?: ItemizedParams
+}
+
+/**
+ * What a run may deduct in place of the standard deduction (`engine/itemized.ts`), and whether its giving comes straight from
+ * an IRA. Every dollar here is ALREADY inside the household's spending: the engine never adds one to it, so a figure the
+ * spending does not hold must stay out. At least one of the three money figures is above $0, or `medical` is set. Real
+ * dollars, finite, at least $0. State income tax is the engine's own figure for the year, never entered.
+ */
+export interface ItemizedParams {
+  /** Property tax by sim year, one entry a year of the horizon at least: $0 once the main home is sold. */
+  readonly propertyTaxReal: readonly number[]
+  /** Interest on the loans that bought, built or improved the home, by sim year as {@link propertyTaxReal}, AFTER the law's
+   *  limit on the balance (`engine/itemized.homeInterestAllowed`, in the loans' own dollars). */
+  readonly homeInterestReal: readonly number[]
+  /** Cash gifts to charity a year while everyone lives; after one passes, the survivor's spending share of it. A pass counts
+   *  only what it spends: none on the essentials pass, none after a run-out, less in a year a spending style cuts. */
+  readonly givingReal: number
+  /** Count medical costs, in years no one works: Medicare's bill, the other Medicare premiums and
+   *  `OverlayParams.oopMedical`, less what the HSA paid. Marketplace premiums never. */
+  readonly medical?: true
+  /** Count long-term care costs too. Only beside {@link medical}. */
+  readonly careCounts?: true
+  /** PRESENT ⇒ giving comes straight from an IRA where it can (a gift the law leaves out of income, which counts toward the
+   *  required withdrawal): each person's IRA dollars over their pre-tax dollars today, 0 to 1, aligned to `people`. From
+   *  the year a person turns 71, in years no one works. Needs `pretaxByPerson`, giving above $0 and a share above 0. */
+  readonly iraGiftShareByPerson?: readonly number[]
+}
+
+/** One year's deductible costs before the law's floors and caps, real dollars (`engine/itemized.ts`). `medical` is after what the
+ *  HSA paid; `giving` is the cash gifts alone, never a gift from an IRA; `stateTax` is the year's own state income tax. */
+export interface ItemizedYear {
+  readonly propertyTax: number
+  readonly stateTax: number
+  readonly homeInterest: number
+  readonly giving: number
+  readonly medical: number
+}
+
+/** A year's itemized deductions as Schedule A allows them, real dollars: state and local taxes after their cap, giving and
+ *  medical after their floors, `cut` the high-income cut (IRC §68), and `total` the four less the cut. */
+export interface ItemizedDeduction {
+  readonly stateAndLocal: number
+  readonly homeInterest: number
+  readonly giving: number
+  readonly medical: number
+  readonly cut: number
+  readonly total: number
 }
 
 /**
@@ -1252,7 +1302,8 @@ export interface LedgerTaxParts {
    *  kind on record and the run takes its costliest readings. The lines take it as ordinary income, as
    *  {@link LedgerLoopRow.bracketIncome} does. 0 in every other year. */
   readonly unknownKindTax: number
-  /** The pre-tax money the year's tax read: the draw or the required withdrawal, whichever is larger. */
+  /** The pre-tax money the year's tax read: the draw or the required withdrawal, whichever is larger. A gift sent straight
+   *  from an IRA is never in it, and the required withdrawal is what the gift left to take. */
   readonly pretaxTaxed: number
   /** The inherited IRAs' income. */
   readonly inheritedTaxed: number
@@ -1274,9 +1325,16 @@ export interface LedgerTaxParts {
   readonly socialSecurityTaxed: number
   /** Adjusted gross income. */
   readonly agi: number
+  /** The whole deduction the year took: the standard deduction (with the age-65 addition and {@link nonItemizerGiving}) or
+   *  {@link itemized}'s total, whichever is larger, plus {@link seniorBonus}. */
   readonly deduction: number
-  /** The senior bonus inside {@link deduction}. */
+  /** The senior bonus inside {@link deduction}. An itemizing year keeps it. */
   readonly seniorBonus: number
+  /** The year's itemized deductions, PRESENT only in a year they beat the standard deduction. */
+  readonly itemized?: ItemizedDeduction
+  /** Cash gifts deducted beside the standard deduction (IRC §170(p)), inside {@link deduction}. PRESENT only in a year that
+   *  takes the standard deduction and has some. */
+  readonly nonItemizerGiving?: number
   readonly ordinaryTaxable: number
   /** The gain left after any deduction the ordinary income did not use. */
   readonly gainTaxable: number
@@ -1309,6 +1367,16 @@ export interface LedgerInheritedEntry {
   readonly last: boolean
 }
 
+/** One year's gifts sent straight from an IRA to charity. They leave pre-tax money and pay for giving that is already in the
+ *  year's spending, so the draws fall by the same dollars. Never income on the federal return, never also a deduction. */
+export interface LedgerIraGift {
+  readonly total: number
+  /** Each person's part, from their own pre-tax money, aligned to the run's people. */
+  readonly byPerson: readonly number[]
+  /** The part of {@link total} that met a required withdrawal. */
+  readonly towardRequired: number
+}
+
 /** What the tax overlay's own year loop records for one year of the year-by-year table (workbench plan U3,
  *  KTD5–KTD8). Indexed by sim-year `t` (calendar year `startCalendarYear + t`, insight 134): every flow
  *  happened during year t, `start` is year t's opening and `end` its close. In a funded year each ledger
@@ -1316,7 +1384,8 @@ export interface LedgerInheritedEntry {
  *    taxable_end = (start − draw + rmdToTaxable + Σ inherited movedToTaxable) × growthScale + contribution + leftOverCredit
  *                  + oneTimeIn (gap 5; present only in a run carrying one-time money)
  *                  + incomeSaved (present only in a run that saves a retired year's left over income)
- *    pretax_end  = (start − conversion − draw − rmdToTaxable) × growthScale + contribution
+ *    pretax_end  = (start − iraGift − conversion − draw − rmdToTaxable) × growthScale + contribution
+ *                  (iraGift is {@link LedgerIraGift}'s total, present only in a year with one)
  *    roth_end    = (start + conversion − draw) × growthScale + contribution
  *    hsa_end     = (start − hsaSpend) × growthScale + contribution
  *    each inherited end = (start − leftTheRun − taken) × growthScale
@@ -1338,7 +1407,8 @@ export interface LedgerLoopRow {
   /** Gap 6's U2: the line the year filled to and its aim ({@link LedgerLineFill}). PRESENT only in a year carrying a line
    *  target whose line exists in the year, so an amount plan's row keeps its shape byte for byte. */
   readonly lineFill?: LedgerLineFill
-  /** The year's required withdrawal from pre-tax (the household total). */
+  /** The year's required withdrawal from pre-tax (the household total). In a year with an {@link iraGift} its
+   *  `towardRequired` met that much of it, so the draw and {@link rmdToTaxable} cover the rest. */
   readonly rmd: number
   /** What each general ledger paid toward the year's grossed-up need. */
   readonly draw: { readonly taxable: number; readonly pretax: number; readonly roth: number }
@@ -1347,6 +1417,8 @@ export interface LedgerLoopRow {
   readonly pretaxDrawByPerson?: readonly number[]
   /** The HSA's qualified medical spend. */
   readonly hsaSpend: number
+  /** The year's gifts sent straight from an IRA to charity ({@link LedgerIraGift}). PRESENT only in a year with one. */
+  readonly iraGift?: LedgerIraGift
   /** The part of the required withdrawal beyond the year's pre-tax draw, moved to taxable. Above 0 it is
    *  one of R13's four flags: a required withdrawal larger than the year's need, kept as a transfer. */
   readonly rmdToTaxable: number
@@ -2916,6 +2988,9 @@ export interface HealthReadoutYear {
   /** Median tax-free interest (real $), path by path: the typed 1099 figure the yield carries into §86's provisional
    *  income and both health incomes, never AGI (R10). PRESENT with {@link agiP50}. */
   readonly taxFreeInterestP50?: number
+  /** The year's deductible costs, each part's own median path by path ({@link ItemizedYear}): with the AGI median they give
+   *  the conversion tile the deduction the run took. PRESENT exactly when the run carries `OverlayParams.itemized`. */
+  readonly itemizedP50?: ItemizedYear
   /** Median income tax the portfolio funds (real $/yr; federal, state and the 3.8% surtax: the overlay's `taxPaidThisYear`,
    *  which the ledger's `taxPaid` also reads). The conversion tile prices a conversion that takes the year past the
    *  marketplace line as a block: this plus {@link acaNetPremiumP50}, here and in a run without the plan's conversions in

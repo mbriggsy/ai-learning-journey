@@ -86,6 +86,7 @@ import {
   capitalLossSteady,
   homeSaleCommittedGainAllLiving,
   inheritedCommittedIncomeSteady,
+  itemizedYearSteady,
   overlayHouseholdFor,
   personOffsetsFor,
   priceShiftOfRun,
@@ -103,6 +104,7 @@ import {
   prepareWorkingYearFloor,
   taxableYieldForYear,
   workingYearCashLines,
+  deductionRisesAt65,
   workingYearLawSteps,
   type HouseholdYear,
   type OverlayYearContext,
@@ -323,6 +325,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   const losses = capitalLossSteady(params, span)
   const years: ComposedYear[] = []
   for (let t = 0; t < span; t++) {
+    const items = itemizedYearSteady(params, t)?.items
     const cash = cashTermsForYear(t, params, offsets, noDeath, higherClaimOffset, schedule)
     if (cash.workingYearOutside === undefined || cash.workingYearCheck === undefined) {
       throw new Error(`[workingYearLedger] sim year ${t} is inside the working window but carries no check — a wiring fault`)
@@ -341,6 +344,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       ...(context.pricedState !== undefined ? { pricedState: context.pricedState } : {}),
       minLivingAge: context.minLivingAge,
       ...(losses?.[t] !== undefined ? { lossOffset: losses[t]!.withNoGain } : {}),
+      ...(items !== undefined ? { items } : {}),
       ...(params.taxRateFactor !== undefined ? { taxRateFactor: params.taxRateFactor } : {}),
     })
     years.push({ t, ss: cash.ss, context, floor, lines: workingYearCashLines(cash.workingYearCheck, floor) })
@@ -510,7 +514,11 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     // Gaining a deduction can only lower a tax: a year that owes proves the larger one lowered it, and a year
     // before that owed reads a tax it takes to $0 (the b9-9 review: gated on the year before alone, a claim
     // that made this year owe hid it). The senior bonus's end, a deduction LOST, reads this year alone (below).
-    if (aboveZero(prior.lines.taxOnOutsideIncomeParts.federal) || aboveZero(year.lines.taxOnOutsideIncomeParts.federal)) {
+    // A year that itemizes may gain nothing at 65 ({@link deductionRisesAt65}).
+    if (
+      deductionRisesAt65(year.floor) &&
+      (aboveZero(prior.lines.taxOnOutsideIncomeParts.federal) || aboveZero(year.lines.taxOnOutsideIncomeParts.federal))
+    ) {
       for (const i of turned65) events.push({ code: 'turns65', person: i })
     }
     for (const e of draftEvents) {

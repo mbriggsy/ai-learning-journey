@@ -315,11 +315,11 @@ describe('the watched rate and the opening savings, over plain numbers (KTD9, R2
   it('watched dollars: the three draws, the HSA’s spending and an inherited account’s spent part', () => {
     // 20,000 + 35,000 + 5,000 + 3,000 = 63,000.
     expect(ledgerRowWatchedDollars(row())).toBe(63_000)
-    expect(watchedDollars(20_000, 35_000, 5_000, 3_000, undefined)).toBe(63_000)
+    expect(watchedDollars(20_000, 35_000, 5_000, 3_000, undefined, undefined)).toBe(63_000)
     // The inherited account paid 12,000 and moved 2,000 of it to the brokerage account: 10,000 was spent.
     const r = row([entry({ start: 100_000, taken: 12_000, movedToTaxable: 2_000 })])
     expect(ledgerRowWatchedDollars(r)).toBe(73_000)
-    expect(watchedDollars(20_000, 35_000, 5_000, 3_000, 10_000)).toBe(73_000)
+    expect(watchedDollars(20_000, 35_000, 5_000, 3_000, 10_000, undefined)).toBe(73_000)
   })
 
   it('the rate: $80,000 from $2,000,000 is 4%, and no savings gives 0, never a not-a-number', () => {

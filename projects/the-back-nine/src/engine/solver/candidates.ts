@@ -48,6 +48,7 @@ import {
   sameRothConversionPlan,
   type DrawdownOrderKey,
   type DrawdownPolicy,
+  type ItemizedYear,
   type RothConversionPlan,
   type RothConversionStretch,
   type SimulationParams,
@@ -61,7 +62,7 @@ import {
   taxableIncomeAtFill,
   type CommittedYearIncome,
 } from '@engine/magiLandscape'
-import { bracketsFor, deductionStack } from '@engine/taxCore'
+import { bracketsFor, deductionCeiling } from '@engine/taxCore'
 import { irmaaScheduleAsCompared, irmaaTierApplies } from '@engine/healthOverlay'
 import type { IrmaaSchedule } from '@engine/constants'
 
@@ -374,6 +375,9 @@ function largestAmountWithin(metric: (a: number) => number, rail: number, hi: nu
   throw new Error(`[candidates] largestAmountWithin did not converge (rail=${rail}) — burned/062`)
 }
 
+/** The parts of a year's itemized costs, as {@link assertFrames} reads them. */
+const ITEM_KEYS = ['propertyTax', 'stateTax', 'homeInterest', 'giving', 'medical'] as const satisfies readonly (keyof ItemizedYear)[]
+
 /** A rail's per-year frame list, checked loud: a list the anchors cannot trust is a caller bug surfaced,
  *  never a quietly narrower walk (burned/062). Non-empty, integer calendar years, strictly ascending,
  *  never before the anchor skeleton's year (and, with `startsAtSkeleton`, starting AT it), the skeleton's
@@ -444,6 +448,13 @@ function assertFrames(
     if (f.committedLossOffset !== undefined && !(Number.isFinite(f.committedLossOffset) && f.committedLossOffset >= 0)) {
       throw new Error(`[candidates] ${label}[${k}].committedLossOffset must be finite ≥ 0 (got ${f.committedLossOffset}) — insight 010`)
     }
+    // What the household could itemize rides every frame or none: it is the run's own entry.
+    if ((f.committedItems !== undefined) !== (skeleton.committedItems !== undefined)) {
+      throw new Error(`[candidates] ${label}[${k}] and the anchor skeleton disagree on whether itemized deductions ride — one run's frames`)
+    }
+    if (f.committedItems !== undefined && !ITEM_KEYS.every((key) => Number.isFinite(f.committedItems![key]) && f.committedItems![key] >= 0)) {
+      throw new Error(`[candidates] ${label}[${k}].committedItems must be finite ≥ 0 — insight 010`)
+    }
     if (
       y === skeleton.calendarYear &&
       (f.rmd !== skeleton.rmd ||
@@ -454,7 +465,8 @@ function assertFrames(
         f.committedGain !== skeleton.committedGain ||
         f.committedTaxFree !== skeleton.committedTaxFree ||
         f.committedYieldOrdinary !== skeleton.committedYieldOrdinary ||
-        f.committedLossOffset !== skeleton.committedLossOffset)
+        f.committedLossOffset !== skeleton.committedLossOffset ||
+        (f.committedItems !== undefined && ITEM_KEYS.some((key) => f.committedItems![key] !== skeleton.committedItems![key])))
     ) {
       throw new Error(`[candidates] ${label}' ${y} frame is not the anchor skeleton — one year-0 truth for every rail`)
     }
@@ -651,8 +663,8 @@ export function anchoredConversionAmounts(
   }
 
   // Federal bracket edges — taxable income is monotone continuous in the amount (the deduction stack's
-  // phase-out only steepens it); each year's d0 (the stack at MAGI 0, THAT year — the OBBBA senior bonus
-  // rides 2025–2028 only) is that year's deduction MAXIMUM, so `edge + d0 + 1` provably crosses — the
+  // phase-out only steepens it); each year's d0 (`taxCore.deductionCeiling`, THAT year — the OBBBA senior bonus
+  // rides 2025–2028 only) is a figure that year's deduction never passes, so `edge + d0 + 1` provably crosses — the
   // exact crossing-bound idiom the shipped bracket-edge rail derivation uses
   // (magiLandscape.bracketEdgeFillHeadroom). The edges walked are every finite edge some
   // window year's committed taxable income sits at or under — an edge one year's income already passes still
@@ -673,7 +685,7 @@ export function anchoredConversionAmounts(
           (k) => {
             const f = taxYears[k]!
             const edge = edges[k]!
-            const d0 = deductionStack(f.filing, f.count65, 0, f.calendarYear, f.priceShift)
+            const d0 = deductionCeiling(f.filing, f.count65, f.calendarYear, f.priceShift, f.committedItems)
             const metric = (a: number): number => metricAt(k, a)
             return largestWholeDollarWithin(metric, edge, largestAmountWithin(metric, edge, edge + d0 + 1 + boundSlack(f)))
           },

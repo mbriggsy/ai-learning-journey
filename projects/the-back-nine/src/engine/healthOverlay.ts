@@ -60,7 +60,7 @@ import {
   type MarketplaceGrowthPin,
   type MedicareCostTrendTable,
 } from '@engine/constants'
-import type { FilingStatus, PersonPremiums } from '@shared/model'
+import type { FilingStatus, ItemizedYear, PersonPremiums } from '@shared/model'
 import { cpiGrowth, cumulativePriceIndex, frameDollarsPer, priceFrameBase, priceFrameYear, type PriceShift } from '@engine/priceIndex'
 
 /**
@@ -105,6 +105,10 @@ export interface MagiComponents {
    *  ALREADY off {@link realizedGain} and {@link nonSSordinary} (which can then sit under $0), so no calculator reads it;
    *  the year loop does, to move the balance on. ABSENT in a year with no loss. */
   readonly capitalLoss?: CapitalLossSplit
+  /** The year's deductible costs, its whole state income tax in them, as the year's federal tax read them. No calculator reads
+   *  it (no deduction is in either MAGI); every reader of the year's taxable income does. ABSENT for a run that enters
+   *  nothing to itemize. */
+  readonly itemized?: ItemizedYear
 }
 
 /**

@@ -27,7 +27,7 @@
  * note to the what-if variant (an applied hypothesis must never read as current law —
  * council condition Q1).
  */
-import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
+import type { FilingStatus, HealthReadout, HealthReadoutYear, ItemizedYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
 import { conversionRequested, isRothLinePlan, isRothStretches, MARKETPLACE_LIMIT_LINE, planAsEntered, rothStretches } from '@shared/model'
 import { marketplacePlaceName } from './screens/profile/profileView'
 import { conversionLineName, lineAbsentRuns, lineEchoWords, lineStretchesOf, lineYears, type CommittedPlanRows } from './rothLinePlan'
@@ -189,6 +189,11 @@ const OTHER_INCOME_PASSES = 64
  * benefit a converted dollar pulls into tax is read on that provisional — and never in AGI, the deduction's MAGI or the
  * surtax's MAGI. REQUIRED like `investmentIncome`: at 0 the figure is byte-identical to the one before it.
  *
+ * ITEMIZED DEDUCTIONS: `itemized` is the anchor year's deductible costs (`itemizedP50`), so the deduction is the one the run
+ * took, and its shrink across the step holds the medical and giving floors and the state and local cap. REQUIRED, undefined
+ * for a plan that enters nothing to itemize. The state tax in it stands still: the dollar's own state tax would deduct a
+ * little more, so the figure is never under.
+ *
  * `priceShift` is the plan's own price frame (`priceShiftFor` of its build year), which every line and bracket here is read in.
  */
 export function federalConversionMarginal(at: {
@@ -199,9 +204,10 @@ export function federalConversionMarginal(at: {
   readonly ssBenefit: number
   readonly investmentIncome: number
   readonly taxFreeInterest: number
+  readonly itemized: ItemizedYear | undefined
   readonly priceShift: PriceShift
 }): number {
-  const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear, at.priceShift)
+  const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear, at.priceShift, at.itemized)
   const taxable = Math.max(0, at.agi - deduction(at.agi))
   const bracket = marginalOrdinaryRate(taxable, at.filing, at.calendarYear, at.priceShift)
   if (taxable <= 0) return bracket
@@ -836,6 +842,7 @@ export function composeHealthSheet(
       ssBenefit: anchor.ssBenefitP50,
       investmentIncome: anchor.investmentIncomeP50 ?? 0,
       taxFreeInterest: anchor.taxFreeInterestP50 ?? 0,
+      itemized: anchor.itemizedP50,
       priceShift: priceShiftFor(undefined, draft.startCalendarYear),
     })
     // The benchmark's price in the anchor's own year, from the builder the run's price list comes from (today's quote read

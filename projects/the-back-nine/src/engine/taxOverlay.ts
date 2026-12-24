@@ -128,6 +128,7 @@ import {
   seniorBonusFor,
   taxableSocialSecurity,
   deductionStack,
+  yearDeduction,
 } from '@engine/taxCore'
 import { stateIncomeTax } from '@engine/stateTax'
 import { carriesHomeSale, homeSaleYear, type HomeSaleStateChannels, type HomeSaleYear } from '@engine/homeSale'
@@ -156,6 +157,7 @@ import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import { framePriceStep, type PriceShift, priceShiftFor } from '@engine/priceIndex'
 import { capitalLossLimitReal, capitalLossUsed, splitCapitalLoss, type CapitalLossSplit } from '@engine/capitalLoss'
+import { iraGiftAge, iraGiftLimitReal, iraGiftsForYear, itemizedRefusal, saltCapReal, type IraGiftYear } from '@engine/itemized'
 import {
   NEVER_DEPLETED,
   conversionEntryWellFormed,
@@ -170,6 +172,8 @@ import {
   type FilingStatus,
   INHERITED_LEFT_TO,
   type InheritedLedgerParams,
+  type ItemizedParams,
+  type ItemizedYear,
   type LedgerInheritedEntry,
   type LedgerBalances,
   type LedgerLineFill,
@@ -553,6 +557,9 @@ export interface TaxYearInputs {
   /** The capital loss carried into year 0 (`OverlayParams.capitalLossCarryover`, passed through presence-keyed by
    *  `simulate`): finite, above $0, tax on. ABSENT ⇒ no loss code runs. */
   readonly capitalLossCarryover?: number
+  /** What the household could itemize, on this path ({@link ItemizedPath}). ABSENT ⇒ the standard deduction, and no itemizing
+   *  or IRA gift code runs. */
+  readonly itemized?: ItemizedPath
   /** The engine-stresses plan's KTD3 (`SimulationParams.stockShocks`, passed through presence-keyed by `simulate`, which
    *  has already set each shock year's stock return to a nominal 0, real `1/(1 + i + s) − 1`). PRESENT ⇒ each shock year opens with the state's stocks
    *  fallen by the drop (`droppedState`) and every balance inside the state's total scaled by the state's own ratio: the
@@ -668,6 +675,9 @@ export interface HealthYearSink {
   /** The year's tax-free interest (U4, KTD13): the converged components' `taxFreeInterest` (0 in a year with none).
    *  Observed, never consumed. */
   readonly taxFreeInterest: number[]
+  /** The year's deductible costs as its tax read them (`MagiComponents.itemized`). Present only when the run carries
+   *  {@link TaxYearInputs.itemized}. Observed, never consumed. */
+  readonly itemized?: ItemizedYear[]
   /** The year's income tax the portfolio funds (`taxPaidThisYear`: federal, state and the 3.8% surtax, the same figure the
    *  ledger's `taxPaid` and the lifetime tax sum read). Observed, never consumed: the health sheet's conversion tile prices
    *  a conversion that crosses the marketplace line as a block, from this figure and the net premium in two runs on the
@@ -910,6 +920,16 @@ const GROSS_UP_MAX_PASSES = 768
  *  2026-12-24 on `taxCore`'s functions, joint, a large benefit, the 15/20% straddle). Crossing a $3,000 band to
  *  {@link GROSS_UP_EPSILON} at 0.981 takes about 1,260 passes. Outside the band the derived bound holds. */
 const LOSS_YEAR_MAX_PASSES = 2_048
+/** The cap for a year of a run that could itemize. A deduction that shrinks as income rises makes a dollar of withdrawal add
+ *  more than a dollar of taxable income: 1.3 times where the state and local cap phases down, 1.075 over the medical floor,
+ *  about 1.05 under the high-income cut. The slope of the map can then pass 1 inside such a band. The map still rises with the
+ *  gross and starts under its lowest fixed point, so the passes reach that point whatever the slope on the way (from below,
+ *  no pass can step over it); a steep band only costs passes, and past every band the bound derived above holds. Measured
+ *  2026-12-24 (each part alone and all together, with a carried-over loss and without, NC, both filings, 2026 to 2031):
+ *  with a benefit up to $150,000 the highest slope is 0.56 (0.67 at the highest tax stress) and no year took over 70
+ *  passes. Only a benefit no one is paid ($500,000 and up) reaches a slope of 1.00 (1.20 stressed), and the most passes in
+ *  300,000 random years there was 1,929. A year past the cap throws, as everywhere. */
+const ITEMIZING_MAX_PASSES = 16_384
 
 // =========================================================================
 // Pure federal-tax primitives (M3–M5) — EXTRACTED VERBATIM to `taxCore.ts` (U11 pre-work)
@@ -1190,7 +1210,7 @@ export interface MedicareChargeInputs {
 
 /** One person's own premiums beyond Part B for a year, at the year's growth ({@link medicareExtrasGrowth}); `months`: how many
  *  of its twelve they are on Medicare. */
-const medicareExtrasForYear = (monthly: readonly number[], person: number, growth: number, months = 12): number => (monthly[person] ?? 0) * months * growth
+export const medicareExtrasForYear = (monthly: readonly number[], person: number, growth: number, months = 12): number => (monthly[person] ?? 0) * months * growth
 
 const NO_MEDICARE_YEAR_CHARGE: MedicareYearCharge = Object.freeze({ cost: 0, surcharge: 0, extras: 0 })
 
@@ -1584,6 +1604,24 @@ interface GrossUpContext {
    *  dividends). Year-constant: a pass splits it, and only the year loop moves the balance. ABSENT ⇒ the literal
    *  expressions below. */
   readonly capitalLoss?: CapitalLossYear
+  /** What the household could itemize this year, its state income tax at $0: each pass works the state's tax out first and
+   *  puts it in. Year-constant. ABSENT ⇒ the standard deduction and the literal expressions below. */
+  readonly items?: ItemizedYear
+  /** The year's gifts straight from an IRA: out of every federal read, but the state still taxes them as a withdrawal (B9 has
+   *  not read a state's own rule on them, so it takes the costlier side). ABSENT in a year with none. */
+  readonly iraGift?: number
+}
+
+/** What a run could itemize, on one path (`simulate` builds it beside the path's household years): the run's own entry, and
+ *  the parts a death or a job moves, one entry a year. */
+export interface ItemizedPath {
+  readonly entered: ItemizedParams
+  /** Giving as the pass spends it: the survivor's share after a death, $0 every year on the essentials pass. */
+  readonly giving: readonly number[]
+  /** The year's long-term care cost where it counts, else $0. */
+  readonly care: readonly number[]
+  /** No one is at work: the only years medical costs and gifts from an IRA count. */
+  readonly nobodyWorks: readonly boolean[]
 }
 
 /** {@link GrossUpContext.capitalLoss}. */
@@ -1617,7 +1655,7 @@ function capitalLossUsedInYear(
   if (split === undefined) return 0
   if (payUnseen) return split.gain + split.other
   const agi = c.nonSSordinary + c.ssBenefitTaxable + outsideIncome + c.realizedGain
-  return capitalLossUsed(split, agi - deductionStack(year.filing, year.count65, agi, year.calendarYear, year.priceShift))
+  return capitalLossUsed(split, agi - deductionStack(year.filing, year.count65, agi, year.calendarYear, year.priceShift, c.itemized))
 }
 
 /** Gap 6's KTD3: the part of a tax-on year fixed BEFORE its conversion is settled — computed once at the year's top
@@ -1678,7 +1716,7 @@ function bracketLineIncome(
     outside === undefined
       ? comp.nonSSordinary + comp.ssBenefitTaxable
       : comp.nonSSordinary + comp.ssBenefitTaxable + outside.ordinaryBase + outside.investmentIncome
-  return ordinaryTaxableIncome(ordinary, comp.realizedGain, year.filing, year.count65, year.calendarYear, year.priceShift)
+  return ordinaryTaxableIncome(ordinary, comp.realizedGain, year.filing, year.count65, year.calendarYear, year.priceShift, comp.itemized)
 }
 
 /** A working year's income for the marketplace beyond what the portfolio brings (the separate-stops build's U6): the pay
@@ -1923,7 +1961,8 @@ const WORKING_YEAR_INCREMENT_FLOOR = -1e-6
  *  tax-free interest): REQUIRED, every reading's base and every law-step read passes 0 (a `+ 0` keeps the readings'
  *  bits, R12), and only the charge passes the year's tax-free interest. `rateFactor` is higher taxes' multiple
  *  ({@link TaxYearInputs.taxRateFactor}): REQUIRED, so no caller can leave it out and charge a stress copy the law's
- *  rates; undefined on every plan's own run, and on the law-step read, which takes only the taxable benefit. */
+ *  rates; undefined on every plan's own run, and on the law-step read, which takes only the taxable benefit. `items` is
+ *  the year's deductible costs with the state tax of THIS income in them, undefined for a run with none: REQUIRED too. */
 function federalTaxBesideSs(
   ordinaryOther: number,
   gainOther: number,
@@ -1934,12 +1973,13 @@ function federalTaxBesideSs(
   count65: number,
   calendarYear: number,
   priceShift: PriceShift,
+  items: ItemizedYear | undefined,
   rateFactor: number | undefined,
 ): { readonly tax: number; readonly ssTaxable: number } {
   const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther + provisionalOnly, ssBenefit, filing, calendarYear, priceShift)
   return {
     // A loss offset can carry a base's investment part under $0 before the portfolio's joins it; the year's never is.
-    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, Math.max(0, investmentOther), filing, count65, calendarYear, priceShift, rateFactor),
+    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, Math.max(0, investmentOther), filing, count65, calendarYear, priceShift, items, rateFactor),
     ssTaxable,
   }
 }
@@ -1988,6 +2028,8 @@ export interface PreparedWorkingYearFloor {
   /** A carried-over loss's part against other income with no gain this year ({@link WorkingYearFloorContext.lossOffset}):
    *  already off every reading's base and off T(0, ss), so the portfolio's ordinary part adds it back. */
   readonly lossOffset?: number
+  /** The year's deductible costs ({@link WorkingYearFloorContext.items}), carried so the charge itemizes as the bases did. */
+  readonly items?: ItemizedYear
   /** Higher taxes' multiple (the context's), carried so the charge and the pay check charge what the floor did. ABSENT ⇒
    *  the law's rates everywhere the floor reaches. */
   readonly taxRateFactor?: number
@@ -2007,6 +2049,10 @@ export interface WorkingYearFloorContext {
   /** What a carried-over capital loss takes off this year's other income if the year has no gain (`capitalLoss.ts`): it
    *  lowers the tax the pay itself carries. The state half never sees it. ABSENT in a year with no loss. */
   readonly lossOffset?: number
+  /** What the household could itemize this year, its state income tax at $0. Every reading's base takes the state tax the
+   *  outside income carries by itself, T(0, ss) the state tax at no income. A state whose tax on pay sits in the household's
+   *  own cost (Pennsylvania) puts none of it here: cautious. ABSENT for a run that enters nothing to itemize. */
+  readonly items?: ItemizedYear
   /** Higher taxes ({@link TaxYearInputs.taxRateFactor}): present only on a stress copy. */
   readonly taxRateFactor?: number
 }
@@ -2036,32 +2082,15 @@ export function prepareWorkingYearFloor(
       `[taxOverlay] a working-year outside income must be finite and ≥ 0 (ordinaryBase=${b}, investmentIncome=${i}, ordinaryBaseInvestment=${bInv}) — insights 008/010; burned/062`,
     )
   }
-  const { ssBenefit, filing, count65, calendarYear, priceShift, taxRateFactor } = ctx
+  const { ssBenefit, filing, count65, calendarYear, priceShift, taxRateFactor, items } = ctx
   // Every base passes 0 as its provisional-only income (R12): the outside income carries no tax-free interest.
-  const taxAt = (ordinary: number, gain: number, investment: number) =>
-    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear, priceShift, taxRateFactor)
+  const taxAt = (ordinary: number, gain: number, investment: number, itemsAt: ItemizedYear | undefined) =>
+    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear, priceShift, itemsAt, taxRateFactor)
   // A carried-over loss comes off every base alike, T(0, ss) included, so the outside income's own tax never reads
   // negative and the charge's increments hold their sign (the portfolio's part adds the offset back, less what its gains use).
   const { lossOffset } = ctx
-  const zero = lossOffset === undefined ? taxAt(0, 0, 0) : taxAt(-lossOffset, 0, -lossOffset)
-  const shapesBeforeLoss: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
-    i === 0
-      ? [[b, 0, bInv]]
-      : [
-          [b, 0, bInv], // I excluded (tax-exempt: out of MAGI and investment income alike)
-          [b + i, 0, bInv + i], // I as ordinary income
-          [b, i, bInv + i], // I as preferential income (the gain argument and §86's other income)
-        ]
-  const shapes =
-    lossOffset === undefined
-      ? shapesBeforeLoss
-      : shapesBeforeLoss.map(([ordinary, gain, investment]) => [ordinary - lossOffset, gain, investment - lossOffset] as const)
-  const readings = shapes.map(([ordinaryBase, gainBase, investmentBase]) => ({
-    ordinaryBase,
-    gainBase,
-    investmentBase,
-    baseTax: taxAt(ordinaryBase, gainBase, investmentBase).tax,
-  }))
+  // The state half comes first: its tax is one of the itemized costs. It reads the taxed benefit alone from the federal side.
+  const zeroOrdinary = lossOffset === undefined ? 0 : -lossOffset
   let stateFloor: WorkingYearStateFloor | undefined
   if (ctx.pricedState !== undefined) {
     const stateBase = b + i
@@ -2081,12 +2110,32 @@ export function prepareWorkingYearFloor(
       baseTax: stateIncomeTax({
         ...common,
         ...zeroChannels,
-        ssBenefitTaxable: taxAt(stateBase, 0, bInv + i).ssTaxable,
+        ssBenefitTaxable: taxableSocialSecurity(stateBase, ssBenefit, filing, calendarYear, priceShift),
         clampedOrdinaryBase: stateBase,
       }),
-      zeroTax: stateIncomeTax({ ...common, ...zeroChannels, ssBenefitTaxable: zero.ssTaxable }),
+      zeroTax: stateIncomeTax({ ...common, ...zeroChannels, ssBenefitTaxable: taxableSocialSecurity(zeroOrdinary, ssBenefit, filing, calendarYear, priceShift) }),
     }
   }
+  const baseItems = items === undefined ? undefined : { ...items, stateTax: stateFloor?.baseTax ?? 0 }
+  const zero = taxAt(zeroOrdinary, 0, zeroOrdinary, items === undefined ? undefined : { ...items, stateTax: stateFloor?.zeroTax ?? 0 })
+  const shapesBeforeLoss: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
+    i === 0
+      ? [[b, 0, bInv]]
+      : [
+          [b, 0, bInv], // I excluded (tax-exempt: out of MAGI and investment income alike)
+          [b + i, 0, bInv + i], // I as ordinary income
+          [b, i, bInv + i], // I as preferential income (the gain argument and §86's other income)
+        ]
+  const shapes =
+    lossOffset === undefined
+      ? shapesBeforeLoss
+      : shapesBeforeLoss.map(([ordinary, gain, investment]) => [ordinary - lossOffset, gain, investment - lossOffset] as const)
+  const readings = shapes.map(([ordinaryBase, gainBase, investmentBase]) => ({
+    ordinaryBase,
+    gainBase,
+    investmentBase,
+    baseTax: taxAt(ordinaryBase, gainBase, investmentBase, baseItems).tax,
+  }))
   return {
     ssBenefit,
     filing,
@@ -2097,6 +2146,7 @@ export function prepareWorkingYearFloor(
     readings,
     ...(stateFloor !== undefined ? { stateFloor } : {}),
     ...(lossOffset !== undefined ? { lossOffset } : {}),
+    ...(items !== undefined ? { items } : {}),
     ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
   }
 }
@@ -2115,6 +2165,8 @@ export function prepareWorkingYearFloor(
  * either character, §86(b)(2)) — the figure the returned `MagiComponents` carry. THROWS when a
  * reading's increment is negative beyond dust (a monotonicity breach is a defect, never a silent
  * negative tax; the surtax is non-decreasing in both its inputs, so the floor holds across its kink).
+ * `items` is the year's deductible costs with the WHOLE state tax of the year in them ({@link workingYearWholeStateTax}),
+ * undefined for a run with none: present exactly when the floor's bases were prepared with them, or it throws.
  */
 export function workingYearFederalCharge(
   floor: PreparedWorkingYearFloor,
@@ -2122,8 +2174,10 @@ export function workingYearFederalCharge(
   portfolioGain: number,
   portfolioInvestment: number,
   portfolioTaxFree: number,
+  items: ItemizedYear | undefined,
 ): { readonly tax: number; readonly ssTaxable: number } {
   const { ssBenefit, filing, count65, calendarYear, zeroTax, readings } = floor
+  if ((items === undefined) !== (floor.items === undefined)) throw new Error('[taxOverlay] a working year itemizes on one side of its charge alone — a wiring fault')
   let tax = Number.NEGATIVE_INFINITY
   let ssTaxable = 0
   for (let r = 0; r < readings.length; r++) {
@@ -2138,6 +2192,7 @@ export function workingYearFederalCharge(
       count65,
       calendarYear,
       floor.priceShift,
+      items,
       floor.taxRateFactor,
     )
     const increment = full.tax - reading.baseTax
@@ -2170,16 +2225,24 @@ export interface WorkingYearStateChannels extends HomeSaleStateChannels {
   readonly taxableYield?: number
 }
 
-/**
- * One pass's priced-state charge in a clamped year (KTD7): state(B + I + P) − state(B + I) +
- * state(0), evaluated as state(B + I + P) where the outside income adds no state tax by itself (PA and
- * FL structurally; NC inside its deduction). THROWS on a negative increment beyond dust. 0 when the
- * floor carries no state half (the household's state is unpriced — the structural `+ 0`).
- */
-export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels: WorkingYearStateChannels): number {
+/** The benefit a clamped year's return taxes, by itself: the `ssTaxable` {@link workingYearFederalCharge} gives for the same
+ *  portfolio income. An itemizing year needs it first, as the state's tax is one of the costs the federal charge reads. */
+function workingYearTaxedBenefit(floor: PreparedWorkingYearFloor, portfolioOrdinary: number, portfolioGain: number, portfolioTaxFree: number): number {
+  const reading = floor.readings[floor.readings.length > 1 ? 1 : 0]!
+  return taxableSocialSecurity(
+    portfolioOrdinary + reading.ordinaryBase + (portfolioGain + reading.gainBase) + portfolioTaxFree,
+    floor.ssBenefit,
+    floor.filing,
+    floor.calendarYear,
+    floor.priceShift,
+  )
+}
+
+/** A clamped year's WHOLE priced-state tax, the outside income's part included; 0 when the state is unpriced. */
+function workingYearWholeStateTax(floor: PreparedWorkingYearFloor, channels: WorkingYearStateChannels): number {
   const sf = floor.stateFloor
   if (sf === undefined) return 0
-  const full = stateIncomeTax({
+  return stateIncomeTax({
     state: sf.state,
     filing: floor.filing,
     calendarYear: floor.calendarYear,
@@ -2189,6 +2252,18 @@ export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels
     clampedOrdinaryBase: sf.ordinaryBase,
     ...(floor.taxRateFactor !== undefined ? { rateFactor: floor.taxRateFactor } : {}),
   })
+}
+
+/**
+ * One pass's priced-state charge in a clamped year (KTD7): state(B + I + P) − state(B + I) +
+ * state(0), evaluated as state(B + I + P) where the outside income adds no state tax by itself (PA and
+ * FL structurally; NC inside its deduction). THROWS on a negative increment beyond dust. 0 when the
+ * floor carries no state half (the household's state is unpriced — the structural `+ 0`).
+ */
+export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels: WorkingYearStateChannels): number {
+  const sf = floor.stateFloor
+  if (sf === undefined) return 0
+  const full = workingYearWholeStateTax(floor, channels)
   const increment = full - sf.baseTax
   if (increment < WORKING_YEAR_INCREMENT_FLOOR) {
     throw new Error(
@@ -2404,6 +2479,37 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
   }
 }
 
+/** The MAGI the deduction reads on a working year's outside income alone, at its costliest reading: that reading's ordinary
+ *  base, the taxed Social Security beside it, and its gain. */
+function outsideIncomeMagi(floor: PreparedWorkingYearFloor): number {
+  const costliest = costliestReading(floor)
+  const { ssTaxable } = federalTaxBesideSs(
+    costliest.ordinaryBase,
+    costliest.gainBase,
+    costliest.investmentBase, // inert for the taxable SS read here (the surtax build's KTD5)
+    0, // a reading's base carries no tax-free interest (the yearly yield build's R12)
+    floor.ssBenefit,
+    floor.filing,
+    floor.count65,
+    floor.calendarYear,
+    floor.priceShift,
+    undefined, // only the taxable benefit is read, and neither a deduction
+    undefined, // nor a rate moves it
+  )
+  return federalMagi(costliest.ordinaryBase + ssTaxable, costliest.gainBase)
+}
+
+/** Does turning 65 raise the deduction a working year takes? Always on the standard deduction. A year that itemizes gave up
+ *  the age-65 addition, so only the senior deduction can, while the law still has it. */
+export function deductionRisesAt65(floor: PreparedWorkingYearFloor): boolean {
+  if (floor.items === undefined) return true
+  const taken = yearDeduction(floor.filing, floor.count65, outsideIncomeMagi(floor), floor.calendarYear, floor.priceShift, {
+    ...floor.items,
+    stateTax: floor.stateFloor?.baseTax ?? 0,
+  })
+  return taken.itemized === undefined || taken.seniorBonus > 0
+}
+
 /** The pinned law steps between two consecutive working years — see {@link workingYearLawSteps}. */
 export interface WorkingYearLawSteps {
   /** The household's priced state taxes at a different flat rate this calendar year than the year before. */
@@ -2438,20 +2544,7 @@ export function workingYearLawSteps(prior: PreparedWorkingYearFloor, floor: Prep
     state !== undefined && stateRateForYear(state, floor.calendarYear) !== stateRateForYear(state, prior.calendarYear)
   let seniorBonusSunset = false
   if (!seniorBonusAvailableIn(floor.calendarYear)) {
-    const costliest = costliestReading(prior)
-    const { ssTaxable } = federalTaxBesideSs(
-      costliest.ordinaryBase,
-      costliest.gainBase,
-      costliest.investmentBase, // inert for the taxable SS read here (the surtax build's KTD5)
-      0, // a reading's base carries no tax-free interest (the yearly yield build's R12)
-      prior.ssBenefit,
-      prior.filing,
-      prior.count65,
-      prior.calendarYear,
-      prior.priceShift,
-      undefined, // only the taxable benefit is read, and no rate moves it
-    )
-    const magi = federalMagi(costliest.ordinaryBase + ssTaxable, costliest.gainBase)
+    const magi = outsideIncomeMagi(prior)
     seniorBonusSunset = seniorBonusFor(prior.filing, prior.count65, magi, prior.calendarYear, prior.priceShift) > 0
   }
   return { stateRateStep, seniorBonusSunset }
@@ -2546,7 +2639,7 @@ function floorLossOffset(floor: PreparedWorkingYearFloor): number {
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
-  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, priceShift, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield, capitalLoss } = ctx
+  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, priceShift, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield, capitalLoss, items, iraGift } = ctx
   const taxableValue = drawPool.taxable
   // The working-year floor (2026-10-20), as the year loop prepared it — every baseline is
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
@@ -2556,7 +2649,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
   // rest, so the gross never goes under 0 and what the tax does not take is left (`incomeLeft`).
   const fromIncome = net < 0
   let gross = fromIncome ? 0 : net
-  const maxPasses = capitalLoss === undefined ? GROSS_UP_MAX_PASSES : LOSS_YEAR_MAX_PASSES
+  const maxPasses = items !== undefined ? ITEMIZING_MAX_PASSES : capitalLoss === undefined ? GROSS_UP_MAX_PASSES : LOSS_YEAR_MAX_PASSES
   for (let pass = 0; pass < maxPasses; pass++) {
     // U12: with an inherited ledger the gross is funded paced-cash first, then the general allocation, then the
     // last source ({@link inheritedSplit}); the year's inherited income is the paced amount, the booked income
@@ -2595,6 +2688,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     // realized gain joins provisional's "other income" (lifting taxable SS) but is taxed at
     // preferential rates inside ordinaryPlusCapitalGainsTax — never folded into the ordinary base.
     const pretaxDistribution = Math.max(alloc.pretax, rmd)
+    const statePretax = iraGift === undefined ? pretaxDistribution : pretaxDistribution + iraGift
     // Everything the PORTFOLIO supplies as ordinary income this pass. In a clamped working year the
     // outside income (B, I) is never folded in here — it rides the floor below and stays OUT of the
     // returned MagiComponents (KTD6: the IRMAA override already carries pay + investment income, and
@@ -2606,6 +2700,8 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     const nonSSordinary = portfolioOrdinaryIncome(pretaxDistribution, conversion, ongoingTaxable, inheritedIncome, taxableYield === undefined ? undefined : taxableYield.ordinary, lossSplit?.other)
     let ssBenefitTaxable: number
     let nextGross: number
+    /** The pass's itemized costs with the year's whole state tax in them, worked out before the federal tax that deducts it. */
+    let itemsAtPass: ItemizedYear | undefined
     if (floor === undefined) {
       // Surface the taxable-SS local (M3): the identical value + call as before, so `nextGross` stays
       // byte-identical — now also fed to the returned MagiComponents so acaMagi reads the FLOORED
@@ -2633,6 +2729,30 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
       // realized gain plus a sale's taxed part, `gain`) plus the ongoing income's investment part — never derived from
       // the gain argument. Retirement-account money, the conversion, pay and Social Security sit in MAGI only.
       // U4: the yield's ordinary part is investment income too (its long-term part is already inside `gain`).
+      const stateYear =
+        retirementState !== undefined && isPricedState(retirementState)
+          ? {
+              state: retirementState,
+              filing,
+              calendarYear,
+              priceShift,
+              pretaxDistribution: statePretax,
+              conversion,
+              ongoingTaxable,
+              realizedGain,
+              ssBenefitTaxable,
+              minLivingAge,
+              // U12: the inherited withdrawals' own state channel (KTD23), absent with no ledger.
+              ...(inheritedIncome !== undefined ? { inheritedDistribution: inheritedIncome } : {}),
+              // Gap 5's U9: the year's home-sale channels (KTD7), absent in a year with no sale.
+              ...(homeSale !== undefined ? homeSale.stateChannels : {}),
+              // The yearly yield build's U4 (KTD6 step 5): the year's taxable yield on its own channel, absent with none.
+              ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
+              // The engine-stresses plan's KTD5: a stress copy's multiple of the rate, absent on every plan's own run.
+              ...(taxRateFactor !== undefined ? { rateFactor: taxRateFactor } : {}),
+            }
+          : undefined
+      if (items !== undefined) itemsAtPass = { ...items, stateTax: stateYear === undefined ? 0 : stateIncomeTax(stateYear) }
       const federalTax = ordinaryPlusCapitalGainsTax(
         ordinaryIncome,
         gain,
@@ -2641,31 +2761,11 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
         count65,
         calendarYear,
         priceShift,
+        itemsAtPass,
         taxRateFactor,
       )
       nextGross = net + federalTax
-      if (retirementState !== undefined && isPricedState(retirementState)) {
-        nextGross += stateIncomeTax({
-          state: retirementState,
-          filing,
-          calendarYear,
-          priceShift,
-          pretaxDistribution,
-          conversion,
-          ongoingTaxable,
-          realizedGain,
-          ssBenefitTaxable,
-          minLivingAge,
-          // U12: the inherited withdrawals' own state channel (KTD23), absent with no ledger.
-          ...(inheritedIncome !== undefined ? { inheritedDistribution: inheritedIncome } : {}),
-          // Gap 5's U9: the year's home-sale channels (KTD7), absent in a year with no sale.
-          ...(homeSale !== undefined ? homeSale.stateChannels : {}),
-          // The yearly yield build's U4 (KTD6 step 5): the year's taxable yield on its own channel, absent with none.
-          ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
-          // The engine-stresses plan's KTD5: a stress copy's multiple of the rate, absent on every plan's own run.
-          ...(taxRateFactor !== undefined ? { rateFactor: taxRateFactor } : {}),
-        })
-      }
+      if (stateYear !== undefined) nextGross += itemsAtPass === undefined ? stateIncomeTax(stateYear) : itemsAtPass.stateTax
     } else {
       // A clamped working year: the portfolio funds what its own income adds on top of the outside
       // income, plus SS's own tax (KTD1 × KTD11), federal and priced-state alike (KTD7). The taxable SS
@@ -2677,23 +2777,30 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
       // charge's provisional-only argument; the readings' bases never see it.
       // A carried-over loss: the floor's bases hold the whole offset, so the portfolio adds back what its gains used up.
       const usedByGains = lossSplit === undefined ? 0 : floorLossOffset(floor) - lossSplit.other
+      const portfolioOrdinary = lossSplit === undefined ? nonSSordinary : nonSSordinary + floorLossOffset(floor)
+      const channelsAt =
+        floor.stateFloor === undefined
+          ? undefined
+          : {
+              pretaxDistribution: statePretax,
+              conversion,
+              ongoingTaxable,
+              realizedGain,
+              ssBenefitTaxable: items === undefined ? 0 : workingYearTaxedBenefit(floor, portfolioOrdinary, gain, taxableYield === undefined ? 0 : taxableYield.taxFree),
+              ...(inheritedIncome !== undefined ? { inheritedDistribution: inheritedIncome } : {}),
+              ...(homeSale !== undefined ? homeSale.stateChannels : {}),
+              ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
+            }
+      if (items !== undefined) itemsAtPass = { ...items, stateTax: channelsAt === undefined ? 0 : workingYearWholeStateTax(floor, channelsAt) }
       const federal =
         taxableYield === undefined
-          ? workingYearFederalCharge(floor, lossSplit === undefined ? nonSSordinary : nonSSordinary + floorLossOffset(floor), gain, gain + usedByGains, 0)
-          : workingYearFederalCharge(floor, lossSplit === undefined ? nonSSordinary : nonSSordinary + floorLossOffset(floor), gain, gain + taxableYield.ordinary + usedByGains, taxableYield.taxFree)
+          ? workingYearFederalCharge(floor, portfolioOrdinary, gain, gain + usedByGains, 0, itemsAtPass)
+          : workingYearFederalCharge(floor, portfolioOrdinary, gain, gain + taxableYield.ordinary + usedByGains, taxableYield.taxFree, itemsAtPass)
       ssBenefitTaxable = federal.ssTaxable
       nextGross = net + federal.tax
-      if (floor.stateFloor !== undefined) {
-        nextGross += workingYearStateCharge(floor, {
-          pretaxDistribution,
-          conversion,
-          ongoingTaxable,
-          realizedGain,
-          ssBenefitTaxable,
-          ...(inheritedIncome !== undefined ? { inheritedDistribution: inheritedIncome } : {}),
-          ...(homeSale !== undefined ? homeSale.stateChannels : {}),
-          ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
-        })
+      if (channelsAt !== undefined) {
+        channelsAt.ssBenefitTaxable = ssBenefitTaxable
+        nextGross += workingYearStateCharge(floor, channelsAt)
       }
     }
     const incomeLeft = fromIncome ? Math.max(0, 0 - nextGross) : 0
@@ -2714,6 +2821,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
           ssBenefitTaxable,
           taxFreeInterest: taxableYield === undefined ? 0 : taxableYield.taxFree,
           ...(lossSplit !== undefined ? { capitalLoss: lossSplit } : {}),
+          ...(itemsAtPass !== undefined ? { itemized: itemsAtPass } : {}),
         },
       }
     }
@@ -2797,6 +2905,7 @@ interface RunOutTailInputs {
  *    is prepared exactly as the loop prepares it, and with healthcare on the year's history entry is the loop's own sum,
  *    the override, the floored gross-up's MAGI (the taxable benefit on a provisional income that holds the pay) and the
  *    clamped ongoing income; its entry is a `working` marker.
+ * A year after the run-out itemizes nothing and gives nothing: it takes the standard deduction, whatever the run entered.
  * It throws wherever the loop would throw on the same year: a marketplace year on a bridge year (the loop's wage-blind
  * arm), and a lagged Medicare read landing on a bridge year with no finite override (inside {@link medicareChargeForYear}).
  * Pure: it writes nothing but the entries it returns.
@@ -2938,6 +3047,7 @@ function runOutYearTax(solved: GrossUpSolution, ctx: GrossUpContext): RunOutReti
     ctx.count65,
     ctx.calendarYear,
     ctx.priceShift,
+    c.itemized,
     ctx.taxRateFactor,
   )
   const state =
@@ -2995,11 +3105,12 @@ function ledgerTaxPartsFor(
     count65,
     calendarYear,
     priceShift,
+    c.itemized,
     taxRateFactor,
   )
   // The state's channels, as the solve hands them: the DRAWS' own gain, a sale and the yield on their own.
   const channels = {
-    pretaxDistribution: pretaxTaxed,
+    pretaxDistribution: ctx.iraGift === undefined ? pretaxTaxed : pretaxTaxed + ctx.iraGift,
     conversion: ctx.conversion,
     ongoingTaxable: ctx.ongoingTaxable,
     realizedGain: ctx.drawPool.taxable > 0 ? Math.max(0, alloc.taxable * (1 - ctx.taxableBasis / ctx.drawPool.taxable)) : 0,
@@ -3013,7 +3124,7 @@ function ledgerTaxPartsFor(
   if (workingYear !== undefined && check !== undefined) {
     const offset = c.capitalLoss === undefined ? 0 : floorLossOffset(workingYear.floor)
     const usedByGains = c.capitalLoss === undefined ? 0 : offset - c.capitalLoss.other
-    const charge = workingYearFederalCharge(workingYear.floor, c.nonSSordinary + offset, c.realizedGain, c.realizedGain + interest + usedByGains, c.taxFreeInterest)
+    const charge = workingYearFederalCharge(workingYear.floor, c.nonSSordinary + offset, c.realizedGain, c.realizedGain + interest + usedByGains, c.taxFreeInterest, c.itemized)
     stateTax = workingYearStateCharge(workingYear.floor, channels) + check.taxOnOutsideIncomeParts.state
     if (enteredInvestment > 0) {
       unknownKindTax = Math.max(0, charge.tax + check.taxOnOutsideIncomeParts.federal - (federal.ordinaryTax + federal.gainsTax + federal.surtax))
@@ -3048,6 +3159,8 @@ function ledgerTaxPartsFor(
     agi: federal.agi,
     deduction: federal.deduction,
     seniorBonus: federal.seniorBonus,
+    ...(federal.itemized !== undefined ? { itemized: federal.itemized } : {}),
+    ...(federal.nonItemizerGiving !== undefined ? { nonItemizerGiving: federal.nonItemizerGiving } : {}),
     ordinaryTaxable: federal.ordinaryTaxable,
     gainTaxable: federal.gainTaxable,
   }
@@ -3277,6 +3390,7 @@ export function runTaxAwareDecumulation(
     workingYearLeftOverSavedReal: savedLeftOver,
     taxableYield,
     capitalLossCarryover,
+    itemized,
     _workingYearProbe: probe,
     balancesOut,
     healthOut,
@@ -3412,6 +3526,21 @@ export function runTaxAwareDecumulation(
   // A carried-over capital loss: validateParams' arm, mirrored for a direct caller. A $0 is refused (one OFF shape).
   if (capitalLossCarryover !== undefined && !(Number.isFinite(capitalLossCarryover) && capitalLossCarryover > 0 && config.taxEnabled)) {
     throw new Error('[taxOverlay] capitalLossCarryover must be finite, above 0 and beside tax on (insight 010)')
+  }
+  // What the household could itemize: validateParams' own check, for a direct caller, and one entry a year on each list.
+  if (itemized !== undefined) {
+    if (!config.taxEnabled) throw new Error('[taxOverlay] itemized needs tax on')
+    const refused = itemizedRefusal(itemized.entered, {
+      firstYear: config.household.startCalendarYear,
+      years: netWithdrawals.length,
+      people: canonicalPeople(config.household).length,
+      pretaxByPerson: initialPretaxByPerson !== undefined,
+      taxOn: true,
+    })
+    if (refused !== null) throw new Error(`[taxOverlay] ${refused}`)
+    if ([itemized.giving, itemized.care, itemized.nobodyWorks].some((list) => list.length < netWithdrawals.length)) {
+      throw new Error('[taxOverlay] itemized giving, care and nobodyWorks need one entry a year (insight 010)')
+    }
   }
   // The working-year tax floor (2026-10-20, R8) — the overlay's own backstop, finiteness FIRST
   // (insights 008/010: a NaN sails through every compare and `?? 0`). A hole is an unclamped year
@@ -3788,6 +3917,8 @@ export function runTaxAwareDecumulation(
   // every trial of a year and moved ONCE, on the kept one.
   let lossBalance = capitalLossCarryover ?? 0
   let lossLiving = people.length
+  // The part of each person's pre-tax money that sits in IRAs; a survivor's blends with what rolls over to them.
+  const iraShares = itemized?.entered.iraGiftShareByPerson === undefined ? undefined : [...itemized.entered.iraGiftShareByPerson]
   // The yearly yield build's U4 (KTD6, KTD7): the running yield profile — year 0's pool, re-weighted toward the estimate
   // only when run-built money lands. Tax on only (KTD6 step 1: the yield is priced nowhere else); absent ⇒ no yield code runs.
   let yieldRates: TaxableYieldRates | undefined = config.taxEnabled ? taxableYield?.pool : undefined
@@ -3899,6 +4030,11 @@ export function runTaxAwareDecumulation(
       const survivor = alive.findIndex((a) => a)
       for (let i = 0; i < pretaxLedger.length; i++) {
         if (!alive[i] && pretaxLedger[i]! > 0 && survivor >= 0) {
+          if (iraShares !== undefined) {
+            const kept = pretaxLedger[survivor]!
+            const rolled = pretaxLedger[i]!
+            iraShares[survivor] = (iraShares[survivor]! * kept + iraShares[i]! * rolled) / (kept + rolled)
+          }
           pretaxLedger[survivor]! += pretaxLedger[i]!
           pretaxLedger[i] = 0
         }
@@ -4065,7 +4201,7 @@ export function runTaxAwareDecumulation(
     const lineThisYear: ConversionLine | undefined =
       entryThisYear !== undefined && isConversionLineTarget(entryThisYear) ? entryThisYear.line : undefined
     const requestedAmount = typeof entryThisYear === 'number' ? entryThisYear : 0
-    const clampedConversion = config.taxEnabled ? Math.max(0, Math.min(requestedAmount, buckets.pretax - rmd)) : 0
+    let clampedConversion = config.taxEnabled ? Math.max(0, Math.min(requestedAmount, buckets.pretax - rmd)) : 0
 
     // Gross up for tax (M3–M5), then fold in the income-aware HEALTHCARE cost: the post-65 IRMAA
     // Medicare cost (M4 — a known constant, added to the funded net) AND, when a member is pre-65 this
@@ -4085,6 +4221,12 @@ export function runTaxAwareDecumulation(
     // only the funding need and the Σ accrual add the two together.
     let medicareExtrasThisYear = 0
     let hsaSpendThisYear = 0
+    // What the household could itemize this year, and its gifts straight from an IRA; both absent in a run that enters none.
+    let itemsThisYear: ItemizedYear | undefined
+    let iraGiftThisYear: IraGiftYear | undefined
+    /** The year's required withdrawal before a gift met part of it. */
+    let requiredInFull: number | undefined
+    let itemizedTaxed: ItemizedYear | undefined
     let taxPaidThisYear = 0
     // The pay check (KTD6): a checked year's shortfall (undefined in every unchecked year) and the
     // year's funded need — set in the tax block, read by the probe-only draw observation after the
@@ -4182,6 +4324,46 @@ export function runTaxAwareDecumulation(
               : net + medicareCostThisYear + medicareExtrasThisYear,
         })
       }
+      // Itemized costs and gifts from an IRA, sized once here: every input is fixed before the year's draws, so both are
+      // constants inside the gross-up. A gift pays for giving that is already in the year's spending, so it comes off the
+      // need, never past it, and it leaves pre-tax money now: every line below sees the balance, and the required
+      // withdrawal, that the gift left.
+      if (itemized !== undefined) {
+        const { entered } = itemized
+        const idle = itemized.nobodyWorks[t]!
+        // A spending style's cut takes the giving down with the need it left (never up).
+        const giving = rulePass === undefined || !(netAsGiven > 0) ? itemized.giving[t]! : itemized.giving[t]! * Math.min(1, net / netAsGiven)
+        if (idle && iraShares !== undefined && pretaxLedger !== null && perRmd !== null && alive !== null) {
+          const held = pretaxLedger
+          const owed = perRmd
+          const living = alive
+          const sources = people.map((p, i) =>
+            living[i] === true && iraGiftAge(ageInSimYear(p, config.household.startCalendarYear, t)) ? { pretax: held[i]!, required: owed[i]!, iraShare: iraShares[i]! } : undefined,
+          )
+          const need = net + medicareCostThisYear + medicareExtrasThisYear - hsaSpendThisYear
+          iraGiftThisYear = iraGiftsForYear(Math.min(giving, need), sources, iraGiftLimitReal(regime.calendarYear, regime.priceShift))
+          if (iraGiftThisYear !== undefined) {
+            for (let i = 0; i < held.length; i++) {
+              held[i] = Math.max(0, held[i]! - iraGiftThisYear.byPerson[i]!)
+              owed[i] = owed[i]! - iraGiftThisYear.requiredMet[i]!
+            }
+            buckets = { ...buckets, pretax: Math.max(0, buckets.pretax - iraGiftThisYear.total) }
+            requiredInFull = rmd
+            rmd = owed.reduce((a, b) => a + b, 0)
+            clampedConversion = Math.max(0, Math.min(requestedAmount, buckets.pretax - rmd))
+          }
+        }
+        itemsThisYear = {
+          propertyTax: entered.propertyTaxReal[t]!,
+          stateTax: 0,
+          homeInterest: entered.homeInterestReal[t]!,
+          giving: iraGiftThisYear === undefined ? giving : giving - iraGiftThisYear.total,
+          medical:
+            entered.medical === true && idle
+              ? Math.max(0, (oopMedical[t] ?? 0) + itemized.care[t]! + medicareCostThisYear + medicareExtrasThisYear - hsaSpendThisYear)
+              : 0,
+        }
+      }
       // AGE GATE (red-team blocker): ACA prices ONLY when ≥1 living member holds a marketplace policy in the year: under 65
       // at its end, or with months before their Medicare starts in it. With everyone living on Medicare all year there is no
       // marketplace household — zero the ACA cost (post-65 is IRMAA's job above), never a phantom subsidy.
@@ -4254,6 +4436,7 @@ export function runTaxAwareDecumulation(
                 ...(regime.pricedState !== undefined ? { pricedState: regime.pricedState } : {}),
                 minLivingAge: regime.minLivingAge,
                 ...(lossThisYear !== undefined ? { lossOffset: splitCapitalLoss(lossThisYear.balance, lossThisYear.limit, 0).other } : {}),
+                ...(itemsThisYear !== undefined ? { items: itemsThisYear } : {}),
                 ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
               }),
             }
@@ -4316,7 +4499,9 @@ export function runTaxAwareDecumulation(
       // shortfall on top (the pay check, R5 — the HSA spend above stays sized on the need WITHOUT it:
       // the HSA pays only qualified medical, KTD7); with no shortfall the addend is skipped, so the
       // expression is today's bit for bit.
-      const fundingNetBeforeCheck = net + medicareCostThisYear + medicareExtrasThisYear - hsaSpendThisYear
+      const fundingNetBeforeGift = net + medicareCostThisYear + medicareExtrasThisYear - hsaSpendThisYear
+      // A gift from an IRA already paid that much of the year's spending.
+      const fundingNetBeforeCheck = iraGiftThisYear === undefined ? fundingNetBeforeGift : fundingNetBeforeGift - iraGiftThisYear.total
       const fundingNet =
         checkShortfallThisYear !== undefined && checkShortfallThisYear > 0
           ? fundingNetBeforeCheck + checkShortfallThisYear
@@ -4380,6 +4565,7 @@ export function runTaxAwareDecumulation(
         ...(lossCommitted !== undefined ? { committedLossOffset: lossCommitted.other } : {}),
         ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
         ...(yieldReads !== undefined ? { committedYieldOrdinary: yieldReads.ordinary } : {}),
+        ...(itemsThisYear !== undefined ? { committedItems: itemsThisYear } : {}),
       }
     }
 
@@ -4455,6 +4641,8 @@ export function runTaxAwareDecumulation(
         // The yearly yield build's U4 (KTD6): the year's yield, year-constant, absent in a year with none.
         ...(yieldReads !== undefined ? { taxableYield: yieldReads } : {}),
         ...(lossThisYear !== undefined ? { capitalLoss: lossThisYear } : {}),
+        ...(itemsThisYear !== undefined ? { items: itemsThisYear } : {}),
+        ...(iraGiftThisYear !== undefined ? { iraGift: iraGiftThisYear.total } : {}),
       }
       const fundNet = (netTotal: number): GrossUpSolution => solveGrossWithdrawal(netTotal, grossUpCtx)
       let solved: SolvedYear
@@ -4554,7 +4742,7 @@ export function runTaxAwareDecumulation(
       }
       const filing = yearRegime.filing
       const bracketIncomeOf = (comp: MagiComponents): number =>
-        ordinaryTaxableIncome(comp.nonSSordinary + comp.ssBenefitTaxable, comp.realizedGain, filing, yearRegime.count65, yearRegime.calendarYear, yearRegime.priceShift)
+        ordinaryTaxableIncome(comp.nonSSordinary + comp.ssBenefitTaxable, comp.realizedGain, filing, yearRegime.count65, yearRegime.calendarYear, yearRegime.priceShift, comp.itemized)
       /** Each active rail's line: the bracket edge, the Medicare step's aim, the marketplace limit (`null`: not active). */
       interface RailLines {
         readonly edge: number | null
@@ -4676,6 +4864,7 @@ export function runTaxAwareDecumulation(
             before.regime.count65,
             before.regime.calendarYear,
             before.regime.priceShift,
+            solved.components.itemized,
           ),
           irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
           acaIncome: marketplaceIncome(solved.components, before.aca?.outsideIncome ?? 0),
@@ -4755,7 +4944,10 @@ export function runTaxAwareDecumulation(
         // Capped at pre-tax less the year's RMD (inherited ledgers are never converted).
         const cMax = Math.max(0, buckets.pretax - rmd)
         const room = lineFillRoom(committedIncomeAt(yearRegime, 0), line, frame)
-        const bound = room === null ? cMax : Math.min(cMax, Math.floor(Math.max(0, room - rmd)) + 1)
+        // The committed frame leaves the year's state tax out of the itemized costs, so its room to a bracket top can sit under
+        // the true one by up to what that tax may add: the whole cap.
+        const reach = itemsThisYear === undefined || room === null || !isBracketTopLine(line) ? room : room + saltCapReal(0, yearRegime.calendarYear, yearRegime.priceShift)
+        const bound = reach === null ? cMax : Math.min(cMax, Math.floor(Math.max(0, reach - rmd)) + 1)
         const { chosen, trials } = searchLineFill(lineTrial, aim, bound)
         settled = chosen.settled
         lineFillThisYear = { kind: line, target: aim }
@@ -4811,6 +5003,7 @@ export function runTaxAwareDecumulation(
         // The yearly yield build's KTD13: the year's AGI and tax-free interest, read off the same converged components.
         agiThisYear = magiComponentsThisYear.nonSSordinary + magiComponentsThisYear.realizedGain + magiComponentsThisYear.ssBenefitTaxable
         taxFreeInterestThisYear = magiComponentsThisYear.taxFreeInterest
+        itemizedTaxed = magiComponentsThisYear.itemized
         // The reach to help with copays and deductibles, in a year priced on the marketplace (the ledger's `acaIncome`
         // gate below), through the one predicate the tray's gate reads, in the year's own frame.
         if (before.aca !== undefined && discountRulesThisYear) {
@@ -4888,6 +5081,7 @@ export function runTaxAwareDecumulation(
             ledgers !== undefined && inheritedThisYear !== undefined && inheritedSplitThisYear !== undefined
               ? ledgerRowInheritedSpent({ inherited: inheritedRowEntries(ledgers, inheritedThisYear, inheritedSplitThisYear) })
               : undefined,
+            iraGiftThisYear?.total,
           )
     if (ruleRecord !== undefined) ruleRecord.dollars[t] = ruleWatched
     // The pay check's probe-only draw observation (KTD20's pre-59½ count reads it): a checked year's
@@ -4961,10 +5155,13 @@ export function runTaxAwareDecumulation(
               conversion,
               // Gap 6's U2 (step 6): a line year's line and aim, only where the line exists (the search ran).
               ...(lineFillThisYear !== undefined ? { lineFill: lineFillThisYear } : {}),
-              rmd,
+              rmd: requiredInFull ?? rmd,
               draw: { taxable: alloc.taxable, pretax: alloc.pretax, roth: alloc.roth },
               ...(ledgerPretaxDraw ? { pretaxDrawByPerson: ledgerPretaxDraw } : {}),
               hsaSpend: hsaSpendThisYear,
+              ...(iraGiftThisYear !== undefined
+                ? { iraGift: { total: iraGiftThisYear.total, byPerson: iraGiftThisYear.byPerson, towardRequired: iraGiftThisYear.requiredMet.reduce((a, b) => a + b, 0) } }
+                : {}),
               rmdToTaxable: ledgerRmdToTaxable,
               contribution: ranOut ? { taxable: 0, pretax: 0, roth: 0, hsa: 0 } : { taxable: cTaxable, pretax: cPretaxTotal, roth: cRoth, hsa: cHsa },
               leftOverCredit: ranOut ? 0 : creditThisYear,
@@ -5097,7 +5294,8 @@ export function runTaxAwareDecumulation(
     // Lane G's saved left over joins the same local: a retired year has no `creditThisYear`, so the two never meet.
     const yearCredit = incomeLeftSaved && incomeLeftThisYear > 0 ? creditThisYear + incomeLeftThisYear : creditThisYear
     const yearEndTaxableCash = oneTimeThisYear !== undefined && oneTimeThisYear.total > 0 ? yearCredit + oneTimeThisYear.total : yearCredit
-    const yearOutflow = inheritedExit > 0 ? withdrawn + hsaSpendThisYear + inheritedExit : withdrawn + hsaSpendThisYear
+    const outflowBeforeGift = inheritedExit > 0 ? withdrawn + hsaSpendThisYear + inheritedExit : withdrawn + hsaSpendThisYear
+    const yearOutflow = iraGiftThisYear === undefined ? outflowBeforeGift : outflowBeforeGift + iraGiftThisYear.total
     // The mix that shifts: this year's share, the run's one weight without a path (the same number, read the same way).
     const yearStockWeight = stockWeightByYear === undefined ? stockWeight : stockWeightByYear[t]!
     const step = stepYear(
@@ -5171,6 +5369,10 @@ export function runTaxAwareDecumulation(
       healthOut.investmentIncome.push(investmentIncomeThisYear)
       healthOut.agi.push(agiThisYear)
       healthOut.taxFreeInterest.push(taxFreeInterestThisYear)
+      if (healthOut.itemized !== undefined) {
+        if (itemizedTaxed === undefined) throw new Error('[taxOverlay] the health sink asks for itemized costs of a run with none — a wiring fault')
+        healthOut.itemized.push(itemizedTaxed)
+      }
       healthOut.taxPaid.push(taxPaidThisYear)
       healthOut.conversion.push(conversion)
       healthOut.acaCliffState.push(acaCliffStateThisYear)

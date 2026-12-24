@@ -41,7 +41,7 @@
  * `@engine/constants` — never re-typed here (architecture §8; burned/063).
  */
 import type { PriceShift } from '@engine/priceIndex'
-import { bracketsFor, deductionStack, taxableSocialSecurity } from '@engine/taxCore'
+import { bracketsFor, deductionCeiling, deductionStack, taxableSocialSecurity } from '@engine/taxCore'
 import {
   acaMagi,
   assertComparedIrmaaSchedule,
@@ -61,6 +61,7 @@ import {
   type BracketTopLine,
   type ConversionLine,
   type FilingStatus,
+  type ItemizedYear,
   type MedicareLine,
 } from '@shared/model'
 
@@ -123,6 +124,10 @@ export interface CommittedYearIncome {
    *  rail, the marketplace sum included, in the solve's own place. A draw's gain can only make it smaller, so a fill sized on
    *  it can land over; `taxOverlay`'s rail search re-solves that year. PRESENT exactly in a year that carries a loss. */
   readonly committedLossOffset?: number
+  /** What the household could itemize this year, its state income tax at $0 (nobody knows it before the fill). The state tax
+   *  only adds to the deduction, so a fill sized here stops a little short of a bracket edge, never over. It moves
+   *  {@link taxableIncomeAtFill} alone: no deduction is in AGI. PRESENT exactly when the run enters something to itemize. */
+  readonly committedItems?: ItemizedYear
 }
 
 // Bisection controls — the fail-loud discipline mirrors the ACA solver's (burned/062):
@@ -218,17 +223,17 @@ export function taxableIncomeAtFill(c: CommittedYearIncome, f: number): number {
     const ord = ordinaryAtFill(c, f)
     const gain = c.committedGain ?? 0
     const ordinaryAgi = ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear, c.priceShift)
-    return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + gain, c.calendarYear, c.priceShift))
+    return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + gain, c.calendarYear, c.priceShift, c.committedItems))
   }
   if (c.committedGain === undefined) {
     const agi = irmaaMagiAtFill(c, f)
-    return Math.max(0, agi - deductionStack(c.filing, c.count65, agi, c.calendarYear, c.priceShift))
+    return Math.max(0, agi - deductionStack(c.filing, c.count65, agi, c.calendarYear, c.priceShift, c.committedItems))
   }
   // U9: the ORDINARY taxable income (the figure the brackets read): the ordinary part of AGI, with the gain lifting §86's
   // provisional and the deduction's MAGI only — `ordinaryPlusCapitalGainsTax`'s own `ordinaryTaxable`.
   const ord = ordinaryAtFill(c, f)
   const ordinaryAgi = ord + taxableSocialSecurity(ord + c.committedGain, c.ssBenefit, c.filing, c.calendarYear, c.priceShift)
-  return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + c.committedGain, c.calendarYear, c.priceShift))
+  return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + c.committedGain, c.calendarYear, c.priceShift, c.committedItems))
 }
 
 /**
@@ -402,11 +407,10 @@ export function bracketEdgeFillHeadroom(c: CommittedYearIncome): number {
  *  baseline at or under it (the caller's check): {@link bracketEdgeFillHeadroom}'s fill to the edge it picked, or to the
  *  edge the bracket-fill order picks from the settled year at the RMD's fill (`taxOverlay`'s rail search). */
 export function bracketEdgeFillTo(c: CommittedYearIncome, edge: number): number {
-  // Crossing bound: taxable(f) ≥ AGI(f) − deduction(f) ≥ f − D₀, where D₀ (the stack at
-  // MAGI 0, THIS year) is the deduction's MAXIMUM (the senior bonus only phases DOWN as
-  // MAGI rises; in a post-sunset year D₀ is simply smaller) — so f = edge + D₀ + 1
-  // provably crosses.
-  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
+  // Crossing bound: taxable(f) ≥ AGI(f) − deduction(f) ≥ f − D₀, where D₀ (`taxCore.deductionCeiling`: with nothing to
+  // itemize, the stack at MAGI 0, THIS year) is a figure the deduction never passes — so f = edge + D₀ + 1 provably
+  // crosses.
+  const d0 = deductionCeiling(c.filing, c.count65, c.calendarYear, c.priceShift, c.committedItems)
   return largestFillWithin((f) => taxableIncomeAtFill(c, f), edge, edge + d0 + 1 + boundSlack(c))
 }
 
@@ -659,7 +663,7 @@ export function lineAim(line: ConversionLine, frame: LineFrame): number | null {
 export function bracketTopFillRoom(c: CommittedYearIncome, line: BracketTopLine): number {
   const top = bracketTopLineValue(line, c.filing, c.calendarYear, c.priceShift) // the aim is the value: a bracket top is no forecast (KTD7)
   if (taxableIncomeAtFill(c, 0) > top) return 0
-  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
+  const d0 = deductionCeiling(c.filing, c.count65, c.calendarYear, c.priceShift, c.committedItems)
   return largestFillWithin((f) => taxableIncomeAtFill(c, f), top, top + d0 + 1 + boundSlack(c))
 }
 

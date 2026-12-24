@@ -175,10 +175,10 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
     return (printed2027 / 1.0241) * 0.9972 ** (year - 2027)
   }
   const bonusIn = (filing: 'mfj' | 'single', count65: number, magi: number, year: number): number =>
-    deductionStack(filing, count65, magi, year, 0) - indexedParts(filing, count65, year)
+    deductionStack(filing, count65, magi, year, 0, undefined) - indexedParts(filing, count65, year)
 
   it('in the anchor year the bonus is the statute figure itself (byte-identical to the pre-deflation engine)', () => {
-    expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0)).toBe(indexedParts('mfj', 2, ANCHOR) + 2 * SB.perPerson65Plus)
+    expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0, undefined)).toBe(indexedParts('mfj', 2, ANCHOR) + 2 * SB.perPerson65Plus)
   })
 
   it('in 2028 a both-65+ couple under the phase-out gets the DEFLATED $12,000 — ~$558 less deduction than the flat figure (12,000 − 12,000 ÷ 1.0241²)', () => {

@@ -38,8 +38,8 @@ describe('the federal producer: every rate times the factor, every edge where it
     const taxable = 100_000 - 16_100
     const law = 0.1 * 12_400 + 0.12 * (50_400 - 12_400) + 0.22 * (taxable - 50_400)
     expect(law).toBe(13_170)
-    expect(ordinaryPlusCapitalGainsTax(100_000, 0, 0, 'single', 0, 2026, 0)).toBeCloseTo(law, 6)
-    expect(ordinaryPlusCapitalGainsTax(100_000, 0, 0, 'single', 0, 2026, 0, F)).toBeCloseTo(F * law, 6)
+    expect(ordinaryPlusCapitalGainsTax(100_000, 0, 0, 'single', 0, 2026, 0, undefined)).toBeCloseTo(law, 6)
+    expect(ordinaryPlusCapitalGainsTax(100_000, 0, 0, 'single', 0, 2026, 0, undefined, F)).toBeCloseTo(F * law, 6)
   })
 
   it('a long-term gain stacked in the 15% band and the surtax over its line: each rate times 1.2', () => {
@@ -51,14 +51,14 @@ describe('the federal producer: every rate times the factor, every edge where it
     const surtax = 0.038 * 50_000
     const law = ordinary + gain + surtax
     expect(law).toBeCloseTo(41_634, 6)
-    expect(ordinaryPlusCapitalGainsTax(150_000, 100_000, 100_000, 'single', 0, 2026, 0)).toBeCloseTo(law, 6)
-    expect(ordinaryPlusCapitalGainsTax(150_000, 100_000, 100_000, 'single', 0, 2026, 0, F)).toBeCloseTo(F * law, 6)
+    expect(ordinaryPlusCapitalGainsTax(150_000, 100_000, 100_000, 'single', 0, 2026, 0, undefined)).toBeCloseTo(law, 6)
+    expect(ordinaryPlusCapitalGainsTax(150_000, 100_000, 100_000, 'single', 0, 2026, 0, undefined, F)).toBeCloseTo(F * law, 6)
   })
 
   it('no factor is the law’s figure to the bit, and a factor scales a $0 tax to +0', () => {
-    expect(Object.is(ordinaryPlusCapitalGainsTax(10_000, 0, 0, 'mfj', 2, 2026, 0, F), 0)).toBe(true)
+    expect(Object.is(ordinaryPlusCapitalGainsTax(10_000, 0, 0, 'mfj', 2, 2026, 0, undefined, F), 0)).toBe(true)
     const args = [180_000, 40_000, 40_000, 'mfj', 2, 2031, 0] as const
-    expect(ordinaryPlusCapitalGainsTax(...args, undefined)).toBe(ordinaryPlusCapitalGainsTax(...args))
+    expect(ordinaryPlusCapitalGainsTax(...args, undefined)).toBe(ordinaryPlusCapitalGainsTax(...args, undefined))
   })
 })
 
@@ -140,8 +140,8 @@ describe('a clamped working year: the floor, the charges and the pay check all c
       expect(stressed.stateFloor!.zeroTax).toBeCloseTo(F * law.stateFloor!.zeroTax, 6)
 
       const p = [60_000, 8_000, 8_000, 0] as const
-      const fedLaw = workingYearFederalCharge(law, ...p)
-      const fed = workingYearFederalCharge(stressed, ...p)
+      const fedLaw = workingYearFederalCharge(law, ...p, undefined)
+      const fed = workingYearFederalCharge(stressed, ...p, undefined)
       expect(fedLaw.tax, 'non-vacuity').toBeGreaterThan(1_000)
       expect(fed.tax).toBeCloseTo(F * fedLaw.tax, 6)
       expect(fed.ssTaxable).toBe(fedLaw.ssTaxable) // no rate moves the taxable benefit
@@ -179,7 +179,7 @@ describe('the gross-up: the year’s federal and state tax both at the stressed 
   }
   // The law's tax on a pre-tax draw, both people 67 in 2026: the federal producer and NC's, at the law's rates.
   const lawTax = (gross: number) =>
-    ordinaryPlusCapitalGainsTax(gross, 0, 0, 'mfj', 2, 2026, 0) +
+    ordinaryPlusCapitalGainsTax(gross, 0, 0, 'mfj', 2, 2026, 0, undefined) +
     stateIncomeTax({ state: 'NC', filing: 'mfj', calendarYear: 2026, priceShift: 0, pretaxDistribution: gross, conversion: 0, ongoingTaxable: 0, realizedGain: 0, ssBenefitTaxable: 0, minLivingAge: 67 })
 
   it('a $90,000 spending year from a pre-tax pool: the tax paid is 1.2 times the law’s on the stressed gross, and the gross funds it', () => {

@@ -278,6 +278,15 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['tax.capitalLossLimit', 'src/engine/capitalLoss.ts', 'capitalLossLimit'],
   // The surtax build's U3: the 3.8% surtax's rate and two lines, read by its one pricer (and the line helper beside it).
   ['tax.niit', 'src/engine/taxCore.ts', 'niit'],
+  // Lane tax-b5: the yearly limit of a loss carried over, the itemizing figures and the gift from an IRA, each read by its
+  // one pure module.
+  ['tax.capitalLossLimit', 'src/engine/capitalLoss.ts', 'capitalLossLimit'],
+  ['tax.saltCap', 'src/engine/itemized.ts', 'saltCap'],
+  ['tax.homeLoanInterestLimit', 'src/engine/itemized.ts', 'homeLoanInterestLimit'],
+  ['tax.charitableGiving', 'src/engine/itemized.ts', 'charitableGiving'],
+  ['tax.medicalDeductionFloor', 'src/engine/itemized.ts', 'medicalDeductionFloor'],
+  ['tax.itemizedDeductionCut', 'src/engine/itemized.ts', 'itemizedDeductionCut'],
+  ['tax.iraGiftToCharity', 'src/engine/itemized.ts', 'iraGiftToCharity'],
   ['state.* (the whole priced-profile family)', 'src/engine/stateTax.ts', 'STATE_TAX_PROFILES'],
   // Gap 6's U12: the table rows and the guideline rows are read through their coverage-year keyed lists, in the one
   // home of the regime's table selection and the poverty line (`acaTableForCoverageYear`, `fplForHousehold`).

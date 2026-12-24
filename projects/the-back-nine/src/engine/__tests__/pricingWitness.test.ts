@@ -280,7 +280,7 @@ const count65sFor = (filing: FilingStatus): readonly number[] => (filing === 'mf
  *  operations, which is module-private; re-composed here from the same exported pricers). The gain is the
  *  year's investment income (ledger v13: the gross-up hands the draw's gain to the surtax). */
 const floorAbsentTax = (ordinary: number, gain: number, ss: number, filing: FilingStatus, c: number, y: number): number =>
-  ordinaryPlusCapitalGainsTax(ordinary + taxableSocialSecurity(ordinary + gain, ss, filing, y, 0), gain, gain, filing, c, y, 0)
+  ordinaryPlusCapitalGainsTax(ordinary + taxableSocialSecurity(ordinary + gain, ss, filing, y, 0), gain, gain, filing, c, y, 0, undefined)
 /** The pre-v12 tax probes, VERBATIM — kept as their own slice so the arm below can prove the floor is
  *  purely additive: this slice still digests to the v6 pin. Since ledger v13 the federal total takes a required
  *  investment-income argument; this slice hands it 0, so every output here is the pre-surtax figure bit for bit. */
@@ -289,11 +289,11 @@ const taxLegacyProbes = (g: TaxGrid): Probed => {
   for (const filing of FILING_STATUSES) {
     for (const y of g.years) {
       for (const c of count65sFor(filing)) {
-        for (const m of g.magis) out.push([`deductionStack ${filing} ${c}×65 magi ${m} ${y}`, deductionStack(filing, c, m, y, 0)])
+        for (const m of g.magis) out.push([`deductionStack ${filing} ${c}×65 magi ${m} ${y}`, deductionStack(filing, c, m, y, 0, undefined)])
         for (const o of g.ordinary) out.push([`ordinaryIncomeTax ${filing} ${c}×65 ${o} ${y}`, ordinaryIncomeTax(o, filing, c, y, 0)])
         for (const o of g.ordinary.slice(0, 3)) {
           for (const gain of g.gains) {
-            out.push([`ordinary+LTCG ${filing} ${c}×65 ${o}+${gain} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, 0, filing, c, y, 0)])
+            out.push([`ordinary+LTCG ${filing} ${c}×65 ${o}+${gain} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, 0, filing, c, y, 0, undefined)])
           }
         }
       }
@@ -325,7 +325,7 @@ const taxFloorProbes = (
             for (const i of f.investments) {
               const floor = prepareWorkingYearFloor(outsideFor(b, i), { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 })
               for (const [po, pg] of f.portfolio) {
-                const charge = workingYearFederalCharge(floor, po, pg, portfolioInvestmentFor(pg), 0)
+                const charge = workingYearFederalCharge(floor, po, pg, portfolioInvestmentFor(pg), 0, undefined)
                 const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} P ${po}+${pg} ${y}`
                 out.push([`floor tax ${at}`, charge.tax])
                 out.push([`floor ssTaxable ${at}`, charge.ssTaxable])
@@ -355,7 +355,7 @@ const taxSurtaxProbes = (
       }
       for (const c of count65sFor(filing)) {
         for (const [o, gain, inv] of g.totals) {
-          out.push([`ordinary+LTCG+NIIT ${filing} ${c}×65 ${o}+${gain} nii ${inv} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, investmentFor(inv), filing, c, y, 0)])
+          out.push([`ordinary+LTCG+NIIT ${filing} ${c}×65 ${o}+${gain} nii ${inv} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, investmentFor(inv), filing, c, y, 0, undefined)])
         }
         for (const ss of g.floorSs) {
           for (const [b, i, bInv] of g.floorOutside) {
@@ -364,7 +364,7 @@ const taxSurtaxProbes = (
               { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 },
             )
             for (const [po, pg] of g.floorPortfolio) {
-              const charge = workingYearFederalCharge(floor, po, pg, investmentFor(pg), 0)
+              const charge = workingYearFederalCharge(floor, po, pg, investmentFor(pg), 0, undefined)
               const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} Binv ${bInv} P ${po}+${pg} ${y}`
               out.push([`surtax floor tax ${at}`, charge.tax])
               out.push([`surtax floor base ${at}`, floor.readings.reduce((m, r) => Math.max(m, r.baseTax), 0) - floor.zeroTax])
@@ -415,7 +415,7 @@ const taxBasisProbes = (g: BasisGrid, stepFor: (step: number) => number = (step)
   for (const [at, year, gain] of steppedGains(g, stepFor)) {
     out.push([`stepped gain ${at}`, gain])
     for (const filing of FILING_STATUSES) {
-      for (const o of g.ordinary) out.push([`stepped gain tax ${filing} ordinary ${o} ${at}`, ordinaryPlusCapitalGainsTax(o, gain, gain, filing, 0, year, 0)])
+      for (const o of g.ordinary) out.push([`stepped gain tax ${filing} ordinary ${o} ${at}`, ordinaryPlusCapitalGainsTax(o, gain, gain, filing, 0, year, 0, undefined)])
     }
   }
   return out
@@ -496,8 +496,8 @@ const taxYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed =
             const where = `${filing} ss ${ss} other ${o}+${gain} ${at} ${year}`
             const ssTaxable = taxableSocialSecurity(o + r.ordinary + gain + r.longTerm + r.taxFree, ss, filing, year, 0)
             out.push([`yield taxable SS ${where}`, ssTaxable])
-            out.push([`yield federal ${where}`, ordinaryPlusCapitalGainsTax(o + r.ordinary + ssTaxable, gain + r.longTerm, gain + r.investment, filing, 0, year, 0)])
-            const charge = workingYearFederalCharge(floor, o + r.ordinary, gain + r.longTerm, gain + r.investment, r.taxFree)
+            out.push([`yield federal ${where}`, ordinaryPlusCapitalGainsTax(o + r.ordinary + ssTaxable, gain + r.longTerm, gain + r.investment, filing, 0, year, 0, undefined)])
+            const charge = workingYearFederalCharge(floor, o + r.ordinary, gain + r.longTerm, gain + r.investment, r.taxFree, undefined)
             out.push([`yield floor tax ${where}`, charge.tax], [`yield floor ssTaxable ${where}`, charge.ssTaxable])
           }
         }
@@ -1324,9 +1324,9 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
             for (const [po, pg] of floorGrid.portfolio) {
               const absent = floorAbsentTax(po, pg, ss, filing, c, y)
               const at = `${filing} ${c}×65 ss ${ss} P ${po}+${pg} ${y}`
-              expect(Object.is(workingYearFederalCharge(zero, po, pg, pg, 0).tax, absent), `B = I = 0: ${at}`).toBe(true)
+              expect(Object.is(workingYearFederalCharge(zero, po, pg, pg, 0, undefined).tax, absent), `B = I = 0: ${at}`).toBe(true)
               checked += 1
-              const paid = workingYearFederalCharge(withPay, po, pg, pg, 0).tax
+              const paid = workingYearFederalCharge(withPay, po, pg, pg, 0, undefined).tax
               // On this grid's small benefits the pay never lowers the charge — a grid property, not a law.
               if (ss <= MONOTONE_SS_MAX) expect(paid, `B > 0 never charges less: ${at}`).toBeGreaterThanOrEqual(absent - 1e-6)
               if (po + pg > 0 && paid > absent + 1) movedByBase += 1
@@ -1419,7 +1419,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     // The pre-surtax figure, re-composed from the pricers with investment income 0 (federal, no state; the readings'
     // costliest increment plus T(0, ss), as `workingYearFederalCharge` composes it — the same order of operations).
     const t = (o: number, g: number, ss: number, filing: FilingStatus, c: number, y: number) =>
-      ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, c, y, 0)
+      ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, c, y, 0, undefined)
     const magiOf = (o: number, g: number, ss: number, filing: FilingStatus, y: number) => o + taxableSocialSecurity(o + g, ss, filing, y, 0) + g
     const f = TAX.grid.floor
     let unmovedChecked = 0
@@ -1433,7 +1433,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
               for (const i of f.investments) {
                 const floor = prepareWorkingYearFloor({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }, { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 })
                 for (const [po, pg] of f.portfolio) {
-                  const charge = workingYearFederalCharge(floor, po, pg, pg, 0).tax
+                  const charge = workingYearFederalCharge(floor, po, pg, pg, 0, undefined).tax
                   const highestMagi = Math.max(magiOf(po + b + i, pg, ss, filing, y), magiOf(po + b, pg + i, ss, filing, y))
                   if (highestMagi <= line) {
                     const zero = t(0, 0, ss, filing, c, y)

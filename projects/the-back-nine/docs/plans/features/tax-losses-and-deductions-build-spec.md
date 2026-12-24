@@ -124,7 +124,9 @@ improved his home; whether his giving comes straight from an IRA once each is 70
 ## The run's own field (engine and intake meet here)
 `OverlayParams.itemized?: ItemizedParams`, refused without tax; ABSENT when nothing in it is above 0 (one OFF shape):
 `{ propertyTaxReal: number[]; homeInterestReal: number[]; givingReal: number; medical?: true; careCounts?: true; iraGiftShareByPerson?: number[] }`.
-The two lists span the horizon, in real dollars. `iraGiftShareByPerson` is each person's IRA dollars over their pre-tax dollars today, present only when he gives
+The two lists span the horizon, in real dollars, the interest already after the $750,000 limit (`itemized.homeInterestAllowed(interest, averageBalance)`,
+both in the year's own dollars, before the price level comes off). Refused, not ignored: `careCounts` without `medical`, and an `iraGiftShareByPerson` whose shares are
+all 0, that rides with no giving, or without `pretaxByPerson`. A first year before 2026 is refused too: the law's figures start there. `iraGiftShareByPerson` is each person's IRA dollars over their pre-tax dollars today, present only when he gives
 from an IRA. The survivor share is `survivorSpendingRatio`.
 
 ## Engine (unit B-1)
@@ -132,8 +134,8 @@ from an IRA. The survivor share is `survivorSpendingRatio`.
    $750,000; 0.5% and 60%; §170(p); 7.5%; 2/37; the IRA gift limit (2026, 2027, then 2027's with the chained index). Dollar figures the law freezes are divided by
    `cumulativePriceIndex`. The 37% start is the year's own last closed band edge.
 2. New pure module `src/engine/itemized.ts`. `ItemizedYear = { propertyTax, stateTax, homeInterest, giving, medical }`, real dollars, medical before its floor.
-   `itemizedDeduction(items, agi, seniorBonus, filing, calendarYear, priceShift)` returns `{ stateAndLocal, homeInterest, giving, medical, cut, total }`.
-   §68's income is AGI less the senior deduction.
+   `itemizedDeduction(items, agi, seniorBonus, topBracketStart, calendarYear, priceShift)` returns `{ stateAndLocal, homeInterest, giving, medical, cut, total }`.
+   §68's income is AGI less the senior deduction; `taxCore` hands it the 37% start, the one thing in it that depends on the filing (the bracket table lives there).
 3. `taxCore.ts`: `deductionStack`, `ordinaryPlusCapitalGainsTax`, `federalTaxParts`, `ordinaryTaxableIncome` take `items: ItemizedYear | undefined`, REQUIRED, before
    `rateFactor`. Undefined runs today's literal expression. Every test call gains the argument.
 4. The gross-up: with items present, the year's whole state tax is worked out first (the taxable benefit comes from its own call, before either tax) and rides in
@@ -141,13 +143,14 @@ from an IRA. The survivor share is `survivorSpendingRatio`.
    part on pay is never in either. Absent items keep today's order.
 5. The rails, the solver's frames and the money picture read ONE steady builder, `itemizedYearSteady(params, t)`, with `stateTax: 0` for the fill's frames, so a
    fill stops a little short, never over. Bisection bounds read `deductionCeiling` (the most the stack can be at any income).
+   In a frame's year no one works, Medicare's own bill and care are left out, and with an HSA the out-of-pocket costs too: each only lowers the frame's deduction.
 6. IRA gifts follow the HSA's spend: sized once a year before the gross-up; off the funding need, that person's required withdrawal, pre-tax ledger and bucket; in the
    year's outflow. The state's own `pretaxDistribution` still holds them (B8).
 7. The passes: the map from gross to need plus tax rises with the gross, so iterating from below reaches its lowest fixed point whatever the slope on the way; a steep band only costs
    passes. Measure the slope of each arm (medical floor, SALT phase-down, §68) alone and with a loss, then set the itemizing year's cap from the most passes
-   seen, with room.
+   seen, with room. Measured: 0.56 at most with a benefit up to $150,000 (0.67 stressed), 70 passes; the cap is 16,384.
 8. Rows: `LedgerTaxParts.itemized?` (the parts and total) in a year itemizing wins; `LedgerTaxParts.nonItemizerGiving?` in a year it does not; `iraGift?` on the row.
-   `turns65` is not an event in a year itemizing wins. The health sink carries the year's items, so the conversion rate reads the same deduction.
+   `turns65` is not an event in a year itemizing wins, except while the senior deduction still starts at 65 (to 2028). The health sink carries the year's items, so the conversion rate reads the same deduction.
 
 ## Intake and screens (unit B-2)
 - `loanSchedule` returns `interestByYear` and `averageBalanceByYear`; the saved shape step; the drawer's questions; the presence rule above.

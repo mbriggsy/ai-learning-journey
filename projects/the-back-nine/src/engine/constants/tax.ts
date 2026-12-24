@@ -541,6 +541,87 @@ export const capitalLossLimit = sourced(
   },
 )
 
+/** The state and local tax deduction's yearly cap (IRC §164(b)(6) and (7)): one figure for a joint and a single return. It
+ *  rises 1% a year from 2026 through 2029 and is $10,000 after, and until then falls by 30% of income over a line that
+ *  rises 1% a year too, never under $10,000. NOMINAL dollars: `itemized.saltCapReal` divides by the year's price level.
+ *  The half figures are for a married person's separate return, which the engine never files. */
+export const saltCap = sourced(
+  { firstYear: 2026, cap: 40_400, incomeLine: 505_000, yearlyRise: 0.01, lastRisingYear: 2029, incomeRate: 0.3, floor: 10_000, capAfter: 10_000 },
+  {
+    citation:
+      'IRC §164(b)(7)(A) ("(ii) in the case of any taxable year beginning in calendar year 2026, $40,400, (iii) in the case of any taxable year beginning after calendar year 2026 and before 2030, 101 percent of the dollar amount in effect … in the preceding calendar year, and (iv) in the case of any taxable year beginning after calendar year 2029, $10,000"), (b)(7)(B) ("reduced by 30 percent of the excess (if any) of the taxpayer\'s modified adjusted gross income over the threshold amount"; "$505,000"; "101 percent"; "shall not result in the applicable limitation amount being less than $10,000"), read 2026-12-24 at uscode.house.gov, release 119-162; second path for 2027 Form W-4 (2027), page 7, line 6b ("less than $510,050", "up to $40,804"), https://www.irs.gov/pub/irs-pdf/fw4.pdf; for 2026 the Schedule A instructions (draft of Dec 8, 2026), the line 5e worksheet',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §164(b)(6) and (7); the final Schedule A (Form 1040) instructions',
+    note: 'Real estate tax and state income tax share the one cap. The law gives no rounding rule for 2028 and 2029, so none is applied. The income is AGI: nobody here has the foreign income the law adds back.',
+  },
+)
+
+/** The home-loan balance whose interest may be deducted (IRC §163(h)(3)(F)(i)(II)): one figure, joint or single. FROZEN in
+ *  nominal dollars, so its one reader (`itemized.homeInterestAllowed`) takes the loans' own dollars. */
+export const homeLoanInterestLimit = sourced(
+  750_000,
+  {
+    citation:
+      'IRC §163(h)(3)(F)(i)(II) ("Subparagraph (B)(ii) shall be applied by substituting "$750,000 ($375,000" for "$1,000,000 ($500,000""), read 2026-12-24 at uscode.house.gov, release 119-162; permanent since Pub. L. 119-21 §70108; second path IRS Publication 936 (2026 draft), Table 1 (interest times the limit over the average balance)',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §163(h)(3)(F); IRS Publication 936',
+    note: 'Only debt used to buy, build or substantially improve the home that secures it. Loans from on or before December 15, 2017 keep $1,000,000, which B9 does not ask about: cautious.',
+  },
+)
+
+/** Cash gifts to charity (IRC §170): for a return that itemizes, up to 60% of AGI, less the first 0.5% of AGI; for one that
+ *  does not, up to $1,000, or $2,000 joint, beside the standard deduction. The dollars are FROZEN: the consumer
+ *  (`itemized.nonItemizerGiving`) divides them by the year's price level. */
+export const charitableGiving = sourced(
+  { cashShareOfIncome: 0.6, floorShareOfIncome: 0.005, nonItemizerMfj: 2_000, nonItemizerSingle: 1_000 },
+  {
+    citation:
+      'IRC §170(b)(1)(G)(i) ("60 percent of the taxpayer\'s contribution base"), (b)(1)(I) ("allowed only to the extent that the aggregate of such contributions exceeds 0.5 percent of the taxpayer\'s contribution base"), (p) ("not in excess of $1,000 ($2,000 in the case of a joint return)"), read 2026-12-24 at uscode.house.gov, release 119-162; the 0.5% and (p) apply from tax year 2026 (Pub. L. 119-21 §§70424, 70425); second path Form 1040 (2026) line 12f and Form W-4 (2027), page 7, lines 6d and 12',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §170(b) and (p)',
+    note: 'The 60% limit is taken first, then the 0.5% floor ("otherwise allowable"). A gift past 60% carries forward five years in law (§170(d)); B9 drops it: cautious.',
+  },
+)
+
+/** Medical costs count above this share of AGI (IRC §213(a)). */
+export const medicalDeductionFloor = sourced(
+  0.075,
+  {
+    citation:
+      'IRC §213(a) ("to the extent that such expenses exceed 7.5 percent of adjusted gross income"), read 2026-12-24 at uscode.house.gov, release 119-162; second path Schedule A (Form 1040) 2026 (draft), line 3',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §213(a)',
+    note: 'What an HSA paid is out (§223(f)(6)). Medicare premiums, their income surcharges, Medigap, Part D and long-term care services count (§213(d); IRS Publication 502).',
+  },
+)
+
+/** The cut in itemized deductions for a return in the 37% bracket (IRC §68): this share of the smaller of the deductions and
+ *  taxable income before them over the bracket's start. */
+export const itemizedDeductionCut = sourced(
+  { numerator: 2, denominator: 37 },
+  {
+    citation:
+      'IRC §68(a) ("reduced by 2/37 of the lesser of (1) such amount of itemized deductions, or (2) so much of the taxable income of the taxpayer … increased by such amount of itemized deductions … as exceeds the dollar amount at which the 37 percent rate bracket under section 1 begins"), (b) (after every other limit), read 2026-12-24 at uscode.house.gov, release 119-162; from tax year 2026 (Pub. L. 119-21 §70111)',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §68',
+    note: 'The Schedule A instructions round the share to 5.4%; the law\'s fraction is used. The senior deduction is not an itemized deduction, so it is neither cut nor in the income tested.',
+  },
+)
+
+/** A gift sent straight from an IRA to a charity (a qualified charitable distribution, IRC §408(d)(8)): the age it starts at
+ *  and the most one person may give a year. The law raises the limit with prices and prints it each autumn; the consumer
+ *  (`itemized.iraGiftLimitReal`) carries the last printed year on by the chained index. */
+export const iraGiftToCharity = sourced(
+  { attainedAge: 70.5, limits: [{ taxYear: 2026, limit: 111_000 }, { taxYear: 2027, limit: 114_000 }] },
+  {
+    citation:
+      'IRC §408(d)(8)(B)(ii) ("made on or after the date that the individual … has attained age 70½"), (A) ("shall not be includible in gross income"), (E) ("shall not be taken into account in determining the deduction under section 170"), (G) (the yearly increase), read 2026-12-24 at uscode.house.gov, release 119-162; $111,000 for 2026: IRS Notice 2025-67, https://www.irs.gov/pub/irs-drop/n-25-67.pdf; $114,000 for 2027: IRS Notice 2026-66, https://www.irs.gov/pub/irs-drop/n-26-66.pdf',
+    directionalUntilPinned: false,
+    pinTo: 'IRC §408(d)(8) and each year\'s IRS cost-of-living notice',
+    note: 'IRAs only, never a 401(k). It counts toward the required withdrawal (IRS Notice 2007-7, A-42). The law rounds the limit to the nearest $1,000; a later year is not rounded here.',
+  },
+)
+
 /** The net-investment-income tax (NIIT, IRC §1411; the surtax build, `docs/plans/features/niit-surtax-build-spec.md`,
  *  KTD1): 3.8% of the SMALLER of the year's net investment income and its MAGI over the filing's line (Form 8960 lines
  *  12 to 17), never below 0. PRICED since the surtax build's U3, inside `taxCore.ordinaryPlusCapitalGainsTax` through
@@ -640,6 +721,12 @@ export const taxConstants = {
   mfjToSingleTransition,
   homeSaleExclusion,
   capitalLossLimit,
+  saltCap,
+  homeLoanInterestLimit,
+  charitableGiving,
+  medicalDeductionFloor,
+  itemizedDeductionCut,
+  iraGiftToCharity,
   niit,
   stateIncomeTax,
   inOutRule,

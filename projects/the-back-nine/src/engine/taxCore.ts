@@ -27,7 +27,8 @@ import {
   type CapitalGainsRateBreakpoints,
 } from '@engine/constants'
 import { cumulativePriceIndex, frameDollarsPer, type PriceShift } from '@engine/priceIndex'
-import type { FilingStatus } from '@shared/model'
+import { itemizedCeiling, itemizedDeduction, nonItemizerGiving } from '@engine/itemized'
+import type { FilingStatus, ItemizedDeduction, ItemizedYear } from '@shared/model'
 
 // =========================================================================
 // Ordinary-income tax (M3) — the bracket schedule + the deduction stack.
@@ -251,12 +252,64 @@ export function seniorBonusFor(filing: FilingStatus, count65: number, magi: numb
  *  whole price rise. Every figure is
  *  read from the canonical constants module. Exported for the U11 MAGI-landscape module
  *  (the bracket-edge rail translates a TAXABLE-income edge back to MAGI space through the
- *  same stack the tax math uses). */
-export function deductionStack(filing: FilingStatus, count65: number, magi: number, calendarYear: number, priceShift: PriceShift): number {
+ *  same stack the tax math uses).
+ *  `items`: what the household could itemize this year, its state income tax included ({@link yearDeduction}); undefined
+ *  for a run that enters none. REQUIRED here and in every function below that takes a deduction, so typecheck lists each
+ *  caller (insight 212). */
+export function deductionStack(
+  filing: FilingStatus,
+  count65: number,
+  magi: number,
+  calendarYear: number,
+  priceShift: PriceShift,
+  items: ItemizedYear | undefined,
+): number {
+  if (items !== undefined) return yearDeduction(filing, count65, magi, calendarYear, priceShift, items).total
   const year = federalYear(filing, calendarYear, priceShift)
   const std = year.table.standardDeduction
   const age65 = year.table.age65Addition * count65
   return (std + age65) * year.scale + seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
+}
+
+/** One year's deduction for a household that enters something to itemize. */
+export interface YearDeduction {
+  readonly total: number
+  readonly seniorBonus: number
+  /** PRESENT when itemizing wins. */
+  readonly itemized?: ItemizedDeduction
+  /** The gifts deducted beside the standard deduction; $0 when itemizing wins. */
+  readonly nonItemizerGiving: number
+}
+
+/** The larger of the two deductions a return may take (IRC §63(e)): the standard deduction with the age-65 addition and the
+ *  non-itemizer's gifts, or the itemized total. The senior bonus stands beside either (§63(d) leaves it out of the itemized
+ *  deductions), so it moves neither side of the choice. A tie takes the standard deduction. */
+export function yearDeduction(
+  filing: FilingStatus,
+  count65: number,
+  magi: number,
+  calendarYear: number,
+  priceShift: PriceShift,
+  items: ItemizedYear,
+): YearDeduction {
+  const seniorBonus = seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
+  const year = federalYear(filing, calendarYear, priceShift)
+  const gifts = nonItemizerGiving(items.giving, filing, calendarYear, priceShift)
+  const standard = (year.table.standardDeduction + year.table.age65Addition * count65) * year.scale + gifts
+  // The top bracket starts where the last closed band ends.
+  const itemized = itemizedDeduction(items, magi, seniorBonus, year.tops[year.tops.length - 2]!, calendarYear, priceShift)
+  return itemized.total > standard
+    ? { total: itemized.total + seniorBonus, seniorBonus, itemized, nonItemizerGiving: 0 }
+    : { total: standard + seniorBonus, seniorBonus, nonItemizerGiving: gifts }
+}
+
+/** A figure the year's deduction never passes at any income: what a rail search bounds itself by. With nothing to itemize it
+ *  is the stack at MAGI 0 (the senior bonus only phases down as income rises). Gifts can also deduct more as income rises (the
+ *  60% limit), so an itemizer's bound adds the most either choice can add. */
+export function deductionCeiling(filing: FilingStatus, count65: number, calendarYear: number, priceShift: PriceShift, items: ItemizedYear | undefined): number {
+  const atZero = deductionStack(filing, count65, 0, calendarYear, priceShift, undefined)
+  if (items === undefined) return atZero
+  return atZero + Math.max(nonItemizerGiving(items.giving, filing, calendarYear, priceShift), itemizedCeiling(items, calendarYear, priceShift))
 }
 
 /**
@@ -273,7 +326,7 @@ export function ordinaryIncomeTax(
   calendarYear: number,
   priceShift: PriceShift,
 ): number {
-  const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear, priceShift))
+  const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear, priceShift, undefined))
   return progressiveOrdinaryTax(taxable, federalYear(filing, calendarYear, priceShift))
 }
 
@@ -471,6 +524,8 @@ export function netInvestmentIncomeTax(
  * piece is a rate times a base the factor never touches (the band widths, the gain in each band, the surtax's smaller
  * of investment income and MAGI over the line), so scaling the sum scales every rate at once, with every edge, deduction
  * and line where it was. ABSENT ⇒ the sum as before, untouched.
+ *
+ * `items`: {@link deductionStack}'s, the year's state income tax inside it.
  */
 export function ordinaryPlusCapitalGainsTax(
   ordinaryIncome: number,
@@ -480,11 +535,12 @@ export function ordinaryPlusCapitalGainsTax(
   count65: number,
   calendarYear: number,
   priceShift: PriceShift,
+  items: ItemizedYear | undefined,
   rateFactor?: number,
 ): number {
   const gain = Math.max(0, realizedGain)
   const magi = federalMagi(ordinaryIncome, realizedGain)
-  const deduction = deductionStack(filing, count65, magi, calendarYear, priceShift)
+  const deduction = deductionStack(filing, count65, magi, calendarYear, priceShift, items)
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const leftoverDeduction = Math.max(0, deduction - ordinaryIncome)
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
@@ -498,10 +554,14 @@ export function ordinaryPlusCapitalGainsTax(
 export interface FederalTaxParts {
   /** Ordinary income plus the gain, floored as {@link federalMagi} does: Form 1040's adjusted gross income. */
   readonly agi: number
-  /** The whole deduction (standard, the age-65 addition and the senior bonus). */
+  /** The whole deduction (standard and the age-65 addition, or the itemized total; and the senior bonus). */
   readonly deduction: number
   /** The senior bonus inside {@link deduction}. */
   readonly seniorBonus: number
+  /** The itemized deductions, PRESENT when they won. */
+  readonly itemized?: ItemizedDeduction
+  /** The gifts deducted beside the standard deduction, PRESENT when above $0. */
+  readonly nonItemizerGiving?: number
   readonly ordinaryTaxable: number
   /** The gain left after any deduction the ordinary income did not use. */
   readonly gainTaxable: number
@@ -523,11 +583,13 @@ export function federalTaxParts(
   count65: number,
   calendarYear: number,
   priceShift: PriceShift,
+  items: ItemizedYear | undefined,
   rateFactor: number | undefined,
 ): FederalTaxParts {
   const gain = Math.max(0, realizedGain)
   const agi = federalMagi(ordinaryIncome, realizedGain)
-  const deduction = deductionStack(filing, count65, agi, calendarYear, priceShift)
+  const chosen = items === undefined ? undefined : yearDeduction(filing, count65, agi, calendarYear, priceShift, items)
+  const deduction = chosen === undefined ? deductionStack(filing, count65, agi, calendarYear, priceShift, undefined) : chosen.total
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const gainTaxable = Math.max(0, gain - Math.max(0, deduction - ordinaryIncome))
   const factor = rateFactor ?? 1
@@ -535,6 +597,8 @@ export function federalTaxParts(
     agi,
     deduction,
     seniorBonus: seniorBonusFor(filing, count65, agi, calendarYear, priceShift),
+    ...(chosen?.itemized !== undefined ? { itemized: chosen.itemized } : {}),
+    ...(chosen !== undefined && chosen.nonItemizerGiving > 0 ? { nonItemizerGiving: chosen.nonItemizerGiving } : {}),
     ordinaryTaxable,
     gainTaxable,
     ordinaryTax: progressiveOrdinaryTax(ordinaryTaxable, federalYear(filing, calendarYear, priceShift)) * factor,
@@ -554,8 +618,9 @@ export function ordinaryTaxableIncome(
   count65: number,
   calendarYear: number,
   priceShift: PriceShift,
+  items: ItemizedYear | undefined,
 ): number {
   const magi = federalMagi(ordinaryIncome, realizedGain)
-  const deduction = deductionStack(filing, count65, magi, calendarYear, priceShift)
+  const deduction = deductionStack(filing, count65, magi, calendarYear, priceShift, items)
   return Math.max(0, ordinaryIncome - deduction)
 }

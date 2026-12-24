@@ -42,7 +42,7 @@ const near = (actual: number, expected: number): void => {
 const topAt = (rate: number, year: number, frame: PriceShift): number => bracketsFor('mfj', year, frame).find((b) => b.rate === rate)!.upTo!
 const gainsTops = (year: number, frame: PriceShift): number[] => capitalGainsBandsFor('mfj', year, frame).flatMap((b) => (b.upTo === null ? [] : [b.upTo]))
 /** The joint standard deduction alone: nobody 65, income far past any senior bonus. */
-const deduction = (year: number, frame: PriceShift): number => deductionStack('mfj', 0, 500_000, year, frame)
+const deduction = (year: number, frame: PriceShift): number => deductionStack('mfj', 0, 500_000, year, frame, undefined)
 
 describe('the printed rows by calendar year, on a plan built in 2026 and one built in 2027', () => {
   it('the premises: the price step and the yearly shrink are the ones this file types', () => {
@@ -69,8 +69,8 @@ describe('the printed rows by calendar year, on a plan built in 2026 and one bui
     expect(Math.round(deduction(2027, BUILT_2026))).toBe(32_419)
     expect(deduction(2027, BUILT_2027)).toBe(33_200)
     // With both spouses 65 and past the bonus's phase-out: 33,200 + 2 × 1,700.
-    expect(deductionStack('mfj', 2, 500_000, 2027, BUILT_2027)).toBe(36_600)
-    near(deductionStack('mfj', 2, 500_000, 2027, BUILT_2026), 36_600 / K)
+    expect(deductionStack('mfj', 2, 500_000, 2027, BUILT_2027, undefined)).toBe(36_600)
+    near(deductionStack('mfj', 2, 500_000, 2027, BUILT_2026, undefined), 36_600 / K)
   })
 
   it('the joint 0% gains line: $98,900 in 2026, then 102,100 ÷ 1.0241 = $99,697 in 2027; $102,100 on the 2027 plan', () => {

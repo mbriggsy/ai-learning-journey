@@ -106,7 +106,7 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     // it, the $40,000 gain on top), and nothing else moves.
     expect(federalMagi(227_500, 40_000)).toBe(267_500)
     expect(
-      ordinaryPlusCapitalGainsTax(227_500, 40_000, 65_000, 'mfj', 0, 2026, 0) - ordinaryPlusCapitalGainsTax(227_500, 40_000, 0, 'mfj', 0, 2026, 0),
+      ordinaryPlusCapitalGainsTax(227_500, 40_000, 65_000, 'mfj', 0, 2026, 0, undefined) - ordinaryPlusCapitalGainsTax(227_500, 40_000, 0, 'mfj', 0, 2026, 0, undefined),
     ).toBeCloseTo(665, 6)
   })
 
@@ -119,7 +119,7 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     expect(netInvestmentIncomeTax(65_000, 317_500, 'mfj', 2026, 0)).toBeCloseTo(2_470, 9)
     expect(netInvestmentIncomeTax(65_000, 317_500, 'mfj', 2026, 0) - netInvestmentIncomeTax(65_000, 267_500, 'mfj', 2026, 0)).toBeCloseTo(1_805, 9)
     expect(
-      ordinaryPlusCapitalGainsTax(277_500, 40_000, 65_000, 'mfj', 0, 2026, 0) - ordinaryPlusCapitalGainsTax(277_500, 40_000, 0, 'mfj', 0, 2026, 0),
+      ordinaryPlusCapitalGainsTax(277_500, 40_000, 65_000, 'mfj', 0, 2026, 0, undefined) - ordinaryPlusCapitalGainsTax(277_500, 40_000, 0, 'mfj', 0, 2026, 0, undefined),
     ).toBeCloseTo(2_470, 6)
   })
 
@@ -155,7 +155,7 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
   it('the pricer refuses a non-finite or negative investment income (a NaN would compare false and read a silent $0)', () => {
     expect(() => netInvestmentIncomeTax(Number.NaN, 300_000, 'mfj', 2026, 0)).toThrow(/investment income/)
     expect(() => netInvestmentIncomeTax(-1, 300_000, 'mfj', 2026, 0)).toThrow(/investment income/)
-    expect(() => ordinaryPlusCapitalGainsTax(300_000, 0, Number.NaN, 'mfj', 0, 2026, 0)).toThrow(/investment income/)
+    expect(() => ordinaryPlusCapitalGainsTax(300_000, 0, Number.NaN, 'mfj', 0, 2026, 0, undefined)).toThrow(/investment income/)
   })
 
   it('§86 composes beneath it: taxable Social Security sits in MAGI (line 13) and never in investment income', () => {
@@ -166,7 +166,7 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     const f = form8960({ line4a: 150_000, line13: 150_000 + ss }, 'single', 2026)
     expect(f.line17).toBeCloseTo(38, 9)
     expect(
-      ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 150_000, 'single', 0, 2026, 0) - ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 0, 'single', 0, 2026, 0),
+      ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 150_000, 'single', 0, 2026, 0, undefined) - ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 0, 'single', 0, 2026, 0, undefined),
     ).toBeCloseTo(38, 6)
   })
 })
@@ -216,7 +216,7 @@ describe('AE7 (R6) — below the line every bit is unchanged', () => {
         }
         // At and under the line, with a gain and ordinary income, the total is the 0-investment total bit for bit.
         for (const [o, g] of [[0, 0], [60_000, 0], [line * 0.6, line * 0.3]] as const) {
-          expect(Object.is(ordinaryPlusCapitalGainsTax(o, g, g + 5_000, filing, 1, y, 0), ordinaryPlusCapitalGainsTax(o, g, 0, filing, 1, y, 0))).toBe(true)
+          expect(Object.is(ordinaryPlusCapitalGainsTax(o, g, g + 5_000, filing, 1, y, 0, undefined), ordinaryPlusCapitalGainsTax(o, g, 0, filing, 1, y, 0, undefined))).toBe(true)
         }
       }
     }
@@ -288,7 +288,7 @@ describe('AE5 (R4) — the joint line in the year of a death, the single line af
     const got = yearRun(couple, 2, { householdYears, ongoingTaxableGrossUp: flat(2, 150_000), oneTimeInflows: [sale] })
     expect(got.rows[1]!.homeSaleTaxedGain, 'the joint exclusion in the first year with one living').toBe(100_000)
     const f = form8960({ line5a: 100_000, line13: 250_000 }, 'single', 2027)
-    const regular = ordinaryPlusCapitalGainsTax(150_000, 100_000, 0, 'single', 0, 2027, 0)
+    const regular = ordinaryPlusCapitalGainsTax(150_000, 100_000, 0, 'single', 0, 2027, 0, undefined)
     expect(f.line16, 'the single line binds: MAGI’s excess is the smaller side').toBeCloseTo(250_000 - 200_000 / 1.0241, 6)
     expect(got.rows[1]!.taxPaid).toBeCloseTo(regular + f.line17, 6)
     // The joint line would leave only about $5,883 over it: the $200,000 line is the one met.
@@ -415,7 +415,7 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
   // from the pricers with investment income 0 (`federalTaxBesideSs`'s order of operations: §86 over ordinary + gain,
   // the gain stacked on top).
   const t0 = (o: number, g: number, ss: number, filing: FilingStatus, y: number) =>
-    ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, 0, y, 0)
+    ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, 0, y, 0, undefined)
   const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: START, priceShift: 0 as const, minLivingAge: 50 }
   const B = 400_000 + 26_400
   const B_INV = 26_400
@@ -499,7 +499,7 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
       t0(200_000, 100_000, 0, 'mfj', START) - pre[1]! + s,
       t0(150_000, 150_000, 0, 'mfj', START) - pre[2]! + s,
     ]
-    expect(workingYearFederalCharge(floor, 0, 100_000, 100_000, 0).tax).toBeCloseTo(Math.max(...increments), 6)
+    expect(workingYearFederalCharge(floor, 0, 100_000, 100_000, 0, undefined).tax).toBeCloseTo(Math.max(...increments), 6)
     expect(Math.max(...increments), 'non-vacuous: a surtax-carrying reading wins').toBe(Math.max(increments[1]!, increments[2]!))
   })
 
@@ -511,8 +511,8 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
     // 3.8% × min($34,000, $14,000).) The engine hands the charge the portfolio's GAIN as its investment income, never
     // the pre-tax money, so the $760 reading is the one priced.
     const floor: PreparedWorkingYearFloor = prepareWorkingYearFloor({ ordinaryBase: 230_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 }, ctx)
-    const asConversion = workingYearFederalCharge(floor, 34_000, 0, 0, 0).tax
-    const asIfInvestment = workingYearFederalCharge(floor, 34_000, 0, 34_000, 0).tax
+    const asConversion = workingYearFederalCharge(floor, 34_000, 0, 0, 0, undefined).tax
+    const asIfInvestment = workingYearFederalCharge(floor, 34_000, 0, 34_000, 0, undefined).tax
     expect(asIfInvestment - asConversion).toBeCloseTo(0.038 * (94_000 - 80_000), 6)
     // By reading, the base then base + the conversion (each with its own line 17): excluded carries no investment
     // income; ordinary and preferential carry I, with the excess binding before and I after.
@@ -532,7 +532,7 @@ describe('KTD7 — the single 35 % corner’s witness: a pre-tax dollar’s slop
     const y = START
     const total = (p: number) => {
       const ssTaxable = taxableSocialSecurity(rent + p, ss, 'single', y, 0)
-      const federal = ordinaryPlusCapitalGainsTax(rent + p + ssTaxable, 0, rent, 'single', 1, y, 0)
+      const federal = ordinaryPlusCapitalGainsTax(rent + p + ssTaxable, 0, rent, 'single', 1, y, 0, undefined)
       const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, priceShift: 0, pretaxDistribution: p, conversion: 0, ongoingTaxable: rent, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66 })
       return { federal, state, ssTaxable }
     }
@@ -559,7 +559,7 @@ describe('KTD9 (the yearly yield build’s U4) — the slope witness’s yield a
   const y = START
   const total = (p: number, interest: number, longTerm: number, taxFree: number) => {
     const ssTaxable = taxableSocialSecurity(interest + p + longTerm + taxFree, ss, 'single', y, 0)
-    const federal = ordinaryPlusCapitalGainsTax(interest + p + ssTaxable, longTerm, interest + longTerm, 'single', 1, y, 0)
+    const federal = ordinaryPlusCapitalGainsTax(interest + p + ssTaxable, longTerm, interest + longTerm, 'single', 1, y, 0, undefined)
     const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, priceShift: 0, pretaxDistribution: p, conversion: 0, ongoingTaxable: 0, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66, taxableYield: interest + longTerm })
     return federal + state
   }

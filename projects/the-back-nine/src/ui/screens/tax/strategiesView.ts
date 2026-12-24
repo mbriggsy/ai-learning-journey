@@ -40,7 +40,7 @@ import { isPricedState } from '@engine/constants/stateTax'
 import { ordinaryBracketsMFJ } from '@engine/constants/tax'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
 import { isBaselinePlan as isPlanTodayId } from '@engine/solver/planToday'
-import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
+import { isDateRoute } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
 import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
@@ -489,10 +489,9 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
-  // A plan that owes a fact builds no run, so nothing prices its state yet. That is never "B9 doesn’t work out your state’s
-  // income tax" of a state B9 does price: a plan moved to a new year owes last year's income, and a North Carolina couple
-  // was told it (the January walk, 2026-12-24).
-  const pricedOnceRun = pricedState === undefined && draft.retirementState !== undefined && isPricedState(draft.retirementState) && missingRequiredFacts(draft).length > 0
+  // No run built yet prices no state, and that is never "B9 doesn’t work out your state’s income tax" of a state B9 does
+  // price: a plan moved to a new year owes last year's income, and a North Carolina couple was told it (2026-12-24).
+  const pricedOnceRun = pricedState === undefined && draft.retirementState !== undefined && isPricedState(draft.retirementState)
   const stateClause = composeStrategyStateNote(pricedState, pricedOnceRun, planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))
   const record = recordFace(input)
 

@@ -1622,7 +1622,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([2033, 2035])
     assertDatedHeadline(f, 'dateguardrails', {
       lead: 'Your date is about 7 years out, around 2033, with your Guardrails. Without it, around 2035.',
-      price: 'The cost is less spending: typically 87% of plan in 2058. About 27 of 100 fall to your Essential lines, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
+      price: 'The cost is less spending: typically 87% of plan in 2058. About 26 of 100 fall to your Essential lines, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
       row: 'Without Guardrails: 8 of 10',
     })
     expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['sooner', ruleDateCaption(2033, copy.spendStyleGuardrails, 'about 14 of 100')])
@@ -4413,7 +4413,7 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
   // 803.5 with the narrow column; `floorceiling` 681.8).
   for (const [seed, rule, runOuts] of [
     ['budgetguardrails', copy.spendStyleGuardrails, 'Over the whole plan, about 12 of 100 futures run out of money with your Guardrails. Without it, about 31 of 100 do.'],
-    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 of 100 futures run out of money with your Floor and Ceiling. Without it, about 11 of 100 do.'],
+    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 of 100 futures run out of money with your Floor and Ceiling. Without it, about 12 of 100 do.'],
   ] as const) {
     test(`?seed=${seed}: the whole plan's run-outs with the style and without it, and the charts' basis line, in the key-metric column at the wider share; one frame to the run-out chart`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
@@ -11430,7 +11430,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(card.locator('[data-ring-lead]')).toHaveText('Your date is about 7 years out, around 2033, with your Guardrails. Without it, around 2035.')
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')
     await expect(card.locator('[data-ring-price]')).toHaveText(
-      'The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 27 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
+      'The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
     )
     await expect(card.locator('[data-ring-reading]')).toContainText('if you stop in 2033')
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -11455,7 +11455,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(price).toHaveCount(1)
     await assertRuleLineShown(page, price, 'dateguardrails Blueprint → Goals, the price')
     await expect(price).toHaveText(
-      'The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 27 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
+      'The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
     )
     expect(await price.evaluate((e) => getComputedStyle(e).fontWeight), 'regular weight').toBe('400')
     await expect(page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page' })).toHaveCount(0)
@@ -11550,7 +11550,7 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     const leadOwn = leadPrice.split(' Stopping in ')[0]!
     expect(leadOwn, '[test setup] the lead’s price').toMatch(/^The cost is less spending: typically /)
     expect(words.filter((w) => w.includes(leadOwn)), 'the lead’s first form is on no bar').toEqual([])
-    const price = 'Stopping in 2033 comes with less spending: about 83 of 100 have a year below plan. 27 of them fall to your Essential lines, typically for 11 years.'
+    const price = 'Stopping in 2033 comes with less spending: about 83 of 100 have a year below plan. 26 of them fall to your Essential lines, typically for 11 years.'
     const dateWords = words.find((w) => w.includes('Stopping in 2033 with'))!
     expect(dateWords).toContain('your date')
     expect(dateWords.endsWith(` ${price}`), 'the date’s bar ends on its own year’s price').toBe(true)

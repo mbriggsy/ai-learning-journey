@@ -4,7 +4,21 @@
  * A step's figures are whole, so nothing is ever added to the figures before it, and a step that says no employer figure means
  * none from its year.
  */
-import type { DepositStep, EnteredAccount } from './model'
+import type { AccountKind, DepositStep, EnteredAccount } from './model'
+
+export type EmployerDepositField = 'employerMatchAnnual' | 'hsaEmployerAnnual'
+/** The employer's figure each kind of account carries, if any: a match at work, or a deposit into an HSA. Exhaustive, so a new
+ *  kind fails to compile here until it is decided. */
+export const EMPLOYER_DEPOSIT_FIELD: Readonly<Record<AccountKind, EmployerDepositField | null>> = {
+  '401k': 'employerMatchAnnual',
+  '403b': 'employerMatchAnnual',
+  'roth-401k': 'employerMatchAnnual',
+  'traditional-ira': null,
+  'roth-ira': null,
+  brokerage: null,
+  hsa: 'hsaEmployerAnnual',
+  'inherited-ira': null,
+}
 
 /** An account's three deposit figures in one year, each exactly as stored (`undefined`: none entered). */
 export interface YearDeposits {

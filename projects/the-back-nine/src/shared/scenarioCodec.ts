@@ -237,6 +237,7 @@ import {
   type WhatIfSpendingOp,
   type WhatIfOneTimeOp,
 } from './model'
+import { EMPLOYER_DEPOSIT_FIELD } from './depositSteps'
 import { ALL_SHARES, shareHundredths } from './heirs'
 import { PLAN_NOTES_MAX } from './nameBounds'
 import { itemizedWorkingCostReal, pretaxOver, sameYearlyTotal } from './workingCostParts'
@@ -698,13 +699,11 @@ function checkDepositSteps(v: unknown, kind: AccountKind, path: string): void {
     if (!((step.fromYear as number) > before)) throw new Corrupt(`${at}.fromYear: the changes must be in order of year, no two the same`)
     before = step.fromYear as number
     needDollar(step, 'annualContribution', at)
-    if (!EMPLOYER_MATCH_KINDS.has(kind)) refuseFields(step, ['employerMatchAnnual'], at, 'only a plan at work carries an employer match')
-    if (kind !== 'hsa') refuseFields(step, ['hsaEmployerAnnual'], at, "only an 'hsa' account carries an employer's HSA deposit")
-    for (const field of ['employerMatchAnnual', 'hsaEmployerAnnual'] as const) if (step[field] !== undefined) needDollar(step, field, at)
+    const employer = EMPLOYER_DEPOSIT_FIELD[kind]
+    refuseFields(step, (['employerMatchAnnual', 'hsaEmployerAnnual'] as const).filter((f) => f !== employer), at, 'this kind of account carries no such employer figure')
+    if (employer !== null && step[employer] !== undefined) needDollar(step, employer, at)
   })
 }
-/** The kinds that carry an employer match (`isEmployerPlanKind`, `src/intake/sanity.ts`, which this leaf can't import). */
-const EMPLOYER_MATCH_KINDS: ReadonlySet<AccountKind> = new Set(['401k', '403b', 'roth-401k'])
 
 /** Balances with their days ({@link PastBalance}): at least one. Their order is not checked: a clock set back must never
  *  make a plan that can't be saved, and the reader sorts them. */

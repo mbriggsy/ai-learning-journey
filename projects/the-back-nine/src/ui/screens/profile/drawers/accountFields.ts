@@ -42,7 +42,7 @@ import { datedBalances, heldInEarlierMonth } from '@store/balanceDates'
 import { accountName } from '../../investment/investmentView'
 import { isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
-import { accountField, type FieldPath } from '@intake/sanity'
+import { accountField, allRuleFields, validateDraft, type FieldPath } from '@intake/sanity'
 import { carriesWorkingYearCost, workingYearLedgerForRun } from '@intake/intakeMap'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
 import { depositStepRefusal, depositStepRows, depositStepsOf, depositStepsReread, type DepositStepRow } from './depositStepFields'
@@ -742,6 +742,10 @@ export function depositStepShortYears(
   if (!built.ok) return null
   const from = built.draft.enteredAccounts[index === 'new' ? built.draft.enteredAccounts.length - 1 : index]?.depositSteps?.[0]?.fromYear
   if (from === undefined || !carriesWorkingYearCost(built.draft) || workingYearCostStaleness(built.draft) !== null) return null
+  // A figure over its year's limit is refused at Save, and the run would trim it: no year is read off it.
+  const at = index === 'new' ? built.draft.enteredAccounts.length - 1 : index
+  const own = ownAccountField(at)
+  if (validateDraft(built.draft, new Set(allRuleFields(built.draft)), { periodConfirmed: true }).some((v) => own(v.field) === 'steps')) return null
   const ledger = workingYearLedgerForRun(built.draft)
   if (ledger === 'unknown') return null
   const short = ledger.workingYears.filter((y) => y.calendarYear >= from && y.bottomLine < 0)

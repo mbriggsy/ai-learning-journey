@@ -7,28 +7,28 @@
  * Until he types in a row's employer box, it shows the figure before the change where the deposit is no lower, and nothing where
  * it is, and a blank one is refused while the employer pays before it ({@link stepEmployerOf}, {@link depositStepErrors}).
  */
-import { depositsInYear } from '@shared/depositSteps'
+import { depositsInYear, EMPLOYER_DEPOSIT_FIELD, type EmployerDepositField } from '@shared/depositSteps'
 import type { AccountKind, DepositStep, EnteredAccount, SpendEntryPeriod } from '@shared/model'
 import { rereadIn } from '@intake/entryPeriod'
 import { oneTimeYearRange } from '@intake/intakeMap'
-import { depositLimitIn, isEmployerPlanKind, takesDeposits } from '@intake/sanity'
+import { takesDeposits } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
+import { laterLimitLine } from '../profileView'
 
 /** One change as typed, its dollars the year's. `key` names the row on screen only, never saved. */
 export interface DepositStepRow {
   readonly key: string
   readonly fromYear: number | undefined
   readonly annualContribution: number | undefined
-  /** What he typed for the employer, or a saved change's own; read only once `employerTyped`. */
+  /** What he typed for the employer, or a saved change's own, and which figure it was typed as: a match never becomes an
+   *  employer's HSA deposit when the kind of account changes. `null`: not typed. */
   readonly employer: number | undefined
-  readonly employerTyped: boolean
+  readonly employerTypedAs: EmployerDepositField | null
 }
 
-type EmployerField = 'employerMatchAnnual' | 'hsaEmployerAnnual'
 /** The employer figure an account of this kind carries, if any. */
-export const employerFieldOf = (kind: AccountKind | undefined): EmployerField | null =>
-  kind === undefined ? null : isEmployerPlanKind(kind) ? 'employerMatchAnnual' : kind === 'hsa' ? 'hsaEmployerAnnual' : null
+export const employerFieldOf = (kind: AccountKind | undefined): EmployerDepositField | null => (kind === undefined ? null : EMPLOYER_DEPOSIT_FIELD[kind])
 
 /** The part of the drawer's form the changes are read with: today's figures are the ones before the first. */
 export interface DepositStepForm {
@@ -45,7 +45,7 @@ export function depositStepRows(a: EnteredAccount | undefined): readonly Deposit
     const before = field === null ? undefined : depositsInYear(a!, s.fromYear - 1)[field]
     const employer = field === null ? undefined : s[field]
     // Saved with none where the employer paid before it: the box says 0, as he answered.
-    return { key: String(i), fromYear: s.fromYear, annualContribution: s.annualContribution, employer: employer ?? ((before ?? 0) > 0 ? 0 : undefined), employerTyped: true }
+    return { key: String(i), fromYear: s.fromYear, annualContribution: s.annualContribution, employer: employer ?? ((before ?? 0) > 0 ? 0 : undefined), employerTypedAs: field }
   })
 }
 
@@ -54,7 +54,7 @@ export const newDepositStep = (rows: readonly DepositStepRow[]): DepositStepRow 
   fromYear: undefined,
   annualContribution: undefined,
   employer: undefined,
-  employerTyped: false,
+  employerTypedAs: null,
 })
 
 /** What went in just before a row's year: the latest change before it, else today's figures. A row with no year yet follows the
@@ -69,8 +69,9 @@ function beforeStep(form: DepositStepForm, row: DepositStepRow): { readonly own:
 
 /** The employer's figure in a row: his own once he types one, else the figure before the change, on a deposit no lower. */
 export function stepEmployerOf(form: DepositStepForm, row: DepositStepRow): number | undefined {
-  if (employerFieldOf(form.kind) === null) return undefined
-  if (row.employerTyped) return row.employer
+  const field = employerFieldOf(form.kind)
+  if (field === null) return undefined
+  if (row.employerTypedAs === field) return row.employer
   const before = beforeStep(form, row)
   return row.annualContribution !== undefined && row.annualContribution >= before.own && before.employer > 0 ? before.employer : undefined
 }
@@ -129,14 +130,12 @@ export function depositStepRefusal(d: ScenarioDraft, form: DepositStepForm): str
   return e === undefined ? null : (e.year ?? e.own ?? e.employer ?? null)
 }
 
-/** The legal limit on a row's deposits in its own year, in today's dollars: a later year's differs from the one the drawer prints
- *  for the first year, so he sees it before he types. Null with no year to read yet, no limit, or an unknown age. */
-export function stepLimit(d: ScenarioDraft, ownerIndex: number, kind: AccountKind | undefined, row: DepositStepRow): { readonly year: number; readonly limit: number } | null {
+/** The legal limit in a row's own year, in words: a later year's differs from the one the drawer prints for the first year, so he
+ *  sees it before he types. Null with no year to read yet, no limit, or an unknown age. */
+export function stepLimitLine(d: ScenarioDraft, ownerIndex: number, kind: AccountKind | undefined, row: DepositStepRow): string | null {
   const { first, last } = oneTimeYearRange(d)
   const y = row.fromYear
-  if (kind === undefined || y === undefined || !Number.isInteger(y) || y <= first || last === undefined || y > last) return null
-  const limit = depositLimitIn(d, { kind, ownerIndex }, y)
-  return limit === null ? null : { year: y, limit }
+  return kind === undefined || y === undefined || !Number.isInteger(y) || y <= first || last === undefined || y > last ? null : laterLimitLine(d, { kind, ownerIndex }, y)
 }
 
 /** Whether some change puts in less of the household's own money than went in before it. */

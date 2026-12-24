@@ -10,7 +10,7 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
 import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
 import type { EngineClient } from '../engineClient'
-import { asOfYear, createSetupKeeper, decodeSetupRecord, keptDepositsPassedBy, leversAsOfYear, linesPassedBy, type SetupKeeper } from '../setupDraft'
+import { asOfYear, createSetupKeeper, decodeSetupRecord, depositChangesReachedBy, keptDepositsPassedBy, leversAsOfYear, linesPassedBy, type SetupKeeper } from '../setupDraft'
 
 let db: VaultDb
 beforeEach(async () => {
@@ -102,11 +102,13 @@ describe('what he typed comes back', () => {
     expect(before.enteredAccounts).toStrictEqual(plan.enteredAccounts)
     expect(before.keptWhatIfs![0]!.levers).toHaveLength(1)
     expect(keptDepositsPassedBy(plan, 2029)).toEqual([])
+    expect(depositChangesReachedBy(plan, 2029)).toEqual([])
     for (const year of [2030, 2032]) {
       const next = asOfYear(plan, year)
       expect(next.enteredAccounts, 'no match in the change means none').toStrictEqual([{ ...noMatch, annualContribution: 6_000, depositSteps: [steps[1]] }])
       expect(next.keptWhatIfs![0]!.levers, 'the deposit he tried held only until 2030').toEqual([])
       expect(keptDepositsPassedBy(plan, year)).toEqual(['Save more'])
+      expect(depositChangesReachedBy(plan, year).map((a) => a.id)).toEqual(['a'])
     }
     expect(asOfYear(plan, 2033).enteredAccounts).toStrictEqual([{ ...account, annualContribution: 9_000, employerMatchAnnual: 3_000 }])
   })

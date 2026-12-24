@@ -99,7 +99,7 @@ export function DepositStepsFields({
                       label={employerLabel}
                       {...money(stepEmployerOf(form, r))}
                       {...(e.employer !== undefined ? { error: e.employer } : {})}
-                      onCommit={(v) => patch(r.key, { employer: typed(v), employerTyped: true })}
+                      onCommit={(v) => patch(r.key, { employer: typed(v), employerTypedAs: field })}
                     />
                   )}
                 </div>

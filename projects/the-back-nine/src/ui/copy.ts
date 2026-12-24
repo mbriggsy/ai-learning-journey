@@ -489,8 +489,9 @@ export const copy = {
   depositStepAddHelp: 'Add one if the deposit goes up, goes down or stops in a later year.',
   depositStepRowsHelp: 'Enter each figure in full, in today’s dollars. Each change holds until the next one, or until the main job ends.',
   depositStepYearLabel: 'From year',
-  depositStepSpent: 'If a deposit goes down, B9 counts that money as spent.',
-  depositStepShortWhy: 'B9 draws that money from your savings. B9 keeps your pay the same every year, in today’s dollars.',
+  depositStepSpent: 'If a deposit goes down, B9 doesn’t move that money to another account. It counts as spent, unless it covers a short year or your plan saves money left over from pay.',
+  depositStepShortWhy: 'B9 draws that money from your savings. B9 keeps your pay the same until each main job ends, in today’s dollars.',
+  depositStepBothOnly: 'B9 looks here for short years only while you both work. After the first of you stops, Cash Flows shows them.',
   errDepositStepYear: 'Enter the year this change starts.',
   errDepositStepSameYear: 'Another change starts in that year. Enter a different year.',
   errDepositStepAmount: 'Enter the deposit from that year. If it stops, enter 0.',
@@ -8540,7 +8541,7 @@ export const slots = {
   // reason market growth is excluded, with a named figure for "it". It reads the picture only, never the answer
   // (R6: the text above the group is the same under every answer), so the partial saver's reply lives in the lines
   // below the group: walk 4 found a partial-saver sentence here contradicting the moved line's own way out.
-  workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. That’s on top of this year’s $${depositsFormatted} in deposits, so $${totalFormatted} in all this year. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
+  workingLedgerLeftOverCheck: (leftOverFormatted: string, depositsFormatted: string, totalFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. That’s on top of your first year’s $${depositsFormatted} in deposits, so $${totalFormatted} in all that year. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
   workingLedgerLeftOverCheckNoDeposits: (leftOverFormatted: string): string => `Choose “All of it” only if this whole $${leftOverFormatted} of your pay goes into savings every year, and stays there. Check your account statements, not your budget. Leave out growth and what your employer adds.`,
   // The cap's reason is the household's own answer (walk 3: "the figure you chose “All of it” at" read as choosing a
   // figure, when the reader chose a reply).
@@ -10886,6 +10887,9 @@ export const slots = {
    *  and B9 charges it again. `next`: a repeat's next year, null where there is none. */
   balancesNotePurchase: (name: string, year: number, next: number | null): string =>
     `B9 still charges “${name}” in ${year}. If you have paid for it, ${next === null ? 'delete it' : `change its first year to ${next}`} under Profile → Goals.`,
+  /** Accounts whose dated deposit change the move makes the plan's own deposit (`depositChangesReachedBy`). */
+  balancesMoveDeposits: (names: readonly string[], year: number): string =>
+    `A change you entered has started in ${andList(names)}. From ${year}, B9 uses its deposit, and any employer figure you entered with it.`,
   /** Kept what-ifs whose own deposit held only until a change in the plan, now reached (`keptDepositsPassedBy`). */
   balancesMoveWhatIfs: (names: readonly string[], year: number): string =>
     `${andList(names.map((n) => `“${n}”`))} tried another deposit, only until a change already in your plan. By ${year}, that change has started. So the what-if${names.length === 1 ? ' uses' : 's use'} your plan’s own deposit.`,
@@ -13431,7 +13435,8 @@ export const slots = {
    *  working years it leaves short (worded conditionally, as the money picture's later years are). */
   depositStepLegend: (n: number): string => `Change ${n}`,
   depositStepDelete: (year: number | undefined, n: number): string => (year === undefined ? `Delete change ${n}` : `Delete the change in ${year}`),
-  depositStepLimit: (year: number, limit: string): string => `The limit in ${year} is ${limit}, in today’s dollars, across all accounts of this kind.`,
+  depositStepLimit: (owner: string, limit: string, family: string, year: number): string =>
+    `${owner} can deposit up to ${limit} in ${year}, in today’s dollars, across ${family}.`,
   depositStepShortOne: (year: number, short: string): string => `If you’re still working in ${year}, that year comes up $${short} short.`,
   depositStepShortMany: (first: number, last: number, count: number, worst: string): string =>
     count === last - first + 1

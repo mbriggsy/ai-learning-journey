@@ -1508,7 +1508,7 @@ describe('deposits from a later year on', () => {
     // At 65 in 2030: (25,500 + 8,500) ÷ 1.0241 = 33,199.88.
     const { dialog, model } = open(withAccount({ annualContribution: 10_000 }))
     fill(dialog, 0, '2030', '34,000')
-    expect(row(dialog).getByText(slots.depositStepLimit(2030, '$33,200'))).toBeInTheDocument()
+    expect(row(dialog).getByText(slots.depositStepLimit('Alex', '$33,200', slots.profileLimitFamilyPlan(), 2030))).toBeInTheDocument()
     save(dialog)
     expect(within(dialog).getByRole('alert')).toHaveTextContent(slots.errDepositStepCeiling('2030', '33,200'))
     type(row(dialog).getByLabelText(copy.accountContributionLabel), '33,200')
@@ -1534,12 +1534,14 @@ describe('deposits from a later year on', () => {
     const seed = accountFormFromDraft(d, { index: 0 })
     const res = buildAccountEdit(d, 0, seed, { ...seed, kind: 'brokerage', basis: 1 })
     expect(res.ok && res.draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2030, annualContribution: 12_000 }])
+    const hsa = buildAccountEdit(d, 0, seed, { ...seed, kind: 'hsa', annualContribution: 1_000, steps: seed.steps.map((s) => ({ ...s, annualContribution: 2_000 })) })
+    expect(hsa.ok && hsa.draft.enteredAccounts[0]!.depositSteps, 'a match never becomes the employer’s HSA deposit').toEqual([{ fromYear: 2030, annualContribution: 2_000 }])
   })
 
   it('the first-run card with only a later deposit is not blank', () => {
     const seed = accountFormFromDraft(at61, { kind: '401k', ownerIndex: 0 })
     expect(starterBlank(seed, seed)).toBe(true)
-    expect(starterBlank({ ...seed, steps: [{ key: '0', fromYear: 2030, annualContribution: 6_000, employer: undefined, employerTyped: false }] }, seed)).toBe(false)
+    expect(starterBlank({ ...seed, steps: [{ key: '0', fromYear: 2030, annualContribution: 6_000, employer: undefined, employerTypedAs: null }] }, seed)).toBe(false)
   })
 
   it('a rise the pay can’t cover is taken, and the drawer says the years, the worst of them, and that savings pay; a plan with no working cost says nothing', () => {
@@ -1549,7 +1551,7 @@ describe('deposits from a later year on', () => {
     expect(dialog.querySelector('[data-deposit-step-short]')).toBeNull()
     type(row(dialog).getByLabelText(copy.accountContributionLabel), '200,000')
     const said = dialog.querySelector('[data-deposit-step-short]')!.textContent!
-    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 draws that money from your savings\. B9 keeps your pay the same/)
+    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 draws that money from your savings\. B9 keeps your pay the same until/)
     save(dialog)
     expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toHaveLength(1)
     view.unmount()

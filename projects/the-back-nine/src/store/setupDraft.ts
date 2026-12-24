@@ -86,6 +86,11 @@ export function linesPassedBy(draft: ScenarioDraft, year: number): readonly Budg
 const depositTryPassed = (l: WhatIfLeverV6, accounts: ScenarioDraft['enteredAccounts'], year: number): boolean =>
   l.kind === 'deposits' && accounts.some((a) => a.id === l.accountId && depositStepIn(a, year) !== undefined)
 
+/** The accounts whose dated deposit change a move to `year` makes today's deposit (`depositsAsOfYear`): whoever moves the plan
+ *  says so. */
+export const depositChangesReachedBy = (draft: ScenarioDraft, year: number): ScenarioDraft['enteredAccounts'] =>
+  year <= draft.startCalendarYear ? [] : draft.enteredAccounts.filter((a) => depositStepIn(a, year) !== undefined && draft.people[a.ownerIndex]?.workStatus === 'working')
+
 /** The kept what-ifs a move to `year` takes a deposit change out of ({@link leversAsOfYear}), by name: whoever moves the plan
  *  says so. */
 export const keptDepositsPassedBy = (draft: ScenarioDraft, year: number): readonly string[] =>

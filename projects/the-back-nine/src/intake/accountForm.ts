@@ -7,6 +7,7 @@
  */
 import type { SlottedErrorKey, SlottedErrorParams } from '@ui/copy'
 import type { AccountKind, DepositStep, EnteredAccount, HoldingV17, InheritedIraV7, SpendEntryPeriod, TickerClassification, YieldFormV12 } from '@shared/model'
+import { EMPLOYER_DEPOSIT_FIELD } from '@shared/depositSteps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { classifyLegs, legsOf } from './allocation'
@@ -89,13 +90,12 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
  *  deposits, a match only at work, an employer's HSA dollar only on an HSA. Never an empty list. */
 function keptDepositSteps(form: Pick<AccountFormState, 'depositSteps'>, kind: AccountKind, ownerWorking: boolean): Pick<EnteredAccount, 'depositSteps'> {
   if (!ownerWorking || !takesDeposits(kind) || form.depositSteps === undefined || form.depositSteps.length === 0) return {}
+  const field = EMPLOYER_DEPOSIT_FIELD[kind]
   return {
-    depositSteps: form.depositSteps.map(({ fromYear, annualContribution, employerMatchAnnual, hsaEmployerAnnual }) => ({
-      fromYear,
-      annualContribution,
-      ...(isEmployerPlanKind(kind) && employerMatchAnnual !== undefined ? { employerMatchAnnual } : {}),
-      ...(kind === 'hsa' && hsaEmployerAnnual !== undefined ? { hsaEmployerAnnual } : {}),
-    })),
+    depositSteps: form.depositSteps.map((s) => {
+      const employer = field === null ? undefined : s[field]
+      return { fromYear: s.fromYear, annualContribution: s.annualContribution, ...(field !== null && employer !== undefined ? { [field]: employer } : {}) }
+    }),
   }
 }
 

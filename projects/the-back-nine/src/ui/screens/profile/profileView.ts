@@ -56,7 +56,7 @@ import { laterRow, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
 import { formatPercent } from '@intake/moneyFormat'
 import { leftOverLineKey } from '../../assumptionRegistry'
 import { incomeTypeLabel, survivorNoteFor } from '@intake/otherIncome'
-import { contributionCeilingFor, depositCeilingOf, isEmployerPlanKind, takesDeposits } from '@intake/sanity'
+import { contributionCeilingFor, depositCeilingOf, depositLimitIn, isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { findBlendRow } from '@engine/reference/tickerBlend'
 import type { CopyKey } from '../../copy'
 import { copy, slots } from '../../copy'
@@ -666,6 +666,13 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   return a.kind === 'roth-ira' ? [line, copy.profileLimitRothIncome] : [line]
 }
 
+/** The same limit in a later year, at that year's age and in today's dollars, or null where there is none to say. */
+export function laterLimitLine(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>, year: number): string | null {
+  const family = depositCeilingOf(a.kind)
+  const limit = depositLimitIn(d, a, year)
+  return family === null || family === 'takes-no-deposits' || limit === null ? null : slots.depositStepLimit(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[family](), year)
+}
+
 /** A Savings card's Limit row: "No limit" for an uncapped kind, else the limit this year, or not answered where the
  *  owner's age is unknown. Savings never draws a kind that takes no deposits. */
 function limitRowValue(d: ScenarioDraft, a: EnteredAccount): string {
@@ -675,14 +682,14 @@ function limitRowValue(d: ScenarioDraft, a: EnteredAccount): string {
 }
 
 /** A dated deposit change on its card: the deposit, and the employer's figure beside it where there is one. */
-const depositStepValue = (kind: AccountKind, s: DepositStep): string => {
+const depositStepValue = (s: DepositStep): string => {
   const employer = s.employerMatchAnnual ?? s.hsaEmployerAnnual ?? 0
-  return employer > 0 ? slots.profileDepositFromBoth(dollars(s.annualContribution), dollars(employer), kind === 'hsa') : dollars(s.annualContribution)
+  return employer > 0 ? slots.profileDepositFromBoth(dollars(s.annualContribution), dollars(employer), s.hsaEmployerAnnual !== undefined) : dollars(s.annualContribution)
 }
 
 /** One row for each dated deposit change: the Savings card's, and the lines under its Blueprint tile. */
 export const depositChangeRows = (a: EnteredAccount): readonly { readonly label: string; readonly value: string }[] =>
-  (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(a.kind, s) }))
+  (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(s) }))
 
 export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView {
   const anyWorking = BOTH.some((i) => working(d, i))

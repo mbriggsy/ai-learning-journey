@@ -191,7 +191,11 @@ describe('the money picture', () => {
     expect(events(withAccounts([...lower.enteredAccounts, roth], lower)).map((e) => e.code)).toEqual(['depositsDown'])
   })
 
-  it('a change is never told as a catch-up limit that ends', () => {
+  it('a change is never told as a catch-up limit that ends, a rise typed at the limit in the year someone turns 64 included', () => {
+    const at64: ScenarioDraft = { ...PLAN, people: [{ ...PLAN.people[0], birthYear: 1965, currentAge: 61 }, PLAN.people[1]] }
+    const rise = stepped([{ fromYear: 2029, annualContribution: 33_200, employerMatchAnnual: 8_000 }], at64)
+    expect(limitsOver(rise)).toEqual([])
+    expect(workingYearDraftEvents(rise, 5)).toEqual([{ yearsIn: 3, code: 'depositsUp', person: 0 }])
     const over = stepped([{ fromYear: 2029, annualContribution: 60_000, employerMatchAnnual: 8_000 }])
     expect(workingYearDraftEvents(over, 5)).toEqual([{ yearsIn: 3, code: 'depositsUp', person: 0 }])
   })

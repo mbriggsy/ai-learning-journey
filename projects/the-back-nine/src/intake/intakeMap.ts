@@ -698,6 +698,14 @@ const familyOf = (kind: AccountKind): OwnerFamilyKey['family'] | null => {
 export const isWorkingOwner = (d: ScenarioDraft, ownerIndex: number): boolean =>
   d.people[ownerIndex]?.workStatus === 'working'
 
+/** What one owner puts into one ceiling family in sim-year `t`, as entered: the sum the ceiling is held against. */
+const familyDepositsAt = (d: ScenarioDraft, ownerIndex: number, family: OwnerFamilyKey['family'], t: number): number =>
+  d.enteredAccounts.reduce((s, a) => {
+    if (a.ownerIndex !== ownerIndex || familyOf(a.kind) !== family) return s
+    const goesIn = depositsInYear(a, d.startCalendarYear + t)
+    return s + (goesIn.annualContribution ?? 0) + (goesIn.hsaEmployerAnnual ?? 0)
+  }, 0)
+
 /** Per-year scale for one (owner, family): 1 today (the R19 rule blocked
  *  over-ceiling entry), shrinking when an age band expires mid-runway (the
  *  60–63 super catch-up stepping down at 64). `frame` is REQUIRED, never defaulted:
@@ -735,11 +743,7 @@ function familyScaleAt(
   // must include the employer dollar too, or a future HSA step-down would under-trim
   // the combined inflow (the optimistic sin). hsaEmployerAnnual is 0 off the HSA
   // family, so this is inert for employerPlan/ira.
-  const combined = d.enteredAccounts.reduce((s, a) => {
-    if (a.ownerIndex !== ownerIndex || familyOf(a.kind) !== family) return s
-    const goesIn = depositsInYear(a, d.startCalendarYear + depositsOf)
-    return s + (goesIn.annualContribution ?? 0) + (goesIn.hsaEmployerAnnual ?? 0)
-  }, 0)
+  const combined = familyDepositsAt(d, ownerIndex, family, depositsOf)
   if (combined <= 0) return 1
   const sampleKind: AccountKind =
     family === 'employerPlan' ? '401k' : family === 'hsa' ? 'hsa' : 'traditional-ira'
@@ -782,7 +786,9 @@ function catchUpStepDowns(d: ScenarioDraft, horizonYears: number): readonly Catc
     for (let ownerIndex = 0; ownerIndex < d.people.length; ownerIndex += 1) {
       const falls = (family: OwnerFamilyKey['family'], frame: 'runway' | 'band'): boolean =>
         familyScaleAt(d, ownerIndex, family, t, frame, shift) < familyScaleAt(d, ownerIndex, family, t - 1, frame, shift, t)
-      const stepsDown = (['employerPlan', 'ira', 'hsa'] as const).some((family) => falls(family, 'band') && falls(family, 'runway'))
+      // What the run really puts in must fall too: a dated rise typed at the later year's limit can sit a few cents over it.
+      const goesIn = (family: OwnerFamilyKey['family'], at: number): number => familyDepositsAt(d, ownerIndex, family, at) * familyScaleAt(d, ownerIndex, family, at, 'runway', shift)
+      const stepsDown = (['employerPlan', 'ira', 'hsa'] as const).some((family) => falls(family, 'band') && falls(family, 'runway') && goesIn(family, t) < goesIn(family, t - 1))
       if (stepsDown) out.push({ yearsIn: t, ownerIndex })
     }
   }

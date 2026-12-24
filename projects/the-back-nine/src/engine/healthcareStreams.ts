@@ -49,12 +49,13 @@
  * `t < lookback`, so a member crossing onset at `t ≥ lookback` (the common mid-50s case)
  * would lag-read a clamped working year's ≈$0 computed MAGI → lowest tier → understated
  * surcharge → a falsely-early date, SILENTLY (0 is finite). The override supplies a per-year
- * conservatively-high working-year IRMAA-MAGI (from entered working-year income figures),
+ * working-year IRMAA-MAGI from the entered figures (whole pay plus investment income),
  * covering exactly the working window `[0, windowStart)` and summing the still-working
  * members per year (each member drops out at their OWN stop). The overlay records it
  * ADDITIVELY (`override[t] + computed`) — never replacement (a working-year conversion /
  * claimed-while-working SS / a 73+ worker's RMD lands in the computed component; additive
- * errs only conservative/later).
+ * errs only conservative/later). The run takes off what each year's taxable pay leaves out, per path
+ * (`simulate.medicareIncomeOverride`), so the bill and the tax read one pay.
  *
  * PURE: a function of its arguments only — no clock/entropy/environment (engine-purity lint).
  * Death truncation is deliberately ABSENT here: streams are per-CANDIDATE, not per-path (one
@@ -218,8 +219,8 @@ export interface EnteredHealthSchedules {
   /** What B9 knows of the first year's months, people-aligned, where someone turns 65 in it. Which of the two counts turns on the
    *  tested stop, so it is settled here for each. */
   readonly firstYearCover?: readonly FirstYearCover[]
-  /** Per-person conservatively-high working-year IRMAA-MAGI figures (real $, from entered
-   *  working-year income), aligned by index to the builder's `people`. A figure that changes once
+  /** Per-person working-year IRMAA-MAGI figures (real $: whole pay plus entered investment
+   *  income; the run takes the pre-tax deposits and premiums off, `simulate.medicareIncomeOverride`), aligned by index to the builder's `people`. A figure that changes once
    *  is a person whose smaller job follows the main one: each year records that year's own pay. */
   readonly workingYearIrmaaMagiByPerson?: readonly PayByYear[]
 }

@@ -1311,7 +1311,9 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   stateTax: { atVersion: 34, digest: 3_978_675_755 },
   // v26 (the extras and out-of-pocket medical grow, 2026-12-19): the `medicare` and `spending` grids GREW (the grown slices);
   // every earlier probe is unmoved, so the earlier-slice pins hold. `tax`, `stateTax` and `aca` are re-stamped, digests unchanged.
-  medicare: { atVersion: 35, digest: 843_639_101 },
+  // Ledger v37 moves the income a working year hands the bill, not the pricer's own output, so the digest holds: the hand
+  // couples in `medicareWorkingIncome.test.ts` see it.
+  medicare: { atVersion: 37, digest: 843_639_101 },
   aca: { atVersion: 35, digest: 4_156_205_526 },
   contributions: { atVersion: 30, digest: 2_612_961_831 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
@@ -1660,7 +1662,7 @@ describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers,
   it('against the SHIPPED ledger the pre-v15 pins read `row-unpinned` for all four families — v15 declares tax, stateTax, aca and medicare', () => {
     // The newest row declaring each family: v15 for two, v16 for `aca` (the marketplace limit by coverage year), v17 for
     // `medicare` (the surcharge lines in the statute's form).
-    const newest = { tax: /v34 declares/, stateTax: /v34 declares/, medicare: /v35 declares/, aca: /v35 declares/ } as const
+    const newest = { tax: /v34 declares/, stateTax: /v34 declares/, medicare: /v37 declares/, aca: /v35 declares/ } as const
     for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
       const pin = PRE_YIELD_PINS[family]
       const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
@@ -1707,7 +1709,7 @@ describe('the statute-form lines (ledger v17, gap 6’s U5 step (2)) — the mov
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v35 declares/)
+    expect(v.message).toMatch(/v37 declares/)
   })
 
   it('the grid sees the move: MAGI 2025’s tier-3 line is CMS’s printed $177,000 single / $354,000 joint (the compounded form read $176,000)', () => {
@@ -1759,7 +1761,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(family === 'aca' || family === 'medicare' ? /v35 declares/ : /v34 declares/)
+      expect(v.message, family).toMatch(family === 'medicare' ? /v37 declares/ : family === 'aca' ? /v35 declares/ : /v34 declares/)
     }
   })
 })

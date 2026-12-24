@@ -127,7 +127,7 @@ describe('per-person Medicare onset (§3b: onset_i = max(65 − currentAge_i, re
   })
 })
 
-describe('the working-year IRMAA-MAGI override (§3b: ADDITIVE into history; built conservatively-high from entered income)', () => {
+describe('the working-year IRMAA-MAGI override (§3b: ADDITIVE into history; built from entered income, whole pay)', () => {
   it('covers EXACTLY the working window, summing the still-working members per year', () => {
     const built = buildHealthcareStreams([A55, B58], { workingYearIrmaaMagiByPerson: [120_000, 80_000] })
     expect(built.irmaaMagiOverride).toEqual([200_000, 200_000, 200_000, 200_000])

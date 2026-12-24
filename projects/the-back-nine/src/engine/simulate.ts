@@ -37,7 +37,7 @@ import {
   type WorkingYearProbe,
   type YearContribution,
 } from '@engine/taxOverlay'
-import { pretaxPremiumInYear, pretaxPremiumTermsOf } from '@engine/pretaxPremium'
+import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
 import { medicareExtrasGrowth } from '@engine/healthOverlay'
 import { portfolioTotal } from '@engine/sequencing'
@@ -785,6 +785,10 @@ export function cashTermsForYear(
   readonly ss: number
   readonly ongoingTaxableGrossUp: number
   readonly ongoingTaxableIrmaaOnly: number
+  /** What the year's taxable pay leaves out of its living workers' pay: their own pre-tax deposits and the health premiums taken
+   *  before tax (0 in an unclamped year). Medicare's surcharge income takes the same dollars off, so one year has one pay
+   *  figure ({@link medicareIncomeOverride}). */
+  readonly payLeftOut: number
   /** The 3.8% surtax build's KTD4: the investment part of `ongoingTaxableGrossUp`, split on the SAME clamp — the
    *  year's ongoing investment income in an UNCLAMPED year, 0 in a clamped one (where it rides
    *  `workingYearOutside.ordinaryBaseInvestment` instead). Priced since the surtax build's U3 (the 3.8% surtax, `taxCore.netInvestmentIncomeTax`). */
@@ -1095,6 +1099,7 @@ export function cashTermsForYear(
   // shortfall — read on the same alive∧working filter, from the same ongoing select, in the same block,
   // so the check and the floor can never disagree on a year.
   let workingYearCheck: WorkingYearCheckTerms | undefined
+  let payLeftOut = 0
   if (clamped) {
     const accumulation = params.overlay?.accumulation
     const deferrals = accumulation?.contributionsByPerson
@@ -1112,8 +1117,9 @@ export function cashTermsForYear(
       if (t < (deathOffsets[i] ?? 0) && t < o.retire) {
         const pay = payInYear(o.earnedIncomeReal, t)
         const premium = pretaxPremium === undefined ? 0 : pretaxPremiumInYear(pretaxPremium, i, t, allAlive)
-        const personTaxablePay = Math.max(0, premium > 0 ? pay - (deferrals?.[i]?.pretax?.[t] ?? 0) - premium : pay - (deferrals?.[i]?.pretax?.[t] ?? 0))
+        const personTaxablePay = taxablePayOf(pay, deferrals?.[i]?.pretax?.[t] ?? 0, premium)
         taxablePay += personTaxablePay
+        payLeftOut += pay - personTaxablePay
         if (incomeOut) {
           incomeOut.payTaxable[i] = personTaxablePay
           if (premium > 0) incomeOut.pretaxPremium = (incomeOut.pretaxPremium ?? 0) + premium
@@ -1175,6 +1181,7 @@ export function cashTermsForYear(
     ss,
     ongoingTaxableGrossUp: clamped ? 0 : sel.taxable,
     ongoingTaxableIrmaaOnly: clamped ? sel.taxable : 0,
+    payLeftOut,
     ongoingInvestmentGrossUp: clamped ? 0 : sel.investment,
     // The raw non-portfolio income (U7 e1b) — earned + ongoing + SS, independent of the draw clamp.
     nonPortfolioIncomeReal: earned + sel.gross + ss,
@@ -1196,6 +1203,18 @@ export function cashTermsForYear(
         ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable, ...(oneOffDue > 0 ? { oneOffs: oneOffDue } : {}), ...((params.loanPayoffsReal?.[t] ?? 0) > 0 ? { loanPayoffs: params.loanPayoffsReal![t]! } : {}), ...(stoppedByCare ? { stoppedByCare: true as const } : {}) }
         : undefined,
   }
+}
+
+/**
+ * The working-year income Medicare's surcharge reads on one path: the entered figures (whole pay plus investment income,
+ * `healthcareStreams.ts`) less what each year's taxable pay left out, because Medicare's income is adjusted gross income plus
+ * tax-free interest (42 U.S.C. §1395r(i)(4)), and pre-tax deposits and premiums are out of it (26 U.S.C. §§402(e)(3), 125).
+ * `payLeftOut` is the tax's own subtraction ({@link cashTermsForYear}), so the two can never disagree on a year.
+ * Nothing left out on the path: the entered list itself, the same object. Floored at 0 for a direct caller whose entered
+ * figure is under the pay.
+ */
+export function medicareIncomeOverride(entered: readonly number[], payLeftOut: readonly number[] | undefined): readonly number[] {
+  return payLeftOut === undefined ? entered : entered.map((x, t) => Math.max(0, x - (payLeftOut[t] ?? 0)))
 }
 
 /** One year's cash as `simulate`'s assembly saw it, kept for the year-by-year table (workbench plan U3). */
@@ -3531,6 +3550,8 @@ export function simulate(
         ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
         : undefined
     const workingYearCheck: WorkingYearCheckTerms[] = []
+    // What each working year's taxable pay leaves out of the pay, by sim year; absent on a path where none does.
+    let payLeftOut: number[] | undefined
     // Map gap 9 (KTD3): the rule's year terms, collected only on a future the rule's pass will run.
     const ruleTerms: (SpendingRuleYearTerms | undefined)[] | undefined = ruleRun !== undefined && ruleRun.unread === undefined ? [] : undefined
     for (let t = 0; t < horizon; t++) {
@@ -3577,6 +3598,7 @@ export function simulate(
         }
         if (cash.workingYearOutside !== undefined) workingYearOutsideIncome[t] = cash.workingYearOutside
         if (cash.workingYearCheck !== undefined) workingYearCheck[t] = cash.workingYearCheck
+        if (cash.payLeftOut > 0) (payLeftOut ??= new Array<number>(horizon).fill(0))[t] = cash.payLeftOut
         const living: OverlayPerson[] = []
         for (let i = 0; i < overlayPeople.length; i++) {
           const op = overlayPeople[i]
@@ -3759,7 +3781,7 @@ export function simulate(
                 // working-year floor — whenever healthcare OR the construct rides; throw-or-nothing,
                 // it can never perturb a value.)
                 ...(overlay.medicareOnsetSimYear ? { medicareOnsetSimYear: overlay.medicareOnsetSimYear } : {}),
-                ...(overlay.irmaaMagiOverride ? { irmaaMagiOverride: overlay.irmaaMagiOverride } : {}),
+                ...(overlay.irmaaMagiOverride ? { irmaaMagiOverride: medicareIncomeOverride(overlay.irmaaMagiOverride, payLeftOut) } : {}),
                 // The ask-for-Medicare-extras per-person vector — inside the healthcareEnabled
                 // spread (extras price ONLY where Medicare prices; a healthcare-off run keeps
                 // the byte-identical taxInputs), spread only when present (absent ⇒ Σ 0).

@@ -103,7 +103,8 @@ export const DATE_SEARCH_Z = 1.645
 
 /** The date-search input: the ORIGINAL entered params (never mutated — every candidate is a
  *  pure transform of them) + the per-person working-year IRMAA-MAGI figures the override is
- *  built from (D1 collects them; conservatively-high from entered working-year income). The
+ *  built from (D1 collects them: whole pay plus investment income; the run takes off what each year's
+ *  taxable pay leaves out, `simulate.medicareIncomeOverride`). The
  *  overlay's health streams carry the AGE-ANCHORED entered schedules ("what coverage would
  *  cost at each age, were you retired then") — the transform window-gates them per
  *  candidate, never time-shifts them (§3b). */
@@ -425,7 +426,9 @@ export type WorkingYearTaxReach = 'priced' | 'unpriced'
  * moves. There are NO standalone age, pension or I triggers: with P = 0 and SS = 0, B and I change nothing.
  * The premium before Medicare is a channel this walk does not read. A candidate charges it in a clamped year where a later job
  * covers nobody (the separate-stops build's U6), or where the one who stopped has cover of their own (`coverByPerson`, 2026-12-24).
- * No plan of either kind can carry a stamp from before v12, the one row this read serves, so no line goes missing.
+ * No plan of either kind can carry a stamp from before v12, the row this read was built for, so no line goes missing. Row v37
+ * (Medicare's surcharge income) reads it too, and needs no portfolio channel: every date plan the app runs carries what a working
+ * year costs, so it reads `'priced'` wherever someone works.
  *
  * DIRECTION OF THE RESIDUAL: `'priced'` may over-read (a conversion clamped to an empty pre-tax pool,
  * a premium the HSA pays, a candidate the sweep later rejects) — an over-present "worth a look" line,

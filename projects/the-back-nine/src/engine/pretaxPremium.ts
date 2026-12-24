@@ -23,6 +23,11 @@ export function pretaxPremiumTermsOf(params: SimulationParams): PretaxPremiumTer
     : { byPerson: acc.pretaxPremiumByPerson, survivorShare: params.survivorSpendingRatio, wholeFrom: acc.retirementSpending?.fromYear ?? Infinity }
 }
 
+/** One worker's taxable pay: their pay less their own pre-tax deposits (26 U.S.C. §402(e)(3)) and the premiums taken before tax
+ *  (§125), never below 0. The year's tax, Medicare's surcharge income and the solver's year frame all read this one figure. */
+export const taxablePayOf = (pay: number, ownPretaxDeposits: number, premium: number): number =>
+  Math.max(0, premium > 0 ? pay - ownPretaxDeposits - premium : pay - ownPretaxDeposits)
+
 /** Person `i`'s premium taken before tax in sim year `t`: in a year after a death the cost shrinks and the premium inside it with
  *  it, so pay is never spared more tax than the premium the year charges. The year before the plan reads the plan's first. */
 export const pretaxPremiumInYear = (terms: PretaxPremiumTerms, i: number, t: number, allAlive: boolean): number =>

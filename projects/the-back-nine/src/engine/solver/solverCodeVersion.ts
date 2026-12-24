@@ -387,5 +387,10 @@
  * (`earningsTest.earningsTestSchedule`). A SCORED pricing change on a couple of that shape: a future that reaches such a year
  * draws less in it where pay falls short of what the year costs, and can pay more for marketplace cover where someone under 65
  * buys it. It appends `ENGINE_PRICING_LEDGER` row v36 recording this version.
+ *
+ * VERSION 42 (2026-12-24): Medicare's surcharge reads a working year's pay less the pre-tax deposits and before-tax premiums
+ * that year's tax already leaves out (`simulate.medicareIncomeOverride`). A SCORED pricing change on a plan with someone still
+ * working: a candidate's first Medicare bills can fall a step, and the draws, the tax and the odds with them. It appends
+ * `ENGINE_PRICING_LEDGER` row v37 recording this version.
  */
-export const SOLVER_CODE_VERSION = 41
+export const SOLVER_CODE_VERSION = 42

@@ -18,8 +18,8 @@
  *                    variant — the exact vector `ongoingIncomeForYear` sums at t), read off the struct; with someone
  *                    still working that year (a run carrying the accumulation construct, between two stops), also their
  *                    pay through the engine's own `personOffsetsFor` + `payInYear`, and the investment income entered for
- *                    a working year. Pay is read BEFORE deposits: exact for Medicare and a little high for tax and the
- *                    marketplace, so an anchored amount comes out a little small and never over a line;
+ *                    a working year. Pay is each worker's taxable pay (`pretaxPremium.taxablePayOf`), the figure that year's
+ *                    tax, its marketplace income and Medicare's surcharge all read;
  *   - `rmd`/`rmdAtStart` ← `@engine/rmd`'s `rmdStartAgeForBirthYear` + `selectRmdDivisor` on each
  *                    person's own year-0 pre-tax share (the `perPersonRmd` M6b·B math, t=0);
  *   - `inheritedDistribution` ← the overlay loop's own ledger functions (`simulate.inheritedCommittedIncomeSteady`,
@@ -57,6 +57,7 @@ import { expandRothConversion, type RothConversionPlan, type SimulationParams } 
 import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, itemizedYearSteady, netWithdrawalForYear, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { discountRulesInYear } from '@engine/acaRegime'
+import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
@@ -169,11 +170,16 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
   let ongoingTaxable = 0
   for (const leaf of overlay.income?.incomeByPerson ?? []) ongoingTaxable += leaf.taxableFull?.[t] ?? 0
   // Someone still working in year t: a window opens at the FIRST stop, so this is the one who keeps a job after it.
-  // Keyed on the construct's presence, so a retired run never reaches the sum.
+  // Keyed on the construct's presence, so a retired run never reaches the sum. Their pay is the taxable one the year's tax and
+  // Medicare's surcharge read, or every line would be aimed at from too high an income.
   const accumulation = overlay.accumulation
   if (accumulation !== undefined) {
+    const premiums = pretaxPremiumTermsOf(base)
     personOffsetsFor(people).offsets.forEach((o, i) => {
-      if (t < o.retire) ongoingTaxable += payInYear(o.earnedIncomeReal, t) + (accumulation.workingYearInvestmentByPerson?.[i] ?? 0)
+      if (t >= o.retire) return
+      const premium = premiums === undefined ? 0 : pretaxPremiumInYear(premiums, i, t, true)
+      const taxablePay = taxablePayOf(payInYear(o.earnedIncomeReal, t), accumulation.contributionsByPerson[i]?.pretax?.[t] ?? 0, premium)
+      ongoingTaxable += taxablePay + (accumulation.workingYearInvestmentByPerson?.[i] ?? 0)
     })
   }
   const inherited = inheritedCommittedIncomeSteady(base, t + 1)

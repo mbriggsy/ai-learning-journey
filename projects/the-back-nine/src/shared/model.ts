@@ -918,7 +918,8 @@ export interface OverlayParams {
    *  IRMAA lookback of any member's onset: the lagged read at such a year otherwise finds a clamped
    *  working year's ≈$0 computed MAGI → lowest tier → understated surcharge → a falsely-EARLY date,
    *  SILENTLY (0 is finite — the fail-loud seed guard only catches undefined/NaN). Built
-   *  conservatively-HIGH from entered working-year income (`healthcareStreams.ts`). */
+   *  from the entered working-year income, whole pay (`healthcareStreams.ts`); each path hands the overlay these figures less
+   *  what the year's taxable pay leaves out (`simulate.medicareIncomeOverride`). */
   readonly irmaaMagiOverride?: readonly number[]
   /** Per-person Medicare-EXTRAS monthly premium (real $ — Part D / Medigap / Medicare-Advantage
    *  beyond Part B), aligned by index to `people` (owner = 0, spouse = 1); the ask-for-Medicare-

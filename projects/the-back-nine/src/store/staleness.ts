@@ -334,7 +334,8 @@ export interface StalenessExposure {
    *  An unbuildable draft reads `'unknown'` like every sibling. ⚑ Since ledger v15 (2026-12-02, the yearly yield) a
    *  clamped year's taxable money is a portfolio income channel this read does not walk; it is not re-keyed on it (the
    *  plan's non-goal): v15 carries no reach qualifier, so the yield's reach is told through v15 itself, and v12's reach
-   *  stays the floor's as it shipped. */
+   *  stays the floor's as it shipped. v37 (Medicare's surcharge income) reads this too: with what a working year costs, which
+   *  every date plan carries, it is `'priced'` wherever someone works. */
   readonly workingYearTax: ExposureRead
   /** Can what lowers federal income, or North Carolina's own itemized list, lower this run's state tax
    *  (`stateDeductionsForRun`, the engine's own test over the built overlay)? The ledger's `reach: 'state-deductions'` read.

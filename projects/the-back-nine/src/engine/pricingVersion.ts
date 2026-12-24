@@ -92,7 +92,8 @@ export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contribut
  *  producer's-output exposure read in `src/store/staleness.ts` (`PRICING_REACH_READS`, exhaustive by
  *  type). `'working-years'` (row v12, 2026-10-20): the change reaches only a run that can carry a
  *  §7-clamped working year with outside income and a portfolio income channel — the engine's own
- *  `dateSearch.workingYearTaxReach`, read through `intakeMap.workingYearTaxForRun`. A qualifier, not a
+ *  `dateSearch.workingYearTaxReach`, read through `intakeMap.workingYearTaxForRun`. Row 37 reads it too, for Medicare’s surcharge income:
+ *  every date plan carries what a working year costs, so the read is `'priced'` wherever someone works. A qualifier, not a
  *  family: the noun it gates ("your taxes") is already shipped and true for every household it names
  *  (the 2026-10-20 plan's KTD8 — a new family would be a new phrase for the same noun).
  *  `'spousal-part'` (row 32, 2026-12-24): the change reaches only a couple whose spousal part turns on when it starts or on
@@ -486,6 +487,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 41,
     commits: ['(the check held back in December never takes the first year alone below zero, lane-survivor-check)'],
     what: 'In the first year alone, Social Security could read below zero, by up to one monthly check: a spousal check that pay held back in December came off a year whose twelve checks that year’s own pay had already held (`earningsTest.ts`). Now it comes off last, and never more than is left, so the least the year reads is $0 (20 CFR 404.434, 62 FR 6114: a month held back sends no check, and a year holds twelve). It moves only a future where one of a couple dies, the other’s birth month is blank, their spousal part started by the one who died, whose month is in, pay held back that December, and pay holds more than eleven months of the next year. Social Security only rises, by at most one check of the widow(er) benefit, once. The savings rise where that year’s pay falls short of what it costs. They can fall where someone under 65 buys marketplace cover that year, because its discount counts Social Security. Every other year, future and couple reads as it did to the bit. SCORED: SOLVER_CODE_VERSION 40 → 41.',
+  }),
+  row({
+    version: 37,
+    kind: 'reprice',
+    families: ['medicare'],
+    reach: 'working-years',
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 42,
+    commits: ['(Medicare’s surcharge reads the pay the year’s tax reads, lane-medicare-income)'],
+    what: 'Medicare’s income surcharge now reads a working year’s pay less what that year’s tax already leaves out: each worker’s own pre-tax deposits, and the health premiums taken before tax (42 U.S.C. §1395r(i)(4): adjusted gross income plus tax-free interest; 26 U.S.C. §§402(e)(3), 125). It read the whole pay, so one year had two pay figures (the register’s *Medicare’s income surcharge is figured on working-year income that is too high…*). At 16,000 futures `date`’s odds go from 86.26 to 86.37 in 100 and `date65`’s last year from 97.59 to 97.61; `dateshort` holds, and no date found on the seeds measured moves. Rosier only where the old figure was wrong, with two exceptions, the tax’s own (both on the register): a traditional IRA deposit comes off, though §219(g) allows none of it to a worker with a plan at work at incomes this high, and so does a catch-up deposit the law makes Roth (§414(v)(7)). Each is rosy, and can hide a whole step. Still gloomy: HSA money taken from pay stays in, as in the tax; a worker who dies before the planned stop keeps the whole pay in each year’s income to that stop, so in bills up to two years past it; and nobody files for a newer year’s income after a stop (Form SSA-44). The solver’s year frame reads the same pay where one keeps working past the first stop. Only `medicare` is declared, as on row 31: the taxes follow the draw. Reach `working-years`: every plan with someone still working. One with nothing taken off before tax is told too, though it reads as it did to the byte; a retired plan is not. SCORED: SOLVER_CODE_VERSION 37 → 38. Plus the header’s stale-PWA residual (1).',
   }),
 ])
 

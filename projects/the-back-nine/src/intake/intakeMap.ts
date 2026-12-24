@@ -2092,7 +2092,8 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
   const params = buildParams(d, priceShift)
   if (params === null) return null
   // C3 → Option B (simplified): Medicare's working-year IRMAA-MAGI = the already-entered salary
-  // (`earnedIncomeReal`, which also funds the bridge) PLUS working-year investment income —
+  // (`earnedIncomeReal`, which also funds the bridge; the run takes off what the year's taxable pay leaves out,
+  // `simulate.medicareIncomeOverride`) PLUS working-year investment income —
   // derived HERE at the boundary, never a stored sum and never a re-asked salary. A working
   // member needs the investment figure (its explicit 0 can't be a silent skip); a non-working
   // member contributes 0 (healthcareStreams also zeroes them by window). A bonus/RSU spike above

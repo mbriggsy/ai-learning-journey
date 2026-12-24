@@ -410,7 +410,7 @@ export const copy = {
   oopHelpGrowth: 'Medical costs rise faster than other prices, so B9 tracks them apart.',
   oopHelpHsa: 'This also sets how much your HSA can pay tax-free.',
   errOopBlank: 'Enter your medical costs. If you pay none, enter 0.',
-  // C3 (2026-06-30): the working-year income Medicare and tax read is the salary card's pay PLUS this one fact, working-
+  // C3 (2026-06-30): the working-year income Medicare and tax read is the salary card's pay, less what comes off it before tax, PLUS this one fact, working-
   // year investment income, a REQUIRED answer whose 0 is never a silent skip. Since the yearly yield build (R16) the tool
   // counts what the entered accounts pay, so the question asks only about money outside them; on the first-run stepper
   // this card comes BEFORE Savings and Net Worth, so nothing leans on accounts "already entered". His sit-down's note 24
@@ -2115,7 +2115,7 @@ export const copy = {
   assumptionWorkingYearCheckSelfEmployed:
     'If you’re self-employed, you pay both halves of Social Security and Medicare tax. B9 counts only an employee’s half, so your answer can look better than it really is.',
   assumptionWorkingYearCheckIraDeduction:
-    'B9 treats every traditional IRA deposit as tax-deductible. A plan at work and higher pay can limit that deduction. So your answer can look a little better than it really is.',
+    'B9 treats every traditional IRA deposit as tax-deductible. A plan at work and higher pay can limit that deduction. Then your tax shows too low. B9 can also miss a step of Medicare’s income surcharge. So your answer can look a little better than it really is.',
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
@@ -2217,7 +2217,7 @@ export const copy = {
   assumptionWorkingYearCheckPreTaxBenefits:
     'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. Then your tax looks a little high, and your answer a little worse than it really is. Enter the part of the premiums taken before tax in “Expenses while you work”, and B9 stops taxing it.',
   assumptionWorkingYearCheckPreTaxBenefitsEntered:
-    'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax. That lasts until the main job or its health cover ends. For Medicare’s income surcharge, B9 still counts your whole pay, with these premiums and any pre-tax deposits in it. HSA money taken from your pay is still taxed. So your answer can look a little worse than it really is.',
+    'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax. Medicare’s income surcharge doesn’t count them either. That lasts until the main job or its health cover ends. HSA money taken from your pay still counts as income. So your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
     'Some jobs, like some government jobs, don’t pay into Social Security. B9 still takes that tax out, so your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckEarlierHeldBack:
@@ -4601,10 +4601,8 @@ export const copy = {
   // his read.
   calibrationMedicareIncomeNote:
     'Income for Medicare is your income for tax before deductions, plus any tax-free interest. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
-  /** Beside it where a shown year took deposits or premiums off pay before tax: the bill's income still counts the whole pay
-   *  (`irmaaMagiOverride`). */
-  calibrationMedicareWholePayNote:
-    'While you work, income for Medicare counts your whole pay. It doesn’t leave out pre-tax deposits or health premiums, so it can look too high.',
+  /** On the Medicare chart where a shown working year has HSA deposits of the household's own: B9 leaves them in the pay. */
+  calibrationMedicareHsaNote: 'B9 doesn’t take HSA deposits off your pay. So this income can show a little high while you work.',
   calibrationMarketplaceIncomeNote:
     'Income for the marketplace is your income for tax before deductions, plus any tax-free interest and all your Social Security. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
   // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.

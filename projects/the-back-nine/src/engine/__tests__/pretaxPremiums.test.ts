@@ -157,7 +157,7 @@ describe('where it goes in the run', () => {
       expect([a[t]!.pretaxPremium, b[t]!.pretaxPremium]).toEqual([undefined, 6_000])
     }
     expect(rowsOf(p)[3]!.pretaxPremium, 'no job, no premium').toBeUndefined()
-    // Medicare's surcharge income stays on full pay (the cautious side).
+    // The entered list stays on whole pay; the run takes the premium off it (`medicareWorkingIncome.test.ts`), as the tax does.
     expect(p.overlay!.irmaaMagiOverride).toEqual(was.overlay!.irmaaMagiOverride)
   })
 

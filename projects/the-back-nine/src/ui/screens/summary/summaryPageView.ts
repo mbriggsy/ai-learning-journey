@@ -204,7 +204,7 @@ const SAID_ELSEWHERE: ReadonlySet<SettingsRow['seat']> = new Set<SettingsRow['se
 const ofThisPlan = (l: SettingsLine): boolean => typeof l === 'string'
 
 /** How B9 reads each spending style: only the plan's own is about this plan. */
-const STYLE_SEATS: Readonly<Partial<Record<SettingsRow['seat'], SpendingStyleKind>>> = { 'spending-rule-guardrails': 'guardrails', 'spending-rule-floor-ceiling': 'floor-ceiling' }
+const STYLE_SEATS: Readonly<Partial<Record<SettingsRow['seat'], SpendingStyleKind>>> = { 'spending-rule-guardrails': 'guardrails', 'spending-rule-floor-ceiling': 'floor-and-ceiling' }
 
 const rowCard = (r: SettingsRow): PaperCard => ({ id: r.seat, name: r.name, rows: [], values: paperLines(r.values), notes: paperLines(r.lines.filter(ofThisPlan).map(lineText)) })
 

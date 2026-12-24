@@ -186,6 +186,8 @@ describe('what the fresh reader found missing', () => {
     expect(assumes.map((c) => c.id)).toContain('spending-rule-guardrails')
     expect(assumes.map((c) => c.id)).not.toContain('spending-rule-floor-ceiling')
     expect(assumes.flatMap((c) => c.notes).join(' ')).not.toContain('The other way, measured')
+    const other = pageOf(inputFor(answered(STYLED_RETIRED.higherFloorCeiling.answer))).assumes.map((c) => c.id)
+    expect(other.filter((id) => id.startsWith('spending-rule-'))).toEqual(['spending-rule-floor-ceiling'])
   })
 })
 

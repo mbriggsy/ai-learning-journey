@@ -113,7 +113,7 @@ export const spouseReduction = sourced<ReductionSchedule>(
   { firstMonths: 36, firstRate: { numerator: 25, denominator: 36 }, laterRate: { numerator: 5, denominator: 12 } },
   {
     citation:
-      'POMS RS 00615.201 (byte-pulled HTTP 200): "reduced by 25/36 of 1% for each of the first 36 months ... plus 5/12 of 1% for each month in excess of 36" — total 25% at 36 months. 25/36 of 1% = 1/144. DIFFERS from the worker 5/9 first-segment rate; converges to 5/12 beyond 36. Applies to the spousal EXCESS only (Method C, RS 00615.020) — the own RIB uses the worker schedule off the same month count.',
+      'POMS RS 00615.201 (byte-pulled HTTP 200): "reduced by 25/36 of 1% for each of the first 36 months ... plus 5/12 of 1% for each month in excess of 36" — total 25% at 36 months. 25/36 of 1% = 1/144. DIFFERS from the worker 5/9 first-segment rate; converges to 5/12 beyond 36. Applies to the spousal EXCESS only (Method C, RS 00615.020) — the own RIB uses the worker schedule off its own month count, from its own claim.',
     directionalUntilPinned: false,
     pinTo: 'POMS RS 00615.201',
     legalBasis: '42 U.S.C. §402(b)/(c); 20 CFR 404.410',

@@ -123,7 +123,7 @@ before they are built:
 - For 5: a raise whose landing year stays covered stops at m = 1.
 
 Rejected:
-- (b) either forks R29's one watched rate (`sequencing.ts:96-113`, read by three screens) or moves those screens on
+- (b) either forks R29's one watched rate (`sequencing.ts:96-116`, read by three screens) or moves those screens on
   every plan. The plant that was measured kept ordinary tax in. In a covered year (b)'s rate reads 0 and raises every
   year (the mirror ratchet).
 - (c) reopens the 12-10 veto by name, and D7 says words do not cure a known wrong. The hawk's veto stands on it.
@@ -268,7 +268,7 @@ healthgap's cut futures from 888 to 1,249, untraced. Its test is the stand line 
 - R5n's text becomes: "A year whose living spending income covers, on the rule's own pass, in the watched year or in the
   landing year, fires no cut and no skip. Its raise rail stays. The entered-dollars no-rails causes stay as built."
   Source: the council, 2026-12-11.
-- Named and not ruled: B9 drops surplus retired income as "income not kept" (`simulate.ts:1089-1105`). That is the deeper
+- Named and not ruled: B9 drops surplus retired income as "income not kept" (`simulate.ts:1159-1175`). That is the deeper
   reason a covered-year cut buys nothing. Fixing it would move every plan with surplus income. The pilot checks the
   register for it.
 - Inherited caveat: every no-budget seed's hold is the script's 60%, not a household figure.

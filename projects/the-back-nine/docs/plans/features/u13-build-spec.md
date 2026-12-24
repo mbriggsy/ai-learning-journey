@@ -35,27 +35,27 @@ still 3; see the U17 build spec's ruling 2). Every new field landed in ONE
 atomic change with: `ScenarioV3` type + `SCENARIO_V3_FIELDS` + `checkV3Fields` + the draft shape +
 `DRAFT_DISPOSITIONS` entry (R7 compile gate) + codec tolerant-reader + planted-fail codec arms (burned/063).
 
-1. **`savedAt?: number`** (model.ts:4874) — finite integer **epoch-day**, encrypted in the model. The unit is
+1. **`savedAt?: number`** (model.ts:4978) — finite integer **epoch-day**, encrypted in the model. The unit is
    the household's **LOCAL** calendar day, not UTC: `currentEpochDay()` (scenarioFromDraft.ts:62) mints it
    local because the persisted `startCalendarYear` is local-minted, and a UTC day expired budget windows a
    few hours early every Dec 31 for any household behind UTC (the ultramode review's basis-mismatch catch,
    2026-07-09 — a dated correction of this spec's original UTC unit; Result.tsx's date anchor reads the same
    chain, so one screen carries one time base).
-   - Codec RANGE gate (`SAVED_AT_EPOCH_DAY_MIN`/`MAX`, scenarioCodec.ts:1918-1926): outside the epoch-day
+   - Codec RANGE gate (`SAVED_AT_EPOCH_DAY_MIN`/`MAX`, scenarioCodec.ts:1946-1954): outside the epoch-day
      window it rejects as corrupt, because an epoch-MILLISECOND value is a finite integer that silently
      reads as year ~55000 (insight-046 class — an in-range garbage value is worse than a reject; mere
      finiteness is not enough). DND-009. `savedRecommendation`'s `mintedAt` carries the same gate.
    - Stamped by `scenarioFromDraft` at the **atomic save-commit**, from the ui layer's clock.
    - **THE NORMALIZER (the clerk's determinism catch):** `scenarioFromDraft`'s output is BOTH the disk
      payload AND the dirty/clean compare operand — a fresh `savedAt` per call would make every session
-     permanently dirty. ONE shared normalizer, `scenarioIdentity` (model.ts:5770), strips ONLY `savedAt`;
+     permanently dirty. ONE shared normalizer, `scenarioIdentity` (model.ts:5878), strips ONLY `savedAt`;
      the dirty compare goes through its key-order-insensitive serialization `scenarioIdentityKey`
-     (model.ts:5807) so key order and absent-vs-undefined cannot read as a change. Both consumers — the
+     (model.ts:5915) so key order and absent-vs-undefined cannot read as a change. Both consumers — the
      unsaved-buffer dirty compare and the draft↔scenario round-trip guard — import it; neither
      re-implements it.
    - **Absent `savedAt`** (every vault saved before U13): the "~N years since your save" claim is
      SUPPRESSED — never fabricated from `startCalendarYear`, never defaulted to "today".
-2. **`taxVintageDetail?: TaxVintageV3`** — atomic object minted by **`taxVintageStamp()`** (tax.ts:609),
+2. **`taxVintageDetail?: TaxVintageV3`** — atomic object minted by **`taxVintageStamp()`** (tax.ts:690),
    the `healthcareVintageStamp` mirror. Keyed on `TAX_YEAR` + the legal basis string. The legacy opaque
    `taxVintage: string` stayed untouched (add-only).
    - Neither the RMD-age rule nor the senior-bonus sunset is stamped, and **neither got a clock** — the
@@ -256,7 +256,7 @@ future builder would otherwise re-derive.*
    in either world. **Do not re-file it.** The engine gap was filed REQUIRED, build-tripwired, and
    **CLOSED the same day** — council-ratified 8/10 (wf_a5ccd576-048, no veto; the honesty hawk's opening
    seat crashed on a schema mismatch and its rebuttal-round seat voted RATIFY explicitly — recorded,
-   insight-019 handling). `seniorBonusFor` (taxCore.ts:222) now prices the bonus ONLY in calendar years
+   insight-019 handling). `seniorBonusFor` (taxCore.ts:223) now prices the bonus ONLY in calendar years
    [effectiveFrom .. sunsetAfter] = [2025 .. 2028], read from the constant's own metadata behind a
    fail-loud non-integer guard, symmetric shape pins on both ends; the calendar (`startCalendarYear + t`)
    threads `deductionStack`/`ordinaryIncomeTax`/`ordinaryPlusCapitalGainsTax`/`CommittedYearIncome`/

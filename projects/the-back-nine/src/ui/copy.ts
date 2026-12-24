@@ -1728,8 +1728,8 @@ export const copy = {
     'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:1103` builds `slcsp` into the overlay params, `taxOverlay.ts:374` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:470-480) computes
+  // `intakeMap.ts:1106` builds `slcsp` into the overlay params, `taxOverlay.ts:379` calls it "the
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:474-484) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -1737,7 +1737,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:248`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:1108-1111`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:1111-1114`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -2462,7 +2462,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1768-1772 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1796-1800 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -2662,7 +2662,7 @@ export const copy = {
   // ("401(k)" is deliberately absent — the verdict scope's free-numeral gate; "a pre-tax workplace
   // plan" is the numeral-free equivalent, and the re-entry read-back teaches the full roster.)
   // REWORDED same-day (review wf_6f89fe6f-35a P1, refuters 2-0): the first draft claimed "this plan
-  // has none entered" — FALSE on the small-IRA arm (candidates.ts:719 rejects every rail-anchored
+  // has none entered" — FALSE on the small-IRA arm (candidates.ts:731 rejects every rail-anchored
   // conversion amount above the post-RMD headroom, so a household with a $25k IRA below every rail
   // ALSO lands no-pretax). "don’t have enough in pre-tax accounts" is true on BOTH sub-arms (zero
   // entered, and entered-but-under-every-rail — extension-monotone, insight 101), and entering

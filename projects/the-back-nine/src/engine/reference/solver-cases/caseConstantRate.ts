@@ -34,7 +34,7 @@
  *    = 2,368,908.21.
  *  - bracket-fill: healthcare OFF + baseline in the OPEN band ⇒ no active rail ⇒ the
  *    engine-derived ceiling is +∞ ⇒ bracket-fill degrades to pre-tax-first EXACTLY (the
- *    sequencing degrade, sequencing.ts:304-305) — asserted BYTE-identical, the degrade's
+ *    sequencing degrade, sequencing.ts:310-311) — asserted BYTE-identical, the degrade's
  *    live witness.
  *  - proportional: draws split by draw-pool share; every bucket shrinks by its own
  *    proportional draw and never re-scales (r = 0) ⇒ shares are CONSTANT (pretax share

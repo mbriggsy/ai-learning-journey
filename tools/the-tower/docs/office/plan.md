@@ -10,6 +10,8 @@ execution: code
 
 # The Office - Plan
 
+**Built and live since 2026-12-23** at `http://localhost:9010/office`. "The interface", "Sizes" and "The movement model" describe the code as it is; read them before changing it.
+
 ## Goal Capsule
 
 - **Objective:** Briggsy can open `http://localhost:9010/office` and see, as a cartoon he would leave on a screen and show people, the same facts The Tower shows: who needs him, who is working, who is idle, who is waiting, and every message as it is sent.

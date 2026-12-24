@@ -6761,7 +6761,9 @@ finishes never learns a figure arrived)
 - Re-found, no change: "~$90,900 a year of income" with no parts named (the spouse, high: "we have no pay") on *The detail-door era — nowhere to see how a number was reached*; the discount's many names ("enhanced subsidies", "help", "the cliff") under the rules line.
 - ⚑ NEGATIVE: never "at least one year’s income tips past that line" (the copy-law seat's rewrite): the share of futures where ANY year tips is at least the worst year's share, so below 10 of 10 that sentence states a smaller share than the truth (rosy). Never fold the out-of-pocket figure into the premiums total: the total says premiums, and the run keeps the two apart.
 
-### On the phone, Cash Flows' four-column drill cuts its last column mid-digit with no sign it scrolls
+### ✅ CLOSED 2026-12-23 — On the phone, Cash Flows' four-column drill cuts its last column mid-digit with no sign it scrolls
+
+**✅ CLOSED 2026-12-23 (the run-out page's landing): every Cash Flows table opens on whole columns, and a line over it says when there are more.** `DataTable` (`src/ui/kit/DataTable.tsx`) narrows Year and Age below the laptop tier and widens the columns in view to fill the frame (`fitWholeColumns`); `cashFlowsMoreColumns` prints where the table outgrows it. Looked at on the phone: `?seed=surplus`'s Income drill fits whole with no swipe, and its Withdrawals and Expenses drills open on whole columns with the line over them. Both riders close with it: the line prints on the phone and at his laptop window, where the two totals stay in view. Held by the phone arms in `e2e/rc-screens.spec.ts` ("every table opens on whole columns with no swipe"). Tax → Details does not take the line: at rest its figures are whole on the plan looked at, but nothing there says it scrolls. The rest is kept as the record.
 
 `S` · **pilot** · filed 2026-12-03 (b9-5) by the yearly yield build's U6 Caddie card (`docs/caddie/cold-read-log.md`, finding M37; the copy-law finder, the calm reader and the hunter, both refuters UPHELD at medium). Not the yield's own defect: the yield's drill column is the first to land at the frame's edge.
 

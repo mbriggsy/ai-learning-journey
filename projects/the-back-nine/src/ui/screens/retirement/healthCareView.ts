@@ -75,7 +75,7 @@ import { answerOnEssentials, draftStopTimes, stopTimesOf, tablePerson, type Rule
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
-import { turning65BlankLine, turning65Line } from '../../turning65Words'
+import { turning65Blank, turning65BlankLine, turning65Line } from '../../turning65Words'
 import type { RunRows } from './cashFlowsView'
 import { coverOf, peopleFromReadout, peopleFromRows, type HealthPeopleView } from './healthPeopleView'
 import { lastIndexOf } from './socialSecurityView'
@@ -494,13 +494,13 @@ function turning65Block(
   at: StopTimes | undefined,
 ): string[] {
   const from = people.map((_, i) => coverFrom(draft, i, at))
-  const lines = (of: (p: TablePerson, t: number, cover: PremiumCover, year: number, i: number) => string | null): string[] =>
-    years.flatMap((y) => people.flatMap((p, i) => of(p, y.t, y.covers[i] ?? 'none', draft.startCalendarYear + y.t, i) ?? []))
-  const split = lines(turning65Line)
+  const each = years.flatMap((y) => people.map((person, i) => ({ person, i, t: y.t, cover: y.covers[i] ?? 'none', year: draft.startCalendarYear + y.t })))
+  const split = each.flatMap((e) => turning65Line(e.person, e.t, e.cover, e.year) ?? [])
+  const blank = turning65BlankLine(each.filter((e) => turning65Blank(e.person, e.t, e.cover, from[e.i] !== undefined && e.year >= from[e.i]!)))
   return [
     ...split,
     ...(split.length > 0 ? [copy.healthTurning65Bars] : []),
-    ...lines((p, t, cover, year, i) => turning65BlankLine(p, t, cover, year, from[i] !== undefined && year >= from[i])),
+    ...(blank !== null ? [blank] : []),
   ]
 }
 

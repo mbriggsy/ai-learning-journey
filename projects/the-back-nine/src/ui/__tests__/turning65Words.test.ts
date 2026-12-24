@@ -198,10 +198,13 @@ describe('Health Care’s Medicare notes', () => {
   const BARS = 'In a year like that, the bars show those months, not a full year’s price for the person named.'
   const blankLine = (whose: string, mid: string, year: number): string =>
     `While ${whose} birth month is blank, B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that. Add the month under Profile → Family.`
+  const bothBlank = (counted: string): string =>
+    `Both birth months are blank. So B9 counts ${counted}. The months before those birthdays can cost more or less than that. Add both under Profile → Family.`
+  const ALEX_THEN_SAM = bothBlank('Alex on Medicare for all of 2030, and Sam for all of 2032')
   /** The lines about the year someone turns 65, in the page's order. */
   const about65 = (v: HealthCareView): readonly string[] => {
     if (v.kind !== 'charts') throw new Error(`expected charts, got: ${v.words}`)
-    return v.notes.find((g) => g.id === 'medicare')!.lines.filter((l) => l === BARS || /^While .* birth month is blank|^In \d{4}, B9 counts \d+ months? of/.test(l))
+    return v.notes.find((g) => g.id === 'medicare')!.lines.filter((l) => l === BARS || /^While .* birth month is blank|^Both birth months are blank|^In \d{4}, B9 counts \d+ months? of/.test(l))
   }
   const page = { estimate: [], conversionCounter: { kind: 'none' as const }, steady: { kind: 'loading' as const }, todayEpochDay: 20_800, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' as const }
   const retired = (d: ScenarioDraft): readonly string[] =>
@@ -217,8 +220,9 @@ describe('Health Care’s Medicare notes', () => {
     ])
   })
 
-  it('a blank month says B9 counts that whole year on Medicare, for whoever’s it is', () => {
-    expect(retired(seed('health'))).toEqual([blankLine('Alex’s', 'Alex', 2030), blankLine('Sam’s', 'Sam', 2032)])
+  it('a blank month says B9 counts that whole year on Medicare, for whoever’s it is, and one line for the two', () => {
+    expect(retired(seed('health'))).toEqual([ALEX_THEN_SAM])
+    expect(retired(agedIn2026([61, 61]))).toEqual([bothBlank('the two of you on Medicare for all of 2030')])
     expect(retired(withMonths(seed('health'), [6, undefined]))).toEqual([
       'In 2030, B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.', BARS, blankLine('Sam’s', 'Sam', 2032),
     ])
@@ -227,8 +231,8 @@ describe('Health Care’s Medicare notes', () => {
     expect(retired(agedIn2026([65, 59]))).toEqual([blankLine('Sam’s', 'Sam', 2032)])
   })
 
-  it('COBRA then the marketplace, and a former employer’s plan until Medicare: the same two lines, and those months are never called marketplace cover', () => {
-    expect(retired(seed('healthcobra'))).toEqual([blankLine('Alex’s', 'Alex', 2030), blankLine('Sam’s', 'Sam', 2032)])
+  it('COBRA then the marketplace, and a former employer’s plan until Medicare: the same line, and those months are never called marketplace cover', () => {
+    expect(retired(seed('healthcobra'))).toEqual([ALEX_THEN_SAM])
     expect(retired(withMonths(seed('healthcobra'), [6, 10]))).toEqual([
       'In 2030, B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.',
       'In 2032, B9 counts 9 months of cover before Medicare for Sam, then 3 months of Medicare.',
@@ -237,7 +241,7 @@ describe('Health Care’s Medicare notes', () => {
     // Nobody on the marketplace, so no marketplace price at all: the line still speaks.
     const { enrolledPremiumMonthlyToday: _plan, slcspMonthlyToday: _benchmark, ...health } = seed('healthcobra').health
     const former = { kind: 'former-employer', premiumMonthlyToday: 420 } as const
-    expect(retired({ ...seed('healthcobra'), health: { ...health, preMedicareCoverByPerson: [former, former] } })).toEqual([blankLine('Alex’s', 'Alex', 2030), blankLine('Sam’s', 'Sam', 2032)])
+    expect(retired({ ...seed('healthcobra'), health: { ...health, preMedicareCoverByPerson: [former, former] } })).toEqual([ALEX_THEN_SAM])
   })
 
   it('with someone working, only where bought cover would have filled those months', () => {
@@ -254,7 +258,7 @@ describe('Health Care’s Medicare notes', () => {
       const atDate = { offsetYears: 1, track: 'lifestyle' as const, depletionYears: [-1], health: { readout, lifetimeNetPremiumReal: [0], lifetimeMedicareCostReal: [0] } }
       return about65(healthCareView({ ...page, answer: { kind: 'date', draft: d as never, atDate, provisional: false } }))
     }
-    expect(lines(false)).toEqual([blankLine('Sam’s', 'Sam', 2027), blankLine('Alex’s', 'Alex', 2031)])
+    expect(lines(false)).toEqual([bothBlank('Sam on Medicare for all of 2027, and Alex for all of 2031')])
     expect(lines(true)).toEqual([blankLine('Alex’s', 'Alex', 2031)])
   })
 })

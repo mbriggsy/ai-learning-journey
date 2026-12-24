@@ -20,18 +20,18 @@ export function turning65Line(person: Pick<TablePerson, 'mid' | 'currentAge' | '
   return cover === 'medicare' ? slots.healthTurning65Medicare(year, person.mid, 12 - before) : null
 }
 
-/** What a blank birth month does to that year, for Health Care: the run counts it on Medicare whole. Null in any other year.
- *  Only for a year `bought` cover would have opened: where cover at work runs into it, or no price is entered, the months before
- *  the birthday are no cost of B9's. */
-export function turning65BlankLine(
-  person: Pick<TablePerson, 'mid' | 'possessive' | 'currentAge' | 'birthMonth'>,
-  t: number,
-  cover: PremiumCover,
-  year: number,
-  bought: boolean,
-): string | null {
-  if (t === 0 || person.currentAge + t !== 65 || person.birthMonth !== undefined || cover !== 'medicare' || !bought) return null
-  return slots.healthTurning65Blank(person.possessive, person.mid, year)
+/** Whether a blank birth month has the run count that year on Medicare whole, for Health Care. False in any other year. Only for a
+ *  year `bought` cover would have opened: where cover at work runs into it, or no price is entered, the months before the
+ *  birthday are no cost of B9's. */
+export const turning65Blank = (person: Pick<TablePerson, 'currentAge' | 'birthMonth'>, t: number, cover: PremiumCover, bought: boolean): boolean =>
+  t !== 0 && person.currentAge + t === 65 && person.birthMonth === undefined && cover === 'medicare' && bought
+
+/** What the blank month does to those years ({@link turning65Blank}), in their order: one line for the two of them. */
+export function turning65BlankLine(blank: readonly { readonly person: Pick<TablePerson, 'mid' | 'possessive'>; readonly year: number }[]): string | null {
+  const [first, second] = blank.map(({ person, year }) => ({ mid: person.mid, possessive: person.possessive, year }))
+  if (first === undefined) return null
+  if (second === undefined) return slots.healthTurning65Blank(first.possessive, first.mid, first.year)
+  return slots.healthTurning65BlankBoth(first, second.year === first.year ? null : second)
 }
 
 /** A year table's own notes for one of its rows. */

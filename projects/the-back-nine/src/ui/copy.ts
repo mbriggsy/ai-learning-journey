@@ -4689,6 +4689,8 @@ export const copy = {
   /** Timed on his laptop, 2026-12-24, from the press to the answer: 4 s all retired, 10 s still working, 30 s on the slowest
    *  made-up plan (two stop years). */
   claimsSearchTime: 'It can take a minute or two. You can read the rest of B9 while it works. If you change or save your plan, it stops.',
+  /** On a phone or tablet the search has two workers at most (`runPoolSizeFor`), each slower than the laptop's. */
+  claimsSearchTimeTouch: 'On a phone or tablet it can take several minutes. You can read the rest of B9 while it works. If you change or save your plan, it stops.',
   claimsSearchCancel: 'Cancel',
   claimsSearchDoneSpoken: 'B9 has tried every starting age. What it found is on Social Security, under Every age.',
   claimsSearchFailed: 'B9 couldn’t finish trying the ages. Your plan hasn’t changed.',
@@ -4697,8 +4699,6 @@ export const copy = {
   claimsSearchHeroStands: 'Your plan’s ages',
   /** The first count named a pair, and the plan's own futures did not bear it out (at the full count, or at the size its bar
    *  would print). */
-  /** On a phone or tablet the search has two workers at most (`runPoolSizeFor`), each slower than the laptop's. */
-  claimsSearchTimeTouch: 'On a phone or tablet it can take several minutes. You can read the rest of B9 while it works. If you change or save your plan, it stops.',
   claimsSearchAheadOnce: 'Other ages were clearly ahead on one count, but not on every count B9 made. So B9 puts no other ages ahead of your plan’s.',
   claimsSearchPaysMost: 'No other ages B9 tried pay more lifetime Social Security in the steady market.',
   claimsSearchMostPaid: 'Most Social Security',
@@ -12801,6 +12801,9 @@ export const slots = {
    *  and which way that errs depends on the discount. */
   healthTurning65Blank: (possessive: string, mid: string, year: number): string =>
     `While ${possessive} birth month is blank, B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that. Add the month under Profile → Family.`,
+  /** Both months blank, and both years whole: one line for the two. `second` is null where they turn 65 in one year. */
+  healthTurning65BlankBoth: (first: { readonly mid: string; readonly year: number }, second: { readonly mid: string; readonly year: number } | null): string =>
+    `Both birth months are blank. So B9 counts ${second === null ? `the two of you on Medicare for all of ${first.year}` : `${first.mid} on Medicare for all of ${first.year}, and ${second.mid} for all of ${second.year}`}. The months before those birthdays can cost more or less than that. Add both under Profile → Family.`,
   healthPersonNoPremium: (mid: string, span: string): string =>
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>

@@ -261,7 +261,8 @@ export function estateView(input: EstateInput): EstateView {
         year: start + t,
         heading: first ? slots.estateHeading(passes(meta.people[gone]!), start + t) : together ? slots.estateHeadingBoth(start + t) : slots.estateHeading(slots.estateThen(passes(survivor)), start + t),
         box: {
-          title: first ? slots.estateSurvivorHas(survivor.mid, survivor.you) : copy.estateHeirsGet,
+          // Below $0 the total is a debt, and no heir gets one.
+          title: first ? slots.estateSurvivorHas(survivor.mid, survivor.you) : total !== null && total < 0 ? copy.estateWhatIsLeft : copy.estateHeirsGet,
           lines,
           total: { id: 'total', label: copy.estateTotal, figure: total === null ? copy.estateNotKnown : about(total), value: total },
         },
@@ -292,13 +293,16 @@ export function estateView(input: EstateInput): EstateView {
     taxedValue: taxed?.[i] ?? 0,
   }))
 
+  // An HSA's money the run stops counting when the rest runs out: still theirs, so no sentence says they have none.
+  const hsaLeft = after !== null && 'years' in after && after.years[0] !== undefined && after.years[0].kind !== 'retired' ? (after.years[0].hsaLeft ?? 0) : 0
+
   // ── The years between ──
   const ranOutT = ranOutRow?.t ?? null
   const between =
     one === null
       ? null
       : ranOutT !== null && ranOutT <= t1
-        ? heldFrom !== null
+        ? heldFrom !== null || hsaLeft >= 1
           ? slots.estateBetweenYears(survivor.mid, survivor.you, t2 - t1)
           : slots.estateBetweenNone(survivor.mid, survivor.you, t2 - t1)
         : ranOutT !== null
@@ -310,7 +314,6 @@ export function estateView(input: EstateInput): EstateView {
   const unpaidT = loansUnpaidFrom(rows, after)
   const blankLoans = shown.filter(({ s }) => s.loansOwed === null)
   const next = unansweredNext(t2)
-  const hsaLeft = after !== null && 'years' in after && after.years[0] !== undefined && after.years[0].kind !== 'retired' ? (after.years[0].hsaLeft ?? 0) : 0
   const saleName = (h: PlanHome): string => h.name ?? copy.careSaleName
   const why = [
     ...(shown.some(({ t }) => isHeld(t)) ? [slots.estateHeld(start + heldFrom!)] : []),
@@ -318,12 +321,15 @@ export function estateView(input: EstateInput): EstateView {
     ...shown.flatMap(({ t, s }) => (!loansOff(t) && s.loansOwed !== null && s.loansOwed > 0 ? [slots.estateLoansNotOff(start + t, grouped.format(s.loansOwed))] : [])),
     ...(two.total !== null && two.total < 0 ? [copy.estateBelowZero] : []),
     ...next.map((h) => slots.estateNextMissing(start + h.soldT!)),
-    ...homes.flatMap((h) => {
-      if (h.saleLeftOut) return [slots.netWorthSaleLeftOut(saleName(h), h.kind === 'care' ? start + careSaleTOf(draft, meta)! : draft.oneTimeInflows!.find((i) => i.id === h.id)!.year)]
-      if (h.kind === 'care' && h.soldT === null) return [copy.netWorthCareNever]
-      if (h.boughtAfter !== undefined) return [slots.netWorthBoughtAfter(saleName(h), start + h.fromT, h.boughtAfter)]
-      return h.unplaced !== undefined && h.soldT !== null && h.soldT <= t2 ? [slots.estateUnplaced(start + h.soldT, saleName(h), grouped.format(h.unplaced))] : []
-    }),
+    // Each home, everything a reader would trip over (`netWorthTab.ts`' own cases).
+    ...homes.flatMap((h) => [
+      ...(h.boughtAfter !== undefined ? [slots.netWorthBoughtAfter(saleName(h), start + h.fromT, h.boughtAfter)] : []),
+      ...(h.saleLeftOut ? [slots.netWorthSaleLeftOut(saleName(h), h.kind === 'care' ? start + careSaleTOf(draft, meta)! : draft.oneTimeInflows!.find((i) => i.id === h.id)!.year)] : []),
+      ...(h.kind === 'care' && h.soldT === null && !h.saleLeftOut ? [copy.netWorthCareNever] : []),
+      ...(h.unplaced !== undefined && h.soldT !== null && h.soldT <= t2
+        ? [slots.estateUnplaced(start + h.soldT, saleName(h), grouped.format(h.unplaced), h.kind === 'care', shown.some(({ t }) => t < h.soldT!))]
+        : []),
+    ]),
     ...(homeKnown && draft.homeKept === undefined ? [copy.netWorthOtherHome] : []),
     ...(payout !== null && payout.dollars < 1 && ranOutT !== null && ranOutT <= t1 + 1 ? [slots.estatePayoutLeftOut(payout.name)] : []),
     ...(hsaLeft >= 1 && ranOutT !== null ? [slots.afterRunOutHsaNote(grouped.format(Math.round(hsaLeft)))] : []),
@@ -337,7 +343,9 @@ export function estateView(input: EstateInput): EstateView {
     ...(has((id) => id === 'taxable') ? [{ label: copy.workbenchSourceTaxable, words: copy.estateTaxTaxable }] : []),
   ]
   const ownsLoans = shown.some(({ s }) => s.step.box.lines.some((l) => l.id === 'loans' && l.value !== null))
-  const policies = (draft.lifeInsuranceByPerson ?? []).some((p) => p !== null)
+  const policies = (draft.lifeInsuranceByPerson ?? []).some((p) => p?.paysOther === true)
+  // What a purchase or a new loan buys is in no total here, though the loan comes off.
+  const buysLater = (meta.purchaseYears ?? []).length > 0 || loans.some((l) => l.startsThen === true)
   const floor = meta.track === 'floor' ? slots.mapsFloorTrack(answerOnEssentials(meta)) : ''
 
   return {
@@ -345,7 +353,7 @@ export function estateView(input: EstateInput): EstateView {
     market,
     updating: updating ? copy.mapsUpdating : null,
     lines: [input.market === 'steady' ? copy.workbenchSteadyWhatFile : roughCaption([{ name: copy.workbenchRailPlanLabel, meta }], input.roughYears, 'page'), lifespansLine(meta.people)],
-    ranOut: ranOutT === null ? null : slots.netWorthRanOut(start + ranOutT, shown.some(({ t }) => at(t).homesTotal > 0)),
+    ranOut: ranOutT === null ? null : slots.netWorthRanOut(start + ranOutT, shown.some(({ t }) => t >= ranOutT && at(t).homesTotal > 0)),
     first: one?.step ?? null,
     between,
     second: two.step,
@@ -359,6 +367,8 @@ export function estateView(input: EstateInput): EstateView {
       copy.estateOwnForms,
       ...(one === null ? [] : [slots.estateAllToOne(survivor.mid, goesAway.some(Boolean))]),
       copy.estateBeforeTax,
+      copy.estateLeavesOutThings,
+      ...(buysLater ? [copy.estateLeavesOutBought] : []),
       ...(two.taxed > 0 && ownsLoans ? [copy.estateLoansFirst] : []),
       ...(policies ? [copy.estateLifeFirstOnly] : []),
       ...(one?.step.elsewhere.length || two.step.elsewhere.length ? [copy.estateElsewhereWhy] : []),

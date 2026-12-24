@@ -5689,24 +5689,28 @@ export const copy = {
   estateNotKnown: 'Not known',
   estateLoans: 'Loans still owed',
   estateHeirsGet: 'What your heirs get',
+  estateWhatIsLeft: 'What is left',
   estateElsewhereTitle: 'Goes to someone else',
   estateElsewhereWhy: 'You marked an inherited IRA to go to someone else. B9 counts it in no other box from there.',
   estateNoHeirs: 'Enter your heirs to see what each one gets.',
   estateNoHeirsReadOnly: 'Your plan names no heirs yet.',
   estateNoHeirsDoor: 'Enter your heirs',
   estateHeirsDoor: 'Change your heirs',
-  estateHomeAsk: 'These figures are your savings only. To add your home, enter what it is worth. If you own no home, enter 0.',
-  estateHomeAskReadOnly: 'These figures are your savings only. Your plan doesn’t say what your home is worth.',
+  estateHomeAsk: 'These figures leave out your home. To add it, enter what it is worth. If you own no home, enter 0.',
+  estateHomeAskReadOnly: 'These figures leave out your home. Your plan doesn’t say what it is worth.',
   estateBelowZero: 'Your loans are more than what is left, so your heirs get $0. They don’t owe the rest.',
   estateLoansUnread: 'B9 doesn’t know what you owed before the date of the loan balance you entered.',
   estateKindsTitle: 'The income tax your heirs pay',
-  estateTaxPretax: 'A person pays income tax on all of it. A charity pays none.',
+  /** B9 asks for no after-tax money in an IRA, and that part is not taxed again (Publication 590-B, "IRA with basis"). */
+  estateTaxPretax: 'B9 takes it that a person pays income tax on all of it. A charity pays none.',
   estateTaxHsa: 'A person pays income tax on all of it. A charity pays none.',
-  estateTaxRoth: 'No income tax, once your first Roth account is five years old.',
+  estateTaxRoth: 'No income tax, once the Roth is five years old.',
   estateTaxTaxable: 'No income tax on its growth before the second of you passes.',
   estateNotesTitle: 'About these figures',
   estateLeavesOut: 'B9 leaves out estate tax, inheritance tax and trusts.',
   estateBeforeTax: 'Every figure is before any tax your heirs pay.',
+  estateLeavesOutThings: 'These figures leave out cars, land and a business.',
+  estateLeavesOutBought: 'They also leave out anything you buy with a purchase or a new loan, a home included. So they can look lower than they really are.',
   estateLoansFirst: 'B9 takes the loans off your home and your other savings first, before pre-tax accounts and HSAs.',
   estateLifeFirstOnly: 'B9 counts life insurance only when the first of you passes. It adds nothing when the second does.',
   estateYearEnd: 'Each step shows the end of its year, in today’s dollars.',
@@ -13438,8 +13442,11 @@ export const slots = {
   estateLoansNotOff: (year: number, fig: string): string => `At the end of ${year}, you still owe about $${fig} on your loans. B9 hasn’t taken it off, because it doesn’t count every home.`,
   estateNextMissing: (year: number): string =>
     `Your home sells in ${year}, and your plan doesn’t say what your next home is worth. So these figures leave that home out. Enter it in the home sale, under Profile → Income.`,
-  estateUnplaced: (year: number, home: string, fig: string): string =>
-    `In ${year}, about $${fig} of the sale price (${home}) goes to neither your savings nor your next home. These figures leave it out from then on.`,
+  /** `before`: a step shown comes before the sale, so it counts the whole price. */
+  estateUnplaced: (year: number, home: string, fig: string, care: boolean, before: boolean): string =>
+    `In ${year}, about $${fig} of the sale price (${home}) goes to ${care ? 'something other than your savings' : 'neither your savings nor your next home'}. ${
+      before ? `If it goes to a loan, the figures before ${year} are too high. To fix that, add the loan under Profile → Net Worth.` : 'These figures leave it out from then on.'
+    }`,
   heirNumbered: (n: number): string => `Heir ${n}`,
   heirDelete: (name: string): string => `Delete ${name}`,
   /** `whole`: every heir has a share and they add to 100%. */

@@ -2319,7 +2319,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     estateLoansUnpaid: slots.estateLoansUnpaid(2041),
     estateLoansNotOff: slots.estateLoansNotOff(2050, '30,000'),
     estateNextMissing: slots.estateNextMissing(2036),
-    estateUnplaced: slots.estateUnplaced(2036, 'Selling the house', '50,000'),
+    estateUnplaced: [slots.estateUnplaced(2036, 'Selling the house', '50,000', false, true), slots.estateUnplaced(2036, 'Your home', '50,000', true, false)].join(' '),
     heirNumbered: slots.heirNumbered(1),
     heirDelete: slots.heirDelete('Riley'),
     heirsSum: [slots.heirsSum('100%', true), slots.heirsSum('90%', false)].join(' '),

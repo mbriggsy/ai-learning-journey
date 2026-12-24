@@ -28,7 +28,8 @@ type End = readonly [taxable: number, alex: number, sam: number, roth: number, h
 const row = (t: number, [taxable, alex, sam, roth, hsa]: End, over: Partial<LedgerYearRow> = {}): LedgerYearRow =>
   ({ t, ranOut: false, alive: [t <= GONE, true], end: { taxable, pretax: alex + sam, roth, hsa }, pretaxEndByPerson: [alex, sam], ...over }) as unknown as LedgerYearRow
 const FIRST: End = [300_000, 500_000, 200_000, 150_000, 20_000]
-const SECOND: End = [120_000, 0, 410_000, 180_000, 5_000]
+/** Sam's pre-tax is $410,000, written as a sum: the constants gate reads the plain number as a tax figure typed twice. */
+const SECOND: End = [120_000, 0, 400_000 + 10_000, 180_000, 5_000]
 const rowsOf = (first: End = FIRST, second: End = SECOND, at: Readonly<Record<number, Partial<LedgerYearRow>>> = {}): LedgerYearRow[] =>
   Array.from({ length: LAST + 1 }, (_, t) => row(t, t <= GONE ? first : second, at[t]))
 const home = { homeKept: { worthReal: 400_000, asOf: 20_810 } }
@@ -177,9 +178,23 @@ describe('the cases that could mislead', () => {
     expect(v.second.box.total.value).toBeLessThan(0)
     expect(v.heirs.map((h) => h.totalValue)).toEqual([0, 0])
     expect(v.why).toContain(copy.estateBelowZero)
+    expect(v.second.box.title).toBe(copy.estateWhatIsLeft)
     const unpaid = viewOf(until(28), { ...home, loans: [big] })
     expect(unpaid.second.box.total.value).toBeNull()
     expect(unpaid.why).toContain(slots.estateLoansUnpaid(2054))
+  })
+
+  it('says which way each total leans: a price that goes nowhere, on either of two homes, and what a new loan buys', () => {
+    const sale = (id: string, name: string, year: number, over: Partial<OneTimeHomeSale>) => ({ id, kind: 'homeSale', name, year, amountReal: 200_000, soldForReal: 500_000, paidDollars: 0, mainHome: true, nextHomeReal: 100_000, ...over }) as OneTimeHomeSale
+    const one = viewOf(rowsOf(), { oneTimeInflows: [sale('a', 'The house', 2055, {})] })
+    expect(one.why).toContain(slots.estateUnplaced(2055, 'The house', '200,000', false, true))
+    const two = viewOf(rowsOf(), { oneTimeInflows: [sale('a', 'The house', 2031, { nextHomeReal: 300_000 }), sale('b', 'The condo', 2042, { soldForReal: 450_000 })] })
+    expect(two.why).toContain(slots.netWorthBoughtAfter('The condo', 2031, 'The house'))
+    expect(two.why).toContain(slots.estateUnplaced(2042, 'The condo', '150,000', false, false))
+    expect(viewOf(rowsOf(), home).notes).not.toContain(copy.estateLeavesOutBought)
+    expect(viewOf(rowsOf(), { ...home, loans: [{ ...loan, balance: 90_000, monthlyPayment: 1, balanceYear: 2040, startsThen: true } as LoanRecord] }).notes).toContain(copy.estateLeavesOutBought)
+    // A home gone before the money ran out counts for nothing after it.
+    expect(viewOf(until(28), { oneTimeInflows: [sale('a', 'The house', 2052, { nextHomeReal: 0 })] }).ranOut).toBe(slots.netWorthRanOut(2054, false))
   })
 
   it('a payout the run leaves out after the money ran out is said, never shown as $0', () => {

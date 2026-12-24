@@ -24,7 +24,7 @@ Profile → Family (`drawers/heirsFields.ts`), saved as `heirs` at schema versio
 - **Life insurance** pays at the end of the year after the first death: step one adds it from that next row, with its year. It
   pays nothing at the second.
 - **The tax lines** (read against IRS Publications 590-B and 969): a person pays income tax on pre-tax and HSA money and a
-  charity pays none; Roth, none once the first Roth is five years old; Taxable, none on growth before the second death. No year
+  charity pays none (B9 asks for no after-tax money in an IRA, so it says "takes it that"); Roth, none once it is five years old; Taxable, none on growth before the second death. No year
   limit on withdrawals is stated, because it differs by heir.
 - **Shares** are whole hundredths of a percent (`src/shared/heirs.ts`): every heir has one and they add to exactly 100, or none has
   and they are equal. B9 never changes a share by itself.

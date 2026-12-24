@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert } from 'lucide-react'
 import { ALL_SHARES } from '@shared/heirs'
-import { NAME_CEILING } from '@shared/nameBounds'
+import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { idsInUse } from '@shared/stableIds'
 import { Button, PercentInput, TextInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
@@ -78,7 +78,7 @@ export function HeirsDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed
                     <TextInput
                       label={slots.heirNumbered(i + 1)}
                       value={r.name}
-                      maxLength={NAME_CEILING}
+                      maxLength={ACCOUNT_NAME_CEILING}
                       autoComplete="off"
                       readOnly={readOnly}
                       onCommit={(name) => {

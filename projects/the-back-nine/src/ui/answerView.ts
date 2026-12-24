@@ -165,6 +165,8 @@ function dateBand(
   readonly bandAges?: (yearsFromNow: number) => string
   readonly spendLevels?: SpendLevels
   readonly workingYearFigure?: WorkingYearFigureBesideQuote
+  /** The plan is for the one left; `b9sFigure`: its working years still count at B9's share of a figure typed for two. */
+  readonly forOne?: { readonly b9sFigure: boolean }
   /** Retirement expenses start at the first of two stops. */
   readonly spendsFromFirst?: true
   readonly loans?: LoansBesideSpending
@@ -243,7 +245,7 @@ function dateBand(
   const care = careBesideSpending(draft)
   // The purchases the plan still charges, on the same terms.
   const purchaseNames = purchasesToCome(draft).map((p) => p.name)
-  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(purchaseNames.length > 0 ? { purchaseNames } : {}), ...(spendsFromFirstStop(draft) ? { spendsFromFirst: true as const } : {}), ...(care === false ? {} : { care: care === 'stops' && draft.people.length === 1 ? ('stops-one' as const) : care }) }
+  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(draft.forOne !== undefined ? { forOne: { b9sFigure: draft.forOne.forTwo.working } } : {}), ...(loans !== undefined ? { loans } : {}), ...(purchaseNames.length > 0 ? { purchaseNames } : {}), ...(spendsFromFirstStop(draft) ? { spendsFromFirst: true as const } : {}), ...(care === false ? {} : { care: care === 'stops' && draft.people.length === 1 ? ('stops-one' as const) : care }) }
 }
 
 /** {@link UnstyledFan} on the answered draft, presence-keyed: a plan with no style carries none. */
@@ -447,6 +449,7 @@ export type FuckOffDateView =
       /** W8-R7 (`docs/plans/features/typed-below-walk8-form-build-spec.md`, U3): the figure the run counts a working
        *  year at, beside today's quote, where the two print differently (`workingYearFigureBesideQuote`); absent where
        *  they print alike or the run carries no W. The full-budget caption names both. */
+      readonly forOne?: { readonly b9sFigure: boolean }
       readonly workingYearFigure?: { readonly figure: string; readonly quote: string; readonly last: boolean }
       /** Gap 4's U13 (R12): the plan's loans, which come on top of every figure the track note quotes (a working year's,
        *  the spending, the budget's two levels); absent without a loan. */

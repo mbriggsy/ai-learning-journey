@@ -139,6 +139,8 @@ export interface SourceAccount {
   readonly name?: string
   readonly kind: AccountKind
   readonly ownerIndex: number
+  /** It was the late one's, on a plan for the one left: it keeps their name. */
+  readonly late?: true
   readonly valueToday: number
 }
 
@@ -168,7 +170,7 @@ export function accountSources(d: ScenarioDraft): AccountSources {
   const pick = (keep: (a: EnteredAccount) => boolean): SourceAccount[] =>
     d.enteredAccounts.flatMap((a, index) =>
       // A balance still owed (note 27) counts $0 in a total shown; no run reads these while one is owed (`buildParams`).
-      keep(a) ? [{ index, ...(a.name !== undefined ? { name: a.name } : {}), kind: a.kind, ownerIndex: a.ownerIndex, valueToday: a.valueToday ?? 0 }] : [],
+      keep(a) ? [{ index, ...(a.name !== undefined ? { name: a.name } : {}), kind: a.kind, ownerIndex: a.ownerIndex, ...(a.id !== undefined && d.forOne?.lateIds.includes(a.id) === true ? { late: true as const } : {}), valueToday: a.valueToday ?? 0 }] : [],
     )
   const inBucket = (bucket: KindBucket) => (a: EnteredAccount) => KIND_TO_BUCKET[a.kind] === bucket
   return {

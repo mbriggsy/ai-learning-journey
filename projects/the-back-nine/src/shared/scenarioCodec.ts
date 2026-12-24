@@ -254,7 +254,7 @@ import {
 } from './model'
 import { EMPLOYER_DEPOSIT_FIELD } from './depositSteps'
 import { ALL_SHARES, shareHundredths } from './heirs'
-import { undoPassed } from './passed'
+import { undoPassed, withCard } from './passed'
 import { PAST_CATEGORIES_MAX, PAST_DOLLARS_MAX, PAST_MONTHS_MAX, PAST_NAME_MAX, PLAN_NOTES_MAX } from './nameBounds'
 import { itemizedWorkingCostReal, pretaxOver, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
@@ -1590,7 +1590,13 @@ function checkPassed(o: Obj, p: string): void {
     needObject(since[card], `${p}.savedSince.${card}`)
   }
   try {
-    checkV3Fields(undoPassed(o as Parameters<typeof undoPassed>[0]) as unknown as Obj)
+    // A couple who had not entered their spending yet held no figure to give back: Undo asks for it again, so that card alone is
+    // checked as the plan holds it now.
+    const held = (since as { readonly retirement?: object }).retirement
+    const couple = undoPassed(o as Parameters<typeof undoPassed>[0])
+    const blank = held !== undefined && !('annualSpendingReal' in held)
+    const unit = held !== undefined && !('spendEntryPeriod' in held) ? { spendEntryPeriod: o.spendEntryPeriod } : {}
+    checkV3Fields((blank ? withCard(couple, 'retirement', o, o.health as object) : { ...couple, ...unit }) as unknown as Obj)
   } catch (e) {
     if (e instanceof Corrupt) throw new Corrupt(`${p}.savedSince: the couple's plan it gives back: ${e.detail}`)
     throw e

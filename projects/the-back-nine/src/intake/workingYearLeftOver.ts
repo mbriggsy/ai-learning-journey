@@ -48,6 +48,7 @@ import {
   type TypedBelowSurvivorFrame,
   type TypedBelowYearGroup,
   type WorkingCostAct,
+  saidToOne,
 } from '@ui/copy'
 import { plainNote, type GateDoor, type NoteDoor, type NoteParts, type NoteSegment } from '@ui/noteParts'
 import { formatMoney, formatMoneyPair } from './moneyFormat'
@@ -511,11 +512,12 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   const beside = careBesideSpending(d)
   const care = beside === false ? '' : ` ${copy.careOnTopNote}${beside === 'stops' ? ` ${d.people.length === 1 ? copy.careStopsNoteOne : copy.careStopsNote}` : ''}`
   const onTop = `${care}${purchasesToCome(d).length > 0 ? ` ${copy.purchasesOnTopNote}` : ''}`
+  const toOne = (s: string): string => (d.people.length === 1 ? saidToOne(s) : s)
   if (!fromSpending && hasRatedLineAtYearZero(d.budget)) {
     if (first) return (loans ? copy.workingCostStaleAfterFirstRatedLoans : copy.workingCostStaleAfterFirstRated) + onTop
-    return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + onTop
+    return toOne(loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + onTop
   }
-  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans, first) + onTop
+  return toOne(slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans, first)) + onTop
 }
 /** The either-way lead, in the draft's act (`WORKING_COST_ACT_COPY`). */
 const eitherWayLead = (d: ScenarioDraft): string => copy[WORKING_COST_ACT_COPY[workingYearCostAct(d)].eitherWay]
@@ -793,6 +795,8 @@ export type TypedBelowSeatHost = 'sheet'
  *  `workingYearCostForRun`'s `'unpriced'` proof — the same conjunct that silences W's stale line on the gate) the line
  *  would claim a working year the answer never counts; `'unknown'` keeps it (fail-safe, as there). */
 function freshTypedBelow(d: ScenarioDraft): ReturnType<typeof workingYearCostTypedBelowQuote> {
+  // B9's own share of a figure typed for two: nobody entered it, so nobody is told it looks low.
+  if (d.forOne?.forTwo.working === true) return null
   const t = workingYearCostTypedBelowQuote(d)
   if (t === null || isWorkingYearCostStale(d) || runReadsNoW(d)) return null
   return t
@@ -1279,7 +1283,8 @@ export interface TypedBelowLineStructure {
 export function workingYearCostTypedBelowStructure(d: ScenarioDraft, host: TypedBelowHost): TypedBelowLineStructure | null {
   const t = freshTypedBelow(d)
   if (t === null) return null
-  const counts = typedBelowCounts(t, TYPED_BELOW_NOUN[host.kind])
+  const said = typedBelowCounts(t, TYPED_BELOW_NOUN[host.kind])
+  const counts = d.people.length === 1 ? saidToOne(said) : said
   // The moved clause BEFORE every early return (the walk-9 form council's call (1a), its landmine): with the clause
   // assigned to this line, an arm that returned before reading it would print the moved fact nowhere, and nothing would
   // throw. Every arm below carries it where the host does.

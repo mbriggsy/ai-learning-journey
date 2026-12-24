@@ -1282,7 +1282,7 @@ export function netWorthView(typed: ScenarioDraft, agedBalancesYear: number | un
   const loanRows = loans.map((l) => ({
     id: `loan-${l.id}`,
     name: l.name,
-    meta: (l.startsThen === true ? slots.loanRowStarts : slots.loanRowMeta)(loanOwnerWords(d, l.owner), monthYearWords(l.balanceYear, l.balanceMonth)),
+    meta: (l.startsThen === true ? slots.loanRowStarts : slots.loanRowMeta)(d.forOne?.lateIds.includes(l.id) === true ? tablePerson(d, 1, 0, 0).label : loanOwnerWords(d, l.owner), monthYearWords(l.balanceYear, l.balanceMonth)),
     detail: loanOwedNow(l, now) ? loanEndWords(l) : slots.loanRowToBorrow(dollars(l.balance), loanEndWords(l)),
     balance: loanOwedNow(l, now) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
     target: { kind: 'loan', id: l.id } as const,

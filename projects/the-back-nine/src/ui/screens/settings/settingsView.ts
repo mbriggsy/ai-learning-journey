@@ -219,7 +219,7 @@ export function settingsRows(
     seat: 'drawdown',
     name: copy.assumptionDrawdownName,
     values: [policyWords(d.drawdownPolicy, d.drawdownOrder)],
-    lines: [copy[POLICY_HELP[d.drawdownPolicy]], ...(d.setWithdrawals ?? []).flatMap((w) => [slots.settingsSetSaid(setWithdrawalSaid(d, w)), ...setWithdrawalYearNotes(d, w)]), ...((d.setWithdrawals ?? []).length > 0 ? [copy.cashFlowsSetNote] : [])],
+    lines: [copy[POLICY_HELP[d.drawdownPolicy]], ...(d.setWithdrawals ?? []).flatMap((w) => [slots.settingsSetSaid(setWithdrawalSaid(d, w)), ...setWithdrawalYearNotes(d, w)]), ...(d.forOne?.lateSetWithdrawal === true ? [slots.setWithdrawalsLate(tablePerson(d, 1, 0, 0))] : []), ...((d.setWithdrawals ?? []).length > 0 ? [copy.cashFlowsSetNote] : [])],
     ...trayDoor((t) => t.enteredAccounts.length > 0, {
       kind: 'tray',
       lever: 'withdrawal-order',

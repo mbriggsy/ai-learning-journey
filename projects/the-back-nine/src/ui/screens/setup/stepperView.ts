@@ -215,7 +215,7 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
     case 'family': {
       // The heirs are Profile's own card, never a first-run question: no run reads them.
       const base = familyView(d)
-      return { kind: 'cards', view: { ...base, cards: base.cards.filter((c) => c.id !== 'heirs'), intro: copy.setupIntroFamily } }
+      return { kind: 'cards', view: { ...base, cards: base.cards.filter((c) => c.id !== 'heirs'), intro: d.passed === undefined ? copy.setupIntroFamily : base.intro } }
     }
     case 'income':
       return { kind: 'cards', view: { ...incomeView(d, false, balances), intro: copy.setupIntroIncome } }
@@ -247,7 +247,8 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
         kind: 'cards',
         view: {
           ...base,
-          intro: !isDateRoute(d) ? copy.setupIntroExpenses : spendsFromFirstStop(d) ? copy.setupIntroExpensesFirst : copy.setupIntroExpensesWorking,
+          // On a plan for the one left, Expenses' own intro already speaks to one.
+          intro: d.passed !== undefined ? base.intro : !isDateRoute(d) ? copy.setupIntroExpenses : spendsFromFirstStop(d) ? copy.setupIntroExpensesFirst : copy.setupIntroExpensesWorking,
           // The W question alone here: the money picture comes last, on Goals (the header).
           cards: base.cards.map((c) => (c.target.kind === 'working-cost' ? { ...c, target: { kind: 'working-cost', costOnly: true } } : c)),
         },

@@ -25,15 +25,39 @@ import { lastYearOf } from '@intake/setWithdrawals'
 import { purchaseYears } from '@intake/purchases'
 import { everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
-import type { ScenarioDraft } from '@store/memoryModel'
+import { PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
+import { livingOf, undoPassed, withCard } from '@shared/passed'
+import { cardFigures, spendingSavedForOne } from '@intake/applyForOne'
+import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { asOfYear } from '@store/setupDraft'
 import type { MovedFigure } from './copy'
 
 export type PlanMover = 'drawer' | 'pick-up'
 
-/** The plan as of `year`. The SAME object where the calendar has not passed its first year. */
+/** The plan as of `year`. The SAME object where the calendar has not passed its first year.
+ *
+ *  WHERE ONE OF THE TWO HAS PASSED, two plans move: the couple's, by its own rules, so Undo gives back what it would have been;
+ *  and the plan as marked, for the cards saved for one since. A list of lines whose years count from the first year for one, and
+ *  not for the couple (only the late one still worked), is saved as one person's here, so each keeps its own years. */
 export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): ScenarioDraft {
   if (year <= d.startCalendarYear) return d
+  if (d.passed === undefined) return movedPlan(d, year, by)
+  const couple = movedPlan(undoPassed(d), year, by)
+  const retired = (p: { readonly workStatus?: string | undefined }): boolean => p.workStatus === 'retired'
+  const linesPart = d.budget !== undefined && !d.people.every(retired) && livingOf<PersonDraft>(d).every(retired)
+  const marked = linesPart ? spendingSavedForOne(d) : d
+  const { savedSince, ...mark } = marked.passed!
+  const cards = PASSED_CARDS.filter((c) => savedSince?.[c] !== undefined)
+  const moved = movedPlan(marked, year, by)
+  const forOne = new Map((moved.keptWhatIfs ?? []).filter((k) => k.madeForOne === true).map((k) => [k.id, k]))
+  return {
+    ...cards.reduce((o, c) => withCard(o, c, moved, moved.health), couple),
+    ...(couple.keptWhatIfs !== undefined ? { keptWhatIfs: couple.keptWhatIfs.map((k) => forOne.get(k.id) ?? k) } : {}),
+    passed: { ...mark, ...(cards.length > 0 ? { savedSince: Object.fromEntries(cards.map((c) => [c, cardFigures(couple, c)])) as CoupleFiguresV49 } : {}) },
+  }
+}
+
+function movedPlan(d: ScenarioDraft, year: number, by: PlanMover): ScenarioDraft {
   const dated = by === 'pick-up' ? { ...d, enteredAccounts: withUndatedFrom(d.enteredAccounts, d.startCalendarYear) } : d
   const moved = asOfYear(withoutTurned65(dated), year)
   // The budget moved: only a retired couple's does (`asOfYear` leaves the others the same list).

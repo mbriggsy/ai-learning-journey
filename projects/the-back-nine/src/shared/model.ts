@@ -4952,11 +4952,12 @@ export interface CoupleFiguresV49 {
     readonly budget?: readonly BudgetLineItem[]
     readonly holdFigureReal?: number
     readonly survivorSpendingRatio?: number
+    readonly spendingStyle?: CurrentScenario['spendingStyle']
     readonly oopMedicalAnnual?: number
   }
   readonly working?: { readonly workingYearCost?: WorkingYearCostV3; readonly workingYearLeftOver?: WorkingYearLeftOverV5; readonly workingYearCostStarted?: WorkingYearCostStartedV23 }
   readonly deductions?: { readonly lossCarryover?: LossCarryover; readonly taxDeductions?: TaxDeductions }
-  readonly health?: Pick<HealthIntakeV3, 'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceQuoteYear' | 'preMedicareCoverByPerson'>
+  readonly health?: Pick<HealthIntakeV3, 'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceQuoteYear' | 'marketplaceArea' | 'preMedicareCoverByPerson'>
 }
 
 /** One of the two has passed (schema version 49; {@link CurrentScenario.passed}). Both people stay in the saved plan, with

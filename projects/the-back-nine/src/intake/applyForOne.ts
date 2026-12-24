@@ -4,25 +4,17 @@
  * for one (its person 0, its stepped-down spending) and are written on the stored plan. With no mark each is what it was.
  */
 import { PASSED_CARDS, type CoupleFiguresV49, type PassedCard, type SetWithdrawal, type WhatIfLeverV6 } from '@shared/model'
+import { CARD_FIELDS } from '@shared/passed'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { countedLoss } from './lossCarryover'
 import { planForOne } from './planForOne'
 import { applyBundle, type AppliedBundle } from './whatIf'
 
-/** The fields each card's Save can replace, as the couple's plan held them: what Undo puts back (`src/shared/passed.ts`). */
-const COUPLE_FIGURES: { readonly [K in PassedCard]: (d: ScenarioDraft) => NonNullable<CoupleFiguresV49[K]> } = {
-  retirement: (d) => ({
-    ...pick(d, ['annualSpendingReal', 'spendEntryPeriod', 'budget', 'holdFigureReal', 'survivorSpendingRatio']),
-    ...pick(d.health, ['oopMedicalAnnual']),
-  }),
-  working: (d) => pick(d, ['workingYearCost', 'workingYearLeftOver', 'workingYearCostStarted']),
-  deductions: (d) => pick(d, ['lossCarryover', 'taxDeductions']),
+/** What one card holds in a plan, as Undo puts it back (`CARD_FIELDS`, `src/shared/passed.ts`). */
+export function cardFigures<K extends PassedCard>(d: ScenarioDraft, card: K): NonNullable<CoupleFiguresV49[K]> {
+  const pick = (from: object, keys: readonly string[]) => keys.flatMap((k) => ((from as Record<string, unknown>)[k] === undefined ? [] : [[k, (from as Record<string, unknown>)[k]]]))
   // The draft's covers can hold a person not yet answered; a saved plan's can't, and neither can what Undo puts back.
-  health: (d) => pick(d.health, ['enrolledPremiumMonthlyToday', 'slcspMonthlyToday', 'marketplaceQuoteYear', 'preMedicareCoverByPerson']) as NonNullable<CoupleFiguresV49['health']>,
-}
-
-function pick<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> {
-  return Object.fromEntries(keys.flatMap((k) => (from[k] === undefined ? [] : [[k, from[k]]]))) as Pick<T, K>
+  return Object.fromEntries([...pick(d, CARD_FIELDS[card].plan), ...pick(d.health, CARD_FIELDS[card].health)]) as NonNullable<CoupleFiguresV49[K]>
 }
 
 /** Is this card's figure still the couple's, on a plan where one of them has passed? */
@@ -32,14 +24,14 @@ export const stillForTwo = (d: Pick<ScenarioDraft, 'passed'>, card: PassedCard):
  *  Counts with nothing changed too, since the same figure can be right for one. With no mark, `after` itself. */
 export function savedForOne(before: ScenarioDraft, after: ScenarioDraft, card: PassedCard): ScenarioDraft {
   if (after.passed === undefined || !stillForTwo(after, card)) return after
-  const since = { ...after.passed.savedSince, [card]: COUPLE_FIGURES[card](before) }
+  const since = { ...after.passed.savedSince, [card]: cardFigures(before, card) }
   // One order whatever was saved first, so two plans with the same cards saved read alike.
   const ordered = Object.fromEntries(PASSED_CARDS.flatMap((c) => (since[c] === undefined ? [] : [[c, since[c]]]))) as CoupleFiguresV49
   return { ...after, passed: { ...after.passed, savedSince: ordered } }
 }
 
 /** The stored plan with the spending the plan for one runs on, as its card's Save would leave it. */
-function spendingSavedForOne(typed: ScenarioDraft): ScenarioDraft {
+export function spendingSavedForOne(typed: ScenarioDraft): ScenarioDraft {
   if (!stillForTwo(typed, 'retirement')) return typed
   const { annualSpendingReal, budget, holdFigureReal } = planForOne(typed)
   const figures = { ...(annualSpendingReal !== undefined ? { annualSpendingReal } : {}), ...(budget !== undefined ? { budget } : {}), ...(holdFigureReal !== undefined ? { holdFigureReal } : {}) }

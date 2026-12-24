@@ -183,22 +183,6 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   if (gap <= 0) return draft
   const aged = (p: PersonDraft): PersonDraft => (p.birthYear === undefined ? p : { ...p, currentAge: year - p.birthYear })
   const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
-  // The couple's figures a card saved for one replaced (schema version 49) move as they would have on the plan.
-  const since = draft.passed?.savedSince
-  const heldLines = since?.retirement?.budget
-  const heldPrices = since?.health
-  const heldTyped = heldPrices !== undefined && heldPrices.marketplaceQuoteYear === undefined && (heldPrices.enrolledPremiumMonthlyToday !== undefined || heldPrices.slcspMonthlyToday !== undefined || heldPrices.preMedicareCoverByPerson?.some((c) => c.premiumMonthlyToday !== undefined) === true)
-  const passed =
-    draft.passed === undefined || since === undefined
-      ? draft.passed
-      : {
-          ...draft.passed,
-          savedSince: {
-            ...since,
-            ...(heldLines !== undefined && draft.people.every((p) => p.workStatus === 'retired') ? { retirement: { ...since.retirement, budget: heldLines.map((l) => lineOn(l, gap)) } } : {}),
-            ...(heldTyped ? { health: { ...heldPrices, marketplaceQuoteYear: draft.startCalendarYear } } : {}),
-          },
-        }
   const converts = rothConversion === undefined ? undefined : rothPlanOn(rothConversion, gap)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health
   const typedPrice =
@@ -213,7 +197,6 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
     ...rest,
     startCalendarYear: year,
     people,
-    ...(passed !== undefined ? { passed } : {}),
     ...(draft.enteredAccounts.some((a) => depositStepIn(a, year) !== undefined) ? { enteredAccounts: draft.enteredAccounts.map((a) => depositsAsOfYear(a, year)) } : {}),
     health: {
       ...health,

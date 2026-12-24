@@ -192,7 +192,7 @@ export interface TableMeta {
   readonly ownMarket?: MarketAssumptions
   readonly people: readonly TablePerson[]
   /** On a plan for the one of a couple who is left: the other one, as a sentence names them, and the year they passed. */
-  readonly passed?: { readonly who: string; readonly year: number }
+  readonly passed?: { readonly who: string; readonly possessive: string; readonly year: number }
   /** Each claim that starts in the plan's years, off the run's own people (a what-if can move one): its claim year as a
    *  sim year, and, where the birth month is in, the month of its first check and the first year with all twelve. Absent
    *  with none ahead. */
@@ -816,7 +816,7 @@ export function tableRequestsOn(
       ...(params.inflationRate !== undefined ? { inflationRate: params.inflationRate } : {}),
       ...(holdsOwnRates(draft) ? { ownMarket: params.market } : {}),
       people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge, params.overlay?.medicareMidFirstYear?.[i] === true)),
-      ...(draft.forOne !== undefined ? { passed: { who: tablePerson(draft, 1, 0, 0).mid, year: draft.forOne.year } } : {}),
+      ...(draft.forOne !== undefined ? { passed: { who: tablePerson(draft, 1, 0, 0).mid, possessive: tablePerson(draft, 1, 0, 0).possessive, year: draft.forOne.year } } : {}),
       ...(() => {
         const claims = claimsAhead(params.people, draft.startCalendarYear, priceShiftOfRun(params), pretaxPremiumTermsOf(params))
         return claims.length === 0 ? {} : { claims }

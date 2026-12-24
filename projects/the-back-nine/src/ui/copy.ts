@@ -6183,6 +6183,7 @@ export const copy = {
   careOddsBox: 'Your retirement expenses stop once everyone still living is in a care home.',
   careOddsSale: 'Your home sells once everyone still living is in a care home.',
   careOddsBoth: 'Your retirement expenses stop and your home sells once everyone still living is in a care home.',
+  errSpendZeroOne: 'Your spending can’t be $0. Enter what you spend.',
   careOddsBoxOne: 'Your retirement expenses stop once you are in a care home.',
   careOddsSaleOne: 'Your home sells once you are in a care home.',
   careOddsBothOne: 'Your retirement expenses stop and your home sells once you are in a care home.',
@@ -7534,6 +7535,11 @@ const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'hea
 /** Where a year's spending comes from once the money is out, then the bills that income pays first, in a sentence of their own
  *  so either stays short however the list grows. The caller adds the last full stop. */
 const ruleIncomeSource = (medicalBlank: boolean): string => `your other income. That income pays these bills first: ${ruleBills(medicalBlank)}`
+
+/** A sentence about the working years, said to one person: a couple's own words, with the two stops made theirs. */
+export const saidToOne = (s: string): string => s.replace(/(after) you both stop working/gi, '$1 you stop working')
+/** …and the working years' figure where it is still B9's own share of one typed for two: nobody entered it. */
+export const workingFigureOfB9 = (s: string): string => s.replace(/, the (last )?figure you entered\./, ', B9’s figure for one person.')
 
 /** When a working plan's Retirement expenses start, as a sentence's opening. */
 const afterWorkStops = (first: boolean): string => (first ? 'After the first of you stops working' : 'After you both stop working')
@@ -14043,6 +14049,8 @@ export const slots = {
   incomeLateAge: (mid: string): string => `Enter the age ${mid} would be that year.`,
   profileDepositsLate: (mid: string): string => `Deposits stopped when ${mid} passed, so there are none to enter.`,
   /** A brokerage account's cost basis: the part that was theirs takes its value on the day they passed (26 U.S.C. §1014). */
+  setWithdrawalsLate: ({ mid, possessive }: { readonly mid: string; readonly possessive: string }): string =>
+    `A withdrawal you set from ${possessive} pre-tax accounts ended when ${mid} passed, so B9 doesn’t count it.`,
   homeSalePaidLate: ({ mid, possessive }: { readonly mid: string; readonly possessive: string }): string =>
     `If you owned this home with ${mid}, ${possessive} share can count at its value on the day ${mid} passed. This figure can then be higher than what you paid. If so, enter the new one.`,
   accountBasisLate: (mid: string): string => `Part of the cost basis may reset to the value on the day ${mid} passed. Ask your broker, and enter the new figure.`,

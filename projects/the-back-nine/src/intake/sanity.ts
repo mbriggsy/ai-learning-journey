@@ -463,7 +463,7 @@ const RULES: readonly SanityRule[] = [
       d.annualSpendingReal !== undefined &&
       Number.isFinite(d.annualSpendingReal) &&
       showsAsZero(d.spendEntryPeriod === 'month' ? d.annualSpendingReal / 12 : d.annualSpendingReal)
-        ? [{ rule: 'spend-zero', field: 'annualSpendingReal', messageKey: 'errSpendZero' }]
+        ? [{ rule: 'spend-zero', field: 'annualSpendingReal', messageKey: d.passed !== undefined || d.people.length === 1 ? 'errSpendZeroOne' : 'errSpendZero' }]
         : [],
   },
   {

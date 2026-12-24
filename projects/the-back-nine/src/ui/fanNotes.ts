@@ -31,7 +31,7 @@ import type { BandFan } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { XAnnotation } from '@viz/bandData'
 import type { FuckOffDateView } from './answerView'
-import { copy, slots } from './copy'
+import { copy, saidToOne, slots, workingFigureOfB9 } from './copy'
 import { raisedFan } from './futureDollars'
 import { futureBuysWords } from './futureDollarsWords'
 import { formatAbsoluteDollar } from './money'
@@ -41,7 +41,7 @@ type DatesView = Extract<FuckOffDateView, { kind: 'dates' }>
 
 /** The fan's track note on the date route; null where no band draws. `future`: the fan beside it stands in future dollars, and
  *  the figures here stay as he typed them, so a note that quotes one says so. */
-export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'>, future = false): string | null {
+export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'forOne' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'>, future = false): string | null {
   const band = view.band
   if (band === undefined) return null
   const styled = view.unstyledFan
@@ -77,6 +77,7 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
           ? slots.bandPricesFullBudgetWithLevels(full, essentials, repeat)
           : slots.bandCountsWorkingYearsWithLevels(w.figure, w.last, full, essentials, repeat, view.spendsFromFirst)
   }
+  if (view.forOne !== undefined) note = view.forOne.b9sFigure ? workingFigureOfB9(saidToOne(note)) : saidToOne(note)
   if (quotes && future) note = `${note} ${copy.fanTypedToday}`
   const loans = view.loans
   if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`

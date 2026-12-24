@@ -147,7 +147,7 @@ function figureOf(spec: LineSpec, r: LedgerYearRow): TableLine {
 }
 
 const accountName = (meta: TableMeta, a: SourceAccount): string =>
-  a.name ?? slots.workbenchAccountOf(meta.people[a.ownerIndex]?.possessive ?? '', kindLabel(a.kind as AccountKind))
+  a.name ?? slots.workbenchAccountOf((a.late === true ? meta.passed?.possessive : meta.people[a.ownerIndex]?.possessive) ?? '', kindLabel(a.kind as AccountKind))
 
 const listOf = (meta: TableMeta, accounts: readonly SourceAccount[]): string => accounts.map((a) => accountName(meta, a)).join(', ')
 

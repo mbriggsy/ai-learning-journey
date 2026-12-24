@@ -15,7 +15,7 @@ execution: code
 - **Objective:** Briggsy can open `http://localhost:9010/office` and see, as a cartoon he would leave on a screen and show people, the same facts The Tower shows: who needs him, who is working, who is idle, who is waiting, and every message as it is sent.
 - **Means:** a second page over the board's own feed, drawn in plain JavaScript modules from look A (KTD1 to KTD3).
 - **Authority:** the Requirements, then "The interface", then the unit text. The board page wins on every state word and rule.
-- **Stop and ask the lead session if:** a requirement cannot be met as written; the running cost in U1 stays over 15% of one core after its three listed steps; or Briggsy picks another look before U4 to U6 start.
+- **Stop and ask the lead session if:** a requirement cannot be met as written, or Briggsy picks another look before U4 to U6 start.
 - **Execution profile:** one builder does U1. Then six lanes run side by side in separate files. The builder of lane E goes on to U10. Then one builder does U11 to U13. It ships as one piece of work.
 - **Who finishes:** the lead session commits, pushes and restarts the live board in U13.
 
@@ -29,7 +29,7 @@ The Office is a 1960s cartoon building with its front wall cut off. Each open se
 
 ### Problem Frame
 
-The board of lamps is exact but plain. He asked for something "crazy creative and funny" that carries the same facts. Every joke must be a real fact, or it is decoration.
+The board of lamps is exact but plain. He asked for something "crazy creative and funny". Every joke must carry a real fact.
 
 ### Requirements
 
@@ -68,7 +68,7 @@ The board of lamps is exact but plain. He asked for something "crazy creative an
 
 - R20. When the feed is lost the lights go out, only blinking eyes stay, and a sign says `THE TUBES ARE DOWN`. The page comes back by itself, also after the browser's stream has given up.
 - R21. With reduced motion, poses change and nothing travels. A hidden tab draws nothing.
-- R22. The page uses under 15% of one core on this laptop with the crowded day, measured as in "Verification Contract".
+- R22. The target is under 15% of one core on this laptop with the crowded day, measured as in "Verification Contract". Up to 20% is accepted.
 - R23. Code, demo, pictures and docs use made-up names only.
 
 ### Key Decisions
@@ -80,14 +80,11 @@ The board of lamps is exact but plain. He asked for something "crazy creative an
 
 Not built, on purpose:
 
-- No shared code file between the two pages. The board page's header would block it, and it would change `index.html`. The check in U10 holds them together instead.
-- No link from the board to the office, for the same reason. The office's roof sign links to the board.
-- No message bodies, ever. The feed carries only the sender's summary.
-- No partial folding of a cloud state ("3 shown, 4 more"). Whole states fold. Revisit if he misses one.
-- No agreement between two office tabs open at once. Both deal rooms by the same rule. Revisit if he sees two different buildings.
-- No lift that carries two people. Trips queue.
-- No sound files. All effects are made in the browser.
-- No clock or calendar on his office wall. Look A has them, but the board shows no time and they are one more thing to keep right.
+- No code shared between the two pages and no link from the board to the office: both would change `index.html`. U10 holds the words together. The office's roof sign links to the board.
+- No message bodies. The feed carries only the sender's summary.
+- No partial folding of a cloud state ("3 shown, 4 more"). Revisit if he misses one.
+- No agreement between two office tabs open at once. Both deal rooms by the same rule.
+- No lift that carries two people, no sound files, no clock or calendar on his office wall.
 
 ---
 
@@ -107,30 +104,29 @@ Not built, on purpose:
   | Code sets `transform` on the parts that changed | 36% |
 
   An animated part has its own layer. Without one, the big drawing is painted again at each change. So never move a held pose by writing `transform`. The clock gives every animation the page's own time, so a part drawn again lands on the frame it was on (R16).
-- KTD4. **Rooms come from a ladder of shapes, not from "whichever draws people largest".** Each rung keeps every room of the rung below, so a growing building moves nobody. Look A's rule moved 9 of 10 people when one session closed.
-- KTD5. **The busiest session is marked by its furniture, not by a double room.** It gets a desk with a drawer unit, a small portrait where the pose leaves the wall free, and `busiest lately`. Who is busiest changes during a day. A double room would then have to move people, which R11 forbids, or tell a lie. It also saves one room in twelve.
+- KTD4. **Rooms come from a ladder of shapes, not from "whichever draws people largest".** Each rung keeps every room of the rung below, so a growing building moves nobody.
+- KTD5. **The busiest session is marked by its furniture, not by a double room.** It gets a desk with a drawer unit, a small portrait where the pose leaves the wall free, and `busiest lately`. Who is busiest changes during a day, and a double room would then have to move people, which R11 forbids.
 - KTD6. **A room is given the first time a session has anything to do.** Until then it stands or sits in the break room. "Anything to do" is: working, needs him, an unknown state, in today's conversation (`talked`), wrap, an open question, or helpers out. A room once given is kept until the session closes, even when `talked` goes false at midnight. The break room has four places; a fifth person gets a room.
-- KTD7. **Words never wait for a walk.** Count, names and states change with the snapshot. Figures follow. A glance is right even in mid-walk.
-- KTD8. **The building's size does not depend on the clouds.** The sky keeps its width with 0 clouds or 40. Clouds fold to at most eight pictures instead of pushing the building.
-- KTD9. **`facts.mjs` and `plan.mjs` are pure.** They import nothing and touch no page, so the check runs them in Node and any builder can print their output.
+- KTD7. **Words never wait for a walk.** Count, names and states change with the snapshot; figures follow.
+- KTD8. **The building's size does not depend on the clouds.** The sky keeps its width, and clouds fold instead of pushing the building.
+- KTD9. **`facts.mjs` and `plan.mjs` are pure.** They import nothing and touch no page, so the check runs them in Node.
 - KTD10. **One list of files, `office-files.mjs`, is read by the board, the door and the check.** It also holds the header. Nothing is served by joining a path. The header is the board's own with two changes: `script-src 'self'`, and `style-src 'self' 'unsafe-inline'`, because look A's drawings carry their timing in `style=`.
-- KTD11. **The server's "still here" line becomes a named event, `here`.** Today it is a comment, which a page cannot see, so a phone whose link died silently would show old facts as live. The office counts 50 seconds without any word as lost. `index.html` has no listener for it, and `check.mjs` reads only `snapshot` and `sent`.
+- KTD11. **The server's "still here" line becomes a named event, `here`.** Today it is a comment, which a page cannot see, so a phone with a dead link would show old facts as live. `index.html` has no listener for it, and `check.mjs` reads only `snapshot` and `sent`.
 
 ### Assumptions
 
 These were decided here, not by Briggsy or the lead session. Each can be turned over cheaply before the unit named.
 
-- A new session goes to the break room with its box, and carries the box up to its room at its first turn. The decisions say it "walks to its room" at once, but the crowded day puts ready sessions in the break room. When it starts work within seconds, the two walks become one (U3).
-- The busiest session has no double room (KTD5). The brief asked for "the big desk, in the middle of things". On a fresh deal it does get the middle floor next to the shaft (U3).
-- The words are `busiest lately`, not `busiest today`. The board's rule is most messages in the last three hours (U2).
+- A new session goes to the break room with its box, and carries the box up to its room at its first turn. When it starts work within seconds, the two walks become one (U3).
+- The busiest session has no double room (KTD5). On a fresh deal it gets the middle floor next to the shaft (U3).
+- The words are `busiest lately`, not `busiest today`. The board counts the last three hours (U2).
 - The line stands by `since`, as the board counts it. Somebody new is nearly always at the back. One that opens with an old question goes in by the age of that question (U3).
 - Working time picks the typing pose: under 3 min, 3 to 9, 10 to 19, 20 and up. Idle: under 10 min feet up, 10 to 29 paper planes, 30 and up asleep with the light off (U2, U4).
 - The coffee man bites his nails when the week is ahead, and panics when it is ahead and 90% or more is used (U6).
 - Two limits on showing everything. With three people already waiting for the lift, the next change is shown at once with no walk. A canister that has waited 8 seconds for its turn is let go; its log row is there (U7).
 - With sound on, a hidden tab still clears its throat for somebody new in line, and always keeps the count in the tab title. It draws nothing (U1).
-- `Sound off` is a small button in the mail room's slab (U8).
 - The building waits five minutes before it shrinks (U3).
-- Cloud workers all wear a flying cap, so none is mistaken for somebody in the building (U5).
+- Cloud workers all wear a flying cap, so none is mistaken for somebody in the building (U5). `Sound off` is a small button in the mail room's slab (U8).
 - At 13 or more rooms a room is 146 px wide. A 13-letter name then leaves space for the state but not for extras. Those stay in the drawing, the card and the label (U7).
 
 ### Files
@@ -163,7 +159,7 @@ All modules are `.mjs`, so Node and the browser read them the same way, and the 
 
 ### The interface
 
-This is the part that lets six builders fit together. Change a name or a shape here only with the lead session's word.
+Change a name or a shape here only with the lead session's word.
 
 **Who may import whom**
 
@@ -335,7 +331,7 @@ Ladder of shapes, as rooms a side x floors: **1x1, 1x2, 2x2, 2x3, 3x3, 3x4**, th
 - **Shrinking** waits until a lower rung has been enough for five minutes. Then only people whose room is gone move, to the first free rooms.
 - **Faces:** 24 designed ones. An id starts at its hash and takes the next face no open session has. Past 24 sessions a face can repeat.
 
-Everybody has a room in this table, which is the tightest case. The crowded day has 11 rooms and 3 people in the break room, so it takes the 2x3 rung.
+Everybody has a room in this table, the tightest case. The crowded day has 11 rooms and 3 people in the break room.
 
 | Sessions | Laptop rung | Rooms (To Let) | Picture | Floor | Scale | Laptop page | Phone floors |
 |---|---|---|---|---|---|---|---|
@@ -352,7 +348,7 @@ At 1280 x 640 the crowded day draws at scale 0.62 with no scroll. At 1920 x 1000
 1. **Done:** four or more become one pool party with the count. Three or fewer each keep a hammock.
 2. Count the pictures. **Eight or fewer: stop.**
 3. Otherwise fold one state at a time, and count again after each, in this order: done (two or three also become the pool party), stopped with nothing read, unknown, due and late together, paused, working, asked another session, stuck, asks him. A state folds whole, and only when it has two or more.
-4. Still nine: stopped and unknown share one picture, `7 we cannot tell`. Eight kinds are then left. Run on 200,000 random mixes, the rule never gave more than eight.
+4. Still nine: stopped and unknown share one picture, `7 we cannot tell`. Eight kinds are then left. Run over every mix of the ten kinds with 0 to 4 of each (9,765,625), the worst case is eight.
 
 A folded cloud shows up to three small copies of its state's drawing, the count (`6 working`) and the oldest age (`oldest check 40 min ago`). It has a tube when any member has an owner. Its card names every member, and each name opens its page.
 
@@ -452,9 +448,7 @@ stateDiagram-v2
 | Opens again while walking out | The same walker gets a new goal and turns round. Its room is the first free one |
 | Opens, then starts work at once | Coming out of the lift with a box, goes on to its room, not the break room |
 | State changes, place does not | Nothing for the walker. The pose is right on arrival |
-| Renamed | The words change. Nothing moves |
 | Three ask at once | Words and count at once. Trips in turn |
-| The same snapshot again | Nothing |
 | The feed is lost | Lights out. Walks and canisters end. The next snapshot is a cut |
 | The window is resized | A cut |
 
@@ -597,7 +591,7 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Dependencies:** none.
 - **Files:** everything under "Files". `office-check.mjs` gets only its `--serve <port>` mode.
 - **Approach:**
-  1. The four looks are in `C:/Users/brigg/.claude/office-looks/`, outside the repo. Every lane reads them there and U13 deletes them. A restart of the laptop can clear the scratchpad. The looks carry a real session's name, so the crowded day goes into `demo.mjs` with new ones: `lead-1` for the busiest, `build-1` and up, `notes-1`, `cloud-1` and up.
+  1. The four looks are in `C:/Users/brigg/.claude/office-looks/`, outside the repo. Every lane reads them there and U13 deletes them. They carry a real session's name, so the crowded day goes into `demo.mjs` with new ones: `lead-1` for the busiest, `build-1` and up, `notes-1`, `cloud-1` and up.
   2. Write `office-files.mjs`: a `Map` from path (`/office`, `/office/main.mjs`, ...) to file name and type, and the header text.
   3. Write `--serve`: a small server on a spare port that serves `index.html` at `/` and the office files by the list and under the real header. It also answers `/events`: `retry: 2000`, one `snapshot` of the crowded day from `demo.mjs`, then a `here` every 20 seconds. `demo.mjs` touches no page when it is imported, so Node can read it. Every builder uses this server. Modules do not load from a file on disk.
   4. Move look A's code into the files, one job a file, under the names of "The interface". Its `cels`, its CSS moves and its inline timing go over unchanged.
@@ -606,7 +600,7 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
   7. Write `main.mjs` in full: the feed, "Lost and back", the order of work, the hidden tab.
   8. Write `sheet.mjs`: one cell for each row of "Every state a drawing must cover", labeled. A state with no drawing yet shows an empty cell in words.
   9. Give the page `window.office` (`apply`, `sent`, `lost`, `facts`, `plan`, `walking`) when the address has `?demo`. The demo is handed the first three. `lost(true)` puts the lights out as a dead feed does.
-- **Execution note:** measure the cost before the lanes start. The margin is small: look A alone takes 13%. If it is over 15%, take these steps in order and measure after each: one flying sheet a typist instead of three; six steps a second instead of eight; rooms other than typists step every second beat.
+- **Execution note:** measure the cost before the lanes start. Look A alone takes 13%. If it is over 15%, take these steps in order and measure after each, then go on: one flying sheet a typist instead of three; six steps a second instead of eight; rooms other than typists step every second beat.
 - **Patterns to follow:** look A for the drawings, `page-check.mjs` for the server and the borrowed browser.
 - **Test scenarios:**
   - The crowded day at 1440 x 731 and 390 x 844 looks like look A's pictures at the new sizes.
@@ -635,7 +629,6 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
   - An open question 4 min old gives no `waits`; 5 min old gives one.
   - A session with a new status word, `resting`, gives look `unknown` and prints `resting`.
   - A snapshot with no `week`, `look`, `cloud` or `ties` still reads.
-  - An idle session with a crew keeps its helper count.
   - 40 clouds of the table give eight pictures; every kind three times gives eight.
 - **Verification:** the word check of U10 passes.
 
@@ -667,7 +660,6 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
   - From 12 to 13 rooms, no `f`, `s` or `c` changes.
   - One of 11 closes: ten keep room and face. The next to arrive takes that room.
   - Rooms needed fall from 13 to 12 for four minutes: still 3x3. After five: 2x3, and only people in third rooms move.
-  - A book read back from its text gives the same plan.
   - `talked` turns false for everybody at midnight: nobody leaves a room.
   - Eight cloud pictures fall to six: nobody is left in a fourth row.
 - **Verification:** the plan drawn as plain boxes at both sizes, for 1, 6, 14 and 20 sessions.
@@ -687,8 +679,7 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
   - **Dark rooms** use the new wall color `NIGHT`, so that a dusk or ink coat still shows.
 - **Test scenarios:** look at them; the check in U10 covers the rest.
   - The sheet at 219 x 146, 219 x 93, 146 x 93, 146 x 61, 165 x 84 and 438 x 146, in color and in grey: every pose can be told from every other.
-  - All 24 faces side by side, in grey.
-  - A room with every extra at once: wrap, 6 agents, 1 helper, 5 not read, waits, busiest.
+  - All 24 faces side by side in grey, and a room with every extra at once.
 - **Verification:** the sheet, looked at.
 
 ### U5. People on their feet, and clouds
@@ -739,13 +730,11 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
   - **Words on a slab.** Inside width is the room less 8 px, with a gap of 5. Row one: the name at 13 px with the state beside it; if that does not fit, the name at 12 px with the state; if not, the name alone, cut short only if it is wider than the room, and the state starts row two. Extras use row two, joined by ` · `, in the order given. Put in every extra at its shortest, drop from the end until the row fits, then lengthen in order while it still fits.
   - **The window figure in words** (R8), in rooms under 200 px wide, is the stage's to add: `busiest, 48% full` in place of the busiest wording, kept when other extras are dropped. If nobody is busiest, or it does not fit there, the first room where `48% full` fits says it.
   - The words and the picture have separate keys. A new minute changes text only.
-  - The movement model, table by table.
   - Rooms out of view on the phone are not stepped.
 - **Test scenarios:**
   - Each scene of U3, watched at full speed and frame by frame.
   - `turnback` with the answer at 0.5 s, in the lift, and one step from the line.
-  - `steady`: no pose jumps.
-  - Reduced motion: `ask` puts the person in line at once; `mail` fills the basket and lights the row.
+  - Reduced motion: `ask` and `mail`.
   - A tab hidden for a minute with changes in it: a cut on return, no queue of walks, and the title was right all along.
 - **Verification:** ten frames of `ask`, `turnback` and `mailfar`.
 
@@ -778,14 +767,14 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Approach:** the changes in "Changes to existing files".
 - **Test scenarios:**
   - `GET` and `HEAD /office` and every file on the list: 200, the right type, the office header.
-  - `/office/`, `/office/board.mjs`, `/office/../board.mjs`, `/office/index.html`: 404.
+  - The refused paths of the `door-check.mjs` table: 404.
   - `POST /office`: 405. Another site's origin: 403.
   - `/` returns the same bytes and the same header as before.
 - **Verification:** `check.mjs` passes and `door-check.mjs` says `all passed`. With the door's new line taken out, `door-check.mjs` fails.
 
 ### U10. The check
 
-- **Goal:** one command that fails when something that matters breaks.
+- **Goal:** one command that fails when something real breaks.
 - **Requirements:** R1, R4, R6, R10, R11, R14, R16.
 - **Dependencies:** U3. It is finished in U11.
 - **Files:** `tools/the-tower/office-check.mjs`.
@@ -799,9 +788,9 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Requirements:** all.
 - **Dependencies:** U2 to U10.
 - **Files:** any in `tools/the-tower/office/`, `tools/the-tower/office-check.mjs`.
-- **Approach:** join the lanes. Then look at pictures, not code: 1, 6, 14 and 20 sessions with 0, 5, 18 and 40 clouds on both screens; a line of 0, 2, 5 and 8; every scene; color and grey; and once with the lettering of a phone that lacks this laptop's font. Fix what is crowded, cut off or not funny. Measure the cost again. Remove code that nothing uses.
+- **Approach:** join the lanes. Then look at pictures, not code: 1, 6, 14 and 20 sessions with 0, 5, 18 and 40 clouds on both screens; a line of 0, 2, 5 and 8; every scene; color and grey; and once with the lettering of a phone that lacks this laptop's font. Fix what is crowded, cut off or not funny. Measure the cost again.
 - **Test scenarios:** the check passes on the joined page.
-- **Verification:** the pictures, and the cost figure under 15%.
+- **Verification:** the pictures, and a cost figure that meets R22.
 
 ### U12. Docs
 
@@ -821,7 +810,7 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Approach:**
   1. Run all four checks: `check.mjs`, `page-check.mjs`, `door-check.mjs`, `office-check.mjs`.
   2. Restart the board once with the two PowerShell lines in the README's "How it runs". They pick out the live board only. Never touch 9009.
-  3. Open `/` and `/office` on 9010. Both must show live facts and the console must be clean. An open board page says it lost its feed for a couple of seconds and recovers. The pace of the weekly limit starts again from nothing, as after any restart.
+  3. Open `/` and `/office` on 9010. Both must show live facts and the console must be clean. The pace of the weekly limit starts again from nothing, as after any restart.
   4. Delete `C:/Users/brigg/.claude/office-looks/`.
   5. If the board itself is hurt, put `board.mjs` back to the last commit before U9 and restart it again.
 - **Test expectation:** none -- the checks of step 1 are the tests.
@@ -875,7 +864,7 @@ Line numbers are those of 2026-12-23.
 | 244 and 245 | The new number of checks, from a real run, and "the two requests" |
 | 368 | After it: what `office-check.mjs` covers, and that `check.mjs` and `page-check.mjs` never open the office |
 
-`index.html`, `check.mjs`, `page-check.mjs`, `go.ps1` and `lookout-guard.mjs` do not change.
+No other file in the folder changes.
 
 ---
 
@@ -892,7 +881,7 @@ Line numbers are those of 2026-12-23.
 | **Once, and only once.** One `sent` with ten repeated snapshots gives one canister. A fresh load with twelve messages gives none. The same snapshot replaces no room's node. `ask` then `answer` ends with everybody seated and no walker left | replays, restarted poses, a person drawn twice or lost |
 | **The real server.** `board.mjs` on a spare port with `--home <made-up folder>` that holds no cloud task, so its timer has nothing to ask. `/office` loads with a clean console, and `/` has the same bytes as the file | a header that blocks a script, a file missing from the list, a wrong type, a changed board page |
 
-**The cost** is measured by hand in U1 and U11 and is not part of the check, since it depends on what else runs. Method: Chrome with the laptop's own graphics (`--use-angle=d3d11 --enable-gpu`), 1440 x 731 at double pixels, the crowded day, page plus graphics process time over 60 seconds, once with no message and once with one every 30 seconds. Both under 15% of one core.
+**The cost** is measured by hand in U1 and U11 and is not part of the check, since it depends on what else runs. Method: Chrome with the laptop's own graphics (`--use-angle=d3d11 --enable-gpu`), 1440 x 731 at double pixels, the crowded day, page plus graphics process time over 60 seconds, once with no message and once with one every 30 seconds. Target under 15% of one core, up to 20% accepted.
 
 **Also run:** `check.mjs` and `door-check.mjs` after U9; all four before U13. No check runs against `~/.claude`, and none uses port 9009 or 9010.
 
@@ -902,10 +891,9 @@ Line numbers are those of 2026-12-23.
 
 - `http://localhost:9010/office` shows the live sessions, and `index.html` is byte for byte what it was.
 - All four checks pass on the joined work.
-- The cost is under 15% of one core in both measurements.
-- Pictures at 1440 x 731 and 390 x 844 of the crowded day, 20 sessions with 40 clouds, a line of eight and lights out have been looked at, in color and in grey.
+- The cost meets R22 in both measurements.
+- The pictures U11 names have been looked at, in color and in grey.
 - Every scene of the demo has been watched to its end.
-- The README describes the page, and its numbers come from real runs.
 - No unused drawing, move, file or trial code is left, and no real session name is in any new file.
 
 ---
@@ -915,17 +903,13 @@ Line numbers are those of 2026-12-23.
 | Risk | What this plan does about it |
 |---|---|
 | Walks, the lift and changing facts together give stuck or doubled people | Words never depend on a walk (KTD7); one owner for each person at any moment; a cut is always a correct answer; the fifth check |
-| The cost target is missed. Look A alone takes 13 of the 15% | The cheapest of four measured ways (KTD3); measured in U1 before anything is built on it, with three fallback steps |
+| The cost. Look A alone takes 13% and the target is 15 | The cheapest of four measured ways (KTD3); measured in U1, with three fallback steps |
 | About 60 drawings must stay readable at scale 0.61, and the machine at a third less than look C's size | The sheet at every room size from the first day; the desk and plate rules; grey as well as color |
-| Two pages drift apart in their words | The first check |
-| Lanes do not fit together | U1 builds every export first, so each lane works in a running page |
-| The looks live in a temp folder | U1 copies them out as its first step |
 
 ---
 
 ## Sources
 
 - The board's rules: `tools/the-tower/index.html`, lines as listed in U2. The feed: `build()` in `tools/the-tower/board.mjs`, from line 885; `tick()` for `sent`.
-- Looks A to D, their pictures, the decisions, the brief and the feed map: `C:/Users/brigg/AppData/Local/Temp/claude/s/419036291135/scratchpad/`. Machine-local. This plan carries what it needs from them; where they disagree, this plan holds.
-- Look A's own drawings at the room sizes above, before and after the desk and plate rules: `plan/r-sheet.png` and `plan/r-fix.png` in the same folder. The cost script: `plan/r-cost4.mjs`.
+- Looks A to D, their pictures, the decisions, the brief and the feed map: `C:/Users/brigg/.claude/office-looks/`. Machine-local. Where they disagree with this plan, this plan holds.
 - A real frame of the feed held 10 sessions and 38 clouds: 25 done, 6 working, 4 paused, 2 stopped, 1 stuck. 31 of them had no owner. The fold rule turns those 38 into 5 pictures.

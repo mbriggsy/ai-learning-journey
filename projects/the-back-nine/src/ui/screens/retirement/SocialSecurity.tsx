@@ -300,7 +300,8 @@ function AgesFigures({ table }: { readonly table: AgesTable }) {
       <tbody>
         {table.rows.map((r) => (
           <tr key={r.label}>
-            <th scope="row" className={cn(cell, 'font-regular')}>
+            {/* Beside three pairs the row names hold one line and the heads give way: with names longer than "Alex" and "Sam" both wrapped. */}
+            <th scope="row" className={cn(cell, 'font-regular', table.heads.length > 2 && 'whitespace-nowrap')}>
               {r.label}
             </th>
             {r.cells.map((c, i) => (
@@ -337,7 +338,7 @@ function AgesState({ view, onSearch, onCancel, onTry }: { readonly view: AgesVie
     return (
       <div className="flex flex-col gap-4 compact:gap-3" data-claims-ages="result">
         {/* A third pair of ages needs the wider side: at 4 to 6 its row names and the ages in its heads wrap, 48 px more
-            (`?vault=yeartwostops`). Under 32 in 100 the words' own side starts to wrap instead. */}
+            (`?vault=yeartwostops`). At 3 to 7 the words' own side wraps instead. */}
         <div className={cn('flex flex-col gap-6 laptop:grid laptop:items-center laptop:gap-10', view.table.heads.length > 2 ? 'laptop:grid-cols-[1fr_2fr]' : 'laptop:grid-cols-[4fr_6fr]')}>
           <div className="flex flex-col items-center gap-2 text-center">
             <p className="text-[1.75rem] font-semibold text-balance text-stone-900 tabular-nums compact:text-[1.5rem]" data-claims-ages-hero="">

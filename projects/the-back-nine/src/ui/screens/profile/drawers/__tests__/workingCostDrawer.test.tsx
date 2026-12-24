@@ -380,7 +380,7 @@ describe('health premiums taken from pay before tax', () => {
     expect(pretaxBoxes(), 'none to split').toHaveLength(0)
     typeInto(premiumBox(), '900')
     expect(pretaxBoxes()).toHaveLength(1)
-    expect(document.querySelector('[data-working-cost-pretax]')).toHaveTextContent('These are already in the health premiums you entered, so B9 doesn’t add them again.')
+    expect(document.querySelector('[data-working-cost-pretax]')).toHaveTextContent('B9 doesn’t add these again, so the health premiums you entered must already include them.')
     typeInto(pretaxBoxes()[0]!, '500')
     expect(total(), 'never counted twice').toHaveTextContent('Total: $7,900 a month, or $94,800 a year.')
     save()

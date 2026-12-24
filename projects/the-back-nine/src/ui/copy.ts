@@ -734,7 +734,7 @@ export const copy = {
   // The part of the premiums that leaves pay before tax: 26 U.S.C. §§106, 125 and 3121(a)(5)(G).
   workingCostPretaxHeading: 'Premiums taken from pay before tax',
   workingCostPretaxHelp:
-    'These are already in the health premiums you entered, so B9 doesn’t add them again. Your pay stub can show them as “pre-tax” or “Section 125”. B9 takes no income tax, Social Security tax or Medicare tax on that part of your pay. If you aren’t sure, leave this blank. Your answer can then look a little worse than it really is.',
+    'B9 doesn’t add these again, so the health premiums you entered must already include them. Your pay stub can show them as “pre-tax” or “Section 125”. B9 takes no income tax, Social Security tax or Medicare tax on that part of your pay. If you aren’t sure, leave this blank. Your answer can then look a little worse than it really is.',
   workingCostPretaxStops: 'B9 does this only until the first of you stops working. After that, it taxes that part of the pay too.',
   errWorkingCostPretaxOver: 'These come to more than your health premiums. Enter only the part taken before tax.',
   errWorkingCostPremiumsRequired: 'Enter your health premiums. If you have none, enter 0.',
@@ -2198,9 +2198,9 @@ export const copy = {
   assumptionWorkingYearCheckBirthMonth:
     'In the year you reach full retirement age, your pay can still hold back Social Security. While your birth month is blank, B9 holds back the most the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. Add the month under Profile → Family.',
   assumptionWorkingYearCheckPreTaxBenefits:
-    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. Then your tax looks a little high, and your answer a little worse than it really is. Enter the premiums under “Expenses while you work”, and B9 stops taxing them.',
+    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. Then your tax looks a little high, and your answer a little worse than it really is. Enter the part of the premiums taken before tax in “Expenses while you work”, and B9 stops taxing it.',
   assumptionWorkingYearCheckPreTaxBenefitsEntered:
-    'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax. That lasts until the main job or its health cover ends. B9 still counts them as pay for Medicare’s income surcharge. HSA money taken from your pay is still taxed. So your answer can look a little worse than it really is.',
+    'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax. That lasts until the main job or its health cover ends. For Medicare’s income surcharge, B9 still counts your whole pay, with these premiums and any pre-tax deposits in it. HSA money taken from your pay is still taxed. So your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
     'Some jobs, like some government jobs, don’t pay into Social Security. B9 still takes that tax out, so your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckEarlierHeldBack:
@@ -4539,9 +4539,10 @@ export const copy = {
   // his read.
   calibrationMedicareIncomeNote:
     'Income for Medicare is your income for tax before deductions, plus any tax-free interest. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
-  /** Beside it where a shown year took premiums off pay before tax: the bill's income still counts them (`irmaaMagiOverride`). */
-  calibrationMedicarePremiumsNote:
-    'While you work, income for Medicare also counts your pre-tax health premiums, so it can look a little high.',
+  /** Beside it where a shown year took deposits or premiums off pay before tax: the bill's income still counts the whole pay
+   *  (`irmaaMagiOverride`). */
+  calibrationMedicareWholePayNote:
+    'While you work, income for Medicare counts your whole pay. It doesn’t leave out pre-tax deposits or health premiums, so it can look too high.',
   calibrationMarketplaceIncomeNote:
     'Income for the marketplace is your income for tax before deductions, plus any tax-free interest and all your Social Security. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
   // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.

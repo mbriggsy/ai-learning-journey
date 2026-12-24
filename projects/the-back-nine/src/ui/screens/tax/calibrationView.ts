@@ -827,7 +827,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     ...(chart === 'gains' ? [copy.calibrationGainsNote] : []),
     ...(chart === 'gains' && shown.some((x) => dollars(x.taxParts?.surtax ?? 0) > 0) ? [copy.calibrationGainsSurtax] : []),
     // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
-    ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, ...(shown.some((x) => (x.pretaxPremium ?? 0) > 0) ? [copy.calibrationMedicarePremiumsNote] : []), copy.trayRothMedicareLineNote] : []),
+    ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, ...(makesPretaxDeposits(shown.filter(isSplit)) ? [copy.calibrationMedicareWholePayNote] : []), copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
     ...(shown.some((x) => isSplit(x) && (chart === 'brackets' ? pastLossesOf(x) > 0 : pastLossesWords(x, start + x.t).length > 0)) ? [copy.calibrationPastLossesNote] : []),

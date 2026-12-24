@@ -1005,10 +1005,17 @@ describe('tax by year: what makes up the income, and the income against the gain
     for (const n of [copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]) expect(retired).not.toContain(n)
   })
 
-  it('the Medicare chart says its income keeps a premium taken from pay before tax, only where a shown year has one', () => {
-    const p = rowsOf(seed('health'))
-    expect(notesOf(at(p, 'medicare'))).not.toContain(copy.calibrationMedicarePremiumsNote)
-    expect(notesOf(at({ ...p, rows: p.rows.map((r) => ({ ...r, pretaxPremium: 6_000 })) }, 'medicare'))).toContain(copy.calibrationMedicarePremiumsNote)
+  it('the Medicare chart says its income is the whole pay, only where a shown year took something off pay before tax', () => {
+    const says = (plan: Ready) => {
+      const v = at(plan, 'medicare')
+      expect(v.kind === 'chart' && v.chart).toBe('medicare')
+      return notesOf(v).includes(copy.calibrationMedicareWholePayNote)
+    }
+    const deposits = rowsOf(seed('date65'), 4)
+    expect(deposits.rows[0]!.irmaaIncome, 'deposits and no premium: the chart holds the pay the tax leaves out').toBeGreaterThan(deposits.rows[0]!.taxParts!.agi)
+    expect(says(deposits)).toBe(true)
+    expect(says(rowsOf(seed('datemixed'), 4)), 'pay with nothing off it').toBe(false)
+    expect(says(rowsOf(seed('health'))), 'retired').toBe(false)
   })
 
   it('investment income entered for a working year: the income chart says which piece holds it', () => {

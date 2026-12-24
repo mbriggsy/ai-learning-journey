@@ -6509,7 +6509,7 @@ const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
 /** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
  *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
-export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'purchases'
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'purchases' | 'past losses'
 const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'

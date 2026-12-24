@@ -5,6 +5,7 @@ import { buildCandidateParams } from '@engine/dateSearch'
 import { cpiGrowth } from '@engine/priceIndex'
 import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { countedLoss } from '@intake/lossCarryover'
 import { missingFactLines } from '@intake/missingFacts'
 import { writeIrmaaSeed } from '@intake/steps'
 import { applyBundle } from '@intake/whatIf'
@@ -186,6 +187,18 @@ describe('what a move tells him to check: only the figures the plan holds', () =
     const passed: ScenarioDraft = { ...family, purchases: [{ id: 'car', name: 'New car', year: family.startCalendarYear - 1, amount: 40_000 }] }
     expect(figuresToCheck(passed, true)).toEqual(['purchases'])
     expect(figuresToCheck(passed, false)).toEqual([])
+  })
+
+  it('past losses entered for the old first year count for nothing in the new one, so they are named; a $0 is not', () => {
+    const loss = (amount: number): ScenarioDraft => ({ ...family, lossCarryover: { amount, year: family.startCalendarYear } })
+    expect(figuresToCheck(loss(24_000), false)).toEqual(['past losses'])
+    expect(figuresToCheck(loss(0), false)).toEqual([])
+    // Asked of the plan once it has moved too: the line over the pages reads that one.
+    for (const by of MOVERS) {
+      const moved = movedToYear(loss(24_000), family.startCalendarYear + 1, by)
+      expect(countedLoss(moved), `${by}: the premise, none of it counts`).toBeUndefined()
+      expect(figuresToCheck(moved, false), by).toEqual(['past losses'])
+    }
   })
 
   it('a retired couple: spending and balances, by one figure or by lines', () => {

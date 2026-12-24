@@ -1586,7 +1586,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     balancesMoveSave: slots.balancesMoveSave(2027),
     balancesMoveIntro: slots.balancesMoveIntro(2026, 2027),
     balancesBoxWas: slots.balancesBoxWas('300,000'),
-    balancesMoveCheck: [slots.balancesMoveCheck(2027, ['pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'purchases']), slots.balancesMoveCheck(2027, ['spending']), slots.balancesMoveCheck(2027, [])].join(' '),
+    balancesMoveCheck: [slots.balancesMoveCheck(2027, ['pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'purchases', 'past losses']), slots.balancesMoveCheck(2027, ['spending']), slots.balancesMoveCheck(2027, [])].join(' '),
     balancesMoveCheckMix: slots.balancesMoveCheckMix(2027),
     balancesNotePurchase: [slots.balancesNotePurchase('New car', 2026, null), slots.balancesNotePurchase('Big trip', 2026, 2031)].join(' '),
     balancesMovePurchase: [slots.balancesMovePurchase('New car', [2026], false, false), slots.balancesMovePurchase('Big trip', [2026, 2028], true, true)].join(' '),

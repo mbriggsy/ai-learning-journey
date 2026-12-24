@@ -10,7 +10,7 @@ import { formatMoney } from './moneyFormat'
 import { anyPre65OrUnknown, hasOtherCover, ownCoverPerson } from './intakeMap'
 import { planCountsCare } from './longTermCare'
 import { purchasesAhead } from './purchases'
-import { marketplaceFigures } from './marketplaceFigures'
+import { enrolledUnder65 } from './marketplaceFigures'
 import { stateTaxBelongsInW, workerNearMedicare, workingYearStateTaxReading } from './workingYearQuote'
 
 /** Under the spending, whichever way it is given: what else pay loses that the run never prices. It takes out tax, deposits,
@@ -44,7 +44,7 @@ export function premiumHelpLines(d: ScenarioDraft, saved: boolean = d.workingYea
  *  "the prices" where somebody's own plan has a price of its own. */
 function laterPriceLines(d: ScenarioDraft): readonly string[] {
   if (!anyPre65OrUnknown(d)) return []
-  const later = marketplaceFigures(d).enrolled ?? 0
+  const later = enrolledUnder65(d) ?? 0
   if (!hasOtherCover(d)) return later > 0 ? [slots.workingCostEnteredPremiumLater(formatMoney(later))] : []
   const others = d.people.some((p, i) => (p.currentAge ?? 0) < 65 && (d.health.preMedicareCoverByPerson?.[i]?.premiumMonthlyToday ?? 0) > 0)
   return later > 0 || others ? [copy.workingCostEnteredPricesLater] : []

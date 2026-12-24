@@ -1,85 +1,42 @@
-# A plan's first year keeps the months before Medicare (plan, lane-move-65, 2026-12-24)
+# A plan's first year keeps the months before Medicare (built 2026-12-24)
 
-**Fault, reproduced:** a couple of 64 and 60 in 2026, the older born in October, prices 2027 (its second year) as nine months of
-marketplace cover, then three of Medicare. Moved to 2027 (`asOfYear`), the same year is priced on Medicare for all twelve.
-`turning65.partYearsFor` never splits sim year 0, and intake leaves out everyone whose `currentAge` is 65. Rosy at full price.
+A plan moved into the year someone turns 65 was priced on Medicare for all of that year. Any later year was already split at the birthday
+month. Now the first one is too, where B9 holds what those months cost. A priced change: a ledger row (reach `first-year-65`) and a solver
+version. No saved shape, and no new owed fact.
 
-## Rule
-Split sim year 0 for a person who is 65 in it, with a birth month from February on, only where B9 **holds** what those months cost. Else the
-year is today's, to the bit, and Health Care says so. "Holds", for person `i` of a draft:
+## The rule
+A person who is 65 in the plan's first year, with a birth month from February on, has that year split where one of these holds:
+- **Priced** (`marketplaceFigures.pricedAt65`). A plan off the marketplace: its price is in. The marketplace: both figures hold them. COBRA: both
+  of those, since a part year takes the dearer. Cover of their own while the other works: also the two facts their discount turns on.
+- **At work** (`intakeMap.firstYearCoverOf`): he has said the plan at work covers them, so the months cost $0 while it lasts.
 
-- **priced** (they pay for their own cover those months). All of these:
-  - A plan off the marketplace (`coverKindOf` is not `marketplace`): its `premiumMonthlyToday` is in.
-  - Marketplace or COBRA (`needsMarketplacePrice`): the marketplace prices hold them. Each of the two figures is either typed with
-    `health.marketplaceQuoteYear` present, or blank with a valid `marketplaceArea` (B9's own). A price typed with NO `marketplaceQuoteYear` was
-    asked for "everyone still under 65 at the end of" the year: it does not hold them, and then B9's own figure beside it leaves them out too.
-    COBRA needs both its own price and the marketplace's, because `composeCover` charges the dearer in a part year.
-  - Cover of their own while the other works (`employerPlanCoversRetiredMember === false`) on the marketplace: `couldJoinPlanAtWork` is
-    answered and, on a no, `stoppedInvestmentIncome` is in (else the discount reads an income B9 does not have).
-- **atWork** (the plan at work covers them, $0): retired, the other works, and `employerPlanCoversRetiredMember === true`; or a worker who stops
-  first while the other's later job covers them both (`laterStopFor(d)?.coversBoth === true`).
+A marketplace figure holds them where it was typed for an earlier year, is B9's own, or is marked (below). A price typed for the plan's own
+year was asked for "everyone still under 65 at the end of" it, and does not. Else the year stays whole, to the bit, and Health Care says so.
 
-Never owed: `missingRequiredFacts` keeps its `< 65` tests. A plan that answers today still answers.
-
-## Unit 1, engine (`turning65.ts`, `healthcareStreams.ts`, `dateSearch.ts`, `simulate.ts`, `solveAnchor.ts`, `shared/model.ts`)
-1. `OverlayParams.medicareMidFirstYear?: readonly boolean[]`, people-aligned, presence-keyed. `partYearsFor(people, onset, firstYear, cover?)`: the
-   third argument is required, so the compiler finds all six callers. A start of 0 splits only where `firstYear?.[i] === true`.
-2. `validateParams` refuses a list of another length, and a `true` for anyone not 65 with a month from February on. The existing check then
-   demands finite prices at sim year 0 (an explicit 0 is "no price": cover at work).
-3. The date route sweeps stop years from 0, so who covers those months turns on the tested date. `DateSearchInput.firstYearCover?: readonly
-   { priced: boolean; atWork: boolean }[]` goes to `buildHealthcareStreams`, which returns `medicareMidFirstYear` for each candidate: onset 0, and
-   `atWork` where a plan at work still covers them in sim year 0 (`coverEnds > 0` and no cover of their own), else `priced`. So stopping now with
-   no price held stays whole. Someone still working in sim year 0 has a later onset and is never split.
-
-## Unit 2, intake (`marketplaceFigures.ts`, `intakeMap.ts`, `steps.ts`, `goalsFields.ts`, `planMove.ts`)
-1. In `marketplaceFigures.ts`: `monthsToPriceAt65(p)`, `quoteHolds65(d)`, `coverPricedAt65(d, i)` (the **priced** test) and
-   `needsCoverPrice(d, i)` = under 65, or priced at 65. The two prices are for the RUN's people: marketplace kind and `needsCoverPrice`.
-   `marketplaceAges` and `ageStep` read that set; B9's list prices the one of 65 at 64, their age that January 1.
-2. A typed price is for the people it was asked for: under 65 in the year it was typed; and where `marketplaceQuoteYear` is the plan's OWN year
-   (the mark, below), everyone 65 or younger. Whoever is in it and not in the run's set is taken out by the age curve.
-3. The mark. In the drawer, `asks65(d)` is true where someone of 65 on the marketplace has months to price and the typed prices are not the
-   unmarked own-year kind (so: moved, marked, or none typed yet). Then the drawer asks one quote for all of them at their January 1 ages, and
-   `healthPricedThisYear` writes `marketplaceQuoteYear = startCalendarYear` in place of dropping it. Otherwise it drops it, as today. The
-   codec takes the value and every reader of the year treats it as today's price.
-4. The next move. A marked price moved again would read as one asked of the under-65s alone. `movedToYear` (the one mover) first takes the
-   one of 65 out of the typed prices by the age curve, and leaves the year. The notes that quote what he typed ("For 2027, you entered $X")
-   then name no figure: `carriedPrices` flags it wherever someone on the marketplace reached 65 in the year the price is for.
-5. `intakeMap.ts`: `firstYearCoverOf(d)` returns the list or undefined. `escalateQuote`, `marketplaceSharesByYear` take a person of 65 only where a
-   birth month is handed in; callers hand one in only for `needsCoverPrice`. The spine writes `medicareMidFirstYear` from **priced**; the date input
-   writes `firstYearCover`. A Medicare-only couple with **atWork** alone gets two explicit zero lists.
-
-### Every "under 65" test
-| Where | Decision |
-|---|---|
-| `anyPre65OrUnknown`, `anyRetiredPre65WhileAnotherWorks`, `missingRequiredFacts` (two) | stay: they own what is owed. The card, the drawer and `spendLeaveOutPre65` get their own wider test |
-| `ownCoverPerson` | also a priced 65, so the run and the discount's income follow |
-| `escalateQuote`, `marketplaceSharesByYear`, `coverInputs` | moved (step 5) |
-| `healthcarePriced` | also true with nobody under 65 and a priced 65 |
-| `medicareOnlyPriced` | false where `healthcarePriced` |
-| `marketplaceDiscountApplies`, `hasOtherCover`, `nobodyOnMarketplace` | `needsCoverPrice` |
-| `chargesMedicareOnceAnswered` | stays: 65 or older opens the overlay by its own test, which asks `healthcarePriced` |
-| `marketplaceAges`, `ageStep` | moved (steps 1, 2) |
-| `stress.ts` other prices | `needsCoverPrice` |
-| `workingCostFace.laterPriceLines` | stays: it is about prices charged after work ends, and a first year split at stop year 0 only |
-| `goalsFields.quotedPeople`, `GoalsDrawers` person section | also a 65 the drawer asks about |
-| `balancesFields.moveChecks`, `profileView` cover rows and carried notes | `needsCoverPrice` |
-| `conversionLines` all-medicare reason | sim year 0 names only those NOT split |
-
-## Unit 3, words
-- `turning65Line` prints in sim year 0 where the run split it (read off the run's own key). Not split, with a blank month or no price held:
-  "B9 counts Alex on Medicare for all of 2027. The months before the birthday can cost more or less than that." The blank month's own
-  sentence, which says to add it, prints only where adding it would split the year.
-- Drawer: "Get one quote for both of you. Use your ages on January 1, 2027." and why.
-
-## Unit 4, the priced change
-Ledger row 35, solver 40. Families `aca`, `medicare`, and any whose digest moves. New reach
-`first-year-65`: a plan whose run holds the key. One new dev seed: moved to 2027, birth month in, typed price.
-`engine identity: predicts none` on today's keys. Order: constant, ledger, solver version, recorded solve, tests. No saved shape.
+## In the code
+- `OverlayParams.medicareMidFirstYear` is the one run key; `turning65.partYearsFor` requires it of every caller. Nobody working: intake writes it.
+  Someone working: `healthcareStreams.buildHealthcareStreams` settles it at each tested stop, since stopping now ends the cover at work.
+- **Three sets of people, never one.** The run's price is for whoever it prices (`onRunQuote`). A box, a card and a kept price are for whoever the
+  drawer asks about (`onAskedQuote`, `cardPrices`). A typed price is for the people of the year it was typed for. The age curve takes one to another.
+- **The mark:** `marketplaceQuoteYear` at the plan's OWN year says the prices were asked for the one of 65 too. The drawer decides it from the form
+  as saved, because one Save can change a plan and a price together. Every other reader takes it as today's price.
+- **The next move:** `planMove.movedToYear`, the one mover, first takes the one of 65 out of a marked price (`withoutTurned65`). After it nothing
+  saved tells such a price from an unmarked one, so the notes about that year's prices quote no figure as his.
+- With nobody under 65 and only cover at work, the two lists are explicit zeros: an absent price would be refused, and must be.
 
 ## Proof
-Witness: the moved plan's first year equals the unmoved plan's second (both lists, each one's months). By hand from 45 CFR 147.102's curve and
-the KFF step: October with the other under 65; both turn 65; COBRA; at work. To the bit: blank, January, nobody 65, no price held, later years.
-Moved twice; moved then retyped then moved; the discount's limit on the whole year's income; stop year 0 against 1.
+`src/intake/__tests__/turning65FirstYear.test.ts`: the moved plan's first year is the unmoved plan's second; four cases by hand from 45 CFR 147.102's
+curve, KFF's benchmark and Part B's 2027 premium.
+
+## Measured (made-up couples moved to 2027, a December birthday, 16,000 futures)
+| | Odds before | after | 2027 premiums before | after |
+|---|---|---|---|---|
+| Retired, full price | 95.00% | 94.93% | $16,139 | $21,740 |
+| Retired, with the discount | 99.65% | 99.66% | $12,063 | $7,924 |
+| One still working (cover of their own) | 85.91% at the date | 85.81% | the date does not move: 2035 | |
 
 ## Known leans
-COBRA after a move takes the dearer price for one more part year (as today). COBRA with no marketplace price held stays whole.
+- A price typed for the plan's own year BEFORE the birth month was in keeps the year whole. The way out is to empty both boxes, save, and
+  enter one quote for the two of them. Health Care says the year is whole, not how to change it.
+- A plan begun in that year with nobody under 65 has no health card, so it can hold no price.
+- COBRA after a move takes the dearer price for one more part year, as any moved COBRA does.

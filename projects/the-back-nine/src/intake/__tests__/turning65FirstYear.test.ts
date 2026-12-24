@@ -18,7 +18,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { movedToYear } from '@ui/planMove'
 import { buildHealth, healthFormFrom, quotedPeople, withHealthForm, type HealthForm } from '@ui/screens/profile/drawers/goalsFields'
 import { buildDateInput, buildSpineParams, firstYearCoverOf, firstYearSplitForRun, missingRequiredFacts } from '../intakeMap'
-import { asks65, carriedPrices, marketplaceFigures } from '../marketplaceFigures'
+import { asks65, cardPrices, carriedPrices, enrolledUnder65, marketplaceFigures } from '../marketplaceFigures'
 
 type Covers = NonNullable<ScenarioDraft['health']['preMedicareCoverByPerson']>
 const MARKET = { kind: 'marketplace' } as const
@@ -236,6 +236,8 @@ describe('a new price after the move', () => {
     expect(asks65(blank), 'the prices in the plan are still for two').toBe(true)
     expect(marketplaceFigures(blank).enrolled).toBeCloseTo((2_000 * 2.714) / 5.714, 9)
     expect(monthsIn(spine(blank), 0)).toBeUndefined()
+    expect(cardPrices(blank), 'his card keeps the figures he entered').toEqual({ enrolled: 2_000, slcsp: 1_900 })
+    expect(enrolledUnder65(both), 'what is left to charge once work ends in a later year').toBeCloseTo((2_000 * 2.714) / 5.714, 9)
   })
 
   it('with the month blank from the start the drawer asks for the other alone, and writes no year', () => {

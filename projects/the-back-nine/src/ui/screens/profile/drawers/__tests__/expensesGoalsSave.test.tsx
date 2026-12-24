@@ -863,6 +863,20 @@ describe('Health care before Medicare: whose cover is what (health cover before 
     expect(d.draft().health.slcspMonthlyToday).toBeUndefined()
   })
 
+  it('someone who turns 65 in the plan’s first year is in the quote, a price typed stays in its box, and the pair is saved as asked for both', () => {
+    const [alex, sam] = COUPLE.people
+    const { enrolledPremiumMonthlyToday: _e, slcspMonthlyToday: _s, marketplaceArea: _a, ...health } = COUPLE.health
+    const year = COUPLE.startCalendarYear
+    const d = open({ ...COUPLE, people: [{ ...alex, birthYear: year - 65, currentAge: 65, birthMonth: 10 }, { ...sam, birthYear: year - 60, currentAge: 60 }], health })
+    expect(d.dialog).toHaveTextContent(slots.healthQuoteWhoBoth(year))
+    d.type(within(d.dialog).getByLabelText(copy.enrolledPremiumLabel), '2,000')
+    expect(d.quote(), 'never the part of it the run reads while the other is blank').toEqual(['2,000', ''])
+    d.type(within(d.dialog).getByLabelText(copy.slcspLabel), '1,900')
+    expect(d.quote()).toEqual(['2,000', '1,900'])
+    d.save()
+    expect(d.draft().health).toMatchObject({ enrolledPremiumMonthlyToday: 2_000, slcspMonthlyToday: 1_900, marketplaceQuoteYear: year })
+  })
+
   // The yearly update: the couple's plan moved to 2027 with its three kinds of price typed for 2026.
   describe('moved to a later year', () => {
     const start = DEV_SEEDS.healthcobra

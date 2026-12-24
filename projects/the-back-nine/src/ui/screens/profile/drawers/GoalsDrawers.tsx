@@ -9,7 +9,7 @@ import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 import { cobraIsOver, anyRetiredPre65WhileAnotherWorks, hasOtherCover, isDateRoute, ownCoverPerson, ownMarketplaceCover, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
-import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces, monthsBefore65ThisYear, needsMarketplacePrice, tooYoungForList } from '@intake/marketplaceFigures'
+import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces, monthsBefore65ThisYear, needsMarketplacePrice, onRunQuote, tooYoungForList } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -101,6 +101,8 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const ownMarketplace = own65 >= 0 && needsMarketplacePrice(form.covers[own65]!.kind) ? own65 : ownMarketplaceCover(shown)
   const priced = marketplaceAges(shown) !== null
   const figures = marketplaceFigures(shown)
+  // Whom B9's own price is for: the run's people, who can be fewer than the ones a typed quote is asked for.
+  const priced9 = ([0, 1] as const).filter((i) => onRunQuote(shown, i))
   const ofB9 = form.area !== undefined && priced
   // Prices he typed for an earlier year, on a plan that has moved since: the boxes hold this year's, worked out from them, and
   // the line under the boxes says what he typed. A box he changes leaves the line.
@@ -122,7 +124,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const benchmarkRef = useRef<HTMLDivElement>(null)
   const [filled, setFilled] = useState(0)
   const lowId = useId()
-  const low = healthPriceReadsLow(form.enrolled, figures.slcsp)
+  const low = healthPriceReadsLow(form.enrolled, form.slcsp ?? figures.slcsp)
   const placeItems =
     places === null
       ? []
@@ -139,7 +141,11 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
     const was = edit.read()
     if (value === OWN_PRICES) {
       setTyping(true)
-      set('area', { area: undefined, enrolled: was.enrolled ?? typedBefore.current.enrolled, slcsp: was.slcsp ?? typedBefore.current.slcsp })
+      // A price typed over B9's can be for the two of them where the ones typed before were for one: then those come back whole, so
+      // no pair holds one of each.
+      const same = quotedPeople(draft, was) === quotedPeople(draft, { covers: was.covers })
+      const mine = same ? was : { enrolled: undefined, slcsp: undefined }
+      set('area', { area: undefined, enrolled: mine.enrolled ?? typedBefore.current.enrolled, slcsp: mine.slcsp ?? typedBefore.current.slcsp })
     } else if (was.area === undefined) {
       typedBefore.current = { enrolled: was.enrolled, slcsp: was.slcsp }
       set('area', { area: value, enrolled: undefined, slcsp: undefined })
@@ -343,7 +349,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                   key={`${form.area ?? OWN_PRICES}-${filled}`}
                   label={copy.enrolledPremiumLabel}
                   describedByIds={low ? `${pricesHelp} ${lowId}` : pricesHelp}
-                  value={figures.enrolled}
+                  value={form.enrolled ?? figures.enrolled}
                   invalidMessage={copy.profileInvalidMoney}
                   readOnly={readOnly}
                   {...priceHelp(form.enrolled)}
@@ -367,7 +373,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                   key={`${form.area ?? OWN_PRICES}-${quoted}`}
                   label={copy.slcspLabel}
                   describedByIds={pricesHelp}
-                  value={figures.slcsp}
+                  value={form.slcsp ?? figures.slcsp}
                   invalidMessage={copy.profileInvalidMoney}
                   readOnly={readOnly}
                   {...priceHelp(form.slcsp)}
@@ -379,7 +385,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           </DrawerFields>
           {carried !== null && (thenPlan !== null || thenBenchmark !== null) ? (
             <p id={carriedId} className="text-label text-stone-900 tabular-nums" data-health-prices-carried="">
-              {carried.part === true ? slots.healthPricesCarriedPart(carried.from, draft.startCalendarYear, readOnly) : slots.healthPricesCarried({ from: carried.from, to: draft.startCalendarYear, plan: thenPlan, benchmark: thenBenchmark, readOnly })}
+              {carried.part === true ? slots.healthPricesCarriedPart(carried.from, draft.startCalendarYear, thenPlan === null ? 'benchmark' : thenBenchmark === null ? 'plan' : 'both', readOnly) : slots.healthPricesCarried({ from: carried.from, to: draft.startCalendarYear, plan: thenPlan, benchmark: thenBenchmark, readOnly })}
             </p>
           ) : null}
           {figures.b9 !== null ? (
@@ -389,7 +395,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                 average: figures.b9.county === null,
                 year: figures.b9.coverageYear,
                 monthly: formatMoney(Math.round(figures.b9.listBenchmarkMonthly)),
-                only: quoted.includes(',') ? null : tablePerson(draft, Number(quoted) as 0 | 1, 0, 0),
+                only: priced9.length > 1 ? null : tablePerson(draft, priced9[0] ?? 0, 0, 0),
                 agesIn: draft.startCalendarYear,
               })}
               {figures.b9.takenBackTo !== null ? ` ${slots.healthPriceTakenBack(figures.b9.takenBackTo)}` : ''}

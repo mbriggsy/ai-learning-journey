@@ -8837,8 +8837,8 @@ export const slots = {
   },
   /** The same where someone on the marketplace turned 65 in the year the prices were for: the plan can hold the other one's part of
    *  what he entered, so no figure is quoted as his. */
-  healthPricesCarriedPart: (from: number, to: number, readOnly: boolean): string =>
-    `B9 works out ${to}’s prices from the ones you entered for ${from}, less the part for whoever turned 65.${readOnly ? '' : ' Enter new prices to replace them.'}`,
+  healthPricesCarriedPart: (from: number, to: number, which: 'both' | 'plan' | 'benchmark', readOnly: boolean): string =>
+    `${slots.profilePricesCarriedPart(from, to, which)}${readOnly ? '' : which === 'both' ? ' Enter new prices to replace them.' : ' Enter a new price to replace it.'}`,
   /** The Goals card's note for the same prices. Its rows hold the worked-out ones, so it says his own figures first and whose
    *  the rows are: "these prices" beside them read as if he had entered those (the browser look, 2026-12-23). `plan` /
    *  `benchmark`: his figure a month, null where that row is B9's own from its list. */
@@ -8846,8 +8846,11 @@ export const slots = {
     p.plan !== null && p.benchmark !== null
       ? `For ${p.from}, you entered $${p.plan} and $${p.benchmark} a month. The prices here are B9’s for ${p.to}, worked out from yours.`
       : `For ${p.from}, you entered $${p.plan ?? p.benchmark} a month for the ${p.plan !== null ? 'plan you’d buy' : 'benchmark plan'}. Its price here is B9’s for ${p.to}, worked out from yours.`,
-  /** Its twin for {@link healthPricesCarriedPart}. */
-  profilePricesCarriedPart: (from: number, to: number): string => `The prices here are B9’s for ${to}, worked out from the ones you entered for ${from}.`,
+  /** Its twin on the Goals card, and its first sentence. `which`: the price he entered; the other is B9's from its list, or blank. */
+  profilePricesCarriedPart: (from: number, to: number, which: 'both' | 'plan' | 'benchmark'): string =>
+    which === 'both'
+      ? `The prices here are B9’s for ${to}, worked out from the ones you entered for ${from}.`
+      : `The ${which} price here is B9’s for ${to}, worked out from the one you entered for ${from}.`,
   /** The same for the price of one person's plan off the marketplace (`carriedCover`), under its own box. */
   healthCoverPriceCarried: (p: { readonly from: number; readonly to: number; readonly price: string; readonly readOnly: boolean }): string =>
     `For ${p.from}, you entered $${p.price} a month. B9 works out ${p.to}’s price from that. The box shows it.${p.readOnly ? '' : ' Enter a new price to replace it.'}`,

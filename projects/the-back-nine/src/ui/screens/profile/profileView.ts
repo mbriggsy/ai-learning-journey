@@ -45,7 +45,7 @@ import {
 import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
-import { carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
+import { cardPrices, carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -865,7 +865,8 @@ function coverWords(d: ScenarioDraft, i: 0 | 1): string {
  *  prices and, in a household where one works on, who covers the other. Where somebody has another plan, or the one who
  *  stopped has cover of their own, it also says who has what; the two prices show only while someone needs them. */
 function healthRows(d: ScenarioDraft): CardView['rows'] {
-  const { enrolled, slcsp, b9 } = marketplaceFigures(d)
+  const { b9 } = marketplaceFigures(d)
+  const { enrolled, slcsp } = cardPrices(d)
   const covered = d.health.employerPlanCoversRetiredMember
   const own = ownCoverPerson(d)
   const asked = ownMarketplaceCover(d)
@@ -1094,7 +1095,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
       // The rows hold what B9 works out from prices he typed for an earlier year: say so, with his own, or they read as his.
       ...(carried !== null
         ? [
-            carried.part === true ? slots.profilePricesCarriedPart(carried.from, d.startCalendarYear) : slots.profilePricesCarried({
+            carried.part === true ? slots.profilePricesCarriedPart(carried.from, d.startCalendarYear, d.health.enrolledPremiumMonthlyToday === undefined ? 'benchmark' : d.health.slcspMonthlyToday === undefined ? 'plan' : 'both') : slots.profilePricesCarried({
               from: carried.from,
               to: d.startCalendarYear,
               plan: d.health.enrolledPremiumMonthlyToday === undefined ? null : formatMoney(d.health.enrolledPremiumMonthlyToday),

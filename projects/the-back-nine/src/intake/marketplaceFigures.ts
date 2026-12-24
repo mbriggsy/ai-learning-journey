@@ -150,7 +150,7 @@ export const holds65Cover = (d: MarketplaceInputs): boolean =>
   d.people.some((p, i) => monthsBefore65ThisYear(p) > 0 && (quoteTyped(d.health) || d.health.marketplaceArea !== undefined || coverKindOf(d.health, i) !== 'marketplace'))
 
 /** Whom the two marketplace prices of the run are for, and whom a price entered now is asked for ({@link asks65}). */
-const onRunQuote = (d: MarketplaceInputs, person: number): boolean => needsMarketplacePrice(coverKindOf(d.health, person)) && coverPriced(d, person)
+export const onRunQuote = (d: MarketplaceInputs, person: number): boolean => needsMarketplacePrice(coverKindOf(d.health, person)) && coverPriced(d, person)
 export const onAskedQuote = (d: MarketplaceInputs, person: number): boolean => {
   const age = d.people[person]?.currentAge
   return needsMarketplacePrice(coverKindOf(d.health, person)) && (age === undefined || age < 65 || (age === 65 && asks65(d)))
@@ -310,6 +310,24 @@ export function marketplaceFigures(d: MarketplaceInputs): MarketplaceFigures {
   const { enrolled, slcsp } = typedPrices(d, onRunQuote)
   const b9 = enrolled !== undefined && slcsp !== undefined ? null : b9Prices(d)
   return { enrolled: enrolled ?? b9?.planMonthly, slcsp: slcsp ?? b9?.benchmarkMonthly, b9 }
+}
+
+/** The plan he'd buy as his card shows it, a month: a price he entered is for everyone it was asked of ({@link onAskedQuote}), though
+ *  the run can read it for fewer. */
+export const cardPrices = (d: MarketplaceInputs): Pick<MarketplaceFigures, 'enrolled' | 'slcsp'> => {
+  const typed = typedPrices(d, onAskedQuote)
+  const run = marketplaceFigures(d)
+  return { enrolled: typed.enrolled ?? run.enrolled, slcsp: typed.slcsp ?? run.slcsp }
+}
+
+/** What the run's price holds for whoever is still under 65 at the end of the plan's first year: what is left to charge once cover
+ *  at work ends in a later year. */
+export function enrolledUnder65(d: MarketplaceInputs): number | undefined {
+  const { enrolled } = marketplaceFigures(d)
+  const sum = (isFor: (age: number) => boolean): number =>
+    d.people.reduce((s, { currentAge }, i) => (currentAge !== undefined && onRunQuote(d, i) && isFor(currentAge) ? s + marketplaceAgeFactor(currentAge) : s), 0)
+  if (enrolled === undefined || !d.people.some((p, i) => p.currentAge === 65 && onRunQuote(d, i))) return enrolled
+  return (enrolled * sum((a) => a < 65)) / sum(() => true)
 }
 
 /** The year of the price list this plan reads, once the next one is due (his ruling, 2026-12-21: B9 never runs on

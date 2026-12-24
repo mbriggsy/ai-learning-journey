@@ -17,7 +17,7 @@ import { DEV_SEEDS } from '../devSeeds'
 import { acaAnchor, composeHealthSheet, marketplaceLineFillFor, medicareAnchor, medicareEraYear, mixedYears } from '../healthSheetChrome'
 import { healthCareView, type HealthCareView } from '../screens/retirement/healthCareView'
 import { peopleFromReadout, peopleFromRows } from '../screens/retirement/healthPeopleView'
-import { turning65Line, turning65Notes } from '../turning65Words'
+import { firstYear65Line, turning65Blank, turning65BlankLine, turning65Line, turning65Notes } from '../turning65Words'
 import { tablePerson, type TableMeta } from '../workbench/tableRun'
 
 const START = 2026
@@ -186,6 +186,27 @@ describe('the months in words', () => {
     expect(turning65Line({ ...sam, currentAge: 65 }, 0, 'medicare', 2026)).toBeNull()
   })
 
+  it('in the plan’s first year, says the months only where the run split it, and otherwise what a whole year can miss', () => {
+    const alex = { mid: 'Alex', possessive: 'Alex’s', currentAge: 65, birthMonth: 10 }
+    const { birthMonth: _m, ...blankAlex } = alex
+    expect(turning65Line({ ...alex, splitsFirstYear: true }, 0, 'marketplace-then-medicare', 2027)).toBe('In 2027, B9 counts 9 months of marketplace cover for Alex, then 3 months of Medicare.')
+    expect(turning65Line({ ...alex, splitsFirstYear: true }, 0, 'medicare', 2027)).toBe('In 2027, B9 counts 3 months of Medicare for Alex.')
+    const whole = 'B9 counts Alex on Medicare for all of 2027. The months before the birthday can cost more or less than that.'
+    expect(firstYear65Line(alex, 0, 'medicare', 2027, false)).toBe(whole)
+    // A blank month: the blank months' own line says to add it, where it alone would split the year; else it would change nothing.
+    expect(firstYear65Line(blankAlex, 0, 'medicare', 2027, true)).toBeNull()
+    expect(turning65Blank(blankAlex, 0, 'medicare', true)).toBe(true)
+    expect(turning65Blank(blankAlex, 0, 'medicare', false)).toBe(false)
+    expect(turning65BlankLine([{ person: blankAlex, year: 2027 }])).toBe(slots.healthTurning65Blank('Alex’s', 'Alex', 2027))
+    expect(firstYear65Line(blankAlex, 0, 'medicare', 2027, false)).toBe(whole)
+    // Split, January, still on cover at work, another year, another age: nothing to say.
+    expect(firstYear65Line({ ...alex, splitsFirstYear: true }, 0, 'medicare', 2027, true)).toBeNull()
+    expect(firstYear65Line({ ...alex, birthMonth: 1 }, 0, 'medicare', 2027, false)).toBeNull()
+    expect(firstYear65Line(alex, 0, 'none', 2027, false)).toBeNull()
+    expect(firstYear65Line({ ...alex, currentAge: 64 }, 1, 'medicare', 2028, false)).toBeNull()
+    expect(firstYear65Line({ ...alex, currentAge: 66 }, 0, 'medicare', 2027, false)).toBeNull()
+  })
+
   it('Cash Flows’ and Maps’ notes by year read the row’s own cover', () => {
     const meta = { people: ([0, 1] as const).map((i) => tablePerson(seed('birthmonthhealth'), i, [61, 59][i]!, 95)), startCalendarYear: START } as unknown as TableMeta
     expect(known.rows.flatMap((r) => turning65Notes(meta, r).map((n) => slots.cashFlowsYearNote(START + r.t, n)))).toEqual([
@@ -230,6 +251,10 @@ describe('Health Care’s Medicare notes', () => {
     // January has no months before it, and nobody asked for a price for someone 65 in the plan's first year.
     expect(retired(withMonths(seed('health'), [1, 1]))).toEqual([])
     expect(retired(agedIn2026([65, 59]))).toEqual([blankLine('Sam’s', 'Sam', 2032)])
+    // A plan moved into the year Alex turns 65 holds a price for those months, so Alex's month is asked for in the same one line.
+    const moved = DEV_SEEDS.moved65 as ScenarioDraft
+    const blank = moved.people.map(({ birthMonth: _month, ...p }) => p)
+    expect(retired({ ...moved, people: blank } as unknown as ScenarioDraft)).toEqual([bothBlank('Alex on Medicare for all of 2027, and Sam for all of 2031')])
   })
 
   it('COBRA then the marketplace, and a former employer’s plan until Medicare: the same line, and those months are never called marketplace cover', () => {

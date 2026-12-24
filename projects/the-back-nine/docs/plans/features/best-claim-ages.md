@@ -44,6 +44,9 @@ Where the plan's own ages are such a pair, B9 has nothing sound to compare with,
 The ranking counts full spending on every plan (D1 never ranks on the essentials). The table shows step 5's counts. On a retired plan the page's bars use 2,000 futures, so the two can
 differ a little; the page says so.
 
+**The page is one frame at his window.** What was left out, what the count leaves out, and any sentence a figure can't be read without stay in sight under the table; the rest is
+in one closed row, "How B9 counted these ages". `agesView.test.ts` checks that no sentence is lost between the two. The phone prints every note in one list.
+
 ## The lane
 
 A search makes workers of its own, half the solve pool's number, and ends them when it finishes. It touches no epoch and never resets the main worker, so it can't cancel a recommendation or a date

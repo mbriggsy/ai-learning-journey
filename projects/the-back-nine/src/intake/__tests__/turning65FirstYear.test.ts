@@ -19,6 +19,7 @@ import { movedToYear } from '@ui/planMove'
 import { buildHealth, healthFormFrom, quotedPeople, withHealthForm, type HealthForm } from '@ui/screens/profile/drawers/goalsFields'
 import { buildDateInput, buildSpineParams, firstYearCoverOf, firstYearSplitForRun, missingRequiredFacts } from '../intakeMap'
 import { asks65, cardPrices, carriedPrices, enrolledUnder65, marketplaceFigures } from '../marketplaceFigures'
+import { twoPartWorkingYearCost } from '../workingYearQuote'
 
 type Covers = NonNullable<ScenarioDraft['health']['preMedicareCoverByPerson']>
 const MARKET = { kind: 'marketplace' } as const
@@ -153,6 +154,54 @@ describe('by hand', () => {
     const now = candidate(plan, 0)
     expect(now.overlay!.enrolledPremium![0]).toBeGreaterThan(0)
     expect(now.overlay!.medicareMidFirstYear).toEqual([false, true])
+  })
+
+  it('both working, moved into the year one turns 65: a bill on a year before the plan reads the income typed, one on 2027 the pay its tax reads', () => {
+    // $150,000 and $100,000 of pay. $20,000 and $15,000 go into a 401(k) before tax, and $6,000 of premiums: 2027 counts $209,000
+    // (42 U.S.C. 1395r(i)(4); 26 U.S.C. 402(e)(3), 125). They typed $250,000 for 2025 and 2026, and nothing comes off that.
+    // THE JOINT LINES: CMS prints 2 x $112,000 for 2027's bill, on 2025; about 2.4% more a year puts 2028's near $230,000 and 2029's near
+    // $235,000. $250,000 is over all three and under every second line (2 x $137,000 in 2026); $209,000 is under all three.
+    // THE FIRST STEP in 2026 is $81.20 + $14.50 = $95.70 a month each, and the second $240.40; later years cost a little more.
+    const alex = { ...DEV_SEEDS.date.people[0], birthYear: 1962, birthMonth: 10, currentAge: 64, earnedIncomeReal: 150_000 }
+    const sam = { ...alex, name: 'Sam', sex: 'male', birthYear: 1964, birthMonth: undefined, currentAge: 62, earnedIncomeReal: 100_000 } as const
+    const couple = (kind: '401k' | 'roth-401k', pretaxPremiumsByPerson: readonly number[]): ScenarioDraft => {
+      const d: ScenarioDraft = {
+        ...DEV_SEEDS.date,
+        people: [alex, sam],
+        enteredAccounts: [
+          { id: 'a', ownerIndex: 0, kind, ticker: 'VTI', valueToday: 900_000, annualContribution: 20_000 },
+          { id: 's', ownerIndex: 1, kind, ticker: 'VTI', valueToday: 900_000, annualContribution: 15_000 },
+        ],
+        health: { ...DEV_SEEDS.date.health, workingYearInvestmentByPerson: [0, 0] },
+      }
+      const m = movedToYear({ ...d, workingYearCost: { ...twoPartWorkingYearCost(d, 70_000, 9_000, 'year'), pretaxPremiumsByPerson } }, 2027, 'drawer')
+      return { ...m, health: { ...m.health, irmaaMagiSeed: [250_000, 250_000] } }
+    }
+    const read = (d: ScenarioDraft, stop: number) => {
+      const p = candidate(d, stop)
+      const income: number[] = []
+      const o = simulate({ ...p, paths: 1 }, 7, { ledgerRows: true, healthReadout: true, namedFuture: steadyFuture(p), _workingYearProbe: { irmaaMagiRecorded: (t, x) => (income[t] = x) } })
+      if (o.indeterminate || o.infeasible) throw new Error(`unexpected refusal: ${o.reason}`)
+      return { income, surcharge: o.distribution.ledgerRows!.map((r) => r.premiums.irmaaSurcharge) }
+    }
+    const [less, whole] = [couple('401k', [6_000, 0]), couple('roth-401k', [0, 0])]
+    const step = (people: number, months: number) => [people * months * 95.7, people * months * 240.4] as const
+    const isFirstStep = (x: number, [first, second]: readonly [number, number], what: string) => {
+      expect(x, what).toBeGreaterThan(first)
+      expect(x, what).toBeLessThan(second)
+    }
+    // Stop now: October to December on Medicare, on 2025. Stop in 2028: Alex's whole 2028, on 2026. Neither moves with what comes off.
+    for (const d of [less, whole]) {
+      isFirstStep(read(d, 0).surcharge[0]!, step(1, 3), 'the 2027 bill')
+      isFirstStep(read(d, 1).surcharge[1]!, step(1, 12), 'the 2028 bill')
+    }
+    // 2029, both on Medicare, on 2027: worked whole whether they stop in 2028 or in 2029.
+    for (const stop of [1, 2]) {
+      expect(read(less, stop).income[0]).toBeCloseTo(209_000, 6)
+      expect(read(less, stop).surcharge[2]).toBe(0)
+      expect(read(whole, stop).income[0]).toBe(250_000)
+      isFirstStep(read(whole, stop).surcharge[2]!, step(2, 12), 'the 2029 bill')
+    }
   })
 })
 

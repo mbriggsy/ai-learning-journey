@@ -476,6 +476,8 @@ export function laterYearsNotes(shownMeta: TableMeta, shownRows: readonly Ledger
   // begun, where a birth month made its start year a part one.
   const fillsUp = (t: number): boolean => {
     const claims = meta.claims ?? []
+    // A survivor benefit started at a birthday can fill up the same way.
+    if (meta.survivorBenefit !== undefined && t === meta.survivorBenefit.from + 1 && t !== meta.survivorBenefit.ownFrom) return true
     const year = meta.startCalendarYear + t
     return claims.some((c) => c.start?.fullFrom === t && year > c.start.checkYear) && !claims.some((c) => (c.start === undefined ? c.t === t : c.start.checkYear === year))
   }
@@ -488,7 +490,7 @@ export function laterYearsNotes(shownMeta: TableMeta, shownRows: readonly Ledger
     ...(unpaid ? [copy.afterRunOutUnpaidNote] : []),
     ...(lateMoney ? [copy.afterRunOutOneTimeNote] : []),
     ...(latePayout ? [copy.afterRunOutLifeNote] : []),
-    ...(claims ? [copy.afterRunOutClaimNote] : []),
+    ...(claims ? [meta.survivorBenefit !== undefined ? copy.afterRunOutClaimNoteOne : copy.afterRunOutClaimNote] : []),
     ...hsa,
   ]
 }

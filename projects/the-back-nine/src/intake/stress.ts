@@ -215,6 +215,8 @@ export interface StressBases {
    *  own cut): a year's benefit at full retirement age (the intake asks the monthly figure and stores it times 12), those
    *  above $0, in the plan's order. */
   readonly statementFigures: readonly number[]
+  /** The plan is one person's. PRESENT only there. */
+  readonly forOne?: true
   /** The plan's own Social Security cut, where it has one: the figures above are then no longer the ones entered. */
   readonly planCutPct?: number
   /** The out-of-pocket figure the medical writer raises, where the plan has one. */
@@ -322,6 +324,7 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   ...(params.cash !== undefined && Math.max(params.cash.weight, ...(params.cash.weightByYear ?? [])) >= CASH_SHOWN_FROM ? { cashReturn: params.cash.realReturn } : {}),
   // As the plan counts them: a stress on a plan with a cut of its own is a cut on top of a cut.
   statementFigures: [...draft.people.map((p) => p.pia ?? 0), draft.forOne?.record?.pia ?? 0].map((pia) => countedPia(draft, pia)).filter((pia) => pia > 0),
+  ...(draft.people.length === 1 ? { forOne: true as const } : {}),
   ...(draft.socialSecurityCutPct !== undefined ? { planCutPct: draft.socialSecurityCutPct } : {}),
   outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
   raisesWorkingYear: chargesWorkingCost(params),

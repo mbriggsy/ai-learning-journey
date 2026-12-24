@@ -43,7 +43,7 @@ describe('the line on a claim year counted whole', () => {
       if (run.kind !== 'run') throw new Error(run.kind)
       const { meta } = run
       const claims = meta.claims!
-      return claims.map((c) => claimYearNotes(meta, { t: c.t, alive: [true, true] } as unknown as LedgerYearRow))
+      return claims.map((c) => claimYearNotes(meta, { t: c.t, alive: [true, true] } as unknown as LedgerYearRow, []))
     }
     const claimYear = plan.people.map((p) => p.birthYear! + p.socialSecurityClaimAge!)
     expect(notes(plan)[0]![0]).toContain('B9 counts a full first year of Social Security until you add')
@@ -180,7 +180,7 @@ describe('whether pay can hold back a first payment', () => {
     if (run.kind !== 'run') throw new Error(run.kind)
     const note = (claimAge: number) => {
       const claims = pair({ ...alex, socialSecurityClaimAge: claimAge }, sam)
-      return claimYearNotes({ ...run.meta, claims }, { t: claims[0]!.t, alive: [true, true] } as unknown as LedgerYearRow)[0]
+      return claimYearNotes({ ...run.meta, claims }, { t: claims[0]!.t, alive: [true, true] } as unknown as LedgerYearRow, [])[0]
     }
     expect(note(67)).toBe(`${names[0]}’s Social Security starts to pay in July 2035.`)
     expect(note(66)).toBe(`${names[0]}’s Social Security can start to pay in July 2034. Pay from work can hold back some or all of it.`)

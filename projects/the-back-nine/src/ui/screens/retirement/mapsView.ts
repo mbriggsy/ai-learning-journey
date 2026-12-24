@@ -381,7 +381,7 @@ export function mapsView(input: MapsInput): MapsView {
     ...(repeatsHistory(input.future) && input.historyEndYear !== undefined && r.t === ROUGH_WINDOW_YEARS ? [slots.cashFlowsYearNote(chosen.year, slots.workbenchRoughSteadyFrom(input.historyEndYear))] : []),
     ...rowNotesAt(meta, rows, index).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
     ...(inheritedYearNotes(meta, [r]).get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
-    ...[...claimYearNotes(meta, r), ...turning65Notes(meta, r)].map((n) => slots.cashFlowsYearNote(chosen.year, n)),
+    ...[...claimYearNotes(meta, r, rows), ...turning65Notes(meta, r)].map((n) => slots.cashFlowsYearNote(chosen.year, n)),
   ]
   const words = (tone: 'status' | 'alert', text: string): MapsView => ({ ...base, body: { kind: 'words', tone, words: text }, notes: [], yearNotes })
   // Calm words (a status, never an alert): the run's own lines already say when the money runs out.

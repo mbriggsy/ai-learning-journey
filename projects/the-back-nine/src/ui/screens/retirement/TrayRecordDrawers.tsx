@@ -60,7 +60,11 @@ export function TrayIncomeDrawer({
   readonly onSave: (stream: WhatIfIncomeStreamV24) => void
   readonly onDelete: (stream: WhatIfIncomeStreamV24) => void
 }) {
-  const [seed] = useState<IncomeFormState>(() => ({ ...incomeFormFrom(editing, draft), type: editing?.type ?? 'pension' }))
+  const [seed] = useState<IncomeFormState>(() => {
+    const form = incomeFormFrom(editing, draft)
+    // A plan of one person asks no share for the other one, so none is kept.
+    return { ...form, type: editing?.type ?? 'pension', ...(draft.people.length === 1 ? { survivorPct: form.survivorPct ?? 0 } : {}) }
+  })
   const edit = useDrawerEdit<IncomeFormState, OtherIncomeField>(seed, open)
   // An annuity a kept what-if already holds still opens as what it is.
   const types = editing?.type === 'annuity' ? INCOME_TYPES : TRAY_INCOME_TYPES
@@ -255,9 +259,10 @@ export function TrayAccountDrawer({
 
 /** The new-loan form as it opens: a loan not yet taken, its first payment next month. One held from before a loan could start
  *  later opens on the month it holds, and gains the start only when a Save changes it. */
-export function trayLoanFormFrom(stored: LoanRecord | undefined, now: LoanMonth): LoanForm {
+export function trayLoanFormFrom(stored: LoanRecord | undefined, now: LoanMonth, forOne = false): LoanForm {
   const start = stored === undefined ? nextMonth(now) : { year: stored.balanceYear, month: stored.balanceMonth }
-  return { ...loanFormFrom(stored), later: true, startMonth: start.month, startYear: start.year }
+  // A plan of one person asks no owner, so the loan is theirs.
+  return { ...loanFormFrom(stored), ...(forOne ? { owner: 'first' as const } : {}), later: true, startMonth: start.month, startYear: start.year }
 }
 
 /** The loan a filled form means, or each box's refusal: Profile's own rule (`buildLoan`). `stored`: the loan as this
@@ -294,7 +299,7 @@ export function TrayLoanDrawer({
 }) {
   // This month, read once at open.
   const [now] = useState(() => wallMonth())
-  const [seed] = useState<LoanForm>(() => trayLoanFormFrom(editing, now))
+  const [seed] = useState<LoanForm>(() => trayLoanFormFrom(editing, now, draft.people.length === 1))
   const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
   const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
   const readBacks = loanReadBacks(loanCandidate(edit.form, editing, id, now, draft.startCalendarYear), editing, now)
@@ -415,7 +420,7 @@ export function TrayPurchaseDrawer({
         ))}
         <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900">{copy.trayPurchaseNoDoubleCount}</p>
         <p className="text-label text-stone-600">
-          {copy.purchaseCash} {copy.purchaseKept}
+          {copy.purchaseCash} {draft.people.length === 1 ? copy.purchaseKeptOne : copy.purchaseKept}
         </p>
       </div>
     </Drawer>

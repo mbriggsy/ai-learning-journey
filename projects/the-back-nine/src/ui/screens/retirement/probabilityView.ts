@@ -2332,6 +2332,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     return { kind: 'pending', words: copy.answerPending }
   }
   const startCalendarYear = answer.draft.startCalendarYear
+  const forOne = answer.draft.people.length === 1
   const last = lastStopperOf(answer.draft)
   /** Who stops last in a what-if's own copy: a later-stop lever moves it, so your plan's name never goes under its ring. */
   const lastOfBundle = (bundle: readonly WhatIfLeverV6[]): LastStopper | undefined => {
@@ -3156,19 +3157,20 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // one its ring reads.
     const scope = heldStyles.size === 0 ? undefined : slots.probabilityBarAsEntered(oneStyle)
     // The bars' one visible title (measured ruling 5), where any side shown holds a style.
-    const title = eitherStyled ? copy.probabilityBarTitle : undefined
+    const title = eitherStyled ? (forOne ? copy.probabilityBarTitleOne : copy.probabilityBarTitle) : undefined
+    const label = forOne ? copy.probabilityBarLabelOne : copy.probabilityBarLabel
     // U10's second read (D-H4 fork (a)): a Recommended side on a leave-more goal. Each bar counts pre-tax money at its
     // full balance (`terminalMedianReal`, the buckets summed), while the goal ranks on what heirs keep after their tax
     // (`objectiveHeadline.ts`' `afterTaxBequestPerPath`: pre-tax and HSA times one less the heirs' bracket), so a
     // Recommended bar can stand lower than your plan's and still leave the heirs more.
     const heirs = (pick === 'recommended' || rightPick === 'recommended') && record?.record.goal === 'leave-more' ? ` ${copy.recommendedBeforeHeirsTax}` : ''
     return {
-      label: copy.probabilityBarLabel,
+      label,
       ...(title !== undefined ? { title } : {}),
       note: copy.probabilityBarNote,
       ...(scope !== undefined ? { scope } : {}),
-      caption: `${copy.probabilityBarLabel}. ${copy.probabilityBarNote}${scope !== undefined ? ` ${scope}` : ''}${heirs}`,
-      description: `${copy.probabilityBarDescription}${scope !== undefined ? ` ${scope}` : ''}${heirs}`,
+      caption: `${label}. ${copy.probabilityBarNote}${scope !== undefined ? ` ${scope}` : ''}${heirs}`,
+      description: `${forOne ? copy.probabilityBarDescriptionOne : copy.probabilityBarDescription}${scope !== undefined ? ` ${scope}` : ''}${heirs}`,
       scales,
       ...(differ ? { ownScales: copy.probabilityBarOwnScales } : {}),
       figures: { ...(alt !== undefined ? { alternative: alt } : {}), ...(cmp !== undefined ? { compared: cmp } : {}) },
@@ -3377,7 +3379,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ...(styleOnlyPair !== null ? { styleOnly: styleOnlyPair } : {}),
     ...(styleAndOther ? { styleAndOther: true } : {}),
     ...(bars !== undefined ? { bars } : {}),
-    ...(answer.kind === 'headline' && bars === undefined && compared.barMedian !== undefined ? { barsNone: copy.probabilityBarNone } : {}),
+    ...(answer.kind === 'headline' && bars === undefined && compared.barMedian !== undefined ? { barsNone: forOne ? copy.probabilityBarNoneOne : copy.probabilityBarNone } : {}),
     metrics: {
       lines: metricLines,
       ...(clauseReserve !== undefined ? { clauseReserve } : {}),

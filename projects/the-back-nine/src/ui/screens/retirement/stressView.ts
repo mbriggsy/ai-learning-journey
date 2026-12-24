@@ -225,6 +225,8 @@ interface CountedBar {
 const rankOf = (bar: { readonly count: string; readonly height: number }): number => bar.height + (bar.count === slots.xOfTenAtCeiling() ? 0.5 : 0)
 
 export interface StressViewInput {
+  /** The plan is one person's. */
+  readonly forOne?: boolean
   readonly startCalendarYear: number
   /** The plan's own many-futures reading (`planReadingFor`), or null where the answer gives none. */
   readonly plan: WhatIfReading | null
@@ -401,7 +403,7 @@ export function stressView(input: StressViewInput): StressPageView {
   }
   /** The stresses this plan offers that the bars ran without (turned off in Edit). */
   const turnedOff = STRESS_IDS.filter((id) => input.offers[id] === null && !committed.on[id]).length
-  const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length, turnedOff)
+  const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length, turnedOff, input.forOne === true)
   const rest = [...why, ...(input.stateClause !== null ? [input.stateClause] : [])]
   // Where a line above says why no bar reads the plan with its style (the date it tests is not the style's), R23's line
   // is the scope alone: its "because" would be a second, false reason under the real one, as on Snapshot with the style
@@ -437,6 +439,7 @@ function countNotes(
   combinedAsked: boolean,
   singlesAsked: number,
   turnedOff: number,
+  forOne: boolean,
 ): string[] {
   const notes: string[] = []
   const sameBars = counted.filter((b) => b.count === baseline.count)
@@ -487,7 +490,8 @@ function countNotes(
   // One line per reason, naming every bar above for it (the drops and lower returns share theirs), in the page's order.
   const byReason = new Map<NonNullable<WordsOf['above']>, string[]>()
   for (const id of above) {
-    const line = STRESS_WORDS[id].above
+    // A longer life lifts the odds only by more years together, so one person's bar has no such reason.
+    const line = forOne && id === 'longer-life' ? null : STRESS_WORDS[id].above
     if (line !== null) byReason.set(line, [...(byReason.get(line) ?? []), barName(id)])
   }
   for (const [line, names] of byReason) notes.push(line(names, baseline.plan))
@@ -722,7 +726,7 @@ export function stressTrayView(
       const limits = limitWords(id, facts, bases)
       rows.push({
         id,
-        label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : id === 'social-security' && bases?.planCutPct !== undefined ? copy.stressTraySsOnCut : STRESS_WORDS[id].tray,
+        label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : id === 'social-security' && bases?.planCutPct !== undefined ? copy.stressTraySsOnCut : id === 'longer-life' && bases?.forOne === true ? copy.stressTrayLongerLifeOne : STRESS_WORDS[id].tray,
         slider: { min: r.min, max: r.max, step: r.step, value },
         value: STRESS_WORDS[id].size(value),
         words: STRESS_WORDS[id].size,

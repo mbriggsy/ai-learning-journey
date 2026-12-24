@@ -87,7 +87,7 @@ function columnsOf(homes: readonly PlanHome[], loans: readonly LoanRecord[], yea
 }
 
 /** What each home does that a reader would trip over. */
-function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readonly OneTimeInflow[], careT: number | null, lastT: number, each: boolean): string[] {
+function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readonly OneTimeInflow[], careT: number | null, lastT: number, each: boolean, forOne: boolean): string[] {
   return homes.flatMap((h): string[] => {
     const name = saleWord(h)
     const out: string[] = []
@@ -96,7 +96,7 @@ function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readon
       const year = h.kind === 'care' ? start + careT! : runInflows.find((i) => i.id === h.id)!.year
       if (year <= start + lastT || h.kind === 'dated') out.push(slots.netWorthSaleLeftOut(name, year))
     }
-    if (h.kind === 'care' && h.soldT === null && !h.saleLeftOut) out.push(copy.netWorthCareNever)
+    if (h.kind === 'care' && h.soldT === null && !h.saleLeftOut) out.push(forOne ? copy.netWorthCareNeverOne : copy.netWorthCareNever)
     if (h.kind === 'dated' && h.soldT === null && !h.saleLeftOut) out.push(slots.netWorthKeptByWhatIf(name))
     if (h.soldT !== null && h.soldT <= lastT) {
       if (h.next?.worthReal === null) out.push(slots.netWorthNextMissing(start + h.soldT))
@@ -163,7 +163,7 @@ export function netWorthTab(
       ...dollars,
       ...(ranOutT === null ? [copy.netWorthNeverSells] : []),
       ...(draft.homeKept === undefined ? [copy.netWorthOtherHome] : []),
-      ...homeNotes(homes, start, runInflows, careT, lastT, inEachYearsDollars(meta)),
+      ...homeNotes(homes, start, runInflows, careT, lastT, inEachYearsDollars(meta), meta.people.length === 1),
       ...unread.map((l) => slots.netWorthLoanBlank(l.name)),
       ...(unpaidT !== null && loanBlank((t) => t >= unpaidT).length > 0 ? [slots.netWorthLoansUnpaid(start + unpaidT)] : []),
       ...(rows.some((r) => r.heldAtRunOut !== undefined) ? [copy.netWorthHeldBlank] : []),

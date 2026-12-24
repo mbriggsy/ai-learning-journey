@@ -2307,6 +2307,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     passedStartedAgeRange: [slots.passedStartedAgeRange(66), slots.passedStartedAgeRange(62)].join(' '),
     passedSurvivorAgeFrom: slots.passedSurvivorAgeFrom(68),
     passedUndoCards: slots.passedUndoCards(['Retirement expenses', 'Health care before Medicare']),
+    // lane-op-a: the results pages for the one of a couple who is left.
+    trayRothLineDetailMedicareOne: slots.trayRothLineDetailMedicareOne('109,000', 2027, '81', 2029),
+    rdRuleCareStepOne: slots.rdRuleCareStepOne(2044),
+    survivorBenefitNextYear: [slots.survivorBenefitNextYear('your spouse', 2027), slots.survivorBenefitNextYear('Sam', null)].join(' '),
+    ownBenefitReplacesSurvivorIn: slots.ownBenefitReplacesSurvivorIn('July 2027'),
+    ownBenefitReplacesSurvivorHeld: slots.ownBenefitReplacesSurvivorHeld('July 2027'),
     profileMoveClaimYear: slots.profileMoveClaimYear('Sam’s Social Security', 2031, 2030, 67),
     profileMoveStartsLater: slots.profileMoveStartsLater('Sam’s pension', 2027),
     profileMovePaysNow: slots.profileMovePaysNow('Sam’s pension', 2027),

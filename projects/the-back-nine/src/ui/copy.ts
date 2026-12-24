@@ -6241,6 +6241,24 @@ export const copy = {
   setupPrevious: 'Previous',
   setupNext: 'Next',
   setupComplete: 'Complete',
+  // --- lane-op-a: Analysis, Snapshot, Cash Flows, Stress Test, Comparisons and the tray, for the one of a couple who is left. ---
+  probabilityBarLabelOne: 'Savings left when you pass, in the middle future',
+  probabilityBarTitleOne: 'Savings left when you pass, in the middle future, with spending as entered',
+  probabilityBarNoneOne: 'In the middle future, your money runs out before you pass. So there is no balance to show.',
+  probabilityBarDescriptionOne:
+    'Each side’s savings when you pass, in the middle future, in today’s dollars. Or at the plan’s last year, if that comes first.',
+  verdictMedicarePricedOne:
+    'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending.',
+  careStopsNoteOne: 'Your retirement expenses stop once you are in a care home. The medical costs you pay yourself go on.',
+  netWorthCareNeverOne: 'In this future your home never sells, because you are never in a care home. So it counts to the end.',
+  afterRunOutClaimNoteOne: 'Social Security starts in the year your plan counts it from. It does not start sooner because your money ran out.',
+  trayLoanOwedOne: 'If you still owe on a loan when you pass, B9 doesn’t take it off your savings.',
+  purchaseKeptOne: 'It counts as an essential, so a spending style never cuts it.',
+  trayRefusedAccountOwnerOne: 'This what-if adds an account, but you have stopped working. It would take no deposits, so B9 can’t run it.',
+  stressTrayLongerLifeOne: 'You live longer than B9 estimates',
+  survivorBenefitReplacesOwn: 'The survivor benefit from Social Security starts. It takes the place of your own benefit.',
+  survivorBenefitStarts: 'The survivor benefit from Social Security starts.',
+  ownBenefitReplacesSurvivor: 'Your own Social Security takes the place of the survivor benefit.',
   // THE ENTRY SLICE, composed in LAST: the words the first-load chunk renders live in `entryCopy.ts` (see its
   // header). Spread last, a key typed above that the slice also holds fails to compile (TS2783), so the two
   // halves stay disjoint and `copy` stays ONE whole catalog for `CopyKey`, every copyGuard sweep and every lazy surface.
@@ -15397,4 +15415,15 @@ export const slots = {
   savNoOwnDeposits: (from: number, through: number, market: MarketView): string =>
     `${fromThrough(from, through)}, you make no deposits from your pay, in ${marketName(market)}.`,
   savNoWorkingYears: (market: MarketView): string => `There are no working years to show here in ${marketName(market)}.`,
+  // --- lane-op-a: the same pages' sentences for the one who is left, with a figure or a name in them. ---
+  trayRothLineDetailMedicareOne: (value: string, year: number, monthly: string, billYear: number): string =>
+    `$${value} of income for Medicare in ${year}. Over that, the surcharge is about $${monthly} a month on the ${billYear} bill. Both in today’s dollars.`,
+  rdRuleCareStepOne: (year: number): string => `In ${year} you are in a care home, so ${SPENDS.full} stops.`,
+  /** The plan's first year, where the other one passed in it: `who` is their name, or “your spouse”. `starts` null: pay
+   *  holds back all of the next year’s. */
+  survivorBenefitNextYear: (who: string, starts: number | null): string => `B9 counts no survivor benefit in the year ${who} passed.${starts === null ? '' : ` It starts in ${starts}.`}`,
+  /** The month the own benefit's first payment comes, on a plan already paid a survivor benefit. */
+  ownBenefitReplacesSurvivorIn: (monthYear: string): string => `Your own Social Security starts to pay in ${monthYear}. It takes the place of the survivor benefit.`,
+  ownBenefitReplacesSurvivorHeld: (monthYear: string): string =>
+    `Your own Social Security can start to pay in ${monthYear}, in place of the survivor benefit. Pay from work can hold back some or all of it.`,
 } as const

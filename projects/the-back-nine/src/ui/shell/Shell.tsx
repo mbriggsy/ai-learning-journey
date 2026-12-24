@@ -2114,6 +2114,7 @@ export default function Shell({
     const lastStopper = lastStopperOf(stress.subject.draft)
     const stressRule = planRuleName(stress.subject.draft)
     return stressView({
+      forOne: stressAnswer.draft.people.length === 1,
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       ...(lastStopper !== undefined ? { last: lastStopper } : {}),
       plan: stressOn === undefined ? planReadingFor(stressAnswer) : unstressedReading(stress.unstressed),

@@ -892,7 +892,7 @@ function enteredSteps(input: RuleChartInput, shown: readonly LedgerYearRow[], dr
     const paid = dashed.paidAfter(year)
     // Care takes over at home: that is the step's reason, whoever died and whichever line ended in the same year.
     if (year === meta.careStopsFrom) {
-      if (down) steps.push({ year, text: slots.rdRuleCareStep(year) })
+      if (down) steps.push({ year, text: (meta.people.length === 1 ? slots.rdRuleCareStepOne : slots.rdRuleCareStep)(year) })
     } else if (was === is) {
       const ended = down ? lineEnds.filter((l) => l.lastYear === year - 1) : []
       if (ended.length > 0) steps.push({ year, text: slots.rdRuleBudgetLineEnds(ended.map((l) => l.name), year - 1, wholeDollars(asked), paid !== null) })

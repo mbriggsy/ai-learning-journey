@@ -509,7 +509,7 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   const loans = (d.loans?.length ?? 0) > 0
   // A long-term care cost is on top of it too, and so is a purchase still to pay for.
   const beside = careBesideSpending(d)
-  const care = beside === false ? '' : ` ${copy.careOnTopNote}${beside === 'stops' ? ` ${copy.careStopsNote}` : ''}`
+  const care = beside === false ? '' : ` ${copy.careOnTopNote}${beside === 'stops' ? ` ${d.people.length === 1 ? copy.careStopsNoteOne : copy.careStopsNote}` : ''}`
   const onTop = `${care}${purchasesToCome(d).length > 0 ? ` ${copy.purchasesOnTopNote}` : ''}`
   if (!fromSpending && hasRatedLineAtYearZero(d.budget)) {
     if (first) return (loans ? copy.workingCostStaleAfterFirstRatedLoans : copy.workingCostStaleAfterFirstRated) + onTop

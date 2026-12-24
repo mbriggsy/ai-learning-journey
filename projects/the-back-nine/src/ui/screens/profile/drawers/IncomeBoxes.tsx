@@ -58,9 +58,12 @@ export function IncomeBoxes({
   const amountHelpId = useId()
   const err = (k: OtherIncomeField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
+  // A what-if on a plan for the one who is left: the income is theirs, and nobody is left to share it.
+  const forOne = opened.people.length === 1
   const directTaxable = form.type === 'pension' || form.type === 'rental' || form.type === 'other'
   return (
     <DrawerFields>
+      {forOne ? null : (
       <Fact stamp="income.ownerIndex">
       <Select<'0' | '1'>
         label={copy.incomeOwnerLegend}
@@ -70,6 +73,7 @@ export function IncomeBoxes({
         onValueChange={(v) => set('owner', { ownerIndex: Number(v) as 0 | 1 })}
       />
       </Fact>
+      )}
       <Fact stamp="income.type">
       <Select<IncomeType>
         label={copy.profileIncomeTypeLabel}
@@ -177,7 +181,7 @@ export function IncomeBoxes({
         />
         </Fact>
       ) : null}
-      {isContinuingType(form.type) ? (
+      {!forOne && isContinuingType(form.type) ? (
         <Fact stamp="income.survivorPct">
         <PercentInput
           label={copy.incomeSurvivorLabel}

@@ -65,6 +65,8 @@ export function conversionLineDetail(line: ConversionLine, place: LinePlace | un
   const value = formatEnteredDollar(Math.round(place.value))
   if (place.medicare !== undefined) {
     const { monthly, billYear, enrolled } = place.medicare
+    // On a plan for one person the surcharge is theirs, so nobody is named.
+    if (names.length === 1) return slots.trayRothLineDetailMedicareOne(value, place.year, formatEnteredDollar(Math.round(monthly)), billYear)
     const who = enrolled.length === 1 ? (names[enrolled[0]!] ?? null) : null
     return slots.trayRothLineDetailMedicare(value, place.year, formatEnteredDollar(Math.round(monthly)), billYear, who, enrolled.length >= 2)
   }

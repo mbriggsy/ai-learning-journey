@@ -273,7 +273,7 @@ export type WhatIfRefusal =
   /** A new-account lever whose account the plan already holds (Apply wrote it). */
   | { readonly kind: 'account-already-there'; readonly accountId: string }
   /** A new account whose owner no longer works: it takes deposits only, and theirs would compile to nothing. */
-  | { readonly kind: 'new-account-owner-not-working'; readonly accountId: string }
+  | { readonly kind: 'new-account-owner-not-working'; readonly accountId: string; /** On a plan of one person. */ readonly forOne?: true }
   /** A new HSA where the other person already has one: the run holds one HSA owner. */
   | { readonly kind: 'new-account-second-hsa'; readonly accountId: string }
   | { readonly kind: 'loan-gone'; readonly loanId: string }
@@ -696,7 +696,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
   'new-account': (w, l) => {
     const accountId = l.account.id
     if (w.draft.enteredAccounts.some((a) => a.id === accountId)) return { kind: 'account-already-there', accountId }
-    if (!isWorkingOwner(w.draft, l.account.ownerIndex)) return { kind: 'new-account-owner-not-working', accountId }
+    if (!isWorkingOwner(w.draft, l.account.ownerIndex)) return { kind: 'new-account-owner-not-working', accountId, ...(w.draft.people.length === 1 ? { forOne: true as const } : {}) }
     if (l.account.kind === 'hsa' && w.draft.enteredAccounts.some((a) => a.kind === 'hsa' && a.ownerIndex !== l.account.ownerIndex)) {
       return { kind: 'new-account-second-hsa', accountId }
     }

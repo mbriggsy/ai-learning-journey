@@ -991,6 +991,7 @@ export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarY
     const you = (r.name?.trim() ?? '') === '' && r.personIndex === 0
     return slots.trayRefusedSetUnder60(you ? 'you' : r.name?.trim() || 'your spouse', you, r.opens)
   }
+  if (r.kind === 'new-account-owner-not-working' && r.forOne === true) return copy.trayRefusedAccountOwnerOne
   return copy[REFUSAL_KEYS[r.kind]]
 }
 

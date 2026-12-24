@@ -1016,7 +1016,7 @@ export function trayView(input: TrayInput): TrayView {
     left: [
       ...section('goals', copy.traySectionGoals, goals), ...section('income', copy.traySectionIncome, income), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
       ...section('expenses', copy.traySectionExpenses, expenses, [...(spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []), ...((draft.purchases?.length ?? 0) > 0 ? [copy.trayPurchasesNote] : [])]),
-      ...section('loans', copy.profileNetWorthLoans, loans, pending.some((l) => l.kind === 'loan' || l.kind === 'new-loan') ? [copy.trayLoanOwed] : []),
+      ...section('loans', copy.profileNetWorthLoans, loans, pending.some((l) => l.kind === 'loan' || l.kind === 'new-loan') ? [draft.people.length === 1 ? copy.trayLoanOwedOne : copy.trayLoanOwed] : []),
     ],
     right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime), ...section('stocks', copy.traySectionStocks, stocks, [copy.trayStockNote])],
     editSections: edit,

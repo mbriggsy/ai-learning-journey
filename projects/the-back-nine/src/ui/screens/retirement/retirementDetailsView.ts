@@ -353,7 +353,7 @@ function spendNote(rows: readonly LedgerYearRow[], careStops: boolean, turned: b
   const marketplace = covers.has('marketplace') || covers.has('marketplace-then-medicare')
   const note = otherCover ? (turned ? slots.rdSpendNoteOtherCoverEach : slots.rdSpendNoteOtherCover)(loans, marketplace) : wordsIn(turned, loans ? 'rdSpendNoteLoans' : 'rdSpendNote')
   // Build 1: a care year's bar holds the care cost too (the row's `spending` does), so the note says so.
-  const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}${careStops ? ` ${copy.careStopsNote}` : ''}` : note
+  const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}${careStops ? ` ${rows[0]!.alive.length === 1 ? copy.careStopsNoteOne : copy.careStopsNote}` : ''}` : note
   return rows.some((r) => (r.purchaseCost ?? 0) > 0) ? `${withCare} ${copy.rdSpendNotePurchases}` : withCare
 }
 

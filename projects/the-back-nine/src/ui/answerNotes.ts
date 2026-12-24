@@ -206,7 +206,7 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
     stateTax,
     medicarePricedNote,
     medicarePriced: medicarePricedNote
-      ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote, answeredDraft !== null && !planCountsCare(answeredDraft.longTermCareByPerson), answeredDraft !== null && spendsFromFirstStop(answeredDraft)) }
+      ? { affirmation: answeredDraft?.people.length === 1 ? copy.verdictMedicarePricedOne : copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote, answeredDraft !== null && !planCountsCare(answeredDraft.longTermCareByPerson), answeredDraft !== null && spendsFromFirstStop(answeredDraft)) }
       : null,
     stateNote: answeredDraft === null ? null : composeVerdictStateNote(stateTax, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson), spendsFromFirstStop(answeredDraft)),
     medicareExtrasTypicalNote,

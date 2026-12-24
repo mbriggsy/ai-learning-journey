@@ -31,6 +31,7 @@ import { careHomeSaleOf, inCareHome, longTermCareParams } from '@intake/longTerm
 import { lifePayoutItem } from '@engine/lifeInsurance'
 import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
 import { isPricedState } from '@engine/constants/stateTax'
+import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { accountKindWords } from '@intake/accountKinds'
@@ -137,6 +138,42 @@ export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: 
   })
 }
 
+/** The survivor benefit on a plan for the one who is left, by the engine's own years, with nothing held back for pay. */
+export interface SurvivorBenefitAhead {
+  /** The one who passed, as a sentence names them. */
+  readonly who: string
+  /** The first sim year it is the larger benefit, so the one paid. */
+  readonly from: number
+  /** Their own benefit was paid in the year before `from`, so this takes its place. */
+  readonly overOwn?: true
+  /** The first later year their own is the larger, so it takes the survivor benefit's place. */
+  readonly ownFrom?: number
+  /** The other one passed in the plan's first year, and B9 leaves out what that year could still pay. */
+  readonly skipsFirstYear?: true
+  /** It starts at an age, not at the passing: with no birth month in, B9 counts that year whole. */
+  readonly byBirthday?: true
+}
+
+export function survivorBenefitAhead(params: SimulationParams, who: string): SurvivorBenefitAhead | undefined {
+  if (params.lateSpouse === undefined) return undefined
+  const pair = withLateSpouse(params, { people: params.people, offsets: personOffsetsFor(params.people).offsets, deathOffsets: [params.maxHorizonYears] })
+  const years = Array.from({ length: params.maxHorizonYears }, (_, t) => lateSpouseYear(t, pair))
+  const from = years.findIndex((y) => y.survivorYear?.winner === 'survivor')
+  if (from < 0) return undefined
+  const ownFrom = years.findIndex((y, t) => t > from && y.survivorYear?.winner === 'own')
+  const age = params.people[0]!.currentAge
+  // The age it can first be paid at: the one named, else 60.
+  const firstAge = params.lateSpouse.survivorStartAge ?? 60
+  const skipsFirstYear = from === 1 && pair.deathOffsets[1] === 1 && firstAge <= age
+  return {
+    who,
+    from,
+    ...(from > 0 && years[from - 1]!.paid > 0 ? { overOwn: true as const } : {}),
+    ...(ownFrom > 0 ? { ownFrom } : {}),
+    ...(skipsFirstYear ? { skipsFirstYear: true as const } : age + from === firstAge ? { byBirthday: true as const } : {}),
+  }
+}
+
 /** The price frame of the run a table shows, with no stress on it: for a line a page prices by hand. */
 export const priceFrameOfMeta = (meta: Pick<TableMeta, 'startCalendarYear' | 'inflationRate'>): PriceShift => priceShiftFor(undefined, meta.startCalendarYear, meta.inflationRate)
 
@@ -158,6 +195,8 @@ export interface TableMeta {
    *  sim year, and, where the birth month is in, the month of its first check and the first year with all twelve. Absent
    *  with none ahead. */
   readonly claims?: readonly TableClaim[]
+  /** PRESENT only on a plan for the one of a couple who is left, where a survivor benefit is paid in some year. */
+  readonly survivorBenefit?: SurvivorBenefitAhead
   /** For a couple, the first year in which, across the many futures, one of the two has died in more than half of them
    *  (each lifespan drawn on its own, so both are living at row t in S₁(t)·S₂(t) of the futures: the first row under ½),
    *  as a calendar year. The steady future's first death sits later, at the earlier person's own middle year (Calibration's
@@ -778,6 +817,10 @@ export function tableRequestsOn(
       ...(() => {
         const claims = claimsAhead(params.people, draft.startCalendarYear, priceShiftOfRun(params), pretaxPremiumTermsOf(params))
         return claims.length === 0 ? {} : { claims }
+      })(),
+      ...(() => {
+        const survivorBenefit = survivorBenefitAhead(params, tablePerson(draft, 1, 0, 0).mid)
+        return survivorBenefit === undefined ? {} : { survivorBenefit }
       })(),
       ...(() => {
         const t = params.longevityMode === 'sampled' ? firstDeathHalfwayOffset(params.people) : undefined

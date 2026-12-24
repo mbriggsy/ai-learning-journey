@@ -328,7 +328,7 @@ export function estateView(input: EstateInput): EstateView {
     ...homes.flatMap((h) => [
       ...(h.boughtAfter !== undefined ? [slots.netWorthBoughtAfter(saleName(h), start + h.fromT, h.boughtAfter)] : []),
       ...(h.saleLeftOut ? [slots.netWorthSaleLeftOut(saleName(h), h.kind === 'care' ? start + careSaleTOf(draft, meta)! : draft.oneTimeInflows!.find((i) => i.id === h.id)!.year)] : []),
-      ...(h.kind === 'care' && h.soldT === null && !h.saleLeftOut ? [copy.netWorthCareNever] : []),
+      ...(h.kind === 'care' && h.soldT === null && !h.saleLeftOut ? [meta.people.length === 1 ? copy.netWorthCareNeverOne : copy.netWorthCareNever] : []),
       ...(h.unplaced !== undefined && h.soldT !== null && h.soldT <= t2
         ? [slots.estateUnplaced(start + h.soldT, saleName(h), grouped.format(h.unplaced), h.kind === 'care', shown.some(({ t }) => t < h.soldT!))]
         : []),

@@ -80,7 +80,7 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
   if (quotes && future) note = `${note} ${copy.fanTypedToday}`
   const loans = view.loans
   if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`
-  if (quotes && view.care !== undefined) note = `${note} ${copy.careBandOnTop}${view.care === 'stops' ? ` ${copy.careStopsNote}` : ''}`
+  if (quotes && view.care !== undefined) note = `${note} ${copy.careBandOnTop}${view.care === 'stops' ? ` ${copy.careStopsNote}` : view.care === 'stops-one' ? ` ${copy.careStopsNoteOne}` : ''}`
   if (quotes && view.purchaseNames !== undefined) note = `${note} ${slots.bandPurchasesOnTop(view.purchaseNames)}`
   if (rule !== null && styled?.stop !== undefined) note = `${slots.fanWithoutStyle(rule, t === 'floor' ? 'floor' : 'full', styled.stop)} ${note}`
   return view.refiguring === true ? `${note} ${copy.answerRefiguringCaption}` : note

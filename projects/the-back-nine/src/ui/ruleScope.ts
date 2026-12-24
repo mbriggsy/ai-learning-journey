@@ -67,7 +67,8 @@ export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true
  *  the scope alone, nothing after it (`slots.ruleScopePlanAlone`). Stress Test where no bar tests your date with your style;
  *  Blueprint → Goals, whose date line says the date with the style isn't worked out or that the style has none, wherever
  *  it prints this line. `dateAlone`: the page prints the answer's date line and no run's figure (Goals), and that line
- *  reads the spending as entered on either track. Null with no style. */
+ *  reads the spending as entered on either track. Social Security's Every age
+ *  prints it in sight at his window, over {@link planRuleScope}'s whole line in a closed row. Null with no style. */
 export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)

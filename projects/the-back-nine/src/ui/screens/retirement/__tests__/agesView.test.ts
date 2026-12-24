@@ -75,12 +75,12 @@ describe('the Every age tab', () => {
     expect(v.planNotes).not.toContain(copy.claimsFloorTrack)
   })
 
-  it('at his window: what it left out stays in sight, the rest is in the row, and no sentence is lost between them', () => {
+  it('at his window: what it left out and what the figures need stay in sight, the rest is in the row, and no sentence is lost between them', () => {
     const v = resultOf({ leftOut: [{ reason: 'spousal-counted-low', personIndex: 1, pairs: 30 }], mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE and why', ruleAlone: 'RULE', meta: { ...META, track: 'floor' } })
-    expect(v.wide.inSight).toEqual([slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false, 'spousal-counted-low'), 'STATE', 'RULE'])
+    expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false, 'spousal-counted-low'), 'STATE', 'RULE'])
     const counted = v.wide.counted.flat()
     expect([...v.wide.inSight.filter((s) => s !== 'RULE'), ...counted].sort()).toEqual([...v.notes, ...v.planNotes].sort())
-    expect(counted).toEqual(expect.arrayContaining([copy.claimsSearchNoTotalNote, copy.claimsSearchFullSpending, slots.claimsAsOfBuild(2026), 'RULE and why']))
+    expect(counted).toEqual(expect.arrayContaining([copy.claimsSearchAloneNote, slots.claimsAsOfBuild(2026), 'RULE and why']))
     expect(resultOf({}).wide.inSight).toEqual([])
   })
 

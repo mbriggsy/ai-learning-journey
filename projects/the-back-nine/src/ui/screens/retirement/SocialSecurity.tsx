@@ -351,7 +351,7 @@ function AgesState({ view, onSearch, onCancel, onTry }: { readonly view: AgesVie
           <AgesFigures table={view.table} />
         </div>
         {wide ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
             {view.wide.inSight.length > 0 ? <Lines lines={[view.wide.inSight.join(' ')]} hook="note" /> : null}
             <details className="text-label text-stone-900" data-claims-ages-how="">
               <summary className="cursor-pointer text-blue-ink underline-offset-4 hover:underline">{copy.claimsSearchHow}</summary>

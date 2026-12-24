@@ -154,6 +154,29 @@ describe('runRankingStability — the live K-candidate CRN pass', () => {
     }
   }, 60_000)
 
+  it('a run of ONE person mints with no first death to cross, its count a real 0; the same world for two that never crosses is still refused', () => {
+    const candidates: readonly CandidateStrategy[] = [
+      { policy: 'taxable-first', conversion: null, provenance: 'conventional-baseline' },
+      { policy: 'taxable-first', conversion: { annualAmountReal: 10_000, startYearOffset: 0, years: 3 }, provenance: 'grid' },
+      { policy: 'taxable-first', conversion: { annualAmountReal: 20_000, startYearOffset: 0, years: 3 }, provenance: 'grid' },
+    ]
+    const couple = stochasticBase()
+    const run = (base: SimulationParams) => runRankingStability({ base, candidates, seedA: 0xa11ce, seedB: 0xb0b5eed, perturbIndex: 1, siblingIndex: 2, ranking, tieTolerance: 0 })
+    const one = run({ ...couple, people: [people[0]!], overlay: { ...couple.overlay!, filing: 'single' } })
+    expect('report' in one, 'ok' in one && one.ok === false ? one.violations.map((v) => v.text).join(' | ') : '').toBe(true)
+    if ('report' in one) {
+      // A number that survives being saved or sent: Infinity would come back as null.
+      expect(JSON.parse(JSON.stringify(one.report)).minSurvivorCrossings).toBe(0)
+      expect(one.report.infeasibleCount).toBe(0)
+    }
+    // The control: two people who live to the last year together, in the same world.
+    const never = run({ ...couple, longevityMode: 'fixed-horizon' })
+    expect('ok' in never && !never.ok ? never.violations.map((v) => v.class) : []).toContain('survivor-vacuous')
+    // And every other check still holds for one: with nothing pre-tax the perturbation moves nothing.
+    const inert = run({ ...couple, people: [people[0]!], overlay: { ...couple.overlay!, filing: 'single', buckets: { taxable: 1_000_000, pretax: 0, roth: 100_000 } } })
+    expect(householdVacuity(inert as RankingStabilityFailure)).toBe('perturbation-inert')
+  }, 120_000)
+
   it('REFUSES an INERT perturbation (insight 029, U14 fold): a pretax-0 world executes every conversion plan as $0, so the +1,000 moves nothing — the vacuity is named, never a green pass', () => {
     // The engine caps a conversion at the pretax balance (taxOverlay: min(planned, pretax − rmd)),
     // so with pretax 0 the perturbed candidate and its +1,000 variant run BYTE-IDENTICAL —

@@ -272,7 +272,9 @@ export function* rankingStabilitySteps(opts: RankingStabilityOpts): EvalSteps<Ra
 
   // 2 + 3. Evaluate the full set on BOTH seeds with the survivor-crossing stamp requested.
   const outcomesBySeed: ReadonlyArray<readonly CandidateOutcome[]> = [results[0]!(), results[1]!()]
-  let minCrossings = Number.POSITIVE_INFINITY
+  // A run of one person has no first death to cross, so this one check is not asked of it, and its count is a real 0.
+  const forOne = base.people.length === 1
+  let minCrossings = forOne ? 0 : Number.POSITIVE_INFINITY
   let infeasibleCount = 0
   for (const [s, outcomes] of outcomesBySeed.entries()) {
     for (const [i, o] of outcomes.entries()) {
@@ -280,6 +282,7 @@ export function* rankingStabilitySteps(opts: RankingStabilityOpts): EvalSteps<Ra
         infeasibleCount += 1
         continue
       }
+      if (forOne) continue
       const crossings = o.distribution.survivorConditioned?.survivorPhasePaths
       if (crossings === undefined || !(crossings > 0)) {
         violations.push(

@@ -464,11 +464,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     copy.stalenessPricingCash,
     copy.stalenessPricingMedicare,
   ] as const
-  /** Every word the named method line can print: each family alone, and all eight, here a sentence each (the gate packs them
-   *  tighter; `reentry.test.tsx` walks every set it can compose). */
+  /** Every word the named method line can print: each family alone, and all eight in the plain list a line with too many takes
+   *  (`reentry.test.tsx` walks every set the gate can compose). */
   const METHOD_LINES = [
-    ...PRICING_PHRASES.map((p) => slots.stalenessPricing([p], p === copy.stalenessPricingMedicare)),
-    slots.stalenessPricing(PRICING_PHRASES, true),
+    ...PRICING_PHRASES.map((p) => slots.stalenessPricing(p, p === copy.stalenessPricingMedicare)),
+    slots.stalenessPricingMany(
+      [
+        copy.stalenessMethodTax,
+        copy.stalenessMethodStateTax,
+        copy.stalenessMethodContributions,
+        copy.stalenessMethodSocialSecurity,
+        copy.stalenessMethodCash,
+        copy.stalenessMethodAca,
+        copy.stalenessMethodSpending,
+        copy.stalenessMethodMedicare,
+      ].join(', '),
+    ),
   ]
   const ENGINE_METHOD_LINES = [...METHOD_LINES, copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending]
   const RULES_REGISTER = /\brules?\b/i
@@ -502,11 +513,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   })
 
   it('a line that names Medicare names the surcharge’s income LEVELS (the lines themselves moved, not only a cost) — and each engine-method line is distinct from every other staleness line', () => {
-    expect(slots.stalenessPricing([copy.stalenessPricingMedicare], true)).toMatch(/income levels where Medicare’s income surcharge starts/)
+    expect(slots.stalenessPricing(copy.stalenessPricingMedicare, true)).toMatch(/income levels where Medicare’s income surcharge starts/)
     // Text-keyed notes (ReEntry.tsx keys each <p> by its text): no engine-method line may equal any other
     // staleness line, or two would collide on the React key.
     const others = entries
-      .filter(([k]) => k.startsWith('staleness') && !k.startsWith('stalenessPricing') && k !== 'stalenessReconfirmMedicareSpending')
+      .filter(([k]) => k.startsWith('staleness') && !k.startsWith('stalenessPricing') && !k.startsWith('stalenessMethod') && k !== 'stalenessReconfirmMedicareSpending')
       .map(([, v]) => v)
     expect(others.length, 'there ARE other staleness lines to collide with').toBeGreaterThan(4)
     const own = [copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending, ...METHOD_LINES]
@@ -1216,7 +1227,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     reentryBenefitMonthly: slots.reentryBenefitMonthly('2,000'),
     reentryElapsedYears: slots.reentryElapsedYears(3),
     stalenessBudgetLine: slots.stalenessBudgetLine(2028),
-    stalenessPricing: slots.stalenessPricing([`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`], true),
+    stalenessPricing: slots.stalenessPricing(`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`, true),
+    stalenessPricingMany: slots.stalenessPricingMany(`${copy.stalenessMethodTax}, ${copy.stalenessMethodStateTax} and ${copy.stalenessMethodMedicare}`),
     dateInYearsAnchored: slots.dateInYearsAnchored(7, 2033),
     dateInYearsPast: slots.dateInYearsPast(2031),
     dateInYearsNow: slots.dateInYearsNow(2026),

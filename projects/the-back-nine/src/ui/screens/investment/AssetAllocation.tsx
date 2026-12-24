@@ -146,6 +146,7 @@ function Notes({ view, before }: { readonly view: AssetMixView; readonly before:
         <section aria-label={copy.cashBeforeTitle} aria-live="polite" className="mb-2 break-inside-avoid" data-cash-before={before.kind}>
           <h2 className="text-body font-semibold text-stone-900">{copy.cashBeforeTitle}</h2>
           <p className="text-body text-stone-900">{before.words.join(' ')}</p>
+          <p className="text-label text-stone-600">{copy.cashBeforeAlone}</p>
         </section>
       ) : null}
       {view.notes.map((l) => (

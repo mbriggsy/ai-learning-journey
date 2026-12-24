@@ -1643,7 +1643,7 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
       ...(crossed.has('cash') ? [copy.stalenessPricingCash] : []),
       ...(crossed.has('medicare') ? [copy.stalenessPricingMedicare] : []),
     ]
-    const methodLine = phrases.length === 0 ? [] : [slots.stalenessPricing([[phrases.slice(0, -1).join(', '), ...phrases.slice(-1)].filter((p) => p !== '').join(' and ')], crossed.has('medicare'))]
+    const methodLine = phrases.length === 0 ? [] : [slots.stalenessPricing([phrases.slice(0, -1).join(', '), ...phrases.slice(-1)].filter((p) => p !== '').join(' and '), crossed.has('medicare'))]
     expect(report.pricing.namedFamilies).toEqual([...(crossed.has('tax') ? ['tax'] : []), ...(crossed.has('cash') ? ['cash'] : []), ...(crossed.has('medicare') ? ['medicare'] : [])])
     expect(report.pricing.reconfirmMedicareSpending, 'the stripped extras marker always asks').toBe(true)
     expect(report.rulesMoved, 'the ledger never feeds the rules register — the echo rides the TWO vintage clocks only').toBe(true)

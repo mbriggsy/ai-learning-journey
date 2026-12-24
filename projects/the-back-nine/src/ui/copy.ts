@@ -2420,8 +2420,8 @@ export const copy = {
   // never the hero's "today's rules" echo, never the record card's "rules have moved". PILOT-DRAFTED
   // WORDS: what these lines may not say, above, is the law; the words themselves are open.
   //
-  // The named line composes the EXPOSED families' phrases (`slots.stalenessPricing`), in sentences of 20
-  // words at most. With Medicare named, a sentence of its own (`stalenessPricingMedicareLevels`) names the
+  // The named line says what changed for the EXPOSED families (`slots.stalenessPricing`) where their phrases fit one
+  // sentence of 20 words, else it lists their short names (`stalenessMethod*`, `slots.stalenessPricingMany`). With Medicare named in the first form, a sentence of its own (`stalenessPricingMedicareLevels`) names the
   // income levels where the surcharge starts, because a method change can move those lines themselves (the
   // conversion room a household may have planned against), not only a cost. "Can": some ledger rows name
   // Medicare only because later bills move with the balances, and the ledger does not say which.
@@ -2439,6 +2439,15 @@ export const copy = {
   // The `cash` family (ledger v33): the savings held in cash earn a cash return.
   stalenessPricingCash: 'what your cash earns',
   stalenessPricingMedicare: 'your Medicare costs',
+  // The short names: "They touch …" is true for a method that changed and for a figure that only follows one.
+  stalenessMethodTax: 'federal tax',
+  stalenessMethodStateTax: 'state tax',
+  stalenessMethodContributions: 'deposit limits',
+  stalenessMethodSocialSecurity: 'Social Security',
+  stalenessMethodCash: 'cash growth',
+  stalenessMethodAca: 'marketplace cover',
+  stalenessMethodSpending: 'the one left’s spending',
+  stalenessMethodMedicare: 'Medicare',
   stalenessPricingMedicareLevels: 'This can include the income levels where Medicare’s income surcharge starts.',
   // The nameless twin — a method change the household may or may not have crossed (saved ON its ship
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
@@ -5073,6 +5082,8 @@ export const copy = {
   cashBeforeNone: 'B9 found no date in the years it tries. With cash grown as bonds, it found none either.',
   cashBeforeSooner: 'Your date is earlier because cash no longer goes up and down as bonds do.',
   cashBeforeLater: 'Your date is later because cash earns a little less than bonds, on average.',
+  // Under every form of it: the figures compare cash alone, and other engine changes can cross the same saved plan.
+  cashBeforeAlone: 'This compares cash alone. Other changes to B9 can move your answer too.',
   assetDonutDescription: 'A ring split into stocks, bonds and cash: each part’s share of the accounts shown. The table shows each share.',
   assetWhatIfDescription: 'A ring split into stocks, bonds and cash: the what-if’s mix. The table shows each share.',
   assetShiftTitle: 'The what-if mix against the accounts shown',
@@ -5315,7 +5326,7 @@ export const copy = {
   // dollar limit.
   taxDeductionsFactStateOwn: 'North Carolina has its own standard deduction. Each year B9 compares it with these costs, and uses the larger one for that tax.',
   taxDeductionsFactStateRealEstate: 'North Carolina counts property tax on real estate only. If your figure includes tax on a car, your North Carolina tax can look too low.',
-  taxDeductionsFactStateLeftOut: 'B9 leaves out two rare North Carolina deductions: income you had to pay back, and gambling losses.',
+  taxDeductionsFactStateLeftOut: 'B9 leaves out two rare North Carolina deductions: income you had to pay back, and gambling losses. If you have one, that tax can look too high.',
   taxDeductionsFactStateFromIra: 'North Carolina does not tax giving from an IRA.',
   taxDeductionsRowPropertyTax: 'Property tax',
   taxDeductionsRowGiving: 'Giving to charity',
@@ -10064,15 +10075,18 @@ export const slots = {
   stalenessSaleOpenBeforeLine: (name: string, kept: string, year: number, saveYear: number): string =>
     `“${name}” is a home sale in ${year} that leaves $${kept} to invest. Your account balances are from ${saveYear}. If the sale had closed by then, open it under Profile → Income and say so. B9 then counts its money once, and still counts its tax.`,
   /** The engine-method line (see `copy.stalenessPricing*`): ONE line naming only the families the household's run
-   *  priced, Medicare last. `groups`: one sentence each, already joined and short enough for the 20-word rule
-   *  (`pricingGroups` in `reentryChrome.ts`). `medicare`: it is named, so the surcharge's levels follow it. */
-  stalenessPricing: (groups: readonly string[], medicare: boolean): string =>
+   *  priced, Medicare last. `list`: their phrases, already joined and short enough for the 20-word rule
+   *  (`pricingLine` in `reentryChrome.ts`). `medicare`: it is named, so the surcharge's levels follow it. */
+  stalenessPricing: (list: string, medicare: boolean): string =>
     [
-      ...groups.map((g, i) => (i === 0 ? `After you saved, B9 changed how it works out ${g}.` : `It did the same for ${g}.`)),
+      `After you saved, B9 changed how it works out ${list}.`,
       ...(medicare ? [copy.stalenessPricingMedicareLevels] : []),
       'B9 now uses the new method, so your answer can be better or worse than it was when you saved.',
       'B9 doesn’t keep old answers, so it can’t say which.',
     ].join(' '),
+  /** The same line where the families' phrases don't fit its first sentence: one plain list of their short names. */
+  stalenessPricingMany: (list: string): string =>
+    `B9 changed some of its methods after you saved. They touch ${list}. So your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.`,
   /** The date hero's ANCHORED framing (U13): the relative years re-derived against wall
    *  time + the wall-time-stable calendar label — the calendar year never decays, the "~N
    *  years" is always from TODAY (a re-opened old plan must not replay the count it carried on

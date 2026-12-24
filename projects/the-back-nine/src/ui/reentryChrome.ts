@@ -42,21 +42,27 @@ const joinPhrases = (phrases: readonly string[]): string =>
     ? (phrases[0] ?? '')
     : `${phrases.slice(0, -1).join(', ')}${phrases.at(-2) === copy.stalenessPricingSpending ? ',' : ''} and ${phrases[phrases.length - 1]}`
 
-/** The words a sentence of the method line has left for its families under the 20-word rule: the first opens on nine
- *  words, each later one on five (`slots.stalenessPricing`). */
-const PRICING_ROOM = { first: 11, later: 15 } as const
+/** The same families in the plain list the method line takes where those phrases are too many. */
+const PRICING_FAMILY_SHORT: Readonly<Record<PricingFamily, CopyKey>> = {
+  tax: 'stalenessMethodTax',
+  stateTax: 'stalenessMethodStateTax',
+  contributions: 'stalenessMethodContributions',
+  aca: 'stalenessMethodAca',
+  spending: 'stalenessMethodSpending',
+  socialSecurity: 'stalenessMethodSocialSecurity',
+  cash: 'stalenessMethodCash',
+  medicare: 'stalenessMethodMedicare',
+}
 
-/** The families in as few sentences as the 20-word rule allows, in the order they arrive (`PRICING_FAMILY_ORDER`,
- *  Medicare last). */
-function pricingGroups(families: readonly PricingFamily[]): readonly string[] {
-  const groups: string[][] = []
-  for (const phrase of families.map((f) => copy[PRICING_FAMILY_PHRASE[f]])) {
-    const last = groups.at(-1)
-    const room = groups.length <= 1 ? PRICING_ROOM.first : PRICING_ROOM.later
-    if (last !== undefined && joinPhrases([...last, phrase]).split(' ').length <= room) last.push(phrase)
-    else groups.push([phrase])
-  }
-  return groups.map(joinPhrases)
+/** The words the method line's first sentence has left for its families under the 20-word rule: it opens on nine. */
+const PRICING_ROOM = 11
+
+/** The ONE method line, its families in the order they arrive (`PRICING_FAMILY_ORDER`, Medicare last). */
+function pricingLine(families: readonly PricingFamily[]): string {
+  const phrases = joinPhrases(families.map((f) => copy[PRICING_FAMILY_PHRASE[f]]))
+  return phrases.split(' ').length <= PRICING_ROOM
+    ? slots.stalenessPricing(phrases, families.includes('medicare'))
+    : slots.stalenessPricingMany(joinPhrases(families.map((f) => copy[PRICING_FAMILY_SHORT[f]])))
 }
 
 const formatDollar = (v: number): string => Math.round(v).toLocaleString('en-US')
@@ -314,7 +320,7 @@ export function composeReentry(
   // re-confirm. Each is pushed at most once and each text is distinct, so the text-keyed notes
   // (`ReEntry.tsx`) never collide. None of them rides `rulesMoved`.
   if (report.pricing.namedFamilies.length > 0) {
-    noteLines.push(slots.stalenessPricing(pricingGroups(report.pricing.namedFamilies), report.pricing.namedFamilies.includes('medicare')))
+    noteLines.push(pricingLine(report.pricing.namedFamilies))
   }
   if (report.pricing.hedged) noteLines.push(copy.stalenessPricingHedged)
   if (report.pricing.reconfirmMedicareSpending) noteLines.push(copy.stalenessReconfirmMedicareSpending)

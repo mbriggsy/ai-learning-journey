@@ -789,11 +789,22 @@ describe('composeReentry — the engine-pricing lines', () => {
     cash: copy.stalenessPricingCash,
     medicare: copy.stalenessPricingMedicare,
   }
+  /** The short names the line lists where those phrases don't fit its first sentence, restated likewise. */
+  const SHORT: Readonly<Record<PricingFamily, string>> = {
+    tax: copy.stalenessMethodTax,
+    stateTax: copy.stalenessMethodStateTax,
+    contributions: copy.stalenessMethodContributions,
+    aca: copy.stalenessMethodAca,
+    spending: copy.stalenessMethodSpending,
+    socialSecurity: copy.stalenessMethodSocialSecurity,
+    cash: copy.stalenessMethodCash,
+    medicare: copy.stalenessMethodMedicare,
+  }
   const PRICING_LINES = new Set<string>([copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending])
-  /** The method line's fixed lead-in, read off the shipped slot (render it around a sentinel, keep the
+  /** The method line's two fixed lead-ins, read off the shipped slots (render each around a sentinel, keep the
    *  text before it) — never a re-typed literal. */
-  const METHOD_LEAD = slots.stalenessPricing(['\u0000'], false).split('\u0000')[0]!
-  const isMethodLine = (l: string) => l.startsWith(METHOD_LEAD)
+  const [METHOD_LEAD, MANY_LEAD] = [slots.stalenessPricing('\u0000', false), slots.stalenessPricingMany('\u0000')].map((l) => l.split('\u0000')[0]!) as [string, string]
+  const isMethodLine = (l: string) => l.startsWith(METHOD_LEAD) || l.startsWith(MANY_LEAD)
   /** A real, fully-quiet report (a fresh save by this build) with `pricing` overridden — every other clock
    *  is silent, so every rendered line is a pricing line. */
   const quietScenario = () => freshSave()
@@ -865,17 +876,17 @@ describe('composeReentry — the engine-pricing lines', () => {
       const { scenario, report } = withPricing({ namedFamilies, hedged: false, reconfirmMedicareSpending: false })
       return composeReentry(scenario, report, NO_SENTENCES).noteLines
     }
-    expect(lineFor(['tax'])).toEqual([slots.stalenessPricing([copy.stalenessPricingTax], false)])
-    expect(lineFor(['medicare'])).toEqual([slots.stalenessPricing([copy.stalenessPricingMedicare], true)])
+    expect(lineFor(['tax'])).toEqual([slots.stalenessPricing(copy.stalenessPricingTax, false)])
+    expect(lineFor(['medicare'])).toEqual([slots.stalenessPricing(copy.stalenessPricingMedicare, true)])
     expect(lineFor(['tax', 'medicare'])).toEqual([
-      slots.stalenessPricing([`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`], true),
+      slots.stalenessPricing(`${copy.stalenessPricingTax} and ${copy.stalenessPricingMedicare}`, true),
     ])
     expect(lineFor(['tax', 'contributions', 'medicare'])).toEqual([
-      slots.stalenessPricing([`${copy.stalenessPricingTax}, ${copy.stalenessPricingContributions} and ${copy.stalenessPricingMedicare}`], true),
+      slots.stalenessPricing(`${copy.stalenessPricingTax}, ${copy.stalenessPricingContributions} and ${copy.stalenessPricingMedicare}`, true),
     ])
     expect(lineFor(['tax', 'stateTax', 'contributions', 'socialSecurity', 'cash', 'aca', 'spending', 'medicare'])).toEqual([
-      // All eight, typed out: a sentence never passes 20 words, so the families take four.
-      'After you saved, B9 changed how it works out your taxes, your state tax and your yearly deposit limits. It did the same for your Social Security, what your cash earns and the cost of your marketplace cover. It did the same for your spending if one of you is on your own, and your Medicare costs. This can include the income levels where Medicare’s income surcharge starts. B9 now uses the new method, so your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.',
+      // All eight, typed out: too many for the first sentence, so one plain list of their short names, 20 words.
+      'B9 changed some of its methods after you saved. They touch federal tax, state tax, deposit limits, Social Security, cash growth, marketplace cover, the one left’s spending and Medicare. So your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.',
     ])
   })
 
@@ -887,29 +898,36 @@ describe('composeReentry — the engine-pricing lines', () => {
       const lines = composeReentry(scenario, report, NO_SENTENCES).noteLines
       expect(lines, `${namedFamilies.join('+')}: one line`).toHaveLength(1)
       const line = lines[0]!
+      // The plain list only where the phrases would take the first sentence past 20 words.
+      const many = line.startsWith(MANY_LEAD)
+      const spoken = namedFamilies.map((f) => PHRASE[f])
+      const joinedWords = `${METHOD_LEAD}${spoken.join(' ')}`.split(' ').length + (spoken.length > 1 ? 1 : 0)
+      expect(many, `${namedFamilies.join('+')}: ${joinedWords} words`).toBe(joinedWords > 20)
+      const WORDS = many ? SHORT : PHRASE
+      // The short "state tax" and "Medicare" sit in no other short name, so a count is a count.
       for (const f of families) {
-        const count = line.split(PHRASE[f]).length - 1
-        expect(count, `${namedFamilies.join('+')}: "${PHRASE[f]}"`).toBe(namedFamilies.includes(f) ? 1 : 0)
+        const count = line.split(WORDS[f]).length - 1
+        expect(count, `${namedFamilies.join('+')}: "${WORDS[f]}"`).toBe(namedFamilies.includes(f) ? 1 : 0)
       }
       if (namedFamilies.includes('medicare')) {
-        const at = line.indexOf(PHRASE.medicare)
-        for (const f of namedFamilies) expect(line.indexOf(PHRASE[f]), `${f} before Medicare`).toBeLessThanOrEqual(at)
+        const at = line.indexOf(WORDS.medicare)
+        for (const f of namedFamilies) expect(line.indexOf(WORDS[f]), `${f} before Medicare`).toBeLessThanOrEqual(at)
       }
-      expect(line.includes(copy.stalenessPricingMedicareLevels), `${namedFamilies.join('+')}: the levels only with Medicare`).toBe(namedFamilies.includes('medicare'))
+      expect(line.includes(copy.stalenessPricingMedicareLevels), `${namedFamilies.join('+')}: the levels only with Medicare, in the first form`).toBe(!many && namedFamilies.includes('medicare'))
       const sentences = line.split(/(?<=\.) /)
       for (const s of sentences) expect(s.split(' ').length, s).toBeLessThanOrEqual(20)
       // The joiner: "and" exactly once before a sentence's last family, commas only between earlier ones.
       for (const s of sentences) {
-        const inIt = namedFamilies.filter((f) => s.includes(PHRASE[f]))
+        const inIt = namedFamilies.filter((f) => s.includes(WORDS[f]))
         if (inIt.length === 0) continue
-        const joined = s.slice(s.indexOf(PHRASE[inIt[0]!]), s.indexOf(PHRASE[inIt[inIt.length - 1]!]))
+        const joined = s.slice(s.indexOf(WORDS[inIt[0]!]), s.indexOf(WORDS[inIt[inIt.length - 1]!]))
         expect((joined.match(/ and $/g) ?? []).length, `${s}: the final "and"`).toBe(inIt.length > 1 ? 1 : 0)
       }
     }
   })
 
   it('the HEDGE and the RE-CONFIRM render exactly when their flags are set — in order: method line, hedge, re-confirm', () => {
-    const method = slots.stalenessPricing([copy.stalenessPricingTax], false)
+    const method = slots.stalenessPricing(copy.stalenessPricingTax, false)
     for (const named of [false, true]) {
       for (const hedged of [false, true]) {
         for (const reconfirmMedicareSpending of [false, true]) {
@@ -974,7 +992,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
    *  the ledger through v13 (`deriveStaleness`'s `ledger` seam), where the reach alone decides. */
   const DAY_BEFORE = V12.sinceEpochDay - 1
   const THROUGH_V13 = ENGINE_PRICING_LEDGER.filter((r) => r.version <= 13)
-  const TAX_LINE = slots.stalenessPricing([copy.stalenessPricingTax], false)
+  const TAX_LINE = slots.stalenessPricing(copy.stalenessPricingTax, false)
   const savedOnDay = (s: CurrentScenario, savedAt: number): CurrentScenario => ({ ...s, savedAt })
   const linesFor = (key: keyof typeof DEV_SEEDS | CurrentScenario, exposure: StalenessExposure, savedAt: number) => {
     const s = savedOnDay(typeof key === 'string' ? scenarioFor(key) : key, savedAt)
@@ -995,7 +1013,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     const exposure = exposureForDraft(DEV_SEEDS.dip)
     expect(exposure.workingYearTax, 'premise: the floor reaches dip (its year-4 conversion on top of its pay)').toBe('priced')
     const lines = linesFor('dip', exposure, DAY_BEFORE)
-    expect(lines).toEqual([slots.stalenessPricing([copy.stalenessPricingTax], false)])
+    expect(lines).toEqual([slots.stalenessPricing(copy.stalenessPricingTax, false)])
     // The rendered words, typed out (the slot is the producer; this pins what the household reads).
     expect(lines[0]).toBe('After you saved, B9 changed how it works out your taxes. B9 now uses the new method, so your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.')
   })
@@ -1005,7 +1023,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     expect(exposure.workingYearTax).toBe('priced')
     expect(exposure.pricedState).toBe('NC')
     expect(linesFor('datenc', exposure, DAY_BEFORE)).toEqual([
-      slots.stalenessPricing([`${copy.stalenessPricingTax} and ${copy.stalenessPricingStateTax}`], false),
+      slots.stalenessPricing(`${copy.stalenessPricingTax} and ${copy.stalenessPricingStateTax}`, false),
     ])
   })
 
@@ -1028,7 +1046,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
 
   it('GUARD: a retired vault saved before the ledger began STILL names "your taxes" — the reach gates v12 alone, never the rows before it', () => {
     const lines = linesFor('retired', RETIRED_EXPOSURE, ENGINE_PRICING_LEDGER[0]!.sinceEpochDay - 1)
-    const method = lines.filter((l) => l.startsWith(slots.stalenessPricing(['\u0000'], false).split('\u0000')[0]!))
+    const method = lines.filter((l) => l.startsWith(slots.stalenessPricing('\u0000', false).split('\u0000')[0]!))
     expect(method).toHaveLength(1)
     expect(method[0]).toContain(copy.stalenessPricingTax)
   })

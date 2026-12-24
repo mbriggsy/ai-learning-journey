@@ -24,6 +24,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput, buildSpineParams } from '../intakeMap'
 import { guardrailsAtDefaults } from '../spendingRuleDefaults'
+import { applyBundle } from '../whatIf'
 
 const YEAR = DEV_SEEDS.retired.startCalendarYear
 const { rothConversion: _planned, ...marketplacePair } = DEV_SEEDS.health
@@ -127,6 +128,17 @@ describe('the first year nobody works, worked by hand without the purchase', () 
     expect(year.test!.levelLine * savings).toBeCloseTo(0.8 * drawn, 1)
     expect(startOf(buying(plan, car), 0.04).test!.x).toBeCloseTo(drawn / savings / 0.04, 5)
     expect(Math.abs(startOf(plan).watchedRate * savings - drawn), 'the hand year is the plan’s own year without the purchase').toBeLessThan(0.05)
+  })
+
+  it('a purchase only a what-if adds, in the plan’s first year: the what-if’s share leaves it out, as the plan’s does with it on Goals', () => {
+    const plan: ScenarioDraft = { ...RETIRED, holdFigureReal: 40_000, spendingStyle: guardrailsAtDefaults() }
+    const whatIf = applyBundle(plan, [{ kind: 'new-purchase', purchase: { id: 'car', name: 'New car', year: YEAR, amount: 40_000 } }], YEAR)
+    if (!whatIf.ok) throw new Error(whatIf.refusal.kind)
+    const year = ruleRows(buildSpineParams(whatIf.draft)!, plan.seed!)[0]!.ruleYear!
+    // The plain year above, worked by hand: 79,313.60 ÷ 0.88 of 1,120,000.
+    expect(year.startingShare! * RETIRED_SAVINGS).toBeCloseTo(79_313.6 / 0.88, 1)
+    expect(year.watchedRate, '[non-vacuity] the year itself drew for the car').toBeGreaterThan(year.startingShare! + 0.03)
+    expect(year).toEqual(startOf(buying(RETIRED, 40_000)))
   })
 
   it('a typed 4% at the cliff brings no cut in the first year: 84,110.71 is 4.31% of savings, 1.08 times what was typed', () => {

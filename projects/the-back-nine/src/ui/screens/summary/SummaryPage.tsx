@@ -17,7 +17,6 @@ import { useEffect, useId, useState, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
 import { Printer } from 'lucide-react'
 import { Button, cn } from '../../kit'
-import { RING_CIRCUMFERENCE, RING_RADIUS, ringArcLength } from '../../kit/Ring'
 import { copy } from '../../copy'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
@@ -32,7 +31,7 @@ export interface SummaryPageProps {
 
 function Section({ title, children, name }: { readonly title: string; readonly children: ReactNode; readonly name: string }) {
   return (
-    <section className="mt-6 border-t border-stone-300 pt-4" data-paper-section={name}>
+    <section className="mt-4 border-t border-stone-300 pt-3" data-paper-section={name}>
       <h2 className="mb-3 break-after-avoid text-chart-title text-plum">{title}</h2>
       {children}
     </section>
@@ -49,7 +48,7 @@ const Lines = ({ lines, className }: { readonly lines: readonly string[]; readon
 /** One card: its name, its label and value rows, its sentences. */
 function Card({ card, whole = true }: { readonly card: PaperCard; readonly whole?: boolean }) {
   return (
-    <div className={cn('mb-4 flex flex-col gap-1', whole && 'break-inside-avoid')} data-paper-card={card.id}>
+    <div className={cn('mb-3 flex flex-col gap-0.5', whole && 'break-inside-avoid')} data-paper-card={card.id}>
       <h4 className="break-after-avoid text-label font-semibold text-stone-900">{card.name}</h4>
       {card.rows.length > 0 ? (
         <dl className="flex flex-col">
@@ -75,11 +74,9 @@ function Card({ card, whole = true }: { readonly card: PaperCard; readonly whole
 function PaperRing({ ring }: { readonly ring: NonNullable<SummaryPageView['answer']['ring']> }) {
   return (
     <div className="flex items-center gap-4" data-paper-ring="">
-      <svg viewBox="0 0 184 184" className="size-16 shrink-0" aria-hidden="true" focusable="false">
-        <circle cx={92} cy={92} r={RING_RADIUS} fill="none" strokeWidth={2} className="stroke-stone-400" />
-        {ring.arc !== undefined ? (
-          <circle cx={92} cy={92} r={RING_RADIUS} fill="none" strokeWidth={16} strokeDasharray={`${ringArcLength(ring.arc)} ${RING_CIRCUMFERENCE}`} className="stroke-plum" transform="rotate(-90 92 92)" />
-        ) : null}
+      <svg viewBox="0 0 64 64" className="size-16 shrink-0" aria-hidden="true" focusable="false">
+        <circle cx={32} cy={32} r={28} fill="none" strokeWidth={1} className="stroke-stone-400" />
+        {ring.arc !== undefined ? <circle cx={32} cy={32} r={28} fill="none" strokeWidth={6} pathLength={10} strokeDasharray={`${ring.arc} 10`} className="stroke-plum" transform="rotate(-90 32 32)" /> : null}
       </svg>
       <p className="flex flex-col">
         {ring.centre !== undefined ? <span className="text-metric font-semibold text-stone-900 tabular-nums">{ring.centre}</span> : null}
@@ -155,14 +152,15 @@ function Sheet({ view, printed }: { readonly view: SummaryPageView; readonly pri
 
       <Section title={copy.paperEnteredTitle} name="entered">
         {view.entered.map((g) => (
-          <section key={g.id} data-paper-group={g.id}>
+          // A short group stays whole: split at a page's foot, its one card would run over into the second column.
+          <section key={g.id} className={cn(g.cards.length <= 3 && 'break-inside-avoid')} data-paper-group={g.id}>
             <h3 className="mb-2 break-after-avoid text-body font-semibold text-plum">{g.title}</h3>
-            <div className="gap-8 wide:columns-2 print:columns-2">
+            <div className={g.cards.length > 1 ? 'gap-8 wide:columns-2 print:columns-2' : 'wide:w-1/2 print:w-1/2'}>
               {g.cards.map((c) => (
                 <Card key={c.id} card={c} whole={c.rows.length <= 12} />
               ))}
             </div>
-            <div className="mb-4 flex flex-col gap-1">
+            <div className="mb-3 flex flex-col gap-0.5">
               <Lines lines={g.lines} />
             </div>
           </section>
@@ -175,7 +173,7 @@ function Sheet({ view, printed }: { readonly view: SummaryPageView; readonly pri
         ))}
       </Section>
 
-      <section className="mt-6 border-t border-stone-300 pt-4" data-paper-section="years">
+      <section className="mt-4 border-t border-stone-300 pt-3" data-paper-section="years">
         <h2 id={yearsTitle} className="mb-3 break-after-avoid text-chart-title text-plum">
           {copy.paperYearsTitle}
         </h2>
@@ -251,7 +249,8 @@ export function SummaryPage({ headingRef, gate, view, onOpenFact }: SummaryPageP
         <div id={off} className="flex flex-col gap-1 text-label text-stone-900">
           {gate.ready ? (
             <p>
-              {copy.paperNotLocked} {copy.paperNotesOut}
+              {copy.paperNotLocked}
+              {view?.notesLeftOut === true ? ` ${copy.paperNotesOut}` : ''}
             </p>
           ) : (
             <p role="status" data-paper-off="">

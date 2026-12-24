@@ -15,13 +15,14 @@
  * ONLY A FINISHED ANSWER PRINTS ({@link summaryGate}). Until then the page holds no figure at all, so the browser's own
  * Print can't put a half-worked answer on paper either. And it only ever takes your plan: no what-if reaches this file.
  */
+import { missingRequiredFacts } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { newestBalanceDay, oldestBalanceDay } from '@store/balanceDates'
 import type { MemoryModelSnapshot, ScenarioDraft } from '@store/memoryModel'
 import type { OneYearCost } from '@shared/model'
 import { planClockAnchor } from '../../bandAnnotations'
 import { copy, slots, staticDisclosures } from '../../copy'
-import type { MissingFactsView } from '../../missingFactDoors'
+import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { notePartsText, withoutDoor } from '../../noteParts'
 import type { BalancesYear } from '../../resultSave'
 import type { CommittedPlanRows } from '../../rothLinePlan'
@@ -94,6 +95,8 @@ export interface SummaryPageView {
   }
   readonly assumes: readonly PaperCard[]
   readonly estimate: readonly string[]
+  /** He wrote on Notes, and the page leaves that out: said by the button, never on the paper. */
+  readonly notesLeftOut: boolean
 }
 
 export interface SummaryPageInput {
@@ -117,7 +120,12 @@ export interface SummaryPageInput {
 export function summaryGate(snapshot: MemoryModelSnapshot, years: RunRows, wallCalendarYear: number, readOnly: boolean): SummaryGate {
   const { answer } = snapshot
   const no = (words: string): SummaryGate => ({ ready: false, words })
-  if (answerOwed(snapshot.draft) || answer.kind === 'idle' || answer.kind === 'inputs-incomplete') return { ready: false, ...pinnedPageWords(snapshot, wallCalendarYear, readOnly) }
+  // A fact owed is named off the plan as it stands, whatever answer is still held.
+  if (answerOwed(snapshot.draft)) {
+    const missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
+    return { ready: false, words: missing.lead, missing }
+  }
+  if (answer.kind === 'idle' || answer.kind === 'inputs-incomplete') return { ready: false, ...pinnedPageWords(snapshot, wallCalendarYear, readOnly) }
   // An edit made after a failure is being worked out: that comes first, or the page would name an old failure.
   if (snapshot.refiguring) return no(copy.workbenchPinnedRefiguring)
   if (answer.kind === 'compute-error') return no(copy.pageWordsAnswerError)
@@ -290,5 +298,6 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
     },
     assumes: assumedRows(rows, plan.socialSecurityCutPct !== undefined).map(rowCard),
     estimate: [copy.paperEstimate, staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate],
+    notesLeftOut: (draft.planNotes ?? '').trim() !== '',
   }
 }

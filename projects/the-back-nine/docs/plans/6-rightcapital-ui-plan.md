@@ -2301,14 +2301,16 @@ it:
 **Left out on purpose, so nobody re-adds them** (the map's §8, Briggsy 2026-11-09, plus critique 13): Insurance
 (but for a life insurance payout, built 2026-12-24 as a card on Goals),
 Education, Estate, Dashboard's Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
-Calculator, Notes), the document Vault, Tax Analyzer, Investment's Risk and Sector and Style, reports
-and print, the Iris assistant, the chat button, the advisor portal and client switcher, account linking, Snapshot's
+Calculator, Notes), the document Vault, Tax Analyzer, Investment's Risk and Sector and Style, reports,
+the Iris assistant, the chat button, the advisor portal and client switcher, account linking, Snapshot's
 Add Item and drag, the Notes links, Health Care's Medicare Options and Preferences tabs. The top bar keeps
 RightCapital's order so any of them could slot back in. **Back in, by his build menu picks of 2026-12-21:** Investment's
 Concentration, built 2026-12-23 as Investment → Single Stocks (`singleStocksView.ts`), and Dashboard's Liquidity, built
 the same day as Dashboard → Cash Cushion (`cashCushionView.ts`). Notes too: he picked it for his Build 4 on 2026-12-21, and it
 was built 2026-12-23 as one page, Profile → Notes (`Notes.tsx`). Dashboard's Budget, for months he types, was built 2026-12-24 as Dashboard →
 Past Spending (`pastSpendingView.ts`): no bank links, no import, no single purchases. The Notes links on cards and the tray stay out.
+Print too: his menu pick, built 2026-12-24 as one page, Summary (`summaryPageView.ts`), which he prints or saves as a PDF. It is no nav word: the
+lock menu, beside the backup, and Snapshot open it. RightCapital's other reports stay out.
 
 ---
 

@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest'
+import { simulate } from '@engine/simulate'
+import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS, resolveDevSeed } from '../../../devSeeds'
+import { STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
+import { tableRunFor } from '../../../workbench/tableRun'
+import { cashFlowsView, type RunRows } from '../../retirement/cashFlowsView'
+import { snapshotView } from '../../dashboard/snapshotView'
+import { summaryGate, summaryPageView, type SummaryPageInput, type SummaryPageView } from '../summaryPageView'
+import { paperWords } from '../paperWords'
+
+/**
+ * Summary, the page he prints: every part is its own page's words and figures, only a finished answer prints, and no
+ * sentence on it points at a button or a page.
+ */
+
+type Answered = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
+const answered = (a: ModelAnswer): Answered => {
+  if (a.kind !== 'headline' && a.kind !== 'date') throw new Error('[test setup] an answer')
+  return a
+}
+const snapshotOf = (answer: ModelAnswer, draft?: ScenarioDraft): MemoryModelSnapshot => ({
+  draft: draft ?? answered(answer).draft,
+  answer,
+  solve: { kind: 'idle' },
+  spend: { kind: 'idle' },
+  refiguring: false,
+  runningInWorker: false,
+})
+
+/** The steady rows for an answer, run as the shell's lane runs them. */
+function yearsOf(answer: ModelAnswer): Extract<RunRows, { kind: 'ready' }> {
+  const run = tableRunFor(answer)
+  if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('[test setup] a run')
+  const { params, seed, options } = run.views.steady.request
+  const r = simulate(params, seed, options)
+  if (r.indeterminate || r.infeasible || r.distribution.ledgerRows === undefined) throw new Error('[test setup] no rows')
+  return { kind: 'ready', rows: r.distribution.ledgerRows, after: r.distribution.ledgerAfterRunOut ?? null, meta: run.meta, updating: false, answerKey: run.key }
+}
+
+const RETIRED = answered(STYLED_RETIRED.higher.answer)
+const WORKING = answered(STYLED_WORKING.sooner.answer)
+const PLAIN = answered(UNSTYLED.retired)
+const ROUGH = { start: 1966, end: 1995, years: 30, dropStart: 1973 }
+
+const inputFor = (answer: Answered, years = yearsOf(answer), draft: ScenarioDraft = answer.draft): SummaryPageInput => ({
+  snapshot: snapshotOf(answer, draft),
+  wallCalendarYear: draft.startCalendarYear,
+  todayEpochDay: 20_800,
+  agedBalancesYear: undefined,
+  staleLines: [],
+  years,
+  steady: { kind: 'rows', rows: years.rows, meta: years.meta },
+  committedRows: null,
+  roughYears: ROUGH,
+})
+const pageOf = (input: SummaryPageInput): SummaryPageView => {
+  const v = summaryPageView(input)
+  if (v === null) throw new Error('[test setup] a page')
+  return v
+}
+const cardText = (c: SummaryPageView['assumes'][number]): string[] => [c.name, ...c.rows.flatMap((r) => [r.label, r.value]), ...c.values, ...c.notes]
+const wordsOf = (v: SummaryPageView): string[] => [
+  ...v.standing,
+  ...v.answer.lead,
+  ...v.answer.notes,
+  ...v.entered.flatMap((g) => [...g.cards.flatMap(cardText), ...g.lines]),
+  ...v.strategy.flatMap(cardText),
+  ...v.years.above,
+  ...v.years.yearNotes,
+  ...v.years.footnotes,
+  ...v.assumes.flatMap(cardText),
+  ...v.estimate,
+]
+
+describe('only a finished answer prints', () => {
+  const years = yearsOf(PLAIN)
+  const gate = (over: Partial<MemoryModelSnapshot>, rows: RunRows = years) => summaryGate({ ...snapshotOf(PLAIN), ...over }, rows, PLAIN.draft.startCalendarYear, false)
+
+  it('a finished one is ready', () => expect(gate({})).toEqual({ ready: true }))
+
+  it.each([
+    ['being worked out again', { refiguring: true }, years, 'Updating your answer for your latest change.'],
+    ['worked out for the first time', { answer: { kind: 'pending' } as ModelAnswer }, years, 'Working out your answer…'],
+    ['an early answer', { answer: { ...PLAIN, tier: 'provisional' } as ModelAnswer }, years, 'An early answer: B9 is still checking it'],
+    ['its years still running', {}, { kind: 'loading' } as RunRows, 'Working out your plan year by year…'],
+    ['its years from before the latest change', {}, { ...years, updating: true }, 'Updating: these rows are from before your latest change.'],
+  ])('%s: off, and it says why', (_, over, rows, words) => expect(gate(over, rows)).toEqual({ ready: false, words }))
+
+  it('a fact still owed: off, and it names the fact', () => {
+    const { retirementState: _s, ...rest } = PLAIN.draft
+    const owes = { ...rest, enteredAccounts: rest.enteredAccounts.map(({ valueToday: _v, ...a }) => a) } as ScenarioDraft
+    const g = gate({ draft: owes })
+    expect(g.ready).toBe(false)
+    expect(!g.ready && g.missing?.lead, 'never the old count').toBe(!g.ready && g.words)
+  })
+})
+
+describe('paper says what the screens say', () => {
+  it('the count, the style’s price beside it and the table’s own scope', () => {
+    const input = inputFor(RETIRED)
+    const page = pageOf(input)
+    expect(page.answer.ring).toMatchObject({ arc: 9, centre: '9 of 10', caption: 'On track' })
+    expect(page.answer.notes).toContain('With your Guardrails, your money lasts in 9 of 10 futures. Without it, 7 of 10.')
+    expect(page.answer.notes.some((n) => n.startsWith('The cost is less spending: the middle future spends 85% of your plan'))).toBe(true)
+    expect(page.years.above).toContain('This table uses spending as entered, without Guardrails.')
+  })
+
+  it('still working: Snapshot’s date and its price come first, and the table names its own stop year', () => {
+    const input = inputFor(WORKING)
+    const page = pageOf(input)
+    const { ring } = snapshotView({ ...input, readOnly: true, onRetry: () => {}, timeAxis: 'ages', recommendation: { solve: { kind: 'idle' }, save: { kind: 'none' }, todayEpochDay: 20_800 } })
+    if (ring.view.kind !== 'reading') throw new Error('[test setup]')
+    expect(page.answer.lead.slice(0, 2)).toEqual([ring.view.lead, ring.price!.words])
+    expect(page.years.above.join(' ')).toContain('In this table, you stop working in 2035, the date without your Guardrails.')
+  })
+
+  it('each cell is the cell Cash Flows prints, and the year-end figure is its Invested assets’ closing balance', () => {
+    const input = inputFor(PLAIN)
+    const page = pageOf(input)
+    const shown = (tab: 'summary' | 'invested') => {
+      const v = cashFlowsView({
+        tab, drill: null, maps: { t: null, choice: 'flow' }, readOnly: true, accounts: 'end', future: 'steady', pick: 'plan',
+        offers: { working: null, kept: [], recommended: false, paired: null }, plan: input.years, roughYears: ROUGH, wallCalendarYear: input.wallCalendarYear, stateClause: null, planPrice: null,
+      })
+      if (v.body.kind !== 'table') throw new Error('[test setup]')
+      return new Map(v.body.rows.map((r) => [r.key, r.cells]))
+    }
+    const [summary, invested] = [shown('summary'), shown('invested')]
+    expect(page.years.columns.map((c) => c.id)).toEqual(['year', 'age', 'total-in', 'total-out', 'not-kept', 'end-total'])
+    expect(page.years.rows.length).toBe(input.years.kind === 'ready' ? input.years.rows.length : -1)
+    for (const r of page.years.rows) {
+      for (const id of ['year', 'age', 'total-in', 'total-out', 'not-kept']) expect(r.cells[id]!.text, `${r.key} ${id}`).toBe(summary.get(r.key)![id]!.text)
+      expect(r.cells['end-total']!.text, `${r.key} end`).toBe(invested.get(r.key)!['end-total']!.text)
+    }
+  })
+
+  it('his own Social Security cut comes first in what B9 assumes, then the rates; with none, the rates', () => {
+    expect(pageOf(inputFor(PLAIN)).assumes[0]!.id).toBe('market')
+    const cut = { ...PLAIN, draft: { ...PLAIN.draft, socialSecurityCutPct: 20 } } as Answered
+    const page = pageOf(inputFor(cut, yearsOf(PLAIN)))
+    expect(page.assumes.slice(0, 2).map((c) => c.id)).toEqual(['social-security-cut', 'market'])
+    expect(page.assumes[0]!.values).toEqual(['20% less'])
+    expect(page.answer.notes).toContain('Your plan counts 20% less than the Social Security benefits you entered.')
+  })
+
+  it('the day his balances are from: one day, or the first and the last, and nothing where none carries a day', () => {
+    const [first] = PLAIN.draft.enteredAccounts
+    const dated = (...days: (number | undefined)[]) =>
+      pageOf(inputFor(PLAIN, yearsOf(PLAIN), { ...PLAIN.draft, enteredAccounts: days.map((balanceAsOf) => ({ ...first!, ...(balanceAsOf === undefined ? {} : { balanceAsOf }) })) } as ScenarioDraft)).balances
+    expect(dated(undefined)).toBeNull()
+    expect(dated(20_807, 20_807)).toBe('Balances entered December 20, 2026')
+    expect(dated(20_807, 20_788)).toBe('Balances entered from December 1, 2026 to December 20, 2026')
+  })
+})
+
+describe('no sentence on paper points at a screen', () => {
+  /** What a sentence that sends him somewhere is made of. */
+  const POINTS = / → |\b(this|the) (card|row|drawer|box|button|tab)\b|\b(press|click|tap|open it|on this page|delete it here)\b|Action items|\bon (Probability|Settings|Snapshot|Balance Sheet|Tax Estimate|Analysis)\b|(Probability|Assumptions|Details|Settings|Health Care|Cash Flows|Balance Sheet|Analysis) (shows?|says?|lists?|has|counts?)\b/i
+  /** True on paper as it stands: this page is the page it speaks of. */
+  const HERE = /^Every (other )?figure on this page uses spending as entered, without /
+
+  it('on every dev household, whatever it entered', () => {
+    const years = yearsOf(PLAIN)
+    const found = Object.keys(DEV_SEEDS).flatMap((key) => {
+      const draft = resolveDevSeed(key)!
+      const page = pageOf(inputFor({ ...PLAIN, draft } as Answered, years))
+      return wordsOf(page).filter((w) => POINTS.test(w) && !HERE.test(w)).map((w) => `${key}: ${w}`)
+    })
+    expect(found).toEqual([])
+  })
+
+  it('on the plans read with a spending style', () => {
+    const found = [RETIRED, WORKING].flatMap((a) => wordsOf(pageOf(inputFor(a)))).filter((w) => POINTS.test(w) && !HERE.test(w))
+    expect(found).toEqual([])
+  })
+
+  it('a fact keeps its sentence when its press goes', () => {
+    expect(paperWords('Your account balances are from 2025. If they already hold this money, B9 counts it twice until you delete it here.')).toBe('Your account balances are from 2025. If they already hold this money, B9 counts it twice.')
+    expect(paperWords('If this sale has already closed, open it and say so. B9 then counts its money once.')).toBe('If this sale has already closed, B9 counts its money twice.')
+    expect(paperWords('B9 does not count your giving yet. Add it to Expenses first, then choose Yes on this card.')).toBe('B9 does not count your giving yet.')
+    expect(paperWords('If you save income left over in years with no one working, say so under Profile → Income.')).toBeNull()
+  })
+})

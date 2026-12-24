@@ -31,6 +31,16 @@ describe('lockMenu — each save state', () => {
     ])
   })
 
+  it('the page he prints is the last door in every state, a view-only tab included, and changes nothing else', () => {
+    for (const save of VIEWS) {
+      for (const readOnly of [false, true]) {
+        const input = { save, readOnly, canBackUp: true }
+        const without = composeLockMenu(input)
+        expect(composeLockMenu({ ...input, summary: true })).toEqual({ ...without, items: [...without.items, { action: 'summary', label: 'Print or save as PDF' }] })
+      }
+    }
+  })
+
   it('no vault yet: Keep, which opens the save ceremony', () => {
     const view = composeLockMenu({ save: { kind: 'first' }, readOnly: false, canBackUp: false })
     expect(view.items).toEqual([{ action: 'keep', label: copy.saveCta }])

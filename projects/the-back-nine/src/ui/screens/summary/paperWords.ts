@@ -8,17 +8,21 @@
  */
 
 /** Whole paragraphs about something this page does not print: the rings, Probability's own facts, and the two Settings rows
- *  that compare B9's styles with RightCapital's. */
-const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On Probability, /, /^Two rows say how B9 works out each style/]
+ *  that compare B9's styles with RightCapital's. And each year's own size of a required withdrawal that only moved: the
+ *  table's note says once that neither total counts it, and no column here holds it. */
+const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On Probability, /, /^Two rows say how B9 works out each style/, /^\d{4}: This year didn’t need about /]
 
 /** Sentences that only point. */
 const POINTS: readonly RegExp[] = [
   /\bunder Profile → /,
   /^Retirement → /,
-  /^(Probability|Retirement Details|Tax Assumptions|Settings|Snapshot|Stress Test|Cash Flows) (shows?|says?) /,
+  /^(Probability|Retirement Details|Tax Assumptions|Settings|Snapshot|Stress Test|Cash Flows|Health Care|Analysis|Balance Sheet) (shows?|says?|lists?|has|counts?) /,
   /^B9 can’t show future dollars yet\.$/,
   /^Net worth on Balance Sheet counts it\.$/,
   /^Ask a B9 session to update them\.$/,
+  /^This row changes nothing in your answer\.$/,
+  // A column this page does not draw.
+  /^“Income tax” includes the tax on it\.$/,
   /^This card has one question for you\.$/,
 ]
 

@@ -1148,7 +1148,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     accountYieldEstimate: slots.accountYieldEstimate({ amount: '20,400', mix: { stock: '61', bond: '32', cash: '7' } }),
     yieldFormBankBalanceHelp: slots.yieldFormBankBalanceHelp(2025),
     healthPricesStateAverage: slots.healthPricesStateAverage('Pennsylvania'),
-    healthPriceList: (['both', 'one', 'you'] as const).flatMap((who) => [true, false].map((average) => slots.healthPriceList({ place: 'Pennsylvania', average, year: 2027, monthly: '1,329', who, agesIn: 2026 }))).join(' '),
+    healthPriceList: ([null, { possessive: 'Sam’s', mid: 'Sam' }, { possessive: 'your', mid: 'you' }] as const).flatMap((only) => [true, false].map((average) => slots.healthPriceList({ place: 'Pennsylvania', average, year: 2027, monthly: '1,329', only, agesIn: 2026 }))).join(' '),
     healthPriceTakenBack: slots.healthPriceTakenBack(2026),
     healthPricesCarried: [
       slots.healthPricesCarried({ from: 2026, to: 2027, plan: '1,500', benchmark: '1,400', readOnly: false }),
@@ -1168,7 +1168,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthQuoteYear: slots.healthQuoteYear(2026, 2027),
     healthPriceChange: slots.healthPriceChange(2026),
     healthPriceBehindCost: [true, false].flatMap((average) => [true, false].map((other) => slots.healthPriceBehindCost('Pennsylvania', average, other))).join(' '),
-    healthQuoteWhoOnly: slots.healthQuoteWhoOnly('Alex'),
+    healthQuoteWhoOnly: [{ mid: 'Alex', possessive: 'Alex’s' }, { mid: 'you', possessive: 'your' }].map((p) => slots.healthQuoteWhoOnly(p, 2026)).join(' '),
     healthCoverHeadingOf: slots.healthCoverHeadingOf('Alex'),
     profileCoverOf: [slots.profileCoverOf('Sam’s', false), slots.profileCoverOf('your', true)].join(' '),
     profileCoverPriced: [copy.healthCoverFormer, copy.healthCoverFull].map((plan) => slots.profileCoverPriced(plan, slots.workbenchFactPerMonth('420'))).join(' '),

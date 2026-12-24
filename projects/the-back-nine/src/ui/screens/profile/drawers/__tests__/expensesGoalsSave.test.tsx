@@ -595,9 +595,19 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
   it('in the year one of them turns 65, the price says whom it is for: both are under 65 on January 1', async () => {
     const base = nc({ marketplaceArea: '37119' })
     const d = open({ ...base, people: [{ ...base.people[0], currentAge: 65 }, base.people[1]] })
-    expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent('That is for the one of you still under 65 at the end of 2026.')
+    expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent('That is for Sam.')
     await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
     expect(d.dialog).toHaveTextContent('Get one quote for everyone still under 65 at the end of 2026. Use your ages on January 1, 2026.')
+  })
+
+  it('both under 65 and one of them on a former employer’s plan: the price and the quote name the other one', async () => {
+    const d = open(nc({ marketplaceArea: '37119', preMedicareCoverByPerson: [{ kind: 'former-employer', premiumMonthlyToday: 420 }, { kind: 'marketplace' }] }))
+    // Sam reaches 60 this year, so 59 on January 1: $1,274.92 (`marketplaceFigures.test.ts`).
+    expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent(
+      'At Sam’s age on January 1, 2026, the benchmark plan in Mecklenburg County costs $1,275 a month in 2027. That is for Sam.',
+    )
+    await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
+    expect(d.dialog).toHaveTextContent('Get a quote for Sam only. Use Sam’s age on January 1, 2026.')
   })
 
   it('typed over, a price is his and saves; cleared, B9’s comes back', () => {
@@ -838,8 +848,8 @@ describe('Health care before Medicare: whose cover is what (health cover before 
     expect(d.quote(), 'the same two people').toEqual(['1,800', '1,900'])
     d.pick(0, copy.healthCoverFormer)
     expect(d.quote(), 'Sam alone now').toEqual(['', ''])
-    expect(d.dialog).toHaveTextContent(slots.healthQuoteWhoOnly('Sam'))
-    expect(d.dialog).not.toHaveTextContent(slots.healthQuoteWho(2026))
+    expect(d.dialog).toHaveTextContent(slots.healthQuoteWhoOnly({ mid: 'Sam', possessive: 'Sam’s' }, COUPLE.startCalendarYear))
+    expect(d.dialog).not.toHaveTextContent(slots.healthQuoteWho(COUPLE.startCalendarYear))
     d.type(within(d.dialog).getByLabelText(copy.slcspLabel), '700')
     d.pick(0, copy.healthCoverMarketplace)
     expect(d.quote()).toEqual(['1,800', '1,900'])

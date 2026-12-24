@@ -9,8 +9,9 @@
  *    percentage times the WHOLE year's income. 36B(c)(2): a month on Medicare is not a coverage month for that person.
  *  - Coverage year 2027: the poverty line is $15,960 for one and $21,640 for two (91 FR 1797); the percentage from 300% to 400% of
  *    it is 10.22 (Rev. Proc., the 2027 table). The limit for two is 4 x 21,640 = $86,560 in 2027 dollars.
- *  - Medicare 2027 (2026 Trustees Report): Part B $209.50 a month (Table V.E2). An income of $300,000 for two in 2025 sits on the
- *    second surcharge line: Part B at half the program's cost, so another $209.50, and $39.70 for Part D (Table V.E4).
+ *  - Medicare 2027: Part B $209.40 a month, CMS's final figure (91 FR 74570: half of the $418.70 aged actuarial rate, $209.35, to
+ *    the nearest dime). An income of $300,000 for two in 2025 sits on the second surcharge line, which pays half the program's cost
+ *    where the premium pays a quarter: the premium again, $209.40, and $39.70 for Part D (Trustees' Table V.E4, CMS's final figure).
  *  - One year of prices is 2.41%, so a 2027 figure is divided by 1.0241 to read in the plan's 2026 dollars.
  *  - The federal age curve: 60 is 2.714, 61 is 2.810, 64 and over 3.000.
  * Every plan here starts in 2026, so sim year 1 is 2027.
@@ -24,8 +25,6 @@ import { deriveConversionAnchor, workingWindowsFor } from '@engine/solver/solveA
 import { validationMarket } from '@engine/reference/methodology'
 import { marketplacePriceByYear } from '@intake/intakeMap'
 import { personPremiumTotal, type OverlayParams, type PersonInputs, type SimulationParams } from '@shared/model'
-
-const PRICES_2027 = 1.0241
 
 interface Someone {
   readonly currentAge: number
@@ -46,6 +45,9 @@ function year2027(
     readonly incomeIn2025?: number
     readonly extrasMonthly?: readonly number[]
     readonly onset?: readonly number[]
+    /** Every premium this many times its price, handed in as the Stress Test hands it (`stress.withDearerPremiums`): the two
+     *  marketplace lists and the premiums beyond Part B multiplied, Medicare's own by the engine's factor. */
+    readonly dearer?: number
   },
 ): HealthYearSink {
   const [owner, spouse] = people.map((p) => ({ birthYear: 2026 - p.currentAge }))
@@ -60,13 +62,15 @@ function year2027(
   const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household }
   const seen = sink()
   const seed = over.incomeIn2025 ?? 50_000
+  const times = over.dearer ?? 1
   runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 1_000_000 }, [0, 0], [0, 0], [40_000, 40_000], 0.5, 'proportional', config, {
     ongoingTaxableGrossUp: [over.income, over.income],
     healthcareEnabled: true,
-    enrolledPremium: [0, over.price?.enrolled ?? 0],
-    slcsp: [0, over.price?.benchmark ?? 0],
+    enrolledPremium: [0, (over.price?.enrolled ?? 0) * times],
+    slcsp: [0, (over.price?.benchmark ?? 0) * times],
     irmaaMagiSeed: [seed, seed],
-    ...(over.extrasMonthly !== undefined ? { medicareExtrasMonthly: over.extrasMonthly } : {}),
+    ...(over.extrasMonthly !== undefined ? { medicareExtrasMonthly: over.extrasMonthly.map((m) => m * times) } : {}),
+    ...(over.dearer !== undefined ? { medicarePremiumFactor: over.dearer } : {}),
     ...(over.onset !== undefined ? { medicareOnsetSimYear: over.onset } : {}),
     healthOut: seen,
   })
@@ -131,8 +135,8 @@ describe('the price of the year', () => {
 describe('full price, over the income limit', () => {
   it('six months for two at $2,905 and six for one at $1,405, then Medicare by its own six months, its surcharge and the premiums beyond Part B', () => {
     // $150,000 is over the limit ($86,560 in 2027 dollars), so nothing comes off. July birthday: $1,500 x 6 + $1,405 x 12 = $25,860.
-    // Medicare for six months on 2025's $300,000: 6 x (209.50 + 209.50 + 39.70) = $2,752.20, or $2,687.43 in 2026 dollars; the
-    // surcharge in it is 6 x 249.20 / 1.0241 = $1,460.01.
+    // Medicare for six months on 2025's $300,000: 6 x (209.40 + 209.40 + 39.70) = $2,751.00, or $2,686.26 in 2026 dollars; the
+    // surcharge in it is 6 x (209.40 + 39.70) = $1,494.60, or $1,459.43.
     // Beyond Part B: $100 a month, grown by the drug plan (41.33 on 38.99, over prices) and the supplement (1.7%) in their shares of
     // 243.99: (40.3574 + 208.485) / 243.99 = 1.0198876, so 6 x 100 x 1.0198876 = $611.93.
     const seen = year2027([{ currentAge: 64, birthMonth: 7 }, { currentAge: 60 }], {
@@ -140,32 +144,33 @@ describe('full price, over the income limit', () => {
     })
     expect(seen.acaNetPremium[1]).toBeCloseTo(25_860, 6)
     expect(seen.acaCliffState[1]).toBe(1)
-    expect(seen.medicareBase[1]! + seen.irmaaSurcharge[1]!).toBeCloseTo(2_687.43, 2)
-    expect(seen.irmaaSurcharge[1]).toBeCloseTo(1_460.01, 2)
+    expect(seen.medicareBase[1]! + seen.irmaaSurcharge[1]!).toBeCloseTo(2_686.26, 2)
+    expect(seen.irmaaSurcharge[1]).toBeCloseTo(1_459.43, 2)
     expect(seen.medicareExtras[1]).toBeCloseTo(611.93, 2)
     // Whole people, not months: the count of who is on Medicare stays one.
     expect(seen.medicareEnrolled[1]).toBe(1)
     // The one turning 65 carries $1,500 x 6 of the marketplace price and all of the Medicare; the other $1,405 x 12.
     const [first, second] = seen.people![1]!.premiums
-    expect(first).toMatchObject({ acaNet: expect.closeTo(9_000, 6), medicare: expect.closeTo(2_687.43, 2), cover: 'marketplace-then-medicare' })
+    expect(first).toMatchObject({ acaNet: expect.closeTo(9_000, 6), medicare: expect.closeTo(2_686.26, 2), cover: 'marketplace-then-medicare' })
     expect(second).toMatchObject({ acaNet: expect.closeTo(16_860, 6), medicare: 0, medicareExtras: 0, cover: 'marketplace' })
-    expect(personPremiumTotal(first!) + personPremiumTotal(second!)).toBeCloseTo(25_860 + 2_687.43 + 611.93, 1)
+    expect(personPremiumTotal(first!) + personPremiumTotal(second!)).toBeCloseTo(25_860 + 2_686.26 + 611.93, 1)
   })
 
   it('beside someone already on Medicare: eighteen person-months of it, and a marketplace price for one alone', () => {
-    // 70 and 64, a July birthday: 12 + 6 months at 458.70 / 1.0241 = $8,062.30, the surcharge 18 x 249.20 / 1.0241 = $4,380.04.
+    // 70 and 64, a July birthday: 12 + 6 months at 458.50, $8,253.00, or $8,058.78 in 2026 dollars: $5,372.52 for the one of 70 and
+    // $2,686.26 for the other. The surcharge is 18 x 249.10 = $4,483.80, or $4,378.28.
     // Beyond Part B: (260 x 12 + 100 x 6) x 1.0198876 = $3,793.98. The marketplace: six months at $1,500 = $9,000.
     // Nobody is under 65 by the year's end, so the year is priced only because someone still has months before their birthday.
     const seen = year2027([{ currentAge: 70, birthMonth: 2 }, { currentAge: 64, birthMonth: 7 }], {
       income: 150_000, price: { enrolled: 9_000, benchmark: 7_200 }, incomeIn2025: 300_000, extrasMonthly: [260, 100],
     })
     expect(seen.acaNetPremium[1]).toBeCloseTo(9_000, 6)
-    expect(seen.medicareBase[1]! + seen.irmaaSurcharge[1]!).toBeCloseTo(8_062.3, 2)
-    expect(seen.irmaaSurcharge[1]).toBeCloseTo(4_380.04, 2)
+    expect(seen.medicareBase[1]! + seen.irmaaSurcharge[1]!).toBeCloseTo(8_058.78, 2)
+    expect(seen.irmaaSurcharge[1]).toBeCloseTo(4_378.28, 2)
     expect(seen.medicareExtras[1]).toBeCloseTo(3_793.98, 2)
     const [first, second] = seen.people![1]!.premiums
-    expect(first).toMatchObject({ acaNet: 0, medicare: expect.closeTo((8_062.3 * 12) / 18, 2), cover: 'medicare' })
-    expect(second).toMatchObject({ acaNet: expect.closeTo(9_000, 6), medicare: expect.closeTo((8_062.3 * 6) / 18, 2), cover: 'marketplace-then-medicare' })
+    expect(first).toMatchObject({ acaNet: 0, medicare: expect.closeTo(5_372.52, 2), cover: 'medicare' })
+    expect(second).toMatchObject({ acaNet: expect.closeTo(9_000, 6), medicare: expect.closeTo(2_686.26, 2), cover: 'marketplace-then-medicare' })
   })
 })
 
@@ -174,11 +179,11 @@ describe('with the discount, month by month', () => {
     // A September birthday, single, $50,000: 320.8% of the line, so 10.22%: $5,110 a year, $425.83 a month. The benchmark is $1,100
     // a month, so the credit is $674.17, for 8 months $5,393.33. The plan is $1,000 a month: 8,000 - 5,393.33 = $2,606.67.
     // (The year's whole $5,110 against eight months of benchmark would leave a credit of only $3,690.)
-    // Medicare from September: 4 x 209.50 / 1.0241 = $818.28.
+    // Medicare from September: 4 x 209.40 = $837.60, or $817.89 in 2026 dollars.
     const seen = year2027([{ currentAge: 64, birthMonth: 9 }], { income: 50_000, price: { enrolled: 8_000, benchmark: 8_800 } })
     expect(seen.acaMagi[1]).toBeCloseTo(50_000, 6)
     expect(seen.acaNetPremium[1]).toBeCloseTo(2_606.67, 2)
-    expect(seen.medicareBase[1]).toBeCloseTo(818.28, 2)
+    expect(seen.medicareBase[1]).toBeCloseTo(817.89, 2)
     expect(seen.irmaaSurcharge[1]).toBe(0)
   })
 
@@ -200,13 +205,29 @@ describe('with the discount, month by month', () => {
     expect(seen.acaNetPremium[1]).toBeCloseTo(741.4, 2)
   })
 
+  it('with every premium 20% dearer, each month’s discount is still judged on its own, and Medicare is 20% dearer by its own months', () => {
+    // The $80,000 couple above, July birthday, $681.33 a month their share, which no premium moves. Benchmarks $720 and $674.40:
+    // for two, 1,394.40 - 681.33 = $713.07, six months $4,278.40; for the second alone 674.40 is still under 681.33, so nothing.
+    // Plans at $900 and $843: 6 x 900 + 12 x 843 = $15,516, less $4,278.40 = $11,237.60 (never 1.2 times the $10,046 above).
+    // Medicare, six months on 2025's $300,000: 1.2 x $2,751.00 = $3,301.20, or $3,223.51 in 2026 dollars; the surcharge in it is
+    // 1.2 x $1,494.60 = $1,793.52, or $1,751.31. Beyond Part B: 6 x $120 x 1.0198876 = $734.32.
+    const seen = year2027([{ currentAge: 64, birthMonth: 7 }, { currentAge: 60 }], {
+      income: 80_000, price: { enrolled: 12_930, benchmark: 10_344 }, incomeIn2025: 300_000, extrasMonthly: [100, 260], dearer: 1.2,
+    })
+    expect(seen.acaNetPremium[1]).toBeCloseTo(11_237.6, 2)
+    expect(seen.medicareBase[1]! + seen.irmaaSurcharge[1]!).toBeCloseTo(3_223.51, 2)
+    expect(seen.irmaaSurcharge[1]).toBeCloseTo(1_751.31, 2)
+    expect(seen.medicareExtras[1]).toBeCloseTo(734.32, 2)
+    expect(seen.people![1]!.premiums.map((p) => p.cover)).toEqual(['marketplace-then-medicare', 'marketplace'])
+  })
+
   it('both turning 65 in the year, in April and October', () => {
     // $64,000 again: $545.07 a month. $500 a month each, plan and benchmark. For two, three months: 1,000 - 545.07 = $454.93, so
     // $1,364.80. For the second alone, six months: 500 is under 545.07, nothing. 3 x 500 + 9 x 500 = 6,000, less 1,364.80 = $4,635.20.
-    // Medicare: 9 months and 3, 12 x 209.50 / 1.0241 = $2,454.84.
+    // Medicare: 9 months and 3, 12 x 209.40 = $2,512.80, or $2,453.67 in 2026 dollars.
     const seen = year2027([{ currentAge: 64, birthMonth: 4 }, { currentAge: 64, birthMonth: 10 }], { income: 64_000, price: { enrolled: 6_000, benchmark: 6_000 } })
     expect(seen.acaNetPremium[1]).toBeCloseTo(4_635.2, 2)
-    expect(seen.medicareBase[1]).toBeCloseTo(2_454.84, 2)
+    expect(seen.medicareBase[1]).toBeCloseTo(2_453.67, 2)
   })
 })
 
@@ -219,10 +240,10 @@ describe('on the plan at work', () => {
     )
     expect(streams.medicareOnsetSimYear).toEqual([1, 5])
     expect(streams.enrolledPremium).toEqual([0, 0, 0, 20_000])
-    // 3 x 209.50 / 1.0241 = $613.71, all of it the spouse's, and Medicare alone: B9 priced nothing for the months before.
+    // 3 x 209.40 = $628.20, or $613.42 in 2026 dollars, all of it the spouse's, and Medicare alone: B9 priced nothing for the months before.
     const seen = year2027([{ currentAge: 64, birthMonth: 10 }, { currentAge: 60, birthMonth: 8 }], { income: 50_000, onset: streams.medicareOnsetSimYear })
     expect(seen.acaNetPremium[1]).toBe(0)
-    expect(seen.medicareBase[1]).toBeCloseTo(613.71, 2)
+    expect(seen.medicareBase[1]).toBeCloseTo(613.42, 2)
     expect(seen.people![1]!.premiums.map((p) => p.cover)).toEqual(['medicare', 'none'])
   })
 })
@@ -236,7 +257,8 @@ describe('the bill of one year on its own', () => {
       household, householdYears: [], t: 1, priceShift: 0, year: { medicareEnrolledCount: 1, medicareEnrolledIndices: [0] },
       irmaaMagiHistory: [], irmaaMagiSeed: [50_000, 50_000], irmaaMagiOverride: [], bridgeYearMask: [], premiumFactor: undefined,
     })
-    expect(bill.cost).toBeCloseTo(209.5 / PRICES_2027, 6)
+    // 209.40 / 1.0241 = $204.47.
+    expect(bill.cost).toBeCloseTo(204.47, 2)
     expect(partYears[1]!.marketplaceMonths).toEqual([11])
   })
 })

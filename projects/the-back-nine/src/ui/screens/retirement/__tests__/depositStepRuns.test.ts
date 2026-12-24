@@ -6,11 +6,12 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { simulate } from '@engine/simulate'
-import { buildDateInput } from '@intake/intakeMap'
+import { buildDateInput, workingYearLedgerForRun } from '@intake/intakeMap'
 import type { DateSearchOutcome, DepositStep, EnteredAccount, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { tableRunFor } from '../../../workbench/tableRun'
+import { accountFormFromDraft, depositStepShortYears } from '../../profile/drawers/accountFields'
 
 const SEED = DEV_SEEDS.date!
 const PLAN: ScenarioDraft = { ...SEED, health: { ...SEED.health, workingYearInvestmentByPerson: [0, 0] } }
@@ -82,6 +83,32 @@ describe('a dated deposit change in the yearly rows', () => {
     expect(now.workingYear!.shortfall).toBeCloseTo(6_000, 6)
     expect(now.draw.taxable - was.draw.taxable).toBeGreaterThanOrEqual(6_000)
     expect(total(now.end)).toBeLessThanOrEqual(total(was.end) + 0.01)
+  })
+
+  it('beside a premium taken from pay before tax: the drawer, the money picture and the run say one figure for the year a rise leaves short', () => {
+    // 36,000 of pay less 2,400 of premiums is taxed: 33,600 × 7.65% = 2,570.40 of payroll tax. 6,000 goes into the 401(k), so 27,600 is
+    // left, under a couple's $32,200 standard deduction: no income tax. Expenses are 25,000, the premium in them. Left over:
+    // 36,000 − 2,570.40 − 6,000 − 25,000 = 2,429.60. Then 5,000 more a year into brokerage: 2,570.40 short, told as 2,571. With the
+    // premium's pay taxed it would be 2,754.
+    const brokerage: EnteredAccount = { id: 'b', ownerIndex: 0, kind: 'brokerage', ticker: 'VTI', valueToday: 50_000, basis: 50_000 }
+    const small: ScenarioDraft = {
+      ...PLAN,
+      people: [{ ...PLAN.people[0], earnedIncomeReal: 36_000, socialSecurityClaimAge: 70 }, { ...PLAN.people[1], socialSecurityClaimAge: 70 }],
+      enteredAccounts: [{ ...PLAN.enteredAccounts[0]!, annualContribution: 6_000, employerMatchAnnual: 0 }, brokerage],
+      annualSpendingReal: 25_000,
+      workingYearCost: { kind: 'entered', amountReal: 25_000, entryPeriod: 'year', stateTaxReading: 'unpriced', premiumsReal: 3_000, pretaxPremiumsByPerson: [2_400, 0] },
+    }
+    const steps = [{ fromYear: 2028, annualContribution: 5_000 }] as const
+    const rise = stepped(steps, small, 1)
+    const ledger = workingYearLedgerForRun(rise)
+    if (ledger === 'unknown') throw new Error('no picture')
+    expect(ledger.workingYears.slice(0, 4).map((y) => y.bottomLine)).toEqual([2_429, 2_429, -2_571, -2_571])
+    const seed = accountFormFromDraft(small, { index: 1 })
+    const asked = depositStepShortYears(small, 1, seed, { ...seed, steps: accountFormFromDraft(rise, { index: 1 }).steps })
+    expect(asked).toMatchObject({ first: 2028, worst: 2_571 })
+    const rows = rowsOf(rise)
+    expect(rows[2]!.pretaxPremium).toBe(2_400)
+    expect([1, 2].map((t) => rows[t]!.workingYear!.shortfall)).toEqual([0, expect.closeTo(2_570.4, 6)])
   })
 
   it('a change that starts after work stops does nothing', () => {

@@ -123,7 +123,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { countedPia, cutBenefit } from './benefitCut'
-import { marketplaceDiscountApplies, nobodyOnMarketplace } from './intakeMap'
+import { cobraIsOver, marketplaceDiscountApplies, nobodyOnMarketplace } from './intakeMap'
 import { marketplaceFigures, otherCoverPrice } from './marketplaceFigures'
 import { withEnhancedSubsidies } from './whatIf'
 
@@ -296,9 +296,11 @@ const chargesWorkingCost = (params: SimulationParams): boolean => {
 /** What health premiums raises, in the household's own figures ({@link StressBases}). */
 function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<StressBases, 'marketplacePremium' | 'otherCoverPremiums' | 'workingPremiums'> {
   const { enrolled } = marketplaceFigures(draft)
+  // A plan's own price is there too where no year charges it: COBRA that is over, or a run with no cover before 65.
+  const chargesCover = params.overlay?.enrolledPremium?.some((p) => p > 0) === true
   // Prices left over from before nobody was on the marketplace are charged in no year.
-  const charged = enrolled !== undefined && !nobodyOnMarketplace(draft) && params.overlay?.enrolledPremium?.some((p) => p > 0) === true
-  const other = draft.people.reduce((sum, p, i) => sum + ((p.currentAge ?? 65) < 65 ? (otherCoverPrice(draft, i) ?? 0) : 0), 0)
+  const charged = enrolled !== undefined && !nobodyOnMarketplace(draft) && chargesCover
+  const other = !chargesCover ? 0 : draft.people.reduce((sum, p, i) => sum + ((p.currentAge ?? 65) < 65 && !cobraIsOver(draft, i as 0 | 1) ? (otherCoverPrice(draft, i) ?? 0) : 0), 0)
   const w = draft.workingYearCost
   return {
     ...(other > 0 ? { otherCoverPremiums: other } : {}),

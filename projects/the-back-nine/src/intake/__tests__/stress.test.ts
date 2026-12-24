@@ -8,8 +8,8 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { canonicalIdentityToken, type DateSearchOutcome } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
-import { buildSpineParams, buildTableBase } from '../intakeMap'
-import { applyStress, applyStresses, planFacts, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
+import { buildSpineParams, buildTableBase, cobraIsOver } from '../intakeMap'
+import { applyStress, applyStresses, planFacts, stressBases, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
 import { acaApplicablePercentage } from '@engine/constants'
 import { slidingScalePtc } from '@engine/healthOverlay'
 import { isWorkingYearCostStale, itemizedWorkingYearCost } from '../workingYearQuote'
@@ -201,6 +201,19 @@ describe('the health premiums stress: every premium the run charges, and nothing
   it('a working cost held as one total does not move', () => {
     expect(datesplit.workingYearCost?.kind, '[test setup]').toBe('confirmed')
     expect(diffPaths(datesplit, copyOf(datesplit, { id: 'health-premiums', size: 50 }, workingFacts(5)))).toEqual([])
+  })
+
+  it('a price no year charges is never said to rise: COBRA that is over, or cover the run leaves out', () => {
+    const d = DEV_SEEDS.healthcobra
+    const other = (plan: ScenarioDraft, params = buildSpineParams(plan)!) => stressBases(plan, params).otherCoverPremiums
+    // COBRA at $950 a month and a former employer's plan at $420.
+    expect(other(d)).toBe(1_370)
+    // Alex stopped at 57 and is 61 now, Sam earlier still: the 18 months are long over, and $420 is all that is charged.
+    const old = { ...d, people: [{ ...d.people[0], birthYear: 1965, currentAge: 61, retirementAge: 57 }, { ...d.people[1], retirementAge: 55 }] as unknown as ScenarioDraft['people'] }
+    expect(cobraIsOver(old, 0), '[test setup]').toBe(true)
+    expect(other(old)).toBe(420)
+    const params = buildSpineParams(d)!
+    expect(other(d, { ...params, overlay: { ...params.overlay!, enrolledPremium: params.overlay!.enrolledPremium!.map(() => 0) } })).toBeUndefined()
   })
 
   it('is refused by name where the run charges no health premium, and off its range', () => {

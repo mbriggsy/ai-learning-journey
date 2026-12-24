@@ -5,6 +5,7 @@ import { buildTableBase, isDateRoute } from '@intake/intakeMap'
 import { nominalDeflator } from '@intake/priceFrame'
 import type { Heir, LedgerAfterRunOut, LedgerYearRow, LoanRecord, OneTimeHomeSale } from '@shared/model'
 import type { DatesOutcome, ScenarioDraft } from '@store/memoryModel'
+import { DEDUCTING_WORKING } from '../../../__tests__/deductingPlans'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { tableRequestsOn, type TableMeta } from '../../../workbench/tableRun'
@@ -271,3 +272,49 @@ it('every seed, both markets, with a home, a loan and a policy added: boxes add 
   expect(steps).toBeGreaterThan(100)
   expect(payouts).toBeGreaterThan(20)
 }, 60_000)
+
+// What landed beside this page, all on one couple still working: a home and its two loans, a policy each, property tax, interest
+// and giving on their tax return, and part of the health premiums taken from pay before tax.
+it('one plan with all of it: each box is Net worth’s own year plus the payout, the heirs add to theirs, and naming heirs moves no figure of the run', () => {
+  const w = DEDUCTING_WORKING.workingYearCost!
+  if (w.kind !== 'confirmed') throw new Error('[test setup] a yes')
+  const { heirs: _none, ...bare }: ScenarioDraft = {
+    ...DEDUCTING_WORKING,
+    homeKept: { worthReal: 1_300_000, asOf: 20_810 },
+    lifeInsuranceByPerson: [{ amount: 500_000, ends: 'never', paysOther: true }, { amount: 250_000, ends: 'never', paysOther: true }],
+    workingYearCost: { kind: 'entered', amountReal: w.quotedReal, entryPeriod: 'year', stateTaxReading: w.stateTaxReading, premiumsReal: 9_600, pretaxPremiumsByPerson: [6_000, 3_600] },
+  }
+  const d: ScenarioDraft = { ...bare, heirs: [RILEY, JORDAN] }
+  const requestsOf = (x: ScenarioDraft) => {
+    const base = buildTableBase(x, dated(x.seed!), 'entered')
+    if (base.kind !== 'run') throw new Error('[test setup] no run')
+    return tableRequestsOn(x, base, x)
+  }
+  const { meta, views } = requestsOf(d)
+  for (const market of ['steady', 'rough'] as const) {
+    const ask = views[market]
+    if (ask.kind !== 'run') throw new Error(`[test setup] no ${market} run`)
+    expect(requestsOf(bare).views[market], 'the run a plan with no heirs asks for').toEqual(ask)
+    const out = simulate(ask.request.params, ask.request.seed, ask.request.options)
+    if (out.indeterminate || out.infeasible) throw new Error('[test setup] no rows')
+    const rows = out.distribution.ledgerRows!
+    const after = out.distribution.ledgerAfterRunOut ?? null
+    expect(rows[0]!.pretaxPremium, 'the premiums came off pay').toBeCloseTo(9_600, 6)
+    expect(rows.some((r) => r.taxParts!.itemized !== undefined), 'some year itemizes').toBe(true)
+    const v = viewOf(rows, d, { market }, meta, after)
+    const lastRow = rows.at(-1)!.t
+    const end = Math.max(...meta.people.map((p) => p.lastAge - p.currentAge))
+    const tab = netWorthTab({ draft: d, runInflows: [], loans: d.loans!, timeAxis: 'calendar-year' as never }, { rows, after, meta }, Array.from({ length: Math.max(0, end - lastRow) }, (_, k) => lastRow + 1 + k))!
+    const worth = (year: number) => tab.years.find((y) => y.t === year - meta.startCalendarYear)!.total
+    const first = v.first!
+    const payout = parts(first.box).payout ?? 0
+    // In the rough market this couple's money runs out first, so the page says why the payout is missing.
+    if (market === 'steady') expect(payout, 'the first one’s policy pays').toBeGreaterThan(0)
+    else expect([payout, v.why.some((x) => x.includes('isn’t shown'))], 'the rough market').toEqual([0, true])
+    expect(adds(first.box), market).toBe(first.box.total.value)
+    expect(first.box.total.value! - payout, market).toBe(worth(first.year))
+    expect(adds(v.second.box), market).toBe(v.second.box.total.value)
+    expect(v.second.box.total.value, market).toBe(worth(v.second.year))
+    expect(v.heirs.reduce((s, h) => s + h.totalValue!, 0), market).toBe(Math.max(0, v.second.box.total.value!))
+  }
+})

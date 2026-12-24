@@ -1307,6 +1307,8 @@ describe('recommendationView — the Winner card names a line plan by its line a
     const over = cardWith({ annualAmountReal: 43_617, startYearOffset: 0, years: 9 }, list)
     expect(over.conversionLine).toBe(slots.rothPlanRanked('43,000', 9, 2026, false))
     expect(over.conversionNote).toBe('That would replace all 3 stretches of conversions in your plan.')
+    const two: RothConversionPlan = { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, LIMIT_LATE] }
+    expect(cardWith({ annualAmountReal: 43_617, startYearOffset: 0, years: 9 }, two).conversionNote).toBe('That would replace both stretches of conversions in your plan.')
     const out = cardWith(null, list)
     expect([out.conversionLine, out.conversionNote]).toEqual(['Your plan has 3 stretches of Roth conversions. This strategy would drop them all.', undefined])
     const kept = cardWith(list, list)

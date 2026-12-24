@@ -1569,8 +1569,9 @@ export const copy = {
   healthFactConversion: 'Roth conversions in those years',
   /** Gap 6's KTD13: the conversion tile on a plan that fills to the marketplace limit, while the plan's own rows (the years
    *  it fills to the limit) are not in hand: the price of one more dollar, with no year and no figure. */
-  healthConversionOtherStretches: 'This prices only the years your plan fills up to that limit. Its other conversions count as income too.',
   healthConversionLineDiscountAny: 'In a year when conversions fill up to that limit, one more dollar of income would cost the whole discount.',
+  /** The same tile where the plan also holds a stretch that converts another way. */
+  healthConversionOtherStretches: 'Your plan also converts in other years. Those conversions count as income too, so they can lower the discount in those years.',
   // RE-SCOPED 2026-09-14 on Briggsy's ruling ("eyebrow") after the Medicare-cards Caddie read: four cold
   // readers bound "Medicare premiums" to their whole Medicare bill while the hero is Part B + any income
   // surcharge and the drug/supplement plans (~$5,900 a year for two) live in line 5. The label now names
@@ -8906,7 +8907,7 @@ export const slots = {
     return `${span} It is set to convert as much as can fit under ${line}. In the steady market, it converts nothing.${why}`
   },
   /** The Winner card where the household's plan is a list of stretches: Apply swaps the whole list for the pick's one. */
-  rothPlanReplacesStretches: (count: number): string => `That would replace all ${count} stretches of conversions in your plan.`,
+  rothPlanReplacesStretches: (count: number): string => `That would replace ${count === 2 ? 'both' : `all ${count}`} stretches of conversions in your plan.`,
   /** The same where the pick converts nothing. */
   rothPlanTakenOutStretches: (count: number): string => `Your plan has ${count} stretches of Roth conversions. This strategy would drop them all.`,
   /** Why a line plan's window runs past its line's years (`rothLinePlan.lineAbsentRuns`; the register's Tier 2 *A line
@@ -8929,9 +8930,9 @@ export const slots = {
   trayRothDeleteStretch: (n: number): string => `Delete stretch ${n}`,
   trayRothStretchNeeds: (n: number, words: string): string => `Stretch ${n}: ${words}`,
   trayRothShareYear: (year: number): string => `Two stretches convert in ${year}. Change a year so only one does.`,
-  trayRothGapYears: (years: readonly number[]): string => `B9 converts nothing between your stretches. ${years.length === 1 ? `That year is ${years[0]!}` : `Those years are ${yearRunWords(years)}`}.`,
+  trayRothGapYears: (years: readonly number[]): string => `B9 converts nothing between the stretches: ${eachYearWords(years)}.`,
   /** A line stretch the what-if holds whose line is in none of its years. */
-  trayRothHeldNoLine: (line: string, from: number, to: number): string => `In this what-if, nothing converts ${stretchYears(from, to)}. ${from === to ? 'That year doesn’t' : 'Those years don’t'} have ${line}.`,
+  trayRothHeldNoLine: (line: string, from: number, to: number): string => `This what-if converts nothing ${stretchYears(from, to)}. ${upperFirst(line)} doesn’t apply then.`,
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
    *  never the same plan. Years as `rothPlanEchoLine`'s. */

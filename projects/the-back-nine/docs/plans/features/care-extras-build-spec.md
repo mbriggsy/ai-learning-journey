@@ -23,8 +23,8 @@ already folded in. What a builder of B needs that the text assumes:
   dollars it stops.
 
 **Must hold.** Both boxes blank and no care cost: today's answer to the byte, on every dev seed. A care cost with both boxes
-blank: today's answer to the byte. No pricing-ledger row, no solver number. One saved-shape step for both boxes (27 to 28, or
-main's number plus one at the rebase); the floor rises in its own commit after it.
+blank: today's answer to the byte. No pricing-ledger row, no solver number. One saved-shape step for both boxes (main's
+number plus one: 29 today); the floor rises in its own commit after it.
 
 ## The year care takes over (one rule, B and C)
 
@@ -119,8 +119,8 @@ is label only; a file labelled below the new number that carries the field is re
 26), a top-level field too: `model.ts` (`CurrentScenario`, `SCENARIO_V3_FIELDS`, the constant), `scenarioCodec.ts`, `memoryModel.ts`,
 `assumptionRegistry.ts`, `factRegistry.ts`, and the tests `factDrafts.ts` (its couple needs care-home care), `scenarioCodec`, `session`,
 `scenarioFromDraft`, `setupDraft`; the floor in its own commit (`31668a76e`). The step lands with B's drawer, which stamps the field,
-and holds `stopsLiving` alone; C adds `homeSale` to the same number, so a cut C leaves nothing behind. Another lane is landing 28: expect
-to renumber. Half-typed setups kept at 23 and every later shape open as typed; `frozenBackup.test.ts` passes untouched.
+and holds `stopsLiving` alone; C adds `homeSale` to the same number, so a cut C leaves nothing behind. Main is at 28 today and
+lane E wants the next number too: expect to renumber. Half-typed setups kept at 23 and every later shape open as typed; `frozenBackup.test.ts` passes untouched.
 The drawer's Save writes the boxes with the care entries, and drops them when nobody has care-home care any more.
 
 ## Words

@@ -226,7 +226,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    (`copy.ts`'s `rothOmissionsNote*` keys — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1520`, `:1529`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1512-1514`). Unfiled: `shadowRateHeadroom` (`copy.ts:7369`)
+   (gated on `statePriced` alone — `copy.ts:1512-1514`). Unfiled: `shadowRateHeadroom` (`copy.ts:7380`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -253,8 +253,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    ⚑ **Real costs the partial omits.** `verify-state-tax.ts:120` loops `PRICED_STATES`, so **every state
    added is a new annual red-build gate with its own `nextDue`** (FL already carries one). Per state:
    `model.ts:490` STATE_ROSTER · a sourced(0) constants entry + profile · `copy.ts` `stateOption<X>` +
-   `verdictResidualState<X>` (the THREE exhaustive switches at `stateTaxDisclosure.ts:52-63`,
-   `stateTaxDisclosure.ts:96-107` (the standalone note, Card 4) and `stateTaxDisclosure.ts:233-242` fail
+   `verdictResidualState<X>` (the THREE exhaustive switches at `stateTaxDisclosure.ts:55-66`,
+   `stateTaxDisclosure.ts:99-110` (the standalone note, Card 4) and `stateTaxDisclosure.ts:243-252` fail
    `tsc` until written) · `recommendationView.ts:379-383` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
@@ -273,11 +273,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    every household that skipped it.
    ⚑ **2026-09-04:** "no token on the headline/date" is TRUE; "no honesty gate at all" would be FALSE — a
    state-tax disclosure already renders on both first-answer surfaces (`composeVerdictMedicareResidual`,
-   `stateTaxDisclosure.ts:45` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
+   `stateTaxDisclosure.ts:46` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
    `copy.ts:1592` "State income tax isn't priced yet…"). ✅ **The GATE gap this block named is CLOSED
    2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1120-1125` —
    Medicare-priced AND no health door), but the clause no longer depends on it — `composeVerdictStateNote`
-   (`stateTaxDisclosure.ts:88`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
+   (`stateTaxDisclosure.ts:91`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
    residual is withheld, so EVERY verdict — pre-65 and health-door included, the fuck-off-date audience —
    reads exactly one state clause, priced or unpriced; scope the roster fork against disclosure-everywhere,
    never against a silent pre-65 cohort. A THIRD token-less lane exists: `runTwoArm` (`engineProtocol.ts:591`, the U10 control
@@ -481,7 +481,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:7280-7282` under the NUMBER AGREEMENT post-mortem at `copy.ts:7266`, covered by `copyGuard.test.ts:1207`):
+    `copy.ts:7291-7293` under the NUMBER AGREEMENT post-mortem at `copy.ts:7277`, covered by `copyGuard.test.ts:1207`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:331-332`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
@@ -582,7 +582,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:7740` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:7751` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think

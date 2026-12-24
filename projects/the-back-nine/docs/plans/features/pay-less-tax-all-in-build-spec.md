@@ -128,14 +128,14 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 **Docblock only:**
 - ⚑ SKEPTIC (missing site): `src/shared/model.ts`'s docblock (pre-Phase-A wording, as of `b3284566`; as built the re-worded docblock is `model.ts:2571-2573` and the field `model.ts:2574`) documents `lifetimeMedicareCostReal` as "base Part B + the IRMAA surcharge", but `taxOverlay.ts:4851` accrues `medicareCostThisYear + medicareExtrasThisYear` (the Part D / Medigap / MA extras). Re-word it to "base Part B + IRMAA + the Part D / Medigap / MA extras (`taxOverlay.ts:4851`), an addend of the pay-less-tax all-in objective", and note at `model.ts:2537-2540` ("the P4 objective reads THESE") that pay-less-tax now ranks on tax + premium + Medicare. No type change; Phase A.
 - `solve.ts:249-259, :480-485` (deltaSkew wording).
-- `stateTaxDisclosure.ts:212-216`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
+- `stateTaxDisclosure.ts:222-226`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2433` comment and `:7778`.
+- `copy.ts:2433` comment and `:7789`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:8110-8111`, read), `goalPayLessTaxGloss` (`:2498`), `recDiscNiit` (`:2662-2663`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:9088-9106`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:8121-8122`, read), `goalPayLessTaxGloss` (`:2498`), `recDiscNiit` (`:2662-2663`), `recDiscStateTax` (`:2708-2709`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:9099-9117`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -154,7 +154,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 - `devSeeds` and its plants, which follow the bump.
 - the savedRecommendation store and mint.
 - `solveDispatch` `tieTolerance` (`solveDispatch.ts:164`).
-- `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:214` reads it as income tax).
+- `taxAware.lifetimeTaxPaidReal` meaning (`stateTaxDisclosure.ts:224` reads it as income tax).
 
 ## 3. Ordered steps, red first
 
@@ -310,7 +310,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - ⚑ Never pin it below 16k paths: at 256, z ≈ 2.5.
 - "Seed-free" in the register is ambiguous: not a dev seed, or not dependent on the CRN seed. Case vi satisfies both readings and hl50 only the first, so both are built.
 
-**5.4 Source-bind test.** On the pay-less-tax arm, none of the five site files may read `lifetimeTaxPaidReal` (check by grep over the function bodies). Only `lifetimeAllInCostPerPath` reads it. These legitimately keep reading it as income tax: `nearTieInversion.ts`, `stateTaxDisclosure.ts:214`, `rankingStability.ts`, simulate and the wire.
+**5.4 Source-bind test.** On the pay-less-tax arm, none of the five site files may read `lifetimeTaxPaidReal` (check by grep over the function bodies). Only `lifetimeAllInCostPerPath` reads it. These legitimately keep reading it as income tax: `nearTieInversion.ts`, `stateTaxDisclosure.ts:224`, `rankingStability.ts`, simulate and the wire.
 
 **5.5 UI tests** (`recommendationView.test.ts`):
 - a priced pay-less-tax arm where the hero delta = baseline all-in − winner all-in, which differs from the tax delta;

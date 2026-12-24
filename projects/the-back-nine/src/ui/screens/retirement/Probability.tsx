@@ -321,7 +321,7 @@ function Half({
             </p>
           ) : null}
         </div>
-        <div className={fade} aria-busy={half.loading || undefined}>
+        <div className={fade}>
           <Bar bars={bars} half={half} />
         </div>
       </div>

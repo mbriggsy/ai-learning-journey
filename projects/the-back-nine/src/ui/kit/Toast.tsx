@@ -62,7 +62,7 @@ export function ToastProvider({ dismissLabel, regionLabel, children }: ToastProv
       <Toast.Portal className="rc-root">
         <Toast.Viewport
           aria-label={regionLabel}
-          className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 wide:inset-x-auto wide:right-6 wide:bottom-6 wide:w-80"
+          className="fixed inset-x-4 bottom-4 z-50 max-wide:[body:has([data-reentry-page])_&]:bottom-48 flex flex-col gap-2 wide:inset-x-auto wide:right-6 wide:bottom-6 wide:w-80"
         >
           <ToastStack dismissLabel={dismissLabel} />
         </Toast.Viewport>

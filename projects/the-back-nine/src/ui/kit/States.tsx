@@ -14,7 +14,8 @@
  * `LoadingVeil`: no spinner and no skeleton. The old figure fades to 40% while a small "Loading…" sits over it, then the
  * new values come in. Its status region is always mounted, so the words are announced when they land (burned/045: a
  * live region mounted already populated may never be read). Over a figure with words at its middle (the ring), `place="top"`
- * sets the word at the top, clear of them.
+ * sets the word at the top, clear of them: inside the ring, and in compact mode on its top edge, where a long count over a
+ * two-line caption leaves no room inside.
  */
 import type { ReactNode } from 'react'
 import { History, type LucideIcon } from 'lucide-react'
@@ -89,7 +90,7 @@ export function LoadingVeil({ loading, label, children, place, className }: Load
     <div className={cn('relative', className)} aria-busy={loading || undefined}>
       <div className={cn('transition-opacity duration-200 ease-settle', loading && 'opacity-40')}>{children}</div>
       <div className="pointer-events-none absolute inset-0 flex justify-center">
-        <span role="status" className={cn('text-label font-semibold text-stone-600', place === 'top' ? 'mt-4 self-start compact:mt-3.5' : 'self-center', loading && place === undefined && 'rounded-bar bg-bg/80 px-2')}>
+        <span role="status" className={cn('text-label font-semibold text-stone-600', place === 'top' ? 'mt-4 self-start compact:-mt-0.5' : 'self-center', loading && (place === 'top' ? 'compact:bg-bg compact:px-1.5' : 'rounded-bar bg-bg/80 px-2'))}>
           {loading ? label : null}
         </span>
       </div>

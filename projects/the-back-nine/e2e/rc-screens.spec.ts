@@ -1012,8 +1012,8 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await assertStyleOnlyTabs(page, 'floorceiling', { kind: 'both' }, 'retired')
   })
 
-  for (const [seed, dollars] of [['date', 2_000], ['surplus', 2_000]] as const) {
-    test(`?seed=${seed}: while a changed what-if waits, “Loading…” sits in the ring above its words and touches none of them`, async ({ page }) => {
+  for (const [seed, dollars] of [['date', 2_000], ['atceiling', 2_000]] as const) {
+    test(`?seed=${seed}: while a changed what-if waits, “Loading…” sits at the ring’s top, above its words, and touches none of them`, async ({ page }) => {
       test.setTimeout(3 * COLD_DATE_FINAL_MS + 120_000)
       await liveEngine(page)
       await gotoSeedFinal(page, seed, COLD_DATE_FINAL_MS)
@@ -1044,15 +1044,13 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
         }
         const ring = h.querySelector('svg')!.getBoundingClientRect()
         const centre = h.querySelector('[data-ring-centre]')!
-        return { word: ink(h.querySelector('[role="status"]')!), centre: ink(centre), caption: ink(centre.nextElementSibling!), text: centre.textContent, ring: { top: ring.top, mid: (ring.left + ring.right) / 2, radius: ring.width / 2 - 8 } }
+        return { word: ink(h.querySelector('[role="status"]')!), centre: ink(centre), caption: ink(centre.nextElementSibling!), text: centre.textContent, ring: { top: ring.top } }
       })
       console.log(`[loading word] ${seed}: ${JSON.stringify(r)}`)
-      if (seed === 'surplus') expect(r.text, 'a long count').toBe(slots.xOfTenAtCeiling())
+      if (seed === 'atceiling') expect(r.text, 'a long count, over the caption that names a year').toBe(slots.xOfTenAtCeiling())
       expect(r.word.bottom, 'above the count').toBeLessThanOrEqual(r.centre.top)
       expect(r.word.bottom, 'above the caption').toBeLessThanOrEqual(r.caption.top)
-      // Inside the ring's own stroke: the word's top corners are nearer the middle than its inner edge.
-      const mid = r.ring.top + r.ring.radius + 8
-      expect(Math.hypot(r.word.right - r.ring.mid, mid - r.word.top), 'inside the ring').toBeLessThanOrEqual(r.ring.radius)
+      expect(r.word.top, 'on the ring, not over the picker').toBeGreaterThanOrEqual(r.ring.top - 4)
     })
   }
 

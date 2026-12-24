@@ -54,7 +54,8 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly updating: boolean
   /** The laptop split: the chart at about 60% beside the key-metric column (`chart`, the default), or the column wider
    *  (`notes`), for a chart whose notes outrun its height and would push the caveat past his window (Retirement Details'
-   *  spending comparison: its notes set the row's height beside a 236 px chart; milestone 4's review, round 2, R2R1). */
+   *  spending comparison: its notes set the row's height beside a 236 px chart; milestone 4's review, round 2, R2R1; Savings'
+   *  growth chart). */
   readonly split?: 'chart' | 'notes'
   /** `below` (map gap 9's U8, the Guardrails pair): the body takes the panel's whole width (two charts side by side, each
    *  with its own notes under its plot), and the key metrics and notes follow under it, then the caveat. `beside` (the

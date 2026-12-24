@@ -83,6 +83,8 @@ export type SavingsView =
         readonly sources: readonly YearSource[]
         readonly ticks: readonly { readonly value: number; readonly label: string }[]
         readonly percent: boolean
+        /** The key-metric column at the wider share: the growth chart alone, whose notes are the longest here. */
+        readonly split?: 'notes'
         readonly metrics: readonly string[]
         readonly notes: readonly string[]
         readonly updating: boolean
@@ -228,9 +230,12 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     // reason of their own: the engine credits only a year with money left.)
     const netLine = netFig === '0' ? slots.savMarketEven(from, through, steady) : net > 0 ? slots.savMarketUp(netFig, from, through, steady) : slots.savMarketDown(netFig, from, through, steady)
     const holds = (f: (r: LedgerYearRow) => number): boolean => sum(f) > 0
+    // The wide notes column in both markets, so the chart keeps its shape as the market changes: beside the narrow one its
+    // notes, not its plot, set the panel's height, and `dateshort`'s rough market ran past his window (738.9 of 731; 633.7 with the wide one).
     const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds((r) => r.leftOverCredit), oneTime: holds((r) => r.oneTimeIn ?? 0) })
     return {
       ...base,
+      split: 'notes',
       sources: [
         { id: 'added', name: copy.savAddedName, colorIndex: 0, pattern: 'solid', points: rows.map((r) => at(r, ledgerRowMoneyIn(r))) },
         { id: 'market-up', name: copy.savMarketUpName, colorIndex: 3, pattern: 'vlines', points: rows.map((r) => at(r, gain(r))) },

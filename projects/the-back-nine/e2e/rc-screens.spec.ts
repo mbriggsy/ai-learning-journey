@@ -8456,6 +8456,11 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     const grew = await rc17Metrics(page)
     expect(grew[0]).toMatch(/growth adds about \$[\d,]+ to your savings in all, in the steady market\.$/)
     expect(grew[1], 'dateshort: the short years’ money out is said beside the deposits').toMatch(/^About \$[\d,]+ goes in and about \$[\d,]+ comes out\.$/)
+    // The rough market's notes are the longest: beside a narrow notes column they put the handle at 738.9.
+    await pickRc17Future(page, copy.workbenchViewRough)
+    await assertRc17Frame(page, 'dateshort growth, rough')
+    await auditRc17Text(page, 'dateshort growth, rough', { 'axis-label': 4, 'legend-item': 3 })
+    await pickRc17Future(page, copy.workbenchViewSteady)
     await toAnalysisTab(page, 'dateshort', RC17_TABS[2])
     await assertRc17Frame(page, 'dateshort income')
     await auditRc17Text(page, 'dateshort income', { 'axis-label': 4, 'legend-item': 2 })
@@ -10038,6 +10043,11 @@ async function assertStandingBlock(standing: Locator, who: string, lineText: str
   await expect(doorPart, `${who}: exactly one door, the block's last dt/dd`).toHaveCount(1)
   await expect(doorPart.locator('dt')).toHaveText(door.heading)
   await expect(doorPart.locator('li'), `${who}: the door's cost list, every item in order`).toHaveText([...door.items])
+  // Bulleted, with a space under the list, so the last cost never runs into the next sentence (the preflight strips both).
+  expect(
+    await doorPart.locator('ul').evaluate((ul) => [getComputedStyle(ul).listStyleType, parseFloat(getComputedStyle(ul).marginBottom)]),
+    `${who}: the door's cost list is bulleted, two spacing steps over the next sentence`,
+  ).toEqual(['disc', 8])
   const last = await doorPart.locator('dd').evaluate((dd) => {
     const el = dd.lastElementChild
     return el === null ? null : { tag: el.tagName, text: el.textContent ?? '' }

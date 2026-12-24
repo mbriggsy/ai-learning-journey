@@ -65,6 +65,7 @@ export function SavingsPanel({
       metrics={view.kind === 'bars' || view.kind === 'years' || view.kind === 'words' ? view.metrics : []}
       notes={view.notes}
       {...(view.caption !== undefined ? { caption: view.caption } : {})}
+      {...(view.kind === 'years' && view.split !== undefined ? { split: view.split } : {})}
       updating={view.kind === 'bars' || view.kind === 'years' ? view.updating : false}
     />
   )

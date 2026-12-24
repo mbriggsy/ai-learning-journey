@@ -246,8 +246,8 @@
    council's KD7 and KD8). Its hosts are the StaleBanner, the re-entry gate and the W drawer's left-over seat. The parts
    are told apart by their own line, the space above, semibold and one size step: never colour, never a rule (the reader
    is colour-blind). A label is the text's own face in full ink, one step above the host's 16 px text; a run's paragraphs stand two
-   spacing steps apart, the survivor part five off the list (a ladder told apart by space alone); the door's cost list a
-   quiet column. Was `noteParts.css` (in the legacy layer, its sizes from `tokens.css`) and the kit block that restated
+   spacing steps apart, the survivor part five off the list (a ladder told apart by space alone); the door's cost list
+   bulleted. Was `noteParts.css` (in the legacy layer, its sizes from `tokens.css`) and the kit block that restated
    it inside `.rc-root`; the preflight zeroes every other margin and the lists' markers. e2e/rc-screens.spec.ts's pay
    check arms read every one of these in a real browser. */
 @layer kit {
@@ -264,10 +264,12 @@
   .note-parts__closing {
     margin-block-start: calc(var(--spacing) * 5);
   }
+  /* The door's costs, bulleted as the help lists are (`HelpList`), with the space under the list and none between its items:
+     two spacing steps set the next sentence apart, and the notice stands no taller than the unmarked column it replaced. */
   .note-parts__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing);
+    list-style: disc;
+    margin-block-end: calc(var(--spacing) * 2);
+    padding-inline-start: calc(var(--spacing) * 5);
   }
   /* The door's button: on its own line at the 44 px touch floor (its layout is the door's own utilities). */
   .note-parts__cta {

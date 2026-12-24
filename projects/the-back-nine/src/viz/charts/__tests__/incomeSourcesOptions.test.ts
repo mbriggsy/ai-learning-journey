@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SeriesColumnOptions, XAxisOptions, YAxisOptions } from 'highcharts/highcharts.src'
-import { RANOUT_BAND_CLASS, RANOUT_BAND_PLAIN_CLASS, RANOUT_LABEL_WIDTH, yearBarsOptions, type YearBarsInput } from '../incomeSourcesOptions'
+import { RANOUT_BAND_CLASS, RANOUT_BAND_PLAIN_CLASS, RANOUT_LABEL_WIDTH, RANOUT_LIFT, yearBarsOptions, type YearBarsInput } from '../incomeSourcesOptions'
 
 /**
  * The year columns (Act 6 · RC17): parts stacked bottom-up with their patterns, the ran-out year a cross-hatched band
@@ -86,6 +86,14 @@ describe('yearBarsOptions', () => {
     expect(x.max).toBe(2076)
     expect(x.plotBands![0]!.className).toBe(RANOUT_BAND_PLAIN_CLASS)
     expect([x.plotBands![0]!.from, x.plotBands![0]!.to]).toEqual([2067.5, 2068.5])
+  })
+
+  it('lifted words rise by the room added over the plot, and only where a run-out is drawn', () => {
+    const ranOut = { year: 2032, label: 'Money ran out this year' }
+    const read = (o: ReturnType<typeof yearBarsOptions>) => [(o.chart as { spacingTop: number }).spacingTop, (o.xAxis as XAxisOptions).plotBands?.[0]?.label?.y]
+    expect(read(yearBarsOptions({ ...base, ranOut, runsOnTo: 2040 }))).toEqual([28, -8])
+    expect(read(yearBarsOptions({ ...base, ranOut, runsOnTo: 2040, ranOutLifted: true }))).toEqual([28 + RANOUT_LIFT, -8 - RANOUT_LIFT])
+    expect(read(yearBarsOptions({ ...base, ranOutLifted: true }))).toEqual([16, undefined])
   })
 
   it('the y axis stands on the composer’s ticks; a zero rule only where the axis runs below $0', () => {

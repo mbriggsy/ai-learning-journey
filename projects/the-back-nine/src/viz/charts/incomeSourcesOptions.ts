@@ -67,6 +67,9 @@ export interface YearBarsInput {
   readonly axisOffset: number
   /** The year the money ran out, drawn as a cross-hatched band with its words over it. */
   readonly ranOut?: { readonly year: number; readonly label: string }
+  /** Lifts the ran-out words clear of the axis's top label, with the same room added over the plot (Net Worth's). Absent on
+   *  every other chart, whose options it leaves as they were. */
+  readonly ranOutLifted?: true
   /** The chart's last year where its columns run on past the run-out (Retirement Details' income chart): the band then
    *  stands inside the plot over a drawn column, with no hatch, so the cross means the shortage alone. */
   readonly runsOnTo?: number
@@ -104,11 +107,14 @@ export const RANOUT_BAND_PLAIN_CLASS = 'b9-ranout-band-plain'
 /** The ran-out words' box in CSS px: wide enough for them on one line at the label size (a band's label otherwise wraps
  *  to the band's own width, Highcharts' `inside` default for a band). */
 export const RANOUT_LABEL_WIDTH = 240
+/** How far the lifted words rise ({@link YearBarsInput.ranOutLifted}), in CSS px. Run left on a phone they pass over the axis's
+ *  top label, which stands half its height over the plot's top edge. */
+export const RANOUT_LIFT = 10
 
 /** The ran-out year's band: one whole column slot, its words on one line over the plot's top edge, running from the band to
  *  `side`. The plain charts end at the band, so theirs run left; the rule's two charts run on past it and hand the side
  *  that has the room (`ruleBandSide`). */
-export function ranOutPlotBand(ranOutX: number, label: string, side: 'left' | 'right' = 'left'): XAxisPlotBandsOptions {
+export function ranOutPlotBand(ranOutX: number, label: string, side: 'left' | 'right' = 'left', lift = 0): XAxisPlotBandsOptions {
   const edge = side === 'left' ? 'right' : 'left'
   return {
     from: ranOutX - 0.5,
@@ -123,7 +129,7 @@ export function ranOutPlotBand(ranOutX: number, label: string, side: 'left' | 'r
       verticalAlign: 'top',
       textAlign: edge,
       x: 0,
-      y: -8,
+      y: -8 - lift,
       useHTML: false,
       style: { width: RANOUT_LABEL_WIDTH },
     },
@@ -141,6 +147,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
   const low = ticks[0]?.value ?? 0
   const high = ticks[ticks.length - 1]?.value ?? 0
   const ranOutX = input.ranOut === undefined ? undefined : input.ranOut.year + axisOffset
+  const lift = input.ranOutLifted === true ? RANOUT_LIFT : 0
   // A short span (a few working years) ticks every year or two, so the axis names more than one of them.
   const xs = [...sources.flatMap((s) => s.points.map((p) => p.year)), ...(input.blanks ?? []).map((b) => b.year)]
   const span = xs.length === 0 ? 0 : Math.max(...xs) - Math.min(...xs)
@@ -149,7 +156,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
   const topDown = [...sources].reverse()
   return {
     // The ran-out words print over the plot's top edge, in the band the spacing holds for them.
-    chart: { type: 'column', height: input.height, spacingTop: input.ranOut !== undefined ? 28 : 16, spacingRight: 16 },
+    chart: { type: 'column', height: input.height, spacingTop: input.ranOut !== undefined ? 28 + lift : 16, spacingRight: 16 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => customOf(p).point ?? spokenPoint(input.pointWords(Number(p.x), p.series.name, Number(p.y ?? 0)), customOf(p).holds) } },
@@ -178,10 +185,10 @@ export function yearBarsOptions(input: YearBarsInput): Options {
             // The axis runs through the ran-out year, so its band is a whole column slot inside the plot (the composer's
             // rows stop before it; left to the data, the band sat past the last column as a sliver).
             ...(input.runsOnTo === undefined
-              ? { max: ranOutX, plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label)] }
+              ? { max: ranOutX, plotBands: [ranOutPlotBand(ranOutX, input.ranOut!.label, 'left', lift)] }
               : {
                   max: input.runsOnTo + axisOffset,
-                  plotBands: [{ ...ranOutPlotBand(ranOutX, input.ranOut!.label, ruleBandSide(ranOutX, Math.min(...xs) + axisOffset, input.runsOnTo + axisOffset)), className: RANOUT_BAND_PLAIN_CLASS }],
+                  plotBands: [{ ...ranOutPlotBand(ranOutX, input.ranOut!.label, ruleBandSide(ranOutX, Math.min(...xs) + axisOffset, input.runsOnTo + axisOffset), lift), className: RANOUT_BAND_PLAIN_CLASS }],
                 }),
           }
         : {}),

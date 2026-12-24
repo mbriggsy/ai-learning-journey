@@ -13,7 +13,7 @@ import { yearBarsOptions, type YearBarsInput } from './incomeSourcesOptions'
 export function YearBars(props: YearBarsInput & { readonly chartId: string; readonly axisSpan?: AxisSpanAsk }) {
   const { chartId, axisSpan, ...input } = props
   const withSpan = useAxisSpan(axisSpan, input.axisOffset)
-  const key = JSON.stringify([input.sources, input.ticks, input.words, input.height, input.axisTitle, input.axisOffset, input.ranOut, input.runsOnTo, input.legend, input.chosenYear, input.blanks, input.line])
+  const key = JSON.stringify([input.sources, input.ticks, input.words, input.height, input.axisTitle, input.axisOffset, input.ranOut, input.ranOutLifted, input.runsOnTo, input.legend, input.chosenYear, input.blanks, input.line])
   const held = useRef<{ readonly key: string; readonly options: Options } | null>(null)
   if (held.current === null || held.current.key !== key) held.current = { key, options: withSpan(yearBarsOptions(input)) }
   return <Chart key={key} options={held.current.options} chartId={chartId} className="b9-years" />

@@ -8694,19 +8694,50 @@ async function plantCare(page: Page): Promise<void> {
 
 // ── Cash Flows → Net worth (2026-12-24): a home, a mortgage and a spending the savings can't keep up, planted, so the chart
 // holds every part it has: columns both sides of $0, the line over them, and the year the money ran out.
+/** `retired` with that home, that mortgage and `times` its spending: the more it spends, the sooner the money runs out. */
+async function plantNetWorth(page: Page, times: number): Promise<void> {
+  await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
+    const res = await route.fetch()
+    const body = await res.text()
+    const line = `\n;DEV_SEEDS.retired = { ...DEV_SEEDS.retired, annualSpendingReal: DEV_SEEDS.retired.annualSpendingReal * ${times}, homeKept: { worthReal: 500_000, asOf: 20_810 }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] }\n`
+    const at = body.lastIndexOf('//# sourceMappingURL')
+    await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
+  })
+}
+
+test.describe('Cash Flows’ Net worth tab at PHONE, the money running out near the middle', () => {
+  test.use({ viewport: PHONE })
+  test('the ran-out words run left over the axis and stand clear of its every label', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await plantNetWorth(page, 1.4)
+    await toCashFlows(page, 'retired', true)
+    await page.getByRole('tab', { name: copy.cashFlowsTabNetWorth }).click()
+    await expect(page.locator('[data-chart="cf-net-worth"] .b9-year-line .highcharts-graph').first()).toBeVisible()
+    const r = await page.evaluate(() => {
+      const c = document.querySelector('[data-chart="cf-net-worth"]')!
+      const box = (e: Element) => {
+        const b = e.getBoundingClientRect()
+        return { text: (e.textContent ?? '').trim(), left: b.left, right: b.right, top: b.top, bottom: b.bottom }
+      }
+      return { plotLeft: box(c.querySelector('.highcharts-plot-background')!).left, chartTop: box(c).top, band: box(c.querySelector('.highcharts-plot-band-label')!), axis: [...c.querySelectorAll('.highcharts-axis-labels text')].map(box).filter((t) => t.text !== '') }
+    })
+    expect(r.band.text).toBe(copy.rdRanOutBand)
+    expect(r.band.left, '[non-vacuity] the words run past the plot, over the axis’s labels').toBeLessThan(r.plotLeft)
+    expect(r.band.top, 'the words inside the chart').toBeGreaterThanOrEqual(r.chartTop)
+    expect(r.axis.length).toBeGreaterThan(3)
+    const near = r.axis.filter((t) => r.band.left < t.right + 4 && t.left < r.band.right + 4 && r.band.top < t.bottom + 4 && t.top < r.band.bottom + 4)
+    expect(near.map((t) => t.text), 'an axis label within 4 px of the ran-out words').toEqual([])
+  })
+})
+
 for (const [name, viewport] of [['PHONE', PHONE], ['REAL', REAL]] as const) {
   test.describe(`Cash Flows’ Net worth tab at ${name}`, () => {
     test.use({ viewport })
     test('a home, a loan and a run-out: every word drawn, the band marked, the line over the chart; the last total is the home alone', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 120_000)
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
-        const res = await route.fetch()
-        const body = await res.text()
-        const line = `\n;DEV_SEEDS.retired = { ...DEV_SEEDS.retired, annualSpendingReal: DEV_SEEDS.retired.annualSpendingReal * 2.2, homeKept: { worthReal: 500_000, asOf: 20_810 }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] }\n`
-        const at = body.lastIndexOf('//# sourceMappingURL')
-        await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
-      })
+      await plantNetWorth(page, 2.2)
       await toCashFlows(page, 'retired', name === 'PHONE')
       await page.getByRole('tab', { name: copy.cashFlowsTabNetWorth }).click()
       const chart = '[data-chart="cf-net-worth"]'

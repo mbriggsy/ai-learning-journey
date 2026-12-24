@@ -58,6 +58,7 @@ function NetWorthBars({ chart }: { readonly chart: NetWorthChart }) {
         legend
         runsOnTo={chart.lastYear}
         {...(chart.ranOut !== null ? { ranOut: chart.ranOut } : {})}
+        ranOutLifted
       />
     </ChartSeat>
   )

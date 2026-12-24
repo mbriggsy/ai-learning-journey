@@ -2294,6 +2294,7 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **D7.** Use it: the state is entered and PA's levy is law. The one missing fact, who inherits, is asked.
 - **Prescription.**
   - (1) Read the PA Department of Revenue's inheritance-tax guidance and the statute it cites before quoting any figure. The audit's secondary figures, unpinned: 0 % to a spouse, 4.5 % to children, 12 % to siblings, 15 % to others, with Roth and most IRAs included.
+  - Since 2026-12-24 the heirs' names and shares are saved as `heirs` on the plan (Profile → Family, read by Estate → Flowchart alone). What each one is to him (a child, a sibling, other) is not asked yet.
   - (2) Build a per-state bequest levy in the constants table, applied in `afterTaxBequestPerPath` at the heir class's rate, and add "who inherits" (children / siblings / others) to the heirs' question his 2026-10-21 ruling moved into setup. Red-first by hand; bump `SOLVER_CODE_VERSION`, because the leave-more score moves.
 - ⚑ NEGATIVE:
   - Never pick the heir class silently. What "not sure" takes is his call (the children's rate is the common case but the rosiest non-spouse class), and the line names it.

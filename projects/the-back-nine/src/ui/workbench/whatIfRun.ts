@@ -57,6 +57,7 @@
  * sets both, on the headline's spending track whoever asks ({@link copyBasesFor}). The key needs no year: the answer and the
  * bundle fix both.
  */
+import { withoutUnread } from '@intake/heirs'
 import { withoutHomeWorth } from '@intake/netWorth'
 import { laterStopFor } from '@intake/laterStop'
 import type { DateSurvivor } from '@shared/model'
@@ -283,7 +284,7 @@ const draftToken = (draft: ScenarioDraft): string => {
   const known = draftTokens.get(draft)
   if (known !== undefined) return known
   // Less what net worth alone reads: typing a home's worth asks for no run.
-  const t = draftIdentityKey(withoutHomeWorth(draft))
+  const t = draftIdentityKey(withoutUnread(draft))
   draftTokens.set(draft, t)
   return t
 }

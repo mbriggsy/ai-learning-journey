@@ -31,6 +31,7 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'balances',
   'tax-deductions',
   'home-kept',
+  'heirs',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>

@@ -147,6 +147,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // Lane tax-b5: Income's Tax deductions card.
   lossCarryover: shown('tax-deductions'),
   taxDeductions: shown('tax-deductions'),
+  // Family's card, for Estate → Flowchart.
+  heirs: shown('heirs'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

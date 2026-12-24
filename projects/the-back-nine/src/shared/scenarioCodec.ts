@@ -162,8 +162,10 @@
  *   · 42 → 43 (the health premiums taken from pay before tax, `pretaxPremiumsByPerson` on a working year's cost, finished or
  *     started), LABEL ONLY: it refuses first a plan whose disk label is 3 to 42 and that carries it (a writer bug, named),
  *     then relabels to its LITERAL successor, 43, and reads version 42 forever.
+ *   · 43 → 44 (Estate → Flowchart: the household's heirs, `heirs`), LABEL ONLY: it refuses first a plan whose disk label is 3
+ *     to 43 and that carries it (a writer bug, named), then relabels to its LITERAL successor, 44, and reads version 43 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 43 carry, plus the fields versions 5 to 43 added).
+ *     field GENERATION, which versions 4 to 44 carry, plus the fields versions 5 to 44 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -231,6 +233,7 @@ import {
   type WhatIfSpendingOp,
   type WhatIfOneTimeOp,
 } from './model'
+import { ALL_SHARES, shareHundredths } from './heirs'
 import { PLAN_NOTES_MAX } from './nameBounds'
 import { itemizedWorkingCostReal, pretaxOver, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
@@ -1397,6 +1400,31 @@ function checkTaxDeductions(v: unknown, p: string): void {
   onlyTrue(v, 'care', p)
 }
 
+/** The heirs (schema version 44): at least one, each with its own id and never a blank name. Every heir has a share or none
+ *  has, and the shares add to exactly 100 in whole hundredths. */
+function checkHeirs(v: unknown, p: string): void {
+  needArray(v, p)
+  if (v.length === 0) throw new Corrupt(`${p}: expected at least one heir (leave the list out instead)`)
+  const ids = new Set<string>()
+  let sum = 0
+  let shares = 0
+  v.forEach((h, i) => {
+    const at = `${p}[${i}]`
+    needObject(h, at)
+    const id = needId(h, 'id', at)
+    if (ids.has(id)) throw new Corrupt(`${at}.id: "${id}" is already another heir's id`)
+    ids.add(id)
+    if (h.name !== undefined && (typeof h.name !== 'string' || h.name.trim() === '')) throw new Corrupt(`${at}.name: expected a name, or no key`)
+    if (h.sharePercent === undefined) return
+    const hundredths = typeof h.sharePercent === 'number' ? shareHundredths(h.sharePercent) : null
+    if (hundredths === null) throw new Corrupt(`${at}.sharePercent: expected a percent above 0, to two decimals`)
+    shares += 1
+    sum += hundredths
+  })
+  if (shares !== 0 && shares !== v.length) throw new Corrupt(`${p}: expected a share for every heir, or for none`)
+  if (shares !== 0 && sum !== ALL_SHARES) throw new Corrupt(`${p}: the shares add to ${sum / 100}, not 100`)
+}
+
 /** A mix that shifts (schema version 26): its target, then its years, whole calendar years with the start at or before the end.
  *  An end at or before the plan's first year is legal: the change is over, and the run reads none of it. */
 function checkMixPath(v: unknown, p: string): void {
@@ -2298,6 +2326,8 @@ function checkV3Fields(o: Obj): string[] {
   }
   // What they may deduct on their tax return (schema version 42), optional.
   if (o.taxDeductions !== undefined) checkTaxDeductions(o.taxDeductions, 'scenario.taxDeductions')
+  // Their heirs (schema version 44), optional.
+  if (o.heirs !== undefined) checkHeirs(o.heirs, 'scenario.heirs')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2749,6 +2779,9 @@ function versionFortyThreeFieldIn(o: Obj): string | undefined {
   const at = ['workingYearCost', 'workingYearCostStarted'].find((f) => isObj(o[f]) && (o[f] as Obj).pretaxPremiumsByPerson !== undefined)
   return at === undefined ? undefined : `scenario.${at}.pretaxPremiumsByPerson`
 }
+
+/** The path of the field only version 44 writes (their heirs) — `undefined` when the plan doesn't carry it. */
+const versionFortyFourFieldIn = (o: Obj): string | undefined => (o.heirs !== undefined ? 'scenario.heirs' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3358,6 +3391,18 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 43
     version = 43
+  }
+  // 43 → 44, LABEL ONLY (Estate → Flowchart): version 44 adds one optional list, so a version-43 plan is a version-44 plan
+  // without it. Refused first where a plan labeled 3 to 43 carries it. The LITERAL successor again. Read forever.
+  if (version === 43) {
+    const newer = versionFortyFourFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 44
+    version = 44
   }
   return { version, stepDrops }
 }

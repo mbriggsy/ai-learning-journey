@@ -28,6 +28,7 @@ import {
   Sunrise,
   Umbrella,
   UserRound,
+  UsersRound,
   WalletCards,
 } from 'lucide-react'
 import type { CardIcon } from './profileView'
@@ -37,6 +38,8 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' |
   switch (icon) {
     case 'person':
       return <UserRound {...props} />
+    case 'heirs':
+      return <UsersRound {...props} />
     case 'state':
       return <MapPin {...props} />
     case 'salary':

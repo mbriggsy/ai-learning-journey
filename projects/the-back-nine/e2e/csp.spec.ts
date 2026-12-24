@@ -620,6 +620,15 @@ test.describe('CSP — real browser enforcement', () => {
     await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
     await expect(page.locator('[data-form-line="24a"]'), 'the 1040').toBeVisible()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Tax Estimate injected a <style> element').toBe(0)
+    // Estate → Flowchart: your plan's own rows; an heir entered in the drawer opened from the page shows at once.
+    await page.getByRole('navigation', { name: copy.shellModulesLabel }).getByRole('link', { name: copy.shellModuleEstate, exact: true }).click()
+    await expect(page.locator('[data-estate-step="second"]'), 'the Flowchart never drew').toBeVisible({ timeout: 60_000 })
+    await page.getByRole('button', { name: copy.estateNoHeirsDoor, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: copy.heirAddFirst, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+    await expect(page.locator('[data-estate-heir]')).toHaveCount(1)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the Flowchart injected a <style> element').toBe(0)
 
     // The lock menu: a portaled menu, opened and closed by Escape.
     await page.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }).click()

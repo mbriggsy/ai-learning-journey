@@ -73,6 +73,7 @@ import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
+import { heirName, shareWords } from './drawers/heirsFields'
 import { lifeCardNotes } from './drawers/lifeInsuranceFields'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
@@ -152,6 +153,8 @@ export type DrawerTarget =
   | { readonly kind: 'mix-path' }
   /** Lane tax-b5: what lowers the household's federal tax (Income). Today, a loss carried over from past years. */
   | { readonly kind: 'tax-deductions' }
+  /** Who gets what is left when the last of them passes (Family; Estate → Flowchart opens it too). */
+  | { readonly kind: 'heirs' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -176,6 +179,7 @@ export type CardIcon =
   | 'mix-path'
   | 'tax-deductions'
   | 'life-insurance'
+  | 'heirs'
 
 export interface CardView {
   /** Stamped on the card (`data-profile-card`): focus comes back to it when its drawer closes. */
@@ -335,6 +339,20 @@ function bornValue(p: ScenarioDraft['people'][number]): string {
   return slots.profileBornInMonth(monthYearWords(p.birthYear, p.birthMonth), p.currentAge, p.birthYear + (p.currentAge ?? 0))
 }
 
+/** Family's card for the heirs. Blank is never owed: no run reads the list. */
+function heirsCard(d: ScenarioDraft): CardView {
+  const heirs = d.heirs ?? []
+  return {
+    id: 'heirs',
+    kind: copy.heirsKind,
+    icon: 'heirs',
+    name: copy.heirsTitle,
+    rows: heirs.map((h, i) => ({ label: heirName(h, i), value: shareWords(h, heirs.length) })),
+    ...(heirs.length === 0 ? { note: copy.heirsCardBlank } : {}),
+    target: { kind: 'heirs' },
+  }
+}
+
 export function familyView(d: ScenarioDraft): CardsPageView {
   const cards: CardView[] = BOTH.map((i) => {
     const p = d.people[i]
@@ -361,6 +379,7 @@ export function familyView(d: ScenarioDraft): CardsPageView {
     note: state === undefined ? copy.profileStateUnanswered : stateLabel(state),
     target: { kind: 'state' },
   })
+  cards.push(heirsCard(d))
   return { intro: copy.profileFamilyIntro, cards, add: null, lines: [] }
 }
 
@@ -1286,6 +1305,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'mix-path':
     case 'tax-deductions':
     case 'home-kept':
+    case 'heirs':
       return target.kind
   }
 }

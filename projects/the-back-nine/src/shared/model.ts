@@ -4776,7 +4776,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42 and 42 → 43), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43 and 43 → 44), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4787,7 +4787,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 43
+export const CURRENT_SCHEMA_VERSION = 44
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4837,8 +4837,17 @@ export interface TaxDeductions {
   readonly care?: true
 }
 
+/** One person who gets part of what is left when the last of them passes (schema version 44; {@link CurrentScenario.heirs}).
+ *  `name` is never blank: an unnamed heir has none. `sharePercent` is above 0, to two decimals: every heir has one and they add
+ *  to exactly 100, or none has and the shares are equal. */
+export interface Heir {
+  readonly id: string
+  readonly name?: string
+  readonly sharePercent?: number
+}
+
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 42 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 43 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4863,7 +4872,8 @@ export interface TaxDeductions {
  *  what a home he keeps and a dated sale's next home are worth at 40;
  *  life insurance at 41;
  *  what they may deduct on their tax return at 42;
- *  the health premiums taken from pay before tax at 43 — and relabel at decode).
+ *  the health premiums taken from pay before tax at 43;
+ *  their heirs at 44 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5183,6 +5193,10 @@ export interface CurrentScenario {
    *  loans, medical and care costs. OPTIONAL and never owed: ABSENT means the standard deduction every year, as before. A
    *  USER FACT carried through `...draft` at Save; intake turns it into {@link OverlayParams.itemized}. */
   readonly taxDeductions?: TaxDeductions
+  /** Who gets what is left when the last of them passes, in the entered order (schema version 44). OPTIONAL and never owed:
+   *  ABSENT means not answered, and the list is never empty. DISPLAY ONLY: no run reads it (Estate → Flowchart does), so it is
+   *  off every run's key (`src/intake/heirs.ts`). A USER FACT carried through `...draft` at Save. */
+  readonly heirs?: readonly Heir[]
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -6069,6 +6083,7 @@ export const SCENARIO_V3_FIELDS = [
   'retiredIncomeLeft',
   'lossCarryover',
   'taxDeductions',
+  'heirs',
   'savedRecommendation',
 ] as const
 

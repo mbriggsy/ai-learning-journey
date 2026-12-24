@@ -30,7 +30,7 @@ const leaves = (add: AddMenuView): DrawerTarget[] => add.items.flatMap((i) => ('
 describe('Family', () => {
   it('the two people’s cards, then the home state; a retired person shows the age they stopped', () => {
     const v = familyView(retired)
-    expect(ids(v)).toEqual(['person-0', 'person-1', 'state'])
+    expect(ids(v)).toEqual(['person-0', 'person-1', 'state', 'heirs'])
     expect(v.cards[0]!.kind).toBe(copy.profileKindClient)
     expect(v.cards[1]!.kind).toBe(copy.profileKindCoClient)
     expect(v.cards[0]!.rows.find((r) => r.label === copy.profileRowWork)?.value).toBe('Stopped at 65')

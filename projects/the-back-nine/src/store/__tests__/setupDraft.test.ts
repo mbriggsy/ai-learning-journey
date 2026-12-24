@@ -610,4 +610,14 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       expect([moved.workingYearCost, moved.workingYearCostStarted]).toStrictEqual([draft.workingYearCost, draft.workingYearCostStarted])
     }
   })
+
+  it('a half-typed setup kept at any version from 23 opens as typed at 44; heirs open only under their own', () => {
+    const withHeirs: ScenarioDraft = { ...half, heirs: [{ id: 'heir-1', name: 'Riley' }] }
+    const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'family', completed: false, draft })
+    const own = 44
+    const before = Array.from({ length: own - 23 }, (_, i) => 23 + i)
+    for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'family', completed: false } })
+    expect(read(own, withHeirs)).toStrictEqual({ kind: 'kept', kept: { draft: withHeirs, step: 'family', completed: false } })
+    for (const label of before) expect(read(label, withHeirs).kind, String(label)).toBe('unreadable')
+  })
 })

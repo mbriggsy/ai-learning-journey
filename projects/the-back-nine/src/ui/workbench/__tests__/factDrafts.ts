@@ -211,6 +211,7 @@ export const FULL: ScenarioDraft = {
   lossCarryover: { amount: 24_000, year: Y },
   // What they may deduct (schema version 42), every question answered, so the drawer draws each of them.
   taxDeductions: { propertyTax: { amount: 9_000, inExpenses: true }, giving: { amount: 6_000, inExpenses: true, fromIra: true }, homeLoanIds: ['loan-full'], medical: true, care: true },
+  heirs: [{ id: 'heir-1', name: 'Riley', sharePercent: 60 }, { id: 'heir-2', sharePercent: 40 }],
   retirementState: 'NC',
   drawdownPolicy: 'custom',
   drawdownOrder: ['taxable', 'pretax', 'roth'],

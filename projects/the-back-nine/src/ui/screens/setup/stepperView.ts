@@ -212,8 +212,11 @@ function goalsCards(d: ScenarioDraft, cards: readonly CardView[]): readonly Card
  *  plan's first year (`netWorthView`). */
 export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: BalancesYear, behind = false): SetupPage {
   switch (step) {
-    case 'family':
-      return { kind: 'cards', view: { ...familyView(d), intro: copy.setupIntroFamily } }
+    case 'family': {
+      // The heirs are Profile's own card, never a first-run question: no run reads them.
+      const base = familyView(d)
+      return { kind: 'cards', view: { ...base, cards: base.cards.filter((c) => c.id !== 'heirs'), intro: copy.setupIntroFamily } }
+    }
     case 'income':
       return { kind: 'cards', view: { ...incomeView(d, false, balances), intro: copy.setupIntroIncome } }
     case 'savings': {

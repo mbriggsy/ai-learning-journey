@@ -11846,3 +11846,42 @@ for (const size of [
     })
   })
 }
+
+// ── Estate → Flowchart: every box adds up as printed, seven heirs' names stay whole on the phone, and no figure is cut ──
+for (const [name, size, dpr] of [['his window', REAL, REAL_DPR], ['the phone', PHONE, 2]] as const) {
+  test.describe(`Estate → Flowchart at ${name} (${size.width}×${size.height})`, () => {
+    test.use({ viewport: size, deviceScaleFactor: dpr })
+    test('?seed=retired: seven heirs entered on Family, each a whole name beside what they get; the printed lines add to each total; no sideways scroll', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 60_000)
+      await gotoSeedFinal(page, 'retired')
+      await toProfile(page, PROFILE.family, size.width < 768)
+      await page.locator('[data-profile-card="heirs"]').click()
+      const drawer = page.getByRole('dialog')
+      const names = ['Riley', 'Jordan', 'Casey', 'Morgan', 'Quinn', 'Avery', 'Bartholomew']
+      for (const [i, who] of names.entries()) {
+        await drawer.getByRole('button', { name: i === 0 ? copy.heirAddFirst : copy.heirAdd, exact: true }).click()
+        await drawer.getByLabel(slots.heirNumbered(i + 1), { exact: true }).last().fill(who)
+      }
+      await drawer.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(drawer).toHaveCount(0)
+      await page.evaluate(() => { location.hash = '#/estate/flowchart' })
+      await expect(page.locator('[data-estate-heir]')).toHaveCount(names.length)
+      await settleLayout(page)
+      const read = await page.evaluate(() => {
+        const dollars = (el: Element | null): number => Number((el?.textContent ?? '').replace(/[^0-9]/g, '')) * ((el?.textContent ?? '').includes('(') ? -1 : 1)
+        return {
+          boxes: [...document.querySelectorAll('[data-estate-box]')].map((b) => {
+            const lines = [...b.querySelectorAll('[data-estate-line]')].map((l) => ({ id: l.getAttribute('data-estate-line'), v: dollars(l.querySelector('dd')) }))
+            return { sum: lines.filter((l) => l.id !== 'total').reduce((s, l) => s + l.v, 0), total: lines.find((l) => l.id === 'total')!.v }
+          }),
+          heirs: [...document.querySelectorAll('[data-estate-heir]')].map((h) => ({ nameLines: new Set([...(() => { const r = document.createRange(); r.selectNodeContents(h.children[0]!); return r.getClientRects() })()].map((x) => Math.round(x.top))).size, total: dollars(h.children[2]!) })),
+        }
+      })
+      expect(read.boxes).toHaveLength(2)
+      for (const b of read.boxes) expect(b.sum).toBe(b.total)
+      expect(read.heirs.map((h) => h.nameLines), 'a name broken across lines').toEqual(names.map(() => 1))
+      expect(read.heirs.reduce((s, h) => s + h.total, 0), 'the heirs add to what is left').toBe(read.boxes[1]!.total)
+      await noSidewaysScroll(page, `Flowchart at ${name}`)
+    })
+  })
+}

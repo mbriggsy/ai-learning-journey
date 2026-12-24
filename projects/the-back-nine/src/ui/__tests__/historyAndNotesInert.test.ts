@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
-import { withoutHomeWorth } from '@intake/netWorth'
+import { withoutUnread } from '@intake/heirs'
 import { buildSolveRequest } from '@intake/solveDispatch'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import { draftIdentityKey, type DatesOutcome, type ScenarioDraft } from '@store/memoryModel'
@@ -12,13 +12,14 @@ import { exposureForDraft } from '../stalenessExposure'
 import { tableRequestsOn } from '../workbench/tableRun'
 
 /**
- * The accounts he deleted, his notes and what a home is worth to net worth (his own, and a sale's next one) reach no run: on every dev seed and every aged plant, the run's input, the ranking's
+ * The accounts he deleted, his notes, the heirs and what a home is worth to net worth (his own, and a sale's next one) reach no run: on every dev seed and every aged plant, the run's input, the ranking's
  * request, both year tables' requests and the staleness read are the same bytes with those fields and without. No engine
  * runs here: these are the inputs.
  */
-const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts' | 'homeKept'> = {
+const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts' | 'homeKept' | 'heirs'> = {
   planNotes: 'Pay stub of March.',
   homeKept: { worthReal: 350_000, asOf: 20_810 },
+  heirs: [{ id: 'heir-1', name: 'Riley', sharePercent: 60 }, { id: 'heir-2', sharePercent: 40 }],
   deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_800, balances: [{ asOf: 20_445, valueToday: 88_000 }] }],
 }
 
@@ -68,8 +69,8 @@ describe('the deleted accounts and the notes reach no run', () => {
     for (const [key, d] of drafts) {
       const plain = inputsOf(d)
       expect(inputsOf(withNextHome({ ...d, ...BOTH })), key).toEqual(plain)
-      // Nor the key of a run on the side: the draft less the home figures is the draft (`withoutHomeWorth`).
-      expect(draftIdentityKey(withoutHomeWorth(withNextHome({ ...d, homeKept: BOTH.homeKept! }))), key).toBe(draftIdentityKey(d))
+      // Nor the key of a run on the side: the draft less the heirs and the home figures is the draft (`withoutUnread`).
+      expect(draftIdentityKey(withoutUnread(withNextHome({ ...d, homeKept: BOTH.homeKept!, heirs: BOTH.heirs! }))), key).toBe(draftIdentityKey(d))
       const [first, ...rest] = d.enteredAccounts
       if (first?.valueToday === undefined) continue
       const dollar = inputsOf({ ...d, enteredAccounts: [{ ...first, valueToday: first.valueToday + 1 }, ...rest] })

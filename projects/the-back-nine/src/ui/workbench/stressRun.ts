@@ -23,7 +23,7 @@
  * (`copyBasesFor`), never the plan's. A bundle the plan now refuses is refused by name before any request. The what-if's own
  * run with no stress (`unstressed`) stands where Baseline does. An ask with no `on` is your plan's, its key as it was.
  */
-import { withoutHomeWorth } from '@intake/netWorth'
+import { withoutUnread } from '@intake/heirs'
 import { buildTableBase } from '@intake/intakeMap'
 import { applyStress, applyStresses, planFacts, stressBases, type StressBases, type StressChoice, type StressPlanFacts, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken, type DateBand, type SimulationParams, type WhatIfLeverV6 } from '@shared/model'
@@ -67,7 +67,7 @@ const draftToken = (draft: Extract<ModelAnswer, { kind: 'headline' | 'date' }>['
   const known = draftTokens.get(draft)
   if (known !== undefined) return known
   // Less what net worth alone reads: typing a home's worth asks for no run.
-  const t = draftIdentityKey(withoutHomeWorth(draft))
+  const t = draftIdentityKey(withoutUnread(draft))
   draftTokens.set(draft, t)
   return t
 }

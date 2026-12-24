@@ -12,7 +12,7 @@
 import { copy } from '../copy'
 
 /** The top bar's modules, in RightCapital's order (ref 1.2). A module shows only when a row names it. */
-export const MODULE_ORDER = ['dashboard', 'investment', 'retirement', 'tax', 'profile'] as const
+export const MODULE_ORDER = ['dashboard', 'investment', 'retirement', 'tax', 'estate', 'profile'] as const
 /** The top bar's modules, plus Settings (RC18): the gear's page, never a module word in the bar (no row of its module
  *  is in `MODULE_ORDER`, so `navModules` never lists it), reached by the gear and by its own address. */
 export type ModuleId = (typeof MODULE_ORDER)[number] | 'settings'
@@ -47,6 +47,7 @@ export type ScreenId =
   | 'tax-allocation'
   | 'allocation-path'
   | 'holdings'
+  | 'estate-flowchart'
   | 'profile-net-worth'
   | 'profile-goals'
   | 'profile-income'
@@ -81,6 +82,7 @@ export const MODULE_LABELS: Readonly<Partial<Record<ModuleId, string>>> = {
   investment: copy.shellModuleInvestment,
   retirement: copy.shellModuleRetirement,
   tax: copy.shellModuleTax,
+  estate: copy.shellModuleEstate,
   profile: copy.shellModuleProfile,
 }
 
@@ -137,6 +139,8 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'tax', page: 'strategies', pageLabel: copy.shellPageTaxStrategies, screen: 'tax-strategies', title: copy.shellPageTaxStrategies },
   // RightCapital puts Tax Estimate first; here it is second, so the Tax word still lands on the recommendation.
   { module: 'tax', page: 'estimate', pageLabel: copy.shellPageTaxEstimate, screen: 'tax-estimate', title: copy.shellPageTaxEstimate },
+  // Estate, between Tax and Profile as RightCapital has it: its Flow tab alone.
+  { module: 'estate', page: 'flowchart', pageLabel: copy.shellPageEstateFlowchart, screen: 'estate-flowchart', title: copy.shellPageEstateFlowchart },
   // RC13a and RC13b: Profile's pages in RightCapital's order (Net Worth · Goals · Income · Savings · Expenses · Family).
   { module: 'profile', page: 'net-worth', pageLabel: copy.shellPageNetWorth, screen: 'profile-net-worth', title: copy.shellPageNetWorth },
   { module: 'profile', page: 'goals', pageLabel: copy.shellPageGoals, screen: 'profile-goals', title: copy.shellPageGoals },

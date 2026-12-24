@@ -23,6 +23,7 @@ import { BalancesDrawer } from './drawers/BalancesDrawer'
 import { LivingDrawer } from './drawers/ExpensesDrawers'
 import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
 import { CareDrawer } from './drawers/CareDrawer'
+import { HeirsDrawer } from './drawers/HeirsDrawer'
 import { LifeInsuranceDrawer } from './drawers/LifeInsuranceDrawer'
 import { HealthDrawer, MedicareDrawer } from './drawers/GoalsDrawers'
 import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/IncomeDrawers'
@@ -149,6 +150,8 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       return <MixPathDrawer {...props} />
     case 'tax-deductions':
       return <TaxDeductionsDrawer {...props} />
+    case 'heirs':
+      return <HeirsDrawer {...props} />
   }
 }
 

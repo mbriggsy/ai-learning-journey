@@ -15,8 +15,9 @@ const row = (r: Partial<RouteRow> & Pick<RouteRow, 'module' | 'page'>): RouteRow
 })
 
 describe('routes — no dead tabs', () => {
-  it('only modules with a screen show, in RightCapital’s order; since RC12 Dashboard, Investment, Retirement, Tax and Profile', () => {
-    expect(navModules().map((m) => m.id)).toEqual(['dashboard', 'investment', 'retirement', 'tax', 'profile'])
+  it('only modules with a screen show, in RightCapital’s order; Dashboard, Investment, Retirement, Tax, Estate and Profile', () => {
+    expect(navModules().map((m) => m.id)).toEqual(['dashboard', 'investment', 'retirement', 'tax', 'estate', 'profile'])
+    expect(navModules().find((m) => m.id === 'estate')!.pages.map((p) => p.id)).toEqual(['flowchart'])
     expect(navModules().find((m) => m.id === 'investment')!.pages.map((p) => p.id)).toEqual(['asset-allocation', 'single-stocks', 'tax-allocation', 'allocation-path', 'holdings'])
     // RC16: Balance Sheet beside Snapshot, in RightCapital's order.
     expect(navModules().find((m) => m.id === 'dashboard')!.pages.map((p) => p.id)).toEqual(['snapshot', 'balance-sheet', 'cash-cushion'])
@@ -42,7 +43,7 @@ describe('routes — no dead tabs', () => {
   it('the order holds whatever the rows’ order', () => {
     const rows = [row({ module: 'profile', page: 'goals' }), row({ module: 'retirement', page: 'analysis' })]
     expect(navModules(rows, { profile: 'P', retirement: 'R' }).map((m) => m.id)).toEqual(['retirement', 'profile'])
-    expect(MODULE_ORDER).toEqual(['dashboard', 'investment', 'retirement', 'tax', 'profile'])
+    expect(MODULE_ORDER).toEqual(['dashboard', 'investment', 'retirement', 'tax', 'estate', 'profile'])
   })
 })
 
@@ -90,7 +91,7 @@ describe('routes — the hash', () => {
   it('a hash naming no module with a screen is not a shell address', () => {
     expect(parseHash('')).toBeNull()
     expect(parseHash('#')).toBeNull()
-    expect(parseHash('#/estate/plan')).toBeNull()
+    expect(parseHash('#/insurance/plan')).toBeNull()
     expect(parseHash('#section-2')).toBeNull()
   })
 

@@ -171,6 +171,8 @@ import { STOCK_LIMIT, singleStocksView } from '../screens/investment/singleStock
 import { assetAllocationView, taxAllocationView, type AssetTab, type MixScope, type TaxBucketId } from '../screens/investment/investmentView'
 import { Snapshot, type SnapshotDoors } from '../screens/dashboard/Snapshot'
 import { BalanceSheet } from '../screens/dashboard/BalanceSheet'
+import { estateView } from '../screens/estate/estateView'
+import { Flowchart } from '../screens/estate/Flowchart'
 import { CashCushion } from '../screens/dashboard/CashCushion'
 import { CUSHION_MONTHS, cashCushionView } from '../screens/dashboard/cashCushionView'
 import { balanceSheetView, type BalanceTab } from '../screens/dashboard/balanceSheetView'
@@ -2146,6 +2148,26 @@ export default function Shell({
     [screen, draft, agedBalancesYear, readOnly],
   )
   // Dashboard → Cash Cushion: the target in months is the page's own state, never saved; held here so a page move keeps it.
+  // ── Estate → Flowchart: your plan's own rows (never a what-if's), and the LIVE plan's heirs, which no run reads ──
+  const [estateMarket, setEstateMarket] = useState<TableView>('steady')
+  const estatePage = useMemo(
+    () =>
+      screen === 'estate-flowchart'
+        ? estateView({
+            // With no answer the rows are never ready, so the draft beside them is not read.
+            rows: planRows(run, cfAnswer === null ? undefined : results[estateMarket], snapshot.refiguring),
+            market: estateMarket,
+            draft: cfAnswer?.draft ?? draft,
+            heirs: draft.heirs ?? [],
+            roughYears: roughWindowYears(),
+            wallCalendarYear,
+            readOnly,
+            cutLine: cfAnswer === null ? null : cutLineOf(cfAnswer.draft),
+            ruleClause: planRuleScopeAlone(snapshot.answer),
+          })
+        : null,
+    [screen, run, results, estateMarket, snapshot.refiguring, snapshot.answer, cfAnswer, draft, wallCalendarYear, readOnly],
+  )
   const [cushionMonths, setCushionMonths] = useState<number>(CUSHION_MONTHS.start)
   const cushionPage = useMemo(
     () => (screen === 'cash-cushion' ? cashCushionView(draft, cushionMonths, wallCalendarYear, agedBalancesYear) : null),
@@ -2169,6 +2191,7 @@ export default function Shell({
     screen === 'stress-test' ||
     screen === 'tax-strategies' ||
     screen === 'tax-estimate' ||
+    screen === 'estate-flowchart' ||
     screen === 'health-care'
   // Net Worth prints the invested accounts' total (RC13a), so it carries the caveat in its frame, as the Investment pages do;
   // Blueprint too (RC15: its Net Worth headline, and the work-optional date on its Goals timeline).
@@ -2626,6 +2649,12 @@ export default function Shell({
               onScope={setAssetScope}
               onTryMix={() => tryLever('mix')}
             />
+          </>
+        ) : estatePage !== null ? (
+          <>
+            {leave}
+            {staleBanner}
+            <Flowchart headingRef={headingRef} view={estatePage} onMarket={setEstateMarket} onOpen={openLiveDoor} {...(readOnly ? {} : { onHeirs: () => openLiveDoor({ kind: 'heirs' }) })} />
           </>
         ) : cushionPage !== null ? (
           <>

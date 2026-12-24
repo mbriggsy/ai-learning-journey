@@ -95,6 +95,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | Taxable | the label for brokerage and bank accounts; say once a page what it holds | Brokerage |
 | about $N; ~$N on a chart mark or in a table cell | a rounded figure, one hedge each | roughly, "about ~$N" |
 | left to your heirs, after taxes | what remains at the end | estate, legacy |
+| your heirs / a share | who gets what is left when the second of you passes, and how much of it; “Estate” is the menu word and part of “estate tax”, nothing else | beneficiaries, legacy, estate |
 | your spending; spending as entered | the figure after any cut or raise; with none | budget, living spending |
 | your Essential lines / the part of your spending that can't be cut | what a cut never goes below, line by line / one figure; "the essentials alone" in a short label | the floor, needs |
 | extras | lines not marked Essential | discretionary |

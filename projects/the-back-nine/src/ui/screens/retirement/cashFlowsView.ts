@@ -820,7 +820,7 @@ export function planSelect(offers: CashFlowsInput['offers'], pick: CashFlowsPick
   return { label: copy.cashFlowsPlanLabel, items, value: items.some((i) => i.value === pick) ? pick : 'plan' }
 }
 
-const stateBody = (rows: Exclude<RunRows, { kind: 'ready' }>): CfBody =>
+export const stateBody = (rows: Exclude<RunRows, { kind: 'ready' }>): CfBody =>
   rows.kind === 'loading'
     ? { kind: 'state', tone: 'status', words: copy.workbenchTableLoading }
     : rows.kind === 'error'
@@ -832,7 +832,7 @@ const stateBody = (rows: Exclude<RunRows, { kind: 'ready' }>): CfBody =>
  *  plan's spending style puts the answer's date elsewhere (`TableMeta.enteredStop`), the year is said by what it is without
  *  the style. `named`: each run says its own, and whose it is (the paired view, where the two years differ). Read off the
  *  run's own meta, never the plan's, which can still be loading while a picked what-if is ready. */
-function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if' | null, maps = false): string {
+export function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if' | null, maps = false): string {
   const at = stopTimesOf(meta)
   if (at === undefined || meta.route === 'spine') return ''
   if (meta.stopFrom === 'lever') return slots.cashFlowsRunStopsLever(run, at)

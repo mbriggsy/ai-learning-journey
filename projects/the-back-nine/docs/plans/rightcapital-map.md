@@ -142,8 +142,9 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 
 The advisor back office (client portal, document vault, tasks, workflows, reports, branding, integrations, the AI
 assistant); account linking and price feeds (R36); budgeting and transaction tracking; college savings and student loans;
-business planning; stock plans; insurance-needs analysis; estate flowcharts and trusts; the debt-payoff tool. B9's
-"leave more" goal already reads what heirs keep after tax.
+business planning; stock plans; insurance-needs analysis; trusts, estate tax and a form per account; the debt-payoff tool. B9's
+"leave more" goal already reads what heirs keep after tax. The estate flowchart came back in on 2026-12-23, by his pick from the menu
+of RightCapital features, for that page alone: Estate → Flowchart ([its record](features/estate-flowchart.md)).
 
 ## The order (ruled 2026-11-22: this one, as recommended)
 

@@ -9782,7 +9782,7 @@ export const slots = {
   /** A year with a purchase that does not come every year. `besideYearly`: the year also holds one that does, which the
    *  amount leaves out. */
   workbenchRowPurchases: (amount: string, besideYearly: boolean): string =>
-    `This year’s spending holds about $${amount} for purchases${besideYearly ? ', on top of those that come every year' : ''}.`,
+    `This year’s costs include about $${amount} for purchases${besideYearly ? ' that don’t come every year' : ''}.`,
   workbenchRowRmdMoved: (amount: string): string =>
     `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
   workbenchRowIncomeSaved: (amount: string): string =>

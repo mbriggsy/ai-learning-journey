@@ -99,7 +99,7 @@ being born (insight 020's shape). Both shapes carry a `fingerprint` field today
   scorer** (a solver-native scorer pins finitely many fixtures and drifts between them —
   the seam contract evaluate.ts:5-18 names for exactly this council). The adapter is
   `rankForGoal`, test-pinned identical to `rankCandidates`.
-- **`tier2` was un-privated and exported** (evaluate.ts:243) so `select.ts` composes shrinkage
+- **`tier2` was un-privated and exported** (evaluate.ts:253) so `select.ts` composes shrinkage
   and tie-break on the one orientation — no re-derived sign conventions.
 - The lexicographic contract is unchanged from the plan: Tier-1 survival floor in the
   spine's `X of 10`; survival-equivalence decided by the **A-side CRN-difference selection

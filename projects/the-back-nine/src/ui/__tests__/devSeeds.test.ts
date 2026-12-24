@@ -1594,6 +1594,9 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
       // The yield table (the yearly yield build's KTD12): its required withdrawals can move money into taxable, which
       // takes the estimate. The doctor never moves the table's as-of, so the read names no line here.
       yieldTable: 'priced',
+      // Ledger v32: they are paid Social Security, and neither has a spousal part.
+      socialSecurity: 'priced',
+      spousalPart: 'unpriced',
       pricedState: undefined,
     })
 

@@ -68,6 +68,8 @@ import {
   priceFramedSpendingForRun,
   spineAcaPriced,
   spineMedicarePriced,
+  socialSecurityForRun,
+  spousalPartForRun,
   survivorMedicalLeanForRun,
   workingYearCostForRun,
   workingYearTaxForRun,
@@ -175,6 +177,8 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
       workingYearTax: 'unknown',
       workingYearCost: 'unknown',
       yieldTable: 'unknown',
+      socialSecurity: 'unknown',
+      spousalPart: 'unknown',
       pricedState: undefined,
     }
   }
@@ -191,6 +195,8 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
     workingYearTax: workingYearTaxForRun(d),
     workingYearCost: workingYearCostForRun(d),
     yieldTable: yieldTableReadForRun(d),
+    socialSecurity: read(socialSecurityForRun(d)),
+    spousalPart: read(spousalPartForRun(d)),
     pricedState: pricedStateForRun(d),
   }
 

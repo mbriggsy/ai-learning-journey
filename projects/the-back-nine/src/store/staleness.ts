@@ -354,6 +354,12 @@ export interface StalenessExposure {
    *  nothing builds taxable money. An unbuildable draft reads `'unknown'` like every sibling. Read ONLY by the yield
    *  table's clock, which never names itself (the nameless aggregate, as the blend clock). */
   readonly yieldTable: ExposureRead
+  /** Is anyone in THIS run paid Social Security (`socialSecurityForRun`: a benefit above $0 on the built run)? */
+  readonly socialSecurity: ExposureRead
+  /** Does THIS run hold a spousal part that turns on when it starts or on delayed credits (`spousalPartForRun`, the engine's
+   *  own test over the built run's people)? The ledger's `reach: 'spousal-part'` read. `'unpriced'` is a PROOF: the row moved
+   *  nothing for them, to the byte. */
+  readonly spousalPart: ExposureRead
   /** The priced state code THIS run actually priced (`pricedStateForRun`'s built-overlay
    *  read), or `undefined` for a household whose run prices no state tax. Closes the state
    *  clock's former KNOWN QUIET LIMITATION — see the clock below. */
@@ -386,6 +392,7 @@ const PRICING_FAMILY_READS: Readonly<
   aca: (e) => e.aca,
   contributions: (e) => e.contributions,
   spending: (e) => e.spending,
+  socialSecurity: (e) => e.socialSecurity,
 }
 
 /**
@@ -397,6 +404,7 @@ const PRICING_FAMILY_READS: Readonly<
  */
 const PRICING_REACH_READS: Readonly<Record<PricingReach, (e: StalenessExposure) => ExposureRead>> = {
   'working-years': (e) => e.workingYearTax,
+  'spousal-part': (e) => e.spousalPart,
 }
 
 /** The narrower of two exposure reads on ONE row: `'unpriced'` beats `'unknown'` beats `'priced'`. A
@@ -408,7 +416,7 @@ const narrowerRead = (a: ExposureRead, b: ExposureRead): ExposureRead =>
 
 /** The ONE order the named families are spoken in — Medicare LAST (its phrase carries its own
  *  trailing clause). Exhaustive: every family appears exactly once (a shape test pins it). */
-export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'aca', 'spending', 'medicare']
+export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'aca', 'socialSecurity', 'spending', 'medicare']
 
 export interface ExpiredBudgetLine {
   /** Index into the persisted `budget` array (the re-confirm names the line). */

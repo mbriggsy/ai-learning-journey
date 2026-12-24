@@ -25,6 +25,8 @@
  * spending-figure change…* carries them. A third joined them on 2026-10-27: the survivor benefit's
  * RIB-LIM order (Social Security income, which no family names). It bumped `SOLVER_CODE_VERSION` to 12
  * all the same — a change no family can name is still scored when it can move a ranked figure.
+ * (Since row 32, `socialSecurity` is a family. A fourth, 2026-12-15: a spending rule's reading counts the years after a run-out
+ * at what they paid; the register's same entry has it.)
  * Row 10 (the IRMAA growth base) shipped in `252b88da` — its own commit, so its `commits` field could
  * only carry a placeholder. Row 11 (the budgetless survivor-medical lean) likewise ships in its own
  * commit and carries a placeholder; its `shippedOn` must be that commit's local date. Row 12 (the
@@ -79,8 +81,10 @@ import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
  *  per-year spend the engine funds — today the budgetless survivor-medical lean, read through the
  *  engine's `survivorMedicalLeanMoves` (budgetless ∧ couple ∧ sampled ∧ M > 0 ∧ S > 0 ∧ r ≠ 1 —
  *  r = 1 is unmoved up to one ulp when M carries cents; r > 1, refused when committed but still
- *  priced if a vault carries it, moves the spend the other way). */
-export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending'
+ *  priced if a vault carries it, moves the spend the other way).
+ *  `socialSecurity` (row 32, the spousal part's start): what a run's people are paid in Social Security. It reaches any run
+ *  with a benefit, so a row that moves fewer households says which by its `reach`. */
+export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending' | 'socialSecurity'
 
 /** A ROW-LEVEL qualifier narrowing WHICH households a row's families reach — each maps onto ONE
  *  producer's-output exposure read in `src/store/staleness.ts` (`PRICING_REACH_READS`, exhaustive by
@@ -88,8 +92,10 @@ export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contribut
  *  §7-clamped working year with outside income and a portfolio income channel — the engine's own
  *  `dateSearch.workingYearTaxReach`, read through `intakeMap.workingYearTaxForRun`. A qualifier, not a
  *  family: the noun it gates ("your taxes") is already shipped and true for every household it names
- *  (the 2026-10-20 plan's KTD8 — a new family would be a new phrase for the same noun). */
-export type PricingReach = 'working-years'
+ *  (the 2026-10-20 plan's KTD8 — a new family would be a new phrase for the same noun).
+ *  `'spousal-part'` (row 32, 2026-12-24): the change reaches only a couple whose spousal part turns on when it starts or on
+ *  delayed credits (the engine's own `spousalPartTurnsOnStartOrCredits`, read through `intakeMap.spousalPartForRun`). */
+export type PricingReach = 'working-years' | 'spousal-part'
 
 export interface PricingLedgerRow {
   /** 1, 2, 3 … — strictly increasing, no gaps (shape-tested). */
@@ -420,6 +426,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 36,
     commits: ['(a marketplace plan is priced by the age on January 1, lane-mkt-age)'],
     what: 'A marketplace plan is now priced by each person’s age on January 1, the age the law uses (45 CFR 147.102(a)(1)(iii), 144.103; `healthOverlay.marketplaceAge`). Before, every year read the age reached in it, a year too old for everyone not born on January 1. Moves both ways: B9’s own prices fall (a couple reaching 63 and 61 in 2026: $945 a year on Pennsylvania’s average, $913 in Mecklenburg, $997 in Pinellas), and a price he typed keeps its first year and then follows the curve a year younger, which mostly climbs faster. A typed plan beside B9’s benchmark can cost more in its first year: the benchmark falls, and the discount with it. Someone still 20 on January 1 of the plan’s first year gets no B9 price now, and is asked for one. Another plan at full price, sold to one person or family, now rises on the same curve from the price he typed (45 CFR 147.102(a) covers it on healthcare.gov or not; `marketplaceFigures.otherPlanAgeStep`): it took premiums’ own growth alone, so it read rosy: 12% short at 63 for someone priced at 59. COBRA and a former employer’s plan are group plans and hold. The split by person and a price moved to a new year read the same age. The year someone turns 65 is Medicare’s, whole, unless their birth month is in: the months before it are then priced at 64, their age that January 1. Only `aca` is declared, as on row 16: no tax, state tax or Medicare rule moved, and a plan with nobody under 65 reads as it did to the cent; in a marketplace year the federal and state tax follow the draw, by up to a few hundred dollars. No reach qualifier: the family read names only a household whose run can reach the marketplace discount, so one where everyone under 65 has another plan hears nothing of its own rise; and a few of those named don’t move (a typed price whose only marketplace year is the first, or a year where the discount takes up the whole change). SCORED: SOLVER_CODE_VERSION 35 → 36. Residuals: a price typed under the old help (“at your ages today”) after that year’s birthday is a year too old, so it reads high (cautious); someone born on January 1 is priced a year too young (rosy); a younger spouse priced again when the older one leaves their policy in mid-year (rosy, small); the header’s stale-PWA residual (1).',
+  }),
+  row({
+    version: 32,
+    kind: 'reprice',
+    families: ['socialSecurity'],
+    reach: 'spousal-part',
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 37,
+    commits: ['(a spousal part is cut by the age it starts, and delayed credits come off it)'],
+    what: 'Two faults on a couple whose lower full benefit is under half the other’s (42 U.S.C. §402(q)(1), (q)(3)(B)(ii), (q)(6), (k)(3)(A), (w)(1)). The spousal part was cut by the lower earner’s own claim age; the law cuts it by the age it starts, the later of the two claims, and not at all from full retirement age: $3,000 a month at 70 beside $800 at 62, both born 1964, pays $700, not $455 (rosier). And past full retirement age it was paid whole beside the lower earner’s own delayed credits; the law takes each credit dollar off it: $36,000 and $14,400 a year, the lower one at 70, pays $18,000 in all, not $21,456 (harsher). What pay holds back and gives back later follows the new amounts. The first row under `socialSecurity`: no other family names what moved, and folding it into `tax` would name the wrong thing.',
   }),
 ])
 

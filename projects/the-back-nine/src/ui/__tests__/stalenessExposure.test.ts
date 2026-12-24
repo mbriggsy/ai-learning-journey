@@ -59,6 +59,8 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       workingYearTax: 'unpriced',
       workingYearCost: 'unpriced',
       yieldTable: 'priced', // its required withdrawals can move money into taxable, at the estimate (the yearly yield build's KTD12)
+      socialSecurity: 'priced',
+      spousalPart: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -104,6 +106,24 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
   })
 })
 
+describe('exposureForDraft — a spousal part that turns on its start or on delayed credits (ledger v32)', () => {
+  const withBenefits = (key: 'retired' | 'date', a: readonly [number, number], b: readonly [number, number]): ScenarioDraft => {
+    const d: ScenarioDraft = DEV_SEEDS[key]
+    const set = (i: 0 | 1, [pia, socialSecurityClaimAge]: readonly [number, number]) => ({ ...d.people[i]!, pia, socialSecurityClaimAge })
+    return { ...d, people: [set(0, a), set(1, b)] }
+  }
+  it('is priced on either route where the lower benefit is under half the other’s and starts first, or late', () => {
+    for (const key of ['retired', 'date'] as const) {
+      expect(exposureForDraft(withBenefits(key, [36_000, 70], [9_600, 62])).spousalPart, `${key}: the other one starts later`).toBe('priced')
+      expect(exposureForDraft(withBenefits(key, [14_400, 70], [36_000, 67])).spousalPart, `${key}: delayed credits`).toBe('priced')
+      expect(exposureForDraft(withBenefits(key, [36_000, 70], [18_000, 62])).spousalPart, `${key}: exactly half`).toBe('unpriced')
+    }
+  })
+  it('no benefit at all is no Social Security', () => {
+    expect(exposureForDraft(withBenefits('retired', [0, 67], [0, 67])).socialSecurity).toBe('unpriced')
+  })
+})
+
 describe('exposureForDraft — a spending line at its own rate (gap 4’s leftover (c))', () => {
   it('reads the built run’s rated track on either route: a fixed-dollar or rising line is priced; none is a proof of unpriced', () => {
     expect(exposureForDraft(DEV_SEEDS.datefixed).ratedSpending).toBe('priced')
@@ -146,6 +166,8 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       workingYearTax: 'unpriced',
       workingYearCost: 'unpriced',
       yieldTable: 'unpriced', // nothing built, so nothing reads the table
+      socialSecurity: 'priced',
+      spousalPart: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -283,6 +305,8 @@ describe('exposureForDraft — no run at all', () => {
       workingYearTax: 'unknown',
       workingYearCost: 'unknown',
       yieldTable: 'unknown',
+      socialSecurity: 'unknown',
+      spousalPart: 'unknown',
       pricedState: undefined,
     })
     // …and the working-year read's own producer says the same off the missing-facts arm (it is not

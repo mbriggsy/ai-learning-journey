@@ -102,8 +102,8 @@ For the lower-PIA person on the higher earner's record, the benefit is their **r
 
 The decisions this section owns:
 
-- **Two SEPARATE reduction schedules off the SAME month-count.** The own piece reduces on the worker schedule, the excess on the spouse schedule; they diverge because the first-36-month rate differs (25% vs 20% at 36 months). A schedule swap is a silent over-credit, which is why §11's divergence fixture asserts the excess **component**, not just the total.
-- **The spousal base is the higher earner's UNREDUCED PIA** — never their claim-age-adjusted benefit, never DRC-inflated — and **no delayed credits ever accrue to the excess**: it is flat at and past FRA.
+- **Two SEPARATE reduction schedules, each off its OWN month-count** (corrected 2026-12-24). The own piece reduces on the worker schedule from the person's own claim; the excess reduces on the spouse schedule from the month the excess itself starts, the later of the two claims, and not at all from full retirement age (42 U.S.C. §402(q)(1), (q)(3)(B)(ii), (q)(6)). Where both start together they still diverge because the first-36-month rate differs (25% vs 20% at 36 months). A schedule swap is a silent over-credit, which is why §11's divergence fixture asserts the excess **component**, not just the total.
+- **The spousal base is the higher earner's UNREDUCED PIA** — never their claim-age-adjusted benefit, never DRC-inflated — and **no delayed credits ever accrue to the excess**. It is not flat past FRA, as this line once said: the lower earner's own delayed credits come off it, dollar for dollar, because the law takes the whole own benefit off the spousal one (§402(k)(3)(A), (w)(1)). So $3,000 and $800 a month pay the lower earner $1,500 at 67 and at 70 alike.
 - **The excess is floored at 0.** Once the lower earner's own PIA reaches half the higher PIA, the household degrades to own-only.
 - **One spousal direction per household.** The higher earner is `argmax(pia)`, a tie resolving to the first (immaterial — an equal-PIA spouse's excess floors to 0 either way). A 3+-person array **throws** rather than crediting multiple simultaneous excesses on one record.
 
@@ -111,7 +111,7 @@ The decisions this section owns:
 
 ### §5 — Deemed filing: one claim-age decision per person
 
-Both cohorts (born 1969/1972) are post-1954 → fully subject. Consequence baked into the model: **a single `claimAge` per person drives both their own benefit and their spousal excess** (no separate spousal claim age, no restricted application). It is structural, not a runtime check: the model carries one `socialSecurityClaimAge` per person and `householdBenefits` derives both pieces from it, so there is no second claim age that could diverge (a shape test pins the cutoff date itself). The **survivor** branch is the lone exception and retains independent timing (§6).
+Both cohorts (born 1969/1972) are post-1954 → fully subject. Consequence baked into the model: **a single `claimAge` per person drives both their own benefit and their spousal excess** (no separate spousal claim age, no restricted application). The excess can still START later than that claim, when the other spouse files, and its reduction counts from that start (§4). It is structural, not a runtime check: the model carries one `socialSecurityClaimAge` per person and `householdBenefits` derives both pieces from it, so there is no second claim age that could diverge (a shape test pins the cutoff date itself). The **survivor** branch is the lone exception and retains independent timing (§6).
 
 ### §6 — Survivor §202: the correct computation + the lock-flat claim-timing default
 

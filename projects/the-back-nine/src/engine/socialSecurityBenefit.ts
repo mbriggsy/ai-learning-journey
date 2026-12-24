@@ -25,7 +25,7 @@ import {
   type PerMonthRate,
   type ReductionSchedule,
 } from './constants'
-import { monthsPastClaimAge } from './birthMonth'
+import { firstMonthOwed, monthsPastClaimAge } from './birthMonth'
 
 /** A benefit factor as an exact integer rational (avoids float drift; the dime-round
  *  in {@link applyFactorAnnual} is exact). */
@@ -57,6 +57,22 @@ export interface BenefitPerson {
 /** Months from the first month a claim is owed to full retirement age (0 or less at or after it). */
 const monthsBeforeFra = (claimAge: number, birthYear: number, birthMonth: number | undefined): number =>
   fraMonthsForBirthYear(birthYear, 'retirement') - claimAge * 12 - monthsPastClaimAge(claimAge, birthMonth)
+
+/** The first month a claim is owed, on a calendar count of months (12 × the year, January 0). A blank month files in January of
+ *  the claim year, as the year loop pays it. The birth year and the claim age place it, so no sim year is needed: the model's
+ *  current age is always the plan's first year less the birth year. */
+const firstOwedMonth = (p: BenefitPerson): number =>
+  12 * (p.birthYear + p.claimAge) + (p.birthMonth === undefined ? 0 : firstMonthOwed(p.claimAge, p.birthMonth))
+
+/** Months from the start of `person`'s spousal part to their full retirement age (0 or less at or after it). The part starts
+ *  once both have claimed, and its cut counts from that start, never from the person's own claim: 42 U.S.C. §402(q)(1),
+ *  (q)(3)(B)(ii) and (q)(6). With the person's month in, by the month; with it blank, by the age they turn that year. */
+const spousalMonthsBeforeFra = (person: BenefitPerson, higher: BenefitPerson): number => {
+  const start = Math.max(firstOwedMonth(person), firstOwedMonth(higher))
+  const fraMonths = fraMonthsForBirthYear(person.birthYear, 'retirement')
+  if (person.birthMonth === undefined) return fraMonths - 12 * (Math.floor(start / 12) - person.birthYear)
+  return 12 * person.birthYear + person.birthMonth - 1 + fraMonths - start
+}
 
 /** The integer reciprocal of "numerator/denominator of 1% per month" — the per-month
  *  reduction is `1/result` of PIA (e.g. 5/9 of 1% → 180; 25/36 of 1% → 144). The
@@ -105,14 +121,10 @@ const ownFactor = (claimAge: number, birthYear: number, birthMonth: number | und
   return { num: denom + drc.ratePerMonth.numerator * monthsDelayed, denom }
 }
 
-/** The spousal-EXCESS reduction factor. Early = the SPOUSE schedule (25/36 — distinct
- *  from the worker's 5/9). At or after FRA the factor is 1 (NO delayed credits ever
- *  accrue to the spousal piece — it is flat past FRA, RS 00615.690). */
-const spousalExcessFactor = (claimAge: number, birthYear: number, birthMonth: number | undefined): Factor => {
-  const n = monthsBeforeFra(claimAge, birthYear, birthMonth)
-  if (n <= 0) return { num: 1, denom: 1 }
-  return reductionFactor(spouseReduction.value, n)
-}
+/** The spousal-EXCESS reduction factor for a part that starts `n` months before full retirement age
+ *  ({@link spousalMonthsBeforeFra}). Early = the SPOUSE schedule (25/36, distinct from the worker's 5/9). At or after full
+ *  retirement age the factor is 1: no delayed credit ever accrues to the spousal piece (RS 00615.690). */
+const spousalExcessFactor = (n: number): Factor => (n <= 0 ? { num: 1, denom: 1 } : reductionFactor(spouseReduction.value, n))
 
 /** A count of CREDITING months (the earnings test's months withheld, 42 U.S.C. §402(q)(7)) must be a
  *  whole number from 0 to the benefit's own reduction months: the adjusted reduction period is the
@@ -204,8 +216,15 @@ const assertFinite = (x: number, label: string): void => {
  * FULL plus a SEPARATELY-reduced spousal EXCESS = `reduce_spouse(0.50·H.pia − L.pia)`
  * — NOT `max(own, spousal)` (which under-credits a dual earner who claims early). The
  * spousal base is the HIGHER earner's UNREDUCED PIA; the excess is floored at 0 (an
- * earner whose own PIA ≥ 50% of the higher PIA gets own only). Deemed filing collapses
- * each person to ONE claim age driving both pieces (both cohorts are post-1954, §5).
+ * earner whose own PIA ≥ 50% of the higher PIA gets own only). Deemed filing means one
+ * claim age per person (both cohorts are post-1954, §5), but the two pieces can START apart:
+ * the excess waits for both claims, and its reduction counts from that start
+ * ({@link spousalMonthsBeforeFra}), not from the lower earner's own claim.
+ *
+ * Past full retirement age the lower earner's delayed credits come off the excess: the law takes the
+ * whole own benefit, credits included, off the spousal one (42 U.S.C. §402(k)(3)(A), (w)(1)). So the
+ * excess is half the higher PIA less the larger of the own PIA and the own benefit (an early own
+ * benefit is the smaller, and its own reduction is never made up by the spousal piece).
  *
  * Returns `spousalExcessAnnual` separately so the seam can gate its start (the higher
  * earner must have filed) and end (the worker's death) — plan §7.
@@ -242,7 +261,7 @@ export const householdBenefits = (
     const c = credits?.[i]
     const ownAnnual = adjustOwnBenefitAnnual(p.piaAnnual, p.claimAge, p.birthYear, c?.own ?? 0, p.birthMonth)
     const spousalBase = spousalRate.value * higher.piaAnnual
-    const excessFull = spousalBase - p.piaAnnual
+    const excessFull = spousalBase - Math.max(p.piaAnnual, ownAnnual)
     const spousalCredits = c?.spousal ?? 0
     if (p === higher || excessFull <= 0) {
       if (spousalCredits !== 0) {
@@ -250,20 +269,26 @@ export const householdBenefits = (
       }
       return { ownAnnual, spousalExcessAnnual: 0 }
     }
-    const spousalExcessAnnual =
-      spousalCredits === 0
-        ? applyFactorAnnual(excessFull, spousalExcessFactor(p.claimAge, p.birthYear, p.birthMonth))
-        : applyFactorAnnual(
-            excessFull,
-            creditedFactor(
-              spouseReduction.value,
-              monthsBeforeFra(p.claimAge, p.birthYear, p.birthMonth),
-              spousalCredits,
-              `people[${i}] spousal credits`,
-            ),
-          )
+    const n = spousalMonthsBeforeFra(p, higher)
+    const spousalExcessAnnual = applyFactorAnnual(
+      excessFull,
+      spousalCredits === 0 ? spousalExcessFactor(n) : creditedFactor(spouseReduction.value, n, spousalCredits, `people[${i}] spousal credits`),
+    )
     return { ownAnnual, spousalExcessAnnual }
   })
+}
+
+/** Whether a couple's spousal part turns on when it starts or on delayed credits: the lower full benefit is under half the
+ *  higher, and either the part starts after an early own claim, or the own claim comes after full retirement age. The
+ *  pricing ledger's `'spousal-part'` reach (`pricingVersion.ts`): for every other household the part is what the lower
+ *  earner's own claim age alone gives. */
+export const spousalPartTurnsOnStartOrCredits = (people: readonly BenefitPerson[]): boolean => {
+  if (people.length !== 2) return false
+  const [a, b] = people as readonly [BenefitPerson, BenefitPerson]
+  const [lower, higher] = b.piaAnnual > a.piaAnnual ? [a, b] : [b, a]
+  if (spousalRate.value * higher.piaAnnual <= lower.piaAnnual) return false
+  const own = monthsBeforeFra(lower.claimAge, lower.birthYear, lower.birthMonth)
+  return own > 0 ? spousalMonthsBeforeFra(lower, higher) < own : own < 0 && lower.piaAnnual > 0
 }
 
 /** One person's earnings-test crediting months, by benefit (see {@link householdBenefits}). */

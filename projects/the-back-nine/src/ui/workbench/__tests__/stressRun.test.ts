@@ -148,11 +148,15 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     expect(params.people.map((p) => p.pia)).toEqual(plan.people.map((p) => Math.round(p.pia * 80) / 100))
   })
 
-  it('the lower-returns stress moves only the market means of the compiled run, on the plan’s futures (both routes)', () => {
+  it('the lower-returns stress moves only the market means and what cash earns, each by the same point, on the compiled run, on the plan’s futures (both routes)', () => {
     for (const answer of [spine(DEV_SEEDS.health), dated(DEV_SEEDS.datesplit, 5)]) {
       const plan = planParams(answer)
       const params = runOf(stressRunFor(answer, SEED, { kind: 'one', choice: LR })).many.params
-      expect({ ...params, market: plan.market }).toEqual(plan)
+      expect({ ...params, market: plan.market, cash: plan.cash }).toEqual(plan)
+      // Cash is one of the returns lowered: its return by the point, its share as it was.
+      expect(plan.cash, '[non-vacuity] the plan holds cash').toBeDefined()
+      expect({ ...params.cash, realReturn: plan.cash!.realReturn }).toEqual(plan.cash)
+      expect(params.cash!.realReturn).toBeCloseTo(plan.cash!.realReturn - 0.01, 12)
       expect(params.market.stock.mean).toBeCloseTo(plan.market.stock.mean - 0.01, 12)
       expect(params.market.bond.mean).toBeCloseTo(plan.market.bond.mean - 0.01, 12)
     }
@@ -285,9 +289,12 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     const base = buildTableBase(both.draft, answer.outcome, 'entered')
     if (base.kind !== 'run') throw new Error('[test setup]')
     expect(runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [SS, OOP] })).many.params).toEqual(base.params)
-    // One request carries all three: the draft stresses' compiled params with only the market means lowered.
+    // One request carries all three: the draft stresses' compiled params with only the market means and what cash earns lowered.
     const all = runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [SS, OOP, LR] })).many.params
-    expect({ ...all, market: base.params.market }).toEqual(base.params)
+    expect({ ...all, market: base.params.market, cash: base.params.cash }).toEqual(base.params)
+    expect(base.params.cash, '[non-vacuity] the plan holds cash').toBeDefined()
+    expect({ ...all.cash, realReturn: base.params.cash!.realReturn }).toEqual(base.params.cash)
+    expect(all.cash!.realReturn).toBeCloseTo(base.params.cash!.realReturn - 0.01, 12)
     expect(all.market.stock.mean).toBeCloseTo(base.params.market.stock.mean - 0.01, 12)
     expect(all.market.bond.mean).toBeCloseTo(base.params.market.bond.mean - 0.01, 12)
   })

@@ -88,7 +88,7 @@ const rowOf = (container: HTMLElement) => container.querySelector('[role="tablis
 
 describe('the re-figuring line’s seat past the phone tier', () => {
   it.each([
-    ['all retired, a price on the row', FC_ANSWER, '[data-intro-price].hidden', 'Less spending: about 85 of 100 take a cut, 57 of them to 85% of plan.', copy.answerRefiguringVerdict],
+    ['all retired, a price on the row', FC_ANSWER, '[data-intro-price].hidden', 'Less spending: about 85 of 100 take a cut, 56 of them to 85% of plan.', copy.answerRefiguringVerdict],
     ['all retired, no price owed', STYLED_RETIRED.lower.answer, '[data-intro-where]', 'What Guardrails does to spending is under your plan’s ring.', copy.answerRefiguringVerdict],
     ['all retired, not worked out', STYLED_ENTERED.failed.answer, '[data-intro-where]', 'Why is under your plan’s ring.', copy.answerRefiguringVerdict],
     ['still working, not worked out', STYLED_ENTERED.dateFailed.answer, '[data-intro-where]', 'See why below.', copy.answerRefiguringDate],

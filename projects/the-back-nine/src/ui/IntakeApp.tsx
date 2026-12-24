@@ -544,7 +544,7 @@ export default function IntakeApp({
    * U17 §S5 — THE REMEMBERED RECOMMENDATION'S TRICHOTOMY, DERIVED ONCE PER FRAME.
    *
    * THE OPERAND IS THE DISK, NEVER THE DRAFT. `persist.scenario` is documented as "the LAST
-   * COMMITTED model" (resultSave.ts:42-43) and is the only value with an on-disk guarantee; the
+   * COMMITTED model" (resultSave.ts:43-44) and is the only value with an on-disk guarantee; the
    * DRAFT carries a record from the instant the gesture mints one, several awaits BEFORE any write
    * lands (and forever, if the write fails). Reading it here would render a
    * minted-but-never-persisted record as a remembered one — the cardinal calm-but-wrong sin, in
@@ -564,7 +564,7 @@ export default function IntakeApp({
    * a render body for the same reason.
    *
    * `!saveReady.ready ⇒ undefined` mirrors `deriveResultSave`'s own `!ready.ready ⇒ none`
-   * (resultSave.ts:118): conjunct 3 needs a normalized household scenario to overlay the record's
+   * (resultSave.ts:119): conjunct 3 needs a normalized household scenario to overlay the record's
    * era onto, and an unencodable answer has none.
    *
    * WITH SOMEONE STILL WORKING the record waits for this plan's FIRST final date (`firstDateComing`): its
@@ -741,7 +741,7 @@ export default function IntakeApp({
    * U17 §S5 — THE SAVE GESTURE FOR THE RECOMMENDATION ON SCREEN.
    *
    * THE ORDER IS THE WHOLE DESIGN: the mint is PROBED AND REFUSED BEFORE THE STORE IS TOUCHED, and
-   * the store is touched before anything reaches disk. `scenarioCodec.ts:1567-1570` names this
+   * the store is touched before anything reaches disk. `scenarioCodec.ts:1599-1602` names this
    * function as the seam that "MUST validate its own mint HERE, before the record ever touches the
    * draft", and the reason is a DATA-LOSS case, not tidiness: if the disk already holds a VALID
    * record and a new mint is invalid, the codec deletes the bad record from the LIVE operand only,

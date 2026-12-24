@@ -29,9 +29,9 @@ here exists because the aged surface that record lands on was not honest before 
    via the persisted seed when no clock fired is what keeps the screenshot promise. U17's real content is
    the **action-warning copy register**, not a re-presentation mechanism.
 2. **The "Act-4 `schemaVersion` 3 bump" is counterfactual.** v3 is the shipped forward-written shape
-   (`model.ts:4357-4372`; codec `> 3` = newer-version). `savedRecommendation?` landed **additive-optional
+   (`model.ts:4381-4398`; codec `> 3` = newer-version). `savedRecommendation?` landed **additive-optional
    within v3**, presence-keyed, following the `rothConversion` / `savedAt` / `retirementState` precedents
-   (`scenarioCodec.ts:1630-1633` was the pattern copied).
+   (`scenarioCodec.ts:1662-1665` was the pattern copied).
 
 ---
 
@@ -58,11 +58,11 @@ Before this stage the "has this offset already passed?" test was **re-typed** in
 **one** predicate, strict `planOffset < elapsed` — `offsetHasPassed`, defined once at `curveMarks.ts:107` —
 and every arrived question in the codebase now calls it: the ladder filter (`curveMarks.ts:143`), the hero
 crown-arrived withdraw and the floor arm (`dateHero.ts:43`, `:87`, `FuckOffDate.tsx line 333 at 95c715e19`), the band's Roth row
-(`bandAnnotations.ts:133`), the work-stops withdraw (`bandAnnotations.ts:339`), `dateTradeoff.ts:53`'s
+(`bandAnnotations.ts:147`), the work-stops withdraw (`bandAnnotations.ts:353`), `dateTradeoff.ts:53`'s
 offer filter — **a third re-typing this spec had not enumerated**, found at build — and §S1's write-side
 refusal (`RothLever.tsx line 49 at 7f56682e9`).
 
-- **Source-bind test (mutation-proven):** `planClockSeam.test.ts:136` asserts exactly ONE export, and a
+- **Source-bind test (mutation-proven):** `planClockSeam.test.ts:141` asserts exactly ONE export, and a
   regex per consumer pins each call site by its literal shape (`:137`, `:196-199`, `:213-216`, `:245`,
   `:272`). A re-typed inline compare in any consumer fails the test. This is the structural kill of the
   drift that caused the defect.
@@ -75,16 +75,16 @@ refusal (`RothLever.tsx line 49 at 7f56682e9`).
 
 `Result.tsx` derives the anchor from `startCalendarYear`, which is the plan's **BUILD** year (written once
 at `memoryModel.ts:620`, never re-anchored, survives every re-save). Four separate comments already forbade
-attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:179`, `copy.ts:7754`,
+attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:184`, `copy.ts:7779`,
 `FuckOffDate.tsx line 112 at 95c715e19`) — and the band's `'saved'` label did exactly that.
 
 - **Renamed** `elapsedPlanYears` → **`yearsSincePlanBuilt`**, with zero orphans left behind, and every
   consumer comment prosed to *"since you built this plan."* The name now carries the contract at every
   seam it crosses.
-- **The balance vintage stays on `savedAt`** (`agedBalancesYearFor`, `resultSave.ts:187-197`) — unchanged.
+- **The balance vintage stays on `savedAt`** (`agedBalancesYearFor`, `resultSave.ts:190-195`) — unchanged.
 - **Clamped to `[0, horizonYears)`**, **refusing aloud** outside it. A skewed clock refuses; it never
   redraws. The numeric domain gate has ONE home — `elapsedYearsWithin` in `bandData.ts` (moved there in
-  §S2) — and ui's `planClockWithin` (`bandAnnotations.ts:155`) delegates to it rather than re-typing the
+  §S2) — and ui's `planClockWithin` (`bandAnnotations.ts:169`) delegates to it rather than re-typing the
   bound.
 
   **PILOT RULING (2026-07-24, dated amendment — the S0 verifier asked for it explicitly):** the two ends
@@ -103,7 +103,7 @@ attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:179`, `
   `bandClockSavedLabel` (`'Your save'`) + `bandClockSavedDesc` (*"When you saved this — ages A and B"*)
   at plan-year 0. On a **re-saver** (built last year, saved five minutes ago) that is **false**, and it
   contradicts the fresh "Saved to this device" badge on the same screen. The key is now
-  `bandClockBuiltLabel` — **`'Plan built'`** (`copy.ts:1031`, rendered at `bandAnnotations.ts:169`) — with
+  `bandClockBuiltLabel` — **`'Plan built'`** (`copy.ts:1031`, rendered at `bandAnnotations.ts:183`) — with
   `bandClockBuiltDesc` naming the BUILD year and the ages at that year. **Both renderers moved in the same
   change** (insight 086): the annotation arm and `twoFuturesChrome.ts lines 210-212 at 11349a9de`'s today-label, which picks
   the built label over `bandClockTodayLabel` exactly when the plan clock is positive.
@@ -137,7 +137,7 @@ because only a NON-INTEGER negative routes differently (insight 029).
 ## S1 — Q2: the Roth echo speaks the calendar year, on READ and WRITE
 
 **Both re-bases are REFUSED** (hawk veto arm 2). `startYearOffset` is unambiguously sim-year-0-indexed and
-passes straight into `overlay.conversions` (`model.ts:303-314`, `roth.ts:82-93`). A presentation-only
+passes straight into `overlay.conversions` (`model.ts:304-315`, `roth.ts:82-93`). A presentation-only
 re-base states a start the engine does not price; a persisted re-base makes the same vault price a
 different schedule on a different day.
 
@@ -186,7 +186,7 @@ literal tense regexes pin it now. Three mutants red → reverted.
    leaves the a11y tree too — and is **never clamped** (a negative offset handed to the x-scale silently
    pins to the left edge: a fresh lie, the rail `curveMarks.ts:116-121` already names). Surviving markers
    speak **ONE age base**. The withdraw generalizes the fresh offset-0 precedent: it fires when
-   `offsetHasPassed(crown, clock) || crown === clock` (`bandAnnotations.ts:339`), the equality arm being
+   `offsetHasPassed(crown, clock) || crown === clock` (`bandAnnotations.ts:353`), the equality arm being
    Today's own column — wall-Today already marks it, and two named markers would stack. The fresh
    derivation is byte-identical to pre-U17.
 2. **The elapsed fan segment is de-emphasised by a STATIC mask** — `ElapsedDimGroup`, a second static
@@ -209,7 +209,7 @@ literal tense regexes pin it now. Three mutants red → reverted.
    twin in `FuckOffDate`), so an aged projection with an unstated premise is unrepresentable. `onReconfirm`
    routes to the guided re-walk (`onReview`).
 5. **On a split, the crown names WHICH date** at the marker — `bandClockWorkStopsSplitLabel`,
-   *'Essentials date'* (`copy.ts:1012`, selected at `bandAnnotations.ts:348`) — with its own a11y sentence.
+   *'Essentials date'* (`copy.ts:1012`, selected at `bandAnnotations.ts:362`) — with its own a11y sentence.
    **§S2.5, ruled by the pilot at build:** the arrived idiom is the STRICT three-way split. Strictly-past
    speaks "come and gone" (`dateInYearsPast`, with `dateFloorCoveredPast` as its floor mirror);
    exactly-this-year speaks "about now" (`dateInYearsNow` / `dateFloorCoveredNow` — the old text kept at
@@ -275,10 +275,10 @@ headline, where it would read as current).
   stays green. The identity consumers were enumerated first: `resultSave.ts`'s two compares and the
   round-trip guard.
 - **The `JSON.stringify` accident was removed, not documented.** `resultSave.ts` justified its compare with
-  *"decodeScenario builds every object."* It does **not** — `scenarioCodec.ts:2803-2805` is a validated
+  *"decodeScenario builds every object."* It does **not** — `scenarioCodec.ts:2865-2867` is a validated
   pass-through cast, and the behavior was safe only because `JSON.parse` preserves `encodeScenario`'s
   insertion order, so a future field reorder would have broken dirty-detection silently. The fix is
-  `scenarioIdentityKey` (`model.ts:5331`), which rebuilds plain objects with SORTED keys and throws on a
+  `scenarioIdentityKey` (`model.ts:5358`), which rebuilds plain objects with SORTED keys and throws on a
   non-serializable value, so key order and absent-vs-undefined can never read as a change.
 
 **Shipped 2026-07-25, commit `374299c9`, CI green by explicit run id 30163571502**, carrying one ruling
@@ -360,11 +360,11 @@ session cannot persist, and a gesture whose commit cannot persist is a lie. **`w
 cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:725`) is a last-resort
 backstop rather than a gate. The two non-writable states are detected separately:
 
-- **recovery-unlocked survivor** → `session.status() === 'recovery-unlocked'` (`IntakeApp.tsx:665-673`).
+- **recovery-unlocked survivor** → `session.status() === 'recovery-unlocked'` (`IntakeApp.tsx:684-692`).
   `recoveryUnlock` clears `passphraseWrapCurrent` and returns a bare `{ ok: true }`; `RecoveryUnlockResult`
   carries **no** `readOnly`, so `deriveResultSave`'s read-only parameter does not cover this state.
 - **read-only second tab** → the existing `UnlockResult.readOnly`, already threaded into
-  `deriveResultSave(persist, ready, readOnly)` (`resultSave.ts:107`).
+  `deriveResultSave(persist, ready, readOnly)` (`resultSave.ts:108`).
 
 `RecommendationSaveRefusal` is therefore the three-arm enum `'record-invalid' | 'write' | 'recovery-locked'`,
 each with its own heading and body (`copy.ts line 2046-2055 at b69c28483`). The recovery arm's name is deliberately **not**
@@ -396,7 +396,7 @@ verdict prefix, unlike `staleness*`, so they clear the scoped gates rather than 
 
 **The four mint obligations**, all discharged in `src/store/savedRecommendationMint.ts`:
 
-1. `validateSavedRecommendation` (`scenarioCodec.ts:1578`) is called BEFORE the record touches the draft
+1. `validateSavedRecommendation` (`scenarioCodec.ts:1610`) is called BEFORE the record touches the draft
    (`savedRecommendationMint.ts:148`) — the SAME validator the decode path runs, never a parallel copy. It
    had ZERO product callers before this stage.
 2. A non-empty `droppedAtoms` at the gesture **refuses aloud** and never reports a saved recommendation
@@ -443,7 +443,7 @@ tallest producible card moves it zero pixels. Two dev plants carry records — `
 
 **One sweep in `session.ts` is done:** a comment there once claimed `scenarioFromDraft` "REFUSES on a
 non-empty [dropped-atom] list." It does not — `scenarioFromDraft.ts:125` returns `ready:true`, and
-`draftFromScenario.test.ts:735` pins that a dropped atom never refuses the whole save. The comment now states
+`draftFromScenario.test.ts:810` pins that a dropped atom never refuses the whole save. The comment now states
 the opposite explicitly, matching the recovery-path twin that never repeated the error.
 
 **S5's residue was swept 2026-07-27:** `d5d77191` (insight 084's Caddie schema caps, the binding
@@ -465,11 +465,11 @@ A **new, stateless** plant for the arrived household — the aged surface's cold
   `validateParams` probe, **never a decreed aging depth.** This is insight 085's law: a doctored fixture is
   a new producer of persisted state, and the engine's fail-loud gates are part of its consumer chain. Age
   only inside the domain the engine prices. The probe settled the plant as `base: 'dip'`, aging depth 6
-  (`ARRIVED_PLAN_YEARS` at `devSeeds.ts:2665`, registry entry `:3222`, doctor `doctorArrivedVault`
+  (`ARRIVED_PLAN_YEARS` at `devSeeds.ts:2665`, registry entry `:3262`, doctor `doctorArrivedVault`
   at `:1441`).
 - **The engine-acceptance pin ships:** hydrate → `buildSpineParams` → `validateParams` accepts → the run
   resolves to a **real** `outcomeState`, never the R19 indeterminate. It was modelled on the `statestale`
-  arm at `devSeeds.test.ts:1125-1149`, whose rationale comment is `:1076-1086`.
+  arm at `devSeeds.test.ts:1129-1153`, whose rationale comment is `:1080-1090`.
 - **Two corrections to the probe that specced this plant**, both caught by opening source rather than
   trusting the filing. (1) It lights **ONE** arrived arm, not two: the floor crowns at 0 and `floorLineText`
   short-circuits offset 0 before the three-way split (`dateHero.ts:81`), so `dateFloorCoveredPast`
@@ -484,11 +484,11 @@ A **new, stateless** plant for the arrived household — the aged surface's cold
   insight-051 tell. The flat claim "no engine-acceptance pin" was overstated: two witnesses already existed,
   `e2e/vertical-fit.spec.ts` driving `?vault=stale` through a real unlock and asserting `assertResolvedSpine`
   (which requires `.confidence-reveal[data-twopane]`, emitted only when the run resolves), and
-  `devSeeds.test.ts:757-774` running the SAME doctor's output through `runDateSearch`, which calls
+  `devSeeds.test.ts:761-778` running the SAME doctor's output through `runDateSearch`, which calls
   `validateParams` internally, on the `datestale` base. The real gap was the missing FAST
   `buildSpineParams → validateParams → runEngine → outcomeState` unit arm on the spine path — what
-  `devSeeds.test.ts:1514-1522`'s own header asked for, failing "HERE (fast) instead of only in the 90-second
-  Chromium run." That arm now exists at `devSeeds.test.ts:1622-1662`, and writing it **surfaced a live
+  `devSeeds.test.ts:1518-1526`'s own header asked for, failing "HERE (fast) instead of only in the 90-second
+  Chromium run." That arm now exists at `devSeeds.test.ts:1626-1666`, and writing it **surfaced a live
   defect**: the doctored build year forks the derived birth year across the RMD band edge, forcing the
   household into RMDs two years early. It is pinned as found and filed.
 - **Both seeds were walked** (`datearrived` plus the existing aged plant) in the Caddie walk, and

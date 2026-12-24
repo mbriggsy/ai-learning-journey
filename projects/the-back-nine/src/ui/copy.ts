@@ -1607,7 +1607,7 @@ export const copy = {
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:975` builds `slcsp` into the overlay params, `taxOverlay.ts:357` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:446-456) computes
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:460-470) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -2322,7 +2322,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1556-1560 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1588-1592 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -6964,7 +6964,7 @@ export const slots = {
    *  names that and nothing the chart draws.
    *
    *  ⚠️ DO NOT "FIX" THIS BY DROPPING THE TODAY TICK. That inverts the contradiction into the
-   *  defect U13/§S0 already fixed — `bandAnnotations.ts:51-56` records it live from the first
+   *  defect U13/§S0 already fixed — `bandAnnotations.ts:52-57` records it live from the first
    *  `?vault=datestale` walk, and the fit gate's `?vault=datearrived` arm (`e2e/vertical-fit.spec.ts` then: "must still
    *  mark WALL-TIME today") forbids a band that loses its wall clock BY NAME. The tick is right; the sentence was wrong. */
   bandAgedPremiseFresh: (buildYear: number): string =>

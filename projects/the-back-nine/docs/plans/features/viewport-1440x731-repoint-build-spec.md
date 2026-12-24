@@ -633,7 +633,7 @@ Provenance: the planning probe, a read-only Playwright script now kept at `C:\Us
 
 Each entry below states 1536×791, 2.5 DPR or the 800 px law as a live instruction; U4 and U5 move the code and skill entries, U6 the docs. U1, which replaces `assertResultPadding`, moves the density-tier statements it rewrites (`e2e/vertical-fit.spec.ts` (lines 53–55 at `87e3c8070`; removed by Act 6 · RC18), `e2e/vertical-fit.spec.ts line 536-537 at 7933cf12e` and the four "791 ≤ 840" comments), so they are listed in U1, not here. Dated measurements stay (the council log, the cold-read log, insights, dated stylesheet notes such as "measured at the real 1536×791 stale frame", and the plan docs already built).
 
-- `e2e/reviewSurface.ts:16-32`: the `REAL`/`REAL_DPR` docblock and constants, the "1871×917 is his SCREEN" note, and TIER's "the shortest laptop the fit law serves".
+- `e2e/reviewSurface.ts:17-33`: the `REAL`/`REAL_DPR` docblock and constants, the "1871×917 is his SCREEN" note, and TIER's "the shortest laptop the fit law serves".
 - `e2e/vertical-fit.spec.ts` (line 46 at `87e3c8070`; removed by Act 6 · RC18): the frame-contract header's example "a 1536 laptop a stacked device".
 - `e2e/vertical-fit.spec.ts` (line 424 at `87e3c8070`; removed by Act 6 · RC18): `assertTier`'s docblock example.
 - `e2e/vertical-fit.spec.ts line 1731 at 95c715e19`: "both laptop tiers (791, 800)".

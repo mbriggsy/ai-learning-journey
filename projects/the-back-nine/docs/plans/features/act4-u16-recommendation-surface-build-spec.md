@@ -211,7 +211,7 @@ standing valve; the §7 triggers in `docs/decisions/market-model.md` stay live a
   reduced-motion slide→fade). `role="dialog"`, real labelled radios, one radio per
   `RECOMMENDATION_GOALS` member, each with a one-line gloss: two shipped (`leave-more`,
   `pay-less-tax`); the plan's third R21 goal, `live-bigger-now`, did not ship
-  (`src/shared/model.ts:435-443`, deferred past U15 — plan 4 contract #4; open in the register as
+  (`src/shared/model.ts:436-444`, deferred past U15 — plan 4 contract #4; open in the register as
   *The third goal — "live bigger now" doesn't exist*). Activating the affordance opens GoalPicker
   FIRST (the goal precedes the solve); unset sentinel, never a silent default; a re-pick VISIBLY
   re-solves (request-epoch), both futures update.
@@ -291,7 +291,7 @@ to a single commit.
   the 2026-08-02 pin**, because it promised a month tied to NC's own certification that no longer
   gates anything, and a withhold that names a date it cannot keep is exactly the promise this
   product must not make. A future state's pin event may have any timing, so the shipped slot commits
-  to none (`copy.ts:7754`).
+  to none (`copy.ts:7779`).
 - **No live household fires the withheld render today, and that is a CLEARED clause, not a
   regression.** Both blocking clauses cleared after U16 shipped: S.L. 2026-41 § 44.1(a) pinned
   `ncRateSchedule` to an enacted statutory schedule on 2026-08-02, retiring the last directional

@@ -56,9 +56,11 @@ export interface AgesViewInput {
   readonly ruleClause: string | null
   /** The style's line with its scope alone (`planRuleScopeAlone`), for the paragraph in sight. */
   readonly ruleAlone: string | null
+  /** A finger is the main pointer (`coarsePointer`): the search has fewer workers there, and the offer says how long. */
+  readonly touch: boolean
 }
 
-export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone }: AgesViewInput): AgesView {
+export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, touch }: AgesViewInput): AgesView {
   const pairs = agePairs(draft, planClockYears)
   if (pairs.kind === 'none') return { kind: 'none' }
   const people = claimPeople(draft)
@@ -72,7 +74,7 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
   if (state.kind === 'waiting') return { kind: 'words', lines: [copy.claimsSearchWaiting] }
   if (state.kind === 'idle' || state.kind === 'failed') {
     const failed = state.kind === 'failed'
-    return { kind: 'offer', failed, lines: failed ? [copy.claimsSearchFailed] : [slots.claimsSearchOffer(pairs.pairs.length, inPairs), copy.claimsSearchTime] }
+    return { kind: 'offer', failed, lines: failed ? [copy.claimsSearchFailed] : [slots.claimsSearchOffer(pairs.pairs.length, inPairs), touch ? copy.claimsSearchTimeTouch : copy.claimsSearchTime] }
   }
   if (state.kind === 'running') {
     const { stage, done } = state.progress
@@ -80,7 +82,7 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
     const line = stage === 'first-look' ? slots.claimsSearchLooking(done, of, inPairs) : slots.claimsSearchCounting(done, of, inPairs)
     return { kind: 'running', line, short: slots.claimsSearchShort(done, of), done, of }
   }
-  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone })
+  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, touch })
 }
 
 function resultView(r: AgesResult, input: AgesViewInput): AgesView {

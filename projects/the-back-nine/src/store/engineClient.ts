@@ -74,6 +74,7 @@
  */
 import * as Comlink from 'comlink'
 import type { EngineApi, PoolApi } from '@engine/engineProtocol'
+import { coarsePointer } from './coarsePointer'
 import { withFitEngineCache } from './fitEngineCache'
 import { createRunPool, type RunPool } from './runPool'
 
@@ -413,6 +414,14 @@ export function poolSizeFor(hardwareConcurrency: number | undefined, cap: number
   return p >= 2 ? p : 0
 }
 
+/** Workers for one search over many runs ({@link newRunPool}): half the solve's pool, and two at most where a finger is the main
+ *  pointer (`coarsePointer`), since each one holds its own copy of the futures and a phone closes a page that takes too much
+ *  memory. The solve's own pool has no such limit (above). */
+export function runPoolSizeFor(hardwareConcurrency: number | undefined, coarse: boolean): number {
+  const half = Math.ceil(poolSizeFor(hardwareConcurrency) / 2)
+  return coarse ? Math.min(2, half) : half
+}
+
 function construct(): EngineClient {
   try {
     const poolSize = poolSizeFor(typeof navigator === 'undefined' ? undefined : navigator.hardwareConcurrency)
@@ -432,9 +441,9 @@ function construct(): EngineClient {
 export const engineClient: EngineClient = construct()
 
 /** Workers for one search over many runs (`runPool.ts`), beside the spine and never on it: half the solve's own pool, so a
- *  recommendation being worked out keeps its cores, and one where the machine has too few for a pool. Null on the main-thread
+ *  recommendation being worked out keeps its cores, fewer on a phone, and one where the machine has too few for a pool. Null on the main-thread
  *  fallback, where such a search would hold the page still. Throws where a worker cannot be made. */
 export function newRunPool(): RunPool | null {
   if (!engineClient.runningInWorker) return null
-  return createRunPool(spawnWorker, Math.ceil(poolSizeFor(navigator.hardwareConcurrency) / 2))
+  return createRunPool(spawnWorker, runPoolSizeFor(navigator.hardwareConcurrency, coarsePointer()))
 }

@@ -4679,7 +4679,7 @@ export const copy = {
   claimsSearchPress: 'Try every starting age',
   claimsSearchSee: 'See what B9 found',
   /** Timed on his laptop, 2026-12-24, from the press to the answer: 4 s all retired, 10 s still working, 30 s on the slowest
-   *  made-up plan (two stop years). A phone is several times slower. */
+   *  made-up plan (two stop years). */
   claimsSearchTime: 'It can take a minute or two. You can read the rest of B9 while it works. If you change or save your plan, it stops.',
   claimsSearchCancel: 'Cancel',
   claimsSearchDoneSpoken: 'B9 has tried every starting age. What it found is on Social Security, under Every age.',
@@ -4689,6 +4689,8 @@ export const copy = {
   claimsSearchHeroStands: 'Your plan’s ages',
   /** The first count named a pair, and the plan's own futures did not bear it out (at the full count, or at the size its bar
    *  would print). */
+  /** On a phone or tablet the search has two workers at most (`runPoolSizeFor`), each slower than the laptop's. */
+  claimsSearchTimeTouch: 'On a phone or tablet it can take several minutes. You can read the rest of B9 while it works. If you change or save your plan, it stops.',
   claimsSearchAheadOnce: 'Other ages were clearly ahead on one count, but not on every count B9 made. So B9 puts no other ages ahead of your plan’s.',
   claimsSearchPaysMost: 'No other ages B9 tried pay more lifetime Social Security in the steady market.',
   claimsSearchMostPaid: 'Most Social Security',

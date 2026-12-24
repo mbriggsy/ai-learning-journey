@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import { createResettableEngine, isEngineReset, poolSizeFor, type SpawnedEngine, type SpawnEngine } from '../engineClient'
+import { createResettableEngine, isEngineReset, poolSizeFor, runPoolSizeFor, type SpawnedEngine, type SpawnEngine } from '../engineClient'
 
 /**
  * THE POOLED SOLVE LANE (the worker pool, commit 2) — pinned on a recording fake spawn: every remote
@@ -179,5 +179,16 @@ describe('poolSizeFor — every core but two, capped, and 0 when the pool would 
   it('the cap is honored as given', () => {
     expect(poolSizeFor(20, 18)).toBe(18)
     expect(poolSizeFor(20, 12)).toBe(12)
+  })
+})
+
+describe('runPoolSizeFor: one search over many runs takes half the pool, and two workers at most on a phone or tablet', () => {
+  it.each([
+    [20, 6, 2],
+    [8, 3, 2],
+    [4, 1, 1],
+  ] as const)('%i cores: %i on a computer, %i where a finger is the main pointer', (cores, computer, touch) => {
+    expect(runPoolSizeFor(cores, false)).toBe(computer)
+    expect(runPoolSizeFor(cores, true)).toBe(touch)
   })
 })

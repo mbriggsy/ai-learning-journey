@@ -11,7 +11,7 @@ import type { AgesSearchState } from '../useAgesSearch'
 const RETIRED = DEV_SEEDS['retired']!
 const META = { people: RETIRED.people.map((p, i) => ({ label: p.name, mid: p.name, possessive: `${p.name}’s`, pronoun: '', you: false, currentAge: p.currentAge, lastAge: 90 + i })), route: 'spine', track: 'full', startCalendarYear: 2026 } as unknown as TableMeta
 const view = (state: AgesSearchState, draft: ScenarioDraft = RETIRED, more: Partial<Parameters<typeof agesView>[0]> = {}) =>
-  agesView({ draft, state, meta: META, planClockYears: 0, stateClause: null, ruleClause: null, ruleAlone: null, ...more })
+  agesView({ draft, state, meta: META, planClockYears: 0, stateClause: null, ruleClause: null, ruleAlone: null, touch: false, ...more })
 const RESULT: AgesResult = {
   tried: 30,
   choices: [[66, 67, 68, 69, 70], [65, 66, 67, 68, 69, 70]],
@@ -119,6 +119,7 @@ describe('the Every age tab', () => {
 
   it('before the press, running, stopped short, and a plan it can’t search', () => {
     expect(view({ kind: 'idle' })).toMatchObject({ kind: 'offer', failed: false, lines: [slots.claimsSearchOffer(30, true), copy.claimsSearchTime] })
+    expect(view({ kind: 'idle' }, RETIRED, { touch: true })).toMatchObject({ kind: 'offer', lines: [slots.claimsSearchOffer(30, true), copy.claimsSearchTimeTouch] })
     expect(view({ kind: 'running', progress: { stage: 'full-count', done: 3, of: 9 } })).toMatchObject({ kind: 'running', short: 'Trying ages: 3 of 9' })
     expect(view({ kind: 'failed' })).toMatchObject({ kind: 'offer', failed: true })
     const spouse = { ...RETIRED, people: [{ ...RETIRED.people[0]!, pia: 36_000, socialSecurityClaimAge: 70 }, { ...RETIRED.people[1]!, pia: 0 }] } as unknown as ScenarioDraft

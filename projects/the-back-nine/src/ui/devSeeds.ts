@@ -2172,10 +2172,9 @@ const dateSavedTypedCrownedWitness: ScenarioDraft = {
  * build's household, `docs/plans/features/typed-below-tax-rider-build-spec.md` U1; walk 8 reads its 2033 span by eye and
  * by ear): `datesavedtypedmoved`'s household drawing pre-tax money first, with Alex's working-year investment income
  * raised to $70,000. Medicare reads that figure as working-year income and the pay check charges its tax, so every year
- * through 2032 comes up short at the $105,000 quote, year 0 among them; in 2029–2032 the typed answer's recorded
- * Medicare income sits under the first joint line and the quote's over it, so Sam, on Medicare from 2031, pays the first
- * income surcharge at the quote alone in 2031–2034: the household whose comparisons leave out a real surcharge
- * difference (the rider's "Income tax and Medicare’s income surcharge can still differ between
+ * through 2032 comes up short at the $105,000 quote, year 0 among them. Until 2026-12-24 the first joint surcharge line fell
+ * between its two answers in 2029–2032; since Medicare's income leaves out the pre-tax deposits, both sit under it, and
+ * `typedBelowTaxRider.test.ts` raises the investment income again to put the line between them (the rider's "Income tax and Medicare’s income surcharge can still differ between
  * the two answers"). Built here, never by importing the test witness (that file imports `DEV_SEEDS`); `devSeeds.test.ts` pins
  * it equal to `TM_NEAR_IRMAA_LINE`.
  */

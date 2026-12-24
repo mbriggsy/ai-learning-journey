@@ -61,6 +61,10 @@ const TM_OWN_COVER: ScenarioDraft = {
   workingYearLeftOver: { ...W.tm.workingYearLeftOver!, kind: 'saved' } as ScenarioDraft['workingYearLeftOver'],
   health: { ...W.tm.health, workingYearInvestmentByPerson: [0, 0], employerPlanCoversRetiredMember: false, couldJoinPlanAtWork: false, stoppedInvestmentIncome: 0 },
 }
+/** The near-line households with the first joint surcharge line between their two answers: $16,000 more of Alex's working-year
+ *  investment income, since Medicare's income leaves out the pre-tax deposits (2026-12-24). On the steady future $84,000 to
+ *  $90,000 puts it there for all four bills, 2031 to 2034. */
+const nearTheLine = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, workingYearInvestmentByPerson: [86_000, 0] } })
 /** Every household the plan's U1 names, each with the order its params must carry. */
 const HOUSEHOLDS: Readonly<Record<string, { readonly draft: ScenarioDraft; readonly order: DrawdownPolicy }>> = {
   TM: { draft: W.tm, order: 'proportional' },
@@ -79,8 +83,8 @@ const HOUSEHOLDS: Readonly<Record<string, { readonly draft: ScenarioDraft; reado
       [`B retyped, ${order}`, { draft: { ...W.bRetyped, drawdownPolicy: order }, order }],
     ]),
   ),
-  'the near-line household': { draft: TM_NEAR_IRMAA_LINE, order: 'pre-tax-first' },
-  'the near-line household with an HSA': { draft: TM_NEAR_IRMAA_LINE_HSA, order: 'pre-tax-first' },
+  'the near-line household': { draft: nearTheLine(TM_NEAR_IRMAA_LINE), order: 'pre-tax-first' },
+  'the near-line household with an HSA': { draft: nearTheLine(TM_NEAR_IRMAA_LINE_HSA), order: 'pre-tax-first' },
   // 2026-12-24: the one who stopped has marketplace cover of their own, with the discount, in the working years.
   'TM with a marketplace discount while one works': { draft: TM_OWN_COVER, order: 'pre-tax-first' },
 }

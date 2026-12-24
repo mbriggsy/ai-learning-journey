@@ -680,8 +680,8 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
     expect(solo.odds).toHaveLength(DATE_OFFSET_WINDOW_TOP + 1)
     expect(solo.odds[0], 'nobody works: the two households are one').toBe(both.odds[0])
     for (let y = 1; y <= DATE_OFFSET_WINDOW_TOP; y++) expect(solo.odds[y]!, `stop in ${y}`).toBeLessThan(both.odds[y]!)
-    // Pinned as found (2,000 futures): 85.15% at the last stop tested, against `date`'s 86.35%. Sam's price typed, then priced by the age on January 1.
-    expect([solo.odds.at(-1), both.odds.at(-1)]).toEqual([0.8515, 0.8635])
+    // Pinned as found (2,000 futures): 85.25% at the last stop tested, against `date`'s 86.45%. Sam's price typed, then priced by the age on January 1.
+    expect([solo.odds.at(-1), both.odds.at(-1)]).toEqual([0.8525, 0.8645])
   }, 240_000)
 
   it("'healthcobra' lands a resolved spine answer: both off the marketplace for two years, at full price; then Alex on it with a discount, Sam's own price beside it", () => {

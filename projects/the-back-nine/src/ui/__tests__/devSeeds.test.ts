@@ -2623,7 +2623,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // one-time money witness (`dateinherit`, U3), gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
     // line is in the sum above) and gap 9's still-working rule seeds (`dateguardrails`, U5; `datencguardrails`, U7;
     // `datefloorceiling`, U11's B12) included.
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(35)
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(36)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2693,7 +2693,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       swept++
     }
     // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-five above)').toBe(35)
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-six above)').toBe(36)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by

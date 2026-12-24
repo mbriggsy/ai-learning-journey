@@ -8,6 +8,7 @@
  */
 import { fraMonthsForBirthYear, delayedRetirementCredit } from '@engine/constants'
 import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets, type SurvivorYearBenefit } from '@engine/benefitYear'
+import type { PretaxPremiumTerms } from '@engine/pretaxPremium'
 import { realizedClaimAgeAtDeath } from '@engine/socialSecurityBenefit'
 import { SURVIVAL_MAX_AGE } from '@engine/reference/mortality'
 import type { LateSpouseParams, PersonInputs, SimulationParams } from '@shared/model'
@@ -35,12 +36,15 @@ interface SocialSecurityPeople {
   readonly people: readonly PersonInputs[]
   readonly offsets: readonly PersonOffsets[]
   readonly deathOffsets: readonly number[]
+  /** The premiums the pay test leaves out of pay, where the call carries them. */
+  readonly pretaxPremium?: PretaxPremiumTerms | undefined
 }
 
 /**
  * The people a Social Security call reads: `path` itself, the same object, on a run with no `lateSpouse`; else the one left
  * first and the other second, every other field of `path` kept. The other one has no pay, no stop to come and no benefit of
- * their own to compose: their record alone is read.
+ * their own to compose: their record alone is read. A year after a death shrinks a couple's working-year cost and the premiums
+ * inside it; this passing is behind the plan, whose costs are one person's already, so the premiums stay whole.
  */
 export function withLateSpouse<T extends SocialSecurityPeople>(params: SimulationParams, path: T): T {
   const late = params.lateSpouse
@@ -71,6 +75,7 @@ export function withLateSpouse<T extends SocialSecurityPeople>(params: Simulatio
     people: [left, other],
     offsets: [late.survivorStartAge === undefined ? leftOffsets : { ...leftOffsets, survivorStartAge: late.survivorStartAge }, otherOffsets],
     deathOffsets: [path.deathOffsets[0]!, deathOffset],
+    ...(path.pretaxPremium === undefined ? {} : { pretaxPremium: { ...path.pretaxPremium, survivorShare: 1 } }),
   }
 }
 

@@ -222,6 +222,15 @@ describe('the pay test', () => {
     expect([s.withheld[0], s.paid[0]]).toEqual([17_760, 2_832])
   })
 
+  it('a premium taken from pay before tax is out of the test whole: the passing is behind the plan, so no year shrinks it', () => {
+    // $6,000 of premiums: (60,000 − 6,000 − 24,480) ÷ 2 = 14,760 held back, and 20,592 − 14,760 = 5,832 paid. A couple's year after a
+    // death charges three quarters of the working year's cost, the premium with it; one person's cost was never a couple's.
+    const premium = { byPerson: [Array.from({ length: 12 }, () => 6_000)], survivorShare: 0.75, wholeFrom: Infinity }
+    const s = testOf(planOf({ people: [worker()], lateSpouse: { ...LATE, passedYear: 2024 } }), premium)
+    if (!s.tested) throw new Error('[test] the pay test never ran')
+    expect([s.withheld[0], s.paid[0]]).toEqual([14_760, 5_832])
+  })
+
   it('at 58 nothing is owed and nothing is held until 60', () => {
     const s = testOf(planOf({ people: [worker({ currentAge: 58, birthYear: 1968 })] }))
     if (!s.tested) throw new Error('[test] the pay test never ran')

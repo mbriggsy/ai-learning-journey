@@ -3,6 +3,7 @@ import { isDateRoute } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { simulate } from '@engine/simulate'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { DEDUCTING_WORKING } from '../../../__tests__/deductingPlans'
 import { DEV_SEEDS, resolveDevSeed } from '../../../devSeeds'
 import { STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
 import { tableRunFor } from '../../../workbench/tableRun'
@@ -216,6 +217,26 @@ describe('no sentence on paper points at a screen', () => {
   it('on the plans read with a spending style', () => {
     const found = [RETIRED, WORKING].flatMap((a) => wordsOf(pageOf(inputFor(a)))).filter((w) => (POINTS.test(w) || TELLS.test(w)) && !HERE.test(w))
     expect(found).toEqual([])
+  })
+
+  // No dev household has any of these. The two readings of the premiums: the part from pay entered, and asked for.
+  it.each([['entered', [6_000, 3_600] as const], ['asked for', undefined]])('on a plan with heirs, a later deposit, past months and premiums from pay (%s), whose facts all print', (_, pretax) => {
+    const w = DEDUCTING_WORKING.workingYearCost!
+    if (w.kind !== 'confirmed') throw new Error('[test setup] a yes')
+    const draft: ScenarioDraft = {
+      ...DEDUCTING_WORKING,
+      enteredAccounts: DEDUCTING_WORKING.enteredAccounts.map((a, i) => (i === 0 ? { ...a, depositSteps: [{ fromYear: 2029, annualContribution: 12_000, employerMatchAnnual: 5_000 }] } : a)),
+      workingYearCost: { kind: 'entered', amountReal: w.quotedReal, entryPeriod: 'year', stateTaxReading: w.stateTaxReading, premiumsReal: 9_600, ...(pretax === undefined ? {} : { pretaxPremiumsByPerson: pretax }) },
+      heirs: [{ id: 'h1', name: 'Riley', sharePercent: 60 }, { id: 'h2', sharePercent: 40 }],
+      pastSpending: { categories: [{ n: 1, name: 'Groceries' }], months: [{ month: '2026-11', finished: true, spent: [[1, 900]] }] },
+    }
+    const page = pageOf(inputFor({ ...WORKING, draft }))
+    const card = (group: string, id: string) => page.entered.find((g) => g.id === group)!.cards.find((c) => c.id === id)!
+    expect(card('profile-family', 'heirs').rows).toEqual([{ label: 'Riley', value: '60%' }, { label: 'Heir 2', value: '40%' }])
+    expect(card('profile-savings', 'account-0').rows).toContainEqual({ label: 'From 2029', value: '$12,000, match $5,000' })
+    const working = page.assumes.find((c) => c.id === 'working-year-tax')!.notes.join(' ')
+    expect(working).toContain(pretax === undefined ? 'B9 taxes that money anyway. Then your tax looks a little high' : 'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax.')
+    expect(wordsOf(page).filter((x) => (POINTS.test(x) || TELLS.test(x)) && !HERE.test(x))).toEqual([])
   })
 
   it('a fact keeps its sentence when its press goes', () => {

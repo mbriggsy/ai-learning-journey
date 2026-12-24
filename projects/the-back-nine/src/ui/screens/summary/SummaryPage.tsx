@@ -147,6 +147,10 @@ function Sheet({ view, printed }: { readonly view: SummaryPageView; readonly pri
           <div className="flex flex-col gap-1">
             <Lines lines={view.answer.notes} className="text-stone-900" />
           </div>
+          {/* Beside the answer, not at the sheet's end: there it often printed alone on a last page. */}
+          <div className="flex flex-col gap-1" data-paper-estimate="">
+            <Lines lines={view.estimate} className="text-stone-900" />
+          </div>
         </div>
       </Section>
 
@@ -201,10 +205,6 @@ function Sheet({ view, printed }: { readonly view: SummaryPageView; readonly pri
           ))}
         </div>
       </Section>
-
-      <footer className="mt-6 flex break-inside-avoid flex-col gap-1 border-t border-stone-300 pt-4" data-paper-estimate="">
-        <Lines lines={view.estimate} className="text-stone-900" />
-      </footer>
     </article>
   )
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
+import { applyBundle } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { totalAcrossBuckets } from '@engine/sequencing'
@@ -1388,6 +1389,23 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     const notes = (m: typeof meta) => cashFlowsView(input({ plan: ready(rows, m), drill: 'expenses' })).footnotes
     expect(notes(meta)).toContain(`${copy.cashFlowsCareNote} ${copy.careStopsNote}`)
     expect(notes(off)).toContain(copy.cashFlowsCareNote)
+  })
+
+  it('a purchase a what-if adds in a year care has stopped the expenses goes on: that year pays it whole, on top of its medical and care', () => {
+    const nursing = { kind: 'nursing-home', yearlyCost: 60_000, years: 2 } as const
+    const boxed: ScenarioDraft = { ...DEV_SEEDS.retired, longTermCareByPerson: [nursing, nursing], careHomeChanges: { stopsLiving: true } }
+    const base = buildTableBase(boxed, undefined, 'entered')
+    if (base.kind === 'withheld') throw new Error(base.reason)
+    const year = tableRequestsOn(boxed, base, boxed).meta.careStopsFrom!
+    const out = applyBundle(boxed, [{ kind: 'new-purchase', purchase: { id: 'p-boat', name: 'Boat', year, amount: 25_000 } }], boxed.startCalendarYear)
+    if (!out.ok) throw new Error(out.refusal.kind)
+    const t = year - boxed.startCalendarYear
+    const [plan, whatIf] = [rowsOf(boxed), rowsOf(out.draft)]
+    const beforeCare = (r: LedgerYearRow) => r.spending! - (r.careCost ?? 0)
+    expect(beforeCare(plan[t]!), '[non-vacuity] the expenses have stopped').toBeLessThan(beforeCare(plan[t - 1]!) / 2)
+    expect(whatIf[t]!.purchaseCost).toBe(25_000)
+    expect(whatIf[t]!.spending! - plan[t]!.spending!).toBeCloseTo(25_000, 6)
+    expect(whatIf.slice(0, t)).toEqual(plan.slice(0, t))
   })
 
   it('a plan with no long-term care cost never draws the column or its note', () => {

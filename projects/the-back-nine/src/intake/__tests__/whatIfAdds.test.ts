@@ -228,6 +228,7 @@ describe('new-purchase', () => {
     ['retired, a purchase of its own', { ...DEV_SEEDS.retired, purchases: [{ id: 'own', name: 'Boat', year: 2030, amount: 40_000 }] }],
     ['retired, Guardrails', DEV_SEEDS.budgetguardrails],
     ['retired, income left over saved', { ...DEV_SEEDS.retired, retiredIncomeLeft: 'saved' }],
+    ['retired, care stops the expenses', { ...DEV_SEEDS.retired, longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 60_000, years: 2 }, { kind: 'nursing-home', yearlyCost: 60_000, years: 2 }], careHomeChanges: { stopsLiving: true } }],
   ]
   for (const [plan, d] of plans) {
     it.each(kinds)(`${plan}: %s builds the run of the plan with it typed on Goals`, (_what, list) => {

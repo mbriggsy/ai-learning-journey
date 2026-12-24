@@ -240,6 +240,27 @@ describe('a purchase keeps its calendar year through a move', () => {
     for (const got of run(car({ year: 2026 }))) expect(got).toBe(slots.trayRefusedPurchaseBefore('New car', 2026, false))
     for (const got of run(car({ year: 2026, everyYears: 5 }))) expect(got).toBe(slots.trayRefusedPurchaseBefore('New car', 2026, true))
   })
+
+  it('beside long-term care’s box, a kept what-if’s purchase and the box both come through the move, the save and the next run', () => {
+    const plan: ScenarioDraft = {
+      ...couple([LIVING], 66_000),
+      longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }],
+      careHomeChanges: { stopsLiving: true },
+      keptWhatIfs: [{ id: 'k', name: 'Car', levers: [{ kind: 'new-purchase', purchase: car({}) }] }],
+    }
+    for (const by of MOVERS) {
+      const saved = scenarioFromDraft(withLookBack(movedToYear(plan, 2027, by)))
+      if (!saved.ready) throw new Error(`[test setup] ${saved.detail}`)
+      const read = decodeScenario(encodeScenario(saved.scenario))
+      if (!read.ok || read.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('[test setup] the save opens')
+      const opened = draftFromScenario(read.scenario)
+      if (!opened.ok) throw new Error('[test setup] the plan opens')
+      const out = applyBundle(opened.draft, opened.draft.keptWhatIfs![0]!.levers, 2027)
+      if (!out.ok) throw new Error(out.refusal.kind)
+      expect(charged(out.draft), by).toEqual([[2031, 40_000]])
+      expect(buildSpineParams(out.draft)!.careHome, `${by}: the box still reaches the run`).toMatchObject({ inCareHome: [true, false], stopLiving: {} })
+    }
+  })
 })
 
 describe('when Retirement expenses start, through a move', () => {

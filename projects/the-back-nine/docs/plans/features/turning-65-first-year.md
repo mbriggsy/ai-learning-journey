@@ -72,7 +72,7 @@ Never owed: `missingRequiredFacts` keeps its `< 65` tests. A plan that answers t
 - Drawer: "Get one quote for both of you. Use your ages on January 1, 2027." and why.
 
 ## Unit 4, the priced change
-Ledger row 32, solver 37 (main's plus one; the lander renumbers). Families `aca`, `medicare`, and any whose digest moves. New reach
+Ledger row 35, solver 40. Families `aca`, `medicare`, and any whose digest moves. New reach
 `first-year-65`: a plan whose run holds the key. One new dev seed: moved to 2027, birth month in, typed price.
 `engine identity: predicts none` on today's keys. Order: constant, ledger, solver version, recorded solve, tests. No saved shape.
 

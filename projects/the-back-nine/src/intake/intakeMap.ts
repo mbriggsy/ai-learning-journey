@@ -1394,7 +1394,7 @@ export function firstYearCoverOf(d: ScenarioDraft): readonly FirstYearCover[] | 
   return covers.some((c) => c.priced || c.atWork) ? covers : undefined
 }
 
-/** Does this plan split its first year at a 65th birthday, at some stop B9 tries (ledger v32's reach)? */
+/** Does this plan split its first year at a 65th birthday, at some stop B9 tries (ledger v35's reach)? */
 export const firstYearSplitForRun = (d: ScenarioDraft): ExposureRead =>
   buildSpineParams(d) === null && buildDateInput(d) === null ? 'unknown' : firstYearCoverOf(d) !== undefined ? 'priced' : 'unpriced'
 

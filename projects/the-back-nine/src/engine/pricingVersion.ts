@@ -99,8 +99,10 @@ export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contribut
  *  delayed credits (the engine's own `spousalPartTurnsOnStartOrCredits`, read through `intakeMap.spousalPartForRun`).
  *  `'state-deductions'` (row 34, 2026-12-24): the change reaches only a plan in a state whose base starts from federal income
  *  (North Carolina) that holds a counted past loss, giving straight from an IRA, or costs that could pass the state's
- *  standard deduction (the engine's own `stateDeductionsReach`, read through `intakeMap.stateDeductionsForRun`). */
-export type PricingReach = 'working-years' | 'spousal-part' | 'state-deductions'
+ *  standard deduction (the engine's own `stateDeductionsReach`, read through `intakeMap.stateDeductionsForRun`).
+ *  `'first-year-65'` (row 35, 2026-12-24): only a plan that splits its first year at a 65th birthday
+ *  (`intakeMap.firstYearSplitForRun`). */
+export type PricingReach = 'working-years' | 'spousal-part' | 'state-deductions' | 'first-year-65'
 
 export interface PricingLedgerRow {
   /** 1, 2, 3 … — strictly increasing, no gaps (shape-tested). */
@@ -461,6 +463,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 39,
     commits: ['(what lowers federal income lowers North Carolina’s tax too, lane nc-loss)'],
     what: 'North Carolina’s tax starts from federal income (G.S. 105-153.4(a)), so three things now lower it as they lower the federal tax. A capital loss carried in from past years comes off the state’s base, off gains and off other income alike; it was left out. Giving sent straight from an IRA is no longer added back as a withdrawal (the state added it back for 2014 through 2018 alone). And the state takes the larger of its standard deduction and its own itemized list, whatever the federal return took (G.S. 105-153.5(a)(2)): home-loan interest and property tax, $20,000 at most together, giving, and medical costs; it always took the standard deduction. Rosier for a plan it reaches, except where the smaller state tax leaves less to deduct on the federal return. By hand, a retired couple with $100,000 of income and a $20,000 loss: $97,000 less $25,500 at 3.99% is $2,852.85, where it was $2,972.55. Pennsylvania and Florida are unmoved to the bit. The years draw less for tax, so federal tax, the marketplace discount and the Medicare surcharges move with the income, and all four families are declared. SCORED: SOLVER_CODE_VERSION 38 → 39. Reach: `state-deductions`. Plus the header’s stale-PWA residual (1).',
+  }),
+  row({
+    version: 35,
+    kind: 'reprice',
+    families: ['aca', 'medicare'],
+    reach: 'first-year-65',
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 40,
+    commits: ['(a plan’s first year keeps the months before Medicare, lane-move-65)'],
+    what: 'A plan’s first year is now split at a 65th birthday, as every later year already was (the register’s *Ages are whole years from the birth year alone…*): the months before the birthday month are charged at the cost of cover before Medicare, then Medicare starts. Before, that whole year was on Medicare. Only where the birth month is in and B9 holds what those months cost (`marketplaceFigures.pricedAt65`, `intakeMap.firstYearCoverOf`): a price typed for an earlier year, B9’s own price, the person’s own plan with its price, or the plan at work, $0. It reaches a plan moved into the year someone turns 65, and one begun in it on B9’s prices. Harsher at full price; at work, rosier by the months of Medicare no longer charged. The year’s draw, and so its tax, moves with it. No pricer moved.',
   }),
 ])
 

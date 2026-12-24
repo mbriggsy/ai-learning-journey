@@ -378,5 +378,9 @@
  * the state's tax (`stateTax.stateIncomeTax`). A SCORED pricing change on a plan that holds one of them: a year's state tax
  * falls, and with it what a conversion or a pre-tax dollar costs there. It appends `ENGINE_PRICING_LEDGER` row v34 recording
  * this version.
+ *
+ * VERSION 40 (2026-12-24): a plan's first year is split at a 65th birthday where B9 holds what the months before it cost
+ * (`OverlayParams.medicareMidFirstYear`). A SCORED pricing change: on such a plan every candidate pays another premium that year, and
+ * the marketplace limit applies to a first-year conversion. It appends `ENGINE_PRICING_LEDGER` row v35 recording this version.
  */
-export const SOLVER_CODE_VERSION = 39
+export const SOLVER_CODE_VERSION = 40

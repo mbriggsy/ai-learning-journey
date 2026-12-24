@@ -340,6 +340,9 @@ export interface StalenessExposure {
    *  (`stateDeductionsForRun`, the engine's own test over the built overlay)? The ledger's `reach: 'state-deductions'` read.
    *  `'unpriced'` is a PROOF that the row moved nothing here. */
   readonly stateDeductions: ExposureRead
+  /** Does THIS plan split its first year at a 65th birthday (`firstYearSplitForRun`)? The ledger's `reach: 'first-year-65'` read
+   *  (v35). On the date route, at some stop B9 tries: it may over-read a stop the answer does not use, never under-read. */
+  readonly firstYear65: ExposureRead
   /** Does THIS run carry the pay check's W (`workingYearCostForRun` — the date route's window-top
    *  candidate lands `workingYearCostReal` on its rebuilt construct)? The working-years table
    *  (payroll tax, the earnings test) has exactly one reader, the W-keyed check (KTD1: a run without
@@ -414,6 +417,7 @@ const PRICING_REACH_READS: Readonly<Record<PricingReach, (e: StalenessExposure) 
   'working-years': (e) => e.workingYearTax,
   'spousal-part': (e) => e.spousalPart,
   'state-deductions': (e) => e.stateDeductions,
+  'first-year-65': (e) => e.firstYear65,
 }
 
 /** The narrower of two exposure reads on ONE row: `'unpriced'` beats `'unknown'` beats `'priced'`. A

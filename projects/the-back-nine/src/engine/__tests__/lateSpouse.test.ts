@@ -418,19 +418,19 @@ describe('one person still at work', () => {
     const p = candidate({ ...LATE, passedYear: 2024 })
     expect(p.lateSpouse).toEqual({ ...LATE, passedYear: 2024 })
     expect(validateParams(p)).toBeNull()
-    const events = (x: SimulationParams) => workingYearLedger({ params: x, draftEvents: [] }).laterYears.flatMap((y) => y.events.filter((e) => ['claim', 'claimFullYear', 'earningsTestStep'].includes(e.code)).map((e) => `${y.calendarYear} ${e.code}`))
+    const events = (x: SimulationParams) => workingYearLedger({ params: x, draftEvents: [] }).laterYears.flatMap((y) => y.events.filter((e) => ['claim', 'claimFullYear', 'survivorStart', 'survivorFullYear', 'earningsTestStep'].includes(e.code)).map((e) => `${y.calendarYear} ${e.code}`))
     // $20,000 of pay is under the limit, so the test holds nothing: 60 in 2028 is a start, never the test's step.
-    expect(events(p)).toEqual(['2028 claim'])
+    expect(events(p)).toEqual(['2028 survivorStart'])
     // Turning 60 in June 2028: six checks that year, twelve the next.
-    expect(events(candidate({ ...LATE, passedYear: 2024 }, { birthMonth: 6 }))).toEqual(['2028 claim', '2029 claimFullYear'])
+    expect(events(candidate({ ...LATE, passedYear: 2024 }, { birthMonth: 6 }))).toEqual(['2028 survivorStart', '2029 survivorFullYear'])
     // A January birthday's eleven checks fill up the next year too.
-    expect(events(candidate({ ...LATE, passedYear: 2024 }, { birthMonth: 1 }))).toEqual(['2028 claim', '2029 claimFullYear'])
+    expect(events(candidate({ ...LATE, passedYear: 2024 }, { birthMonth: 1 }))).toEqual(['2028 survivorStart', '2029 survivorFullYear'])
     // Their own filing at 62 names nothing where the survivor benefit already pays more, and names the year where it pays more.
     const alsoOwn = (pia: number) => events(candidate({ ...LATE, passedYear: 2024 }, { pia, socialSecurityClaimAge: 62, retirementAge: 60 }))
-    expect(alsoOwn(6_000)).toEqual(['2028 claim'])
-    expect(alsoOwn(48_000)).toEqual(['2028 claim', '2030 claim'])
+    expect(alsoOwn(6_000)).toEqual(['2028 survivorStart'])
+    expect(alsoOwn(48_000)).toEqual(['2028 survivorStart', '2030 claim'])
     // A December birthday's first check comes in January.
-    expect(events(candidate({ ...LATE, passedYear: 2024 }, { birthMonth: 12 }))).toEqual(['2029 claim'])
+    expect(events(candidate({ ...LATE, passedYear: 2024 }, { birthMonth: 12 }))).toEqual(['2029 survivorStart'])
   })
 })
 

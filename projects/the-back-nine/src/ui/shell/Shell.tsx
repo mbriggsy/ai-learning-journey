@@ -2096,6 +2096,7 @@ export default function Shell({
       rule: planRuleName(stressAnswer.draft),
       box: careStopsLiving(stressAnswer.draft),
       sale: careHomeSaleOf(stressAnswer.draft),
+      forOne: stressAnswer.draft.people.length === 1,
       refiguring: snapshot.refiguring,
     })
   })()
@@ -2332,6 +2333,7 @@ export default function Shell({
     summaryReady?.ready === true
       ? summaryPageView({
           snapshot,
+          typed: typedDraft,
           wallCalendarYear,
           todayEpochDay,
           agedBalancesYear,

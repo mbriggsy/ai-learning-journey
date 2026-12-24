@@ -29,6 +29,8 @@ export interface CareOddsInput {
   readonly box: boolean
   /** …and the box that sells the home. */
   readonly sale: CareHomeSale | undefined
+  /** The plan is for one person: a care home is theirs alone. */
+  readonly forOne?: boolean
   readonly refiguring: boolean
 }
 
@@ -64,7 +66,9 @@ export function careOddsView(input: CareOddsInput): CareOddsView | null {
   } else if (other.count === withCare.count) lines.push(withCare.height > 0 ? slots.careOddsSame(withCare.count) : slots.careOddsSameAtFloor(withCare.count))
   else if (other.height !== null && other.height === withCare.height) lines.push(copy.careOddsTopCount)
   else if (!input.box && input.sale === undefined && other.height !== null && withCare.height > other.height) lines.push(copy.careOddsHigher)
-  const change = input.box && input.sale !== undefined ? copy.careOddsBoth : input.box ? copy.careOddsBox : input.sale !== undefined ? copy.careOddsSale : null
+  const one = input.forOne === true
+  const sells = input.sale !== undefined
+  const change = input.box && sells ? (one ? copy.careOddsBothOne : copy.careOddsBoth) : input.box ? (one ? copy.careOddsBoxOne : copy.careOddsBox) : sells ? (one ? copy.careOddsSaleOne : copy.careOddsSale) : null
   // With $0 kept the sale brings only its tax, which can't lift the bar.
   if (change !== null && !failed) lines.push(input.box || (input.sale?.amountReal ?? 0) > 0 ? `${change} ${copy.careOddsSaleHigher}` : change)
   if (named !== null && named.track === 'full') lines.push(slots.careOddsStyle(named.rule))

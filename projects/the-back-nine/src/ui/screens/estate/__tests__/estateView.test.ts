@@ -237,7 +237,8 @@ const dated = (seed: number): DatesOutcome => {
 it('every seed, both markets, with a home, a loan and a policy added: boxes add up, heirs add to theirs, and each figure is Cash Flows’', () => {
   let steps = 0
   let payouts = 0
-  for (const [key, seed] of Object.entries(DEV_SEEDS) as [string, ScenarioDraft][]) {
+  // A plan for one has one step (its own test, above).
+  for (const [key, seed] of (Object.entries(DEV_SEEDS) as [string, ScenarioDraft][]).filter(([, s]) => s.passed === undefined)) {
     const d: ScenarioDraft = {
       ...seed,
       ...home,

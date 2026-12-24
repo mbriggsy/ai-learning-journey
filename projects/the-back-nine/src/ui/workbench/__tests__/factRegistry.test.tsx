@@ -6,7 +6,8 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { DrawerFor } from '../../screens/profile/drawerHost'
-import { expensesView, familyView, goalsView, incomeView, netWorthView, savingsView, type AddItem, type CardsPageView, type DrawerTarget } from '../../screens/profile/profileView'
+import { drawerTargets } from './drawerTargets'
+import { expensesView, familyView, goalsView, incomeView, netWorthView, savingsView } from '../../screens/profile/profileView'
 import { profileStore } from '../../screens/profile/__tests__/profileStore'
 import { ACCOUNT_FACTS, DRAFT_FACTS, elsewhereFacts, INFLOW_FACTS, INHERITED_FACTS, LOAN_FACTS, PURCHASE_FACTS, shownFacts, YIELD_FORM_FACTS, type FactDrawerId } from '../factRegistry'
 import { FULL, GOVERNED, OWN_COVER } from './factDrafts'
@@ -34,31 +35,6 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'heirs',
   'own-rates',
 ]
-
-const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>
-  items.flatMap((i) => ('items' in i ? i.items.map((leaf) => leaf.target) : [i.target]))
-
-/** Every drawer the Profile pages offer over `d`: each card's, each Net Worth row's, each Add menu item's, Net Worth's
- *  balances button. */
-function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
-  const pages: readonly CardsPageView[] = [familyView(d), incomeView(d, false), savingsView(d, false), expensesView(d), goalsView(d, false)]
-  const worth = netWorthView(d, undefined, false)
-  const all = [
-    ...pages.flatMap((p) => [...p.cards.map((c) => c.target), ...(p.add === null ? [] : addTargets(p.add.items))]),
-    ...[...worth.investment.rows, ...worth.home.rows, ...worth.loans.rows].map((r) => r.target),
-    ...(worth.add === null ? [] : addTargets(worth.add.items)),
-    ...(worth.balances === null ? [] : [worth.balances.target]),
-    // Settings' one drawer of its own: every other drawer it opens is a Profile page's.
-    { kind: 'own-rates' } as const,
-  ]
-  const seen = new Set<string>()
-  return all.filter((t) => {
-    const k = JSON.stringify(t)
-    if (seen.has(k)) return false
-    seen.add(k)
-    return true
-  })
-}
 
 /** A couple who both work, the one household Income asks who keeps working after the first stop. */
 /** One of the two has passed: the questions at the foot of that person's drawer. */

@@ -2391,6 +2391,13 @@ const moved65Seed: PairDraft = {
   health: { ...retiredHealth.health, marketplaceQuoteYear: 2026, irmaaMagiSeed: [80_000, 80_000] },
 }
 
+/** `retired`'s couple after Sam passed in 2025, before starting Social Security: the plan for the one who is left. `retired` is
+ *  its unmarked control. The one left still working is the plant `passedworking`. */
+const passedSeed: PairDraft = { ...retiredOnTrack, passed: { personIndex: 1, year: SEED_BUILD_YEAR - 1, started: false } }
+
+/** The save, with its second person marked as passed in the plan's own first year. */
+const doctorPassed = (s: CurrentScenario): CurrentScenario => ({ ...s, passed: { personIndex: 1, year: s.startCalendarYear, started: true } })
+
 export const DEV_SEEDS = {
   retired: retiredOnTrack,
   date: withConfirmedW(stillWorking),
@@ -2501,6 +2508,7 @@ export const DEV_SEEDS = {
   datencguardrails: withConfirmedW(dateNcGuardrails),
   // U11's B12: `dateguardrails`' household on Floor and Ceiling, the still-working Floor and Ceiling chart's frame.
   datefloorceiling: withConfirmedW(dateFloorCeiling),
+  passed: passedSeed,
 } satisfies Record<string, PairDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS
@@ -3418,6 +3426,9 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   yearworkstyled: { base: 'dateguardrails', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   yeartwostops: { base: 'datetwostops', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   yearlines: { base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY },
+  // The plan for the one of a couple who is left: Alex still works, and Sam passed in the plan's first year, already paid by
+  // Social Security. Its twin with no pay is the seed `passed`.
+  passedworking: { base: 'date65', doctor: doctorPassed },
 }
 
 async function runPlantDevVault(key: string): Promise<PlantResult> {

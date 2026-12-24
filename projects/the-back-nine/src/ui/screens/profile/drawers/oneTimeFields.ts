@@ -250,6 +250,13 @@ export function storedSaleAt(d: ScenarioDraft, index: number | 'new'): OneTimeHo
 }
 
 /** The care card's own home sale, where the plan the run reads still counts it. */
+/** Under "What you paid for it", where one of the two has passed: half of a home the couple owned together, or all of one the late
+ *  one owned alone, takes its value on that day (26 U.S.C. §1014(a), §1014(b)(9), §2040(b)). B9 asks for the figure, so it says so
+ *  there and works nothing out. */
+export const paidLateLine = (d: ScenarioDraft): string | null => {
+  const late = lateIn(d)
+  return late === null ? null : slots.homeSalePaidLate(tablePerson(d, late, 0, 0))
+}
 export const countedCareSale = (d: ScenarioDraft): boolean => careHomeSaleOf(runsOn(d)) !== undefined
 
 /** A care sale that only the late one's care home counted sells nothing now, and its box is gone from the card. A plan holds one

@@ -2316,6 +2316,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     incomeLateAmount: slots.incomeLateAmount('Sam'),
     incomeLateAge: slots.incomeLateAge('Sam'),
     profileDepositsLate: slots.profileDepositsLate('Sam'),
+    homeSalePaidLate: slots.homeSalePaidLate({ mid: 'Sam', possessive: 'Sam’s' }),
     accountBasisLate: slots.accountBasisLate('Sam'),
     inheritedLeftToLegendOne: slots.inheritedLeftToLegendOne('Sam'),
     homeSaleLateTwoYears: slots.homeSaleLateTwoYears('500,000', 'Sam', 2027),

@@ -21,6 +21,7 @@ import { ProfileIcon } from '../profileIcons'
 import {
   buildSale,
   countedCareSale,
+  paidLateLine,
   deleteOneTime,
   homeAlsoKept,
   homeSaleDrawerFlag,
@@ -211,6 +212,7 @@ export function HomeSaleDrawer({
             />
             <div id={paidHelpId}>
               <HelpList lead={copy.homeSalePaidHelp} items={[copy.homeSalePaidOffCredit, copy.homeSalePaidOffDamage, copy.homeSalePaidOffRolled]} />
+              {paidLateLine(opened) === null ? null : <p className="text-label text-stone-600">{paidLateLine(opened)}</p>}
             </div>
           </div>
         </Fact>

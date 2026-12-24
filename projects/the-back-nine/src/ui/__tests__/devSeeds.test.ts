@@ -2554,7 +2554,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   it('every aged plant built through its OWN doctor reads not stale — its W rides the save untouched', () => {
     const plants = Object.entries(AGED_PLANTS)
     expect(plants.map(([k]) => k).sort()).toEqual([
-      'datearrived', 'datestale', 'rec', 'recbudget', 'recbudgetguardrails', 'recold', 'recpa', 'stale', 'statestale', 'wyclock',
+      'datearrived', 'datestale', 'passedworking', 'rec', 'recbudget', 'recbudgetguardrails', 'recold', 'recpa', 'stale', 'statestale', 'wyclock',
       'yearfailing', 'yearfailingentered', 'yearfailingwidest', 'yearlines', 'yearofftrack', 'yearpa', 'yearpafailing', 'yearpafailingone',
       'yearpaofftrackone', 'yearpaone', 'yearparec', 'yearparecone', 'yearpasurplus', 'yearrec', 'yearsurplus', 'yearsurpluswidest', 'yeartwostops', 'yearwork', 'yearworkstyled',
     ])

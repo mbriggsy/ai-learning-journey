@@ -255,6 +255,8 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   spousalStart: false,
   claimFullYear: false,
   spousalFullYear: false,
+  survivorStart: false,
+  survivorFullYear: false,
   earningsTestStep: false,
   medicareStarts: false,
   turns65: false,
@@ -519,8 +521,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       if (late !== undefined) {
         const was = survivorChecks(t - 1)
         const now = survivorChecks(t)
-        const code = was === 0 && now > 0 ? 'claim' : was > 0 && was < 12 && now === 12 && heldBack(t) === 0 ? 'claimFullYear' : undefined
-        if (code !== undefined && !starts.some((e) => e.code === code)) starts.push({ code, person: 0 })
+        const code = was === 0 && now > 0 ? 'survivorStart' : was > 0 && was < 12 && now === 12 && heldBack(t) === 0 ? 'survivorFullYear' : undefined
+        if (code !== undefined) starts.push({ code, person: 0 })
       }
       events.push(...starts)
       // A start only adds to the excess an earner's benefits absorb and never starts a credit, so with no start

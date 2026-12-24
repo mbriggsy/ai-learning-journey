@@ -89,13 +89,18 @@ function year0LoanDetails(d: ScenarioDraft): string[] {
 function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: number): string | null {
   switch (e.code) {
     case 'claim':
-      return slots.workingLedgerEventClaim(whoFor(d, e.person))
+      // Beside a survivor benefit, the line says which of the two it is.
+      return d.forOne !== undefined ? copy.workingLedgerEventOwnClaimOne : slots.workingLedgerEventClaim(whoFor(d, e.person))
     case 'spousalStart':
       return slots.workingLedgerEventSpousalStart(whoFor(d, e.person))
     case 'claimFullYear':
-      return slots.workingLedgerEventClaimFullYear(whoFor(d, e.person))
+      return d.forOne !== undefined ? copy.workingLedgerEventOwnFullYearOne : slots.workingLedgerEventClaimFullYear(whoFor(d, e.person))
     case 'spousalFullYear':
       return slots.workingLedgerEventSpousalFullYear(whoFor(d, e.person))
+    case 'survivorStart':
+      return copy.survivorBenefitStarts
+    case 'survivorFullYear':
+      return copy.workingLedgerEventSurvivorFullYear
     case 'medicareStarts':
       return slots.workingLedgerEventMedicareStarts(whoFor(d, e.person))
     case 'turns65':

@@ -4931,8 +4931,6 @@ export const copy = {
   healthHeroLineOne: 'in health premiums over your lifetime in the middle future, on top of your spending',
   healthHeroLineSteadyOne: 'in health premiums over your lifetime in the steady market, on top of your spending',
   healthHeroLineSteadyEssentialsOne: 'in health premiums over your lifetime in the steady market, on top of your Essential lines after you stop working',
-  healthMedicarePricedOne:
-    'Medicare’s premiums are Part B, any income surcharge, and a drug plan, Medigap or Medicare Advantage. B9 adds them on top of your spending.',
   healthOmissionsMarketplaceOne:
     'B9 also leaves out some things that could change what you pay. Copays and deductibles differ from plan to plan, and B9 uses only the medical costs you entered. Some states add their own help with premiums.',
   healthOmissionsOtherCoverOne:
@@ -6185,6 +6183,9 @@ export const copy = {
   careOddsBox: 'Your retirement expenses stop once everyone still living is in a care home.',
   careOddsSale: 'Your home sells once everyone still living is in a care home.',
   careOddsBoth: 'Your retirement expenses stop and your home sells once everyone still living is in a care home.',
+  careOddsBoxOne: 'Your retirement expenses stop once you are in a care home.',
+  careOddsSaleOne: 'Your home sells once you are in a care home.',
+  careOddsBothOne: 'Your retirement expenses stop and your home sells once you are in a care home.',
   careOddsSaleHigher: 'So the first bar can be higher.',
   careOddsFailed: 'B9 couldn’t work out your odds without the care cost.',
   cashFlowsColCare: 'Long\u2060-\u2060term care, part\u00a0of Spending',
@@ -6378,6 +6379,9 @@ export const copy = {
   trayRefusedAccountOwnerOne: 'This what-if adds an account, but you have stopped working. It would take no deposits, so B9 can’t run it.',
   stressTrayLongerLifeOne: 'You live longer than B9 estimates',
   survivorBenefitReplacesOwn: 'The survivor benefit from Social Security starts. It takes the place of your own benefit.',
+  workingLedgerEventOwnClaimOne: 'Your own Social Security benefit starts.',
+  workingLedgerEventOwnFullYearOne: 'Your own Social Security benefit pays you all year for the first time.',
+  workingLedgerEventSurvivorFullYear: 'The survivor benefit pays you all year for the first time.',
   survivorBenefitStarts: 'The survivor benefit from Social Security starts.',
   ownBenefitReplacesSurvivor: 'Your own Social Security takes the place of the survivor benefit.',
   // THE ENTRY SLICE, composed in LAST: the words the first-load chunk renders live in `entryCopy.ts` (see its
@@ -14037,6 +14041,8 @@ export const slots = {
   incomeLateAge: (mid: string): string => `Enter the age ${mid} would be that year.`,
   profileDepositsLate: (mid: string): string => `Deposits stopped when ${mid} passed, so there are none to enter.`,
   /** A brokerage account's cost basis: the part that was theirs takes its value on the day they passed (26 U.S.C. §1014). */
+  homeSalePaidLate: ({ mid, possessive }: { readonly mid: string; readonly possessive: string }): string =>
+    `If you owned this home with ${mid}, ${possessive} share can count at its value on the day ${mid} passed. This figure can then be higher than what you paid. If so, enter the new one.`,
   accountBasisLate: (mid: string): string => `Part of the cost basis may reset to the value on the day ${mid} passed. Ask your broker, and enter the new figure.`,
   inheritedLeftToLegendOne: (mid: string): string => `Who gets it now that ${mid} has passed?`,
   /** A home sold in the second year after: 26 U.S.C. §121(b)(4) counts 2 years from the day, B9 whole years. */

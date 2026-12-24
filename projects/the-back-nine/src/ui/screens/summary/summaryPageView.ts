@@ -10,7 +10,8 @@
  *
  * WHAT IS READ FROM WHERE. The odds, the strategy, the assumptions and the years read the ANSWER's own plan. What he
  * entered reads the plan as it stands, since a fact that moves no answer (a home's worth, a balance's date) never works it
- * out again. The two hold the same facts wherever this page draws, because it draws only a finished answer.
+ * out again. The two hold the same facts wherever this page draws, because it draws only a finished answer. Where one of a
+ * couple has passed, both are the plan for the one left, and what was entered reads the stored plan of two, as Profile does.
  *
  * ONLY A FINISHED ANSWER PRINTS ({@link summaryGate}). Until then the page holds no figure at all, so the browser's own
  * Print can't put a half-worked answer on paper either. And it only ever takes your plan: no what-if reaches this file.
@@ -104,6 +105,8 @@ export interface SummaryPageView {
 
 export interface SummaryPageInput {
   readonly snapshot: MemoryModelSnapshot
+  /** The stored plan of two, where `snapshot.draft` is the plan for the one left. */
+  readonly typed?: ScenarioDraft
   readonly wallCalendarYear: number
   readonly todayEpochDay: number
   readonly agedBalancesYear: number | undefined
@@ -278,7 +281,7 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
   })
   if (table.body.kind !== 'table') return null
 
-  const names = plan.people.map((p) => (p.name ?? '').trim()).filter((n) => n !== '')
+  const names = (plan.forOne !== undefined ? [plan.forOne.leftName ?? ''] : plan.people.map((p) => (p.name ?? '').trim())).filter((n) => n !== '')
   return {
     names: names.length === 0 ? null : names.join(' and '),
     printed: printedToday(),
@@ -302,7 +305,7 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
         ring.ruleClause,
       ]),
     },
-    entered: enteredGroups(draft, input, snap.invested),
+    entered: enteredGroups(input.typed ?? draft, input, snap.invested),
     strategy: rows.methodology.filter((r) => STRATEGY_SEATS.has(r.seat)).map(rowCard),
     years: {
       above: paperLines([...table.lines, rule === null ? null : slots.paperTableStyle(rule, years.meta.track), copy.displayTodaysDollarsLine]),

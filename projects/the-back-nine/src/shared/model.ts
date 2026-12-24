@@ -3844,6 +3844,9 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
    *  of a member's own claim, or of a spousal benefit that started on its own. */
   'claimFullYear',
   'spousalFullYear',
+  /** On a run of one person with a late spouse's record: the survivor benefit starts, and the first year it pays all twelve. */
+  'survivorStart',
+  'survivorFullYear',
   /** The earnings test holds back a different amount, releases what it held, or a credit for held-back months
    *  starts — a move no start explains. Named beside a start when the start cannot explain it: a release (some
    *  EARNER's charged excess falls — never read off the household's held-back figure, which a claim held in

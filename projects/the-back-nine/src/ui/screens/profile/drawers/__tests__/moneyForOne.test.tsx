@@ -231,6 +231,7 @@ describe.each([
     // The gain is over $500,000 in every year here. The run leaves out $500,000 in 2027, the year after, and $250,000 from 2028.
     const said = (year: number): string => {
       const text = open({ ...retired, oneTimeInflows: [SALE(year)] }, { kind: 'home-sale', index: 0 }).text()
+      expect(text).toContain(slots.homeSalePaidLate({ mid: name, possessive: `${name}’s` }))
       cleanup()
       return text
     }

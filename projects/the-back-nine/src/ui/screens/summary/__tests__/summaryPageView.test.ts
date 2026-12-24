@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { planForOne } from '@intake/planForOne'
 import { isDateRoute } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { simulate } from '@engine/simulate'
@@ -205,14 +206,31 @@ describe('no sentence on paper points at a screen', () => {
   it('on every dev household, whatever it entered', () => {
     // Each on its own years: its year notes and its table's notes are the household's, not a stand-in's.
     const found = Object.keys(DEV_SEEDS).flatMap((key) => {
-      const draft = resolveDevSeed(key)!
+      const typed = resolveDevSeed(key)!
+      const draft = planForOne(typed)
       // One that owes a fact never prints.
       if (answerOwed(draft)) return []
       const own = { ...(isDateRoute(draft) ? WORKING : PLAIN), draft } as Answered
-      const page = pageOf(inputFor(own))
+      const page = pageOf({ ...inputFor(own), typed })
       return wordsOf(page).filter((w) => (POINTS.test(w) || TELLS.test(w)) && !HERE.test(w)).map((w) => `${key}: ${w}`)
     })
     expect(found).toEqual([])
+  })
+
+  /** What no sentence for the one who is left says (`passedWords.test.tsx` has the pages). */
+  const TWO = /\b(both|each|one|either|neither|first|second|last|other|two) of you\b|you both|\bon your own\b|everyone still|your spouse|widow|survivor(?! benefit)|deceased|\bdead\b/i
+
+  it.each([0, 1] as const)('on every dev household with person %s passed, and none speaks to two people', (late) => {
+    const found = Object.keys(DEV_SEEDS).flatMap((key) => {
+      const typed: ScenarioDraft = { ...resolveDevSeed(key)!, passed: { personIndex: late, year: 2026, started: true } }
+      if (answerOwed(typed)) return []
+      const plan = planForOne(typed)
+      const own = { ...(isDateRoute(plan) ? WORKING : PLAIN), draft: plan } as Answered
+      const page = pageOf({ ...inputFor(own), typed })
+      expect(page.names, key).toBe(typed.people[1 - late]!.name?.trim() || null)
+      return wordsOf(page).filter((w) => ((POINTS.test(w) || TELLS.test(w)) && !HERE.test(w)) || TWO.test(w)).map((w) => `${key}: ${w}`)
+    })
+    expect([...new Set(found.map((f) => f.replace(/^\w+: /, '')))]).toEqual([])
   })
 
   it('on the plans read with a spending style', () => {

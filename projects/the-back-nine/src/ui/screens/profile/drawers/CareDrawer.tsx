@@ -33,7 +33,7 @@ import {
   type CareSaleForm,
 } from './careFields'
 import { saveEdit } from './drawerSave'
-import { careSaleStateLine, homeAlsoKept } from './oneTimeFields'
+import { careSaleStateLine, homeAlsoKept, paidLateLine } from './oneTimeFields'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
 import { HelpList } from './HelpList'
@@ -235,6 +235,7 @@ function CareSaleFields({ draft, sale, readOnly, errors, onSet }: {
         <MoneyInput label={copy.homeSalePaidLabel} describedByIds={paidHelpId} value={sale.paidDollars} {...money} {...err('paidDollars')} onCommit={(paidDollars) => onSet('paidDollars', { paidDollars })} />
         <div id={paidHelpId}>
           <HelpList lead={copy.homeSalePaidHelp} items={[copy.homeSalePaidOffCredit, copy.homeSalePaidOffDamage, copy.homeSalePaidOffRolled]} />
+          {paidLateLine(draft) === null ? null : <p className="text-label text-stone-600">{paidLateLine(draft)}</p>}
         </div>
       </div>
       <ChoiceGroup<YesNo>

@@ -127,11 +127,11 @@ describe('Stress Test and the tray', () => {
     expect(label(couple)).toBe(copy.stressTrayLongerLife)
   })
   it('the surcharge line names nobody: one person pays it', () => {
-    const place = { year: 2027, value: 109_000, medicare: { monthly: 81, billYear: 2029, enrolled: [0] } }
+    const place = { year: 2027, value: 111_000, medicare: { monthly: 81, billYear: 2029, enrolled: [0] } }
     expect(conversionLineDetail('medicare-1', place, [undefined])).toBe(
-      '$109,000 of income for Medicare in 2027. Over that, the surcharge is about $81 a month on the 2029 bill. Both in today’s dollars.',
+      '$111,000 of income for Medicare in 2027. Over that, the surcharge is about $81 a month on the 2029 bill. Both in today’s dollars.',
     )
-    expect(conversionLineDetail('medicare-1', place, ['Alex', 'Sam'])).toBe(slots.trayRothLineDetailMedicare('109,000', 2027, '81', 2029, 'Alex', false))
+    expect(conversionLineDetail('medicare-1', place, ['Alex', 'Sam'])).toBe(slots.trayRothLineDetailMedicare('111,000', 2027, '81', 2029, 'Alex', false))
   })
   it('a new loan is theirs with no owner asked, and a new account they can’t fill is refused in words for one', () => {
     expect(trayLoanFormFrom(undefined, { year: 2026, month: 5 }, true).owner).toBe('first')

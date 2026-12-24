@@ -279,7 +279,8 @@ const readingThroughTheWire = (d: ScenarioDraft, key: string): SurvivorReading =
 
 describe('the survivor card’s spending-basis line on every household that renders the card', { timeout: 240_000 }, () => {
   it('the census: the rows are exactly the spine dev seeds and the spine vault plants — a new one of either must add its row', () => {
-    const spineSeeds = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => buildSpineParams(DEV_SEEDS[k]) !== null)
+    // A run of one person has no survivor, so no card.
+    const spineSeeds = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => buildSpineParams(DEV_SEEDS[k])?.people.length === 2)
     expect(ROWS.filter((r) => !r.key.startsWith('vault:')).map((r) => r.key).sort()).toEqual([...spineSeeds].sort())
     expect(spineSeeds).toHaveLength(41)
     // Every registered plant over a spine base renders the card, so each needs a row, doctored as the

@@ -71,6 +71,7 @@ export function PurchaseDrawer({ at, model, open, readOnly, leaveAsk, onClose, o
           {line}
         </p>
       ))}
+      <p className="text-body text-stone-900">{copy.purchaseBorrow}</p>
       <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900">{copy.purchaseNoDoubleCount}</p>
       <p className="text-label text-stone-600">
         {copy.purchaseCash} {copy.purchaseKept}

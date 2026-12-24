@@ -3595,7 +3595,7 @@ export const copy = {
   // --- A purchase the what-if adds (its boxes are Goals' own, `purchase*`) ---
   trayAddPurchase: 'A purchase',
   trayPurchaseTitle: 'A purchase in this what-if',
-  trayPurchaseBorrow: 'If you borrow for it, enter only the part you pay yourself. Add the rest as a loan.',
+  trayPurchaseBorrow: 'If you borrow for it, enter only the part you don’t borrow. Add the rest as a new loan.',
   trayPurchaseNoDoubleCount: 'If your expenses already hold this cost, don’t add it here. B9 adds this one on top.',
   trayRefusedPurchaseThere: 'A purchase this what-if adds is already in your plan, so B9 can’t run it.',
   // --- Act 6 · RC5, the plan list and kept what-ifs (`planListView.ts`, `PlanListDrawer.tsx`) and the two pickers ---
@@ -5344,6 +5344,7 @@ export const copy = {
   purchaseRowWhen: 'You pay',
   purchaseCash: 'B9 charges the whole cost that year. What your income does not cover comes from your savings.',
   purchaseKept: 'It counts as an essential, so a spending style never cuts it. It stays the same when one of you is on your own.',
+  purchaseBorrow: 'If you borrow for it, enter only the part you don’t borrow. Add the loan under Profile → Net Worth.',
   purchaseNoDoubleCount: 'If your expenses already hold this cost, take it out there. B9 adds this one on top.',
   cashFlowsColPurchases: 'Purchases, part of Spending',
   cashFlowsPurchasesNote: 'These are your purchases, in the years you pay for them.',
@@ -5368,6 +5369,8 @@ export const copy = {
   careOnTopNote: 'B9 adds your long-term care cost in the last years of life.',
   // The same two lines on a plan with a purchase still to pay for.
   purchasesOnTopNote: 'B9 adds your purchases in the years you pay for them.',
+  // The survivor row's own line in the one half whose what-if adds the only purchase there is.
+  purchasesWhatIfNote: 'B9 charges this what-if’s purchases in the years you pay for them.',
   // Health Care's two bars (long-term care's extras, A): the plan with its care cost beside the plan without it.
   careOddsTitle: 'Your odds with and without long-term care',
   careOddsWith: 'With care',
@@ -6612,7 +6615,7 @@ export interface RulePlanNothing {
 
 /** What cures an added purchase whose year the plan never charges. It names the purchase, since the what-if has a year and a
  *  Delete of its own, and the way there: a refusal prints on pages whose what-if is not the one open in the tray. */
-const FIX_ADDED_PURCHASE = 'Open this what-if on Probability. In Action items, change that purchase’s year, or delete the purchase.'
+const FIX_ADDED_PURCHASE = 'In Action items, change that purchase’s year, or delete the purchase. If this what-if isn’t open there, first open it on Probability.'
 
 /** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
  *  blank only the premiums are taken out (the whole-file review, 2026-12-16; {@link MEDICAL_STILL_TO_PAY}). */
@@ -9976,9 +9979,9 @@ export const slots = {
   trayPurchaseTwin: (name: string, words: string): string => `Your plan already has “${name}”: ${words}. This what-if adds another one.`,
   /** An added purchase whose first year the plan never charges. `repeats`: it comes more than once. */
   trayRefusedPurchaseBefore: (name: string, year: number, repeats: boolean): string =>
-    `“${name}” ${repeats ? 'starts' : 'is'} in ${year}, before your plan starts, so B9 can’t run this what-if. ${FIX_ADDED_PURCHASE}`,
+    `This what-if ${repeats ? 'first pays' : 'pays'} for “${name}” in ${year}, before your plan starts, so B9 can’t run it. ${FIX_ADDED_PURCHASE}`,
   trayRefusedPurchaseAfter: (name: string, year: number, repeats: boolean): string =>
-    `“${name}” ${repeats ? 'starts' : 'is'} in ${year}, after your plan ends, so B9 can’t run this what-if. ${FIX_ADDED_PURCHASE}`,
+    `This what-if ${repeats ? 'first pays' : 'pays'} for “${name}” in ${year}, after your plan ends, so B9 can’t run it. ${FIX_ADDED_PURCHASE}`,
   trayRefusedLoanPayment: (name: string, payment: string): string => `Your plan now pays $${payment} a month on “${name}”. This what-if pays less, so B9 can’t run it.`,
   trayRefusedLoanYear: (name: string, end: number): string => `Your plan now ends “${name}” in ${end}, before this what-if does, so B9 can’t run it.`,
   trayRefusedLoanYearPaid: (name: string, end: number): string => `This what-if’s payment ends “${name}” in ${end}, before its early year, so B9 can’t run it.`,

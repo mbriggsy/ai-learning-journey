@@ -258,7 +258,7 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     const seen = (draft: ScenarioDraft) => reads(probabilityView(input(snap(draft, headlineAnswer(draft, RETIRED_RUN)), { whatIf: { pick: 'new', bundle: [{ kind: 'new-purchase', purchase: boat }], view: readyView(plan, plan, headlineExtras(RETIRED_RUN)) } })))
     const v = seen(RETIRED)
     const notes = (side: 'alternative' | 'compared') => v.halves[side].rows.find((r) => r.kind === 'survivor')?.notes
-    expect(notes('alternative')).toEqual([copy.purchasesOnTopNote])
+    expect(notes('alternative')).toEqual([copy.purchasesWhatIfNote])
     expect(notes('compared')).toEqual([])
     expect(v.sharedNotes?.[0]).toBe(spendingBasisLine(sr.spendingBasis, null))
     expect(seen({ ...RETIRED, purchases: [{ ...boat, id: 'own' }] }).sharedNotes?.[0]).toBe(spendingBasisLine(sr.spendingBasis, null, false, false, true))

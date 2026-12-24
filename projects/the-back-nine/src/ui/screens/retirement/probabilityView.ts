@@ -2205,7 +2205,7 @@ interface SurvivorLineFacts {
 }
 
 /** The purchases line of a half whose what-if adds the only one, beside a spending figure that leaves it out. */
-const purchaseAddedNote = (basis: string | null, line: SurvivorLineFacts): string | null => (basis !== null && line.purchaseAdded === true ? copy.purchasesOnTopNote : null)
+const purchaseAddedNote = (basis: string | null, line: SurvivorLineFacts): string | null => (basis !== null && line.purchaseAdded === true ? copy.purchasesWhatIfNote : null)
 
 /** The survivor row: its count, then the lines that say what the survivor spends and how their income steps down. */
 function survivorRow(count: string, meta: NonNullable<ReadingRow['rule']>['survivor'] | undefined, notes: readonly (string | null)[]): ReadingRow {

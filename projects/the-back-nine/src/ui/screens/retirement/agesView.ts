@@ -4,6 +4,7 @@
  * that the search did not give it.
  */
 import type { ScenarioDraft } from '@store/memoryModel'
+import { SS_CLAIM_MAX } from '@intake/sanity'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar } from '../../money'
 import { lastingPer100 } from '../../runOutShare'
@@ -62,8 +63,9 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
   if (pairs.kind === 'none') return { kind: 'none' }
   const people = claimPeople(draft)
   if (pairs.kind === 'plan-left-out') {
-    const [lower, higher] = [people[pairs.personIndex]!.words, people[1 - pairs.personIndex]!.words]
-    return { kind: 'words', lines: [slots.claimsSearchBlocked(lower.mid, lower.you, higher.mid, higher.you)] }
+    const [spouse, other] = [people[pairs.personIndex]!, people[1 - pairs.personIndex]!]
+    const at = spouse.currentAge + (other.planAge - other.currentAge)
+    return { kind: 'words', lines: [slots.claimsSearchBlocked(spouse.words, other.words.mid, other.words.you, at > SS_CLAIM_MAX ? null : at)] }
   }
   const inPairs = bothChoose(pairs)
   if (state.kind === 'unavailable') return { kind: 'words', lines: [copy.claimsSearchUnavailable] }

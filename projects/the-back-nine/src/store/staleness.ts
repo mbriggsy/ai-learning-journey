@@ -415,8 +415,9 @@ const narrowerRead = (a: ExposureRead, b: ExposureRead): ExposureRead =>
   a === 'unpriced' || b === 'unpriced' ? 'unpriced' : a === 'unknown' || b === 'unknown' ? 'unknown' : 'priced'
 
 /** The ONE order the named families are spoken in — Medicare LAST (its phrase carries its own
- *  trailing clause). Exhaustive: every family appears exactly once (a shape test pins it). */
-export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'aca', 'socialSecurity', 'spending', 'medicare']
+ *  trailing clause), and Social Security before the marketplace, or "the cost of" would speak for both.
+ *  Exhaustive: every family appears exactly once (a shape test pins it). */
+export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'socialSecurity', 'aca', 'spending', 'medicare']
 
 export interface ExpiredBudgetLine {
   /** Index into the persisted `budget` array (the re-confirm names the line). */

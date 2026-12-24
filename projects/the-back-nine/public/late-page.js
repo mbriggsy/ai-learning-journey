@@ -1,6 +1,6 @@
 /**
- * THE WHITE-PAGE NET. Every load of B9 starts this small file first, on its own. If the app has drawn nothing a few
- * seconds later, it says so in plain words and offers one button that loads B9 again from the server.
+ * THE WHITE-PAGE NET. Every load of B9 starts this small file first, on its own. Whenever the app has shown nothing for
+ * a few seconds, it says so in plain words and offers one button that loads B9 again from the server.
  *
  * Why it exists: once, after "Refresh now", the page stayed white for 30 seconds with no error logged (2026-12-23), and
  * the cause was never found. So this net leans on nothing the app needs:
@@ -10,14 +10,22 @@
  * - It is styled through `element.style`, which the page's strict CSP allows (an inline `<style>` it would not).
  * - It draws beside `#root`, never inside it. If the app draws after all, the net leaves.
  *
- * NOTHING HERE CLEARS STORAGE AND NOTHING RELOADS BY ITSELF. The button drops the service worker's registration (its
- * copy of the APP, never the saved plan or the kept entries) so that the reload reads the server. It does that only once
- * the server has answered: with no server, that copy is the only B9 there is, and a plain reload keeps it.
+ * NOTHING HERE TOUCHES THE SAVED PLAN OR THE KEPT ENTRIES (IndexedDB), AND NOTHING RELOADS BY ITSELF. The button drops
+ * the service worker and its copy of the APP's own files, so that the reload reads the server and a bad copy can't come
+ * back. It does that only once the server has answered: with no server, that copy is the only B9 there is. If the app
+ * draws while the button works, the reload is off: he may be typing.
+ *
+ * WHAT IT CAN'T COVER: a worker that never answers for the page itself. Then no page arrives to carry this file. After
+ * "Refresh now" the old page stays on the screen; a new tab waits until the browser gives up on the worker.
  */
 ;(() => {
-  const WAIT_MS = 6000
+  const TICK_MS = 250
+  /** Six seconds, counted in ticks: a sleeping laptop or a background tab must not count as time spent white. */
+  const WAIT_TICKS = 24
   const ANSWER_MS = 4000
-  const started = performance.now()
+  let page = null
+  let opened = false
+  let blankTicks = 0
 
   const missingStyles = () => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) => link.sheet === null)
 
@@ -43,11 +51,14 @@
       if (answer.ok) {
         const all = await within(ANSWER_MS, navigator.serviceWorker.getRegistrations())
         await within(ANSWER_MS, Promise.all(all.map((r) => r.unregister())))
+        // Cache Storage holds the app's own files alone; his entries live in IndexedDB.
+        const kept = await within(ANSWER_MS, caches.keys())
+        await within(ANSWER_MS, Promise.all(kept.map((name) => caches.delete(name))))
       }
     } catch {
       // No server, or no service worker to drop: the reload below is still the best next step.
     }
-    location.reload()
+    if (page !== null) location.reload()
   }
 
   const make = (tag, text, style) => {
@@ -65,12 +76,12 @@
       link.addEventListener('load', () => { link.media = 'all' }, { once: true })
       link.media = 'print'
     }
-    const page = make('main', '', {
+    const main = make('main', '', {
       position: 'fixed', inset: '0', zIndex: '100', display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
       padding: '64px 16px 24px', overflow: 'auto', background: '#f6f4f1', color: '#1c1917',
       font: "400 16px/1.5 'Figtree Variable', ui-sans-serif, system-ui, sans-serif",
     })
-    page.id = 'late-page'
+    main.id = 'late-page'
     const card = make('div', '', {
       display: 'flex', flexDirection: 'column', gap: '24px', boxSizing: 'border-box', width: '100%', maxWidth: '480px',
       padding: '32px', background: '#ffffff', border: '1px solid #d8d2c8', borderRadius: '12px',
@@ -81,28 +92,38 @@
     })
     button.type = 'button'
     button.addEventListener('click', () => {
-      button.disabled = true
-      button.textContent = 'Loading B9…'
-      button.style.cursor = 'default'
+      // Never `disabled`: that would drop a keyboard's place on the page.
+      if (button.getAttribute('aria-disabled') === 'true') return
+      button.setAttribute('aria-disabled', 'true')
+      Object.assign(button.style, { cursor: 'default', opacity: '0.6' })
+      title.textContent = 'Loading B9…'
       void loadFromServer()
     })
+    const title = make('p', opened ? 'This page has not opened yet.' : 'B9 has not opened yet.', { margin: '0 0 8px', fontSize: '22px', lineHeight: '1.3', fontWeight: '600' })
     const words = make('div', '', {})
     words.setAttribute('role', 'alert')
     words.append(
-      make('p', 'B9 has not opened yet.', { margin: '0 0 8px', fontSize: '22px', lineHeight: '1.3', fontWeight: '600' }),
-      make('p', 'Reload the page to load B9 again. That deletes nothing you saved or entered.', { margin: '0' }),
+      title,
+      // Once B9 has been open, the page may have held an entry he had not saved.
+      make('p', `Reload the page to load B9 again. That deletes nothing you saved${opened ? '' : ' or entered'}.`, { margin: '0' }),
     )
     card.append(make('h1', 'The Back Nine', { margin: '0', fontSize: '22px', lineHeight: '1.3', fontWeight: '600', color: '#5c4c64' }), words, button)
-    page.append(card)
-    document.body.append(page)
-    return page
+    main.append(card)
+    document.body.append(main)
+    // The app may be drawn under the net with no styles: only the net takes the keyboard.
+    document.getElementById('root')?.setAttribute('inert', '')
+    return main
   }
 
-  let page = null
-  const watch = setInterval(() => {
-    if (drawn() && missingStyles().length === 0) {
-      clearInterval(watch)
-      page?.remove()
-    } else if (page === null && document.body !== null && performance.now() - started > WAIT_MS) page = show()
-  }, 250)
+  setInterval(() => {
+    // Once it has opened, a later screen may bring a stylesheet of its own: its words are enough.
+    if (drawn() && (opened || missingStyles().length === 0)) {
+      opened = true
+      blankTicks = 0
+      if (page === null) return
+      page.remove()
+      page = null
+      document.getElementById('root')?.removeAttribute('inert')
+    } else if (page === null && document.body !== null && ++blankTicks >= WAIT_TICKS) page = show()
+  }, TICK_MS)
 })()

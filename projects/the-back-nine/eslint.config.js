@@ -203,7 +203,7 @@ export default tseslint.config(
     files: ['public/*.js'],
     languageOptions: {
       globals: Object.fromEntries(
-        ['clearInterval', 'document', 'fetch', 'location', 'navigator', 'NodeFilter', 'performance', 'self', 'setInterval', 'setTimeout'].map((name) => [name, 'readonly']),
+        ['caches', 'document', 'fetch', 'location', 'navigator', 'NodeFilter', 'self', 'setInterval', 'setTimeout'].map((name) => [name, 'readonly']),
       ),
     },
   },

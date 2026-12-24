@@ -179,6 +179,12 @@ test.describe('"Refresh now" never ends on a white page', () => {
     await expect(page.getByRole('button', { name: copy.coldStartResume })).toBeVisible({ timeout: 30_000 })
     await expect(net(page)).toHaveCount(0)
     expect(await held(page)).toBe(before)
+
+    // The next visit has a worker again, and the bad copy is not in it.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await page.reload()
+    await expect(page.getByRole('button', { name: copy.coldStartResume }), 'the bad copy came back').toBeVisible({ timeout: 5_000 })
+    expect(await held(page)).toBe(before)
   })
 
   test('a service worker that gets stuck once the page is out: the net, then B9 from the server', async ({ page }) => {
@@ -209,6 +215,37 @@ test.describe('"Refresh now" never ends on a white page', () => {
     release()
     await expect(net(page)).toHaveCount(0, { timeout: 10_000 })
     await expect(page.getByRole('button', { name: copy.coldStartBegin })).toBeVisible()
+  })
+
+  test('an app that opens while the button works: no reload over what he types', async ({ page }) => {
+    let letTheAppIn = () => {}
+    const app = new Promise<void>((resolve) => (letTheAppIn = resolve))
+    let answer = () => {}
+    const server = new Promise<void>((resolve) => (answer = resolve))
+    await page.route('**/assets/main-*.js', async (route) => (await app, route.continue()))
+    await page.route('**/late-page.js?server', async (route) => (await server, route.continue()))
+    let loads = 0
+    page.on('domcontentloaded', () => loads++)
+    void page.goto(home.address).catch(() => {})
+    await net(page).getByRole('button').click({ timeout: 20_000 })
+    letTheAppIn()
+    await page.getByRole('button', { name: copy.coldStartBegin }).click()
+    const name = page.getByRole('dialog').getByLabel(copy.setupNameYou, { exact: true })
+    await name.fill('Pat')
+    const before = loads
+    answer()
+    await page.waitForTimeout(3_000)
+    await expect(name, 'the page reloaded over a typed name').toHaveValue('Pat')
+    expect(loads).toBe(before)
+  })
+
+  test('a screen that never arrives after B9 has opened: the net', async ({ page }) => {
+    await page.route('**/assets/IntakeApp-*.js', () => {})
+    await page.goto(home.address, { waitUntil: 'commit' })
+    await expect(page.getByRole('button', { name: copy.coldStartBegin })).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(1_000) // the net looks four times a second: let it see B9 open
+    await page.getByRole('button', { name: copy.coldStartBegin }).click()
+    await expect(net(page).getByRole('alert'), 'the page stayed white and said nothing').toContainText('This page has not opened yet.', { timeout: 20_000 })
   })
 
   test('a browser that never answers for the saved plan: the net, then B9', async ({ page }) => {

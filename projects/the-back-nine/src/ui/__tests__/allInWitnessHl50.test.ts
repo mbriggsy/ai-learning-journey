@@ -19,9 +19,9 @@
  * statistic. The shipped `selectRecommendation` must crown the RANKING seed-set's (A) arm.
  *
  * RE-MEASURED 2026-12-24 (ledger v30: cash earns its own return; v29 before it, a retired year's income), survivors of
- * 16,000. No $100 from $46,000 to $50,500 crowns bracket-fill:0 on both seeds with seed A tied, so each seed's crown is pinned:
+ * 16,000. At v29 no $100 from $46,000 to $50,500 crowned bracket-fill:0 on both seeds with seed A tied, so each seed's crown is pinned:
  *   · seed A: the household's own plan / pre-tax-first:0 / bracket-fill:0 all 15,988: Tier 2 crowns bracket-fill:0;
- *   · seed B: the own plan 15,990, bracket-fill:0 15,989, pre-tax-first:0 15,987: Tier 1 crowns the own plan, by one future;
+ *   · seed B: the own plan 15,991, bracket-fill:0 15,989, pre-tax-first:0 15,988: Tier 1 crowns the own plan, by two futures;
  *   · on both seeds bracket-fill:0 is the crown of the plans with no conversion, and the ptf/bf inversion — the witness's
  *     subject — holds. The shipped selection (seed A ranks) crowns bracket-fill:0.
  */
@@ -110,8 +110,8 @@ describe('the hl50 witness — a live ACA household where income tax and all-in 
       const ptf = runs.find((r) => r.id === PRE_TAX_FIRST)!
       const bf = runs.find((r) => r.id === BRACKET_FILL)!
       // Tier 1 never favours pre-tax-first; on seed A (the RANKING seed-set) survival is EQUAL, so the
-      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-23:
-      // bf leads by two paths, 15,989 of 16,000 against ptf's 15,987.)
+      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-24:
+      // bf leads by one path, 15,989 of 16,000 against ptf's 15,988.)
       expect(bf.dist.survivalFraction, `seed ${seed}: bracket-fill survives at least as often`).toBeGreaterThanOrEqual(ptf.dist.survivalFraction)
       if (seed === seedA) expect(ptf.dist.survivalFraction, 'seed A: equal survival (Tier 2 decides)').toBe(bf.dist.survivalFraction)
       const allIn = paired(allInOf(ptf.dist), allInOf(bf.dist))

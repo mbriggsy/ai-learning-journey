@@ -36,7 +36,7 @@ export type AgesView =
       readonly planNotes: readonly string[]
       /** The same notes for his window, where the answer is one frame: what B9 did not try, what the count leaves out and what
        *  a figure can't be read without stay in sight, and the rest is the closed row's paragraphs. Every note above is in one
-       *  of the two. */
+       *  of the two, the spending style's split between them. */
       readonly wide: { readonly inSight: readonly string[]; readonly counted: readonly (readonly string[])[] }
       /** The pair to try, or null where the plan's own ages stand. */
       readonly found: Ages | null
@@ -56,11 +56,13 @@ export interface AgesViewInput {
   readonly ruleClause: string | null
   /** The style's line with its scope alone (`planRuleScopeAlone`), for the paragraph in sight. */
   readonly ruleAlone: string | null
+  /** The rest of that line (`planRuleScopeReason`), for the closed row under it: the scope is said once. */
+  readonly ruleReason: string | null
   /** A finger is the main pointer (`coarsePointer`): the search has fewer workers there, and the offer says how long. */
   readonly touch: boolean
 }
 
-export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, touch }: AgesViewInput): AgesView {
+export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, ruleReason, touch }: AgesViewInput): AgesView {
   const pairs = agePairs(draft, planClockYears)
   if (pairs.kind === 'none') return { kind: 'none' }
   const people = claimPeople(draft)
@@ -82,7 +84,7 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
     const line = stage === 'first-look' ? slots.claimsSearchLooking(done, of, inPairs) : slots.claimsSearchCounting(done, of, inPairs)
     return { kind: 'running', line, short: slots.claimsSearchShort(done, of), done, of }
   }
-  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, touch })
+  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, ruleReason, touch })
 }
 
 function resultView(r: AgesResult, input: AgesViewInput): AgesView {
@@ -142,7 +144,7 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
   const stopShown = stop !== null && !stop.isDate ? [stop.line] : []
   const wide = {
     inSight: [...(disagrees ? [twoSets] : []), ...reading, ...leftOut, ...stopShown, ...state, ...(input.ruleAlone !== null ? [input.ruleAlone] : [])],
-    counted: [[tried, ...counted.filter((l) => !(disagrees && l === twoSets)), copy.claimsSearchRestStays], [...runs.filter((l) => !stopShown.includes(l)), ...rule]],
+    counted: [[tried, ...counted.filter((l) => !(disagrees && l === twoSets)), copy.claimsSearchRestStays], [...runs.filter((l) => !stopShown.includes(l)), ...(input.ruleReason !== null ? [input.ruleReason] : [])]],
   }
   return { kind: 'result', hero: r.found === null ? copy.claimsSearchHeroStands : agesWords(r.found.ages), lines, table, notes: [tried, ...leftOut, ...counted, ...reading, copy.claimsSearchRestStays], planNotes: [...runs, ...state, ...rule], wide, found: r.found?.ages ?? null }
 }

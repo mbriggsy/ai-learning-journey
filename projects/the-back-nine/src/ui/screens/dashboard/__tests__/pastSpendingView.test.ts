@@ -221,16 +221,85 @@ describe('Past Spending — the ways he can enter Retirement expenses', () => {
 })
 
 describe('Past Spending — the words lead’s two', () => {
-  it('a couple still working: $0 on a line they pay for only later hides the $720 of groceries, and the page says so', () => {
-    const travel = line({ id: 'travel', label: 'Travel', annualAmountReal: 12_000 })
-    const d: ScenarioDraft = { ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, travel], people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]] }
-    const past = withPast(d, [...CATEGORIES, { n: 6, name: 'Travel', lineId: 'travel' }], MONTHS.map((m) => ({ ...m, spent: [...m.spent, [6, 0] as const] })))
-    const v = viewOf(past)
-    // 20,240 spent, beside 19,200 + 12,000 = 31,200.
-    expect(v.answer[0]).toBe('That is $10,960 less than the $31,200 a year in Retirement expenses.')
-    expect(rows(v)[0]![3]).toBe('$60 more a month / $720 more a year')
-    expect(v.answer).toContain(copy.pastSpendStillWorking)
-    expect(viewOf({ ...past, people: COUPLE.people }).answer).not.toContain(copy.pastSpendStillWorking)
+  const TRAVEL = line({ id: 'travel', label: 'Travel', annualAmountReal: 12_000 })
+  const works = (d: ScenarioDraft): ScenarioDraft => ({ ...d, people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]] })
+  /** The couple with $12,000 a year of travel, and what they typed for it in each of the twelve months. */
+  const travelling = (typedFor: (k: number) => number, months: readonly PastMonth[] = MONTHS): ScenarioDraft =>
+    withPast({ ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, TRAVEL] }, [...CATEGORIES, { n: 6, name: 'Travel', lineId: 'travel' }], months.map((m, k) => ({ ...m, spent: [...m.spent, [6, typedFor(k)] as const] })))
+  const LEFT = 'B9 does not compare “Travel” until you spend on it. Retirement expenses hold $12,000 a year for it.'
+
+  it('a couple still working: $0 all year on a line they pay for only later is in neither total, and it is named', () => {
+    const v = viewOf(works(travelling(() => 0)))
+    // 20,240 spent, beside 19,200 and not 31,200: the $1,040 they overspent, never $10,960 less.
+    expect(v.answer).toEqual(['That is $1,040 more than $19,200 a year, the part of Retirement expenses B9 compares.', '$540 of what you spent is not in that $19,200.', LEFT, copy.pastSpendStillWorking])
+    expect(rows(v)[3]).toEqual(['Travel', '$0 a year', '$12,000 a year', 'Not compared'])
+    expect(v.table!.total).toMatchObject({ budget: { figure: '$19,200 a year' }, difference: { figure: '$1,040 more' } })
+  })
+
+  it('$720 of groceries over and every other line spent to the dollar reads $720 more', () => {
+    // 860 x 12, 150 x 12, 4,800 and 250 x 12: 10,320 + 1,800 + 4,800 + 3,000 = 19,920.
+    const exact = MONTHS.map((m, k): PastMonth => ({ ...m, spent: [[1, 860], [2, 150], [3, k === 11 ? 4_800 : 0], [4, 250]] }))
+    const v = viewOf(works(travelling(() => 0, exact)))
+    // No line cost less than its budget, so nothing can hide the $720.
+    expect(v.answer).toEqual(['That is $720 more than $19,200 a year, the part of Retirement expenses B9 compares.', LEFT])
+  })
+
+  it('a couple who both stopped: their $0 is a saving, and the total shows it', () => {
+    const v = viewOf(travelling(() => 0))
+    expect(v.answer).toEqual(['That is $10,960 less than the $31,200 a year in Retirement expenses.', '$540 of what you spent is not in that $31,200.'])
+    expect(rows(v)[3]![3]).toBe('$12,000 less')
+  })
+
+  it('still working, a line they spent on after two months: compared, all of it', () => {
+    // 10 months of $900: 20,240 + 9,000 = 29,240, beside 31,200.
+    const v = viewOf(works(travelling((k) => (k < 2 ? 0 : 900))))
+    expect(v.answer).toEqual(['That is $1,960 less than the $31,200 a year in Retirement expenses.', '$540 of what you spent is not in that $31,200.', copy.pastSpendStillWorking])
+    // A trip the month before the twelve is still a line they pay for.
+    const before: PastMonth = { ...typed(0), month: '2025-11', spent: [...typed(0).spent, [6, 2_000]] }
+    const d = works(travelling(() => 0))
+    expect(viewOf(withPast(d, d.pastSpending!.categories, [before, ...d.pastSpending!.months])).answer[0]).toBe('That is $10,960 less than the $31,200 a year in Retirement expenses.')
+  })
+
+  it('still working, a year that is not full: nothing is compared, so nothing is left out', () => {
+    const v = viewOf(works(travelling(() => 0, MONTHS.slice(0, 11))))
+    expect(v.table!.total).toBeNull()
+    expect(everyWord(v)).not.toMatch(/does not compare “Travel|Not compared/)
+    expect(v.answer).not.toContain(copy.pastSpendStillWorking)
+  })
+
+  it('still working, a later finished month with a trip in it is in no figure, so it changes none', () => {
+    const d = works(travelling(() => 0))
+    const january: PastMonth = { ...typed(0), month: '2027-01', spent: [...typed(0).spent, [6, 500]] }
+    const v = viewOf(withPast(d, d.pastSpending!.categories, [...d.pastSpending!.months, january]), Date.UTC(2027, 1, 3) / 86_400_000)
+    expect(v.answer).toEqual(viewOf(d).answer)
+    expect(v.notes[0]).toBe('January 2027 is not in these figures.')
+  })
+
+  it('still working, a line with $0 in part of the year keeps the sentence on its months', () => {
+    const d = travelling(() => 0)
+    const past = d.pastSpending!
+    const v = viewOf(works(withPast(d, past.categories, past.months.map((m, k) => (k < 7 ? MONTHS[k]! : m)))))
+    expect(v.answer[0]).toBe('That is $1,040 more than $19,200 a year, the part of Retirement expenses B9 compares.')
+    expect(v.answer).not.toContain(LEFT)
+    expect(v.table!.under[0]).toContain('“Travel” has a figure in 5 of the 12 months')
+  })
+
+  it('still working, medical not answered: the line left out is still named', () => {
+    const { oopMedicalAnnual: _blank, ...health } = COUPLE.health
+    const v = viewOf(works({ ...travelling(() => 0), health }))
+    expect(v.answer).toEqual([slots.pastSpendMedicalOwed(copy.profileMedicalName), LEFT])
+  })
+
+  it('still working, every budgeted line at $0: nothing is compared with $0', () => {
+    const own = MONTHS.map((m): PastMonth => ({ ...m, spent: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 4_000]] }))
+    const v = viewOf(works(withPast(COUPLE, CATEGORIES, own)))
+    // 9,600 + 1,800 + 4,800 + 3,000.
+    expect(v.answer).toEqual(['B9 has no line to compare yet.', 'B9 does not compare 4 lines until you spend on them. Retirement expenses hold $19,200 a year for them.'])
+    expect(v.table!.total).toMatchObject({ spent: { figure: '$48,000 a year' }, budget: null, difference: { figure: 'Not compared', way: 'none' } })
+  })
+
+  it('still working, One figure: it has no lines, so B9 always says that what they spent can look low', () => {
+    expect(viewOf(works({ ...COUPLE, budget: undefined, annualSpendingReal: 21_000 })).answer).toEqual(['That is $760 less than the $21,000 a year in Retirement expenses.', copy.pastSpendStillWorkingOne])
   })
 
   it('the loans on the plan are named with what both sides must leave out', () => {

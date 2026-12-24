@@ -5300,6 +5300,7 @@ export const copy = {
   pastSpendFinishHow: 'To finish a month, enter what you spent on each line. Then check the box at the end.',
   pastSpendWhyYear: 'B9 compares only a full year. A few months can miss the heating or a yearly bill.',
   pastSpendYearlySoFar: 'A line you keep by the year shows what you spent so far, not a full year.',
+  pastSpendNoneCompared: 'B9 has no line to compare yet.',
   pastSpendNoRetirement: 'Enter Retirement expenses, and B9 compares the two.',
   pastSpendTableName: 'What you spent, beside Retirement expenses',
   pastSpendColLine: 'Line',
@@ -5321,7 +5322,9 @@ export const copy = {
   pastSpendMonthNow: 'This month',
   pastSpendEarlier: 'Show 12 earlier months',
   pastSpendDoor: 'Change Retirement expenses',
-  pastSpendStillWorking: 'Retirement expenses are for the years after you stop working. If a line costs less until then, the total can look low. That can hide a line you spent more on.',
+  pastSpendStillWorking: 'Retirement expenses are for the years after you stop working. A line that costs less until then can hide one you spent more on.',
+  /** The same where Retirement expenses is one figure: it has no lines to name, and which way it leans is the fact. */
+  pastSpendStillWorkingOne: 'Retirement expenses are for the years after you stop working. If something costs less until then, what you spent can look low beside them.',
   // Not the cards' own lead: there B9 adds these to a year, and here it adds nothing to what he spent.
   pastSpendLeaveOutLead: 'Leave these out. Retirement expenses leave them out too:',
   pastSpendYearlyBill: 'Enter a yearly bill in the month you paid it.',
@@ -8678,6 +8681,10 @@ export const slots = {
   birthMonthAsk: (possessives: readonly string[]): string => (possessives.length === 1 ? `${possessives[0]!} birth month` : 'both birth months'),
   /** Where a claim year's money shows and the month is blank (Social Security, and Cash Flows' notes by year). */
   birthMonthBlank: (ask: string): string => `B9 counts a full first year of Social Security until you add ${ask}, under Profile → Family.`,
+  /** Their own benefit started before the plan, their month is blank, and their spousal part starts once the other one files:
+   *  B9 cuts that part by the age they turn that year. Before the year of full retirement age the real age can be under or
+   *  over it; in that year the part can only be too high. */
+  birthMonthBlankSpousal: (possessive: string): string => `While ${possessive} birth month is blank, B9 can count ${possessive} spousal benefit a little too high or too low. Add the month under Profile → Family.`,
   /** The same year with the month in: when the first payment comes, which can be the next January. `whose` opens the sentence. */
   birthMonthFirstPayment: (whose: string, monthYear: string): string => `${whose} Social Security starts to pay in ${monthYear}.`,
   /** The same where someone's pay before full retirement age is over the year's exempt amount, so it can hold it back. */
@@ -12134,6 +12141,8 @@ export const slots = {
    *  of every figure, that none of them has the rule in it, and the page's own note says what the runs count. */
   ruleScopePlan: (rule: string, where: string, why: boolean | 'table', pinnedRule = false, track: SpendTrack = 'full'): string =>
     `${pinnedRuleEvery(pinnedRule)} on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}${why === 'table' ? `. That’s because ${tableReason(rule)}` : why ? `. That’s because ${ruleScopeReason(rule)}` : ''}. ${where}`,
+  /** The rest of that line where {@link ruleScopePlanAlone} is already in sight above it (Every age's row of notes). */
+  ruleScopePlanReason: (rule: string, where: string): string => `Why without ${rule}? ${upperFirst(ruleScopeReason(rule))}. ${where}`,
   /** The same line's scope alone, nothing after it, on a page whose own line above says the real reason no figure reads the
    *  style (Stress Test's {@link slots.stressNoBarAtDate}; Blueprint → Goals' date line, which says the date with the style
    *  isn't worked out or that the style has none): R23's "because" would be a second, false reason under the real one, as
@@ -13654,6 +13663,10 @@ export const slots = {
     `Retirement expenses leave out the costs B9 adds, like federal income tax${loans ? ', health premiums and the loans you added' : ' and health premiums'}. Your months must leave them out too. The list at the top of each month names them.`,
   /** What he spent on lines whose budget is not in the total. */
   pastSpendOwnPart: (own: string, budget: string): string => `${own} of what you spent is not in that ${budget}.`,
+  /** While someone works: lines with a budget and $0 in every finished month, in neither total. Each by name while there are
+   *  three at most; the table marks the rest. `budget`: theirs together. */
+  pastSpendWaiting: (count: number, names: readonly string[] | null, budget: string): string =>
+    `B9 does not compare ${names === null ? `${count} lines` : andList(names.map((n) => `“${n}”`))} until you spend on ${count === 1 ? 'it' : 'them'}. Retirement expenses hold ${budget} a year for ${count === 1 ? 'it' : 'them'}.`,
   /** What he spent on lines in neither total. */
   pastSpendAlso: (spent: string, names: readonly string[]): string => `You also spent ${spent} on ${andList(names.map((n) => `“${n}”`))}. That is not in these totals.`,
   pastSpendMedicalOwed: (medical: string): string => `B9 can’t compare the totals, because “${medical}” is not answered. Answer it in Retirement expenses.`,

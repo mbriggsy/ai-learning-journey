@@ -8,7 +8,7 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
-import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
+import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from './styledAnswers'
 
@@ -86,6 +86,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   })
 
   it('a plan page names the rule, says spending as entered and why, and points at Probability and Retirement Details; Cash Flows’ table gives the plan’s own reason for a table', () => {
+    expect(`${planRuleScopeAlone(headlineAnswer(G_PLAN, 9, 9))} ${planRuleScopeReason(headlineAnswer(G_PLAN, 9, 9))!.replace('Why without Guardrails? A', 'That’s because a')}`, 'the two halves are the whole line').toBe(planRuleScope(headlineAnswer(G_PLAN, 9, 9)))
     expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9))).toBe(`Every figure on this page uses spending as entered, without Guardrails. ${WHY_G} ${COSTS_WHERE_G}`)
     // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), said in few
     // words (U10’s second read, C-W7 fork (b)).

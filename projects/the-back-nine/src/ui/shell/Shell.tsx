@@ -205,7 +205,7 @@ import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '..
 import { pickDatesOf, pickDateWords } from '../pickDates'
 import { workingPickLines } from '../workingPickLines'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
-import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
+import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -2007,7 +2007,7 @@ export default function Shell({
       comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
       steps: claimsSteps(a, claimChoices.people, start, clock),
-      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause, ruleAlone: planRuleScopeAlone(claimsAnswer), touch: coarsePointer() }) : { kind: 'none' },
+      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause, ruleAlone: planRuleScopeAlone(claimsAnswer), ruleReason: planRuleScopeReason(claimsAnswer), touch: coarsePointer() }) : { kind: 'none' },
       // The banner over a plan opened in a later year, or the longest notes: one still working, one who has started.
       tight: clock > 0 || (started && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),
       started,

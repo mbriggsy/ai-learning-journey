@@ -2094,6 +2094,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.ruleScopeCostsWhere('Floor and Ceiling', { kind: 'reading', details: false, costs: false }),
       ...(['neither', 'unread'] as const).map((date) => slots.ruleScopeCostsWhere('Guardrails', { kind: 'date', date })),
     ].join(' '),
+    ruleScopePlanReason: slots.ruleScopePlanReason('Guardrails', slots.ruleScopePlanWhere('Guardrails', true)),
     ruleScopePlanAlone: [slots.ruleScopePlanAlone('Guardrails', 'full'), slots.ruleScopePlanAlone('Floor and Ceiling', 'floor')].join(' '),
     ruleScopePlan: [
       slots.ruleScopePlan('Guardrails', slots.ruleScopePlanWhere('Guardrails', true), 'table', true),
@@ -2282,6 +2283,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileBornInMonth: slots.profileBornInMonth('June 1960', 66, 2026),
     birthMonthAsk: [slots.birthMonthAsk(['Sam’s']), slots.birthMonthAsk(['Sam’s', 'your'])].join(' '),
     birthMonthBlank: slots.birthMonthBlank('Sam’s birth month'),
+    birthMonthBlankSpousal: slots.birthMonthBlankSpousal('Sam’s'),
     birthMonthFirstPayment: slots.birthMonthFirstPayment('Sam’s', 'July 2033'),
     birthMonthFirstPaymentHeld: slots.birthMonthFirstPaymentHeld('Sam’s', 'July 2033'),
     setupStepTitle: slots.setupStepTitle(2, 'Income'),
@@ -3190,6 +3192,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     pastSpendAgainst: (['more', 'less', 'same'] as const).map((way) => [slots.pastSpendAgainst(way, '$1,040', '$19,200', false), slots.pastSpendAgainst(way, '$1,040', '$19,200', true)].join(' ')).join(' '),
     pastSpendLeaveOut: [slots.pastSpendLeaveOut(false), slots.pastSpendLeaveOut(true)].join(' '),
     pastSpendOwnPart: slots.pastSpendOwnPart('$540', '$19,200'),
+    pastSpendWaiting: [slots.pastSpendWaiting(1, ['Travel'], '$12,000'), slots.pastSpendWaiting(2, ['Travel', 'Gifts'], '$14,000'), slots.pastSpendWaiting(5, null, '$20,000')].join(' '),
     pastSpendMedicalOwed: slots.pastSpendMedicalOwed(copy.profileMedicalName),
     pastSpendSoFar: [slots.pastSpendSoFar(1, 'November 2026'), slots.pastSpendSoFar(3, 'November 2026')].join(' '),
     pastSpendMissing: [slots.pastSpendMissing(1, ['March 2026']), slots.pastSpendMissing(2, ['March 2026', 'April 2026']), slots.pastSpendMissing(9, null)].join(' '),

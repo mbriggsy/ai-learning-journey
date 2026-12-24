@@ -257,9 +257,13 @@ export interface PastRow {
   readonly budget?: number
   readonly period: SpendEntryPeriod
   readonly line?: BudgetLineItem
-  /** Its budget is in the year's total: a budgeted row with a figure in all twelve months. A line added part way was no cost of
+  /** Its budget is in the year's total: a budgeted row with a figure in all twelve months, and not `waiting`. A line added part way was no cost of
    *  the whole year, and its whole budget would hide what he overspent on the others. What he spent on it stays in. */
   readonly counted: boolean
+  /** Someone still works, and a budgeted line has $0 in all twelve months and in every finished one before them: one they pay for only after they stop,
+   *  as far as anyone can tell. In neither total until a finished month has a cost for it. A couple who both stopped has none:
+   *  their $0 is a saving. */
+  readonly waiting: boolean
 }
 
 export interface PastCompare {
@@ -280,8 +284,11 @@ export interface PastCompare {
   readonly rows: readonly PastRow[]
   /** Everything spent in the finished months but the `aside` rows. */
   readonly spent: number
-  /** What Retirement expenses holds a year for the counted rows. Absent: not entered, or its medical part is not answered. */
+  /** What Retirement expenses holds a year for the counted rows. Absent: not entered, its medical part is not answered, or no
+   *  row is counted ({@link noneCounted}). */
   readonly budget?: number
+  /** Line by line, and not one line can be compared. */
+  readonly noneCounted: boolean
 }
 
 /** The newest twelve finished months in a row by their last one, or null. */
@@ -311,6 +318,10 @@ export function comparePast(d: ScenarioDraft, now: string, medicalName: string):
       sums.set(n, { spent: at.spent + dollars, months: at.months + 1 })
     }
   }
+  // The year's finished months and every one before them: a line he once paid for is not waiting to start. Never a later one,
+  // which is in no figure here.
+  const everSpent = new Set(months.filter((m) => m.finished === true && monthIndex(m.month) <= to).flatMap((m) => m.spent.filter(([, dollars]) => dollars > 0).map(([n]) => n)))
+  const someoneWorks = isDateRoute(d)
   const face: PastCompare['face'] = budgetGoverns(d.budget) ? 'lines' : d.annualSpendingReal !== undefined ? 'one' : 'blank'
   const medical = d.health.oopMedicalAnnual
   const rows = pastBoxes(d, medicalName).flatMap((b): PastRow[] => {
@@ -319,6 +330,7 @@ export function comparePast(d: ScenarioDraft, now: string, medicalName: string):
     // Off the budget, a row is there for its dollars alone.
     if (!onBudget && (at === undefined || at.spent === 0)) return []
     const budget = !onBudget ? undefined : b.kind === 'medical' ? medical : b.line!.annualAmountReal
+    const waiting = someoneWorks && at?.months === 12 && !everSpent.has(b.n!) && Math.round(budget ?? 0) > 0
     return [
       {
         key: b.key,
@@ -329,11 +341,13 @@ export function comparePast(d: ScenarioDraft, now: string, medicalName: string):
         ...(budget !== undefined ? { budget: Math.round(budget) } : {}),
         period: b.line !== undefined ? linePeriodOf(b.line) : b.kind === 'medical' && d.spendEntryPeriod === 'month' ? 'month' : 'year',
         ...(b.line !== undefined ? { line: b.line } : {}),
-        counted: onBudget && at?.months === 12,
+        counted: onBudget && at?.months === 12 && !waiting,
+        waiting,
       },
     ]
   })
-  const budget = face === 'one' ? Math.round(d.annualSpendingReal!) : face === 'lines' && medical !== undefined ? rows.reduce((s, r) => s + (r.counted ? (r.budget ?? 0) : 0), 0) : undefined
+  const noneCounted = face === 'lines' && !rows.some((r) => r.counted)
+  const budget = face === 'one' ? Math.round(d.annualSpendingReal!) : face === 'lines' && medical !== undefined && !noneCounted ? rows.reduce((s, r) => s + (r.counted ? (r.budget ?? 0) : 0), 0) : undefined
   return {
     year: yearEnd !== null,
     from: monthOfIndex(twelve[0]!),
@@ -343,6 +357,7 @@ export function comparePast(d: ScenarioDraft, now: string, medicalName: string):
     later: months.map((m) => monthIndex(m.month)).filter((i) => i > to).sort((a, b) => a - b).map(monthOfIndex),
     old: monthIndex(now) - to > 12,
     face,
+    noneCounted,
     rows,
     spent: rows.reduce((s, r) => s + (r.kind === 'aside' ? 0 : r.spent), 0),
     ...(budget !== undefined ? { budget } : {}),

@@ -11,7 +11,7 @@ import type { AgesSearchState } from '../useAgesSearch'
 const RETIRED = DEV_SEEDS['retired']!
 const META = { people: RETIRED.people.map((p, i) => ({ label: p.name, mid: p.name, possessive: `${p.name}’s`, pronoun: '', you: false, currentAge: p.currentAge, lastAge: 90 + i })), route: 'spine', track: 'full', startCalendarYear: 2026 } as unknown as TableMeta
 const view = (state: AgesSearchState, draft: ScenarioDraft = RETIRED, more: Partial<Parameters<typeof agesView>[0]> = {}) =>
-  agesView({ draft, state, meta: META, planClockYears: 0, stateClause: null, ruleClause: null, ruleAlone: null, touch: false, ...more })
+  agesView({ draft, state, meta: META, planClockYears: 0, stateClause: null, ruleClause: null, ruleAlone: null, ruleReason: null, touch: false, ...more })
 const RESULT: AgesResult = {
   tried: 30,
   choices: [[66, 67, 68, 69, 70], [65, 66, 67, 68, 69, 70]],
@@ -75,11 +75,12 @@ describe('the Every age tab', () => {
   })
 
   it('at his window: what it left out and what the figures need stay in sight, the rest is in the row, and no sentence is lost between them', () => {
-    const v = resultOf({ leftOut: { personIndex: 1, pairs: 30 }, mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE and why', ruleAlone: 'RULE', meta: { ...META, track: 'floor' } })
+    const v = resultOf({ leftOut: { personIndex: 1, pairs: 30 }, mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE WHY', ruleAlone: 'RULE', ruleReason: 'WHY', meta: { ...META, track: 'floor' } })
     expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, copy.claimsSearchAloneNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false), 'STATE', 'RULE'])
     const counted = v.wide.counted.flat()
-    expect([...v.wide.inSight.filter((s) => s !== 'RULE'), ...counted].sort()).toEqual([...v.notes, ...v.planNotes].sort())
-    expect(counted).toEqual(expect.arrayContaining([slots.claimsAsOfBuild(2026), 'RULE and why']))
+    // The style's line is split: its scope in sight, its reason in the row.
+    expect([...v.wide.inSight, ...counted].sort()).toEqual([...v.notes, ...v.planNotes].flatMap((s) => (s === 'RULE WHY' ? ['RULE', 'WHY'] : [s])).sort())
+    expect(counted).toEqual(expect.arrayContaining([slots.claimsAsOfBuild(2026), 'WHY']))
     expect(resultOf({}).wide.inSight).toEqual([copy.claimsSearchAloneNote])
   })
 

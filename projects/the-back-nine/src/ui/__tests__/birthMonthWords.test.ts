@@ -4,6 +4,7 @@ import type { LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { firstCheckYear } from '@engine/birthMonth'
 import { workingYearsRowsByYear } from '@engine/constants'
+import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { earningsTestSchedule } from '@engine/earningsTest'
 import { cashTermsForYear, personOffsetsFor } from '@engine/simulate'
 import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
@@ -49,6 +50,45 @@ describe('the line on a claim year counted whole', () => {
     const filled = notes(withMonths(6, 12)).flat()
     expect(filled).toContain(`${names[0]}’s Social Security starts to pay in July ${claimYear[0]}.`)
     expect(filled).toContain(`${names[1]}’s Social Security starts to pay in January ${claimYear[1]! + 1}.`)
+  })
+})
+
+describe('the line on a spousal part that starts after a benefit already paid', () => {
+  // Alex files at 67, and could from 62, this year. Sam's record is under half of Alex's, and Sam started at 62, before the plan.
+  const alex = { birthYear: 1964, currentAge: 62, pia: 36_000, socialSecurityClaimAge: 67 }
+  const sam = { birthYear: 1961, currentAge: 65, pia: 6_000, socialSecurityClaimAge: 62 }
+  const couple = (hers: object = {}, his: object = {}): ScenarioDraft => ({ ...plan, people: [{ ...plan.people[0], ...alex, ...his }, { ...plan.people[1], ...sam, ...hers }] }) as ScenarioDraft
+  const SPOUSAL = `While ${names[1]}’s birth month is blank, B9 can count ${names[1]}’s spousal benefit a little too high or too low. Add the month under Profile → Family.`
+  const has = (hers: object = {}, his: object = {}) => line(couple(hers, his)).includes(SPOUSAL)
+  const born = (birthYear: number) => ({ birthYear, currentAge: 2026 - birthYear })
+
+  it('prints beside the other one’s own line, and goes once the month is in', () => {
+    expect(line(couple())).toEqual([`B9 counts a full first year of Social Security until you add ${names[0]}’s birth month, under Profile → Family.`, SPOUSAL])
+    expect(line(couple({ birthMonth: 6 }, { birthMonth: 6 }))).toEqual([])
+    expect(line(couple({}, { birthMonth: 6 }))).toEqual([SPOUSAL])
+  })
+
+  it('stays away just outside each edge', () => {
+    // Born in 1959, full retirement age is 66 and 10 months: October 2026 at the latest. Born in 1958 it is 66 and 8 months: August 2025.
+    expect([has(born(1959)), has(born(1958))]).toEqual([true, false])
+    // Filing at 62 is owed from the month after the birthday: September 2026 for August, October for September.
+    expect([has(born(1959), { birthMonth: 8 }), has(born(1959), { birthMonth: 9 })]).toEqual([true, false])
+    expect([has({ socialSecurityClaimAge: 64 }), has({ socialSecurityClaimAge: 65 })], 'her own first year is in the plan: the other line speaks').toEqual([true, false])
+    expect([has({}, { socialSecurityClaimAge: 62 }), has({}, { ...born(1963), socialSecurityClaimAge: 62 })], 'he files this year; he filed last year').toEqual([true, false])
+    expect([has(born(1959), { ...born(1963), socialSecurityClaimAge: 62, birthMonth: 12 }), has(born(1959), { ...born(1963), socialSecurityClaimAge: 62, birthMonth: 11 })], 'filed last year, first owed this January, or last December').toEqual([true, false])
+    expect([has({ pia: 17_000 }), has({ pia: 18_000 })], 'half of his: no spousal part').toEqual([true, false])
+  })
+
+  it('prints exactly where some month moves what the engine pays', () => {
+    const part = (birthYear: number, his: number | undefined, hers?: number) =>
+      householdBenefits([{ piaAnnual: 36_000, claimAge: 62, birthYear: 1964, ...(his === undefined ? {} : { birthMonth: his }) }, { piaAnnual: 6_000, claimAge: 62, birthYear, ...(hers === undefined ? {} : { birthMonth: hers }) }])[1]!.spousalExcessAnnual
+    const months = Array.from({ length: 12 }, (_, k) => k + 1)
+    for (let birthYear = 1955; birthYear <= 1963; birthYear++) {
+      for (const his of [undefined, ...months]) {
+        const moves = months.some((hers) => part(birthYear, his, hers) !== part(birthYear, his))
+        expect(has(born(birthYear), his === undefined ? {} : { birthMonth: his }), `born ${birthYear}, beside month ${his}`).toBe(moves)
+      }
+    }
   })
 })
 

@@ -4,7 +4,7 @@
  * `comparePast`'s (`src/intake/pastSpending.ts`).
  *
  * A LOW BUDGET MUST NEVER LOOK RIGHT HERE. A difference shows only for twelve finished months in a row, and only on a line
- * with a figure in all twelve. Nothing is scaled up to a year. What the total leaves out, and what it holds that he may not
+ * with a figure in all twelve. While someone works, a line with $0 in every finished month is in neither total. Nothing is scaled up to a year. What the total leaves out, and what it holds that he may not
  * expect, is said under it.
  *
  * MONEY HAS ONE GRAIN (insight 146): whole dollars a year, and each total is the sum of the printed rows. A line he keeps by
@@ -100,6 +100,7 @@ function rowOf(r: PastRow, year: boolean): PastTableRow {
   }
   if (r.months < 12) return { ...base, spent: { figure: money(r.spent), under: slots.pastSpendInPart(r.months) }, difference: r.budget === undefined ? null : { figure: copy.pastSpendNotCompared, way: 'none' } }
   if (r.budget === undefined) return { ...base, spent: inUnit(r.spent, 'year'), difference: null }
+  if (r.waiting) return { ...base, spent: inUnit(r.spent, r.period), difference: { figure: copy.pastSpendNotCompared, way: 'none' } }
   const gap = r.spent - r.budget
   // A month's difference is the difference of the two printed months.
   const monthGap = Math.round(r.spent / 12) - Math.round(r.budget / 12)
@@ -213,12 +214,16 @@ export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: num
     c.face === 'blank'
       ? copy.pastSpendNoRetirement
       : gap === null
-        ? slots.pastSpendMedicalOwed(copy.profileMedicalName)
+        ? c.noneCounted && d.health.oopMedicalAnnual !== undefined ? copy.pastSpendNoneCompared : slots.pastSpendMedicalOwed(copy.profileMedicalName)
         : slots.pastSpendAgainst(wayOf(gap), money(Math.abs(gap)), money(c.budget!), part)
+  const waiting = c.rows.filter((r) => r.waiting)
+  const left = waiting.length > 0 ? [slots.pastSpendWaiting(waiting.length, waiting.length <= 3 ? waiting.map((r) => r.name) : null, money(waiting.reduce((s, r) => s + r.budget!, 0)))] : []
+  // One figure hides which line costs less, so there it is always said.
+  const costsLess = isDateRoute(d) && gap !== null && (c.face === 'one' || c.rows.some((r) => r.counted && r.spent < r.budget!)) ? [c.face === 'one' ? copy.pastSpendStillWorkingOne : copy.pastSpendStillWorking] : []
   const ends = c.face === 'lines' ? linesThatEnd(d).map(lineDisplayName) : []
   return {
     lead: slots.pastSpendLead(money(c.spent), pastMonthWords(c.from), pastMonthWords(c.to)),
-    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...(gap !== null && isDateRoute(d) ? [copy.pastSpendStillWorking] : []), ...old],
+    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...left, ...costsLess, ...old],
     table,
     notes: [...later, ...(c.face === 'blank' ? [] : [slots.pastSpendLeaveOut((d.loans ?? []).length > 0), copy.pastSpendPrices]), ...(ends.length > 0 ? [slots.pastSpendEnds(ends)] : [])],
     ...list,

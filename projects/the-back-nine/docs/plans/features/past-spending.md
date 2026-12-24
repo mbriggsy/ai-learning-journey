@@ -16,6 +16,12 @@ typed months alone. Still out: bank links, an import, a list of single purchases
 - **No figure is never $0.** A line with a figure in fewer than 12 of the months shows no difference, and its budget stays out of the total
   until it has all twelve. What he spent on it stays in. Without that rule a line that starts in 2027 would join the budget when the plan
   moves to 2027, and its $6,000 would hide what 2026 overspent.
+- **While someone works, a line with a budget and $0 in all 12 months, and in every finished one before them, is in neither total** (2026-12-24): they pay for it only
+  after they stop. It is named under the answer with its budget. Its $12,000 used to turn $720 overspent into thousands less. One
+  finished month with a cost for it brings its whole budget in, and it stays in. A couple who both stopped is different: their $0 is
+  a saving, and the total shows it. With no line left to compare, there is no difference.
+- A line that merely costs less until they stop is still compared, so it can hide another. A sentence says so where a compared line cost
+  less than its budget, and always with One figure.
 - Lines that start later or come back every few years are in neither total, and are named with both figures. What he spent on one is also said beside the page's first sentence.
 - What he pays now under Expenses while you work alone stays in the total, under its own heading.
 - Medical costs not answered: no total is compared. One figure: the total alone, since B9 can't know what it holds.

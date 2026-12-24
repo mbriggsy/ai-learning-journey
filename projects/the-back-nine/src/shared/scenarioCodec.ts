@@ -139,8 +139,10 @@
  *   · 34 → 35 (a purchase as a what-if: the `new-purchase` lever in a kept what-if), LABEL ONLY: it refuses first a plan
  *     whose disk label is 3 to 34 and that carries one (a writer bug, named), then relabels to its LITERAL successor, 35,
  *     and reads version 34 forever.
+ *   · 35 → 36 (birth months: `birthMonth` on a person), LABEL ONLY: it refuses first a plan whose disk label is 3 to 35
+ *     and that carries one (a writer bug, named), then relabels to its LITERAL successor, 36, and reads version 35 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 35 carry, plus the fields versions 5 to 35 added).
+ *     field GENERATION, which versions 4 to 36 carry, plus the fields versions 5 to 36 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -491,6 +493,11 @@ function checkPersonV3(v: unknown, path: string): void {
   needVocab(v, 'sex', SEXES, path)
   needFinite(v, 'currentAge', path)
   needInteger(v, 'birthYear', path) // the FRA-lookup key — integer year is the contract
+  // Their birth month (schema version 36), optional: 1 to 12, and a blank one is written as absence.
+  if (v.birthMonth !== undefined) {
+    needInteger(v, 'birthMonth', path)
+    if ((v.birthMonth as number) < 1 || (v.birthMonth as number) > 12) throw new Corrupt(`${path}.birthMonth: expected a month, 1 to 12`)
+  }
   needVocab(v, 'workStatus', WORK_STATUSES, path) // the discriminant — read BEFORE the field it gates
   // `retirementAge` is a BICONDITIONAL of `workStatus` (council 2026-06-30 — Option B, STRICT form).
   // A retired person's ENTERED stop age is required; a still-working person genuinely HAS no
@@ -2547,6 +2554,13 @@ function versionThirtyFiveFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the field only version 36 writes (a person's birth month) — `undefined` when the plan carries none. Read by
+ *  the 35 → 36 step BEFORE any field is checked, so every access is guarded. */
+function versionThirtySixFieldIn(o: Obj): string | undefined {
+  const i = Array.isArray(o.people) ? o.people.findIndex((p) => isObj(p) && p.birthMonth !== undefined) : -1
+  return i === -1 ? undefined : `people[${i}].birthMonth`
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3048,6 +3062,19 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 35
     version = 35
+  }
+  // 35 → 36, LABEL ONLY (birth months): a version-35 plan is a version-36 plan with no month given, which pays a claim
+  // year its twelve months as it always did. Before the relabel, a plan whose DISK label is 3 to 35 and that carries one is
+  // refused: no build writing those labels writes it. The LITERAL successor again. Read forever.
+  if (version === 35) {
+    const newer = versionThirtySixFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 36
+    version = 36
   }
   return { version, stepDrops }
 }

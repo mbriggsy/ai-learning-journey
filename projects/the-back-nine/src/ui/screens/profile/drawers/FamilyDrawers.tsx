@@ -16,6 +16,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import { stateLabel } from '../profileView'
 import { birthYearMoves, buildPerson, buildState, ownNothing, ownPersonField, personFormFrom, stateFormFrom, type PersonField, type PersonForm, type StateForm } from './familyFields'
+import { MONTH_ITEMS } from './loanFields'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -31,6 +32,10 @@ const WORK_ITEMS = [
   { value: 'working', label: copy.workStatusWorking },
   { value: 'retired', label: copy.workStatusRetired },
 ] as const satisfies readonly { value: WorkStatus; label: string }[]
+
+/** The kit's list can't be cleared, so its first choice is no month at all: a month he picked by mistake can go. */
+const NO_MONTH = 'none'
+const BIRTH_MONTH_ITEMS = [{ value: NO_MONTH, label: copy.birthMonthNone }, ...MONTH_ITEMS]
 
 /** The priced roster and the honest "somewhere else" (the walk's picker's own arms, `questions.tsx`). */
 const STATE_ITEMS: readonly { value: RetirementState; label: string }[] = (['NC', 'PA', 'FL', 'elsewhere'] as const).map((s) => ({ value: s, label: stateLabel(s) }))
@@ -67,6 +72,8 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       note={readOnly ? [] : birthYearMoves(model.getSnapshot().draft, index, seed, noticeForm)}
     >
       <DrawerFields>
+        {/* The name takes the row, so the birth year and month sit side by side. */}
+        <div className="wide:col-span-2">
         <Fact stamp="person.name">
         <TextInput
           label={copy.nameLabel}
@@ -77,6 +84,7 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
           onCommit={(name) => set('name', { name })}
         />
         </Fact>
+        </div>
         <Fact stamp="person.birthYear">
         <WholeInput
           label={copy.birthYearLabel}
@@ -91,6 +99,18 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
           }}
         />
         </Fact>
+        <div className="flex flex-col gap-1">
+          <Fact stamp="person.birthMonth">
+          <Select<string>
+            label={copy.birthMonthLabel}
+            items={BIRTH_MONTH_ITEMS}
+            value={form.birthMonth === undefined ? NO_MONTH : String(form.birthMonth)}
+            disabled={readOnly}
+            onValueChange={(m) => set('birthMonth', { birthMonth: m === NO_MONTH ? undefined : Number(m) })}
+          />
+          </Fact>
+          <p className="text-label text-stone-600">{copy.birthMonthHelp}</p>
+        </div>
         <div className="flex flex-col gap-1">
           <Fact stamp="person.sex">
           <Select<Sex>

@@ -306,6 +306,13 @@ function workValue(d: ScenarioDraft, i: number): string {
   return copy.profileNotAnswered
 }
 
+/** "1960 (age 66)", or with the month in "June 1960 (66 in 2026)": the age is the one reached that year. */
+function bornValue(p: ScenarioDraft['people'][number]): string {
+  if (p.birthYear === undefined) return copy.profileNotAnswered
+  if (p.birthMonth === undefined) return slots.profileBornIn(p.birthYear, p.currentAge)
+  return slots.profileBornInMonth(monthYearWords(p.birthYear, p.birthMonth), p.currentAge, p.birthYear + (p.currentAge ?? 0))
+}
+
 export function familyView(d: ScenarioDraft): CardsPageView {
   const cards: CardView[] = BOTH.map((i) => {
     const p = d.people[i]
@@ -315,7 +322,7 @@ export function familyView(d: ScenarioDraft): CardsPageView {
       icon: 'person',
       name: person(d, i).label,
       rows: [
-        { label: copy.profileRowBorn, value: p.birthYear === undefined ? copy.profileNotAnswered : slots.profileBornIn(p.birthYear, p.currentAge) },
+        { label: copy.profileRowBorn, value: bornValue(p) },
         { label: copy.sexLegend, value: p.sex === undefined ? copy.profileNotAnswered : p.sex === 'male' ? copy.sexMale : copy.sexFemale },
         { label: copy.profileRowWork, value: workValue(d, i) },
       ],

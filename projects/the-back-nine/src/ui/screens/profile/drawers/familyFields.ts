@@ -20,16 +20,18 @@ import type { FieldErrors } from './drawerSave'
 export interface PersonForm {
   readonly name: string | undefined
   readonly birthYear: number | undefined
+  /** 1 to 12, or blank: optional, and never still needed. */
+  readonly birthMonth: number | undefined
   readonly sex: Sex | undefined
   readonly workStatus: WorkStatus | undefined
   readonly retirementAge: number | undefined
 }
 
-export type PersonField = 'name' | 'birthYear' | 'sex' | 'workStatus' | 'retirementAge'
+export type PersonField = 'name' | 'birthYear' | 'birthMonth' | 'sex' | 'workStatus' | 'retirementAge'
 
 export function personFormFrom(d: ScenarioDraft, i: 0 | 1): PersonForm {
   const p = d.people[i]
-  return { name: p.name, birthYear: p.birthYear, sex: p.sex, workStatus: p.workStatus, retirementAge: p.retirementAge }
+  return { name: p.name, birthYear: p.birthYear, birthMonth: p.birthMonth, sex: p.sex, workStatus: p.workStatus, retirementAge: p.retirementAge }
 }
 
 const changed = <F>(form: F, seed: F, k: keyof F): boolean => form[k] !== seed[k]
@@ -53,6 +55,11 @@ export function buildPerson(
   if (changed(form, seed, 'name')) p = { ...p, name: form.name }
   if (changed(form, seed, 'birthYear')) {
     p = { ...p, birthYear: form.birthYear, currentAge: form.birthYear === undefined ? undefined : d.startCalendarYear - form.birthYear }
+  }
+  if (changed(form, seed, 'birthMonth')) {
+    // Blank takes the key away, never an `undefined` one: absence is what reads as "no month given".
+    const { birthMonth: _was, ...bare } = p
+    p = form.birthMonth === undefined ? bare : { ...bare, birthMonth: form.birthMonth }
   }
   if (changed(form, seed, 'sex')) p = { ...p, sex: form.sex }
   if (changed(form, seed, 'workStatus') && form.workStatus !== undefined) {

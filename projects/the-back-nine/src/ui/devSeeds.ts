@@ -2332,6 +2332,11 @@ const dateNcGuardrails: ScenarioDraft = {
 const dateTwoStopsSeed: ScenarioDraft = { ...dateDipSeed, laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true } }
 
 /** The seed registry — `?seed=<key>` selects one. */
+/** Birth months in: `date`'s couple (June and December) and `health`'s (June and October), figures unchanged. No older seed
+ *  holds a month, so each keeps its blank reading. */
+const birthMonthSeed: ScenarioDraft = { ...stillWorking, people: [{ ...stillWorking.people[0], birthMonth: 6 }, { ...stillWorking.people[1], birthMonth: 12 }] }
+const birthMonthHealthSeed: ScenarioDraft = { ...retiredHealth, people: [{ ...retiredHealth.people[0], birthMonth: 6 }, { ...retiredHealth.people[1], birthMonth: 10 }] }
+
 export const DEV_SEEDS = {
   retired: retiredOnTrack,
   date: withConfirmedW(stillWorking),
@@ -2426,6 +2431,8 @@ export const DEV_SEEDS = {
   // The separate-stops build's U5: `dip`'s couple, Alex taking a smaller job for three years after the first stop. Measured
   // at the final tier (the build's plan, its second table): the first stop 2029, the last 2032.
   datetwostops: withConfirmedW(dateTwoStopsSeed),
+  birthmonth: withConfirmedW(birthMonthSeed),
+  birthmonthhealth: birthMonthHealthSeed,
   // Map gap 9's U5: the rule seeds (the block above `budgetGuardrails`).
   budgetguardrails: budgetGuardrails,
   floorceiling: floorCeilingRetired,

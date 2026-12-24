@@ -799,6 +799,8 @@ function buildPeople(d: ScenarioDraft): readonly PersonInputs[] {
     sex: p.sex!,
     currentAge: p.currentAge!,
     birthYear: p.birthYear!,
+    // Never an `undefined` key: a blank month builds the very run it always did.
+    ...(p.birthMonth === undefined ? {} : { birthMonth: p.birthMonth }),
     retirementAge:
       p.workStatus === 'working' ? p.currentAge! + PLACEHOLDER_YEARS_AHEAD : p.retirementAge!,
     earnedIncomeReal: p.earnedIncomeReal!,

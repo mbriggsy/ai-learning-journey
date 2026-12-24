@@ -25,6 +25,7 @@ import {
   type PerMonthRate,
   type ReductionSchedule,
 } from './constants'
+import { monthsPastClaimAge } from './birthMonth'
 
 /** A benefit factor as an exact integer rational (avoids float drift; the dime-round
  *  in {@link applyFactorAnnual} is exact). */
@@ -48,7 +49,14 @@ export interface BenefitPerson {
   readonly piaAnnual: number
   readonly claimAge: number
   readonly birthYear: number
+  /** Birth month, 1 to 12, where the plan holds it: a claim at 62 is then owed from 62 and one month, 59 months before a
+   *  full retirement age of 67 and not 60 (`birthMonth.ts`). It moves no other claim age. */
+  readonly birthMonth?: number
 }
+
+/** Months from the first month a claim is owed to full retirement age (0 or less at or after it). */
+const monthsBeforeFra = (claimAge: number, birthYear: number, birthMonth: number | undefined): number =>
+  fraMonthsForBirthYear(birthYear, 'retirement') - claimAge * 12 - monthsPastClaimAge(claimAge, birthMonth)
 
 /** The integer reciprocal of "numerator/denominator of 1% per month" — the per-month
  *  reduction is `1/result` of PIA (e.g. 5/9 of 1% → 180; 25/36 of 1% → 144). The
@@ -81,9 +89,9 @@ const reductionFactor = (schedule: ReductionSchedule, n: number): Factor => {
  *  their `birthYear` (→ FRA). Early = the worker reduction schedule; after FRA = the
  *  delayed-retirement credit (8%/yr, capped at age 70). A pre-`bornFromYear` birth on
  *  the DELAYED path throws (the step-down rate is unsourced — never default to 8%). */
-const ownFactor = (claimAge: number, birthYear: number): Factor => {
+const ownFactor = (claimAge: number, birthYear: number, birthMonth: number | undefined): Factor => {
   const fraMonths = fraMonthsForBirthYear(birthYear, 'retirement')
-  const n = fraMonths - claimAge * 12
+  const n = monthsBeforeFra(claimAge, birthYear, birthMonth)
   if (n === 0) return { num: 1, denom: 1 }
   if (n > 0) return reductionFactor(workerReduction.value, n)
   const drc = delayedRetirementCredit.value
@@ -100,8 +108,8 @@ const ownFactor = (claimAge: number, birthYear: number): Factor => {
 /** The spousal-EXCESS reduction factor. Early = the SPOUSE schedule (25/36 — distinct
  *  from the worker's 5/9). At or after FRA the factor is 1 (NO delayed credits ever
  *  accrue to the spousal piece — it is flat past FRA, RS 00615.690). */
-const spousalExcessFactor = (claimAge: number, birthYear: number): Factor => {
-  const n = fraMonthsForBirthYear(birthYear, 'retirement') - claimAge * 12
+const spousalExcessFactor = (claimAge: number, birthYear: number, birthMonth: number | undefined): Factor => {
+  const n = monthsBeforeFra(claimAge, birthYear, birthMonth)
   if (n <= 0) return { num: 1, denom: 1 }
   return reductionFactor(spouseReduction.value, n)
 }
@@ -177,10 +185,11 @@ export const adjustOwnBenefitAnnual = (
   claimAge: number,
   birthYear: number,
   credits: number = 0,
+  birthMonth?: number,
 ): number => {
   assertClaimAge(claimAge)
-  if (credits === 0) return applyFactorAnnual(piaAnnual, ownFactor(claimAge, birthYear))
-  const n = fraMonthsForBirthYear(birthYear, 'retirement') - claimAge * 12
+  if (credits === 0) return applyFactorAnnual(piaAnnual, ownFactor(claimAge, birthYear, birthMonth))
+  const n = monthsBeforeFra(claimAge, birthYear, birthMonth)
   return applyFactorAnnual(piaAnnual, creditedFactor(workerReduction.value, n, credits, 'own-benefit credits'))
 }
 
@@ -231,7 +240,7 @@ export const householdBenefits = (
 
   return people.map((p, i): PersonBenefit => {
     const c = credits?.[i]
-    const ownAnnual = adjustOwnBenefitAnnual(p.piaAnnual, p.claimAge, p.birthYear, c?.own ?? 0)
+    const ownAnnual = adjustOwnBenefitAnnual(p.piaAnnual, p.claimAge, p.birthYear, c?.own ?? 0, p.birthMonth)
     const spousalBase = spousalRate.value * higher.piaAnnual
     const excessFull = spousalBase - p.piaAnnual
     const spousalCredits = c?.spousal ?? 0
@@ -243,12 +252,12 @@ export const householdBenefits = (
     }
     const spousalExcessAnnual =
       spousalCredits === 0
-        ? applyFactorAnnual(excessFull, spousalExcessFactor(p.claimAge, p.birthYear))
+        ? applyFactorAnnual(excessFull, spousalExcessFactor(p.claimAge, p.birthYear, p.birthMonth))
         : applyFactorAnnual(
             excessFull,
             creditedFactor(
               spouseReduction.value,
-              fraMonthsForBirthYear(p.birthYear, 'retirement') - p.claimAge * 12,
+              monthsBeforeFra(p.claimAge, p.birthYear, p.birthMonth),
               spousalCredits,
               `people[${i}] spousal credits`,
             ),
@@ -317,6 +326,10 @@ export const survivorBenefitAnnual = (
   survivorBirthYear: number,
   survivorStartAge: number,
   credits?: SurvivorCredits,
+  /** Months between the January a benefit starts and that year's birthday, where the survivor's birth month is known (month
+   *  less 1). A benefit that starts at a death is paid from January, so it is that much earlier than the whole-year age, and
+   *  its reduction counts from the first month owed (20 CFR 404.410(c)); never earlier than 60. */
+  monthsBeforeBirthday: number = 0,
 ): number => {
   assertFinite(deceased.piaAnnual, 'deceased.piaAnnual')
   assertClaimAge(deceased.claimAge) // closes the silent-NaN leak: a NaN in the `claimedEarly` comparison below would otherwise pass
@@ -331,13 +344,13 @@ export const survivorBenefitAnnual = (
   // (rosy); a delayed-credit full rate off the raw figure ran up to two dimes high. The own-benefit path still
   // reads the raw PIA: the register's *A typed Social Security amount with odd cents is never rounded to the dime…*.
   const piaDime = applyFactorAnnual(deceased.piaAnnual, { num: 1, denom: 1 })
-  const deceasedAdjusted = adjustOwnBenefitAnnual(piaDime, deceased.claimAge, deceased.birthYear)
+  const deceasedAdjusted = adjustOwnBenefitAnnual(piaDime, deceased.claimAge, deceased.birthYear, 0, deceased.birthMonth)
   const claimedEarly = deceased.claimAge * 12 < fraMonthsForBirthYear(deceased.birthYear, 'retirement')
   const fullRate = claimedEarly ? piaDime : deceasedAdjusted
 
   const survivorFra = fraMonthsForBirthYear(survivorBirthYear, 'survivor')
   const earliestMonths = survivorReduction.value.earliestAge * 12
-  const startMonths = Math.max(survivorStartAge * 12, earliestMonths) // aged WIB from 60 (DWB-50 deferred)
+  const startMonths = Math.max(survivorStartAge * 12 - monthsBeforeBirthday, earliestMonths) // aged WIB from 60 (DWB-50 deferred)
   const span = survivorFra - earliestMonths
   const widowCredits = credits?.widow ?? 0
   if (widowCredits !== 0) assertCredits(widowCredits, survivorFra - startMonths, 'widow(er) credits')
@@ -363,7 +376,7 @@ export const survivorBenefitAnnual = (
   const ribIfAlive =
     deceasedCredits === 0
       ? deceasedAdjusted
-      : adjustOwnBenefitAnnual(piaDime, deceased.claimAge, deceased.birthYear, deceasedCredits)
+      : adjustOwnBenefitAnnual(piaDime, deceased.claimAge, deceased.birthYear, deceasedCredits, deceased.birthMonth)
   const ribLimCap = Math.max(applyFactorAnnual(piaDime, { num: floorMilli, denom: 1000 }), ribIfAlive)
   return Math.min(reduced, ribLimCap)
 }

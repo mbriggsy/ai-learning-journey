@@ -60,6 +60,17 @@
  *    starts before 2026) is withheld at the lower amount and credits nothing: gloomy.
  *  - The year of death is the last year alive, a full twelve months (§403(f)(3)).
  *
+ * WITH A BIRTH MONTH IN (`birthMonth.ts`; the frame above stays, line for line, for whoever's month is blank):
+ *  - FRA is one month. Only pay before it counts (§403(f)(3), (j)), so the FRA year is charged at its real months and
+ *    credits them, and a January birthday has no test in that year.
+ *  - Each piece is owed from its own first month, and the charge runs over the months OWED (20 CFR 404.434): a benefit begun
+ *    at FRA has no month before it, and a December claim's one month is tested though its check comes the next year.
+ *  - Cash is one check later. What is held for January to November leaves this year's checks and December's leaves next
+ *    January's. Where someone works today and already collects, the year before the plan is charged the same way for its
+ *    December alone, or typing a month would pay a January check the law held. It credits nothing (invisible, as above).
+ *  - While both live, a credit is owed from the FRA month and paid from the check after it, but not in a month that is itself
+ *    held back. In a survivor year each recompute still starts the next January: gloomy, by under a year.
+ *
  * PURE: a function of the path's inputs and the canonical constants; reads no clock, consumes no draw
  * (CRN-safe). A path the test never reaches returns the shared {@link NO_EARNINGS_TEST}; it allocates
  * no schedule arrays, but the scan that decides it does build its small per-path state. Fails loud on
@@ -79,7 +90,8 @@ import {
 } from '@engine/constants'
 import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
-import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
+import { firstMonthOwed, type ClaimStart } from '@engine/birthMonth'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import type { PersonInputs } from '@shared/model'
 
@@ -216,11 +228,32 @@ interface PersonFrame {
   /** The survivor-FRA pair, for the widow(er) benefit's crediting and its recompute. */
   readonly survivorFraYearAge: number
   readonly survivorCreditBeforeAge: number
+  /** Where the birth month is in: the months 62, retirement FRA and survivor FRA fall in, counted from January of sim year 0
+   *  (`birthMonth.ts`' frame). The FRA year and its count above are then exact, and the two `…CreditBeforeAge` are unread. */
+  readonly months?: { readonly sixtyTwo: number; readonly fra: number; readonly survivorFra: number }
 }
 
-const frameFor = (birthYear: number): PersonFrame => {
-  const fraMonths = fraMonthsForBirthYear(birthYear, 'retirement')
-  const survivorFraMonths = fraMonthsForBirthYear(birthYear, 'survivor')
+const frameFor = (p: PersonInputs): PersonFrame => {
+  const fraMonths = fraMonthsForBirthYear(p.birthYear, 'retirement')
+  const survivorFraMonths = fraMonthsForBirthYear(p.birthYear, 'survivor')
+  if (p.birthMonth !== undefined) {
+    // The month they reach an age of `a` months: the birthday month of the year they turn that age. (An age past 62 is
+    // reached in the birthday month, so the claim rule at 63 gives the month's place.)
+    const at = (a: number): number => a - MONTHS * p.currentAge + firstMonthOwed(63, p.birthMonth!)
+    const months = { sixtyTwo: at(WIDOW_FIRST_RECOMPUTE_AGE * MONTHS), fra: at(fraMonths), survivorFra: at(survivorFraMonths) }
+    const fraYearAge = p.currentAge + Math.floor(months.fra / MONTHS)
+    const survivorFraYearAge = p.currentAge + Math.floor(months.survivorFra / MONTHS)
+    return {
+      fraMonths,
+      survivorFraMonths,
+      fraYearAge,
+      fraYearMonthsAtMost: months.fra - MONTHS * (fraYearAge - p.currentAge),
+      creditBeforeAge: fraYearAge,
+      survivorFraYearAge,
+      survivorCreditBeforeAge: survivorFraYearAge,
+      months,
+    }
+  }
   return {
     fraMonths,
     survivorFraMonths,
@@ -235,7 +268,7 @@ const frameFor = (birthYear: number): PersonFrame => {
 }
 
 const testKind = (frame: PersonFrame, age: number): TestKind =>
-  age < frame.fraYearAge ? 'before' : age === frame.fraYearAge ? 'fraYear' : 'none'
+  age < frame.fraYearAge ? 'before' : age === frame.fraYearAge && frame.fraYearMonthsAtMost > 0 ? 'fraYear' : 'none'
 
 /** The year's excess earnings in whole dollars (§403(f)(3); "reduced to the next lower multiple of
  *  $1"), in exact integer cents: wages are at most ENGINE_MAX_DOLLAR, so every product below stays
@@ -319,7 +352,8 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   assertPath(path)
   const { people, offsets, deathOffsets, higherClaimOffset, horizonYears } = path
   const n = people.length
-  const frames = people.map((p) => frameFor(p.birthYear))
+  const frames = people.map(frameFor)
+  const anyMonth = people.some((p) => p.birthMonth !== undefined)
   // The exempt amounts of sim year t: its calendar year's printed row, each row worked out once, when a year first asks.
   let exemptRow: WorkingYearsRow | undefined
   let exemptCents: ExemptCents | undefined
@@ -343,27 +377,23 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   const creditedOwn: (number | undefined)[] = [undefined, undefined]
   const creditedSpousal: (number | undefined)[] = [undefined, undefined]
 
-  const ownAmount = (i: number, t: number): number => {
-    const o = offsets[i]!
-    if (ownCredits[i] === 0 || people[i]!.currentAge + t <= frames[i]!.fraYearAge) return o.socialSecurityReal
-    // In effect from the year after the FRA year; every credit was earned in a year certainly before
-    // FRA, so the count is final here.
-    if (creditedOwn[i] === undefined) {
-      const p = people[i]!
-      creditedOwn[i] = adjustOwnBenefitAnnual(p.pia, p.socialSecurityClaimAge, p.birthYear, ownCredits[i])
-    }
-    return creditedOwn[i]!
+  // The raised amounts, read only once their count is final: from the year after the FRA year (every credit was earned
+  // before FRA), or, with the birth month in, from the FRA month once that year's charge has run.
+  const raisedOwn = (i: number): number => {
+    const p = people[i]!
+    return (creditedOwn[i] ??= adjustOwnBenefitAnnual(p.pia, p.socialSecurityClaimAge, p.birthYear, ownCredits[i], p.birthMonth))
   }
-  const spousalAmount = (i: number, t: number): number => {
-    const o = offsets[i]!
-    if (spousalCredits[i] === 0 || people[i]!.currentAge + t <= frames[i]!.fraYearAge) return o.spousalExcessAnnual
+  const raisedSpousal = (i: number): number => {
     if (creditedSpousal[i] === undefined) {
       const credits: BenefitCredits[] = people.map((_, j) => ({ own: 0, spousal: j === i ? spousalCredits[i]! : 0 }))
-      const benefitPeople = people.map((p) => ({ piaAnnual: p.pia, claimAge: p.socialSecurityClaimAge, birthYear: p.birthYear }))
-      creditedSpousal[i] = householdBenefits(benefitPeople, credits)[i]!.spousalExcessAnnual
+      creditedSpousal[i] = householdBenefits(people.map((p) => benefitPersonOf(p)), credits)[i]!.spousalExcessAnnual
     }
     return creditedSpousal[i]!
   }
+  const ownAmount = (i: number, t: number): number =>
+    ownCredits[i] === 0 || people[i]!.currentAge + t <= frames[i]!.fraYearAge ? offsets[i]!.socialSecurityReal : raisedOwn(i)
+  const spousalAmount = (i: number, t: number): number =>
+    spousalCredits[i] === 0 || people[i]!.currentAge + t <= frames[i]!.fraYearAge ? offsets[i]!.spousalExcessAnnual : raisedSpousal(i)
 
   // ---- One year's benefits by record. ----
   // Per person, the two pieces cash is paid in: the OWN piece (on their own record) and one AUX piece —
@@ -378,6 +408,15 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   let auxIsWidow = false
   let widowPayable = 0
   let gross = 0
+  // Where a birth month places a start: the first month of the year (0 to 12) each piece is owed for, and whether its cash
+  // comes a check later. `ownA` and `auxA` stay full yearly rates, $0 only where no month of the year is owed. A survivor's
+  // months before the own claim hold the widow(er) benefit alone, so her AUX piece starts at `auxFrom` and is the widow(er)
+  // benefit whole until `ownFrom`. Blank months: 0 and no lag.
+  const ownFrom = [0, 0]
+  const auxFrom = [0, 0]
+  const ownLags = [false, false]
+  const auxLags = [false, false]
+  const fromMonth = (start: ClaimStart, t: number): number => Math.min(MONTHS, Math.max(0, start.owed - MONTHS * t))
 
   const compose = (t: number): void => {
     ownA[0] = ownA[1] = auxA[0] = auxA[1] = 0
@@ -400,6 +439,17 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
         ownStart[i] = pieces.ownStart
         auxStart[i] = pieces.spousalStart
         auxEarly[i] = claimedEarly[i]!
+        if (!anyMonth) continue
+        const { ownStart: own, spousalStart: aux } = offsets[i]!
+        ownLags[i] = own !== undefined
+        ownFrom[i] = own === undefined ? 0 : fromMonth(own, t)
+        if (own !== undefined) ownA[i] = ownFrom[i]! < MONTHS ? ownAmount(i, t) : 0
+        auxLags[i] = aux !== undefined && aux.check > aux.owed
+        auxFrom[i] = aux === undefined ? 0 : fromMonth(aux, t)
+        if (aux !== undefined) {
+          auxA[i] = auxFrom[i]! < MONTHS ? spousalAmount(i, t) : 0
+          auxStart[i] = Math.floor(aux.owed / MONTHS)
+        }
       }
       return
     }
@@ -432,11 +482,23 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
       ownA[s] = sy.ownStream
       auxA[s] = sy.paid - sy.ownStream
     }
+    if (!anyMonth) return
+    ownFrom.fill(0)
+    auxFrom.fill(0)
+    const monthIn = sy.owedFrom !== undefined
+    ownLags[s] = monthIn
+    auxLags[s] = monthIn
+    if (sy.owedFrom !== undefined) {
+      ownA[s] = sy.ownStream
+      auxA[s] = Math.max(0, widowPayable - (sy.owedFrom.own < MONTHS ? sy.ownStream : 0))
+      ownFrom[s] = sy.owedFrom.own
+      auxFrom[s] = sy.owedFrom.widow
+    }
   }
 
   /** Who works and is tested in year t. */
   const earnerKind = (i: number, t: number): TestKind => {
-    if (!(t < deathOffsets[i]!) || !(t < offsets[i]!.retire)) return 'none'
+    if (!(t < deathOffsets[i]!) || !(Math.max(0, t) < offsets[i]!.retire)) return 'none'
     return testKind(frames[i]!, people[i]!.currentAge + t)
   }
   /** A benefit its payee's own excess can reach: any payable one in a year before the FRA year; in the
@@ -450,6 +512,12 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
    *  entitled to then, never the widow(er) benefit's part above an own claim made at FRA. */
   const chargeableAnnual = (i: number, kind: TestKind, t: number): number => {
     if (kind === 'none') return 0
+    if (frames[i]!.months !== undefined) {
+      // By the month: whatever is owed before the FRA month, each month at its own amount (the loop reads them).
+      const until = kind === 'before' ? MONTHS : frames[i]!.fraYearMonthsAtMost
+      const auxOwed = auxIsWidow ? widowPayable : auxA[i]!
+      return (ownFrom[i]! < until ? ownA[i]! : 0) + (auxFrom[i]! < until ? auxOwed : 0)
+    }
     if (kind === 'before') return ownA[i]! + auxA[i]!
     const ownQualifies = qualifies(ownA[i]!, ownStart[i]!, claimedEarly[i]!, kind, t)
     if (!auxIsWidow) {
@@ -469,15 +537,17 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   // ---- The fast path: scan the working years for one the test applies to. ----
   let lastWorkYear = -1
   for (let i = 0; i < n; i++) lastWorkYear = Math.max(lastWorkYear, Math.min(offsets[i]!.retire, deathOffsets[i]!) - 1)
-  let firstTested = -1
-  for (let t = 0; t <= Math.min(lastWorkYear, horizonYears - 1); t++) {
+  // With a birth month in, the December before the plan is charged too, for its check in the plan's first January.
+  const firstYear = anyMonth ? -1 : 0
+  let anyTested = false
+  for (let t = firstYear; t <= Math.min(lastWorkYear, horizonYears - 1); t++) {
     compose(t)
     if (isTestedYear(t)) {
-      firstTested = t
+      anyTested = true
       break
     }
   }
-  if (firstTested < 0) return NO_EARNINGS_TEST
+  if (!anyTested) return NO_EARNINGS_TEST
 
   // ---- The tested pass, over the whole horizon (a credit raises every later year). ----
   const paid = new Float64Array(horizonYears)
@@ -488,24 +558,75 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   const rate = spousalRate.value
   const remOwn = [new Float64Array(MONTHS), new Float64Array(MONTHS)]
   const remAux = [new Float64Array(MONTHS), new Float64Array(MONTHS)]
-  const fullOwn = [0, 0]
-  const fullAux = [0, 0]
+  const fullOwn = [new Float64Array(MONTHS), new Float64Array(MONTHS)]
+  const fullAux = [new Float64Array(MONTHS), new Float64Array(MONTHS)]
   const dedOwn = [new Uint8Array(MONTHS), new Uint8Array(MONTHS)]
   const dedAux = [new Uint8Array(MONTHS), new Uint8Array(MONTHS)]
+  // What December's months held back, off the next January's check: the cents, whether the whole check went, and why.
+  const noCarry = { cents: 0, whole: false, reason: 0 }
+  const carryOwn = [noCarry, noCarry]
+  const carryAux = [noCarry, noCarry]
+  let carryWasWidow = false
 
-  for (let t = 0; t < horizonYears; t++) {
+  /** Each piece's monthly cents this year, from its first month owed. */
+  const fillMonths = (): void => {
+    for (let i = 0; i < n; i++) {
+      const own = monthlyCents(ownA[i]!, `person ${i}'s own benefit`)
+      const aux = monthlyCents(auxA[i]!, `person ${i}'s ${auxIsWidow ? 'widow(er)' : 'spousal'} benefit`)
+      fullOwn[i]!.fill(own)
+      fullAux[i]!.fill(aux)
+      if (ownFrom[i]! > 0) {
+        fullOwn[i]!.fill(0, 0, ownFrom[i])
+        if (auxIsWidow) fullAux[i]!.fill(monthlyCents(widowPayable, `person ${i}'s widow(er) benefit before their own claim`), 0, ownFrom[i])
+      }
+      if (auxFrom[i]! > 0) fullAux[i]!.fill(0, 0, auxFrom[i])
+      remOwn[i]!.set(fullOwn[i]!)
+      remAux[i]!.set(fullAux[i]!)
+      dedOwn[i]!.fill(0)
+      dedAux[i]!.fill(0)
+    }
+  }
+  /** Is month `m` of year `t` before the payee's FRA for that benefit: a crediting month if it is a deduction month? */
+  const creditable = (i: number, t: number, m: number, widow: boolean): boolean => {
+    const frame = frames[i]!
+    if (frame.months !== undefined) return MONTHS * t + m < (widow ? frame.months.survivorFra : frame.months.fra)
+    return people[i]!.currentAge + t < (widow ? frame.survivorCreditBeforeAge : frame.creditBeforeAge)
+  }
+  const reasonFor = (i: number, t: number, m: number, widow: boolean, deducted: boolean): number => {
+    const frame = frames[i]!
+    if (frame.months !== undefined) return !creditable(i, t, m, widow) ? HELD_BACK_PAST_FRA : deducted ? HELD_BACK_CREDITED : HELD_BACK_UNTIL_BIRTH_MONTH
+    return heldBackReason(
+      deducted,
+      people[i]!.currentAge + t,
+      widow ? frame.survivorCreditBeforeAge : frame.creditBeforeAge,
+      widow ? frame.survivorFraYearAge : frame.fraYearAge,
+    )
+  }
+
+  for (let t = firstYear; t < horizonYears; t++) {
     compose(t)
     let withheldCents = 0
-    let paidCents = 0
-    if (t <= lastWorkYear && isTestedYear(t)) {
+    let raiseCents = 0
+    let reasons = 0
+    const testedYear = t <= lastWorkYear && isTestedYear(t)
+    if (testedYear || anyMonth) fillMonths()
+    if (anyMonth) {
+      // Last December's months, off this January's check. A death between the two leaves the survivor's own piece alone.
       for (let i = 0; i < n; i++) {
-        fullOwn[i] = monthlyCents(ownA[i]!, `person ${i}'s own benefit`)
-        fullAux[i] = monthlyCents(auxA[i]!, `person ${i}'s ${auxIsWidow ? 'widow(er)' : 'spousal'} benefit`)
-        remOwn[i]!.fill(fullOwn[i]!)
-        remAux[i]!.fill(fullAux[i]!)
-        dedOwn[i]!.fill(0)
-        dedAux[i]!.fill(0)
+        const pieces = t < deathOffsets[i]! ? [[carryOwn, fullOwn], [carryAux, fullAux]] as const : []
+        for (const [carry, full] of pieces) {
+          const c = carry[i]!
+          if (c.cents === 0 || (carry === carryAux && carryWasWidow !== auxIsWidow)) continue
+          const check = full[i]![0]!
+          withheldCents += c.whole ? check : Math.min(c.cents, check)
+          reasons |= c.reason
+        }
+        carryOwn[i] = noCarry
+        carryAux[i] = noCarry
       }
+      carryWasWidow = auxIsWidow
+    }
+    if (testedYear) {
       // The earner whose record holds a spousal excess goes first (§403(f)(1): the worker's excess is
       // charged before the excess of anyone entitled on the worker's record); otherwise index order.
       const lowerWithSpousal = n === 2 && recordHolderOf(1) >= 0 ? 1 : n === 2 && recordHolderOf(0) >= 0 ? 0 : -1
@@ -513,19 +634,22 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
       for (const e of order) {
         const kind = earnerKind(e, t)
         if (kind === 'none') continue
-        const selfCap = monthlyCents(chargeableAnnual(e, kind, t), `person ${e}'s chargeable benefits`)
+        // With the earner's month in, a month's own amounts are the cap: nothing is owed in them that the test can't reach.
+        const monthIn = frames[e]!.months !== undefined
+        const reachable = chargeableAnnual(e, kind, t)
+        const selfCap = monthIn ? (reachable > 0 ? Infinity : 0) : monthlyCents(reachable, `person ${e}'s chargeable benefits`)
         // The other spouse's spousal excess on THIS earner's record — reachable only in a month the
         // earner is entitled to their own benefit before FRA (§403(b)(1)(B)).
         const q = n === 2 ? 1 - e : -1
-        const ownQualifies = kind === 'before' ? ownA[e]! > 0 : qualifies(ownA[e]!, ownStart[e]!, claimedEarly[e]!, kind, t)
+        const ownQualifies = monthIn || kind === 'before' ? ownA[e]! > 0 : qualifies(ownA[e]!, ownStart[e]!, claimedEarly[e]!, kind, t)
         const familyCharged = ownQualifies && q >= 0 && recordHolderOf(q) === e
         if (selfCap === 0 && !familyCharged) continue
         const preFraMonths = frames[e]!.fraYearMonthsAtMost
         const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths, exemptIn(t)) * 100
         let excessCents = excessFullCents
         if (excessCents === 0) continue
-        // Only a charge in a year certainly before the earner's FRA credits anything (KTD11).
-        const credits = people[e]!.currentAge + t < frames[e]!.creditBeforeAge
+        // Only a charge certainly before the earner's FRA credits anything (KTD11): any charged month where the month is in.
+        const credits = monthIn || people[e]!.currentAge + t < frames[e]!.creditBeforeAge
         const months = kind === 'before' ? MONTHS : preFraMonths
         for (let m = 0; m < months && excessCents > 0; m++) {
           // The earner's own benefits this month: their chargeable amount, or what is left of it after an
@@ -534,8 +658,9 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           const fam = familyCharged ? remAux[q]![m]! : 0
           const pool = self + fam
           if (pool === 0) continue
-          if (!credits) fraYearAtMost[t] = 1
-          else {
+          if (!credits) {
+            if (t >= 0) fraYearAtMost[t] = 1
+          } else {
             if (self > 0 && remOwn[e]![m]! > 0) dedOwn[e]![m] = 1
             if (self > 0 && remAux[e]![m]! > 0) dedAux[e]![m] = 1
             if (fam > 0) dedAux[q]![m] = 1
@@ -564,39 +689,63 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           }
         }
         // What this earner's excess took, in exact cents; whatever it could not reach is forgiven.
-        chargedExcess[e]![t] = (excessFullCents - excessCents) / 100
+        if (t >= 0) chargedExcess[e]![t] = (excessFullCents - excessCents) / 100
       }
       // Settle the year: what was held back, the crediting months it earned each benefit, and why each
-      // held-back month does or does not raise a benefit later (on the same crediting rule, below).
-      let reasons = 0
+      // held-back month does or does not raise a benefit later (on the same crediting rule).
       for (let i = 0; i < n; i++) {
-        const age = people[i]!.currentAge + t
         const frame = frames[i]!
-        const auxCreditAge = auxIsWidow ? frame.survivorCreditBeforeAge : frame.creditBeforeAge
-        const auxFraYearAge = auxIsWidow ? frame.survivorFraYearAge : frame.fraYearAge
         let ownMonths = 0
         let auxMonths = 0
+        let auxMonthsBefore62 = 0
         for (let m = 0; m < MONTHS; m++) {
-          withheldCents += fullOwn[i]! - remOwn[i]![m]! + (fullAux[i]! - remAux[i]![m]!)
-          paidCents += remOwn[i]![m]! + remAux[i]![m]!
-          ownMonths += dedOwn[i]![m]!
-          auxMonths += dedAux[i]![m]!
-          if (remOwn[i]![m]! < fullOwn[i]!) reasons |= heldBackReason(dedOwn[i]![m]! === 1, age, frame.creditBeforeAge, frame.fraYearAge)
-          if (remAux[i]![m]! < fullAux[i]!) reasons |= heldBackReason(dedAux[i]![m]! === 1, age, auxCreditAge, auxFraYearAge)
+          const heldOwn = fullOwn[i]![m]! - remOwn[i]![m]!
+          const heldAux = fullAux[i]![m]! - remAux[i]![m]!
+          const ownReason = heldOwn > 0 ? reasonFor(i, t, m, false, dedOwn[i]![m]! === 1) : 0
+          const auxReason = heldAux > 0 ? reasonFor(i, t, m, auxIsWidow, dedAux[i]![m]! === 1) : 0
+          const december = m === MONTHS - 1
+          if (december && ownLags[i]! && heldOwn > 0) carryOwn[i] = { cents: heldOwn, whole: remOwn[i]![m] === 0, reason: t < 0 ? 0 : ownReason }
+          else {
+            withheldCents += heldOwn
+            reasons |= ownReason
+          }
+          if (december && auxLags[i]! && heldAux > 0) carryAux[i] = { cents: heldAux, whole: remAux[i]![m] === 0, reason: t < 0 ? 0 : auxReason }
+          else {
+            withheldCents += heldAux
+            reasons |= auxReason
+          }
+          if (creditable(i, t, m, false)) ownMonths += dedOwn[i]![m]!
+          if (creditable(i, t, m, auxIsWidow)) auxMonths += dedAux[i]![m]!
+          if (frame.months === undefined ? people[i]!.currentAge + t < WIDOW_FIRST_RECOMPUTE_AGE : MONTHS * t + m < frame.months.sixtyTwo) auxMonthsBefore62 += dedAux[i]![m]!
         }
-        if (age < frame.creditBeforeAge) ownCredits[i] = ownCredits[i]! + ownMonths
+        if (t < 0) continue // months held before the plan's first year are invisible
+        ownCredits[i] = ownCredits[i]! + ownMonths
         if (auxIsWidow) {
-          if (age < frame.survivorCreditBeforeAge) widowCredits[i] = widowCredits[i]! + auxMonths
-          if (age < WIDOW_FIRST_RECOMPUTE_AGE) widowCreditsBefore62[i] = widowCreditsBefore62[i]! + auxMonths
-        } else if (age < frame.creditBeforeAge) spousalCredits[i] = spousalCredits[i]! + auxMonths
+          widowCredits[i] = widowCredits[i]! + auxMonths
+          widowCreditsBefore62[i] = widowCreditsBefore62[i]! + auxMonthsBefore62
+        } else spousalCredits[i] = spousalCredits[i]! + auxMonths
       }
-      heldBackCredit[t] = reasons
     }
+    if (t < 0) continue
+    // A credit is owed from the FRA month and paid a check later: this year's checks for the months from it to November.
+    // December's comes next January, at next year's raised amount.
+    if (anyMonth && !auxIsWidow) {
+      for (let i = 0; i < n; i++) {
+        const fra = frames[i]!.months?.fra
+        if (fra === undefined || !(t < deathOffsets[i]!) || fra < MONTHS * t || fra >= MONTHS * (t + 1)) continue
+        const lift = (raised: number, full: Float64Array, rem: Float64Array): void => {
+          for (let m = fra - MONTHS * t; m < MONTHS - 1; m++) if (full[m]! > 0 && rem[m] === full[m]) raiseCents += raised - full[m]!
+        }
+        if (ownCredits[i]! > 0) lift(monthlyCents(raisedOwn(i), `person ${i}'s credited benefit`), fullOwn[i]!, remOwn[i]!)
+        if (spousalCredits[i]! > 0) lift(monthlyCents(raisedSpousal(i), `person ${i}'s credited spousal benefit`), fullAux[i]!, remAux[i]!)
+      }
+    }
+    heldBackCredit[t] = reasons
     withheld[t] = withheldCents / 100
     // A year with nothing held back pays the composed float itself — the run's own figure, bit for bit
-    // (R18). A year with withholding pays its remaining months, summed in exact cents: owed − withheld
+    // (R18). A year with withholding pays its remaining checks, summed in exact cents: owed − withheld
     // in floating point leaves a crumb (a year withheld in full read −3.6e-12).
-    paid[t] = withheldCents === 0 ? gross : paidCents / 100
+    paid[t] = withheldCents === 0 && raiseCents === 0 ? gross : (Math.round(gross * 100) - withheldCents + raiseCents) / 100
   }
 
   return {

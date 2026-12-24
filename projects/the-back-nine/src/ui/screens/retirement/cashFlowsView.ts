@@ -30,6 +30,7 @@
  */
 import { historyEndYear, MARKET_ITEMS, marketCaption } from '../../workbench/marketWords'
 import type { MarketView } from '../../workbench/markets'
+import { claimYearNotes } from '../../birthMonthWords'
 import { ledgerCareShortage, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftOverKept, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
@@ -1298,6 +1299,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
+    ...(tab === 'summary' ? rows.filter((row) => row.t === r.t).flatMap((row) => claimYearNotes(meta, row)).map((n) => slots.cashFlowsYearNote(r.year, n)) : []),
     ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
     ...(tab === 'summary' && !validDrill && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`)] : []),
     ...(validDrill && drill === 'expenses' && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutAsked)] : []),

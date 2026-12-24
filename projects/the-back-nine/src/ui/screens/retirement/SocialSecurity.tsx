@@ -44,7 +44,9 @@ export const CLAIMS_SUMMARY_HEIGHT = 240
  *  Where someone has STARTED, that line and the one on which ages are the same open the paragraph: beside the chart they take
  *  three or four narrow lines each and stand taller than it. With no one started the column has the room, and moving the ages'
  *  line cost `datestale` its frame (737 of 731). */
-const CLAIMS_TIGHT_SUMMARY_TRIM = 22
+const CLAIMS_TIGHT_SUMMARY_TRIM = 46
+/** The same for Comparison's charts, whose notes can also name a blank birth month (`datestale` stood 6.4 px past the frame). */
+const CLAIMS_TIGHT_PAIR_TRIM = 12
 /** On the phone (a scrolling page, no one-frame law) the charts stand taller: at his window's height the legend's two
  *  rows and the axis title left the running totals a plot so short its dollar ticks piled on each other. */
 export const CLAIMS_PHONE_HEIGHT = 320
@@ -101,9 +103,9 @@ function Lines({ lines, hook, className = 'text-label text-stone-600' }: { reado
   )
 }
 
-/** The notes under a chart: a line each, or on a tight page at his window one paragraph. */
-function Notes({ notes, tight }: { readonly notes: readonly string[]; readonly tight: boolean }) {
-  const runOn = useWide() && tight
+/** The notes under a chart: a line each, run on as one paragraph at his window, where the page is one frame. */
+function Notes({ notes }: { readonly notes: readonly string[] }) {
+  const runOn = useWide()
   return (
     <div className={runOn ? undefined : 'mt-3 flex flex-col gap-1'}>
       <Lines lines={runOn ? [notes.join(' ')] : notes} hook="note" />
@@ -181,23 +183,24 @@ function ComparisonBody({ view, tight, started, chart, onChart, onPickA, onPickB
                     pointWords={pointWordsFor(view.axisTitle)}
                     {...(view.crossing !== undefined ? { crossing: view.crossing } : {})}
                     words={{ ...chartWords(view.title), description: view.description }}
-                    height={wide ? CLAIMS_PAIR_HEIGHT : CLAIMS_PHONE_HEIGHT}
+                    height={wide ? CLAIMS_PAIR_HEIGHT - (tight ? CLAIMS_TIGHT_PAIR_TRIM : 0) : CLAIMS_PHONE_HEIGHT}
                   />
                 </Suspense>
               </ChartBoundary>
             </div>
             <Metric tight={tight} hero={view.hero} line={view.heroLine} more={<Lines lines={fixedBelow ? [] : view.fixed} hook="side" />} />
           </div>
-          <Notes notes={fixedBelow ? [...view.fixed, ...view.notes] : view.notes} tight={tight} />
+          <Notes notes={fixedBelow ? [...view.fixed, ...view.notes] : view.notes} />
         </LoadingVeil>
       )}
     </div>
   )
 }
 
-function SummaryBody({ view, tight, started }: { readonly view: ClaimsSummaryView; readonly tight: boolean; readonly started: boolean }) {
+function SummaryBody({ view, tight }: { readonly view: ClaimsSummaryView; readonly tight: boolean }) {
   const wide = useWide()
-  const fixedBelow = wide && tight && started
+  // On a tight page the column beside the chart sets the height, so all its small lines join the wide notes.
+  const linesBelow = wide && tight
   if (view.kind === 'words') {
     return (
       <div className="flex flex-col gap-2 py-12 text-center" data-claims-summary="words">
@@ -238,12 +241,12 @@ function SummaryBody({ view, tight, started }: { readonly view: ClaimsSummaryVie
                     {view.oddsLine}
                   </p>
                 ) : null}
-                <Lines lines={fixedBelow ? view.side : [...view.side, ...view.fixed]} hook="side" />
+                {linesBelow ? null : <Lines lines={[...view.side, ...view.fixed]} hook="side" />}
               </>
             }
           />
         </div>
-        <Notes notes={fixedBelow ? [...view.fixed, ...view.notes] : view.notes} tight={tight} />
+        <Notes notes={linesBelow ? [...view.side, ...view.fixed, ...view.notes] : view.notes} />
       </LoadingVeil>
     </div>
   )
@@ -295,7 +298,7 @@ export function SocialSecurity({ headingRef, page, cutLine, tab, onTab, chart, o
     ) : tab === 'comparison' ? (
       <ComparisonBody view={page.comparison} tight={page.tight} started={page.started} chart={chart} onChart={onChart} onPickA={onPickA} onPickB={onPickB} />
     ) : (
-      <SummaryBody view={page.summary} tight={page.tight} started={page.started} />
+      <SummaryBody view={page.summary} tight={page.tight} />
     )
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="social-security" data-claims-tab={choices ? tab : undefined}>

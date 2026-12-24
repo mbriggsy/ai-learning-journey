@@ -36,8 +36,9 @@ import {
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
 import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
-import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
-import { bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
+import { householdBenefits } from '@engine/socialSecurityBenefit'
+import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
+import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -476,12 +477,7 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
   readonly offsets: PersonOffsets[]
   readonly higherClaimOffset: number
 } {
-  const benefitPeople: BenefitPerson[] = people.map((p) => ({
-    piaAnnual: p.pia,
-    claimAge: p.socialSecurityClaimAge,
-    birthYear: p.birthYear,
-  }))
-  const benefits = householdBenefits(benefitPeople)
+  const benefits = householdBenefits(people.map((p) => benefitPersonOf(p)))
   const offsets: PersonOffsets[] = people.map((p, i) => ({
     retire: p.retirementAge - p.currentAge,
     claim: p.socialSecurityClaimAge - p.currentAge,
@@ -493,6 +489,17 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
   }))
   let higherIdx = 0
   for (let i = 1; i < people.length; i++) if ((people[i]?.pia ?? 0) > (people[higherIdx]?.pia ?? 0)) higherIdx = i
+  // Where a birth month is in, the starts by the month (`birthMonth.ts`). A spousal part waits for both claims, so either
+  // person's month places it; a couple with neither adds no key and pays whole years, as ever.
+  if (people.some((p) => p.birthMonth !== undefined)) {
+    const starts = people.map((p, i) => claimStart(offsets[i]!.claim, p.socialSecurityClaimAge, p.birthMonth))
+    const higherMonthIn = people[higherIdx]!.birthMonth !== undefined
+    people.forEach((p, i) => {
+      const monthIn = p.birthMonth !== undefined
+      if (!monthIn && !higherMonthIn) return
+      offsets[i] = { ...offsets[i]!, ...(monthIn ? { ownStart: starts[i]! } : {}), spousalStart: laterStart(starts[i]!, starts[higherIdx]!) }
+    })
+  }
   return { offsets, higherClaimOffset: offsets[higherIdx]?.claim ?? 0 }
 }
 
@@ -1711,6 +1718,7 @@ export function validateParams(params: SimulationParams): string | null {
     // a bare Error (surfaced as a calm-error, misattributing the cause) rather than the contracted
     // indeterminate output. Number.isInteger rejects NaN/Infinity/fractional FIRST (insight 010).
     if (!Number.isInteger(p.birthYear) || p.birthYear < 1900 || p.birthYear > 2200) return 'person birthYear invalid (finite integer year)'
+    if (p.birthMonth !== undefined && (!Number.isInteger(p.birthMonth) || p.birthMonth < 1 || p.birthMonth > 12)) return 'person birthMonth invalid (a whole number, 1 to 12)'
     // retirementAge / socialSecurityClaimAge drive the offsets (retire/claim = age − currentAge). A
     // NaN there makes `t < o.retire` / `t >= o.claim` silently FALSE (every comparison with NaN is
     // false, insight 010), so the earned-income bridge AND Social Security would be DROPPED → a larger
@@ -2764,8 +2772,10 @@ export function survivorIncomeStepMonthlyReal(
   // `claimYear` = the later of the two SS-claim offsets — the first year BOTH would-be retirement
   // benefits are in pay status (negative for an already-claiming spouse; the per-path max(fd, …) below
   // floors it at fd, so an already-claiming household measures at the death itself).
-  let claimYear = offsets.length > 0 ? offsets[0]!.claim : 0
-  for (let i = 1; i < offsets.length; i++) if (offsets[i]!.claim > claimYear) claimYear = offsets[i]!.claim
+  // With a birth month in, the claim year is short: the first year with all twelve checks is read in its place.
+  const fullFrom = (o: PersonOffsets): number => (o.ownStart === undefined ? o.claim : firstFullYear(o.ownStart))
+  let claimYear = offsets.length > 0 ? fullFrom(offsets[0]!) : 0
+  for (let i = 1; i < offsets.length; i++) if (fullFrom(offsets[i]!) > claimYear) claimYear = fullFrom(offsets[i]!)
   const withEarningsTest = params.overlay?.accumulation?.workingYearCostReal !== undefined
   const steps: { readonly drop: number; readonly both: number }[] = []
   for (let p = 0; p < deathOffsetsByPath.length; p++) {

@@ -363,6 +363,7 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
   // move (the walk-6 round review's pair).
   const W_KEYED = [
     'datetwostops',
+    'birthmonth',
     'dateshort',
     'datecoststale',
     'datelateleftover',

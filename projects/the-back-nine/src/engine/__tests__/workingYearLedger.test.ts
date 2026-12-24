@@ -1779,3 +1779,21 @@ describe('the import allowlist (KTD12): the picture composes the run’s own fun
     expect(offendersOf(`const t = require('@engine/taxCore')`)).toEqual(['a dynamic import'])
   })
 })
+
+describe('a claim year by its checks, where a birth month is in', () => {
+  // A worker of 65 who claims at 67 in 2028 and works on: no test at 67, so only the claim's own checks move the year.
+  const at = (birthMonth?: number) =>
+    ledgerOf(candidateOf({ people: [worker({ currentAge: START - 1961, earnedIncomeReal: 60_000, pia: 24_000, ...(birthMonth === undefined ? {} : { birthMonth }) })], W: 40_000 }))
+      .laterYears.map((y) => [y.calendarYear, ...y.events.map((e) => e.code).filter((c) => ['claim', 'claimFullYear', 'earningsTestStep'].includes(c))])
+      .filter((y) => y.length > 1)
+
+  it('June: the claim is named in its year and the first full year after it, never as the test’s step', () => {
+    expect(at(6)).toEqual([[2028, 'claim'], [2029, 'claimFullYear']])
+  })
+  it('December: no check comes in the claim year, so the start is named the year after', () => {
+    expect(at(12)).toEqual([[2029, 'claim']])
+  })
+  it('blank: the claim year alone, as ever', () => {
+    expect(at()).toEqual([[2028, 'claim']])
+  })
+})

@@ -14,6 +14,7 @@ import { whatIfRunFor, type WhatIfReading } from '../../../workbench/whatIfRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import type { RunRows } from '../cashFlowsView'
 import {
+  blankMonthLine,
   breakEvenIndex,
   claimsComparisonView,
   claimsSettledView,
@@ -589,7 +590,7 @@ describe('the lifetime totals and the Summary', () => {
       const run = handRun([20_000, 20_000, 20_000], 2, false, { route: kind === 'only-with' ? 'no-date' : 'dated', stopYear: 2031, track, enteredStop: { kind, styleDatedElsewhere: true, style: 'guardrails' } })
       const v = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run, plan: run } })
       if (v.kind !== 'pair') throw new Error(v.kind)
-      return v.notes.slice(1).filter((n) => n !== copy.claimsWhileWorking)
+      return v.notes.slice(1).filter((n) => n !== copy.claimsWhileWorking && !blankMonthLine(c.people).includes(n))
     }
     expect(at('without', 'full')).toEqual(['In all these figures, you stop working in 2031, the date without your Guardrails.'])
     expect(at('only-with', 'full')).toEqual(['Without your Guardrails, B9 found no date for your plan through 2031. So all these figures have you stopping work in 2031, the last year B9 tries.'])

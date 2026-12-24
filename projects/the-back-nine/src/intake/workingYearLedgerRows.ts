@@ -6,6 +6,7 @@
  * line names, `buildDateInput`'s own array) and the W line's monthly echo (the answer's yearly figure ÷ 12). The loan
  * line names its loans by each one's own schedule (gap 4's U12, `loanSchedule.ts`), which only says which loans it holds.
  */
+import { birthMonthAskFor } from '@ui/birthMonthWords'
 import { copy, slots, type CopyKey } from '@ui/copy'
 import type {
   LoanRecord,
@@ -91,6 +92,10 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: nu
       return slots.workingLedgerEventClaim(whoFor(d, e.person))
     case 'spousalStart':
       return slots.workingLedgerEventSpousalStart(whoFor(d, e.person))
+    case 'claimFullYear':
+      return slots.workingLedgerEventClaimFullYear(whoFor(d, e.person))
+    case 'spousalFullYear':
+      return slots.workingLedgerEventSpousalFullYear(whoFor(d, e.person))
     case 'medicareStarts':
       return slots.workingLedgerEventMedicareStarts(whoFor(d, e.person))
     case 'turns65':
@@ -130,8 +135,8 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: nu
   }
 }
 
-const STOPGAP_YEAR = (y: WorkingYearLedgerLaterYear): string[] =>
-  y.withheldBasis === 'fraYearAtMost' ? [copy.workingLedgerLaterAtMost] : []
+const STOPGAP_YEAR = (y: WorkingYearLedgerLaterYear, d: ScenarioDraft): string[] =>
+  y.withheldBasis === 'fraYearAtMost' ? [slots.workingLedgerLaterAtMost(birthMonthAskFor(d))] : []
 
 /** Where a short year that only CONTINUES earlier short years says they began (`stillShort` beside the
  *  events it names, none of which can have made it short — the whole-file review's L-D1): the first year
@@ -168,7 +173,7 @@ export function laterRow(line: LaterLine, d: ScenarioDraft, ledger: WorkingYearL
         y.bottomLine < 0
           ? slots.workingLedgerLaterShort(formatMoney(-y.bottomLine))
           : slots.workingLedgerLaterLeftOver(formatMoney(y.bottomLine)),
-      details: [...reasons, ...STOPGAP_YEAR(y)],
+      details: [...reasons, ...STOPGAP_YEAR(y, d)],
     }
   }
   const first = line.years[0]!
@@ -192,17 +197,17 @@ export function laterRow(line: LaterLine, d: ScenarioDraft, ledger: WorkingYearL
       : smaller === larger
         ? slots.workingLedgerLaterShortEach(formatMoney(smaller))
         : slots.workingLedgerLaterShortRange(formatMoney(smaller), formatMoney(larger)),
-    details: [...reasons, ...(line.years.some((y) => y.withheldBasis === 'fraYearAtMost') ? [copy.workingLedgerLaterAtMost] : [])],
+    details: [...reasons, ...(line.years.some((y) => y.withheldBasis === 'fraYearAtMost') ? [slots.workingLedgerLaterAtMost(birthMonthAskFor(d))] : [])],
   }
 }
 
 /** What the run does with year 0's held-back months, in words (KTD11): when every one is credited, the
  *  one sentence; otherwise each reason the run credits some none, then "the rest" for any it credits —
  *  never a raise the run does not count. */
-function heldBackRaiseLines(r: WorkingYearHeldBackRaise): string[] {
+function heldBackRaiseLines(r: WorkingYearHeldBackRaise, d: ScenarioDraft): string[] {
   if (!r.untilBirthMonth && !r.pastFullRetirementAge) return r.credited ? [copy.workingLedgerHeldBackNote] : []
   return [
-    ...(r.untilBirthMonth ? [copy.workingLedgerHeldBackNoteUntilBirthMonth] : []),
+    ...(r.untilBirthMonth ? [slots.workingLedgerHeldBackNoteUntilBirthMonth(birthMonthAskFor(d))] : []),
     ...(r.pastFullRetirementAge ? [copy.workingLedgerHeldBackNotePastFra] : []),
     ...(r.credited ? [copy.workingLedgerHeldBackNoteRest] : []),
   ]
@@ -279,9 +284,9 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
               ...(heldBack > 0
                 ? [
                     y0.withheldBasis === 'fraYearAtMost'
-                      ? slots.workingLedgerSsHeldBackAtMost(formatMoney(heldBack))
+                      ? slots.workingLedgerSsHeldBackAtMost(formatMoney(heldBack), birthMonthAskFor(draft))
                       : slots.workingLedgerSsHeldBack(formatMoney(heldBack)),
-                    ...heldBackRaiseLines(y0.heldBackRaise),
+                    ...heldBackRaiseLines(y0.heldBackRaise, draft),
                   ]
                 : []),
             ],

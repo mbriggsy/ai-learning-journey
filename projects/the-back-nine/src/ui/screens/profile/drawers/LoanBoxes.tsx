@@ -9,10 +9,8 @@ import { ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput,
 import { copy } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { Fact } from './Fact'
-import type { LoanField, LoanForm } from './loanFields'
+import { MONTH_ITEMS, type LoanField, type LoanForm } from './loanFields'
 import type { DrawerEdit } from './useDrawerBuffer'
-
-const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(2026, i, 1)) }))
 
 export function LoanBoxes({
   edit,
@@ -92,7 +90,7 @@ export function LoanBoxes({
           <Fact stamp="loan.startsThen">
             <Select<string>
               label={copy.loanStartMonth}
-              items={MONTHS}
+              items={MONTH_ITEMS}
               value={form.startMonth === undefined ? null : String(form.startMonth)}
               disabled={readOnly}
               {...err('start')}

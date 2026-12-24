@@ -12,9 +12,8 @@
  * the engine's own year-t iteration reads, both members alive (a both-alive year's committed income is
  * path-INDEPENDENT — no stochastic return enters it, so it is a pure function of params; mortality is
  * the one path term, and the anchor's frame is the both-alive one):
- *   - `ssBenefit`  ← `householdBenefits` (the SS sub-engine) + the seam's OWN timing gate in year t
- *                    (own benefit active once claimed; the Method-C spousal excess once BOTH have
- *                    claimed — `simulate.ts cashFlowForYear`);
+ *   - `ssBenefit`  ← `personOffsetsFor` + `bothAliveYearBenefit`, the year loop's own pieces in year t (own benefit
+ *                    once claimed; the Method-C spousal excess once BOTH have claimed);
  *   - `ongoingTaxable` ← the compiled `overlay.income` leaves' `taxableFull[t]` (both alive ⇒ the FULL
  *                    variant — the exact vector `ongoingIncomeForYear` sums at t), read off the struct; with someone
  *                    still working that year (a run carrying the accumulation construct, between two stops), also their
@@ -55,9 +54,8 @@
  * arguments.
  */
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
-import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
-import { payInYear } from '@engine/benefitYear'
+import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
@@ -75,31 +73,18 @@ import {
  *  intake derives to the same value; matching the engine's own formula keeps the anchor byte-faithful). */
 const simAge0 = (birthYear: number, startCalendarYear: number): number => startCalendarYear - birthYear
 
-/** The household Social-Security benefit in sim year `t` (both alive) — `householdBenefits` amounts
- *  gated by the SS seam's OWN timing (`simulate.ts` `cashFlowForYear`, the all-alive branch): own
- *  benefit once the person has claimed (`t ≥ claimAge − currentAge`); the Method-C spousal excess once
- *  the person AND the higher earner have both claimed (start = max(own claim, higher-earner claim)).
- *  The higher earner's own excess is 0, so adding it gated is safe. */
+/** The household Social-Security benefit in sim year `t` (both alive): the year loop's own offsets and its own both-alive
+ *  pieces (`simulate.ts` `cashTermsForYear`, the all-alive branch), summed in its order, so the anchor and the run can never
+ *  count a claim year differently, a claim year's part included where a birth month is in. */
 function ssBenefitForYear(base: SimulationParams, t: number): number {
-  const people = base.people
-  if (people.length === 0) return 0
-  const benefits = householdBenefits(
-    people.map((p) => ({ piaAnnual: p.pia, claimAge: p.socialSecurityClaimAge, birthYear: p.birthYear })),
-  )
-  // The higher earner (max PIA, ties → first) — the SAME resolution householdBenefits uses for the
-  // spousal record, so the excess-start gate keys on the same person.
-  let higherIdx = 0
-  people.forEach((p, i) => {
-    if (p.pia > people[higherIdx]!.pia) higherIdx = i
-  })
-  const claimedAt = (p: SimulationParams['people'][number]): boolean => t >= p.socialSecurityClaimAge - p.currentAge
-  const higherClaimed = claimedAt(people[higherIdx]!)
+  if (base.people.length === 0) return 0
+  const { offsets, higherClaimOffset } = personOffsetsFor(base.people)
   let ss = 0
-  people.forEach((p, i) => {
-    const claimed = claimedAt(p)
-    if (claimed) ss += benefits[i]!.ownAnnual
-    if (claimed && higherClaimed) ss += benefits[i]!.spousalExcessAnnual
-  })
+  for (const o of offsets) {
+    const pieces = bothAliveYearBenefit(t, o, higherClaimOffset)
+    ss += pieces.own
+    ss += pieces.spousal
+  }
   return ss
 }
 

@@ -234,6 +234,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     'assumptionWorkingYearCheckIraDeduction',
     'assumptionWorkingYearCheckRothCatchUp',
     'assumptionWorkingYearCheckFullYearClaim',
+    'assumptionWorkingYearCheckSurvivorYear',
     'assumptionWorkingYearCheckSteadyPay',
     'assumptionWorkingYearCheckWorkState',
     'assumptionWorkingYearCheckWageFigures',
@@ -289,6 +290,12 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
 
   it('the W arm renders the rewrite, the two unchanged paragraphs, then every gap key in the pinned order', () => {
     expect(methodologyLines(row(), 'workingCost', 'agi-derived', 'absent', 'update', 'free')).toEqual(W_ARM)
+  })
+
+  it('with every birth month in, the two lines that ask for one go, and the survivor year’s line stays', () => {
+    const lines = methodologyLines(row(), 'workingCost', 'agi-derived', 'absent', 'update', 'free', false, 'in')
+    expect(lines).toEqual(W_ARM.filter((k) => k !== 'assumptionWorkingYearCheckFullYearClaim' && k !== 'assumptionWorkingYearCheckBirthMonth'))
+    expect(lines).toContain('assumptionWorkingYearCheckSurvivorYear')
   })
 
   it('BUILD 2: the W arm lists no K9; each of the seven shown states reads its OWN static line, in K9’s old slot, and only that one', () => {
@@ -374,7 +381,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     const noTax = 'assumptionWorkingYearCheckWorkStateNoTax'
     const inW = 'assumptionWorkingYearCheckStateTaxInW'
     // The rosy two sit after K5, in the "looks better" group; NC's either-way sentence sits after K6.
-    const at = (key: string): readonly string[] => [...W_ARM.slice(0, 8), key, ...W_ARM.slice(8).filter((k) => k !== k7)]
+    const at = (key: string): readonly string[] => [...W_ARM.slice(0, 9), key, ...W_ARM.slice(9).filter((k) => k !== k7)]
     expect(methodologyLines(row(), 'workingCost', 'none', 'absent', 'update', 'free')).toEqual(at(noTax))
     expect(methodologyLines(row(), 'workingCost', 'class-based', 'absent', 'update', 'free')).toEqual(at(inW))
     expect(methodologyLines(row(), 'workingCost', 'unpriced', 'absent', 'update', 'free')).toEqual(at(inW))
@@ -390,7 +397,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     expect(first('none')).toContain(noTax)
     expect(first('agi-derived')).toContain(k7)
     for (const reading of ['none', 'class-based', 'unpriced'] as const) {
-      const text = copy[methodologyLines(row(), 'workingCost', reading, 'absent', 'update', 'free')[8] as keyof typeof copy]
+      const text = copy[methodologyLines(row(), 'workingCost', reading, 'absent', 'update', 'free')[9] as keyof typeof copy]
       expect(text, reading).toMatch(/your answer looks better than it really is/)
       expect(text, reading).not.toMatch(/either way/)
     }
@@ -420,7 +427,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
         .filter((k) => k !== 'assumptionWorkingYearCheckLeftOverAbsent')
         .map((k) => copy[k as keyof typeof copy]),
     ]
-    expect(strings.length, 'the sweep reads the whole W arm (the name, seventeen lines, the two other K7 readings, the six other left-over states)').toBe(26)
+    expect(strings.length, 'the sweep reads the whole W arm (the name, eighteen lines, the two other K7 readings, the six other left-over states)').toBe(27)
     for (const s of strings) {
       for (const b of BANNED) expect(s, `the W arm says "${b.word}": "${s}"`).not.toMatch(b.re)
       expect(s, `a straight apostrophe in "${s}" (the catalog writes ’)`).not.toMatch(/'/)
@@ -442,6 +449,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       'assumptionWorkingYearCheckIraDeduction',
       'assumptionWorkingYearCheckRothCatchUp',
       'assumptionWorkingYearCheckFullYearClaim',
+      'assumptionWorkingYearCheckSurvivorYear',
     ] as const
     const worse = [
       'assumptionWorkingYearCheckBirthMonth',

@@ -2490,7 +2490,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
     // Named, so a seed that falls off the date route cannot take its W with it unseen.
     expect(carrying).toEqual([
-      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'datefloorceiling', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
+      'atceiling', 'birthmonth', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'datefloorceiling', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',

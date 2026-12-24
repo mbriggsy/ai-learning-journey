@@ -148,6 +148,7 @@ export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {
   name: shown('person'),
   sex: shown('person'),
   birthYear: shown('person'),
+  birthMonth: shown('person'),
   currentAge: notAFact('Worked out from the birth year and the plan’s year; the birth year is the fact.'),
   workStatus: shown('person'),
   retirementAge: shown('person'),

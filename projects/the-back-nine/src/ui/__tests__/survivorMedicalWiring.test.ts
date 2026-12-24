@@ -205,7 +205,7 @@ describe('the DATE-ROUTE twin (gate 3): budgetless `date65` + M ≡ its one-line
 describe('the staleness exposure — the ledger v11 `spending` family read', () => {
   it('reads PRICED on exactly ship gate 1’s census of the 24 dev seeds — health, healthnc, healthgap — plus healthss (2026-10-15, `health`’s M $4,000 at r 0.75) and healthline (gap 6’s U7, `health` with a line plan)', () => {
     const priced = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => survivorMedicalLeanForRun(DEV_SEEDS[k]))
-    expect(priced).toEqual(['health', 'healthnc', 'healthgap', 'healthss', 'healthline'])
+    expect(priced).toEqual(['health', 'healthnc', 'healthgap', 'healthss', 'healthline', 'birthmonthhealth'])
     for (const k of Object.keys(DEV_SEEDS) as DevSeedKey[]) {
       // `datesolo` builds no params (a missing fact by design) — its every read is 'unknown', never 'unpriced'.
       const buildable = missingRequiredFacts(DEV_SEEDS[k]).length === 0

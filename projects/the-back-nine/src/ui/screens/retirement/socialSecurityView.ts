@@ -29,6 +29,7 @@
  * read: a crossing after the second death is not one. A last year whose two totals print the same has no leader, so it
  * reads "about the same" by then on either branch, never "stays ahead".
  */
+import { birthMonthsOf } from '../../birthMonthWords'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { countedPia } from '@intake/benefitCut'
@@ -97,6 +98,9 @@ export interface ClaimPerson {
   /** Someone's pay (their own, or for a spousal part the other person's) can hold part of {@link benefit} back this year,
    *  and the figure is from before that. */
   readonly heldBack: boolean
+  /** Their first year of Social Security is in the plan, and B9 counts all of it: a benefit, a claim age not yet past, and
+   *  no birth month. */
+  readonly monthBlank: boolean
 }
 
 export type ClaimChoices =
@@ -127,11 +131,11 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
   // A committed final answer's draft is complete; a person missing a fact is never offered a choice.
   const facts = people.map((p) =>
     p.pia !== undefined && p.socialSecurityClaimAge !== undefined && p.birthYear !== undefined && p.currentAge !== undefined
-      ? { pia: countedPia(draft, p.pia), claim: p.socialSecurityClaimAge, birthYear: p.birthYear, age: p.currentAge }
+      ? { pia: countedPia(draft, p.pia), claim: p.socialSecurityClaimAge, birthYear: p.birthYear, ...(p.birthMonth === undefined ? {} : { birthMonth: p.birthMonth }), age: p.currentAge }
       : null,
   )
   const known = facts.every((f) => f !== null)
-  const benefits = known ? householdBenefits(facts.map((f) => ({ piaAnnual: f!.pia, claimAge: f!.claim, birthYear: f!.birthYear }))) : []
+  const benefits = known ? householdBenefits(facts.map((f) => ({ piaAnnual: f!.pia, claimAge: f!.claim, birthYear: f!.birthYear, ...(f!.birthMonth === undefined ? {} : { birthMonth: f!.birthMonth }) }))) : []
   /** Started before full retirement age, still working, and not past the full-retirement year. */
   const payHoldsBack = (i: number): boolean => {
     const f = facts[i] ?? null
@@ -158,6 +162,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
       benefit: b === undefined ? 0 : b.ownAnnual + (otherFiled ? b.spousalExcessAnnual : 0),
       // A worker's excess is charged to the family on that record (`earningsTest.ts`), so a spousal part can be held back too.
       heldBack: claimed && (payHoldsBack(i) || ((b?.spousalExcessAnnual ?? 0) > 0 && payHoldsBack(1 - i))),
+      monthBlank: hasBenefit && f.age <= f.claim && draft.people[i]!.birthMonth === undefined,
     }
   })
 }
@@ -333,8 +338,15 @@ export interface ClaimsNotesInput {
  *  build year's ages: "applies at 63, in 2025" read in 2026 would be a present instruction already past). */
 const asOfLine = (startCalendarYear: number, planClockYears: number): string[] => (planClockYears > 0 ? [slots.claimsAsOfBuild(startCalendarYear)] : [])
 
-function runNotes(meta: TableMeta, planClockYears: number): string[] {
-  const out = [lifespansLine(meta.people, false)]
+/** The one line on a claim year counted whole: said for everyone with a benefit still to start (or starting this year, whose
+ *  first year is counted whole too) whose birth month is blank. */
+export function blankMonthLine(people: readonly ClaimPerson[]): string[] {
+  const blank = people.filter((p) => p.monthBlank).map((p) => p.words.possessive)
+  return blank.length === 0 ? [] : [slots.birthMonthBlank(birthMonthsOf(blank))]
+}
+
+function runNotes(meta: TableMeta, planClockYears: number, people: readonly ClaimPerson[]): string[] {
+  const out = [lifespansLine(meta.people, false), ...blankMonthLine(people)]
   const at = stopTimesOf(meta)
   if (meta.route !== 'spine' && at !== undefined) {
     // Every strategy stops in the plan's entered year: said by what it is where the plan's spending style puts the answer's
@@ -455,7 +467,7 @@ export function claimsComparisonView(input: ClaimsComparisonInput): ClaimsCompar
   const va = cumulativeChart ? cumulative(ya) : ya
   const vb = cumulativeChart ? cumulative(yb) : yb
   const lattice = niceLattice(Math.max(1, ...va, ...vb))
-  const notes = [...runNotes(meta, input.notes.planClockYears), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
+  const notes = [...runNotes(meta, input.notes.planClockYears, choices.people), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
   const series: [ClaimSeries, ClaimSeries] = [
     { id: 'claims-a', name: sa.label, role: 'alternative', points: va.map((value, t) => ({ age: ageAt(t), value })) },
     { id: 'claims-b', name: sb.label, role: 'compared', points: vb.map((value, t) => ({ age: ageAt(t), value })) },
@@ -588,7 +600,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
   })
   const totals = bars.flatMap((b) => (b.total === null ? [] : [b.total]))
   const lattice = niceLattice(Math.max(1, ...totals))
-  const notes = [...ranOut, ...runNotes(meta, input.notes.planClockYears), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
+  const notes = [...ranOut, ...runNotes(meta, input.notes.planClockYears, choices.people), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
   const shownReadings = strategies.map((s) => input.readings[s.id] as Extract<ReadingState, { kind: 'ready' }>)
   // On the essentials-only pass the odds under the bars are that pass's, said beside them as the ring says it.
   const floorPass = shownReadings.some((r) => r.reading.kind === 'offset' && r.reading.track === 'floor')
@@ -645,7 +657,7 @@ export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows,
   const total = slots.claimsLifetimeTotal(formatDeltaDollar(snapToGrain(lifetimeTotal(yearly(plan.rows, last)))))
   return {
     lines: [...lines, out === null ? total : slots.claimsRanOut(copy.claimsStrategyPlan, plan.meta.startCalendarYear + out), ...(plan.updating ? [copy.answerRefiguringCaption] : [])],
-    notes: [...runNotes(plan.meta, planClockYears), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null && out !== null ? [ruleClause] : [])],
+    notes: [...runNotes(plan.meta, planClockYears, people), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null && out !== null ? [ruleClause] : [])],
   }
 }
 

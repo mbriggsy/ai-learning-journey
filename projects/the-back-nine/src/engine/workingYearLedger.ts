@@ -246,6 +246,8 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
 const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boolean>> = {
   claim: false,
   spousalStart: false,
+  claimFullYear: false,
+  spousalFullYear: false,
   earningsTestStep: false,
   medicareStarts: false,
   turns65: false,
@@ -468,6 +470,13 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
         // it, or both. Otherwise a spousal benefit can start on its own, when the other spouse files later.
         if (pieces.ownStart === t && (ownStarts || spousalStarts)) starts.push({ code: 'claim', person: i })
         else if (spousalStarts) starts.push({ code: 'spousalStart', person: i })
+        // With a birth month in, a start year can hold 1 to 11 checks, and the next year fills up: the start's own second
+        // half, never the test's step.
+        const before = bothAliveYearBenefit(t - 1, o, higherClaimOffset)
+        const fills = (now: number | undefined, was: number | undefined): boolean => now === 12 && was !== undefined && was > 0 && was < 12
+        const spousalFills = o.spousalExcessAnnual > 0 && fills(pieces.spousalChecks, before.spousalChecks)
+        if (fills(pieces.ownChecks, before.ownChecks) && (o.socialSecurityReal > 0 || spousalFills)) starts.push({ code: 'claimFullYear', person: i })
+        else if (spousalFills) starts.push({ code: 'spousalFullYear', person: i })
       }
       events.push(...starts)
       // A start only adds to the excess an earner's benefits absorb and never starts a credit, so with no start

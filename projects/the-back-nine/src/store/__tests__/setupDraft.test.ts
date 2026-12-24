@@ -464,6 +464,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
   })
 
   // The net worth history and the notes page: a setup kept at 31 crosses with every entry as typed.
+  it('a half-typed setup kept at version 35 opens as entered, with no birth month made up; a birth month opens only under version 36', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'family', completed: false, draft })
+    expect(read(35, half)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'family', completed: false } })
+    const dated: ScenarioDraft = { ...half, people: [{ ...half.people[0], birthMonth: 6 }, half.people[1]] }
+    expect(read(36, dated)).toStrictEqual({ kind: 'kept', kept: { draft: dated, step: 'family', completed: false } })
+    expect(read(35, dated).kind).toBe('unreadable')
+    // The move to a later year keeps the month beside the year it belongs to.
+    expect(asOfYear(dated, half.startCalendarYear + 1).people[0].birthMonth).toBe(6)
+  })
+
   it('a half-typed setup kept at version 31 opens as entered, its blanks blank; a deleted account or his notes open only under version 32', () => {
     const entered: ScenarioDraft = {
       ...half,

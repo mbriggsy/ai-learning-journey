@@ -386,10 +386,12 @@ export function laterYearsNotes(meta: TableMeta, rows: readonly LedgerYearRow[],
   const unpaid = [first, ...later].some((y) => y.kind !== 'working' && (y.unpaidBills >= 1 || y.loanOwed - y.loanPaid >= 1))
   // An item no row before the run-out took in: it is dated in that year or later, and no later year holds it.
   const lateMoney = (meta.oneTime ?? []).some((item, k) => item.neverDue !== true && !rows.some((r) => !r.ranOut && (r.oneTimeInByItem?.[k] ?? 0) > 0))
-  // A claim still ahead at the run-out: the benefit steps up in a year no one died.
+  // A claim still ahead at the run-out: the benefit steps up in a year no one died. Not the first full year of one already
+  // begun, where a birth month made its start year a part one.
+  const fillsUp = (t: number): boolean => (meta.claims ?? []).some((c) => c.start?.fullFrom === t && meta.startCalendarYear + t > c.start.checkYear)
   const claims = later.some((y, i) => {
     const before = later[i - 1] ?? last
-    return y.socialSecurity - before.socialSecurity >= 1 && y.alive.every((a, p) => a === before.alive[p])
+    return y.socialSecurity - before.socialSecurity >= 1 && !fillsUp(y.t) && y.alive.every((a, p) => a === before.alive[p])
   })
   return [
     copy.afterRunOutNote,

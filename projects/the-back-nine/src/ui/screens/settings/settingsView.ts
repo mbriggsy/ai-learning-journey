@@ -22,6 +22,7 @@
  *
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
+import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
 import { isRothLinePlan, owesBalance, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -171,7 +172,7 @@ function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
-      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d))
+      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in')
   return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
 }
 

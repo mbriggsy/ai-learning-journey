@@ -5,6 +5,7 @@
  * shared model. `simulate.ts` re-exports every name here.
  */
 import { adjustOwnBenefitAnnual, realizedClaimAgeAtDeath, survivorBenefitAnnual, type BenefitPerson } from '@engine/socialSecurityBenefit'
+import { checksInYear, firstCheckYear, paidForChecks, type ClaimStart } from '@engine/birthMonth'
 import type { PersonInputs } from '@shared/model'
 
 /** What a person earns in each working year (the separate-stops build's U1, D3): one flat figure, or a figure that changes
@@ -32,7 +33,20 @@ export interface PersonOffsets {
    *  START at max(this person's claim, the higher earner's claim) and its END at the first death (it lives
    *  only in the all-alive branch — once a spouse dies the §202 survivor benefit replaces it; plan §7). */
   readonly spousalExcessAnnual: number
+  /** When their own benefit starts, by the month: present only where their birth month is in. Absent: the whole of year
+   *  `claim` and every year after. */
+  readonly ownStart?: ClaimStart
+  /** When their spousal excess starts, by the month: the later of the two claims, present where either month is in. */
+  readonly spousalStart?: ClaimStart
 }
+
+/** One person as the benefit sub-engine reads them: the one copy, so none can drop the birth month. */
+export const benefitPersonOf = (p: PersonInputs, claimAge: number = p.socialSecurityClaimAge): BenefitPerson => ({
+  piaAnnual: p.pia,
+  claimAge,
+  birthYear: p.birthYear,
+  ...(p.birthMonth === undefined ? {} : { birthMonth: p.birthMonth }),
+})
 
 /** The earnings test's crediting months IN EFFECT in one survivor year — see {@link survivorYearBenefit}. */
 export interface SurvivorYearCredits {
@@ -67,6 +81,9 @@ export interface SurvivorYearBenefit {
    *  `'own'` when the survivor's own benefit is paid (a tie is `'own'`: the widow(er) benefit adds
    *  nothing over it), `'none'` when nothing is payable this year. */
   readonly winner: 'own' | 'survivor' | 'none'
+  /** Present only where the survivor's birth month is in: the month of this year (0 to 12) each benefit is first owed for.
+   *  `ownStream` and `survivorStream` are then full yearly rates from that month on, and `paid` counts this year's checks. */
+  readonly owedFrom?: { readonly own: number; readonly widow: number }
 }
 
 /**
@@ -123,20 +140,47 @@ export function survivorYearBenefit(
   if (s === undefined || d === undefined || sOff === undefined) return undefined
   const deceasedDeathOffset = deathOffsets[deceasedIdx] ?? 0
   const deceasedClaim = realizedClaimAgeAtDeath(d.socialSecurityClaimAge, d.birthYear, d.currentAge + deceasedDeathOffset)
-  const deceased: BenefitPerson = { piaAnnual: d.pia, claimAge: deceasedClaim, birthYear: d.birthYear }
+  const deceased = benefitPersonOf(d, deceasedClaim)
   const survivorStartAge = Math.max(60, s.currentAge + deceasedDeathOffset)
+  // A benefit that starts at a death is paid from January, since the month of a death can't be known: with the survivor's
+  // birth month in, its reduction counts from that January too.
+  const beforeBirthday = s.birthMonth === undefined ? 0 : s.birthMonth - 1
   const survivorStream =
     credits === undefined || (credits.widow === 0 && credits.deceasedOwn === 0)
-      ? survivorBenefitAnnual(deceased, s.birthYear, survivorStartAge)
-      : survivorBenefitAnnual(deceased, s.birthYear, survivorStartAge, { widow: credits.widow, deceased: credits.deceasedOwn })
+      ? survivorBenefitAnnual(deceased, s.birthYear, survivorStartAge, undefined, beforeBirthday)
+      : survivorBenefitAnnual(deceased, s.birthYear, survivorStartAge, { widow: credits.widow, deceased: credits.deceasedOwn }, beforeBirthday)
   const survivorEligible = s.currentAge + t >= 60 // the AGED widow(er) benefit starts at 60 (§202(e)(1)(B)(i)); the disabled one from 50 is not modeled
+  // With the month in, the own benefit counts from the year its first month is owed (a December birthday at 62: the next).
+  const owned = sOff.ownStart === undefined ? t >= sOff.claim : 12 * (t + 1) > sOff.ownStart.owed
   const ownStream =
-    t >= sOff.claim
+    owned
       ? credits === undefined || credits.survivorOwn === 0
         ? sOff.socialSecurityReal
-        : adjustOwnBenefitAnnual(s.pia, s.socialSecurityClaimAge, s.birthYear, credits.survivorOwn)
+        : adjustOwnBenefitAnnual(s.pia, s.socialSecurityClaimAge, s.birthYear, credits.survivorOwn, s.birthMonth)
       : 0
   const payableSurvivor = survivorEligible ? survivorStream : 0
+  if (sOff.ownStart !== undefined && s.birthMonth !== undefined) {
+    // The year by its checks. The widow(er) benefit is owed from the month 60 is reached (20 CFR 404.337(a)), and all year in
+    // every other year; from the own benefit's first check the larger of the two is paid.
+    const turns60 = s.currentAge + t === 60
+    const widowChecks = turns60 ? 12 - s.birthMonth : 12
+    const ownChecks = checksInYear(sOff.ownStart, t)
+    const cents = (x: number): number => Math.round(paidForChecks(x, 1) * 100)
+    const both = Math.max(cents(ownStream), cents(payableSurvivor))
+    const paidByCheck = (cents(payableSurvivor) * (widowChecks - ownChecks) + both * ownChecks) / 100
+    return {
+      survivorIdx,
+      deceasedIdx,
+      deceased,
+      survivorStartAge,
+      survivorStream,
+      survivorEligible,
+      ownStream,
+      paid: paidByCheck,
+      winner: paidByCheck === 0 ? 'none' : payableSurvivor > ownStream ? 'survivor' : 'own',
+      owedFrom: { own: Math.min(12, Math.max(0, sOff.ownStart.owed - 12 * t)), widow: turns60 ? s.birthMonth - 1 : survivorEligible ? 0 : 12 },
+    }
+  }
   const paid = Math.max(ownStream, payableSurvivor)
   const winner = paid === 0 ? 'none' : payableSurvivor > ownStream ? 'survivor' : 'own'
   return { survivorIdx, deceasedIdx, deceased, survivorStartAge, survivorStream, survivorEligible, ownStream, paid, winner }
@@ -152,6 +196,25 @@ export interface BothAliveYearBenefit {
   readonly own: number
   /** Their spousal excess this year: the amount from `spousalStart` on, else 0. */
   readonly spousal: number
+  /** How many checks of each come this year: present only where a birth month places that start ({@link PersonOffsets}).
+   *  `ownStart` and `spousalStart` are then the first year with a check. */
+  readonly ownChecks?: number
+  readonly spousalChecks?: number
+}
+
+/** {@link bothAliveYearBenefit} with a birth month in: each piece by its checks. */
+function byChecks(t: number, offset: PersonOffsets, higherClaimOffset: number, ownAnnual: number, spousalAnnual: number): BothAliveYearBenefit {
+  const { ownStart: own, spousalStart: spousal } = offset
+  const ownChecks = own === undefined ? (t >= offset.claim ? 12 : 0) : checksInYear(own, t)
+  const spousalChecks = spousal === undefined ? (t >= Math.max(offset.claim, higherClaimOffset) ? 12 : 0) : checksInYear(spousal, t)
+  return {
+    ownStart: own === undefined ? offset.claim : firstCheckYear(own),
+    spousalStart: spousal === undefined ? Math.max(offset.claim, higherClaimOffset) : firstCheckYear(spousal),
+    own: paidForChecks(ownAnnual, ownChecks),
+    spousal: paidForChecks(spousalAnnual, spousalChecks),
+    ...(own === undefined ? {} : { ownChecks }),
+    ...(spousal === undefined ? {} : { spousalChecks }),
+  }
 }
 
 /**
@@ -167,6 +230,9 @@ export interface BothAliveYearBenefit {
  * survivor year ({@link survivorYearBenefit}) owns Social Security, so the excess vanishes at the first
  * death and never double-counts with the survivor stream (plan §7).
  *
+ * Where a birth month is in, the start year (and, for a December birthday at 62, the next) pays only its checks
+ * (`birthMonth.ts`); a blank month pays the whole of it.
+ *
  * The amounts default to the run's own (`socialSecurityReal`, `spousalExcessAnnual`); the earnings test
  * passes the credited ones. PURE and draw-free (CRN-safe).
  */
@@ -177,6 +243,7 @@ export function bothAliveYearBenefit(
   ownAnnual: number = offset.socialSecurityReal,
   spousalAnnual: number = offset.spousalExcessAnnual,
 ): BothAliveYearBenefit {
+  if (offset.ownStart !== undefined || offset.spousalStart !== undefined) return byChecks(t, offset, higherClaimOffset, ownAnnual, spousalAnnual)
   const ownStart = offset.claim
   const spousalStart = Math.max(offset.claim, higherClaimOffset)
   return {

@@ -306,6 +306,7 @@ export function leftOverLineKey(leftOver: LeftOverShownState, waiting: LeftOverW
 /** Can a working year draw from a retirement account before 59½? `'held'`: the household told B9 to leave those accounts
  *  alone until then (`retirementAccountsHeld`), so no such draw happens and the line on its missing penalty is not read. */
 export type EarlyDraws = 'free' | 'held'
+const BIRTH_MONTH_KEYS: ReadonlySet<CopyKey> = new Set<CopyKey>(['assumptionWorkingYearCheckFullYearClaim', 'assumptionWorkingYearCheckBirthMonth'])
 const EARLY_DRAW_KEY: CopyKey = 'assumptionWorkingYearCheckEarlyCharge'
 
 /** A methodology row's lines for an arm — the ONE selector Settings and the disclosure test both
@@ -326,6 +327,8 @@ export function methodologyLines(
   /** Retirement expenses start at the first of two stops; `no-premiums`: and the years between charge no health premium
    *  (`laterPremiumsMissing`), so the line that calls a counted premium a cautious lean is out and the one that says so is in. */
   spendsFirst: boolean | 'no-premiums' = false,
+  /** Is someone's birth month still blank? With every month in, the two lines that ask for one are out. */
+  birthMonths: 'blank' | 'in' = 'blank',
 ): readonly CopyKey[] {
   const workState = (spendsFirst !== false ? FIRST_STOP_WORK_STATE_KEY[stateReading] : undefined) ?? WORK_STATE_KEY[stateReading]
   const keys = arm === 'workingCost' && m.workingCostLineKeys !== undefined ? m.workingCostLineKeys : m.lineKeys
@@ -336,6 +339,7 @@ export function methodologyLines(
       (k !== 'assumptionWorkingYearCheckSpouseMedicare' || spendsFirst !== 'no-premiums') &&
       (!WORK_STATE_FAMILY.has(k) || k === workState) &&
       (!LEFT_OVER_FAMILY.has(k) || k === leftOverLineKey(leftOver, waiting)) &&
+      (!BIRTH_MONTH_KEYS.has(k) || birthMonths === 'blank') &&
       (k !== EARLY_DRAW_KEY || earlyDraws === 'free'),
   )
 }
@@ -416,6 +420,7 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
       'assumptionWorkingYearCheckIraDeduction',
       'assumptionWorkingYearCheckRothCatchUp',
       'assumptionWorkingYearCheckFullYearClaim',
+      'assumptionWorkingYearCheckSurvivorYear',
       'assumptionWorkingYearCheckWorkStateNoTax',
       'assumptionWorkingYearCheckStateTaxInW',
       'assumptionWorkingYearCheckNoLaterPremiums',

@@ -143,7 +143,7 @@ describe('the money picture — year 0 (R16)', () => {
   // own crediting rule): every month credited reads the one sentence; otherwise each reason, in order,
   // then "the rest" for any it credits.
   it.each([
-    ['the year someone reaches full retirement age (the stopgap)', raise({ untilBirthMonth: true }), [copy.workingLedgerHeldBackNoteUntilBirthMonth]],
+    ['the year someone reaches full retirement age (the stopgap)', raise({ untilBirthMonth: true }), [slots.workingLedgerHeldBackNoteUntilBirthMonth('both birth months')]],
     ['someone past full retirement age', raise({ pastFullRetirementAge: true }), [copy.workingLedgerHeldBackNotePastFra]],
     [
       'a younger worker’s own months beside a spouse past it',
@@ -153,12 +153,12 @@ describe('the money picture — year 0 (R16)', () => {
     [
       'a younger worker’s own months beside a spouse in that year',
       raise({ credited: true, untilBirthMonth: true }),
-      [copy.workingLedgerHeldBackNoteUntilBirthMonth, copy.workingLedgerHeldBackNoteRest],
+      [slots.workingLedgerHeldBackNoteUntilBirthMonth('both birth months'), copy.workingLedgerHeldBackNoteRest],
     ],
     [
       'all three',
       raise({ credited: true, untilBirthMonth: true, pastFullRetirementAge: true }),
-      [copy.workingLedgerHeldBackNoteUntilBirthMonth, copy.workingLedgerHeldBackNotePastFra, copy.workingLedgerHeldBackNoteRest],
+      [slots.workingLedgerHeldBackNoteUntilBirthMonth('both birth months'), copy.workingLedgerHeldBackNotePastFra, copy.workingLedgerHeldBackNoteRest],
     ],
   ] as const)('held back where the run credits some months none — %s — never claims the raise for them', (_name, heldBackRaise, lines) => {
     renderPicture({ year0: year0({ socialSecurityHeldBack: amt(2_760), heldBackRaise }), laterYears: [] })
@@ -204,8 +204,8 @@ describe('the money picture — year 0 (R16)', () => {
       }),
       laterYears: [],
     })
-    expect(screen.getByText(slots.workingLedgerSsHeldBackAtMost('780'))).toBeInTheDocument()
-    expect(screen.getByText(copy.workingLedgerHeldBackNoteUntilBirthMonth)).toBeInTheDocument()
+    expect(screen.getByText(slots.workingLedgerSsHeldBackAtMost('780', 'both birth months'))).toBeInTheDocument()
+    expect(screen.getByText(slots.workingLedgerHeldBackNoteUntilBirthMonth('both birth months'))).toBeInTheDocument()
     expect(screen.queryByText(copy.workingLedgerHeldBackNote)).toBeNull()
   })
 
@@ -421,7 +421,7 @@ describe('the money picture — later working years (KTD12)', () => {
     expect(screen.getByText(copy.workingLedgerEventStateRate)).toBeInTheDocument()
     expect(screen.getByText(copy.workingLedgerEventSeniorBonusEnds)).toBeInTheDocument()
     expect(screen.getByText(copy.workingLedgerEventEarningsTest)).toBeInTheDocument()
-    expect(screen.getByText(copy.workingLedgerLaterAtMost)).toBeInTheDocument()
+    expect(screen.getByText(slots.workingLedgerLaterAtMost('both birth months'))).toBeInTheDocument()
   })
 
   // Gap 4's U12 (R10, KTD12): a loan's end and its early payoff, each naming the loan by the household's own name.
@@ -466,7 +466,7 @@ describe('the money picture — later working years (KTD12)', () => {
     expect(screen.getByText(slots.workingLedgerLaterYear(2027))).toBeInTheDocument()
     expect(screen.getByText(slots.workingLedgerLaterShort('3,100'))).toBeInTheDocument()
     expect(screen.getByText(slots.workingLedgerLaterRun(2029, 2030))).toBeInTheDocument()
-    expect(screen.getByText(copy.workingLedgerLaterAtMost)).toBeInTheDocument()
+    expect(screen.getByText(slots.workingLedgerLaterAtMost('both birth months'))).toBeInTheDocument()
   })
 })
 

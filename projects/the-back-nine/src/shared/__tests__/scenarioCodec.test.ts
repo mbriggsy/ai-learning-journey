@@ -561,6 +561,8 @@ const WITH_V35: CurrentScenario = {
     { id: 'wi-35', name: 'A boat and trips', levers: [{ kind: 'new-purchase', purchase: NEW_PURCHASE }, { kind: 'new-purchase', purchase: { id: 'purchase-trips', name: 'Trips', year: 2028, amount: 9_000, everyYears: 5, throughYear: 2050, growthRate: 0 } }] },
   ],
 }
+/** Version 36: the birth month of one of them, the other's blank. */
+const WITH_V36: CurrentScenario = { ...WITH_V35, people: WITH_V35.people.map((p, i) => (i === 0 ? { ...p, birthMonth: 12 } : p)) }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1208,13 +1210,37 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
+  // The schema-v{N} bump's own literal (birth months). Under a reverted constant ({P}) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT {N}: a plan labeled with the literal {N} decodes as version {N} (the schema-v{N} bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {{
+    const decoded = decodeScenario(asVersion(WITH_V{N}, {N}))
+    expect(decoded.ok, 'a version-{N} save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe({N})
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V{N})
+    expect('birthMonth' in decoded.scenario.people[1]!, 'a blank month stays absent').toBe(false)
+  }})
+
+  it('a plan whose DISK label is {PP} or {P} and that holds a birth month is refused as a writer bug naming the person; a month is a whole number, 1 to 12', () => {{
+    for (const [label, base] of [[{P}, WITH_V{P}], [{PP}, WITH_V{PP}]] as const) {{
+      const second: CurrentScenario = {{ ...base, people: base.people.map((p, i) => (i === 1 ? {{ ...p, birthMonth: 6 }} : p)) }}
+      expect(decodeScenario(asVersion(second, {N})).ok, 'the version-{N} twin opens').toBe(true)
+      expect(decodeScenario(asVersion(second, label)), String(label)).toEqual({{
+        ok: false,
+        reason: 'corrupt',
+        detail: `people[1].birthMonth: a plan saved as version ${{label}} cannot carry it — no build that writes version ${{label}} writes it (writer bug)`,
+      }})
+    }}
+    for (const bad of [0, 13, 6.5, null, '6']) expect(refusalOf(mutated(WITH_V{N}, (o) => {{ (o.people as Obj[])[0]!.birthMonth = bad }})), String(bad)).toContain('people[0].birthMonth')
+  }})
+
   // The schema-v35 bump's own literal (a purchase as a what-if). Under a reverted constant (34) every save fails its round
   // trip.
-  it('THE ABSOLUTE PIN AT 35: a plan labeled with the literal 35 decodes as version 35 (the schema-v35 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 35: a plan labeled with the literal 35 opens in this build', () => {
     const decoded = decodeScenario(asVersion(WITH_V35, 35))
     expect(decoded.ok, 'a version-35 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(35)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V35)
   })
@@ -2078,7 +2104,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

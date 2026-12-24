@@ -50,6 +50,12 @@ export function monthYearWords(year: number, month: number): string {
   return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
 }
 
+/** The twelve months as a list's choices. */
+export const MONTH_ITEMS: readonly { readonly value: string; readonly label: string }[] = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(2026, i, 1)),
+}))
+
 /** The wall date's month, read once where a drawer opens (the stamp's clock; never the engine's). */
 export function wallMonth(at: Date = new Date()): LoanMonth {
   return { year: at.getFullYear(), month: at.getMonth() + 1 }

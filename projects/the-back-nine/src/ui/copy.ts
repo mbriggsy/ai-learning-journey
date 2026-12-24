@@ -120,6 +120,10 @@ export const copy = {
   personSpouseMid: 'your spouse',
   nameLabel: 'First name',
   birthYearLabel: 'Birth year',
+  birthMonthLabel: 'Birth month (optional)',
+  /** The list's first choice: no month given. */
+  birthMonthNone: 'Not entered',
+  birthMonthHelp: 'With it, B9 counts only the Social Security payments that arrive in the first year.',
   sexLegend: 'Sex',
   sexMale: 'Male',
   sexFemale: 'Female',
@@ -814,8 +818,6 @@ export const copy = {
   // Where not every held-back month earns that raise in the run (the earnings-test schedule's own
   // crediting rule, KTD11): each reason says what the run does, then "the rest" for any that do (the
   // b9-3 review: the one sentence above read on every held-back row, false for both reasons below).
-  workingLedgerHeldBackNoteUntilBirthMonth:
-    'B9 doesn’t ask your birth month. So it counts no raise for months held back in the year someone reaches full retirement age.',
   workingLedgerHeldBackNotePastFra: 'Money held back after full retirement age never raises the benefit.',
   workingLedgerHeldBackNoteRest: 'The rest raises the benefit after full retirement age.',
   workingLedgerMedicare: 'Medicare Part B',
@@ -824,9 +826,6 @@ export const copy = {
   // paid out.
   workingLedgerSavingsTax: 'Your answer also counts income tax on what your savings earn and pay out.',
   workingLedgerLaterHeading: 'Later working years that change',
-  // A later year in the full-retirement-age year (KTD11's stopgap, K10): its bottom line reads the
-  // most that year can hold back.
-  workingLedgerLaterAtMost: 'B9 counts the most Social Security can hold back that year. It doesn’t ask your birth month.',
   // A short year that no single event explains (KTD12's `erosion`).
   workingLedgerErosion: 'Small changes from year to year add up to this.',
   // The household-wide later-year reasons (KTD12's household event codes); the per-member ones are
@@ -2039,7 +2038,10 @@ export const copy = {
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
-    'If your Social Security starts at full retirement age, B9 counts it for that whole year. It really starts in your birth month. A survivor benefit that starts that year counts for the whole year too. B9 doesn’t ask your birth month, so that year can look a little better than it really is.',
+    'In the year your Social Security starts, B9 counts 12 months of it. The real payments start after your birthday. To count only those, add your birth month under Profile → Family. Until then, your answer can look better than it really is.',
+  // What stays with every month in: the month of a death can't be known (`benefitYear.ts`).
+  assumptionWorkingYearCheckSurvivorYear:
+    'In the first year one of you is on your own, B9 pays the survivor benefit from January. So that year can look a little better than it really is.',
   // K7 by the W answer's state reading (the whole-file review, 2026-10-30; `methodologyLines` picks ONE of
   // the three per household). A state with no income tax charges a working year none, the least any
   // state can — so working somewhere that taxes pay can only flatter the answer through a short year: the
@@ -2130,7 +2132,7 @@ export const copy = {
     'You said you save some of the money left over, or aren’t sure. B9 doesn’t ask how much yet, so it adds none to your savings.',
   // Leans a little worse than real (K10–K13, K15).
   assumptionWorkingYearCheckBirthMonth:
-    'B9 doesn’t ask your birth month. In the year you reach full retirement age, it holds back the most Social Security the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are.',
+    'In the year you reach full retirement age, B9 holds back the most Social Security the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. To count the real months, add your birth month under Profile → Family.',
   assumptionWorkingYearCheckPreTaxBenefits:
     'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. So your tax looks a little high, and your answer a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
@@ -7939,7 +7941,18 @@ export const slots = {
    *  figure is what is PAID, and the held-back amount is named inside the row, never in the sum.
    *  The FRA-year arm carries the stopgap words (K10). */
   workingLedgerSsHeldBack: (heldFormatted: string): string => `Social Security holds back $${heldFormatted} this year because of pay. This is what’s left.`,
-  workingLedgerSsHeldBackAtMost: (heldFormatted: string): string => `Social Security can hold back up to $${heldFormatted} this year because of pay. B9 counts the most, because it doesn’t ask your birth month.`,
+  workingLedgerSsHeldBackAtMost: (heldFormatted: string, ask: string): string => `Social Security can hold back up to $${heldFormatted} this year because of pay. B9 counts the most until you add ${ask}.`,
+  /** Held-back months the run credits nothing only because a birth month is blank. `ask`: {@link slots.birthMonthAsk}. */
+  workingLedgerHeldBackNoteUntilBirthMonth: (ask: string): string =>
+    `Some of those months are in the year someone reaches full retirement age. B9 counts no raise for them until you add ${ask}.`,
+  /** A later year in the full-retirement-age year (KTD11's stopgap, K10): its bottom line reads the most it can hold back. */
+  workingLedgerLaterAtMost: (ask: string): string => `B9 counts the most Social Security can hold back that year, until you add ${ask}.`,
+  /** The birth month still blank, by whose it is: "Alex’s birth month", or "both birth months". */
+  birthMonthAsk: (possessives: readonly string[]): string => (possessives.length === 1 ? `${possessives[0]!} birth month` : 'both birth months'),
+  /** Where a claim year's money shows and the month is blank (Social Security, and Cash Flows' notes by year). */
+  birthMonthBlank: (ask: string): string => `B9 counts a full first year of Social Security until you add ${ask}, under Profile → Family.`,
+  /** The same year with the month in: when the first payment comes, which can be the next January. `whose` opens the sentence. */
+  birthMonthFirstPayment: (whose: string, monthYear: string): string => `${whose} first Social Security payment comes in ${monthYear}.`,
   /** The tax line's detail when the run carries working-year investment income (R5 keeps that income
    *  out of Coming in, but its tax is in this line's figure). b9-7's U10 Caddie card: the missing reason
    *  read as a dropped cushion (three seats; the refuter kept it, medium, gloomy). A two-branch rewrite
@@ -8077,6 +8090,9 @@ export const slots = {
   workingLedgerLeftOverNotSureLine: (_amountFormatted: string): string => 'B9 can’t count part of it yet. So it adds none of it to your savings, this year or later.',
   workingLedgerEventClaim: (who: string): string => `Social Security starts for ${who}.`,
   workingLedgerEventSpousalStart: (who: string): string => `A spousal benefit starts for ${who}.`,
+  /** The year after a claim year that held only some of its payments (a birth month is in). */
+  workingLedgerEventClaimFullYear: (who: string): string => `Social Security pays ${who} all year for the first time.`,
+  workingLedgerEventSpousalFullYear: (who: string): string => `A spousal benefit pays ${who} all year for the first time.`,
   workingLedgerEventMedicareStarts: (who: string): string => `Medicare starts for ${who}, paid from savings.`,
   workingLedgerEventTurns65: (who: string): string => `A larger tax deduction at 65 starts for ${who}.`,
   workingLedgerEventCatchUpStepDown: (who: string): string => `Deposits go down for ${who}, because a catch-up limit ends.`,
@@ -12600,6 +12616,8 @@ export const slots = {
     openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money while one of you is still living.`),
   // --- Profile (Act 6 · RC13a). The figures are the household's own entries (facts), so no "~". ---
   profileBornIn: (year: number, age: number | undefined): string => (age === undefined ? `${year}` : `${year} (age ${age})`),
+  /** With the month in: the age is the one reached in the plan's year, so it says which year. */
+  profileBornInMonth: (monthYear: string, age: number | undefined, inYear: number): string => (age === undefined ? monthYear : `${monthYear} (${age} in ${inYear})`),
   // The first-run stepper (Act 6 · RC14): a step page's title, its number and its head ("Step 2 – Income").
   setupStepTitle: (n: number, head: string): string => `Step ${n} – ${head}`,
   profileStoppedAt: (age: number): string => `Stopped at ${age}`,

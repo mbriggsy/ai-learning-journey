@@ -24,6 +24,7 @@ export const FULL: ScenarioDraft = {
       name: 'Sam',
       sex: 'male',
       birthYear: Y - 64,
+      birthMonth: 6,
       currentAge: 64,
       workStatus: 'retired',
       retirementAge: 58,

@@ -1573,7 +1573,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     balancesMoveSave: slots.balancesMoveSave(2027),
     balancesMoveIntro: slots.balancesMoveIntro(2026, 2027),
     balancesBoxWas: slots.balancesBoxWas('300,000'),
-    balancesMoveCheck: [slots.balancesMoveCheck(2027, ['pay', 'spending', 'deposits', 'long-term care cost', 'purchases']), slots.balancesMoveCheck(2027, ['spending']), slots.balancesMoveCheck(2027, [])].join(' '),
+    balancesMoveCheck: [slots.balancesMoveCheck(2027, ['pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'purchases']), slots.balancesMoveCheck(2027, ['spending']), slots.balancesMoveCheck(2027, [])].join(' '),
     balancesMoveCheckMix: slots.balancesMoveCheckMix(2027),
     balancesNotePurchase: [slots.balancesNotePurchase('New car', 2026, null), slots.balancesNotePurchase('Big trip', 2026, 2031)].join(' '),
     balancesMovePurchase: [slots.balancesMovePurchase('New car', [2026], false, false), slots.balancesMovePurchase('Big trip', [2026, 2028], true, true)].join(' '),
@@ -1835,10 +1835,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleFactDrift: [
       slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 of 100 futures', true),
       slots.probabilityRuleFactDrift('when Alex is 90', '86%', 'your plan', 'about 59 of 100 futures', true, 'about 7 of 100 futures'),
+      slots.probabilityRuleFactDrift('when Alex is 90', '86%', 'your plan', 'about 53 of 100 futures', true, 'about 7 of 100 futures', true),
       slots.probabilityRuleFactDrift('when you are 90', '85%', 'this what-if', 'about 58 of 100 futures', false, 'fewer than 1 of 100 futures'),
     ].join(' '),
     probabilityRuleFactDriftRanOut: [
       slots.probabilityRuleFactDriftRanOut('when Alex is 90', 'about 59 of 100 futures', true, 'about 49 of 100 futures', 'your plan', true, true),
+      slots.probabilityRuleFactDriftRanOut('when Alex is 90', 'about 53 of 100 futures', true, 'about 49 of 100 futures', 'your plan', true, true, true),
       slots.probabilityRuleFactDriftRanOut('when you are 85', 'every future', false, 'every future', 'this what-if', false, false),
     ].join(' '),
     probabilityRuleAfterRunOut: [
@@ -2211,6 +2213,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileExtrasOf: slots.profileExtrasOf('your'),
     careRowOf: slots.careRowOf('Alex’s'),
     careRowValue: slots.careRowValue('Home care', '80,080', 2),
+    careSaleMain: slots.careSaleMain('500,000', '250,000'),
     careYearsItem: slots.careYearsItem(2),
     careSurveyHelp: slots.careSurveyHelp(2025, 2025) + ' / ' + slots.careSurveyHelp(2025, 2027),
     careOddsPlan: slots.careOddsPlan(null) + ' / ' + slots.careOddsPlan({ rule: 'Guardrails', track: 'full' }) + ' / ' + slots.careOddsPlan({ rule: 'Guardrails', track: 'floor' }),
@@ -2485,6 +2488,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleFloorCeilingAfterRanOut: [slots.rdRuleFloorCeilingAfterRanOut(2044, null), slots.rdRuleFloorCeilingAfterRanOut(2044, 2051)].join(' '),
     rdRuleAsEnteredLasts: [slots.rdRuleAsEnteredLasts(null), slots.rdRuleAsEnteredLasts({ fig: '480,000', dir: 'more' }), slots.rdRuleAsEnteredLasts({ fig: '20,000', dir: 'less' })].join(' '),
     rdRuleAsEnteredLastsRuleOut: [slots.rdRuleAsEnteredLastsRuleOut('Guardrails', true), slots.rdRuleAsEnteredLastsRuleOut('Floor and Ceiling', false)].join(' '),
+    rdRuleCareStep: slots.rdRuleCareStep(2047),
     rdRuleSurvivorStep: [slots.rdRuleSurvivorStep(2043, 'your plan', '51,500'), slots.rdRuleSurvivorStep(2046, 'this what-if', '58,500'), slots.rdRuleSurvivorStep(2043, 'your plan', '53,700', { fig: { kind: 'about', fig: '18,000' }, by: 'dashed' }), slots.rdRuleSurvivorStep(2046, 'this what-if', '51,500', { fig: { kind: 'nothing' }, by: 'dashed' }), slots.rdRuleSurvivorStep(2043, 'your plan', '51,500', { fig: { kind: 'about', fig: '12,000' }, by: { rule: 'Guardrails' } })].join(' '),
     rdRuleRestart: [slots.rdRuleRestart(2043, true), slots.rdRuleRestart(2043, false)].join(' '),
     rdRuleSteadyNeverActs: [slots.rdRuleSteadyNeverActs('your plan', 'Guardrails', true), slots.rdRuleSteadyNeverActs('this what-if', 'Guardrails', false)].join(' '),

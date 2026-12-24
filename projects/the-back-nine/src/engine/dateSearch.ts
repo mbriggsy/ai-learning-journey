@@ -482,6 +482,8 @@ export function workingYearTaxReachOfRun(params: SimulationParams): WorkingYearT
   // Gap 5's U9 (KTD8): each home sale's sim year. Its taxed slice is a gain in that year's federal and state charges
   // and both MAGIs, so the year is reached whatever the slice (one the exclusion covers whole is the over-read). A gift
   // adds no taxable income and is not listed. Undefined with no one-time list: the channel below is never read.
+  // A home sold when care begins has a year in each future: with someone working at the start it reads as reached.
+  if (params.careHome?.homeSale !== undefined && offsets.some((o) => o.retire > 0)) return 'priced'
   const saleYears = overlay.oneTimeInflows?.flatMap((item) => (item.homeSale !== undefined ? [item.year - start] : []))
 
   /** Does clamped year t on this death timeline carry a portfolio income channel? */

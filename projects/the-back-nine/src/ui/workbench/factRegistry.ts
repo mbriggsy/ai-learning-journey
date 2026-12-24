@@ -131,6 +131,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   stopTogether: shown('later-stop'),
   // Build 1: Goals' Long-term care card.
   longTermCareByPerson: shown('long-term-care'),
+  careHomeChanges: shown('long-term-care'),
   // The spending-by-year build: each purchase's fields are walked by their own flat record.
   purchases: { kind: 'nested', record: 'purchase' },
   retirementAccountsHeld: shown('retirement-hold'),

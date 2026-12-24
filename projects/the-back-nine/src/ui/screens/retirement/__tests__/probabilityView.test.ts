@@ -3021,6 +3021,24 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(at(579).caption.startsWith(G_LOW_PLAN)).toBe(true)
   })
 
+  it('a plan whose spending stops when care begins: each count of one year’s futures says B9 leaves out the ones care has stopped, inside its reserve; the same plan with the box off says nothing', () => {
+    const BOXED = (d: ScenarioDraft): ScenarioDraft => ({ ...d, longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 134_200, years: 3 }, { kind: 'none' }], careHomeChanges: { stopsLiving: true } })
+    const LEFT_OUT = ' B9 leaves out the futures where care has stopped your spending.'
+    const facts = (draft: ScenarioDraft, f: SpendingRuleFacts) => view(draft, runWith(headline(7, 'borderline'), read(f, headline(9)))).facts![0]!
+    const holds = (g: ReturnType<typeof facts>, i: number) => expect(Math.max(...g.reserve.map((r) => r.facts[i]!.text.length))).toBeGreaterThanOrEqual(g.facts[i]!.text.length)
+    for (const f of [G_FACTS, { ...G_FACTS, drift: undefined } as SpendingRuleFacts]) {
+      const g = facts(BOXED(G_PLAN), f)
+      expect(g.facts[0]!.text).toContain(LEFT_OUT)
+      holds(g, 0)
+      expect(facts(G_PLAN, f).facts[0]!.text).not.toContain(LEFT_OUT)
+    }
+    for (const f of [FC_FACTS, { ...FC_FACTS, survivorDrift: undefined } as SpendingRuleFacts]) {
+      const g = facts(BOXED(FC_PLAN), f)
+      expect(g.facts[3]!.text).toContain(LEFT_OUT)
+      holds(g, 3)
+    }
+  })
+
   it('pass 3, a what-if half’s reserve holds every reading its pick has landed, so one held in flight from an older, wider bundle never narrows the box at the next landing; the right half reads its own pick’s, never the left’s', () => {
     // A what-if whose older bundle planned six-figure living spending (its reading landed earlier in this pick), now on a
     // bundle whose copy plans five: the reserve keeps the six-digit width.

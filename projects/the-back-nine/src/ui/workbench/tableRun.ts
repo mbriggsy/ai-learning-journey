@@ -21,6 +21,7 @@ import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
+import { careHomeSaleItem, careHomeStart } from '@engine/longTermCare'
 import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
 import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
@@ -181,6 +182,11 @@ export interface TableMeta {
   /** Where the run's first year charges a purchase that does not come every year: a saved left over's yearly cap is worked
    *  out before it. PRESENT only then. */
   readonly oneOffInFirstYear?: true
+  /** The long-term care card's box: the spending stops once everyone still living is in a care home. */
+  readonly careStops?: true
+  /** The calendar year it stops in, in the steady and rough futures (they share their lifespans); absent where it never
+   *  does. Never a year before retirement spending starts: that one keeps its working cost. */
+  readonly careStopsFrom?: number
 }
 
 /** {@link TableMeta.enteredStop}: why the run stops in its year, and the plan's style that puts the answer's date elsewhere. */
@@ -205,6 +211,9 @@ export interface TableLineAbsences {
 export interface OneTimeItemMeta {
   readonly name: string
   readonly kind: OneTimeInflowKind
+  /** The home sold when care begins (always last), where its year never comes in the steady and rough futures: nothing says
+   *  it was missed. */
+  readonly neverDue?: true
 }
 
 /** Which kinds a set of one-time items holds, for the words that name them together (gap 5's U11). Null for none.
@@ -433,6 +442,24 @@ function lastAges(future: NamedFuture, people: readonly LongevityPerson[]): numb
   return people.map((p, i) => p.currentAge + sampleDeathYearOffset(p, future.longevityU[i] ?? 0.5) - 1)
 }
 
+/** The home sold when care begins, on the futures' lifespans (`ages`, each person's last); undefined where it never sells. */
+function careSaleIn(params: SimulationParams, ages: readonly number[]): ReturnType<typeof careHomeSaleItem> {
+  const start = params.overlay?.startCalendarYear
+  if (start === undefined || params.careHome === undefined || params.longTermCare === undefined) return undefined
+  return careHomeSaleItem(params.longTermCare, params.careHome, params.people.map((p, i) => (ages[i] ?? p.currentAge) - p.currentAge + 1), start)
+}
+
+/** {@link TableMeta.careStopsFrom}: the engine's own year on the futures' lifespans (`ages`, each person's last), or the
+ *  first year after it that charges retirement spending: nobody works, or they start at the first of two stops. */
+function careStopsFromOf(params: SimulationParams, ages: readonly number[], startCalendarYear: number): Pick<TableMeta, 'careStopsFrom'> {
+  const deaths = params.people.map((p, i) => (ages[i] ?? p.currentAge) - p.currentAge + 1)
+  const start = careHomeStart(params.longTermCare ?? [], params.careHome?.inCareHome ?? [], deaths)
+  if (start === undefined) return {}
+  const nobodyWorks = Math.max(...params.people.map((p, i) => Math.min(p.retirementAge - p.currentAge, deaths[i]!)))
+  const from = Math.max(start, Math.min(nobodyWorks, params.overlay?.accumulation?.retirementSpending?.fromYear ?? nobodyWorks))
+  return from < Math.max(...deaths) ? { careStopsFrom: startCalendarYear + from } : {}
+}
+
 /** {@link RuleLane.oneTimeYears}: `ages` is each person's last age in the lane's futures (`lastAges`). */
 function oneTimeYearsOf(params: SimulationParams, ages: readonly number[]): readonly number[] {
   const start = params.overlay?.startCalendarYear
@@ -442,6 +469,9 @@ function oneTimeYearsOf(params: SimulationParams, ages: readonly number[]): read
   const years = (params.overlay?.oneTimeInflows ?? [])
     .filter((item) => item.cashReal > 0 && item.year <= planEnds && !(item.leftTo === 'someone-else' && item.heirIndex !== undefined && item.year > lastYear(item.heirIndex)))
     .map((item) => item.year)
+  // The home sold when care begins, in the futures' own year.
+  const care = careSaleIn(params, ages)
+  if (care !== undefined && care.cashReal > 0) years.push(care.year)
   return [...new Set(years)].sort((a, b) => a - b)
 }
 
@@ -585,7 +615,9 @@ export function tableRequestsOn(
     draft !== leftOverDraft && answerKind === 'saved' && !LEFT_OVER_CARRIES[leftOverState] && workingYearLeftOverShownState(draft) !== leftOverState
   // The params list is built from the draft's items in their order (`buildOverlay`), so the names line up with it.
   const roth = draft.rothConversion
-  const oneTime = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item) => ({ name: item.name, kind: item.kind })) : undefined
+  // A home sold when care begins comes last, as each future's list has it.
+  const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item): OneTimeItemMeta => ({ name: item.name, kind: item.kind })) : undefined
+  const oneTime = params.careHome?.homeSale !== undefined ? [...(listed ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : listed
   return {
     meta: {
       sources: base.sources,
@@ -615,6 +647,7 @@ export function tableRequestsOn(
       ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
       ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
       ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),
+      ...(params.careHome?.stopLiving !== undefined ? { careStops: true as const, ...careStopsFromOf(params, ages, draft.startCalendarYear) } : {}),
       ...(roth !== undefined && isRothLinePlan(roth) ? { lineAbsences: { line: roth.line, years: lineYearAbsences(params, roth.line) } } : {}),
     },
     views: {

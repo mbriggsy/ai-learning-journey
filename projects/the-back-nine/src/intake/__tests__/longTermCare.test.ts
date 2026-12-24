@@ -9,7 +9,9 @@ import { spendLeaveOutFor } from '@intake/budgetForm'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { leaveOutItems } from '@intake/workingCostFace'
 import { copy } from '@ui/copy'
-import { hasCareCost, longTermCareParams, planCountsCare } from '@intake/longTermCare'
+import { validateParams } from '@engine/simulate'
+import { priceShiftFor } from '@engine/priceIndex'
+import { careBesideSpending, careHomeParams, countsHomeSale, hasCareCost, longTermCareParams, planCountsCare, withoutCare } from '@intake/longTermCare'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { LongTermCareEntryV25 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -49,6 +51,61 @@ describe('every reader that follows the key', () => {
       expect(spendLeaveOutFor(d, 'one').items).not.toContain(copy.spendLeaveOutCare)
       expect(leaveOutItems(d, false)).not.toContain(copy.spendLeaveOutCare)
     }
+  })
+})
+
+describe('the card’s box, to the engine’s key', () => {
+  const NURSING: LongTermCareEntryV25 = { kind: 'nursing-home', yearlyCost: 134_200, years: 3 }
+  const ASSISTED: LongTermCareEntryV25 = { kind: 'assisted-living', yearlyCost: 77_100, years: 3 }
+  const OWN: LongTermCareEntryV25 = { kind: 'own', yearlyCost: 90_000, years: 3 }
+  const base = DEV_SEEDS.retired
+  const paramsOf = (care: readonly LongTermCareEntryV25[], on = true) =>
+    buildSpineParams({ ...base, longTermCareByPerson: care, ...(on ? { careHomeChanges: { stopsLiving: true as const } } : {}) })!
+
+  it('assisted living and a nursing home are flagged; home care, an own amount and no care are not; the medical is the entered figure', () => {
+    const medical = base.health.oopMedicalAnnual
+    expect(medical, '[test setup] the seed answers its medical').toBeDefined()
+    expect(paramsOf([NURSING, ASSISTED]).careHome).toEqual({ inCareHome: [true, true], stopLiving: { heldMedicalReal: medical } })
+    expect(paramsOf([NURSING, HOME]).careHome?.inCareHome).toEqual([true, false])
+    expect(paramsOf([OWN, ASSISTED]).careHome?.inCareHome).toEqual([false, true])
+    for (const p of [paramsOf([NURSING, ASSISTED]), paramsOf([OWN, ASSISTED])]) expect(validateParams(p)).toBeNull()
+  })
+
+  it('no key with the box off, or where nobody’s care is in a care home; the params are then the care cost’s alone', () => {
+    for (const p of [paramsOf([NURSING, HOME], false), paramsOf([HOME, OWN]), paramsOf([NONE, NONE])]) expect('careHome' in p).toBe(false)
+    const { careHome: _box, ...rest } = paramsOf([NURSING, HOME])
+    expect(rest).toEqual(paramsOf([NURSING, HOME], false))
+  })
+
+  it('the date search carries it to every stop it tests, and the copy beside the plan drops it with the cost', () => {
+    const draft: ScenarioDraft = { ...DEV_SEEDS.date, longTermCareByPerson: [NURSING, NURSING], careHomeChanges: { stopsLiving: true } }
+    const input = buildDateInput(draft)!
+    expect(buildCandidateParams(input, 0, 1).careHome?.inCareHome).toEqual([true, true])
+    expect(buildCandidateParams(input, 5, 1).careHome).toEqual(buildCandidateParams(input, 0, 1).careHome)
+    const without = withoutCare(draft)
+    expect('longTermCareByPerson' in without || 'careHomeChanges' in without).toBe(false)
+  })
+
+  it('the home sale: the entered figures, one deflator per sim year at the build’s own price shift, and the overlay it needs on a plan with no accounts', () => {
+    const sale = { soldForReal: 600_000, amountReal: 450_000, paidDollars: 150_000, mainHome: true }
+    const d: ScenarioDraft = { ...base, longTermCareByPerson: [NURSING, HOME], careHomeChanges: { homeSale: sale } }
+    const p = buildSpineParams(d)!
+    expect(validateParams(p)).toBeNull()
+    expect(p.careHome).toMatchObject({ inCareHome: [true, false], homeSale: { soldForReal: 600_000, cashReal: 450_000, paidDollars: 150_000, excludable: true } })
+    expect('stopLiving' in p.careHome!).toBe(false)
+    const d0 = p.careHome!.homeSale!.deflatorByYear
+    expect([d0.length, d0[0]]).toEqual([p.maxHorizonYears, 1])
+    expect(d0[1]!).toBeGreaterThan(1)
+    const shifted = careHomeParams({ ...d }, 0, 5, priceShiftFor(0.02, d.startCalendarYear)) as unknown as { careHome: { homeSale: { deflatorByYear: number[] } } }
+    expect(shifted.careHome.homeSale.deflatorByYear[4]!, 'higher inflation shrinks a fixed figure faster').toBeGreaterThan(d0[4]!)
+    expect(validateParams(buildSpineParams({ ...d, enteredAccounts: [] })!)).toBeNull()
+    expect([countsHomeSale(d), countsHomeSale(base)]).toEqual([true, false])
+  })
+
+  it('what a sentence about the spending says: nothing, the cost on top, or that the spending stops', () => {
+    expect(careBesideSpending(base)).toBe(false)
+    expect(careBesideSpending({ ...base, longTermCareByPerson: [NURSING, NONE] })).toBe(true)
+    expect(careBesideSpending({ ...base, longTermCareByPerson: [NURSING, NONE], careHomeChanges: { stopsLiving: true } })).toBe('stops')
   })
 })
 

@@ -638,7 +638,9 @@ function planNothingTo(input: RuleChartInput, from: number, through: number): Ru
     if (asked === undefined || toCents(asked) > 0) break
     years.unshift(y)
   }
-  return years.length === 0 ? null : { years, self: input.self }
+  if (years.length === 0) return null
+  const careFrom = input.rows.meta.careStopsFrom
+  return { years, self: input.self, ...(careFrom !== undefined && years[0]! >= careFrom ? { care: true as const } : {}) }
 }
 
 /** Floor and Ceiling's first drawn year from which the rule holds its share, the one its record says the plan as entered had
@@ -867,7 +869,10 @@ function enteredSteps(input: RuleChartInput, shown: readonly LedgerYearRow[], dr
     if (asked === undefined || was === undefined) continue
     const down = stepsDown(askedIn(input, year - 1), asked)
     const paid = dashed.paidAfter(year)
-    if (was === is) {
+    // Care takes over at home: that is the step's reason, whoever died and whichever line ended in the same year.
+    if (year === meta.careStopsFrom) {
+      if (down) steps.push({ year, text: slots.rdRuleCareStep(year) })
+    } else if (was === is) {
       const ended = down ? lineEnds.filter((l) => l.lastYear === year - 1) : []
       if (ended.length > 0) steps.push({ year, text: slots.rdRuleBudgetLineEnds(ended.map((l) => l.name), year - 1, wholeDollars(asked), paid !== null) })
     } else if (is === true) {

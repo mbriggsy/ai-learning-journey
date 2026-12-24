@@ -70,7 +70,7 @@ import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
 import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
-import { longTermCareParams } from './longTermCare'
+import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { marketplaceFigures } from './marketplaceFigures'
 import { annualAdditionsCeilingInYear, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
@@ -861,7 +861,9 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     accounts.length === 0 &&
     enrolled === undefined &&
     income === undefined &&
-    oneTimeInflows.length === 0
+    oneTimeInflows.length === 0 &&
+    // A home sold when care begins opens it too: the money lands in the taxable account the tax overlay keeps.
+    careHomeSaleOf(d) === undefined
   )
     return undefined
 
@@ -1085,6 +1087,7 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
     // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
     ...longTermCareParams(d.longTermCareByPerson, horizonYears),
+    ...careHomeParams(d, d.health.oopMedicalAnnual, horizonYears, priceShift),
     // The purchases (the spending-by-year build), PRESENCE-KEYED: no key unless one is charged inside the run.
     ...purchasesParams(d.purchases, d.startCalendarYear, horizonYears, priceShift),
     // Map gap 9's U5 (KTD1, KTD3, KTD14): the spending rule, PRESENCE-KEYED (no key for a plan with no style, or a style
@@ -1445,7 +1448,7 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
   if (overlay.accumulation?.workingYearLeftOverSavedReal !== undefined) return 'priced'
   if (buildDateInput(d)?.workingYearLeftOverSavedReal !== undefined) return 'priced'
   if (overlay.retiredIncomeSaved === true) return 'priced'
-  if (overlay.oneTimeInflows !== undefined || overlay.inheritedIras !== undefined) return 'priced'
+  if (overlay.oneTimeInflows !== undefined || params.careHome?.homeSale !== undefined || overlay.inheritedIras !== undefined) return 'priced'
   return 'unpriced'
 }
 

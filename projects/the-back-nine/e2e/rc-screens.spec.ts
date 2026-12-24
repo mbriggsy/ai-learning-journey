@@ -6469,7 +6469,7 @@ for (const size of RC12_SIZES) {
 }
 
 // ── Long-term care's column (the build menu's Build 1) ──────────────────────────────────────────────────────────────────
-// ?seed=retired with home care for the first of them, saved through the card: the Expenses drill's care column stands whole
+// ?seed=retired with a nursing home for the first of them and the card's box on, saved through the card: the Expenses drill's care column stands whole
 // in the phone's first view, "Long-term" never breaks, and on the laptop the column is no wider than its wrapped header.
 for (const size of RC12_SIZES) {
   test.describe(`Build 1 · Cash Flows' long-term care column ${size.title}`, () => {
@@ -6482,6 +6482,18 @@ for (const size of RC12_SIZES) {
       await toProfile(page, RC13B_PAGES.goals, size.phone)
       await page.locator('[data-profile-card="long-term-care"]').click()
       const drawer = page.getByRole('dialog', { name: copy.profileCareName })
+      await drawer.locator('[data-care-person="0"]').getByRole('combobox', { name: copy.careKindLabel }).click()
+      await page.getByRole('option', { name: copy.careKindNursing, exact: true }).click()
+      await expect(page.getByRole('option')).toHaveCount(0)
+      await drawer.getByRole('checkbox', { name: copy.careStopLabel }).click()
+      // The sale's box draws its questions, and an unanswered one keeps the drawer open with its refusals on screen.
+      const sale = drawer.getByRole('checkbox', { name: copy.careSaleLabel })
+      await sale.click()
+      await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(drawer.getByText(copy.errOneTimeSoldForRequired)).toBeVisible()
+      await expect(drawer.getByText(copy.careSaleMainRequired)).toBeVisible()
+      await sale.click()
+      await expect(drawer.getByText(copy.errOneTimeSoldForRequired)).toHaveCount(0)
       await drawer.locator('[data-care-person="1"]').getByRole('combobox', { name: copy.careKindLabel }).click()
       await page.getByRole('option', { name: copy.careKindNone, exact: true }).click()
       await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
@@ -6513,7 +6525,7 @@ for (const size of RC12_SIZES) {
       expect(at.nameLines, `${who}: "Long-term" on one line`).toBe(1)
       expect(at.width, `${who}: no wider than it needs`).toBeLessThanOrEqual(170)
       expect((await oneTimeLayout(cfFrame(page).locator('thead'))).splits, `${who}: header words broken across two lines`).toEqual([])
-      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsCareNote)
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(`${copy.cashFlowsCareNote} ${copy.careStopsNote}`)
       await noSidewaysScroll(page, who)
       // Health Care draws the odds with that cost and without it: two bars, each named, each with its count.
       await page.evaluate(() => (location.hash = '#/retirement/health-care'))
@@ -6523,6 +6535,7 @@ for (const size of RC12_SIZES) {
       const bare = (t: string): string => t.replace(/[\s\u200b]/g, '')
       const names = bare((await odds.locator('.highcharts-xaxis-labels').textContent()) ?? '')
       for (const name of [copy.careOddsWith, copy.careOddsWithout]) expect(names, `${who}: the bar’s name`).toContain(bare(name))
+      await expect(odds, `${who}: the box is said beside the bars`).toContainText(copy.careOddsBox)
       await noSidewaysScroll(page, `${who}: Health Care`)
     })
   })

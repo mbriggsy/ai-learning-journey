@@ -15,6 +15,7 @@ import { decodeSetupRecord } from '@store/setupDraft'
 import { copy } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
+import { slots } from '../copy'
 import { figuresToCheck, movedToYear, type PlanMover } from '../planMove'
 import { agedBalancesYearFor, oldBalancesOf } from '../resultSave'
 import { scenarioFromDraft } from '../scenarioFromDraft'
@@ -162,6 +163,20 @@ describe('what a move tells him to check: only the figures the plan holds', () =
   it('a long-term care cost is a year of care at the old year’s prices, so it is named; “no care cost” is not', () => {
     expect(figuresToCheck({ ...family, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] }, false)).toEqual(['long-term care cost'])
     expect(figuresToCheck({ ...family, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] }, false)).toEqual([])
+  })
+
+  it('the home sold once everyone is in a care home: its price and the money kept are named, and only while someone has care in a care home', () => {
+    const homeSale = { soldForReal: 600_000, amountReal: 450_000, paidDollars: 150_000, mainHome: true }
+    const sold = (kind: 'nursing-home' | 'home'): ScenarioDraft => ({ ...family, longTermCareByPerson: [{ kind, yearlyCost: 60_000, years: 2 }, { kind: 'none' }], careHomeChanges: { homeSale } })
+    expect(figuresToCheck(sold('nursing-home'), false)).toEqual(['long-term care cost', 'home sale figures'])
+    expect(figuresToCheck(sold('home'), false)).toEqual(['long-term care cost'])
+    // A sale with a year of its own, on Income, is named the same way; one that has closed is not.
+    const dated = { id: 'sale-1', kind: 'homeSale' as const, name: 'The house', year: family.startCalendarYear + 5, ...homeSale }
+    expect(figuresToCheck({ ...family, oneTimeInflows: [dated] }, false)).toEqual(['home sale figures'])
+    expect(figuresToCheck({ ...family, oneTimeInflows: [{ ...dated, closed: true }] }, false)).toEqual([])
+    // The move leaves its dollars as he entered them, as it does a dated sale's.
+    expect(movedToYear(sold('nursing-home'), family.startCalendarYear + 1, 'drawer').careHomeChanges).toEqual({ homeSale })
+    expect(slots.balancesMoveCheck(2027, figuresToCheck(sold('nursing-home'), false))).toBe('Each dollar figure stays as you entered it. Check your long-term care cost and home sale figures for 2027.')
   })
 
   it('a purchase’s cost is a dollar figure too', () => {

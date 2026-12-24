@@ -4,8 +4,10 @@
  * fills in a national cost, in the dollars of the plan's first year, and he can change it. A person with a kind and no cost is refused on Save, so a saved answer is
  * always whole. "No care cost" for both is saved too, as their answer; it runs as a blank card does.
  */
-import { CARE_YEARS_MAX, CARE_YEARS_MIN, type LongTermCareEntryV25, type LongTermCareKind } from '@shared/model'
-import { hasCareCost, typicalCareCostFor } from '@intake/longTermCare'
+import { CARE_YEARS_MAX, CARE_YEARS_MIN, type CareHomeChanges, type CareHomeSale, type LongTermCareEntryV25, type LongTermCareKind } from '@shared/model'
+import { hasCareCost, isCareHomeKind, typicalCareCostFor } from '@intake/longTermCare'
+import { fieldErrorText } from '@intake/fieldErrors'
+import { buildHomeSale, type HomeSaleForm } from '@intake/oneTimeInflow'
 import { LONG_TERM_CARE_TYPICAL } from '@intake/referenceData'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '../../../copy'
@@ -22,8 +24,39 @@ export interface CarePersonForm {
 }
 export interface CareForm {
   readonly people: readonly [CarePersonForm, CarePersonForm]
+  /** The box "Stop your retirement expenses". It is kept while its section is not drawn, and saved only
+   *  where someone's care is in a care home. */
+  readonly stopsLiving: boolean
+  /** The box "Count the sale of your home", and its answers: a dated sale's, less the name and the year. */
+  readonly sellsHome: boolean
+  readonly sale: CareSaleForm
 }
-export type CareField = 'cost0' | 'cost1'
+export type CareSaleForm = Pick<HomeSaleForm, 'soldForReal' | 'amountReal' | 'paidDollars' | 'mainHome' | 'rentedOrDepreciated'>
+export type CareField = 'cost0' | 'cost1' | 'stopsLiving' | 'sellsHome' | keyof CareSaleForm
+
+const NO_SALE: CareSaleForm = { soldForReal: undefined, amountReal: undefined, paidDollars: undefined, mainHome: undefined, rentedOrDepreciated: undefined }
+
+/** Whether the plan already sells a home on Income: the box then gives way to a line, since a plan counts one sale. */
+export const sellsHomeOnIncome = (d: ScenarioDraft): boolean => (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale')
+
+/** The box's sale, through the dated sale's own rules (`buildHomeSale`), so the two refuse the same answers. */
+function buildCareSale(form: CareSaleForm): { readonly ok: true; readonly sale: CareHomeSale } | { readonly ok: false; readonly fields: FieldErrors<CareField> } {
+  // A year after the save's, so no closed question is asked; neither the year nor the name is kept.
+  const built = buildHomeSale({ ...form, name: '-', year: 2, arrivedBySave: undefined }, { range: { first: 1, last: 3 }, couple: true, saveYear: 1 }, '-')
+  if (!built.ok) {
+    const fields: { -readonly [K in CareField]?: string } = {}
+    for (const r of built.refusals) {
+      if (r.field === 'name' || r.field === 'year' || r.field === 'arrivedBySave') continue
+      fields[r.field] = r.message.messageKey === 'errOneTimeMainHomeRequired' ? copy.careSaleMainRequired : r.message.messageKey === 'errOneTimeSoldForZero' ? copy.careSaleSoldForZero : r.message.messageKey === 'errOneTimeRentedYes' ? copy.careSaleRentedYes : fieldErrorText(r.message)
+    }
+    return { ok: false, fields }
+  }
+  const { soldForReal, amountReal, paidDollars, mainHome } = built.item
+  return { ok: true, sale: { soldForReal, amountReal, paidDollars, mainHome } }
+}
+
+/** Whether the boxes are drawn: someone's care is in a care home. */
+export const careBoxesShown = (form: CareForm): boolean => form.people.some((p) => p.kind !== 'none' && isCareHomeKind(p.kind))
 
 /** The years a care need can last, for the drawer's list. */
 export const CARE_YEARS: readonly number[] = Array.from({ length: CARE_YEARS_MAX - CARE_YEARS_MIN + 1 }, (_, i) => CARE_YEARS_MIN + i)
@@ -51,13 +84,20 @@ export function careFormFrom(d: ScenarioDraft, readOnly = false): CareForm {
   const saved = d.longTermCareByPerson
   if (saved === undefined) {
     const opened = readOnly ? NO_COST : defaultPerson(d.startCalendarYear)
-    return { people: [opened, opened] }
+    return { people: [opened, opened], stopsLiving: false, sellsHome: false, sale: NO_SALE }
   }
   const person = (i: 0 | 1): CarePersonForm => {
     const entry = saved[i]
     return hasCareCost(entry) ? { kind: entry.kind, yearlyCost: entry.yearlyCost, years: entry.years } : NO_COST
   }
-  return { people: [person(0), person(1)] }
+  const sale = d.careHomeChanges?.homeSale
+  return {
+    people: [person(0), person(1)],
+    stopsLiving: d.careHomeChanges?.stopsLiving === true,
+    sellsHome: sale !== undefined,
+    // A saved sale answered the last question no: a yes is refused.
+    sale: sale === undefined ? NO_SALE : { ...sale, rentedOrDepreciated: false },
+  }
 }
 
 /** A person's section after a new kind is chosen: the kind's national cost replaces the figure; his own amount keeps it. */
@@ -76,9 +116,14 @@ export function buildCare(d: ScenarioDraft, form: CareForm): Built<CareField> {
     }
     return { kind: p.kind, yearlyCost: p.yearlyCost, years: p.years }
   })
+  const boxes = careBoxesShown(form)
+  const sale = boxes && form.sellsHome && !sellsHomeOnIncome(d) ? buildCareSale(form.sale) : undefined
+  if (sale?.ok === false) Object.assign(fields, sale.fields)
   if (Object.keys(fields).length > 0) return { ok: false, fields }
+  const changes: CareHomeChanges = { ...(boxes && form.stopsLiving ? { stopsLiving: true as const } : {}), ...(sale?.ok === true ? { homeSale: sale.sale } : {}) }
   // "No care cost" for both is their answer, and it is saved: reopened, the drawer shows it, never the default again.
-  return { ok: true, draft: { ...d, longTermCareByPerson: entries } }
+  const { careHomeChanges: _before, ...rest } = d
+  return { ok: true, draft: { ...rest, longTermCareByPerson: entries, ...(Object.keys(changes).length > 0 ? { careHomeChanges: changes } : {}) } }
 }
 
 /** No walk rule names this card's fields: every refusal is the build's own. */

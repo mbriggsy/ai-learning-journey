@@ -2,28 +2,36 @@
  * src/ui/screens/profile/drawers/CareDrawer.tsx: Goals' Long-term care drawer (the build menu's Build 1, 2026-12-23;
  * RightCapital's Long-Term Care card). One section per person: the kind of care, its cost each year and the years it
  * lasts (`careFields.ts`). A drawer nobody has answered opens with RightCapital's default filled in, and nothing counts
- * until Save. The frame is `ProfileDrawer.tsx`.
+ * until Save. Where someone's care is in a care home, the card's boxes say what changes once everyone still living is in one. The frame is `ProfileDrawer.tsx`.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { longTermCareTrend } from '@engine/constants'
+import { homeSaleExclusion } from '@engine/constants/tax'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { LONG_TERM_CARE_TYPICAL } from '@intake/referenceData'
-import { DrawerFields, MoneyInput, Select } from '../../../kit'
+import { Checkbox, ChoiceGroup, DrawerFields, MoneyInput, Select } from '../../../kit'
 import { copy, slots } from '../../../copy'
+import { formatMoney } from '@intake/moneyFormat'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { tablePerson } from '../../../workbench/tableRun'
 import { ProfileIcon } from '../profileIcons'
 import {
   CARE_YEARS,
   buildCare,
+  careBoxesShown,
   careFormFrom,
   careNeverAnswered,
   ownCareField,
+  sellsHomeOnIncome,
   withCareKind,
   type CareField,
   type CareForm,
   type CarePersonForm,
   type CarePick,
+  type CareSaleForm,
 } from './careFields'
 import { saveEdit } from './drawerSave'
+import { careSaleStateLine } from './oneTimeFields'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
 import { HelpList } from './HelpList'
@@ -50,9 +58,18 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
   const [showsDefault] = useState(() => careNeverAnswered(draft) && !readOnly)
   const hasHsa = draft.enteredAccounts.some((a) => a.kind === 'hsa')
   const stillWorks = draft.people.some((p) => p.workStatus === 'working')
+  const boxesTitleId = useId()
   const edit = useDrawerEdit<CareForm, CareField>(seed, open)
   const { form, check, set } = edit
-  const withPerson = (i: 0 | 1, person: CarePersonForm): CareForm => ({ people: i === 0 ? [person, form.people[1]] : [form.people[0], person] })
+  const withPerson = (i: 0 | 1, person: CarePersonForm): Pick<CareForm, 'people'> => ({ people: i === 0 ? [person, form.people[1]] : [form.people[0], person] })
+  const boxes = careBoxesShown(form)
+  const stops = boxes && form.stopsLiving
+  const sells = boxes && form.sellsHome && !sellsHomeOnIncome(draft)
+  const anyKind = (kind: CarePick): boolean => form.people.some((p) => p.kind === kind)
+  // A box that was on goes with the last care home: said before Save, never found after it.
+  const dropped = boxes || readOnly ? [] : [...(form.sellsHome ? [copy.careSaleDropped] : []), ...(form.stopsLiving ? [copy.careStopDropped] : [])]
+  // Why a kind on screen starts no box, beside the boxes or in their place.
+  const kindNotes = [...(anyKind('home') ? [copy.careBoxesHomeCare] : []), ...(anyKind('own') ? [copy.careBoxesOwn] : [])]
   return (
     <ProfileDrawer
       open={open}
@@ -71,7 +88,7 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <p className="text-body text-stone-900">{copy.careIntro}</p>
+      <p className="text-body text-stone-900">{`${copy.careIntro} ${stops ? copy.careExpensesStop : copy.careExpensesGoOn}`}</p>
       {showsDefault ? (
         <p className="text-body text-stone-900" data-care-default="">
           {copy.careDefaultNote}
@@ -116,6 +133,47 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
           )
         })}
       </Fact>
+      {boxes ? (
+        <section className="flex flex-col gap-3 border-t border-stone-300 pt-6" data-care-boxes="" role="group" aria-labelledby={boxesTitleId}>
+          <h3 id={boxesTitleId} className="text-body font-medium text-stone-900">{copy.careBoxesTitle}</h3>
+          <Fact stamp="careHomeChanges">
+            <Checkbox
+              label={copy.careStopLabel}
+              description={copy.careStopHelp}
+              checked={form.stopsLiving}
+              disabled={readOnly}
+              onCheckedChange={(stopsLiving) => set('stopsLiving', { stopsLiving })}
+              className="items-start"
+            />
+            {sellsHomeOnIncome(draft) ? (
+              <p className="text-label text-stone-600">{copy.careSaleAlready}</p>
+            ) : (
+              <Checkbox
+                label={copy.careSaleLabel}
+                description={copy.careSaleHelp}
+                checked={form.sellsHome}
+                disabled={readOnly}
+                onCheckedChange={(sellsHome) => set('sellsHome', { sellsHome })}
+                className="items-start"
+              />
+            )}
+            {sells ? <CareSaleFields draft={draft} sale={form.sale} readOnly={readOnly} errors={check.fields} onSet={(field, p) => set(field, { sale: { ...form.sale, ...p } })} /> : null}
+          </Fact>
+          {[...(sells ? [copy.careSaleLate, ...(stops ? [] : [copy.careSaleGoesOn])] : []), ...(stops ? [...(sells ? [] : [copy.careStopLean]), ...(stillWorks ? [spendsFromFirstStop(draft) ? copy.careStopWorkingFirst : copy.careStopWorking] : [])] : []), ...kindNotes].map((line) => (
+            <p key={line} className="text-label text-stone-600">
+              {line}
+            </p>
+          ))}
+        </section>
+      ) : kindNotes.length > 0 || dropped.length > 0 ? (
+        <div className="flex flex-col gap-3 border-t border-stone-300 pt-6" data-care-boxes-none="">
+          {[...dropped, copy.careBoxesNone, ...kindNotes].map((line) => (
+            <p key={line} className="text-label text-stone-600">
+              {line}
+            </p>
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-3 border-t border-stone-300 pt-6">
         <p className="text-label text-stone-600">{copy.careNoDoubleCount}</p>
         <p className="text-label text-stone-600">{slots.careSurveyHelp(LONG_TERM_CARE_TYPICAL.surveyYear, draft.startCalendarYear)}</p>
@@ -125,5 +183,64 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
         <HelpList lead={copy.careNotCountedLead} items={[copy.careNotCountedMedicaid, copy.careNotCountedDeduction, copy.careNotCountedPolicy, ...(hasHsa ? [copy.careNotCountedHsa] : [])]} />
       </div>
     </ProfileDrawer>
+  )
+}
+
+type YesNo = 'yes' | 'no'
+const YES_NO = [
+  { value: 'yes', label: copy.profileYes },
+  { value: 'no', label: copy.profileNo },
+] as const
+const yesNo = (v: boolean | undefined): YesNo | null => (v === undefined ? null : v ? 'yes' : 'no')
+
+/** The sale's own questions, the home sale drawer's less the name and the year, in its refusals' order. */
+function CareSaleFields({ draft, sale, readOnly, errors, onSet }: {
+  readonly draft: ScenarioDraft
+  readonly sale: CareSaleForm
+  readonly readOnly: boolean
+  readonly errors: Partial<Record<CareField, string>>
+  readonly onSet: (field: keyof CareSaleForm, p: Partial<CareSaleForm>) => void
+}) {
+  const err = (k: keyof CareSaleForm) => (errors[k] !== undefined ? { error: errors[k] } : {})
+  const paidHelpId = useId()
+  const money = { invalidMessage: copy.profileInvalidMoney, readOnly }
+  return (
+    <DrawerFields>
+      <MoneyInput label={copy.homeSaleSoldForLabel} description={copy.careSaleSoldForHelp} value={sale.soldForReal} {...money} {...err('soldForReal')} onCommit={(soldForReal) => onSet('soldForReal', { soldForReal })} />
+      <MoneyInput label={copy.homeSaleKeptLabel} description={copy.careSaleKeptHelp} value={sale.amountReal} {...money} {...err('amountReal')} onCommit={(amountReal) => onSet('amountReal', { amountReal })} />
+      <div className="flex flex-col gap-1 wide:col-span-2">
+        <MoneyInput label={copy.homeSalePaidLabel} describedByIds={paidHelpId} value={sale.paidDollars} {...money} {...err('paidDollars')} onCommit={(paidDollars) => onSet('paidDollars', { paidDollars })} />
+        <div id={paidHelpId}>
+          <HelpList lead={copy.homeSalePaidHelp} items={[copy.homeSalePaidOffCredit, copy.homeSalePaidOffDamage, copy.homeSalePaidOffRolled]} />
+        </div>
+      </div>
+      <ChoiceGroup<YesNo>
+        legend={copy.careSaleMainHomeLegend}
+        name="care-sale-main-home"
+        items={YES_NO}
+        value={yesNo(sale.mainHome)}
+        className="wide:col-span-2"
+        disabled={readOnly}
+        required
+        {...err('mainHome')}
+        onValueChange={(v) => onSet('mainHome', { mainHome: v === 'yes' })}
+      />
+      <ChoiceGroup<YesNo>
+        legend={copy.homeSaleRentedLegend}
+        name="care-sale-rented"
+        items={YES_NO}
+        value={yesNo(sale.rentedOrDepreciated)}
+        className="wide:col-span-2"
+        disabled={readOnly}
+        required
+        {...(sale.rentedOrDepreciated === true ? { error: copy.careSaleRentedYes } : err('rentedOrDepreciated'))}
+        onValueChange={(v) => onSet('rentedOrDepreciated', { rentedOrDepreciated: v === 'yes' })}
+      />
+      {sale.mainHome === undefined ? null : (
+        <p className="text-label text-stone-600 wide:col-span-2">
+          {`${sale.mainHome ? slots.careSaleMain(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single)) : copy.careSaleNotMain} ${careSaleStateLine(draft, sale.mainHome)}`}
+        </p>
+      )}
+    </DrawerFields>
   )
 }

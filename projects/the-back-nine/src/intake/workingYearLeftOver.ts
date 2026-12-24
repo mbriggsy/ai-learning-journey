@@ -79,7 +79,7 @@ import { LEFT_OVER_FACE, LEFT_OVER_MOVED, LEFT_OVER_W_CLAUSE } from './workingYe
 import { hasRatedLineAtYearZero, purchasesToCome } from './budgetForm'
 import { oneOffsInYear } from './purchases'
 import { spendsFromFirstStop } from './laterStop'
-import { planCountsCare } from './longTermCare'
+import { careBesideSpending } from './longTermCare'
 
 /** The reply as the question's radios name it, written onto `d` — or `d` unchanged where the live draft no
  *  longer passes R5's gate. `shownFigure` is the whole-dollar year-0 Left over the face showed (≥ 1 by
@@ -506,7 +506,9 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   // A loan on the plan: the spending never holds it (KTD8), so the sentence adds the payments still running (b9-56).
   const loans = (d.loans?.length ?? 0) > 0
   // A long-term care cost is on top of it too, and so is a purchase still to pay for.
-  const onTop = `${planCountsCare(d.longTermCareByPerson) ? ` ${copy.careOnTopNote}` : ''}${purchasesToCome(d).length > 0 ? ` ${copy.purchasesOnTopNote}` : ''}`
+  const beside = careBesideSpending(d)
+  const care = beside === false ? '' : ` ${copy.careOnTopNote}${beside === 'stops' ? ` ${copy.careStopsNote}` : ''}`
+  const onTop = `${care}${purchasesToCome(d).length > 0 ? ` ${copy.purchasesOnTopNote}` : ''}`
   if (!fromSpending && hasRatedLineAtYearZero(d.budget)) {
     if (first) return (loans ? copy.workingCostStaleAfterFirstRatedLoans : copy.workingCostStaleAfterFirstRated) + onTop
     return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + onTop

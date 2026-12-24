@@ -37,7 +37,7 @@ import {
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
 import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
-import { hasCareCost, planCountsCare } from '@intake/longTermCare'
+import { careHomeSaleOf, careStopsLiving, countsHomeSale, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { carriedPrices, marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
@@ -828,6 +828,13 @@ const CARE_KIND_WORDS: Readonly<Record<LongTermCareKind, string | null>> = {
   own: null,
 }
 
+/** What the card's boxes do, in one row; none with no box on. */
+function careBoxesRow(d: ScenarioDraft): CardView['rows'] {
+  const stops = careStopsLiving(d)
+  const sells = careHomeSaleOf(d) !== undefined
+  return stops || sells ? [{ label: copy.careRowBoxes, value: stops && sells ? copy.careRowBoth : stops ? copy.careRowStops : copy.careRowSells }] : []
+}
+
 /** Goals' Long-term care card (Build 1): each person's care cost, or that none is counted. A plan with no care cost at all
  *  says so in a note, since no other page counts one either. */
 function careCard(d: ScenarioDraft): CardView {
@@ -840,7 +847,10 @@ function careCard(d: ScenarioDraft): CardView {
     kind: copy.profileKindCare,
     icon: 'health',
     name: copy.profileCareName,
-    rows: BOTH.map((i) => ({ label: slots.careRowOf(person(d, i).possessive), value: value(i) })),
+    rows: [
+      ...BOTH.map((i) => ({ label: slots.careRowOf(person(d, i).possessive), value: value(i) })),
+      ...careBoxesRow(d),
+    ],
     ...(planCountsCare(d.longTermCareByPerson) ? {} : { note: copy.careCardBlankNote }),
     target: { kind: 'long-term-care' },
   }
@@ -1072,7 +1082,7 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     balances: readOnly || (rows.length === 0 && !behind) ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
-      (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
+      countsHomeSale(d) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
     ],
   }
 }

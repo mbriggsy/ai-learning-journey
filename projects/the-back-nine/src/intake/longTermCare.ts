@@ -5,8 +5,10 @@
  */
 import { longTermCareTrend } from '@engine/constants'
 import { careCostSeries } from '@engine/longTermCare'
-import { cpiGrowth } from '@engine/priceIndex'
-import type { CareCostForPerson, LongTermCareEntryV25, LongTermCareKind, SimulationParams } from '@shared/model'
+import { cpiGrowth, type PriceShift } from '@engine/priceIndex'
+import { CARE_HOME_KINDS } from '@shared/model'
+import type { CareCostForPerson, CareHomeChanges, CareHomeParams, CareHomeSale, LongTermCareEntryV25, LongTermCareKind, SimulationParams } from '@shared/model'
+import { nominalDeflator } from './priceFrame'
 import { LONG_TERM_CARE_TYPICAL } from './referenceData'
 
 /** A person's entry that carries a care cost (the saved shape's second arm). */
@@ -22,9 +24,38 @@ export function planCountsCare(entries: readonly LongTermCareEntryV25[] | undefi
   return entries !== undefined && entries.some(hasCareCost)
 }
 
-/** The plan with its long-term care cost taken off, for the odds beside it on Health Care. */
-export function withoutCare<D extends { readonly longTermCareByPerson?: readonly LongTermCareEntryV25[] }>(draft: D): D {
-  const { longTermCareByPerson: _care, ...rest } = draft
+/** Whether a person's care is in a care home: the one reader of which kinds count. Home care does not (food and housing go
+ *  on at home), and neither does an amount of their own (B9 does not know its kind). */
+export const isCareHomeKind = (kind: LongTermCareKind): boolean => (CARE_HOME_KINDS as readonly LongTermCareKind[]).includes(kind)
+export const inCareHome = (entry: LongTermCareEntryV25 | undefined): boolean => hasCareCost(entry) && isCareHomeKind(entry.kind)
+
+/** The two saved fields the card writes. */
+interface CareAnswers {
+  readonly longTermCareByPerson?: readonly LongTermCareEntryV25[]
+  readonly careHomeChanges?: CareHomeChanges
+}
+
+/** Whether the plan's retirement expenses stop when care begins: the box is on, and someone has care in a care home. */
+export function careStopsLiving(d: CareAnswers): boolean {
+  return d.careHomeChanges?.stopsLiving === true && (d.longTermCareByPerson ?? []).some(inCareHome)
+}
+
+/** The home sale the card's box adds when care begins, or undefined: the box is off, or nobody has care in a care home. */
+export function careHomeSaleOf(d: CareAnswers): CareHomeSale | undefined {
+  return (d.longTermCareByPerson ?? []).some(inCareHome) ? d.careHomeChanges?.homeSale : undefined
+}
+
+/** Whether the plan counts a home sale, dated on Income or when care begins: the one reader for "B9 doesn't count your home". */
+export const countsHomeSale = (d: CareAnswers & { readonly oneTimeInflows?: readonly { readonly kind: string }[] }): boolean =>
+  (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') || careHomeSaleOf(d) !== undefined
+
+/** What a sentence about the spending says of care: nothing, that its cost comes on top, or that the spending stops too. */
+export type CareBesideSpending = boolean | 'stops'
+export const careBesideSpending = (d: CareAnswers): CareBesideSpending => (careStopsLiving(d) ? 'stops' : planCountsCare(d.longTermCareByPerson))
+
+/** The plan with its long-term care cost and the card's boxes taken off, for the odds beside it on Health Care. */
+export function withoutCare<D extends CareAnswers>(draft: D): D {
+  const { longTermCareByPerson: _care, careHomeChanges: _boxes, ...rest } = draft
   return rest as D
 }
 
@@ -57,4 +88,36 @@ export function longTermCareParams(
     hasCareCost(entry) ? { years: entry.years, costByYearReal: careCostSeries(entry.yearlyCost, horizonYears) } : null,
   )
   return { longTermCare }
+}
+
+/**
+ * The card's boxes as the engine's key, PRESENCE-KEYED: no key with no box on, or where nobody has care in a care home.
+ * `oopMedicalAnnual` is the entered yearly medical figure, the part of the spending that goes on. The sale's price paid and
+ * its exclusion are fixed dollars, so its deflators take the build's `priceShift`, as a dated sale's does.
+ */
+export function careHomeParams(
+  d: CareAnswers & { readonly startCalendarYear: number },
+  oopMedicalAnnual: number | undefined,
+  horizonYears: number,
+  priceShift: PriceShift,
+): Pick<SimulationParams, 'careHome'> | Record<string, never> {
+  const stops = careStopsLiving(d)
+  const sale = careHomeSaleOf(d)
+  if (!stops && sale === undefined) return {}
+  const careHome: CareHomeParams = {
+    inCareHome: (d.longTermCareByPerson ?? []).map(inCareHome),
+    ...(stops ? { stopLiving: { heldMedicalReal: oopMedicalAnnual ?? 0 } } : {}),
+    ...(sale !== undefined
+      ? {
+          homeSale: {
+            soldForReal: sale.soldForReal,
+            cashReal: sale.amountReal,
+            paidDollars: sale.paidDollars,
+            excludable: sale.mainHome,
+            deflatorByYear: Array.from({ length: horizonYears }, (_, t) => nominalDeflator(d.startCalendarYear, t, priceShift)),
+          },
+        }
+      : {}),
+  }
+  return { careHome }
 }

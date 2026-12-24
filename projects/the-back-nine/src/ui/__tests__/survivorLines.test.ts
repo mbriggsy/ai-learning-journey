@@ -37,6 +37,7 @@ describe('the survivor row’s spending-basis line (ruled 2026-10-14)', () => {
     expect(spendingBasisLine(undefined, { rule: 'Guardrails' })).toBeNull()
     // The count holds a long-term care cost and the figure does not, so the line says so; no line, no care words.
     expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true }, null, false, true)).toBe(`${line('4,880', '6,500')} B9 adds your long-term care cost in the last years of life.`)
+    expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true }, null, false, 'stops')).toBe(`${line('4,880', '6,500')} B9 adds your long-term care cost in the last years of life. Your retirement expenses stop once everyone still living is in a care home. The medical costs you pay yourself go on.`)
     expect(spendingBasisLine(undefined, null, false, true)).toBeNull()
     // A purchase is in the count and not in the figure either.
     const PURCHASES = 'B9 adds your purchases in the years you pay for them.'

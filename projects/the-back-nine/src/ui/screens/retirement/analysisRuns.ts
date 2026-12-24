@@ -383,7 +383,7 @@ export function laterYearsNotes(meta: TableMeta, rows: readonly LedgerYearRow[],
   if (later.length === 0) return hsa
   const unpaid = [first, ...later].some((y) => y.kind !== 'working' && (y.unpaidBills >= 1 || y.loanOwed - y.loanPaid >= 1))
   // An item no row before the run-out took in: it is dated in that year or later, and no later year holds it.
-  const lateMoney = (meta.oneTime ?? []).some((_, k) => !rows.some((r) => !r.ranOut && (r.oneTimeInByItem?.[k] ?? 0) > 0))
+  const lateMoney = (meta.oneTime ?? []).some((item, k) => item.neverDue !== true && !rows.some((r) => !r.ranOut && (r.oneTimeInByItem?.[k] ?? 0) > 0))
   // A claim still ahead at the run-out: the benefit steps up in a year no one died.
   const claims = later.some((y, i) => {
     const before = later[i - 1] ?? last

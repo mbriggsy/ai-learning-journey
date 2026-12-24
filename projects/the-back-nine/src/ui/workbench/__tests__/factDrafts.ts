@@ -196,7 +196,9 @@ export const FULL: ScenarioDraft = {
   holdFigureReal: 60_000,
   medicareExtrasByPerson: [{ kind: 'entered', monthly: 300 }, { kind: 'typical', adoptionVintage: medicareExtrasTypical.value.vintage }],
   // Each person's long-term care cost (schema version 25): one with a cost, so the field walk sees the drawer's fields.
-  longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }],
+  // It is a care home's, so the card's box (schema version 34) is drawn too.
+  longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 120_000, years: 3 }, { kind: 'none' }],
+  careHomeChanges: { stopsLiving: true },
   // A purchase holding every optional field (schema version 30), so the field walk sees each of its drawer's boxes.
   purchases: [{ id: 'purchase-1', name: 'New car', year: 2030, amount: 40_000, everyYears: 8, throughYear: 2046, growthRate: 0.03 }],
   // The household's own Social Security cut (schema version 31): one box in each person's drawer.

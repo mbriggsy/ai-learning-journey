@@ -23,7 +23,7 @@ import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, purchasesToCome, ratedLevelShiftAt } from '@intake/budgetForm'
-import { planCountsCare } from '@intake/longTermCare'
+import { careBesideSpending } from '@intake/longTermCare'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
 import { laterStopFor, spendsFromFirstStop, yearsToSpending } from '@intake/laterStop'
 import { enteredStopOf } from '@intake/stopYears'
@@ -169,7 +169,7 @@ function dateBand(
   readonly loans?: LoansBesideSpending
   /** The names of the purchases that come on top of every figure the note quotes, absent with none. */
   readonly purchaseNames?: readonly string[]
-  readonly care?: true
+  readonly care?: true | 'stops'
 } {
   const rawBand = outcome.band
   if (!rawBand || rawBand.fan.byYear.length < 2) return {}
@@ -239,9 +239,10 @@ function dateBand(
   // date answer's draft carries that figure (on the date route it is a missing fact until it does, council wf_4e81f0de-84e,
   // 2026-12-09, which retired b9-56's narrower arm for a run without it).
   const loans = loansBesideSpending(draft.loans) ?? undefined
+  const care = careBesideSpending(draft)
   // The purchases the plan still charges, on the same terms.
   const purchaseNames = purchasesToCome(draft).map((p) => p.name)
-  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(purchaseNames.length > 0 ? { purchaseNames } : {}), ...(spendsFromFirstStop(draft) ? { spendsFromFirst: true as const } : {}), ...(planCountsCare(draft.longTermCareByPerson) ? { care: true as const } : {}) }
+  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(purchaseNames.length > 0 ? { purchaseNames } : {}), ...(spendsFromFirstStop(draft) ? { spendsFromFirst: true as const } : {}), ...(care === false ? {} : { care }) }
 }
 
 /** {@link UnstyledFan} on the answered draft, presence-keyed: a plan with no style carries none. */
@@ -452,8 +453,8 @@ export type FuckOffDateView =
       readonly purchaseNames?: readonly string[]
       /** Retirement expenses start at the first of two stops: the fan's note counts the working-year figure until then. */
       readonly spendsFromFirst?: true
-      /** The plan counts a long-term care cost, on top of the same figures; absent without one. */
-      readonly care?: true
+      /** The plan counts a long-term care cost, on top of the same figures ('stops': the spending stops with care too); absent without one. */
+      readonly care?: true | 'stops'
       /** The plan holds a spending style, which the fan is drawn without ({@link UnstyledFan}); absent with none. */
       readonly unstyledFan?: UnstyledFan
     }

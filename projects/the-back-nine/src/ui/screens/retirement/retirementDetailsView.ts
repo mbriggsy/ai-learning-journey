@@ -328,10 +328,10 @@ function careShortageNote(care: readonly CareShortage[]): string[] {
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
  *  row's `spending` holds them, KTD8; b9-56). */
-function spendNote(rows: readonly LedgerYearRow[]): string {
+function spendNote(rows: readonly LedgerYearRow[], careStops: boolean): string {
   const note = rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
   // Build 1: a care year's bar holds the care cost too (the row's `spending` does), so the note says so.
-  const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}` : note
+  const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}${careStops ? ` ${copy.careStopsNote}` : ''}` : note
   return rows.some((r) => (r.purchaseCost ?? 0) > 0) ? `${withCare} ${copy.rdSpendNotePurchases}` : withCare
 }
 
@@ -508,7 +508,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, steady),
-      notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow)), ...beforeNotes, ...tail],
+      notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow), sides.some((s) => s.meta.careStops === true)), ...beforeNotes, ...tail],
       ...scopeLeadOf(input, sides),
       updating: gate.updating,
     }
@@ -630,6 +630,6 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     ticks: dollarTicks(Math.max(0, ...tops)),
     percent: false,
     metrics: [slots.rdSpending(formatDeltaDollar(total), from, through, steady), short.line],
-    notes: [spendNote(rows), ...tail],
+    notes: [spendNote(rows, side.meta.careStops === true), ...tail],
   }
 }

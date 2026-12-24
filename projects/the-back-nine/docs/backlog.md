@@ -3493,13 +3493,9 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 
 ## Tier 1 — the differentiator does not land
 
-### Long-term care lacks RightCapital's two boxes: stop retirement expenses when care begins, and sell the home
+### ~~Long-term care lacks RightCapital's box that sells the home when care begins~~
 
-`L` · **pilot** · filed 1× — `ltc-extras`
-
-- Briggsy asked for three extras on the Long-term care card (2026-12-23: "let's ensure it's on the list of features to add - this feels like a significant one"). The first, the odds with and without the care cost, is built: Retirement → Health Care draws both bars. The two boxes are left.
-- **Why it matters:** in a care home, room and meals are in the care cost, and today B9 goes on charging the whole of the retirement expenses beside it, so the answer reads low. RightCapital stops them from the last care need, and sells the main home there.
-- **The plan is written and read by three blind readers:** [`care-extras-build-spec.md`](plans/features/care-extras-build-spec.md). Both boxes start in the first year everyone still living is in assisted living or a nursing home, a year that differs by future. The cautious sides are chosen there: home care starts neither, and the smaller home-sale exclusion applies where care began 4 or more years before.
+- ✅ **CLOSED 2026-12-24 (`ltc-boxes`).** The Long-term care card has both of RightCapital's boxes: one stops the retirement expenses, one counts the sale of the home, each from the first year everyone still living is in assisted living or a nursing home. Not built, on purpose: home care and an amount of his own start neither; no loan is ended by the sale; Settings' one-time-money row lists dated items only. The record: [`care-extras-build-spec.md`](plans/features/care-extras-build-spec.md).
 
 ### The tool counts no Medicaid and none of Medicare's help for people with low incomes — a household under 65 below the poverty line pays the full marketplace premium, so a year after its money runs out can read lower than it would be
 

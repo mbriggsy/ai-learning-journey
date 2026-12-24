@@ -111,7 +111,7 @@ import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { spendsFromFirstStop, spendsFromFirstStopUnder } from '@intake/laterStop'
-import { planCountsCare } from '@intake/longTermCare'
+import { careHomeSaleOf, careStopsLiving, planCountsCare } from '@intake/longTermCare'
 import { cutLineOf } from '../benefitCutLine'
 import { composeSidesStateNote, composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { canonicalIdentityToken } from '@shared/model'
@@ -1987,6 +1987,8 @@ export default function Shell({
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
       enteredStop: enteredStopWords(run.kind === 'run' ? run.meta.enteredStop : null),
       rule: planRuleName(stressAnswer.draft),
+      box: careStopsLiving(stressAnswer.draft),
+      sale: careHomeSaleOf(stressAnswer.draft),
       refiguring: snapshot.refiguring,
     })
   })()

@@ -13,6 +13,7 @@
  */
 import { useId, useState } from 'react'
 import { freshStableId, idsInUse } from '@shared/stableIds'
+import { careHomeSaleOf } from '@intake/longTermCare'
 import { asksSaleClosedBySave, homeSaleFormFrom, type HomeSaleForm } from '@intake/oneTimeInflow'
 import { ChoiceGroup, DrawerFields, MoneyInput, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
@@ -103,6 +104,8 @@ export function HomeSaleDrawer({
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
+      {/* The care card's box already sells the home: said before he fills in a sale Save would refuse. */}
+      {careHomeSaleOf(opened) !== undefined ? <p className="text-body text-stone-900">{copy.errSaleBesideCare}</p> : null}
       <DrawerFields>
         <Fact stamp="inflow.name">
           <TextInput

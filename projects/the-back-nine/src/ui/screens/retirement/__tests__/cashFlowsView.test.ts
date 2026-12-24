@@ -5,6 +5,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { totalAcrossBuckets } from '@engine/sequencing'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
+import { laterYearsNotes } from '../analysisRuns'
 import type { LedgerAfterRunOut, LedgerYearAfterRunOut, LedgerYearRow } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
 import { copy, slots } from '../../../copy'
@@ -1353,6 +1354,40 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
       expect(Math.abs(cells['shortage']!.value! - y.shortBy)).toBeLessThan(1)
       expect(Math.abs(cells['total-in']!.value! - cells['total-out']!.value! - y.incomeLeft), `year ${y.t}`).toBeLessThan(2)
     }
+  })
+
+  it('the box that stops the spending when care begins: the run’s facts carry it with its year, and the care note says so', () => {
+    const care: ScenarioDraft = { ...DEV_SEEDS.retired, longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 60_000, years: 2 }, { kind: 'nursing-home', yearlyCost: 60_000, years: 2 }] }
+    const metaOf = (d: ScenarioDraft) => {
+      const base = buildTableBase(d, undefined, 'entered')
+      if (base.kind === 'withheld') throw new Error(base.reason)
+      return tableRequestsOn(d, base, d).meta
+    }
+    const boxed: ScenarioDraft = { ...care, careHomeChanges: { stopsLiving: true } }
+    const meta = metaOf(boxed)
+    expect(meta.careStops).toBe(true)
+    // The last two years of the one who lives longer.
+    const lastYear = Math.max(...meta.people.map((p) => p.lastAge - p.currentAge)) + meta.startCalendarYear
+    expect(meta.careStopsFrom).toBe(lastYear - 1)
+    // The home sold then is the table's last one-time item, paid in that year.
+    const sold: ScenarioDraft = { ...care, careHomeChanges: { homeSale: { soldForReal: 600_000, amountReal: 450_000, paidDollars: 150_000, mainHome: true } } }
+    expect(metaOf(sold).oneTime).toEqual([{ name: copy.careSaleName, kind: 'homeSale' }])
+    expect(rowsOf(sold).filter((r) => (r.oneTimeInByItem?.[0] ?? 0) > 0).map((r) => r.t + meta.startCalendarYear)).toEqual([lastYear - 1])
+    // Only the first to die in care: it never sells there, and that is on the item, so no note says it was missed.
+    const first = meta.people[0]!.lastAge - meta.people[0]!.currentAge < meta.people[1]!.lastAge - meta.people[1]!.currentAge ? 0 : 1
+    const oneOnly: ScenarioDraft = { ...sold, longTermCareByPerson: [0, 1].map((i) => (i === first ? care.longTermCareByPerson![0]! : { kind: 'none' as const })) }
+    expect(metaOf(oneOnly).oneTime).toEqual([{ name: copy.careSaleName, kind: 'homeSale', neverDue: true }])
+    const last = rowsOf(sold).at(-1)!
+    const broke: LedgerYearRow[] = rowsOf(sold).slice(0, 5).map((r, i) => (i === 4 ? { ...r, ranOut: true } : r))
+    const after = { years: [{ kind: 'run-out', t: 4 }, { kind: 'after', t: 5, alive: last.alive, socialSecurity: 0, unpaidBills: 0, loanOwed: 0, loanPaid: 0 }] } as unknown as LedgerAfterRunOut
+    expect(laterYearsNotes(metaOf(sold), broke, after)).toContain(copy.afterRunOutOneTimeNote)
+    expect(laterYearsNotes(metaOf(oneOnly), broke, after)).not.toContain(copy.afterRunOutOneTimeNote)
+    const off = metaOf(care)
+    expect('careStops' in off || 'careStopsFrom' in off).toBe(false)
+    const rows = rowsOf(boxed)
+    const notes = (m: typeof meta) => cashFlowsView(input({ plan: ready(rows, m), drill: 'expenses' })).footnotes
+    expect(notes(meta)).toContain(`${copy.cashFlowsCareNote} ${copy.careStopsNote}`)
+    expect(notes(off)).toContain(copy.cashFlowsCareNote)
   })
 
   it('a plan with no long-term care cost never draws the column or its note', () => {

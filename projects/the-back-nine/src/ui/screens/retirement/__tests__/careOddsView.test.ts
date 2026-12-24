@@ -10,7 +10,7 @@ import { careOddsView, type CareOddsInput } from '../careOddsView'
 const headline = (n: number): WhatIfReading => ({ kind: 'headline', headline: { xOfTen: { value: n }, outcomeState: 'on-track' } as unknown as Headline })
 const offset = (sf: number): WhatIfReading => ({ kind: 'offset', reading: offsetReading({ offsetYears: 5, survivalFraction: sf }, DATE_SEARCH_PATHS.final), track: 'full' })
 const ready = (reading: WhatIfReading): StressBarRun => ({ kind: 'ready', reading, updating: false })
-const input = (o: Partial<CareOddsInput>): CareOddsInput => ({ plan: headline(5), without: ready(headline(9)), startCalendarYear: 2026, planClockYears: 0, noDate: false, enteredStop: null, rule: null, refiguring: false, ...o })
+const input = (o: Partial<CareOddsInput>): CareOddsInput => ({ plan: headline(5), without: ready(headline(9)), startCalendarYear: 2026, planClockYears: 0, noDate: false, enteredStop: null, rule: null, box: false, sale: undefined, refiguring: false, ...o })
 
 describe('careOddsView', () => {
   it('two named bars, each with its own count; nothing to add where the counts differ', () => {
@@ -72,5 +72,19 @@ describe('careOddsView', () => {
   it('no run asked for, or no reading: no bars', () => {
     expect(careOddsView(input({ without: null }))).toBeNull()
     expect(careOddsView(input({ plan: null }))).toBeNull()
+  })
+
+  it('a box on: the first bar counts it too, said whether it is higher, lower or the same, and the other bar is the same plan', () => {
+    for (const plan of [7, 6, 5]) {
+      const v = careOddsView(input({ box: true, plan: headline(plan), without: ready(headline(6)) }))!
+      expect(v.lines.at(-1)).toBe(`${copy.careOddsBox} ${copy.careOddsSaleHigher}`)
+      expect(v.lines).not.toContain(copy.careOddsHigher)
+      expect(v.bars[1]!.detail).toBe(copy.careOddsWithoutDetail)
+    }
+    const sale = { soldForReal: 600_000, amountReal: 450_000, paidDollars: 150_000, mainHome: true }
+    const both = careOddsView(input({ box: true, sale }))!
+    expect([both.lines, both.bars[1]!.detail]).toEqual([[`${copy.careOddsBoth} ${copy.careOddsSaleHigher}`], copy.careOddsWithoutDetail])
+    // Nothing kept: only the tax, so nothing says the bar can be higher.
+    expect(careOddsView(input({ sale: { ...sale, amountReal: 0 } }))!.lines).toEqual([copy.careOddsSale])
   })
 })

@@ -484,8 +484,11 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
   if (rule.style === 'floor-and-ceiling') {
     // Floor and Ceiling records `ruleDelta` itself, so its flag is the multiplier's own fact.
     if (heldAtEssentials(state.m, y.terms)) events |= RULE_EVENT.heldAtEssentials
-    if (state.bound < 0) events |= RULE_EVENT.atLowerBound
-    else if (state.bound > 0) events |= RULE_EVENT.atUpperBound
+    // A year stopped by care has no spending to hold to a limit.
+    if (y.terms.stoppedByCare !== true) {
+      if (state.bound < 0) events |= RULE_EVENT.atLowerBound
+      else if (state.bound > 0) events |= RULE_EVENT.atUpperBound
+    }
   } else {
     // An observation only: nothing below reads it, and the year's multiplier is left as it was (R5l).
     if (guardrailsAtEssentials(state.m, y.terms)) events |= RULE_EVENT.heldAtEssentials
@@ -1703,8 +1706,9 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
       const paid = runOutYearPaid({ entry, terms, last, runOutDelta })
       r = paid.ratio
       // KTD7: fact 3's pairs, the run-out year left out. A year with no living spending in the plan is no pair: its cap is
-      // 0 whatever income is left, so it would read as a year that left nothing (its future still counts in the base).
-      if (t > depletionYear) {
+      // 0 whatever income is left, so it would read as a year that left nothing (its future still counts in the base). A year stopped by care
+      // is not read here at all: nothing was left unpaid in it.
+      if (t > depletionYear && terms.stoppedByCare !== true) {
         const alone = survivorFrom !== undefined && t >= survivorFrom
         if (alone) inAlone = true
         else inCouple = true
@@ -1724,6 +1728,9 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
         }
       }
     }
+    // A year stopped by care has no living spending to compare, so its future is in neither median for the year, nor in
+    // the counts beside them. All four pushes go together, or the counts stop fitting.
+    if (pass.terms[t]?.stoppedByCare === true) continue
     bins.ratiosByYear[t]!.push(r)
     // U11 round 1, item E1: a future in year `t`'s median at or after its run-out year, counted beside the ratio it pushes.
     if (ranOut && t >= depletionYear) bins.ranOutByYear[t]!++

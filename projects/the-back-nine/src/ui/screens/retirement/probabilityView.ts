@@ -78,7 +78,7 @@ import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, purchasesToC
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { spendsFromFirstStopUnder } from '@intake/laterStop'
-import { planCountsCare } from '@intake/longTermCare'
+import { careBesideSpending, careStopsLiving, planCountsCare, type CareBesideSpending } from '@intake/longTermCare'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { ODDS_GUTTER_PLAIN, type OddsColumn, type OddsGutter, type OddsSeries } from '@viz/charts/oddsByStopYearOptions'
@@ -649,6 +649,8 @@ interface RuleWordsContext {
   readonly endingNames: readonly string[]
   /** The plan's first year: all retired, the rule's start year, which a caption's rails clause can name. */
   readonly startYear: number
+  /** The plan's spending stops when care begins, so a year's figures leave those futures out (no what-if changes the box). */
+  readonly careStops: boolean
 }
 
 /** The rule's words' context from the answered draft: `ruleShown` (a rule's words can show on the page) gates which
@@ -676,6 +678,7 @@ function ruleWordsContextOf(draft: ScenarioDraft, ruleShown: boolean, pair: bool
     pair,
     endingNames: (draft.budget ?? []).filter((line) => line.endYear !== undefined && line.everyYears === undefined).map(lineDisplayName),
     startYear: draft.startCalendarYear,
+    careStops: careStopsLiving(draft),
   }
 }
 
@@ -1732,11 +1735,11 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     // the page's share words over every future. None: the share alone. Under half: the share with that count. Half or
     // more: no share (`halfRanOut`), the count, and where fact 3 has its figure, a pointer to it.
     text: `${((): string => {
-      if (drift === undefined || when === undefined) return slots.probabilityRuleFactDriftNone(whose)
+      if (drift === undefined || when === undefined) return slots.probabilityRuleFactDriftNone(whose, ctx.careStops)
       const living = futuresOf(drift.living, n)
       const ran = futuresOf(drift.ranOutBy, n).words
-      if (!driftShares(drift)) return slots.probabilityRuleFactDriftRanOut(when, living.words, living.plural, ran, self, ctx.couple, afterFigure !== '')
-      return slots.probabilityRuleFactDrift(when, shareOfPlan(drift.ratio), self, living.words, ctx.couple, drift.ranOutBy > 0 ? ran : null)
+      if (!driftShares(drift)) return slots.probabilityRuleFactDriftRanOut(when, living.words, living.plural, ran, self, ctx.couple, afterFigure !== '', ctx.careStops)
+      return slots.probabilityRuleFactDrift(when, shareOfPlan(drift.ratio), self, living.words, ctx.couple, drift.ranOutBy > 0 ? ran : null, ctx.careStops)
     })()}${aboveOf(facts, name, self)}`,
   })
   const d = facts.deepest
@@ -1796,8 +1799,8 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     } else {
       const s = facts.survivorDrift
       let text: string
-      if (when === undefined) text = slots.probabilityRuleFactDriftNone(whose)
-      else if (s === undefined) text = slots.probabilityRuleFactSurvivorNone(when)
+      if (when === undefined) text = slots.probabilityRuleFactDriftNone(whose, ctx.careStops)
+      else if (s === undefined) text = slots.probabilityRuleFactSurvivorNone(when, ctx.careStops)
       else {
         // U11 round 2, item P1: the median is over `s.futures` futures, `s.ranOutBy` of them already run out and sitting in
         // it at what their year paid (U4). None: the share alone. Under half: the share with how many (U6 dropped the
@@ -1806,8 +1809,8 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
         const futures = futuresOf(s.futures, n)
         const ran = futuresOf(s.ranOutBy, n).words
         text = halfRanOut(s.ranOutBy, s.futures)
-          ? slots.probabilityRuleFactSurvivorRanOut(when, futures.words, futures.plural, ran, self, afterFigure !== '')
-          : slots.probabilityRuleFactSurvivorDrift(when, shareOfPlan(s.ratio), self, futures.words, s.ranOutBy > 0 ? ran : null)
+          ? slots.probabilityRuleFactSurvivorRanOut(when, futures.words, futures.plural, ran, self, afterFigure !== '', ctx.careStops)
+          : slots.probabilityRuleFactSurvivorDrift(when, shareOfPlan(s.ratio), self, futures.words, s.ranOutBy > 0 ? ran : null, ctx.careStops)
         if (s.limit !== undefined) {
           // Plan figures, exact by construction: printed to the dollar (a rounded limit could print above itself).
           const exact = (v: number) => formatEnteredDollar(Math.round(v))
@@ -1900,9 +1903,9 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
       text: each(
         (self) =>
           `${longest([
-            slots.probabilityRuleFactDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, ctx.couple, WIDE_FUTURES),
-            slots.probabilityRuleFactDriftRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, ctx.couple, true),
-            slots.probabilityRuleFactDriftNone(whose),
+            slots.probabilityRuleFactDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, ctx.couple, WIDE_FUTURES, ctx.careStops),
+            slots.probabilityRuleFactDriftRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, ctx.couple, true, ctx.careStops),
+            slots.probabilityRuleFactDriftNone(whose, ctx.careStops),
           ])} ${slots.probabilityRuleFactAbove(name, self === copy.probabilityRuleSelfPlan, self, WIDE_FUTURES, true, 99)}`,
       ),
     },
@@ -1946,9 +1949,9 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
             text: each(
               (self) =>
                 `${longest([
-                  slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES),
-                  slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, WIDE_FUTURES),
-                  slots.probabilityRuleFactSurvivorRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, true),
+                  slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, null, ctx.careStops),
+                  slots.probabilityRuleFactSurvivorDrift(when, copy.probabilityRuleJustUnder, self, WIDE_FUTURES, WIDE_FUTURES, ctx.careStops),
+                  slots.probabilityRuleFactSurvivorRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, true, ctx.careStops),
                 ])} ${slots.probabilityRuleFactSurvivorLimit(w.exact, w.exact, w.exact, self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`,
             ),
           },
@@ -2191,7 +2194,7 @@ function headlineRows(
 /** What the survivor row's lines need from the plan's own draft, read once for the page. */
 interface SurvivorLineFacts {
   readonly without: { readonly rule: string } | 'either' | null
-  readonly care: boolean
+  readonly care: CareBesideSpending
   readonly purchases: boolean
   /** The household's own Social Security cut (`cutLineOf`): the step-down's two incomes hold the smaller benefit. */
   readonly cutLine: string | null
@@ -2577,7 +2580,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
   // No what-if changes a care cost or a purchase, so your plan's answer speaks for both halves.
-  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: planCountsCare(answer.draft.longTermCareByPerson), purchases: purchasesToCome(answer.draft).length > 0, cutLine: cutLineOf(answer.draft), noBenefit: answer.draft.people.every((p) => countedPia(answer.draft, p.pia ?? 0) <= 0) }
+  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: careBesideSpending(answer.draft), purchases: purchasesToCome(answer.draft).length > 0, cutLine: cutLineOf(answer.draft), noBenefit: answer.draft.people.every((p) => countedPia(answer.draft, p.pia ?? 0) <= 0) }
   /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
   const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
     if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, notes.planClock, lead, survivorLine)
@@ -2815,6 +2818,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
           ranPartOf(altRule, altDrift),
           ranPartOf(cmpRule, cmpDrift),
           ruleCtx.couple,
+          ruleCtx.careStops,
         )
       : null
   // Either side shown holds a spending style (its copy's, Recommended's included).
@@ -3053,7 +3057,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const widestShare = longest([copy.probabilityRuleJustUnder, copy.probabilityRuleJustOver, slots.probabilityRulePercent(100)])
   const widestRanPart = longest([slots.probabilityRuleRunOutsPart('fewer', undefined), slots.probabilityRuleRunOutsPart('about', 49)])
   const driftPairReserve = pairForm
-    ? ` ${slots.probabilityRuleDriftPair(wideDriftWhen(ruleCtx), copy.spendStyleFloorCeiling, widestShare, copy.spendStyleFloorCeiling, widestShare, widestRanPart, widestRanPart, ruleCtx.couple)}`
+    ? ` ${slots.probabilityRuleDriftPair(wideDriftWhen(ruleCtx), copy.spendStyleFloorCeiling, widestShare, copy.spendStyleFloorCeiling, widestShare, widestRanPart, widestRanPart, ruleCtx.couple, ruleCtx.careStops)}`
     : ''
   // Each count at its widest. Two counts that differ are never both at the ceiling, so the widest pair holds one that is.
   const nine = slots.xOfTen(9)

@@ -109,7 +109,7 @@ import {
   type SurvivorConditioned,
   type SurvivorSpendingBasis,
 } from '@shared/model'
-import { careCostForYear } from './longTermCare'
+import { careCostForYear, careHomeSaleItem, careHomeStart } from './longTermCare'
 
 // The benefit-year pieces and the dollar caps live in two leaves (build 2 KTD13), so `earningsTest.ts` reads them
 // without importing this module; every name is re-exported here, so no other importer changes.
@@ -863,6 +863,22 @@ export function cashTermsForYear(
   // the pay check's terms below as that year's own cash line (gap 4's U12), and with no W it is charged nowhere (R8).
   // Absent, nothing below reads the series and `spending` is the same expression as before.
   let loanReal = 0
+  // The long-term care card's box: from the year everyone still living is in a care home, the living spending stops and the
+  // entered medical figure goes on (or the year's own spending where that is less). It is read here, before medical's
+  // growth, the loans and the care cost join, so each of those is charged as before. A clamped working year is untouched, but for one between two stops that charges
+  // retirement spending: that spending has started, so it stops too.
+  const stopLiving = params.careHome?.stopLiving
+  let stoppedByCare = false
+  if (stopLiving !== undefined && params.careHome !== undefined && (!clamped || between)) {
+    const start = careHomeStart(params.longTermCare ?? [], params.careHome.inCareHome, deathOffsets)
+    if (start !== undefined && t >= start) {
+      stoppedByCare = true
+      spending = Math.min(spending, stopLiving.heldMedicalReal)
+      essentialsSpending = Math.min(essentialsSpending, stopLiving.heldMedicalReal)
+      ruleLiving = 0
+      ruleCuttable = 0
+    }
+  }
   // Out-of-pocket medical's growth over prices (the finish plan's step 8, item 2): the entered figure is already inside the
   // spending, so only the dollars above it are added, whole on both tracks and outside the survivor share and the spending
   // rule (as the entered figure is held whole). A clamped working year lives on salary: its one flat cost holds the entered
@@ -987,7 +1003,7 @@ export function cashTermsForYear(
     // line above stays as it was.
     spendingRuleTerms:
       spendingRule !== undefined && !clamped
-        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable, ...(oneOffDue > 0 ? { oneOffs: oneOffDue } : {}) }
+        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable, ...(oneOffDue > 0 ? { oneOffs: oneOffDue } : {}), ...(stoppedByCare ? { stoppedByCare: true as const } : {}) }
         : undefined,
   }
 }
@@ -1244,9 +1260,9 @@ export function survivorSpendingBasis(
   // The basis is the spending in today's dollars, so out-of-pocket medical's growth is left out: with it no two years would
   // match, and a household with any medical figure would lose the line.
   // Long-term care is left out the same way: this function's timelines end a life at year 0 or 1, so "the last years
-  // of life" would fall on today and the card would quote a care cost as living spending.
+  // of life" would fall on today and the card would quote a care cost as living spending. So does the care home's box.
   // The purchases are left out for the growth's reason: a car bought today is not what a month of living costs.
-  const { medicalGrowthReal: _growth, longTermCare: _care, purchasesReal: _purchases, oneOffPurchasesReal: _oneOffs, ...flat } = params
+  const { medicalGrowthReal: _growth, longTermCare: _care, careHome: _careHome, purchasesReal: _purchases, oneOffPurchasesReal: _oneOffs, ...flat } = params
   // `t < death` is "alive at t", so a death offset of 1 is alive at year 0 and 0 is gone at year 0.
   const everyoneAlive = offsets.map(() => 1)
   const firstGoneAtYearZero = offsets.map((_, i) => (i === 0 ? 0 : 1))
@@ -1285,6 +1301,8 @@ export function ruleSurvivorPlanByYear(
   horizonYears: number,
   schedule?: EarningsTestSchedule,
 ): RuleSurvivorPlan {
+  // The care home's box is left out: these timelines' deaths are made up, and it would stop their last years.
+  const { careHome: _careHome, ...plan } = params
   const never = horizonYears + 1
   const everyoneAlive = offsets.map(() => never)
   const survivorPlanLivingByYear: number[] = []
@@ -1293,7 +1311,7 @@ export function ruleSurvivorPlanByYear(
   const coupleEssentialsByYear: number[] = []
   const survivorEssentialsByYear: number[] = []
   for (let t = 0; t < horizonYears; t++) {
-    const together = cashTermsForYear(t, params, offsets, everyoneAlive, higherClaimOffset, schedule).spendingRuleTerms
+    const together = cashTermsForYear(t, plan, offsets, everyoneAlive, higherClaimOffset, schedule).spendingRuleTerms
     const togetherLiving = together !== undefined && together.living > 0
     couplePlanLivingByYear.push(togetherLiving ? together.living : RULE_NO_VALUE)
     // The caption council's basis figures (item 3c): each base's essentials (the living spending less what the rule may
@@ -1303,7 +1321,7 @@ export function ruleSurvivorPlanByYear(
     if (offsets.length > 1) {
       for (let gone = 0; gone < offsets.length && alone === undefined; gone++) {
         const oneGone = offsets.map((_, i) => (i === gone ? 0 : never))
-        alone = cashTermsForYear(t, params, offsets, oneGone, higherClaimOffset, schedule).spendingRuleTerms
+        alone = cashTermsForYear(t, plan, offsets, oneGone, higherClaimOffset, schedule).spendingRuleTerms
       }
     }
     if (alone !== undefined && alone.living > 0) {
@@ -1465,6 +1483,41 @@ function inheritedIrasRefusal(
     } catch (e) {
       return `${at} ${e instanceof Error ? e.message : String(e)}`
     }
+  }
+  return null
+}
+
+/**
+ * The care home's boxes (`SimulationParams.careHome`), checked once `longTermCare` has passed. One OFF shape: the key is
+ * absent unless a box is on and someone's care is in a care home. null when it is well formed or absent.
+ */
+function careHomeRefusal(params: SimulationParams, finiteNonNeg: (x: number) => boolean): string | null {
+  const careHome = params.careHome
+  if (careHome === undefined) return null
+  const care = params.longTermCare
+  if (typeof careHome !== 'object' || careHome === null) return 'careHome invalid (absent, or the care home boxes)'
+  if (care === undefined) return 'careHome invalid (it needs a long-term care cost)'
+  if (careHome.stopLiving === undefined && careHome.homeSale === undefined) return 'careHome invalid (no box is on: the key must be absent)'
+  const flags: unknown = careHome.inCareHome
+  if (!Array.isArray(flags) || flags.length !== params.people.length || !flags.every((f) => typeof f === 'boolean'))
+    return 'careHome.inCareHome invalid (one true or false per person)'
+  if (!flags.includes(true)) return 'careHome.inCareHome invalid (nobody is in a care home: the key must be absent)'
+  for (let i = 0; i < flags.length; i++) {
+    if (flags[i] === true && care[i] === null) return `careHome.inCareHome[${i}] invalid (this person has no care cost)`
+  }
+  const stop = careHome.stopLiving
+  if (stop !== undefined && (typeof stop !== 'object' || stop === null || !finiteNonNeg(stop.heldMedicalReal)))
+    return 'careHome.stopLiving.heldMedicalReal invalid (a finite dollar ≥ 0)'
+  const sale = careHome.homeSale
+  if (sale !== undefined) {
+    if (typeof sale !== 'object' || sale === null) return 'careHome.homeSale invalid (absent, or the sale’s figures)'
+    if (params.overlay?.taxEnabled !== true) return 'careHome.homeSale needs taxEnabled (the money lands in the taxable account the tax overlay keeps)'
+    if (carriesHomeSale(params.overlay.oneTimeInflows)) return 'careHome.homeSale invalid (the plan already sells a home in oneTimeInflows)'
+    if (![sale.soldForReal, sale.cashReal, sale.paidDollars].every(finiteNonNeg)) return 'careHome.homeSale figures invalid (finite dollars ≥ 0)'
+    if (typeof sale.excludable !== 'boolean') return 'careHome.homeSale.excludable must be true or false'
+    const d: unknown = sale.deflatorByYear
+    if (!Array.isArray(d) || d.length !== params.maxHorizonYears || !d.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0))
+      return 'careHome.homeSale.deflatorByYear invalid (one figure above 0 per sim year)'
   }
   return null
 }
@@ -2295,6 +2348,8 @@ export function validateParams(params: SimulationParams): string | null {
       }
     }
   }
+  const careHomeRefused = careHomeRefusal(params, finiteNonNeg)
+  if (careHomeRefused !== null) return careHomeRefused
   const laterYearsPlant: unknown = params._ledgerAfterRunOutPlant
   if (laterYearsPlant !== undefined && laterYearsPlant !== 'throw' && laterYearsPlant !== 'other-year') {
     return '_ledgerAfterRunOutPlant invalid (test-only: throw or other-year)'
@@ -3267,6 +3322,12 @@ export function simulate(
       // P3·U9: the tax inputs are built ONCE and shared by both passes — the floor pass differs
       // ONLY in its withdrawals vector (a tier is a different SPEND on the SAME paths; identical
       // streams, config, and buckets; zero draws consumed by either decumulation, so CRN holds).
+      // The home sold when care begins, in this future's own year, after the plan's own items (the row's per-item order).
+      const careSale =
+        params.careHome?.homeSale !== undefined && params.longTermCare !== undefined
+          ? careHomeSaleItem(params.longTermCare, params.careHome, deathOffsets, overlay.startCalendarYear)
+          : undefined
+      const oneTimeInflows = careSale === undefined ? overlay.oneTimeInflows : [...(overlay.oneTimeInflows ?? []), careSale]
       const taxInputs = {
           ssBenefits,
           conversions: overlay.conversions ?? [],
@@ -3317,7 +3378,7 @@ export function simulate(
           ...(overlay.inheritedIras !== undefined ? { inheritedLedgers: overlay.inheritedIras } : {}),
           // Gap 5's U2: the one-time money, spread ONLY when carried (absent ⇒ the byte-identical taxInputs), inside
           // `taxInputs` so the essentials-floor pass credits the SAME money.
-          ...(overlay.oneTimeInflows !== undefined ? { oneTimeInflows: overlay.oneTimeInflows } : {}),
+          ...(oneTimeInflows !== undefined ? { oneTimeInflows } : {}),
           ...(stockShocks !== undefined ? { stockShocks } : {}),
           // The mix that shifts, inside `taxInputs` so every tax-loop pass (essentials, rule, run-out tail) reads the SAME path.
           ...(stockWeightByYear !== undefined ? { stockWeightByYear } : {}),

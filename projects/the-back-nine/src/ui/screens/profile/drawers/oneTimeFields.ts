@@ -41,6 +41,7 @@ import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
+import { careHomeSaleOf } from '@intake/longTermCare'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
@@ -232,6 +233,7 @@ export function buildSale(
   ctx: OneTimeInflowContext,
   id: string,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<HomeSaleDrawerField> } {
+  if (careHomeSaleOf(d) !== undefined) return { ok: false, fields: { name: copy.errSaleBesideCare } }
   const built = buildHomeSale(form, ctx, id)
   if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   const stored = index === 'new' ? undefined : d.oneTimeInflows?.[index]
@@ -267,6 +269,12 @@ const STATE_LINE: Readonly<Record<PricedState, (name: string, excludable: boolea
   NC: (name) => slots.homeSaleStateSamePart(name),
   PA: (name, excludable) => (excludable ? slots.homeSaleStateNoneOfMainHome(name) : slots.homeSaleStateAll(name)),
   FL: (name) => slots.homeSaleStateNoIncomeTax(name),
+}
+
+/** The state's line under the care card's sale: the plan's priced state, or that B9 counts none. */
+export function careSaleStateLine(d: ScenarioDraft, mainHome: boolean): string {
+  const state = d.retirementState
+  return state === undefined ? copy.homeSaleStateUnanswered : isPricedState(state) ? STATE_LINE[state](STATE_NAME[state], mainHome) : copy.homeSaleStateUnpriced
 }
 
 /** The sale drawer's read-back (R11), each part its own paragraph: the money (kept, none, closed, or no savings), the

@@ -9,6 +9,7 @@ import { ruleSpendOptions, RULE_MARK_RADIUS } from '@viz/charts/ruleChartsOption
 import type { DateOffsetReading, DateSearchOutcome, GuardrailsSettings, LedgerRuleYear, LedgerYearRow, SpendingRule } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { createLaneGroup, type EngineRunRequest } from '@store/runLanes'
+import { lineDisplayName } from '@intake/budgetLines'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -2201,6 +2202,36 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     expect(ruled([30_000, 10_000, 8_000, 8_000], 6, { enteredRanOut: both(year(5)), enteredLivingPaid: both({ fromYear: year(0), living: [60_000, 60_000, 60_000, 60_000, 60_000, 25_000, 8_000, 8_000] }) })).toEqual([
       `In ${year(6)} one of you is on your own. That year paid about $8,000 (the dashed line). Your plan asks for $60,000 for one of you.`,
     ])
+  })
+
+  it('the engine’s own household whose spending stops when care begins: the step is care’s, never the first death’s or a line’s that ends that year', () => {
+    // budgetguardrails with $3,000,000 in its first account, so its money lasts. In the steady future Alex lives to 91 (to
+    // 2049) and Sam to 86, whose last year is 2042: 2043 is the first year on one's own.
+    const base = S.budgetguardrails!
+    const rich = { ...base, enteredAccounts: base.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 3_000_000 } : a)), careHomeChanges: { stopsLiving: true } } as ScenarioDraft
+    const nursing = (years: number) => ({ kind: 'nursing-home', yearlyCost: 134_200, years }) as const
+    const notesOf = (d: ScenarioDraft, name: string) => {
+      const l = laneFor(headlineAnswer(d), name)
+      return { meta: readyOf(l.rows).meta, view: guard({ ...inputOf(l.settings, readyOf(l.rows), 'steady'), lineEnds: l.lineEnds }) }
+    }
+    const step = (year: number) => slots.rdRuleCareStep(year)
+    // Three years each: the last to die is in care from 2047.
+    const three = notesOf({ ...rich, longTermCareByPerson: [nursing(3), nursing(3)] }, 'care, three years each')
+    expect(three.meta.careStopsFrom).toBe(2047)
+    expect(three.view.spendNotes).toContain(step(2047))
+    // Ten years for the one who lives longer, none for the other: care takes over in the year of the first death.
+    const ten = notesOf({ ...rich, longTermCareByPerson: [nursing(10), { kind: 'none' }] }, 'care, ten years for one')
+    expect(ten.view.spendNotes).toContain(step(2043))
+    expect(ten.view.spendNotes.join(' ')).not.toContain('steps down to $0')
+    // A line that ends the year before is not the reason either.
+    const ended = { ...rich, budget: base.budget!.map((l) => (lineDisplayName(l).startsWith('Mortgage') ? { ...l, endYear: 18 } : l)), longTermCareByPerson: [nursing(5), nursing(5)] } as ScenarioDraft
+    const line = notesOf(ended, 'care, a line that ends with it')
+    expect(ended.budget, '[test setup] one line moved').not.toEqual(base.budget)
+    expect(line.view.spendNotes).toContain(step(line.meta.careStopsFrom!))
+    expect(line.view.spendNotes.join(' ')).not.toContain('steps down to $0')
+    // The seed's own savings run out first: the years with nothing for living give care as the reason.
+    const poor = notesOf({ ...rich, enteredAccounts: base.enteredAccounts, longTermCareByPerson: [nursing(3), nursing(3)] }, 'care, the money run out')
+    expect(poor.view.metrics.join(' ')).toContain('In 2047, 2048 and 2049, care has stopped your plan’s spending.')
   })
 
   it('the engine’s own household with lines that end after the rule’s run-out (budgetguardrails at a typed 8%, its travel and gifts to 2045): the note is said in both futures, each in its own form', () => {

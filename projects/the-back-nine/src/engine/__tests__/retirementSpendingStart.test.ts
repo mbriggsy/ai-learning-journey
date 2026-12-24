@@ -108,6 +108,23 @@ describe('a year between the two stops', () => {
     expect([2, 3, 6].map((t) => checks(grown).get(t)!.workingYearCost)).toEqual([60_000, 70_300, 70_600])
   })
 
+  it('long-term care’s box stops them once they have started, though one of the two still works; unanswered, the working year keeps its cost', () => {
+    // Sam dies in year 4 and Alex in year 7, after 2 years in a care home (years 5 and 6), still at the smaller job.
+    // $4,000 of the spending is medical. Alone, retirement spending is $4,000 + 0.75 × $66,000 = $53,500.
+    const CARE = { longTermCare: [{ years: 2, costByYearReal: flat(H, 50_000) }, null], survivorOopMedicalReal: 4_000, purchasesReal: Array.from({ length: H }, (_, t) => (t === 6 ? 30_000 : 0)) }
+    const boxed = { ...CARE, careHome: { inCareHome: [true, false], stopLiving: { heldMedicalReal: 4_000 } } }
+    const cost = (later: LaterStop, over: Partial<SimulationParams>) => [4, 5, 6].map((t) => cashAt(candidate(later, over), t, [7, 4]).workingYearCheck!.workingYearCost)
+    expect(cost(FIRST, CARE)).toEqual([53_500, 53_500, 53_500])
+    expect(cost(FIRST, boxed)).toEqual([53_500, 4_000, 4_000])
+    // The care cost and the purchase are lines of their own, and both go on.
+    const y = cashAt(candidate(FIRST, boxed), 6, [7, 4]).workingYearCheck!
+    expect([y.careCost, y.purchaseCost]).toEqual([50_000, 30_000])
+    // Not answered: they start at the last stop, so these years cost what a working year does: $4,000 + 0.75 × $56,000.
+    expect(cost(UNANSWERED, boxed)).toEqual([46_000, 46_000, 46_000])
+    // From the last stop on, either answer: Alex lives to year 10, in care from year 8.
+    for (const later of [FIRST, UNANSWERED] as readonly LaterStop[]) expect([7, 8].map((t) => cashAt(candidate(later, boxed), t, [10, 4]).spendingReal), String(later.spendingStarts)).toEqual([53_500, 54_000])
+  })
+
   it('a loan, a care cost and a purchase stay their own lines beside it', () => {
     const p = candidate(FIRST, {
       loanPaymentsReal: flat(H, 9_000),

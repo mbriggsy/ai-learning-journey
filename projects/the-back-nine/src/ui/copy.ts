@@ -5255,7 +5255,10 @@ export const copy = {
   profileKindCare: 'Care',
   profileCareName: 'Long-term care',
   careIntro:
-    'Long-term care is help with daily living, at home, in assisted living or in a nursing home. B9 adds its cost in the last years of life, for each of you. Your retirement expenses continue in those years.',
+    'Long-term care is help with daily living, at home, in assisted living or in a nursing home. B9 adds its cost in the last years of life, for each of you.',
+  // After it, from the form's own state: the box off, and on.
+  careExpensesGoOn: 'Your retirement expenses continue in those years.',
+  careExpensesStop: 'Your retirement expenses continue until everyone still living is in a care home.',
   // Only on a drawer nobody has answered, which opens with RightCapital's default filled in: nothing counts before Save.
   careDefaultNote: 'B9 filled in home care for 2 years. B9 counts no care cost until you press Save.',
   careKindLabel: 'Kind of care',
@@ -5266,8 +5269,44 @@ export const copy = {
   careKindNone: 'No long-term care cost',
   careCostLabel: 'Cost each year, in today’s dollars',
   careYearsLabel: 'Years of care',
+  // The card's boxes: what changes once everyone still living is in a care home. The title carries that condition, so the
+  // labels under it don't. Drawn where someone's care is in a care home; the line in their place says what would draw them, so
+  // nobody looks for a box that would do nothing.
+  careBoxesTitle: 'Once everyone still living is in a care home',
+  careStopLabel: 'Stop your retirement expenses',
+  careStopHelp: 'A care home is assisted living or a nursing home. The medical costs you pay yourself, health premiums, loan payments, purchases and tax go on.',
+  careBoxesHomeCare: 'Home care is not a care home, because food and housing go on at home.',
+  careBoxesOwn: 'B9 does not know if your own amount is for a care home. Choose the kind of care. Then enter your amount in its cost box.',
+  careBoxesNone: 'With a care home, B9 can stop your retirement expenses and count the sale of your home. To see those boxes, choose assisted living or a nursing home.',
+  // In place of the boxes, a line for each one that was on: Save takes it out, since nobody is in a care home.
+  careSaleDropped: 'If you save now, B9 deletes the sale of your home from your plan.',
+  careStopDropped: 'If you save now, B9 no longer stops your retirement expenses.',
+  // With the box on: it stops the costs of a home too.
+  careStopLean: 'Stopping your retirement expenses also stops property tax and home insurance. If you still own your home then, your answer can look too good.',
+  careStopWorking: 'In a year when one of you still works, “Expenses while you work” stays as it is.',
+  // Retirement expenses that start at the first of two stops: the box stops those too, though one of them still works.
+  careStopWorkingFirst: 'Until the first of you stops working, “Expenses while you work” stays as it is.',
+  careSaleLabel: 'Count the sale of your home',
+  careSaleHelp: 'If the last of you living is not in a care home, B9 never sells it.',
+  careSaleLate: 'The money you keep joins your savings at the end of the year the home sells. It can’t pay that year’s costs or the tax on the sale. If your money runs out by then, B9 does not add it.',
+  careSaleGoesOn: 'After the sale, your retirement expenses go on, the costs of your home included. So your answer can look worse than it is.',
+  careSaleKeptHelp: 'Take off any loan on this home that you didn’t enter on Net Worth. Don’t take off income tax: B9 counts it.',
+  careSaleSoldForHelp: 'B9 raises it with prices until the year the home sells.',
+  careSaleSoldForZero: 'The home can’t sell for $0. Enter more, or clear “Count the sale of your home”.',
+  careSaleRentedYes: 'B9 can’t sell this home yet. It can’t work out the tax if you ever rented the home out, or used it for work.',
+  // The time in care counts as living at home for the last of them there (§121(d)(7)), so the question is about before it.
+  careSaleMainRequired: 'Choose Yes or No for the main-home question.',
+  careSaleName: 'Your home',
+  careSaleMainHomeLegend: 'Will it be the main home of both of you until you move to a care home? Will at least one of you own it for 2 of the 5 years before the sale? Choose Yes only if both are true.',
+  careSaleNotMain: 'You answered No to the main-home question, so B9 taxes the whole gain.',
+  careSaleAlready: 'Your plan already sells a home, under Profile → Income. So B9 can’t also count a sale here.',
+  errSaleBesideCare: 'Your plan already sells your home once everyone still living is in a care home. To add this sale, first clear “Count the sale of your home” on Long-term care, under Profile → Goals.',
   careCostNeeded: 'Enter the cost each year, or choose “No long-term care cost”.',
   careRowNone: 'No cost counted',
+  careRowBoxes: 'Everyone in a care home',
+  careRowStops: 'Retirement expenses stop',
+  careRowSells: 'Your home sells',
+  careRowBoth: 'Retirement expenses stop, and your home sells',
   careCardBlankNote: 'B9 counts no long-term care cost in your plan.',
   careNotCountedLead: 'B9 does not count these, so your answer can look worse than it is:',
   // Only on a plan that holds an HSA: the run pays care from the other accounts.
@@ -5316,6 +5355,8 @@ export const copy = {
   // Beside a figure the care cost comes on top of (the follow-up): the savings range's note; then the working years' cost
   // that needs a new look, and the survivor's spending line on Probability.
   careBandOnTop: 'Your long-term care cost comes on top of these figures, in the last years of life.',
+  // The box's fact, after each sentence that says care comes on top of the spending.
+  careStopsNote: 'Your retirement expenses stop once everyone still living is in a care home. The medical costs you pay yourself go on.',
   // The verdict's last sentence where no priced state's clause carries the fact (`stateTaxDisclosure.ts`).
   careVerdictNone: 'B9 counts no long-term care cost.',
   careOnTopNote: 'B9 adds your long-term care cost in the last years of life.',
@@ -5331,6 +5372,10 @@ export const copy = {
   careOddsHigher: 'Paying for care can raise your income in a year. A higher income can bring a marketplace discount. So your odds can be higher with the care cost.',
   // Two counts, one height: the top count is drawn at 9, as tall as "9 of 10" (`CEILING_ARC`, `ringReading.ts`).
   careOddsTopCount: '“Better than 9 of 10” is the highest count B9 shows, so both bars stop at 9.',
+  careOddsBox: 'Your retirement expenses stop once everyone still living is in a care home.',
+  careOddsSale: 'Your home sells once everyone still living is in a care home.',
+  careOddsBoth: 'Your retirement expenses stop and your home sells once everyone still living is in a care home.',
+  careOddsSaleHigher: 'So the first bar can be higher.',
   careOddsFailed: 'B9 couldn’t work out your odds without the care cost.',
   cashFlowsColCare: 'Long\u2060-\u2060term care, part\u00a0of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
@@ -6413,7 +6458,7 @@ const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
 /** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
  *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
-export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'purchases'
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'purchases'
 const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
@@ -6555,6 +6600,8 @@ export interface RuleLaterFacts {
 export interface RulePlanNothing {
   readonly years: readonly number[]
   readonly self: string
+  /** Each of them is a year care has stopped the spending: the one case with a reason to give. */
+  readonly care?: true
 }
 
 /** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
@@ -6576,11 +6623,14 @@ const ruleNothingYears = (years: readonly number[]): string => {
   const runs = yearRuns(years)
   return years.length <= 3 ? `in ${andList(years.map(String))}` : runs.length === 1 ? `from ${runs[0]![0]} to ${runs[0]![1]}` : `in ${eachYearWords(years)}`
 }
+/** After a count of one year's futures, on a plan whose spending stops once everyone still living is in a care home: the ones
+ *  care has stopped are in no yearly figure. A sentence of its own, with its space. */
+const careNotStopped = (care: boolean): string => (care ? ' B9 leaves out the futures where care has stopped your spending.' : '')
 const capped = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 /** A share of futures that last, in every 100 (`lastingPer100`): its two ends are bounds, never 100 or 0. */
 const lastsIn = (per100: number): string => (per100 >= 100 ? 'more than 99' : per100 <= 0 ? 'fewer than 1' : `about ${per100}`)
 /** The years a plan has nothing for ({@link RulePlanNothing}), its sentence with its leading space; '' for none. */
-const rulePlanNothingWords = (p: RulePlanNothing | null): string => (p === null ? '' : ` ${capped(ruleNothingYears(p.years))} ${p.self} asks for no spending.`)
+const rulePlanNothingWords = (p: RulePlanNothing | null): string => (p === null ? '' : ` ${capped(ruleNothingYears(p.years))}${p.care === true ? `, care has stopped ${p.self}’s spending` : ` ${p.self} asks for no spending`}.`)
 /** The lowest later figure as the close prints it: "$0" for a year that left nothing, so it stands as a figure beside the
  *  last year's, and "a few dollars" under the step, never "as little as less than $100". */
 const ruleLowWords = (f: RuleSmallFigure): string => (f.kind === 'nothing' ? '$0' : f.kind === 'under' ? 'a few dollars' : `about $${f.fig}`)
@@ -10436,7 +10486,7 @@ export const slots = {
    *  year at what it paid. No second sentence where neither side had any. Never printed where half or more of either
    *  side's futures read at that age had run out (`probabilityView.ts`, `driftNoShare`; U6 re-keyed it from 1 in 10):
    *  a median over such a population is no typical spending, and fact 1 prints no share there. `couple`: whose living. */
-  probabilityRuleDriftPair: (when: string, ruleA: string, shareA: string, ruleB: string, shareB: string, ranA: string | null = null, ranB: string | null = null, couple = true): string => {
+  probabilityRuleDriftPair: (when: string, ruleA: string, shareA: string, ruleB: string, shareB: string, ranA: string | null = null, ranB: string | null = null, couple = true, care = false): string => {
     const sides = [
       ...(ranA !== null ? [{ part: ranA, rule: ruleA }] : []),
       ...(ranB !== null ? [{ part: ranB, rule: ruleB }] : []),
@@ -10444,7 +10494,7 @@ export const slots = {
     const ran =
       sides.length === 0
         ? ''
-        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. Each counts at what it spent that year.`
+        : ` In ${sides.map((s, i) => `${s.part}${i === 0 ? ' futures' : ''} with ${s.rule}`).join(' and ')}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. Each counts at what it spent that year.${careNotStopped(care)}`
     return `${when.charAt(0).toUpperCase()}${when.slice(1)}, the middle future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}.${ran}`
   },
   /** Guardrails' stop (the second rails council, "what the row must carry"): its cuts and raises stop at the ages the
@@ -10622,21 +10672,21 @@ export const slots = {
    *  what its year paid for living (U4, KTD5), so no hedge follows: pass 5's "counts at what it last spent … the true
    *  share can only be lower" is false since U4. Under half of them only: from half on the median is no typical spending,
    *  and {@link probabilityRuleFactDriftRanOut} prints in its place. */
-  probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the middle future spends ${share} of what ${self} spends that year. That counts the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${ran === null ? '' : ` In ${ran}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. Each counts at what it spent that year.`}`,
+  probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean, ran: string | null = null, care = false): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the middle future spends ${share} of what ${self} spends that year. That counts the futures with ${couple ? 'at least one of you' : 'you'} still living then (${futures}).${careNotStopped(care)}${ran === null ? '' : ` In ${ran}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. Each counts at what it spent that year.`}`,
   /** Fact 1 where half or more of the futures read at that age had already run out (U6, R7; fact 4's
    *  {@link probabilityRuleFactSurvivorRanOut} is its twin): a median over such a population is no typical spending (a
    *  capped paid share can sit above a funded one, and at exactly half the median averages the two), and printed as a
    *  share it could read as the rule cutting below its own floor, so no share is given. Both counts are of every future,
    *  in the page's share words. `pointer`: fact 3 prints a figure of what such a year spends (a base of
    *  `afterRunOut`), so the sentence says where; false where fact 3 has none to point at. */
-  probabilityRuleFactDriftRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, couple: boolean, pointer: boolean): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living. In ${ran}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. That’s at least half of those, so B9 gives no share of ${self}’s spending.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
+  probabilityRuleFactDriftRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, couple: boolean, pointer: boolean, care = false): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} ${couple ? 'at least one of you' : 'you'} still living.${careNotStopped(care)} In ${ran}, the money has run out by then with ${couple ? 'at least one of you' : 'you'} still living. That’s at least half of those, so B9 gives no share of ${self}’s spending.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, below.` : ''}`,
   /** Fact 1 (and fact 4) where no such year falls inside the run. `whose`: a household of one's person; null for a couple,
    *  where the younger person has none (the engine then reads no one else's, and names whose only with a year:
    *  `drift.person`). */
-  probabilityRuleFactDriftNone: (whose: string | null): string =>
-    `No figure. B9 looks at ${whose === null ? 'the younger one’s' : whose} ages 80, 85 and 90. No such year has ${whose === null ? 'one of you' : 'you'} living in at least half the futures.`,
+  probabilityRuleFactDriftNone: (whose: string | null, care = false): string =>
+    `No figure. B9 looks at ${whose === null ? 'the younger one’s' : whose} ages 80, 85 and 90. No such year has ${whose === null ? 'one of you' : 'you'} living in at least half the futures.${careNotStopped(care)}`,
   /** Council P's Q1 (U11), after fact 1 as its own sentence: the futures with a funded year that spent a cent or more above
    *  the side's own spending (`SpendingRuleFacts.yearAbovePlanFutures`: a Guardrails raise in force, or a Floor and Ceiling
    *  year over its plan), in the page's share words over every future, and their typical years there
@@ -10786,16 +10836,16 @@ export const slots = {
    *  the median at what its year paid for living (U4), said as fact 1 says it, with no hedge (the year after a run-out's
    *  U6, R7: "counts at what it last spent … the true share can only be lower" is false since U4). Under half of them
    *  only: from half on {@link probabilityRuleFactSurvivorRanOut} prints in its place. */
-  probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string, ran: string | null = null): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)} and one of you is on your own, the middle future spends ${share} of what ${self} has for one person. That counts the futures with one of you on your own then (${futures}).${ran === null ? '' : ` In ${ran}, the money has run out by then with one of you on your own. Each counts at what it spent that year.`}`,
+  probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string, ran: string | null = null, care = false): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)} and one of you is on your own, the middle future spends ${share} of what ${self} has for one person. That counts the futures with one of you on your own then (${futures}).${careNotStopped(care)}${ran === null ? '' : ` In ${ran}, the money has run out by then with one of you on your own. Each counts at what it spent that year.`}`,
   /** Fact 4 where half or more of the futures with one of you on your own had already run out by then (U11 round 2, item
    *  P1, the chair's words): a median over such a population is no typical spending (fact 1's
    *  {@link probabilityRuleFactDriftRanOut} says why), so no share is given. Both counts are of every future, in the
    *  page's share words. The old stopgap clause left with U6 (R9); `pointer` sends the reader up to fact 3's figure of
    *  what such a year spends, where fact 3 prints one. */
-  probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, pointer = false): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own. In ${ran}, the money has run out by then with one of you on your own. That’s at least half of those, so B9 gives no share of what ${self} has for one person.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
-  probabilityRuleFactSurvivorNone: (when: string): string => `No figure. No future has one of you on your own ${when}.`,
+  probabilityRuleFactSurvivorRanOut: (when: string, futures: string, plural: boolean, ran: string, self: string, pointer = false, care = false): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${futures} ${plural ? 'have' : 'has'} one of you on your own.${careNotStopped(care)} In ${ran}, the money has run out by then with one of you on your own. That’s at least half of those, so B9 gives no share of what ${self} has for one person.${pointer ? ` What such a year spends is under “${copy.probabilityRuleFactRunOutsLabel}”, above.` : ''}`,
+  probabilityRuleFactSurvivorNone: (when: string, care = false): string => `No figure. No future has one of you on your own ${when}.${careNotStopped(care)}`,
   /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
    *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */
   probabilityRuleFactSurvivorLimit: (lowest: string, alone: string, both: string, self: string): string =>
@@ -12610,6 +12660,10 @@ export const slots = {
   careRowOf: (possessive: string): string => upperFirst(`${possessive} care`),
   careRowValue: (kind: string | null, costFormatted: string, years: number): string =>
     `${kind === null ? '' : `${kind}, `}$${costFormatted} each year for the last ${years === 1 ? 'year' : `${years}\u00a0years`} of life`,
+  /** The care card's sale: what is left out of a main home's gain. The four-year rule can only raise the tax B9 counts, so "up
+   *  to" stays true with it (`docs/architecture.md`). */
+  careSaleMain: (joint: string, single: string): string =>
+    `B9 leaves up to $${joint} of the gain out of tax. That drops to $${single} after the first year one of you is on your own.`,
   careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),
   /** The survey's prices are brought to the plan's first year (`typicalCareCostFor`); a plan no later than the survey keeps them. */
   careSurveyHelp: (surveyYear: number, planYear: number): string =>
@@ -13600,7 +13654,7 @@ export const slots = {
     if (goesOn === null) return sums
     const { from: out, through: end, ruleFig, facts, last, outNothing, planNothing, medicalBlank } = goesOn
     if (out === end) {
-      const asks = planNothing !== null ? `${planNothing.self} asks for no spending` : goesOn.oneOfYou == null ? `${SPENDS.full} is about $${goesOn.fig}` : `${goesOn.oneOfYou} asks for about $${goesOn.fig} for one of you`
+      const asks = planNothing !== null ? (planNothing.care === true ? `care has stopped ${planNothing.self}’s spending` : `${planNothing.self} asks for no spending`) : goesOn.oneOfYou == null ? `${SPENDS.full} is about $${goesOn.fig}` : `${goesOn.oneOfYou} asks for about $${goesOn.fig} for one of you`
       const paid = !outNothing
         ? `, and your spending is ${ruleSmallWords(ruleFig)}. Part of that is the last of your savings.`
         : planNothing !== null
@@ -13864,6 +13918,8 @@ export const slots = {
    *  changed meaning, so the line is named as what each year paid. */
   rdRuleBudgetLineEnds: (names: readonly string[], lastYear: number, dollars: string, paid = false): string =>
     `${names.length === 1 ? `Your “${names[0]!}” line ends` : `Your ${andList(names.map((n) => `“${n}”`))} lines end`} after ${lastYear}, so in ${lastYear + 1} ${SPENDS.full} steps down to $${dollars}.${paid ? ' The dashed line shows what each year paid.' : ''}`,
+  /** The year the long-term care card's box stops the spending, where the spending as entered steps down. */
+  rdRuleCareStep: (year: number): string => `In ${year} everyone still living is in a care home, so ${SPENDS.full} stops.`,
   /** Guardrails' counts of the drawn years that carry each fired flag, one move a year, so a count of years is a count of
    *  moves. `skip` null: the side's skip is off (U10's second read, B-O5), so no skip clause. */
   rdRuleCounts: (cut: number, raise: number, skip: number | null): string => {

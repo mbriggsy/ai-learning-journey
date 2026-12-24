@@ -18,6 +18,10 @@
  * is the earliest `deathOffset` itself: always within §121(b)(4)'s "not later than 2 years after the date of death".
  * The year after may not be, so it gets the single figure (gloomy, never rosy).
  *
+ * A SALE WHEN CARE BEGINS can carry `singleOnly` (26 U.S.C. §121(d)(7)): time in a licensed care home counts as living at
+ * home only for someone who lived there for a year of the five before the sale, and the joint figure needs both people to
+ * pass. So where anyone's care began four or more years before the sale, the single figure is used (the cautious side).
+ *
  * A LOSS IS NOT A DEDUCTION. A home sold for less than was paid has no taxed gain: every figure here is floored at $0,
  * and a loss on one home never offsets another's gain (each sale is its own call).
  *
@@ -58,7 +62,7 @@ export function homeSaleTaxableGain(sale: HomeSaleGainInput, t: number, deathOff
   const costReal = sale.paidDollars / sale.deflator
   const wholeGainReal = Math.max(0, sale.soldForReal - costReal)
   if (!sale.excludable) return { wholeGainReal, excludedReal: 0, taxedReal: wholeGainReal }
-  const figure = homeSaleJointExclusionAt(t, deathOffsets) ? homeSaleExclusion.value.joint : homeSaleExclusion.value.single
+  const figure = sale.singleOnly !== true && homeSaleJointExclusionAt(t, deathOffsets) ? homeSaleExclusion.value.joint : homeSaleExclusion.value.single
   const excludedReal = Math.min(wholeGainReal, figure / sale.deflator)
   return { wholeGainReal, excludedReal, taxedReal: wholeGainReal - excludedReal }
 }

@@ -656,6 +656,7 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     )
     // A long-term care cost follows the same figures, after the loans or alone, and never a note with none.
     expect(bandTrackNote({ band: band('lifestyle'), loans, care: true, workingYearFigure: w })?.endsWith(`2055. ${copy.careBandOnTop}`)).toBe(true)
+    expect(bandTrackNote({ band: band('lifestyle'), loans, care: 'stops', workingYearFigure: w })?.endsWith(`${copy.careBandOnTop} ${copy.careStopsNote}`)).toBe(true)
     expect(bandTrackNote({ band: band('lifestyle'), care: true })).toBe(copy.bandPricesFullBudgetNote)
     // While a newer run is in flight, the caption's own tail still closes the note.
     expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w, refiguring: true })?.endsWith(`2055. ${copy.answerRefiguringCaption}`)).toBe(true)

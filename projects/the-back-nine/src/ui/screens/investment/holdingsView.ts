@@ -24,6 +24,7 @@
  * remainder, so the rows add up to it and the total is Net Worth's own, to the dollar. A gain is the difference of the
  * two printed figures.
  */
+import { countsHomeSale } from '@intake/longTermCare'
 import { findBlendRow } from '@engine/reference/tickerBlend'
 import { isSingleStock } from '@intake/householdMix'
 import { KIND_TO_BUCKET, blendOf } from '@intake/intakeMap'
@@ -200,7 +201,7 @@ export function holdingsView(d: ScenarioDraft, agedBalancesYear: number | undefi
       ...(cashCostRow ? [copy.holdingsTableCashCost] : []),
       ...(noCostKind ? [copy.holdingsTableNoCostNote] : []),
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
-      (d.oneTimeInflows ?? []).some((x) => x.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
+      countsHomeSale(d) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
     ],
   }
 }

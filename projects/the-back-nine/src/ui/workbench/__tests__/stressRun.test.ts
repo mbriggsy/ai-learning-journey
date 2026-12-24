@@ -545,10 +545,10 @@ describe('stressing a what-if — the bundle first, then the stress, on one copy
 
 describe('useCareOdds — Health Care’s one run beside the plan (long-term care’s extras, A)', () => {
   afterEach(cleanup)
-  const care = { ...DEV_SEEDS.health, longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }] } as const
+  const care = { ...DEV_SEEDS.health, longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }], careHomeChanges: { stopsLiving: true } } as const
   const snap = (draft: ScenarioDraft) => ({ answer: spine(draft), draft: { ...draft, seed: SEED } }) as unknown as MemoryModelSnapshot
 
-  it('asks once, while the page shows, for the same plan with no care cost', async () => {
+  it('asks once, while the page shows, for the same plan with no care cost and no box', async () => {
     const lane = controlledLane()
     const snapshot = snap(care)
     const { result, rerender } = renderHook((p: { active: boolean }) => useCareOdds({ snapshot, active: p.active, lanes: { many: lane.lane } }), { initialProps: { active: false } })

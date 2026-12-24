@@ -71,7 +71,7 @@ import { solveFactsFor } from '../../solveFacts'
 import { standingPickStop } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { spendsFromFirstStop } from '@intake/laterStop'
-import { planCountsCare } from '@intake/longTermCare'
+import { countsHomeSale, planCountsCare } from '@intake/longTermCare'
 import { cutLineOf } from '../../benefitCutLine'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
@@ -382,7 +382,7 @@ function investedView(draft: MemoryModelSnapshot['draft'], agedBalancesYear: num
     total: { label: copy.snapshotInvestedTotal, value: dollars(total) },
     asEntered: agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
     owed: owed.length > 0 ? slots.balancesOwedLine(owed) : null,
-    stopgap: (draft.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
+    stopgap: countsHomeSale(draft) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
   }
 }
 

@@ -122,7 +122,7 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
     const inheritedRides = o?.inheritedIras !== undefined
     // A home sale's two treatments (gap 5's U8): read only by a run whose list carries a sale (U9), never a gift-only
     // run (the state channels ride only beside a sale's figures).
-    const homeSaleRides = carriesHomeSale(o?.oneTimeInflows)
+    const homeSaleRides = carriesHomeSale(o?.oneTimeInflows) || params.careHome?.homeSale !== undefined
     // The yearly yield's treatment (U4): read only by a tax-on run that carries the yield profile.
     const yieldRides = o?.taxEnabled === true && o.taxableYield !== undefined
     includeFamily(`state.${state.toLowerCase()}`, (key) => {

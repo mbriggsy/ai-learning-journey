@@ -19,7 +19,7 @@
 import { budgetGoverns } from '@budget/budgetModel'
 import { commitBudgetPatch } from '@budget/budgetToSpending'
 import { isWorkingOwner } from '@intake/intakeMap'
-import { planCountsCare } from '@intake/longTermCare'
+import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
 import { purchaseYears } from '@intake/purchases'
 import type { EnteredAccount } from '@shared/model'
 import { withUndatedFrom } from '@store/balanceDates'
@@ -52,8 +52,11 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && deposits(a) > 0),
     // A year's care at the old first year's prices; how many of the last years it lasts needs no change.
     'long-term care cost': planCountsCare(d.longTermCareByPerson),
+    // Dated on Income or once everyone still living is in a care home: its price and the money kept are at the old first
+    // year's prices. One that has closed is past checking.
+    'home sale figures': careHomeSaleOf(d) !== undefined || (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.closed !== true),
     // What each would cost today, where a payment is still to come.
     purchases: (d.purchases ?? []).some((p) => purchaseYears(p, d.startCalendarYear - (balances ? 1 : 0), d.startCalendarYear + 150).length > 0),
   }
-  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'purchases'] as const).filter((f) => held[f])
+  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'purchases'] as const).filter((f) => held[f])
 }

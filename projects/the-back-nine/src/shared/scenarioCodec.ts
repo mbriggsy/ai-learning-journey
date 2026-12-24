@@ -133,8 +133,11 @@
  *   · 32 → 33 (lane G: where a year nobody works sends its left over income, `retiredIncomeLeft`), LABEL ONLY: it refuses
  *     first a plan whose disk label is 3 to 32 and that carries it (a writer bug, named), then relabels to its LITERAL
  *     successor, 33, and reads version 32 forever.
+ *   · 33 → 34 (the long-term care card's boxes: `careHomeChanges`), LABEL ONLY: it refuses first a plan whose disk label is
+ *     3 to 33 and that carries it (a writer bug, named), then relabels to its LITERAL successor, 34, and reads version 33
+ *     forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 33 carry, plus the fields versions 5 to 33 added).
+ *     field GENERATION, which versions 4 to 34 carry, plus the fields versions 5 to 34 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -154,6 +157,7 @@ import {
   DRAWDOWN_POLICIES,
   FILING_STATUSES,
   INCOME_TYPES,
+  CARE_HOME_KINDS,
   CARE_YEARS_MAX,
   CARE_YEARS_MIN,
   LONG_TERM_CARE_ENTRY_KINDS,
@@ -1284,6 +1288,22 @@ function checkMixPath(v: unknown, p: string): void {
   if ((v.fromYear as number) > (v.byYear as number)) throw new Corrupt(`${p}.fromYear: the change starts at or before the year it ends`)
 }
 
+/** The long-term care card's boxes (schema version 34): at least one is on, and someone has care in a care home. */
+function checkCareHomeChanges(v: unknown, care: unknown, oneTime: unknown, p: string): void {
+  needObject(v, p)
+  if (v.stopsLiving !== undefined && v.stopsLiving !== true) throw new Corrupt(`${p}.stopsLiving: expected true, or no field`)
+  if (v.stopsLiving === undefined && v.homeSale === undefined) throw new Corrupt(`${p}: no box is on (a plan with none carries no field)`)
+  if (v.homeSale !== undefined) {
+    needObject(v.homeSale, `${p}.homeSale`)
+    needDollar(v.homeSale, 'amountReal', `${p}.homeSale`)
+    checkOneTimeHomeSaleV10(v.homeSale, `${p}.homeSale`)
+    refuseFields(v.homeSale, ['closed', 'year', 'name'], `${p}.homeSale`, 'a sale when care begins has no year of its own')
+    if (Array.isArray(oneTime) && oneTime.some((i) => isObj(i) && i.kind === 'homeSale')) throw new Corrupt(`${p}.homeSale: the plan already sells a home in oneTimeInflows`)
+  }
+  const inCareHome = Array.isArray(care) && care.some((e) => isObj(e) && (CARE_HOME_KINDS as readonly unknown[]).includes(e.kind))
+  if (!inCareHome) throw new Corrupt(`${p}: nobody has care in a care home`)
+}
+
 /** One spending op's arm: checks the op's own fields, refuses the others', returns the lever's target. */
 function spendingLineTarget(v: Obj, path: string): string {
   refuseFields(v, ['lineId', 'annualSpendingReal'], path, 'a line lever carries its whole line, whose id is the target')
@@ -2078,6 +2098,8 @@ function checkV3Fields(o: Obj): string[] {
       }
     })
   }
+  // The boxes beside it (schema version 34), optional.
+  if (o.careHomeChanges !== undefined) checkCareHomeChanges(o.careHomeChanges, o.longTermCareByPerson, o.oneTimeInflows, 'scenario.careHomeChanges')
   // A mix that shifts (schema version 26), optional.
   if (o.mixPath !== undefined) checkMixPath(o.mixPath, 'scenario.mixPath')
   // The purchases (schema version 30), optional, ABSENT meaning none, on the loans' terms: no two share an id, and an EMPTY
@@ -2496,7 +2518,6 @@ function versionThirtyFieldIn(o: Obj): string | undefined {
 /** The path of the field only version 31 writes (a Social Security cut). */
 const versionThirtyOneFieldIn = (o: Obj): string | undefined => (o.socialSecurityCutPct !== undefined ? 'scenario.socialSecurityCutPct' : undefined)
 
-
 /** The path of the first field only version 32 writes (the accounts he deleted, his notes) — `undefined` when the plan
  *  carries neither. */
 function versionThirtyTwoFieldIn(o: Obj): string | undefined {
@@ -2504,6 +2525,9 @@ function versionThirtyTwoFieldIn(o: Obj): string | undefined {
 }
 /** The path of the first field only version 33 writes, or undefined. */
 const versionThirtyThreeFieldIn = (o: Obj): string | undefined => (o.retiredIncomeLeft !== undefined ? 'scenario.retiredIncomeLeft' : undefined)
+
+/** The path of the field only version 34 writes (the long-term care card's boxes) — `undefined` when the plan doesn't carry it. */
+const versionThirtyFourFieldIn = (o: Obj): string | undefined => (o.careHomeChanges !== undefined ? 'scenario.careHomeChanges' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -2978,6 +3002,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 33
     version = 33
+  }
+  // 33 → 34, LABEL ONLY (the long-term care card's boxes): version 34 adds one optional field, so a version-33 plan is a
+  // version-34 plan with no box on, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to
+  // 33 and that carries the field is refused. The bump is owed by §7.3's rule (a): a version-33 copy would go on charging
+  // the expenses. The LITERAL successor again. Read forever.
+  if (version === 33) {
+    const newer = versionThirtyFourFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 34
+    version = 34
   }
   return { version, stepDrops }
 }

@@ -296,6 +296,9 @@ describe('Expenses and Goals (RC13b)', () => {
     const one = care({ ...d, longTermCareByPerson: [{ kind: 'home', yearlyCost: 80_080, years: 2 }, { kind: 'none' }] })
     expect(one.rows.map((r) => r.value)).toEqual([slots.careRowValue(copy.careKindHome, '80,080', 2), copy.careRowNone])
     expect('note' in one).toBe(false)
+    const nursing = [{ kind: 'nursing-home', yearlyCost: 134_200, years: 2 }, { kind: 'none' }] as const
+    expect(care({ ...d, longTermCareByPerson: nursing, careHomeChanges: { stopsLiving: true } }).rows.slice(2), 'the box has its own row').toEqual([{ label: copy.careRowBoxes, value: copy.careRowStops }])
+    expect(care({ ...d, longTermCareByPerson: nursing }).rows).toHaveLength(2)
     expect(care({ ...d, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] }).note, 'their answer "none" reads as blank does').toBe(copy.careCardBlankNote)
     expect(goals.cards[0]!.rows[0]!.value).toBe(slots.profileStoppedAt(d.people[0].retirementAge!))
     expect(goals.cards[0]!.target, 'a Retirement card opens the person drawer: one home for the work status').toEqual({ kind: 'person', index: 0 })

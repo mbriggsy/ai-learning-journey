@@ -21,6 +21,7 @@
  * AN ACCOUNT WITH NO MIX: `householdStockWeight` is null, the plan names the missing mix and the run does not run, so the
  * page draws no donut and names each such account (never a default split).
  */
+import { countsHomeSale } from '@intake/longTermCare'
 import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
 import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
 import { liveMixPath } from '@intake/mixPath'
@@ -388,6 +389,6 @@ export function taxAllocationView(d: ScenarioDraft, picked: TaxBucketId | null, 
     list: shown === null ? null : { title: slots.taxAllocListTitle(shown.name, shown.accounts.length), rows: shown.accounts },
     total: money(all),
     // What "Taxable" holds, only where that part shows.
-    notes: [...(buckets.some((b) => b.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap],
+    notes: [...(buckets.some((b) => b.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), countsHomeSale(d) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap],
   }
 }

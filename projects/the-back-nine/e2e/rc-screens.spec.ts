@@ -34,7 +34,7 @@ import {
   stopBoxes,
   stopEveryoneIn,
 } from './reviewSurface'
-import { copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
+import { marketName, copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
 import { NAME_CEILING } from '../src/shared/nameBounds'
 import { headlineReserve, headlineWords, type HeadlineContext } from '../src/ui/headlineWords'
 import { headlineReadingFor, type HeadlineReading } from '../src/ui/workbench/whatIfRun'
@@ -8558,6 +8558,17 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     // The rough market: every metric names it.
     await pickRc17Future(page, copy.workbenchViewRough)
     for (const m of await rc17Metrics(page)) expect(m, 'retired rough: the metric names the rough market').toContain('in the rough market')
+    // The three markets that run only while picked (2026-12-24): the metric and the caption name the one picked, in the frame.
+    for (const [market, label, head] of [
+      ['strong', copy.workbenchViewStrong, 'One future, in a strong market'],
+      ['flat', copy.workbenchViewFlat, 'One future, in a flat market'],
+      ['crash', copy.workbenchViewCrash, 'One future, in a crash market'],
+    ] as const) {
+      await pickRc17Future(page, label)
+      await expect(page.locator('[data-analysis-note]', { hasText: head }), `retired ${market}: its caption`).toHaveCount(1)
+      for (const m of await rc17Metrics(page)) expect(m, `retired ${market}: the metric names the market`).toContain(`in ${marketName(market)}`)
+      await assertRc17Frame(page, `retired ${market}`)
+    }
     await pickRc17Future(page, copy.workbenchViewSteady)
     // An already-retired couple's third chart is what they hold today, as entered: the same in every market, so its
     // metric names none (milestone 4's review, X4).

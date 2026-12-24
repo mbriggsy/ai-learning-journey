@@ -1307,7 +1307,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const raisesALoan = runLoans.some((l) => l.startsThen !== true && input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
-  const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []
+  const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : tab === 'invested' && future === 'flat' ? [copy.cashFlowsFlatGrowth] : []
   const putInShown = (tab === 'accounts' && accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
   // Neither Invested assets nor Loan balances has an account's own column, so neither prints a key to them.
   const sourceKey = tab === 'invested' || showsLoans ? [] : composed.sourceKey

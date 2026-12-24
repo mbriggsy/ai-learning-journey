@@ -500,7 +500,7 @@ describe('the lifespans line (KTD4)', () => {
 
   it('U10’s second read, D-W13: names both markets where the page offers both, and none on a page of the steady future alone; typed by hand', () => {
     expect(lifespansLine(META.people)).toBe(
-      'In the steady and rough markets, Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach 84. In about half of couples like you, one is still alive when Alex would be 92.',
+      'In each of B9’s markets, Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach 84. In about half of couples like you, one is still alive when Alex would be 92.',
     )
     expect(lifespansLine(META.people, false)).toBe(
       'Sam lives to 84 and Alex to 92. About half of people of Sam’s age and sex reach 84. In about half of couples like you, one is still alive when Alex would be 92.',

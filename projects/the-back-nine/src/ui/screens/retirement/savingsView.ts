@@ -242,7 +242,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
         { id: 'added', name: copy.savAddedName, colorIndex: 0, pattern: 'solid', points: rows.map((r) => at(r, ledgerRowMoneyIn(r))) },
         { id: 'market-up', name: copy.savMarketUpName, colorIndex: 3, pattern: 'vlines', points: rows.map((r) => at(r, gain(r))) },
         { id: 'market-down', name: copy.savMarketDownName, colorIndex: 5, pattern: 'cross', points: rows.map((r) => at(r, -loss(r))) },
-      ].filter((s) => s.points.some((p) => Math.abs(p.value) >= 0.005)) as YearSource[],
+      ].filter((s) => s.points.some((p) => Math.abs(p.value) >= DUST)) as YearSource[],
       ticks: signedTicks(Math.max(...rows.map((r) => ledgerRowMoneyIn(r) + gain(r))), Math.max(...rows.map(loss))),
       percent: false,
       metrics: [
@@ -314,7 +314,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     sources: [
       { id: 'left', name: copy.savLeftOverName, colorIndex: 0, pattern: 'solid', points: left },
       { id: 'short', name: copy.savShortName, colorIndex: 5, pattern: 'cross', points: short },
-    ].filter((s) => s.points.some((p) => Math.abs(p.value) >= 0.005)) as YearSource[],
+    ].filter((s) => s.points.some((p) => Math.abs(p.value) >= DUST)) as YearSource[],
     ticks,
     percent: false,
     metrics: lines,
@@ -322,9 +322,14 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   }
 }
 
+/** The half cent under which a year's market growth is float dust (a flat market's $0). */
+const DUST = 0.005
+
 /** The ticks of a chart that can go below $0: whole steps from its lowest column to its highest, a figure below $0 in
  *  parentheses. */
-function signedTicks(up: number, down: number): { value: number; label: string }[] {
+function signedTicks(upRaw: number, downRaw: number): { value: number; label: string }[] {
+  const up = upRaw >= DUST ? upRaw : 0
+  const down = downRaw >= DUST ? downRaw : 0
   // The step is sized on the whole span, both sides of $0: sized on the taller side, two tall sides made nine labels, which touch.
   const lattice = niceLattice(Math.max(1_000, up + down))
   const above = up > 0 ? Math.max(1, Math.ceil(up / lattice.step - 1e-9)) : 0

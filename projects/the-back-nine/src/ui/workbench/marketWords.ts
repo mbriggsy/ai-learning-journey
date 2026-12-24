@@ -6,6 +6,7 @@
  * run is built on, never typed.
  */
 import { crashYearStockReturn, ROUGH_WINDOW_YEARS, strongWindow, worstStockYear } from '@engine/reference/roughSequence'
+import { SHILLER_1925_1995 } from '@engine/reference/shillerSeries'
 import { productionMarket } from '@engine/reference/methodology'
 import { copy, slots } from '../copy'
 import { firstRetiredT } from '../screens/retirement/analysisRuns'
@@ -53,7 +54,6 @@ export function marketCaption(market: MarketView, runs: readonly { readonly name
   // Row one is a working year in these runs (each at its own stop); all share one first year.
   const working = runs.filter((r) => firstRetiredT(r.meta) > 0)
   const first = runs[0]?.meta.startCalendarYear ?? 0
-  const alone = working.length === runs.length ? [] : working.map((r) => r.name)
   switch (market) {
     case 'steady':
       return had.steady()
@@ -62,11 +62,11 @@ export function marketCaption(market: MarketView, runs: readonly { readonly name
     case 'strong': {
       const y = strongYears()
       const stops = [...new Map(working.map((r) => [firstRetiredT(r.meta), r.meta])).keys()].sort((a, b) => a - b)
-      return slots.workbenchStrongWhat({ ...y, landsOn: first, stops: stops.map((k) => ({ year: first + k, meets: k < y.years ? y.start + k : null })) })
+      return slots.workbenchStrongWhat({ ...y, from: SHILLER_1925_1995[1]!.year, through: SHILLER_1925_1995.at(-1)!.year, landsOn: first, stops: stops.map((k) => ({ year: first + k, meets: k < y.years ? y.start + k : null })) })
     }
     case 'flat':
       return copy.workbenchFlatWhat
     case 'crash':
-      return slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, pct: Math.round(-crashYearStockReturn(productionMarket.value) * 100), working: working.length > 0, alone })
+      return slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, pct: Math.round(-crashYearStockReturn(productionMarket.value) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })
   }
 }

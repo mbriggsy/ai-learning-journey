@@ -691,7 +691,7 @@ describe('Retirement Details', () => {
     for (const chart of ['income-comparison', 'spending-comparison'] as const)
       expect(rd(chart, { alternative: side('alternative', out), compared: side('compared', out) })).toMatchObject({
         kind: 'words',
-        words: `${slots.rdShareNoneShared(true)} In the steady market the money ran out in ${START} on both new what-if and your plan.`,
+        words: `${slots.rdShareNoneShared('steady')} In the steady market the money ran out in ${START} on both new what-if and your plan.`,
       })
   })
 

@@ -74,7 +74,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | futures; "9 of 10 futures" | the many runs of the plan, and every count of them | simulations, paths; "in 10", "out of 10" |
 | odds | how many of 10 futures the money lasts in | probability, chance, success rate |
 | the middle future | the median | median, typical, average |
-| the steady market / the rough market | the two single futures the year pages show; "in", never "on" | steady path |
+| the steady market / the rough market / the strong market / the flat market / the crash market | the single futures the year pages show; "in", never "on" | steady path |
 | found no date | B9 tried every year and none is on track; name the last year where it is known | "the next 10 years" |
 | Well on track / On track / Borderline / Off track / Runs out soon | the five outcomes | |
 | your savings | everything in the accounts together | portfolio, assets |

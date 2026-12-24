@@ -71,8 +71,8 @@
  *
  * RETIREMENT → ANALYSIS → COMPARISONS, SAVINGS AND RETIREMENT DETAILS (RC17; `comparisonsView.ts`, `savingsView.ts`,
  * `retirementDetailsView.ts` over `analysisRuns.ts`): the two sides Probability shows (the left what-if's slot, the right
- * side's slot or your plan's lanes), in one named future (their own Steady or Rough select, held here with each tab's
- * chart), from runs already made: no new engine call path. They carry the ACTION ITEMS handle and tray as Probability does.
+ * side's slot or your plan's lanes), in one named future (their own market select, held here with each tab's
+ * chart), the steady and the rough one from runs already made. They carry the ACTION ITEMS handle and tray as Probability does.
  *
  * THE TWO-UP AND THE PLAN LIST (RC5): Probability's right side runs on its own slot (`useSlotRun`, made once here), so any
  * two of your plan, the kept what-ifs, Recommended and the new what-if sit side by side. The pencil beside the right
@@ -1174,7 +1174,8 @@ export default function Shell({
   const [analysisFuture, setAnalysisFuture] = useState<AnalysisFuture>('steady')
   const [rdChart, setRdChart] = useState<RetirementDetailsChart>('income:compared')
   // A spending rule's chart is drawn in the steady or the rough market alone (its lane runs those two): a picked market
-  // stays picked behind it, and the chart reads the steady one, its picker saying so.
+  // stays picked behind it, and the chart reads the steady one, its picker saying so (a chart that opens on the rough one
+  // moves the shared pick there: `ruleChartOpensRough`).
   const onRuleChart = screen === 'retirement-details' && rdChart.startsWith('rule:')
   const runsMarket: AnalysisFuture = onRuleChart && isPickedMarket(analysisFuture) ? 'steady' : analysisFuture
   const pickedMarket: MarketView = screen === 'cash-flows' ? view : screen === 'comparisons' || screen === 'analysis-savings' || screen === 'retirement-details' ? runsMarket : 'steady'
@@ -1507,7 +1508,7 @@ export default function Shell({
 
   // ── Retirement → Analysis → Comparisons, Savings and Retirement Details (RC17): the two sides Probability shows, in
   // one named future, from the runs already made (your plan's lanes, the left what-if's slot, the right side's slot): no
-  // new engine call. The future and each tab's chart are held here, so a page move keeps them. ──
+  // new engine call but a picked market's (`marketRows.ts`). The future and each tab's chart are held here, so a page move keeps them. ──
   const [cmpChart, setCmpChart] = useState<ComparisonsChart>('assets')
   const [savChart, setSavChart] = useState<SavingsChart>('this-year:compared')
   // Your plan's fan for Comparisons' steady-path line (`PlanFan`, `steadyBesideMiddle`), keyed to its answer. The table
@@ -1609,7 +1610,7 @@ export default function Shell({
     if (runsInput === null) return undefined
     const onFuture = (f: AnalysisFuture): void => {
       // A rule chart no side offers any more left another chart in its place: the pick is that chart's.
-      if (rdView !== null && rdView.chart !== rdChart) setRdChart(rdView.chart)
+      if (rdChart.startsWith('rule:') && rdView !== null && rdView.chart !== rdChart) setRdChart(rdView.chart)
       setAnalysisFuture(f)
     }
     const future = { future: runsMarket, onFuture }

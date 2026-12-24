@@ -95,23 +95,23 @@ describe('what each market says of itself', () => {
     expect(MARKET_ITEMS.map((i) => i.value)).toEqual([...MARKET_VIEWS])
     expect(new Set(MARKET_ITEMS.map((i) => i.label)).size).toBe(5)
     expect(TWO_MARKET_ITEMS.map((i) => i.value)).toEqual(['steady', 'rough'])
-    expect(MARKET_VIEWS.map(marketName)).toEqual(['the steady market', 'the rough market', 'the strong market', 'the flat market', 'the market with a first-year crash'])
+    expect(MARKET_VIEWS.map(marketName)).toEqual(['the steady market', 'the rough market', 'the strong market', 'the flat market', 'the crash market'])
   })
 
   it('the captions, on a retired plan', () => {
     const say = (m: MarketView) => marketCaption(m, [{ name: 'Your plan', meta: meta() }], had)
     expect([say('steady'), say('rough')]).toEqual(['STEADY', 'ROUGH'])
-    expect(say('strong')).toBe('One future, in a strong market, with middle lifespans. From 2026, the market repeats history’s 1949 to 1978, scaled to your plan’s returns. Those were the best 30 years to live on savings held half in stocks. From 2056, the market is steady. It is never a forecast.')
+    expect(say('strong')).toBe('One future, in a strong market, with middle lifespans. From 2026, the market repeats history’s 1949 to 1978, scaled to your plan’s returns. In the history B9 uses, 1926 to 1995, no other 30 years did better for savings half in stocks. With few stocks, your plan can end with less here than in the steady market. From 2056, the market is steady. It is never a forecast.')
     expect(say('flat')).toBe('One future, in a flat market, with middle lifespans. Stocks, bonds and cash earn nothing after inflation, every year. Markets can do worse. It is never a forecast.')
-    expect(say('crash')).toBe('One future, with a crash in the first year and middle lifespans. Stocks lose about 37% after inflation in 2026, as in 1931, their worst year in B9’s history. Bonds earn their middle return. From 2027, the market is steady. Markets can do worse.')
+    expect(say('crash')).toBe('One future, in a crash market, with middle lifespans. The crash comes in the first year. Stocks lose about 37% after inflation in 2026, as in 1931, their worst year in B9’s history. Bonds earn their middle return. From 2027, the market is steady. Markets can do worse.')
   })
 
   it('on a plan still working: where the years land, never that they were the best start', () => {
     const two = [{ name: 'Your plan', meta: meta(2035) }, { name: 'New what-if', meta: meta() }]
     const strong = marketCaption('strong', two, had)
-    expect(strong).toContain('A stop in 2035 meets history’s 1958.')
-    expect(strong).not.toMatch(/best/)
-    expect(marketCaption('crash', two, had)).toContain('That year is a working year in Your plan.')
+    expect(strong).toContain('The year work stops, 2035, repeats history’s 1958.')
+    expect(strong).not.toMatch(/did better/)
+    expect(marketCaption('crash', two, had)).toContain('That year is a working year for one of these two plans.')
     expect(marketCaption('crash', [two[0]!], had)).toContain('That year is a working year.')
   })
 

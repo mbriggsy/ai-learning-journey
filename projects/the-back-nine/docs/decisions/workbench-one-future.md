@@ -57,26 +57,29 @@ correlation step; every shipped market has 0.
   changed the words (§5, item 2). Moving the window to the first retired year was vetoed: it would read rosier (§4's
   added note).
 
-**Three more markets (2026-12-24, lane-stress).** Strong, flat and a first-year crash stand beside the two, on Cash Flows,
+**Three more markets (2026-12-24, lane-stress).** Strong, flat and crash stand beside the two, on Cash Flows,
 Comparisons, Savings and Retirement Details. Each is a list of scores for the same one run, with the steady future's
 lifespans, in `roughSequence.ts`; nothing is typed, and the ONE rough market does not move for them.
 
 - **Strong** (`strongFuture`): the 30-year start with the HIGHEST sustainable rate by the rough pick's own ranking, ties to
   the earlier year: 1949, 7.74% a year. Standardized, then steady after year 30. It is strong by the ORDER of its years: its
   standardized stock years average +0.005 and its bond years −0.141, so a balance nobody draws on grows a little less than
-  in the steady market. No words may say its returns are higher.
+  in the steady market. No words may say its returns are higher. With few stocks it
+  ends BELOW the steady market (`retired` at 10% stocks: about $171,000 against $211,000; above it from 20%), and starts
+  after B9's series ends beat it (1982), so its caption says both: "in the history B9 uses", and "with few stocks".
 - **Flat** (`flatFuture`): the score at which each asset earns exactly 0 after inflation, −μ/σ off the run's own market. It
   is no milder than the rough market (it ended lower on 8 of 37 retired dev plans), so no words rank the two. Cash earns
   the bonds' return in every run today, so it earns 0 here; a build that gives cash its own return changes this caption.
-- **First-year crash** (`crashFuture`): the series' worst year for stocks after inflation, 1931, on row 1, then steady. In the
+- **Crash** (`crashFuture`, "the crash market"): the series' worst year for stocks after inflation, 1931, on row 1, then steady. In the
   plan's market stocks lose about 37% that year. BONDS TAKE THEIR MIDDLE RETURN: 1931's own bond score is +2.04, and as one
   joint row it made the crash read better than the steady market at 20% stocks or less.
 - **They run only while picked** (`src/ui/workbench/marketRows.ts`): the side's own steady request with the future swapped.
   The steady and the rough market still run with every answer.
 - **Tax Strategies and a spending rule's chart keep two.** Their sentences are about the rough market by name, and the rule's
-  lane runs those two alone; a rule chart reached with a new market picked reads the steady one and its picker says so.
+  lane runs those two alone; a rule chart reached with a new market picked reads the steady one and its picker says so, unless its menu pick
+  opens on the rough market (`ruleChartOpensRough`), which moves the shared pick there as it always has.
 - **On a plan still working** the strong market's years and the crash fall on working years (§5, item 2 as amended): the
-  captions say where they land and drop "the best 30 years".
+  captions say where they land and drop "no other 30 years did better".
 
 ## §2 — The pick in two frames
 

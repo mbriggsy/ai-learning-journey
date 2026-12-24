@@ -894,6 +894,7 @@ describe('Savings', () => {
     ])
     expect(g.notes[0], 'the chart’s own words are one note').toBe(`${copy.marketGrowthNote} ${copy.savMarketLossNote} Money added is your deposits, any employer match, and what is left over and kept.`)
     expect(new Set(g.sources.map((s) => `${s.colorIndex}/${s.pattern}`)).size, 'colour and pattern both tell the parts apart').toBe(3)
+    expect(g.ticks.length, 'two tall sides still leave room between the dollar labels').toBeLessThanOrEqual(7)
     expect(g.split, 'its notes, the longest here, take the wide column').toBe('notes')
     const perYear = sav('per-year:compared', true, { compared: side('compared', ready(rows, WORKING_META)) })
     expect('split' in perYear, 'every other chart keeps its layout').toBe(false)

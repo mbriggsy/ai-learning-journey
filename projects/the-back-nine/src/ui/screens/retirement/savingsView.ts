@@ -230,11 +230,11 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     // reason of their own: the engine credits only a year with money left.)
     const netLine = netFig === '0' ? slots.savMarketEven(from, through, steady) : net > 0 ? slots.savMarketUp(netFig, from, through, steady) : slots.savMarketDown(netFig, from, through, steady)
     const holds = (f: (r: LedgerYearRow) => number): boolean => sum(f) > 0
-    // The wide notes column in both markets, so the chart keeps its shape as the market changes: beside the narrow one its
-    // notes, not its plot, set the panel's height, and `dateshort`'s rough market ran past his window (738.9 of 731; 633.7 with the wide one).
     const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds((r) => r.leftOverCredit), oneTime: holds((r) => r.oneTimeIn ?? 0) })
     return {
       ...base,
+      // The wide notes column in both markets, so the chart keeps its shape as the market changes: beside the narrow one its
+      // notes, not its plot, set the panel's height, and `dateshort`'s rough market ran past his window (738.9 of 731).
       split: 'notes',
       sources: [
         { id: 'added', name: copy.savAddedName, colorIndex: 0, pattern: 'solid', points: rows.map((r) => at(r, ledgerRowMoneyIn(r))) },
@@ -321,7 +321,8 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
 /** The ticks of a chart that can go below $0: whole steps from its lowest column to its highest, a figure below $0 in
  *  parentheses. */
 function signedTicks(up: number, down: number): { value: number; label: string }[] {
-  const lattice = niceLattice(Math.max(1_000, up, down))
+  // The step is sized on the whole span, both sides of $0: sized on the taller side, two tall sides made nine labels, which touch.
+  const lattice = niceLattice(Math.max(1_000, up + down))
   const above = up > 0 ? Math.max(1, Math.ceil(up / lattice.step - 1e-9)) : 0
   const below = down > 0 ? Math.max(1, Math.ceil(down / lattice.step - 1e-9)) : 0
   const fmt = mmAxisFormatterFor(lattice.step * Math.max(above, below, 1))

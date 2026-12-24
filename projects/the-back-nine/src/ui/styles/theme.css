@@ -265,7 +265,8 @@
     margin-block-start: calc(var(--spacing) * 5);
   }
   /* The door's costs, bulleted as the help lists are (`HelpList`), with the space under the list and none between its items:
-     two spacing steps set the next sentence apart, and the notice stands no taller than the unmarked column it replaced. */
+     two spacing steps set the next sentence apart, and with three costs the notice stands no taller than the unmarked
+     column it replaced. */
   .note-parts__list {
     list-style: disc;
     margin-block-end: calc(var(--spacing) * 2);

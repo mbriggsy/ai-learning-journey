@@ -18,6 +18,9 @@ import type { SavingsChart, SavingsView } from './savingsView'
 const YearBars = lazy(() => import('@viz/charts/YearBars').then((m) => ({ default: m.YearBars })))
 const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ default: m.KindBars })))
 
+/** One row of a chart's key, in CSS px (measured: the plot is 113 beside a one-row key, 92 beside two). */
+const KEY_ROW_HEIGHT = 21
+
 export function SavingsPanel({
   view,
   onChart,
@@ -30,7 +33,9 @@ export function SavingsPanel({
   readonly onFuture: (f: AnalysisFuture) => void
 }) {
   const wide = useWide()
-  const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
+  // Beside the wide notes column a three-part key takes a second row: the chart is that row taller, so its plot keeps its height.
+  const keyWraps = view.kind === 'years' && view.split === 'notes' && view.sources.length > 2
+  const height = wide ? RUNS_CHART_HEIGHT + (keyWraps ? KEY_ROW_HEIGHT : 0) : RUNS_PHONE_HEIGHT
   const body =
     view.kind === 'bars' ? (
       <ChartSeat title={view.title} height={height}>

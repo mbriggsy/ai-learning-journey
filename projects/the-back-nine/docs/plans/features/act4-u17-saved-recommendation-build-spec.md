@@ -75,7 +75,7 @@ refusal (`RothLever.tsx line 49 at 7f56682e9`).
 
 `Result.tsx` derives the anchor from `startCalendarYear`, which is the plan's **BUILD** year (written once
 at `memoryModel.ts:620`, never re-anchored, survives every re-save). Four separate comments already forbade
-attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:184`, `copy.ts:7798`,
+attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:184`, `copy.ts:7827`,
 `FuckOffDate.tsx line 112 at 95c715e19`) — and the band's `'saved'` label did exactly that.
 
 - **Renamed** `elapsedPlanYears` → **`yearsSincePlanBuilt`**, with zero orphans left behind, and every
@@ -154,7 +154,7 @@ Shipped 2026-07-25, commit `e4754134`, CI green by explicit run id 30136387827.
   `offsetHasPassed(year − startCalendarYear, yearsSincePlanBuilt)` (`RothLever.tsx lines 47-49 at 7f56682e9`) — one strict
   compare covers both "before the build year" and "already passed", and no second comparator was
   authored. It renders through the R19 `FieldError` grammar with the earliest startable year QUOTED
-  (`errRothStartPast`, `RothLever.tsx line 275 at 7f56682e9`, joined `SlottedErrorKey` at `copy.ts:2836`). The fresh default
+  (`errRothStartPast`, `RothLever.tsx line 275 at 7f56682e9`, joined `SlottedErrorKey` at `copy.ts:2865`). The fresh default
   start seeds the WALL year (build + clock), so an aged vault never pre-fills the exact start the write
   side refuses.
 - **"Suppress when unanchored" was satisfied STRUCTURALLY, not by a dead arm.** `savedAnchor` is REQUIRED
@@ -356,8 +356,8 @@ before any code was written (v1 five P0s, v2 two P0s, four lenses all `holds=fal
 
 **The survivor case was a hard constraint**, and it is what shaped the refusal set: the recovery-unlocked
 session cannot persist, and a gesture whose commit cannot persist is a lie. **`writable()` is not the seam**
-— it is a module-PRIVATE closure (`session.ts:420`) absent from the `VaultSession` interface, so the UI
-cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:784`) is a last-resort
+— it is a module-PRIVATE closure (`session.ts:480`) absent from the `VaultSession` interface, so the UI
+cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:940`) is a last-resort
 backstop rather than a gate. The two non-writable states are detected separately:
 
 - **recovery-unlocked survivor** → `session.status() === 'recovery-unlocked'` (`IntakeApp.tsx:684-692`).
@@ -378,7 +378,7 @@ S3 built the whole substrate and S4 deliberately declined the copy; both created
 original thirteen lines could not name.
 
 **The copy register landed here, not in S4** (see S4 for why). It shipped as two families — the save
-GESTURE (`recommendSave*`) and the saved-record CARD (`recommendRecord*`), `copy.ts:2197-2320` — modelled on
+GESTURE (`recommendSave*`) and the saved-record CARD (`recommendRecord*`), `copy.ts:2226-2349` — modelled on
 `recommendStale{Heading,Body,ReopenCta}` and on `RecommendationSurface.tsx line 378-385 at b69c28483`'s render shape, the
 `role="status"` card with heading, body and re-open button. `recommendRecordReopenCost` names the re-open's
 cost the way the pending label does: *"This can take a few minutes."* Exactly one key in either family may
@@ -501,9 +501,9 @@ A **new, stateless** plant for the arrived household — the aged surface's cold
   fixed 2026-07-30/31 (the Roth door calling an executed conversion a typo, `d8f35d8c`; the lever refusal
   denying a date the same screen plots, `72d638d9`; the premise line contradicting its own axis,
   `d5e7b466`; and the band flip onto the lifestyle crown, `8d4d4e58`). A fifth followed: **Cards 6–7's
-  record-card verb is closed too** — the showing-verb was replaced 2026-07-31 (`532cad82`; `copy.ts:2427`
+  record-card verb is closed too** — the showing-verb was replaced 2026-07-31 (`532cad82`; `copy.ts:2456`
   now reads "It may no longer fit the two of you.", with a standing prohibition on ever restoring it at
-  `copy.ts:2389-2426`), and the false "still matches" holds line 2026-08-03 (`bd851f24`; `copy.ts:2388`).
+  `copy.ts:2418-2455`), and the false "still matches" holds line 2026-08-03 (`bd851f24`; `copy.ts:2417`).
   Card 1's two-odds collision remains open, as does the OTHER half of Cards 6–7 — naming the strategy on
   the holds face, Briggsy's own ruling, carried in the register as "The saved-record card does not name
   the strategy".
@@ -597,7 +597,7 @@ review those as their own unit.
 
 **Who:** red team, conceded by honesty-hawk, architect, craftsman and fiduciary-advisor; **opposed** by the
 security engineer on survivor-stranding grounds — `writable()` is false for the recovery-unlocked session
-(`session.ts:420`), so withholding her answer until she re-confirms strands the reader R17/R18 exist to
+(`session.ts:480`), so withholding her answer until she re-confirms strands the reader R17/R18 exist to
 protect.
 
 **What would flip it:** the `?vault=datearrived` walk showing a reader treat the aged fan as priced on

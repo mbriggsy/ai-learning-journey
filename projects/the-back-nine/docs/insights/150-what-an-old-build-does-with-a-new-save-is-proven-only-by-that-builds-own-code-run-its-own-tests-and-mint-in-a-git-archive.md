@@ -36,8 +36,8 @@ Two `git archive` copies of `projects/the-back-nine` in the memory folder `b9-sc
   (`scenarioCodec.test.ts`, `backup.test.ts`, `UnlockScreen.test.tsx`): 134 of 134 and 173 of 173 tests, exit 0 —
   whole-suite counts; four of those tests are the pins. No old test pinned that unlock refuses BEFORE it loads the
   plan (the UnlockScreen pin mocks the unlock), so that order came from a read of each build's own source, the same
-  lines at both commits: `session.ts` returns `newer-version` at `:620`, before it loads the plan (`:464`) and takes
-  the writer's seat (`:467`); recovery at `:518`, before `:533` / `:539`; `backup.ts` restore at `:256`, before its one
+  lines at both commits: `session.ts` returns `newer-version` at `:712`, before it loads the plan (`:464`) and takes
+  the writer's seat (`:467`); recovery at `:518`, before `:533` / `:539`; `backup.ts` restore at `:258`, before its one
   write (`:209`).
 - **New reader, old save (U6).** One script kept outside both copies, `mint-v3.mts`, runs from inside each copy
   (under the shared `tsx`) and imports from the folder it runs in, so each run uses that build's own code: it mints

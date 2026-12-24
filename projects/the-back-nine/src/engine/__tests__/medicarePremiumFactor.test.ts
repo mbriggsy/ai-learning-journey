@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { medicareChargeForYear, overlayYearContext, type MedicareChargeInputs } from '@engine/taxOverlay'
+import { irmaa } from '@engine/constants'
 import { boundPartBPricingSchedule } from '@engine/healthOverlay'
 import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import type { SimulationParams } from '@shared/model'
@@ -36,7 +37,7 @@ const bill = (magi: number, premiumFactor: number | undefined, bound: boolean) =
 describe('one Medicare year by hand, 2026, a couple both enrolled', () => {
   for (const bound of [true, false]) {
     it(`${bound ? 'the run’s own schedule' : 'the one-year binding (the money picture’s path)'}: the premium and the surcharge at 20% more`, () => {
-      const base = 202.9 * 12 * 2 // $4,869.60
+      const base = (20_290 / 100) * 12 * 2 // $4,869.60, the premium in cents
       const surcharge = (81.2 + 14.5) * 12 * 2 // $2,296.80
       expect(bill(60_000, undefined, bound).cost).toBeCloseTo(base, 6)
       expect(bill(60_000, F, bound).cost).toBeCloseTo(5_843.52, 6)
@@ -45,7 +46,7 @@ describe('one Medicare year by hand, 2026, a couple both enrolled', () => {
       expect(dear.cost).toBeCloseTo(8_599.68, 6)
       expect(dear.surcharge).toBeCloseTo(2_756.16, 6)
       // The income lines never move: income at the first line ($218,000 for a couple) still pays no surcharge.
-      expect(bill(218_000, F, bound).surcharge).toBe(0)
+      expect(bill(irmaa.value.tiers[0]!.mfjMagiThreshold, F, bound).surcharge).toBe(0)
     })
   }
 })

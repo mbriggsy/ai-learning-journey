@@ -167,7 +167,7 @@ describe('the health premiums stress: every premium the run charges, and nothing
     // One person at 300% of the 2025 poverty line, $15,650: income $46,950, and Rev. Proc. 2025-25 has them pay 9.96% of it
     // toward the benchmark plan, $4,676.22. The discount is the benchmark less that. Benchmark $12,000: the discount is
     // $7,323.78. At 20% more it is $14,400 − $4,676.22 = $9,723.78.
-    const net = (premium: number, benchmark: number) => premium - Math.min(premium, slidingScalePtc(46_950, benchmark, 15_650, acaApplicablePercentage.value))
+    const net = (premium: number, benchmark: number) => premium - Math.min(premium, slidingScalePtc(46_950, benchmark, 46_950 / 3, acaApplicablePercentage.value))
     expect(net(12_000, 12_000)).toBeCloseTo(4_676.22, 6)
     expect(net(10_000, 12_000)).toBeCloseTo(2_676.22, 6)
     const run = applyStress(health, { id: 'health-premiums', size: 20 }, spineFacts(health))

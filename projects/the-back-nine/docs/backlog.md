@@ -5222,6 +5222,7 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
   - `dateshort`: 70.48 all three ways. Pay of $30,000 is under every line.
   - Every other dated seed whose steps moved, at the last stop: up to 0.17 in 100 (`datesavedtypedsticky`, 66.56 to 66.73).
   - Two made-up couples whose date sits near a line: the date holds on both; odds at it 85.48 to 85.69 and 85.62 to 85.69, and up to 0.33 at another stop.
+  - On the code that landed, after rows v33 to v36: `date` 86.25 to 86.36. One of 68 on Medicare beside one of 60 paid $240,000 who puts $30,000 in before tax: 84.91 to 85.13 at the last stop tested, so a couple with no date gets one, 2036.
   - The brief's bar was 0.05 in 100 or a moved date, so the first half was built.
   - The recheck was modelled as: a bill after the last stop that looks back at a working year reads the first year without pay instead. The first year's own bill, which would read its own year, was read as the look-back year with its pay taken out, so these figures are its most.
 - **D7.** USE the deferrals already entered. The recheck is the household's to file: model it with a plain line that they must file the form, or ASK whether they will (his call). A deliberately high stand-in for a figure the tool holds is itself a gap under D7, so R33's "conservatively-high" words change in the same commit.

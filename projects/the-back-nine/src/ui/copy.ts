@@ -10140,12 +10140,15 @@ export const slots = {
   balanceSheetTotal: (total: string): string => `Your invested accounts total ${total}`,
   // Balance Sheet → History (lane-i).
   balanceHistoryPoint: (day: string, total: string): string => `${day}: ${total}`,
-  balanceHistoryOnly: (day: string, total: string): string =>
-    `Your accounts held ${total} on ${day}. The next point comes in a later month, when you enter a balance or delete an account.`,
-  balanceHistoryJoined: (account: string, balance: string): string => `First balance for ${account}: ${balance}`,
+  /** `whole`: every account is in the total; else the lines under it name the ones that aren't. */
+  balanceHistoryOnly: (day: string, total: string, whole: boolean): string =>
+    `${whole ? 'Your accounts' : 'The accounts counted here'} held ${total} on ${day}. The next point comes in a later month, when you enter a balance or delete an account.`,
+  balanceHistoryJoined: (account: string, balance: string): string => `First counted here: ${account}, ${balance}`,
   balanceHistoryLeft: (account: string, balance: string): string => `Deleted ${account}, which held ${balance}`,
   balanceHistoryUndated: (accounts: readonly string[]): string =>
-    `B9 has no date for the balance of ${andList(accounts)}, so ${accounts.length > 1 ? 'they aren’t' : 'it isn’t'} counted here.`,
+    `${upperFirst(andList(accounts))} ${accounts.length > 1 ? 'have balances' : 'has a balance'} with no date. ${accounts.length > 1 ? 'They aren’t' : 'It isn’t'} counted here.`,
+  balanceHistoryCleared: (accounts: readonly string[]): string =>
+    `${upperFirst(andList(accounts))} ${accounts.length > 1 ? 'have no balance' : 'has no balance'} today. History counts an earlier one.`,
   balanceHistoryDeletedMeta: (group: string, day: string, balance: string): string => `${group}. Deleted ${day}. It last held ${balance}.`,
   balanceHistoryForget: (account: string): string => `Delete ${account} from your history`,
   balanceHistoryForgetAsk: (account: string): string => `Delete ${account} from your history? Every total from before you deleted the account goes down by what it held.`,

@@ -86,10 +86,10 @@ describe('the history of what the accounts held', () => {
     expect(balanceHistory([undated]).points).toEqual([])
   })
 
-  it('each balance is rounded, then summed; a list saved out of order is read in order', () => {
+  it('each balance is rounded, then summed; a list saved out of order is read in order, and today’s balance is the newest whatever the clock said', () => {
     const cents = (id: string): EnteredAccount => ({ id, ownerIndex: 0, kind: 'hsa', valueToday: 10.4, balanceAsOf: day(2026, 3, 1) })
     expect(shown(balanceHistory([cents('1'), cents('2'), cents('3')]))).toEqual([['2026-03-01', 30]])
     const swapped: EnteredAccount = { id: 's', ownerIndex: 0, kind: 'hsa', valueToday: 3, balanceAsOf: day(2026, 2, 1), pastBalances: [{ asOf: day(2026, 3, 1), valueToday: 2 }, { asOf: day(2026, 1, 1), valueToday: 1 }] }
-    expect(shown(balanceHistory([swapped]))).toEqual([['2026-01-01', 1], ['2026-02-01', 3], ['2026-03-01', 2]])
+    expect(shown(balanceHistory([swapped]))).toEqual([['2026-01-01', 1], ['2026-02-01', 3]])
   })
 })

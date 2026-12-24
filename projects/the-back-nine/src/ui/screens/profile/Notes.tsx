@@ -2,20 +2,21 @@
  * src/ui/screens/profile/Notes.tsx: Profile → Notes: one box where he writes why a number is what it is
  * (`ScenarioDraft.planNotes`), saved with the plan.
  *
- * NO SAVE BUTTON OF ITS OWN. The box writes the plan when he leaves it, as every box in the app does, and the plan's own Save
- * holds it from there. A page Save would lose typed words on any menu press, because moving between pages asks nothing.
- * While the words on screen are not in the plan yet, the leave guard is up (`useUnsavedBufferHold`).
+ * NO SAVE BUTTON OF ITS OWN. The box writes the plan when he leaves it, or leaves the page by any way (the browser's Back
+ * moves no focus), and the plan's own Save holds it from there. A page Save would lose typed words on any menu press,
+ * because moving between pages asks nothing. So nothing in the app asks before he leaves; only a reload or a closed tab
+ * can lose words still being typed, and the browser's own warning guards that (`useUnloadGuard`).
  *
  * NO RUN. `model.update` alone, never a drawer's Save, which asks for a new answer: no run reads the notes.
  *
  * His words are drawn as text, never as HTML, and kept as typed. Blank is absence.
  */
-import { useState, type Ref } from 'react'
-import { bufferMoved, useUnsavedBufferHold } from '@intake/unsavedBuffer'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { PLAN_NOTES_MAX } from '@shared/nameBounds'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { PageFrame, TextArea } from '../../kit'
+import { useUnloadGuard } from '../../unloadGuard'
 
 export function withPlanNotes(d: ScenarioDraft, text: string): ScenarioDraft {
   const { planNotes: _was, ...rest } = d
@@ -35,11 +36,16 @@ export function Notes({ headingRef, title, draft, model, readOnly }: NotesProps)
   // What he is typing; null while the box shows the plan's own notes.
   const [typed, setTyped] = useState<string | null>(null)
   const text = typed ?? saved
-  useUnsavedBufferHold(!readOnly && bufferMoved(text, saved))
+  useUnloadGuard(!readOnly && text !== saved)
   const commit = () => {
-    if (typed !== null && typed !== saved) model.update((d) => withPlanNotes(d, typed))
+    if (!readOnly && typed !== null && typed !== saved) model.update((d) => withPlanNotes(d, typed))
     setTyped(null)
   }
+  const latest = useRef(commit)
+  useEffect(() => {
+    latest.current = commit
+  })
+  useEffect(() => () => latest.current(), [])
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="profile-notes">
       <PageFrame bare title={title} headingRef={headingRef} intro={copy.planNotesIntro}>

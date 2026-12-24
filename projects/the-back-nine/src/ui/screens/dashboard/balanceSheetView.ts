@@ -161,12 +161,16 @@ function historyView(d: ScenarioDraft, readOnly: boolean): BalanceHistoryView {
     name: a.name,
     meta: slots.balanceHistoryDeletedMeta(copy[INVESTED_LABEL[KIND_TO_BUCKET[a.kind]]], formatEpochDay(a.deletedOn), dollars(Math.round(a.balances.reduce((x, y) => (y.asOf >= x.asOf ? y : x)).valueToday))),
   }))
-  // An account still owing its balance, with none before it either, is on no point.
-  const owed = d.enteredAccounts.filter((a) => owesBalance(a) && a.pastBalances === undefined).map((a) => accountName(d, a))
+  // What the totals leave out, by name: an account with money and no day, and one that has never had a balance. One whose
+  // balance he cleared still counts at its last kept one, and is named for that.
+  const owing = d.enteredAccounts.filter(owesBalance)
+  const never = owing.filter((a) => a.pastBalances === undefined).map((a) => accountName(d, a))
+  const cleared = owing.filter((a) => a.pastBalances !== undefined).map((a) => accountName(d, a))
+  const leftOut = [...(undated.length > 0 ? [slots.balanceHistoryUndated(undated.map((a) => accountName(d, a)))] : []), ...(never.length > 0 ? [slots.balancesOwedLine(never)] : [])]
   return {
     kind: 'points',
     title: copy.balanceHistoryTitle,
-    only: several ? null : slots.balanceHistoryOnly(formatEpochDay(last.day), dollars(last.total)),
+    only: several ? null : slots.balanceHistoryOnly(formatEpochDay(last.day), dollars(last.total), leftOut.length === 0),
     chart:
       !several || lattice.intervals < 1
         ? null
@@ -196,11 +200,11 @@ function historyView(d: ScenarioDraft, readOnly: boolean): BalanceHistoryView {
           .reverse()
       : [],
     notes: [
+      ...leftOut,
+      ...(cleared.length > 0 ? [slots.balanceHistoryCleared(cleared)] : []),
       ...(several ? [copy.balanceHistoryKeeps, copy.balanceHistoryChange] : []),
       copy.balanceHistoryDollars,
       copy.balanceHistoryLeavesOut,
-      ...(undated.length > 0 ? [slots.balanceHistoryUndated(undated.map((a) => accountName(d, a)))] : []),
-      ...(owed.length > 0 ? [slots.balancesOwedLine(owed)] : []),
       ...(gone.some((a) => KIND_TO_BUCKET[a.kind] === 'taxable') ? [copy.investBucketTaxableHolds] : []),
     ],
     deleted,

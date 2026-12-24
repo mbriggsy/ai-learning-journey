@@ -8227,7 +8227,7 @@ for (const size of RC12_SIZES) {
       await enterBalance(page, 'buckets', size.phone)
       await enter(epochDay(3, 10), { 0: '400000', 1: '300000', 2: '100000' })
       await history()
-      await expect(page.locator('[data-history-only]')).toHaveText(slots.balanceHistoryOnly('March 10, 2026', '$800,000'))
+      await expect(page.locator('[data-history-only]')).toHaveText(slots.balanceHistoryOnly('March 10, 2026', '$800,000', true))
       await expect(page.locator(HISTORY_CHART)).toHaveCount(0)
 
       await enter(epochDay(6, 20), { 0: '450000' })

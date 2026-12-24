@@ -4,7 +4,6 @@ import '@testing-library/jest-dom/vitest'
 import { useSyncExternalStore } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { PLAN_NOTES_MAX } from '@shared/nameBounds'
 import { scenarioIdentityKey } from '@shared/model'
 import { copy, slots } from '../../../copy'
@@ -21,24 +20,33 @@ function open(planNotes?: string, readOnly = false) {
     const { draft } = useSyncExternalStore(model.subscribe, model.getSnapshot)
     return <Notes headingRef={null} title={copy.shellPageNotes} draft={draft} model={model} readOnly={readOnly} />
   }
-  render(<Page />)
-  return { model, recompute, box: () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: copy.planNotesLabel }) }
+  const { unmount } = render(<Page />)
+  /** Whether a reload would be stopped by the browser's own warning. */
+  const guarded = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  return { model, recompute, unmount, guarded, box: () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: copy.planNotesLabel }) }
 }
 
 describe('Notes', () => {
-  it('typing holds the leave guard; leaving the box writes the plan as typed, asks for no run, and drops the guard', () => {
-    const { model, recompute, box } = open()
+  it('typing guards a reload; leaving the box writes the plan as typed, asks for no run, and drops the guard', () => {
+    const { model, recompute, box, guarded } = open()
     const text = 'Pay stub of March.\n\n  <b>Bonus</b> left out. '
     fireEvent.change(box(), { target: { value: text } })
-    expect(unsavedBuffersHeld()).toBe(1)
+    expect(guarded()).toBe(true)
     expect('planNotes' in model.getSnapshot().draft).toBe(false)
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect('planNotes' in model.getSnapshot().draft, 'Enter is a new line, never a commit').toBe(false)
     fireEvent.blur(box())
     expect(model.getSnapshot().draft.planNotes).toBe(text)
     expect(box().value).toBe(text)
-    expect(unsavedBuffersHeld()).toBe(0)
+    expect(guarded()).toBe(false)
     expect(recompute).not.toHaveBeenCalled()
+  })
+
+  it('leaving the page with the cursor still in the box (the browser’s Back) keeps the words', () => {
+    const { model, box, unmount } = open()
+    fireEvent.change(box(), { target: { value: 'half a tho' } })
+    unmount()
+    expect(model.getSnapshot().draft.planNotes).toBe('half a tho')
   })
 
   it('a note counts as unsaved work; cleared or left blank, the plan is the one it was', () => {

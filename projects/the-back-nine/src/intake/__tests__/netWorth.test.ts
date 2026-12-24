@@ -132,6 +132,11 @@ describe('net worth today, and the figures off a run', () => {
     expect(askHomesAgain(some, { ...some, oneTimeInflows: [] }).homeKept).toEqual(some.homeKept)
   })
 
+  it('off the key of a run: past months go too', () => {
+    const plain = plan(sale())
+    expect(withoutHomeWorth({ ...plain, pastSpending: { categories: [], months: [] } })).toEqual(withoutHomeWorth(plain))
+  })
+
   it('off the key of a run: both figures go and nothing else, and a plan with neither is the same object', () => {
     const { nextHomeReal: _next, ...bare } = sale()
     expect(withoutHomeWorth({ ...plan(sale()), homeKept: { worthReal: 1, asOf: 1 } })).toEqual(plan(bare as OneTimeHomeSale))

@@ -1879,20 +1879,21 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     if (!minted.ready) throw new Error(minted.detail)
     expect((await session.save(minted.scenario)).ok).toBe(true)
     const raw = await diskPlaintext(db, PASSPHRASE)
-    // The typed literal, read raw (insight 151): the bytes a version-42 build writes (41 until the schema-v42 bump).
-    expect(raw.schemaVersion).toBe(42)
+    // The typed literal, read raw (insight 151): the bytes a version-43 build writes (42 until the schema-v43 bump).
+    expect(raw.schemaVersion).toBe(43)
     expect(raw.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect('workingYearLeftOver' in raw, 'an unanswered plan is written with no answer key').toBe(false)
     await session.lock()
   })
 
   // Two saved-shape steps that landed together: each field must come back beside the others, and only the cut reaches a run.
-  it('a plan with a Social Security cut, notes, a home’s worth and a deleted account saves, reloads and opens as typed, twice', async () => {
+  it('a plan with a Social Security cut, notes, a home’s worth, past months and a deleted account saves, reloads and opens as typed, twice', async () => {
     const typed = {
       ...DEV_SEEDS.retired,
       socialSecurityCutPct: 20,
       planNotes: 'Pay stub of March.\n\n  The bonus is left out.',
       homeKept: { worthReal: 0, asOf: 20_800 },
+      pastSpending: { categories: [{ n: 1, name: 'Lawn care' }], months: [{ month: '2026-11', finished: true, spent: [[1, 90]] }] },
       deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_800, balances: [{ asOf: 20_445, valueToday: 88_000 }] }],
     } as const
     const reopened = async (db: VaultDb) => {
@@ -1904,14 +1905,14 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
       if (!opened.ok) throw new Error(opened.detail)
       return { session, draft: opened.draft }
     }
-    const { socialSecurityCutPct, planNotes, deletedAccounts } = typed
+    const { socialSecurityCutPct, planNotes, deletedAccounts, pastSpending } = typed
     const first = scenarioFromDraft(typed)
     if (!first.ready) throw new Error(first.detail)
     const db = await vaultHolding(first.scenario)
     const { session, draft } = await reopened(db)
-    expect(draft).toMatchObject({ socialSecurityCutPct, planNotes, deletedAccounts })
+    expect(draft).toMatchObject({ socialSecurityCutPct, planNotes, deletedAccounts, pastSpending })
     expect(draft.people.map((p) => p.pia), 'the benefits stay as entered').toEqual(typed.people.map((p) => p.pia))
-    const { planNotes: _n, deletedAccounts: _d, ...cutOnly } = draft
+    const { planNotes: _n, deletedAccounts: _d, pastSpending: _p, ...cutOnly } = draft
     const { socialSecurityCutPct: _c, ...uncut } = draft
     expect(buildSpineParams(draft)).toEqual(buildSpineParams(cutOnly))
     expect(buildSpineParams(draft)).not.toEqual(buildSpineParams(uncut))
@@ -1949,7 +1950,7 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     const raw = await diskPlaintext(db, PASSPHRASE)
     const before = v5 as unknown as Record<string, unknown>
     // The typed literal, read raw (insight 151).
-    expect(raw.schemaVersion).toBe(42)
+    expect(raw.schemaVersion).toBe(43)
     // An id on every account and line, and on every account the day its balance was entered (schema version 29, the open's
     // fill from the plan's own `savedAt`) — and each entry is otherwise the version-5 entry, key for key.
     const rawAccounts = raw.enteredAccounts as Record<string, unknown>[]

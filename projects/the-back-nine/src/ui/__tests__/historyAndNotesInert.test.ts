@@ -12,14 +12,15 @@ import { exposureForDraft } from '../stalenessExposure'
 import { tableRequestsOn } from '../workbench/tableRun'
 
 /**
- * The accounts he deleted, his notes and what a home is worth to net worth (his own, and a sale's next one) reach no run: on every dev seed and every aged plant, the run's input, the ranking's
+ * What past months cost, the accounts he deleted, his notes and what a home is worth to net worth (his own, and a sale's next one) reach no run: on every dev seed and every aged plant, the run's input, the ranking's
  * request, both year tables' requests and the staleness read are the same bytes with those fields and without. No engine
  * runs here: these are the inputs.
  */
-const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts' | 'homeKept'> = {
+const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts' | 'homeKept' | 'pastSpending'> = {
   planNotes: 'Pay stub of March.',
   homeKept: { worthReal: 350_000, asOf: 20_810 },
   deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_800, balances: [{ asOf: 20_445, valueToday: 88_000 }] }],
+  pastSpending: { categories: [{ n: 1, name: 'Lawn care' }, { n: 2, name: 'Medical', medical: true }], months: [{ month: '2026-11', finished: true, spent: [[1, 90], [2, 45_000]] }] },
 }
 
 const withNextHome = (d: ScenarioDraft): ScenarioDraft =>
@@ -62,14 +63,14 @@ function inputsOf(d: ScenarioDraft) {
   return { run: JSON.stringify(isDateRoute(d) ? buildDateInput(d) : buildSpineParams(d)), solve: JSON.stringify(solve), tables: JSON.stringify(tables), exposure: JSON.stringify(exposureForDraft(d)) }
 }
 
-describe('the deleted accounts and the notes reach no run', () => {
+describe('the deleted accounts, the notes and the past months reach no run', () => {
   it('every seed and plant builds the same inputs with them and without; $1 more in an account moves them, so the check can fail', () => {
     const moved = { run: 0, solve: 0, tables: 0 }
     for (const [key, d] of drafts) {
       const plain = inputsOf(d)
       expect(inputsOf(withNextHome({ ...d, ...BOTH })), key).toEqual(plain)
-      // Nor the key of a run on the side: the draft less the home figures is the draft (`withoutHomeWorth`).
-      expect(draftIdentityKey(withoutHomeWorth(withNextHome({ ...d, homeKept: BOTH.homeKept! }))), key).toBe(draftIdentityKey(d))
+      // Nor the key of a run on the side: the draft less the home figures and the past months is the draft (`withoutHomeWorth`).
+      expect(draftIdentityKey(withoutHomeWorth(withNextHome({ ...d, homeKept: BOTH.homeKept!, pastSpending: BOTH.pastSpending! }))), key).toBe(draftIdentityKey(d))
       const [first, ...rest] = d.enteredAccounts
       if (first?.valueToday === undefined) continue
       const dollar = inputsOf({ ...d, enteredAccounts: [{ ...first, valueToday: first.valueToday + 1 }, ...rest] })

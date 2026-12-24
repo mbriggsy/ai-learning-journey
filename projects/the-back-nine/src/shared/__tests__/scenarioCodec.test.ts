@@ -613,6 +613,21 @@ const WITH_V42: CurrentScenario = {
     care: true,
   },
 }
+/** Version 43: what past months cost. Made up. One category's line is gone; one month is not finished. */
+const WITH_V43: CurrentScenario = {
+  ...WITH_V42,
+  pastSpending: {
+    categories: [
+      { n: 1, name: 'Groceries', lineId: 'line-gone' },
+      { n: 2, name: 'Medical costs you pay yourself', medical: true },
+      { n: 5, name: 'Lawn care', hidden: true },
+    ],
+    months: [
+      { month: '2026-10', finished: true, spent: [[1, 860], [2, 0], [5, 90]] },
+      { month: '2026-11', spent: [[1, 412]] },
+    ],
+  },
+}
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -814,13 +829,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'pastSpending']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'pastSpending']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1727,8 +1742,8 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  // The schema-v42 bump's own literal (lane tax-b5). Under a reverted constant (41) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 42: a plan labeled with the literal 42 decodes as version 42, each question answered, blank or $0', () => {
+  // The schema-v42 bump's own literal (lane tax-b5).
+  it('THE ABSOLUTE PIN AT 42: a plan labeled with the literal 42 opens in this build, each question answered, blank or $0', () => {
     for (const taxDeductions of [
       WITH_V42.taxDeductions!,
       {},
@@ -1740,7 +1755,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
       const decoded = decodeScenario(asVersion(plan, 42))
       expect(decoded.ok, 'a version-42 save must open in this build and in every later one').toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(42)
+      expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
       expect(decoded.droppedAtoms).toEqual([])
       expect(decoded.scenario).toEqual(plan)
     }
@@ -1771,6 +1786,58 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
         ok: false,
         reason: 'corrupt',
         detail: `scenario.taxDeductions: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  // The schema-v43 bump's own literal (what past months cost). Under a reverted constant (42) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 43: a plan labeled with the literal 43 decodes as version 43, its past months byte for byte', () => {
+    const decoded = decodeScenario(asVersion(WITH_V43, 43))
+    expect(decoded.ok, 'a version-43 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(43)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V43)
+  })
+
+  it('what past months cost: each number, name and month checked, each list with its limit, and no amount without its category', () => {
+    const category = (edit: Obj) => mutated(WITH_V43, (o) => { Object.assign(((o.pastSpending as Obj).categories as Obj[])[1]!, edit) })
+    const month = (edit: Obj) => mutated(WITH_V43, (o) => { Object.assign(((o.pastSpending as Obj).months as Obj[])[1]!, edit) })
+    const whole = (edit: Obj) => mutated(WITH_V43, (o) => { o.pastSpending = { ...(o.pastSpending as Obj), ...edit } })
+    for (const [bytes, field] of [
+      [category({ n: 0 }), 'categories[1].n: expected 1 or more'],
+      [category({ n: 1.5 }), 'categories[1].n: expected an integer'],
+      [category({ n: 1 }), "categories[1].n: 1 is another category's"],
+      [category({ name: '  ' }), 'categories[1].name: a name is never blank'],
+      [category({ name: 'x'.repeat(201) }), 'categories[1].name: 201 characters'],
+      [category({ lineId: 'line-1' }), "categories[1]: a category is a line's or the medical costs', never both"],
+      [category({ hidden: false }), 'categories[1].hidden: expected true'],
+      [mutated(WITH_V43, (o) => { ((o.pastSpending as Obj).categories as Obj[])[2]!.medical = true }), 'categories[2].medical: another category'],
+      [month({ month: '2026-13' }), 'months[1].month: expected a month'],
+      [month({ month: '2026-1' }), 'months[1].month: expected a month'],
+      [month({ month: '2026-10' }), 'months[1].month: 2026-10 is here twice'],
+      [month({ finished: false }), 'months[1].finished: expected true'],
+      [month({ spent: [[1]] }), 'months[1].spent[0]: expected a category'],
+      [month({ spent: [[3, 10]] }), 'months[1].spent[0]: no category has the number 3'],
+      [month({ spent: [[1, 10], [1, 20]] }), 'months[1].spent[1]: the category 1 is in this month twice'],
+      [month({ spent: [[1, 10.5]] }), 'months[1].spent[0]: expected whole dollars'],
+      [month({ spent: [[1, -1]] }), 'months[1].spent[0]: expected whole dollars'],
+      [month({ spent: [[1, null]] }), 'months[1].spent[0]: expected whole dollars'],
+      [month({ spent: [[1, 1_000_000_001]] }), 'months[1].spent[0]: expected whole dollars'],
+      [whole({ categories: Array.from({ length: 201 }, (_, i) => ({ n: i + 1, name: 'x' })) }), 'categories: 201, over the 200 limit'],
+      [whole({ months: Array.from({ length: 1_201 }, (_, i) => ({ month: `${1900 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, spent: [] })) }), 'months: 1201, over the 1200 limit'],
+      [whole({ months: null }), 'months: expected an array'],
+    ] as const) {
+      expect(refusalOf(bytes), field).toContain(`scenario.pastSpending.${field}`)
+    }
+  })
+
+  it('a plan whose DISK label is 23, 37, 41 or 42 and that holds past months is refused as a writer bug naming them (insight 152)', () => {
+    for (const [label, plan] of [[42, WITH_V42], [41, WITH_V41], [37, WITH_V37], [23, WITH_V23]] as const) {
+      expect(decodeScenario(asVersion({ ...plan, pastSpending: WITH_V43.pastSpending! }, label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `scenario.pastSpending: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
       })
     }
   })
@@ -2419,7 +2486,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

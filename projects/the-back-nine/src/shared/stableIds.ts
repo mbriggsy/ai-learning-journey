@@ -18,7 +18,7 @@
  * (`src/ui/__tests__/draftFromScenario.test.ts` pins the built params byte-identical across the mint).
  * Not imported by `src/engine` (it reads entropy, which engine purity bans).
  */
-import type { BudgetLineItem, EnteredAccount, IncomeStream, KeptWhatIfV6, LoanRecord, OneTimeInflow, PurchaseRecord, WhatIfLeverKind, WhatIfLeverV6 } from './model'
+import type { BudgetLineItem, EnteredAccount, IncomeStream, KeptWhatIfV6, LoanRecord, OneTimeInflow, PastSpending, PurchaseRecord, WhatIfLeverKind, WhatIfLeverV6 } from './model'
 
 /** The plan fields ids live in or name — a structural slice both the persisted plan and the draft fit
  *  (`src/shared` may not import the store's draft type). */
@@ -30,6 +30,7 @@ export interface IdBearingPlan {
   readonly purchases?: readonly PurchaseRecord[]
   readonly incomeStreams?: readonly IncomeStream[]
   readonly keptWhatIfs?: readonly KeptWhatIfV6[]
+  readonly pastSpending?: PastSpending
 }
 
 /** The ids each lever kind points at. Exhaustive over the kinds (insight 147): a kind added later names its ids
@@ -75,6 +76,8 @@ export function idsInUse(plan: IdBearingPlan): Set<string> {
   for (const loan of plan.loans ?? []) out.add(loan.id)
   for (const p of plan.purchases ?? []) out.add(p.id)
   for (const s of plan.incomeStreams ?? []) if (s.id !== undefined) out.add(s.id)
+  // The line a past category belongs to, deleted or not: a new line under its id would take over that category's past.
+  for (const c of plan.pastSpending?.categories ?? []) if (c.lineId !== undefined) out.add(c.lineId)
   for (const k of plan.keptWhatIfs ?? []) {
     out.add(k.id)
     for (const lever of k.levers) {

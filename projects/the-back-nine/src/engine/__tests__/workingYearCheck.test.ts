@@ -7,7 +7,7 @@
  *
  * Every expected dollar figure is typed from the primaries by hand (DND 012), never read back through the
  * function under test: the 2026 single / joint brackets and standard deductions (Rev. Proc. 2025-32 Table 3,
- * §4.14), FICA's 6.2 % + 1.45 % (26 U.S.C. §3101), §86's worksheet (IRS Pub 915), and the earnings test's
+ * §4.14), 2027's from its own year on (Rev. Proc. 2026-35), FICA's 6.2 % + 1.45 % (26 U.S.C. §3101), §86's worksheet (IRS Pub 915), and the earnings test's
  * worked example re-derived in `earningsTest.test.ts`. Engine helpers appear only where a test pins WIRING
  * (which object, which year, which caller), never as the oracle for a figure. The one exception is the
  * canonical constants table (NC's and PA's rates, NC's deduction, the Trustees' CPI trend): it is READ, never
@@ -90,17 +90,20 @@ const recordingProbe = () => {
 //   payroll = 6.2 % × 40,000 + 1.45 % × 40,000 = 2,480 + 580 = 3,060 (§3101; deferrals stay FICA wages);
 //   cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 = −5,960 ⇒ a $5,960 shortfall in 2026
 //   (the 0.9 % line is nowhere near).
-// After 2026 the law raises the deduction and the brackets a little slower than prices, so in today's dollars each
-// keeps 0.9972 of the year before's value. 2027: $16,054.92 and $12,365.28, tax $1,906.10, short $5,966.10; 2028: tax
-// $1,912.19, short $5,972.19. `taxOnPay` and `shortBy` below are that arithmetic for any year.
+// 2027 has its own printed table (deduction $16,600, 10 % to $12,800), worth 1 ÷ 1.0241 of that in 2026 dollars, a little
+// MORE than 2026's: $16,209.35 and $12,498.78, tax $1,884.90, short $5,944.90. After it the law raises them a little slower
+// than prices, so each keeps 0.9972 of the year before's value. 2028: tax $1,891.05, short $5,951.05. `taxOnPay` and
+// `shortBy` below are that arithmetic for any year.
 // The draw is pre-tax (pre-tax-first): the portfolio funds T(34,000 + P) − T(34,000), and 17,900 + P stays
 // inside the 12 % bracket, so gross = 5,960 + 0.12 · gross ⇒ gross = 5,960 / 0.88 = $6,772.7272… in 2026.
 // ===========================================================================
+/** A printed tax figure in 2026 dollars, `t` years after 2026, by hand: 2026's own in 2026; from 2027 the 2027 table's (Rev.
+ *  Proc. 2026-35), brought back one year of prices (the Trustees' 2.41 %) and keeping 0.9972 of the year before's value. */
+const law = (printed2026: number, printed2027: number, t: number): number => (t === 0 ? printed2026 : (printed2027 / 1.0241) * 0.9972 ** (t - 1))
 /** Single, by hand, `t` years after 2026: the tax on ordinary income that ends inside the 12 % bracket. */
 const taxOnPay = (income: number, t: number): number => {
-  const keeps = 0.9972 ** t
-  const firstBand = 12_400 * keeps
-  return 0.1 * firstBand + 0.12 * (income - 16_100 * keeps - firstBand)
+  const firstBand = law(12_400, 12_800, t)
+  return 0.1 * firstBand + 0.12 * (income - law(16_100, 16_600, t) - firstBand)
 }
 /** The one earner's shortfall, by hand: what W, the deposits, payroll and the tax on the pay take beyond the $40,000. */
 const shortBy = (W: number, t: number): number => W + 6_000 + 3_060 + taxOnPay(34_000, t) - 40_000
@@ -150,11 +153,11 @@ const earnerParams = (over: {
 })
 
 describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the hand-derived shortfall ($5,960 in 2026), drawn through the order', () => {
-  it('each working year composes pay 40,000 · payroll 3,060 · tax on the pay 1,900 · deposits 6,000 · W 35,000 ⇒ short $5,960 in 2026, and by the tax’s few dollars more each year after', () => {
+  it('each working year composes pay 40,000 · payroll 3,060 · tax on the pay 1,900 · deposits 6,000 · W 35,000 ⇒ short $5,960 in 2026, and by that year’s own tax after it', () => {
     const rec = recordingProbe()
     dist(simulate(earnerParams({ W: 35_000 }), 7, { _workingYearProbe: rec.probe }))
     expect(rec.composed.map((c) => c.t)).toEqual([0, 1, 2, 0, 1, 2]) // 2 paths × 3 clamped years
-    expect([0, 1, 2].map((t) => cents(taxOnPay(34_000, t))), 'the hand figures').toEqual([190_000, 190_610, 191_219])
+    expect([0, 1, 2].map((t) => cents(taxOnPay(34_000, t))), 'the hand figures').toEqual([190_000, 188_490, 189_105])
     for (const { t, lines } of rec.composed) {
       expect(lines.pay).toBe(40_000)
       expect(lines.socialSecurity).toBe(0)
@@ -190,27 +193,25 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     // The fixture's money out before W is 3,060 + 1,900 + 6,000 = 10,960, so W = 40,000 − 10,960 = $29,040 leaves
     // cash at exactly $0 and W = $29,040.50 at −$0.50: the shortfall max(0, −cash) is 50¢, every cent of it a
     // cost the year must fund (R5) — never dropped as dust. Its draw is grossed up in the 12 % bracket like the
-    // $5,960 above: 0.50 / 0.88. Each later year is short by its own tax's few dollars more ($6.10, then $12.19).
+    // $5,960 above: 0.50 / 0.88. 2027's and 2028's lower tax ($15.10 and $8.95 under 2026's) leaves $14.60 and $8.45 over,
+    // so those years draw nothing.
     const rec = recordingProbe()
     const d = dist(simulate(earnerParams({ W: 29_040.5 }), 7, { _workingYearProbe: rec.probe }))
     expect(rec.drawn).toHaveLength(6)
     for (const year of rec.drawn) {
-      const short = [50, 660, 1_269][year.t]! / 100
-      expect(shortBy(29_040.5, year.t), 'the hand figure, to the cent').toBeCloseTo(short, 2)
+      expect(cents(shortBy(29_040.5, year.t)), 'the hand figure').toBe([50, -1_460, -845][year.t])
+      const short = [0.5, 0, 0][year.t]!
       expect(cents(year.shortfall)).toBe(cents(short))
       expect(cents(year.fundingNet), 'the need IS the shortfall').toBe(cents(short))
-      expect(year.grossWithdrawal).toBeCloseTo(shortBy(29_040.5, year.t) / 0.88, 6)
+      expect(year.grossWithdrawal).toBeCloseTo(short / 0.88, 6)
     }
-    const drawn = (shortBy(29_040.5, 0) + shortBy(29_040.5, 1) + shortBy(29_040.5, 2)) / 0.88
-    for (const lifetimeTax of d.taxAware!.lifetimeTaxPaidReal) expect(lifetimeTax).toBeCloseTo(0.12 * drawn, 6)
+    for (const lifetimeTax of d.taxAware!.lifetimeTaxPaidReal) expect(lifetimeTax).toBeCloseTo((0.12 * 0.5) / 0.88, 6)
     const even = recordingProbe()
     dist(simulate(earnerParams({ W: 29_040 }), 7, { _workingYearProbe: even.probe }))
     expect(even.composed.filter((c) => c.t === 0)).toHaveLength(2)
-    for (const { t, lines } of even.composed) expect(cents(lines.cash), `t=${t}`).toBe([0, -610, -1_219][t])
-    for (const year of even.drawn) {
-      if (year.t === 0) expect(year.grossWithdrawal).toBe(0)
-      else expect(year.grossWithdrawal, `t=${year.t}`).toBeCloseTo(shortBy(29_040, year.t) / 0.88, 6)
-    }
+    for (const { t, lines } of even.composed) expect(cents(lines.cash), `t=${t}`).toBe([0, 1_510, 895][t])
+    expect(even.drawn).toHaveLength(6)
+    for (const year of even.drawn) expect(year.grossWithdrawal, `t=${year.t}`).toBe(0)
   })
 
   it('both tracks of a budget run charge the SAME shortfall in each working year (R10)', () => {
@@ -412,7 +413,7 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     // Every year in ITS calendar year: NC's rate steps in 2027, and its deduction is frozen in nominal dollars,
     // so it shrinks by the price level — the closed form (1 + cpi)^n (the Trustees' near-term CPI average), an
     // independent path to the engine's running-product index. The federal tax is each year's own too (`taxOnPay`:
-    // $1,900, $1,906.10, $1,912.19; no SS, no senior bonus under 65).
+    // $1,900, $1,884.90, $1,891.05; no SS, no senior bonus under 65).
     const params = earnerParams({ W: 35_000 })
     const nc: SimulationParams = { ...params, overlay: { ...params.overlay!, retirementState: 'NC' } }
     const rec = recordingProbe()
@@ -429,7 +430,7 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
   it('a run whose pay covers W composes a shortfall of 0 and draws nothing for it; W absent composes nothing at all', () => {
     const covered = recordingProbe()
     dist(simulate(earnerParams({ W: 10_000 }), 7, { _workingYearProbe: covered.probe }))
-    // cash = 40,000 − 3,060 − 1,900 − 6,000 − 10,000 = 19,040 in 2026, then less the tax's few dollars more.
+    // cash = 40,000 − 3,060 − 1,900 − 6,000 − 10,000 = 19,040 in 2026, then by each year's own tax.
     expect(cents(-shortBy(10_000, 0)), 'the hand figure').toBe(1_904_000)
     for (const { t, lines } of covered.composed) expect(cents(lines.cash), `t=${t}`).toBe(cents(-shortBy(10_000, t)))
     for (const year of covered.drawn) {
@@ -491,7 +492,7 @@ describe('byte-identity: a W-present run with nothing short, nothing withheld an
       },
     })
     const { offsets, higherClaimOffset } = personOffsetsFor(base().people)
-    expect(earningsTestSchedule({ people: base().people, offsets, deathOffsets: [20, 20], higherClaimOffset, horizonYears: 20, priceShift: 0 })).toBe(NO_EARNINGS_TEST)
+    expect(earningsTestSchedule({ people: base().people, offsets, deathOffsets: [20, 20], higherClaimOffset, horizonYears: 20, priceShift: 0, startCalendarYear: 2026 })).toBe(NO_EARNINGS_TEST)
     // The presence companion (insight 029): this W does run the check — and composes a surplus, never a shortfall.
     // No left-over figure rides here, so the surplus is credited nowhere; a carried one would credit up to it in
     // each year everyone is alive (build 2's R8).
@@ -503,7 +504,8 @@ describe('byte-identity: a W-present run with nothing short, nothing withheld an
   })
 
   it('a worker the test DOES reach, whose pay sits under the lower exempt amount: a tested schedule that holds back nothing', () => {
-    // 60 in 2026, claiming at 62 while working to 64 on $20,000 — under 2026's $24,480, so the excess is 0.
+    // 60 in 2026, claiming at 62 while working to 64 on $20,000 — under every year's lower exempt amount
+    // (2026's $24,480; 2027's $24,958.50 in 2026 dollars), so the excess is 0.
     const lowPaid: PersonInputs = {
       sex: 'male', currentAge: 60, birthYear: 1966, retirementAge: 64,
       earnedIncomeReal: 20_000, pia: 24_000, socialSecurityClaimAge: 62,
@@ -527,7 +529,7 @@ describe('byte-identity: a W-present run with nothing short, nothing withheld an
       },
     })
     const { offsets, higherClaimOffset } = personOffsetsFor(base().people)
-    const schedule = earningsTestSchedule({ people: base().people, offsets, deathOffsets: [15], higherClaimOffset, horizonYears: 15, priceShift: 0 })
+    const schedule = earningsTestSchedule({ people: base().people, offsets, deathOffsets: [15], higherClaimOffset, horizonYears: 15, priceShift: 0, startCalendarYear: 2026 })
     expect(schedule.tested, 'the companion: the years at 62 and 63 ARE tested').toBe(true)
     if (schedule.tested) expect([...schedule.withheld].every((x) => x === 0)).toBe(true)
     objectIsEverywhere(simulate(base(5_000), 5), simulate(base(), 5))
@@ -627,7 +629,7 @@ describe('W_t on a survivor path (R9) — the sticky part held whole, the rest s
     }
     const { offsets, higherClaimOffset } = personOffsetsFor(couple.people)
     const at = (deaths: number[]) =>
-      cashTermsForYear(1, couple, offsets, deaths, higherClaimOffset, earningsTestSchedule({ people: couple.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 3, priceShift: 0 }))
+      cashTermsForYear(1, couple, offsets, deaths, higherClaimOffset, earningsTestSchedule({ people: couple.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026 }))
     expect(at([3, 3]).workingYearCheck?.workingYearCost).toBe(36_000)
     expect(at([1, 3]).workingYearCheck?.workingYearCost, 'the first died at the end of year 0').toBe(32_000)
     expect(at([1, 3]).workingYearCheck?.wagesByPerson).toEqual([0, 40_000])
@@ -773,10 +775,11 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
     expect(cents(owed.irmaaMagiP50)).toBe(2_240_328)
   })
 
-  it('(b) 2031 pays 12 × the benefits credited on the 36 in-plan months ($1,857.10 + $892.80), never the research’s $1,964 / $959', () => {
+  it('(b) 2031 pays 12 × the benefits credited on the 33 in-plan months ($1,821.40 + $870.50), never the research’s $1,964 / $959', () => {
+    // Nine months in 2026 and eight in each of 2027–2029 (`earningsTest.test.ts`'s worked example): 12 × 2,691.90 = $32,302.80.
     const credited = dist(simulate(couple(50_000), 4, { healthReadout: true })).healthReadout!.byYear
     expect(cents(credited[4]!.ssBenefitP50), '2030, the FRA year: uncredited').toBe(2_635_680)
-    for (const t of [5, 6, 7]) expect(cents(credited[t]!.ssBenefitP50), `year ${t}`).toBe(3_299_880)
+    for (const t of [5, 6, 7]) expect(cents(credited[t]!.ssBenefitP50), `year ${t}`).toBe(3_230_280)
     const twin = dist(simulate(couple(), 4, { healthReadout: true })).healthReadout!.byYear
     for (const t of [5, 6, 7]) expect(cents(twin[t]!.ssBenefitP50), `W-absent year ${t}`).toBe(2_635_680)
   })
@@ -799,8 +802,8 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
     expect(seed, 'a seed with that path exists').toBeGreaterThan(0)
     const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
     const horizon = Math.min(Math.max(...deaths), 8)
-    const own = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0 })
-    const noDeath = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0 })
+    const own = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: 2026 })
+    const noDeath = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026 })
     if (!own.tested || !noDeath.tested) throw new Error('expected both schedules tested')
     // The companion: after his death the path's own schedule pays her widow(er) benefit, never the couple's two.
     expect(own.paid[4]).not.toBe(noDeath.paid[4])
@@ -811,15 +814,16 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
 
   it('the survivor step-down reads each leg’s OWN schedule: a death while he works moves the drop by exactly what was held back', () => {
     // One path: he dies at the end of year 1 (death offset 2), so tStar = 2. The both-alive leg has him alive
-    // and working at 65 — held back to $8,596.20 under W, owed $26,356.80 without; the survivor leg pays her
-    // widow(er) benefit in both. So the W-present drop is smaller by exactly 26,356.80 − 8,596.20 = $17,760.60.
+    // and working at 65 in 2028 — held back to $8,836.60 under W (2027's exempt amount: `earningsTest.test.ts`), owed
+    // $26,356.80 without; the survivor leg pays her widow(er) benefit in both. So the W-present drop is smaller by exactly
+    // 26,356.80 − 8,836.60 = $17,520.20.
     const paths = [[2, 8]]
     const step = (W?: number) => {
       const p = couple(W, 'sampled')
       const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
       return survivorIncomeStepDownMonthlyReal(paths, 8, p, offsets, higherClaimOffset)
     }
-    expect(cents((step() - step(50_000)) * 12)).toBe(1_776_060)
+    expect(cents((step() - step(50_000)) * 12)).toBe(1_752_020)
   })
 
   it('through simulate, the survivor step-down is the composition on the run’s OWN per-path deaths — and is not the W-absent figure', () => {
@@ -837,12 +841,12 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
     expect(withW).not.toBe(absent.survivorConditioned!.incomeStepDownMonthlyReal)
   })
 
-  it('`net` reads the one paid figure too (R11): the credited retired years draw $40,000 − $32,998.80, never $40,000 − $26,356.80', () => {
+  it('`net` reads the one paid figure too (R11): the credited retired years draw $40,000 − $32,302.80, never $40,000 − $26,356.80', () => {
     const p = couple(50_000)
     const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
-    const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0 })
+    const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026 })
     for (const t of [5, 6, 7]) {
-      expect(cents(cashTermsForYear(t, p, offsets, [8, 8], higherClaimOffset, schedule).net), `year ${t}`).toBe(700_120)
+      expect(cents(cashTermsForYear(t, p, offsets, [8, 8], higherClaimOffset, schedule).net), `year ${t}`).toBe(769_720)
       expect(cents(cashTermsForYear(t, couple(), offsets, [8, 8], higherClaimOffset).net), `W-absent year ${t}`).toBe(1_364_320)
     }
   })
@@ -851,7 +855,7 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
     const pW = couple(50_000)
     const p0 = couple()
     const { offsets, higherClaimOffset } = personOffsetsFor(pW.people)
-    const noDeath = earningsTestSchedule({ people: pW.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0 })
+    const noDeath = earningsTestSchedule({ people: pW.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026 })
     if (!noDeath.tested) throw new Error('expected a tested schedule')
     expect(noDeath.withheld[0], 'the companion: the schedule holds money back').toBeGreaterThan(0)
     // By hand: budgetless, survivor ratio 0.75 on $40,000 — $2,500 a month alone, $3,333.33 together, every year.
@@ -871,7 +875,7 @@ describe('every cashTermsForYear caller under W holds a schedule (KTD10)', () =>
   const params = earnerParams({ W: 35_000 })
   const absent = earnerParams()
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
-  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: [3], higherClaimOffset, horizonYears: 3, priceShift: 0 })
+  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: [3], higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026 })
 
   it('cashTermsForYear refuses W without a schedule, and a schedule without W', () => {
     expect(() => cashTermsForYear(0, params, offsets, [3], higherClaimOffset)).toThrow(/needs the path’s earnings-test schedule/)
@@ -894,7 +898,7 @@ describe('every cashTermsForYear caller under W holds a schedule (KTD10)', () =>
     const early: PersonInputs = { sex: 'female', currentAge: 62, birthYear: 1964, retirementAge: 65, earnedIncomeReal: 60_000, pia: 24_000, socialSecurityClaimAge: 62 }
     const p: SimulationParams = { ...params, people: [early] }
     const o = personOffsetsFor([early])
-    const tested = earningsTestSchedule({ people: [early], offsets: o.offsets, deathOffsets: [10], higherClaimOffset: o.higherClaimOffset, horizonYears: 3, priceShift: 0 })
+    const tested = earningsTestSchedule({ people: [early], offsets: o.offsets, deathOffsets: [10], higherClaimOffset: o.higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026 })
     expect(tested.tested).toBe(true)
     expect(() => cashTermsForYear(2, p, o.offsets, [10], o.higherClaimOffset, tested)).not.toThrow()
     expect(() => cashTermsForYear(3, p, o.offsets, [10], o.higherClaimOffset, tested)).toThrow(/year 3 is outside the schedule's horizon/)
@@ -920,7 +924,7 @@ describe('the overlay backstop: the check stream’s wiring faults fail loud (KT
     runTaxAwareDecumulation({ taxable: 0, pretax: 500_000, roth: 0 }, flat(H, 0.05), flat(H, 0.02), flat(H, 0), 0.5, 'pre-tax-first', cfg, inputs)
 
   it('the wired stream runs and draws each short year', () => {
-    // 2026's $5,960 and 2027's $5,966.10, each drawn at 12 %.
+    // 2026's $5,960 and 2027's $5,944.90, each drawn at 12 %.
     expect(run(wired).totalTaxPaidReal).toBeCloseTo((0.12 * (shortBy(35_000, 0) + shortBy(35_000, 1))) / 0.88, 6)
   })
 

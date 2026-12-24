@@ -1,14 +1,14 @@
 /**
- * THE 2027-01-01 ANNUAL-ROLL TRIPWIRE — the `irmaaTopTierReindex.tripwire` idiom applied to the
+ * THE ANNUAL-ROLL TRIPWIRE — the `irmaaTopTierReindex.tripwire` idiom applied to the
  * three vintage years the whole constant table hangs from. A dated wall-clock re-verify gate, NOT
  * `reVerifyEveryBuild`: the annual roll is a KNOWN deterministic calendar event, not per-build
  * legislative volatility (the class `verify:aca` guards).
  *
  * THE GAP IT GUARDS — and it was the LAST dated constant with no gate at all. `TAX_YEAR`,
- * `COVERAGE_YEAR` and `CONTRIBUTION_YEAR` (all 2026) key every bracket, every IRMAA/ACA figure and
- * every contribution limit in the canonical table. Every OTHER dated figure here carries something:
+ * `COVERAGE_YEAR` and `CONTRIBUTION_YEAR` (all 2027 since 2026-12-23) date the newest printed brackets, marketplace
+ * rows and contribution limits in the canonical table. Every OTHER dated figure here carries something:
  * ACA has a rolling `verify:aca` window, the priced states have `verify:state-tax`, IRMAA's top tier
- * has its own 2028 tripwire. These three had NOTHING. On 2027-01-01 they simply go a year stale in
+ * has its own 2028 tripwire. These three had NOTHING. On the January 1 after their year they simply go stale in
  * SILENCE — the build stays green while every household is priced on last year's law. That is the
  * calm-but-wrong shape: not a crash, not a refusal, just a confidently wrong number.
  *
@@ -25,8 +25,13 @@
  *  1. Re-source EVERY dated figure for the new year from its primary — IRS Rev. Proc. (brackets,
  *     standard deduction, RMD tables), the IRS COLA notice (contribution limits), CMS (Part B,
  *     IRMAA), HHS (poverty guidelines), SSA (wage base, COLA).
- *  2. Bump `TAX_YEAR` / `COVERAGE_YEAR` / `CONTRIBUTION_YEAR` / `WORKING_YEARS_YEAR` and every figure
- *     they key (the last keys the payroll wage base, from the year's SSA Federal Register notice).
+ *  2. Add the new year as a new ROW, keyed by its year: new entries beside the old ones, and one more row in
+ *     `federalTaxTablesByYear`, `workingYearsRowsByYear`, `contributionLimitsByYear` and the two marketplace lists.
+ *     NEVER retype the old year's figures: a plan built in the old year still reads them for that year. No conversion
+ *     is typed either: each row is read in the plan's own first-year dollars (`priceIndex.frameDollarsPer`; a plan
+ *     built in 2026 reads 2027's row ÷ 1.0241), so type the printed figure as printed. Then bump `TAX_YEAR` /
+ *     `COVERAGE_YEAR` / `CONTRIBUTION_YEAR` / `WORKING_YEARS_YEAR`, and append the ENGINE_PRICING_LEDGER row: the years
+ *     already priced on the older row all move.
  *  3. Update the coupled year pins: `src/shared/__tests__/scaffold.smoke.test.ts:10-14` asserts all
  *     four year literals AND `CONSTANTS_VINTAGE`, and `constants.shape.test.ts` carries per-figure pins
  *     (including the FPL guideline year). They red together by design — that is the forcing function.
@@ -45,7 +50,7 @@ import {
 } from '@engine/constants'
 
 describe('the annual-roll tripwire (a re-verify gate, not a unit test)', () => {
-  it('the constant table MUST be re-sourced for the new tax year — this arm goes red on 2027-01-01', () => {
+  it('the constant table MUST be re-sourced for the new tax year — this arm goes red on the January 1 after TAX_YEAR', () => {
     // The years move together by construction; a split would mean a partial roll shipped, which is
     // its own defect (half the table on the new year, half on the old). WORKING_YEARS_YEAR (the
     // payroll wage base and, with the earnings test, its exempt amounts) joined the set 2026-10-22.
@@ -67,8 +72,9 @@ describe('the annual-roll tripwire (a re-verify gate, not a unit test)', () => {
         `${TAX_YEAR} and the wall clock has reached ${wallYear} — every bracket, IRMAA/ACA figure ` +
         'and contribution limit in the table is now a year stale, and NOTHING else catches it ' +
         '(these were the last dated constants with no gate). Re-source each figure from its ' +
-        'primary — IRS Rev. Proc. + COLA notice, CMS, HHS, SSA — then bump the three years and the ' +
-        'coupled pins in scaffold.smoke.test.ts and constants.shape.test.ts. Do NOT just bump the ' +
+        'primary — IRS Rev. Proc. + COLA notice, CMS, HHS, SSA — add it as a new row keyed by its year ' +
+        '(never a retype of the old one), then bump the four years and the coupled pins in ' +
+        'scaffold.smoke.test.ts and constants.shape.test.ts. Do NOT just bump the ' +
         'years: a date bump with stale figures is exactly the silent wrong answer this gate exists ' +
         'to prevent.',
     ).toBeLessThanOrEqual(TAX_YEAR)

@@ -99,9 +99,10 @@ export const TYPED_BELOW_WITNESSES = {
   c110985: typedAt({ ...DEV_SEEDS.datesavedrisenlater, annualSpendingReal: 110_985 }, 84_000),
   /** B retyped (`datesavedrisenshort` at $84,000): year 0 short at the quote. */
   bRetyped: typedAt(DEV_SEEDS.datesavedrisenshort, 84_000),
-  /** C typed at $101,000: the straddle (two short years still short at the typed figure, two left over). */
+  /** C typed at $101,000: of its four short years at the quote, 2030 alone is still short at the typed figure ($32), between
+   *  years that leave $17, $279 and $229. */
   c101000: typedAt(DEV_SEEDS.datesavedrisenlater, 101_000),
-  /** C typed at $100,985: the 2029–2030 short years still $148 and $197 short at the typed figure. */
+  /** C typed at $100,985: 2030 alone still $17 short at the typed figure, between years that leave $32, $294 and $244. */
   c100985: typedAt(DEV_SEEDS.datesavedrisenlater, 100_985),
   /** THE WHOLE HOUSEHOLD: `datesavedrisen` (A's household, $90,000) with `datesavedrisenlater`'s alimony, which ends at
    *  62, typed at $84,000. Year 0 at the quote ($20,985) is above the stored $16,985, so the stored figure caps both

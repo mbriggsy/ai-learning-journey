@@ -295,13 +295,15 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const leftFig = formatDeltaDollar(leftSum)
   const shortFig = formatDeltaDollar(paid.reduce((s, r) => s + Math.max(0, r.workingYear.shortfall), 0))
   // What the run keeps of a left over (`leftOverCredit`, landed in taxable; each year's at most its cash): said, so a
-  // left over is never read as saved, credited to the side whose chart this is (X3), and, where the rest prints as $0,
-  // "all of it" rather than a rest that isn't there (O5).
+  // left over is never read as saved, credited to the side whose chart this is (X3), and, where the rest prints as $0
+  // or both figures print the same with under $1,000 between them, "all of it" rather than a rest that isn't there (O5):
+  // since 2027's printed tax figures a plan's 2027 to 2029 can sit $32 to $132 over the yearly amount it keeps. A larger
+  // rest is always said: past $100,000 the figures round to $10,000, which could hide thousands.
   const kept = paid.reduce((s, r) => s + r.leftOverCredit, 0)
   const keptLine =
     kept <= 0
       ? slots.savLeftOverNoneKept(side.mid)
-      : formatDeltaDollar(leftSum - kept) === '0'
+      : formatDeltaDollar(leftSum - kept) === '0' || (formatDeltaDollar(kept) === leftFig && leftSum - kept < 1_000)
         ? slots.savLeftOverAllKept(side.mid)
         : slots.savLeftOverKept(side.mid, formatDeltaDollar(kept))
   const leftLines = leftFig === '0' ? [] : [slots.savLeftOver(leftFig, paidFrom, paidThrough, steady), keptLine]

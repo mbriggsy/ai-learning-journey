@@ -7,10 +7,10 @@ describe('scaffold smoke', () => {
   })
 
   it('resolves path aliases and loads the canonical constants module', () => {
-    expect(TAX_YEAR).toBe(2026)
-    expect(COVERAGE_YEAR).toBe(2026)
-    expect(CONTRIBUTION_YEAR).toBe(2026)
-    expect(WORKING_YEARS_YEAR).toBe(2026)
-    expect(CONSTANTS_VINTAGE).toEqual({ taxYear: 2026, coverageYear: 2026, contributionYear: 2026 })
+    expect(TAX_YEAR).toBe(2027)
+    expect(COVERAGE_YEAR).toBe(2027)
+    expect(CONTRIBUTION_YEAR).toBe(2027)
+    expect(WORKING_YEARS_YEAR).toBe(2027)
+    expect(CONSTANTS_VINTAGE).toEqual({ taxYear: 2027, coverageYear: 2027, contributionYear: 2027 })
   })
 })

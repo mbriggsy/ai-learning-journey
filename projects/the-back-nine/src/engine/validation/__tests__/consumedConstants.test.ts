@@ -73,6 +73,10 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
   it('tax ON pulls the federal family — priced entries only, never the doc/meta rows', () => {
     const keys = keysOf(makeParams({ overlay: baseOverlay }))
     expect(keys).toContain('tax.ordinaryBracketsMFJ')
+    // Each printed year's row is its own entry, and a run spans them: 2027's figures price every year from 2027 on.
+    for (const row of ['ordinaryBracketsMFJ2027', 'ordinaryBracketsSingle2027', 'standardDeductionMFJ2027', 'standardDeductionSingle2027', 'age65AdditionMFJ2027', 'age65AdditionSingle2027', 'capitalGainsBreakpoints2027']) {
+      expect(keys, row).toContain(`tax.${row}`)
+    }
     expect(keys).toContain('tax.uniformLifetimeTableDivisors')
     expect(keys).toContain('tax.seniorBonus')
     // The 3.8% surtax is priced in every tax-on run since the surtax build's U3 (a deliberately-OUT record until then).
@@ -200,13 +204,17 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
       ...baseOverlay,
       accumulation: { contributionsByPerson: [[]] },
     } as unknown as OverlayParams
-    expect(keysOf(makeParams({ overlay: acc }))).toContain('contributions.employerPlan2026')
-    expect(keysOf(makeParams({ overlay: baseOverlay }))).not.toContain('contributions.employerPlan2026')
+    for (const year of ['2026', '2027']) {
+      for (const limit of ['employerPlan', 'ira', 'annualAdditions415c', 'hsa']) {
+        expect(keysOf(makeParams({ overlay: acc }))).toContain(`contributions.${limit}${year}`)
+        expect(keysOf(makeParams({ overlay: baseOverlay }))).not.toContain(`contributions.${limit}${year}`)
+      }
+    }
   })
 
   it('the working-years family is consumed iff the construct carries W (the pay check’s key — U5’s family rule)', () => {
     const family = Object.keys(ALL_CONSTANTS).filter((k) => k.startsWith('workingYears.'))
-    expect(family.length, 'the payroll and earnings-test keys').toBe(6)
+    expect(family.length, 'the payroll and earnings-test keys, 2026’s and 2027’s').toBe(8)
     const health: OverlayParams = { ...baseOverlay, healthcareEnabled: true }
     // A spine run (no construct) and a W-absent date candidate (the construct, no W) read none of it.
     expect(keysOf(makeParams({ overlay: health })).filter((k) => k.startsWith('workingYears.'))).toEqual([])
@@ -249,7 +257,10 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
  *  entry-name import: {file, symbol}. A row here going red means the engine dropped or moved
  *  the read — the mapping (and this table) must move in the same change. */
 const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: string]> = [
-  ['tax.ordinaryBracketsMFJ', 'src/engine/taxCore.ts', 'ordinaryBracketsMFJ'],
+  // Since the 2027 figures: the brackets, deductions, age-65 additions and gains lines are read through their tax-year keyed
+  // list, by the one builder of a year's tables (`constants.shape` pins that each row holds its own registry entries).
+  ['tax.ordinaryBracketsMFJ', 'src/engine/taxCore.ts', 'federalTaxTablesByYear'],
+  ['tax.ordinaryBracketsMFJ2027', 'src/engine/taxCore.ts', 'federalTaxTablesByYear'],
   // U16 §S1 — the RMD divisor + start-age reads re-homed to @engine/rmd (the ONE producer shared with
   // the live solve anchor deriver); the mapping's witness moves with the consumption (source-bind law).
   ['tax.uniformLifetimeTableDivisors', 'src/engine/rmd.ts', 'uniformLifetimeTableDivisors'],
@@ -257,7 +268,8 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   // U11 (gap 3): the inherited IRA's divisor, read by the producer's lookup (`singleLifeExpectancy`).
   ['tax.singleLifeTable', 'src/engine/rmd.ts', 'singleLifeTable'],
   ['tax.seniorBonus', 'src/engine/taxCore.ts', 'seniorBonus'],
-  ['tax.capitalGainsBreakpoints', 'src/engine/taxCore.ts', 'capitalGainsBreakpoints'],
+  ['tax.capitalGainsBreakpoints', 'src/engine/taxCore.ts', 'federalTaxTablesByYear'],
+  ['tax.capitalGainsBreakpoints2027', 'src/engine/taxCore.ts', 'federalTaxTablesByYear'],
   ['tax.ssProvisionalThresholds', 'src/engine/taxCore.ts', 'ssProvisionalThresholds'],
   ['tax.rmdStartAge', 'src/engine/rmd.ts', 'rmdStartAge'],
   // Gap 5's U8: the home-sale exclusion, read by its one producer (the year loop calls it from U9).
@@ -299,16 +311,21 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['socialSecurity.survivorFullRetirementAge', 'src/engine/socialSecurityBenefit.ts', 'fraMonthsForBirthYear'],
   ['socialSecurity.workerReduction', 'src/engine/socialSecurityBenefit.ts', 'workerReduction'],
   ['socialSecurity.spousalRate', 'src/engine/socialSecurityBenefit.ts', 'spousalRate'],
-  ['contributions.employerPlan2026', 'src/intake/sanity.ts', 'employerPlan2026'],
-  ['contributions.hsa2026', 'src/intake/sanity.ts', 'hsa2026'],
+  // The deposit limits, read through the year's row (`contributionLimitsFor`).
+  ['contributions.employerPlan2026', 'src/intake/sanity.ts', 'contributionLimitsFor'],
+  ['contributions.employerPlan2027', 'src/intake/sanity.ts', 'contributionLimitsFor'],
+  ['contributions.hsa2026', 'src/intake/sanity.ts', 'contributionLimitsFor'],
+  ['contributions.hsa2027', 'src/intake/sanity.ts', 'contributionLimitsFor'],
   // The pay check's payroll keys (A3), each bound to the producer that reads it. The family's walk
   // rule (consumed iff the construct carries W) landed with the check (A6).
   ['workingYears.oasdiRate', 'src/engine/payrollTax.ts', 'oasdiRate'],
-  ['workingYears.oasdiWageBase', 'src/engine/payrollTax.ts', 'oasdiWageBase'],
+  ['workingYears.oasdiWageBase', 'src/engine/payrollTax.ts', 'workingYearsRowFor'],
+  ['workingYears.oasdiWageBase2027', 'src/engine/payrollTax.ts', 'workingYearsRowFor'],
   ['workingYears.hiRate', 'src/engine/payrollTax.ts', 'hiRate'],
   ['workingYears.additionalMedicareTax', 'src/engine/payrollTax.ts', 'additionalMedicareTax'],
   // The pay check's earnings-test keys (A4), bound to the producer that reads them.
-  ['workingYears.earningsTestExemptAmounts', 'src/engine/earningsTest.ts', 'earningsTestExemptAmounts'],
+  ['workingYears.earningsTestExemptAmounts', 'src/engine/earningsTest.ts', 'workingYearsRowFor'],
+  ['workingYears.earningsTestExemptAmounts2027', 'src/engine/earningsTest.ts', 'workingYearsRowFor'],
   ['workingYears.earningsTestWithholdingRates', 'src/engine/earningsTest.ts', 'earningsTestWithholdingRates'],
   // The yearly yield build's U3: the estimate's table, read by its one producer in intake (intake-baked into the profile).
   ['yieldTable.stocks', 'src/intake/taxableYield.ts', 'yieldTableStocks'],
@@ -392,6 +409,11 @@ describe('consumedConstants — SOURCE-BIND (the mapping tracks the live tree, n
         'tax.standardDeductionSingle',
         'tax.age65AdditionMFJ',
         'tax.age65AdditionSingle',
+        'tax.ordinaryBracketsSingle2027',
+        'tax.standardDeductionMFJ2027',
+        'tax.standardDeductionSingle2027',
+        'tax.age65AdditionMFJ2027',
+        'tax.age65AdditionSingle2027',
         'tax.stateIncomeTax',
         'socialSecurity.spouseReduction',
         'socialSecurity.delayedRetirementCredit',
@@ -399,6 +421,8 @@ describe('consumedConstants — SOURCE-BIND (the mapping tracks the live tree, n
         'socialSecurity.ribLim',
         'contributions.ira2026',
         'contributions.annualAdditions415c2026',
+        'contributions.ira2027',
+        'contributions.annualAdditions415c2027',
         'health.acaEnhancedSubsidyStatus', // enforced by the token's OWN aca-freshness clause
       ]
       return !siblingWitnessed.includes(key)

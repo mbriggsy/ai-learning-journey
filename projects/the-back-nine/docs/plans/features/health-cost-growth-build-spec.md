@@ -37,7 +37,8 @@ Done: item 4 (the Social Security statement), `2f192d2b7`.
   against CPI-U (BLS measured 0.24 against CPI-W since 2000; the forecast is the cautious end).
 - One reader, `taxCore.chainedIndexShare`: the brackets, the deduction with its age addition, and the gains lines. 2026 is untouched.
 - The solver's bracket anchors walk each bracket by its place in the table and read every window year's own top.
-- **Step 4 (January) is not a plain retype.** The shrink itself starts again from the new `TAX_YEAR`, but the price path's anchor stays 2026, so a
+- **Step 4: built 2026-12-23, as this bullet asked.** The table is keyed by year (`federalTaxTablesByYear`), and each row comes into the plan's own
+  dollars (`priceIndex.frameDollarsPer`), so 2027's joint 12% top reads $101,601 in a 2026 plan and $104,050 in a 2027 one. Why it was not a plain retype: the shrink itself starts again from the new `TAX_YEAR`, but the price path's anchor stays 2026, so a
   2027 figure typed in as printed reads 2.41% too wide in every later year (joint 12% top $104,050, where $101,601 is right), and a plan's 2026
   year would read 2027's table. Key the federal table by year, and divide each row by its own year's price level, as `fplForHousehold` does for
   the poverty line. Pin both: 2026 reads the 2026 table, and 2027's top reads $101,601.

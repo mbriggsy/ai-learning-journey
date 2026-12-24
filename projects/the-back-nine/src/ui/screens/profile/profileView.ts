@@ -19,7 +19,7 @@ import { medicalOwed } from '@budget/budgetToSpending'
 import { startedWords } from '@intake/workingCostStarted'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { countedBalance, INCOME_TYPES } from '@shared/model'
-import type { CatchUpAccountKind } from '@engine/constants/contributions'
+import { contributionLimitsFor, type CatchUpAccountKind } from '@engine/constants/contributions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
 import { accountKindWords, kindLabel } from '@intake/accountKinds'
@@ -551,7 +551,7 @@ function accountAddItems(page: AccountAddPage): readonly AddItem[] {
   ]
 }
 
-/** The legal limit on one account's deposits this year (its owner's age; shared across that person's accounts of one
+/** The legal limit on one account's deposits in the plan's first year (its owner's age; shared across that person's accounts of one
  *  kind), or null for an uncapped kind or an owner whose age is unknown; 0 for a kind that takes no deposits. */
 export function depositLimit(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>): number | null {
   const age = d.people[a.ownerIndex]?.currentAge
@@ -575,7 +575,7 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   if (ceiling === 'takes-no-deposits') return [copy.accountTakesNoDeposits]
   const limit = depositLimit(d, a)
   if (limit === null) return []
-  const line = slots.profileLimitShared(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[ceiling]())
+  const line = slots.profileLimitShared(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[ceiling](), contributionLimitsFor(d.startCalendarYear).year)
   // The table's HSA limit is the family plan's, asked nowhere, so the line says so (words-1's finding 9).
   if (ceiling === 'hsa') return [line, copy.profileLimitHsaFamily]
   return a.kind === 'roth-ira' ? [line, copy.profileLimitRothIncome] : [line]
@@ -598,7 +598,7 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
     const rows: { label: string; value: string }[] = [{ label: copy.accountContributionLabel, value: a.annualContribution === undefined ? copy.profileNone : dollars(a.annualContribution) }]
     if (isEmployerPlanKind(a.kind)) rows.push({ label: copy.accountMatchLabel, value: a.employerMatchAnnual === undefined ? copy.profileNone : dollars(a.employerMatchAnnual) })
     if (a.kind === 'hsa') rows.push({ label: copy.accountHsaEmployerLabel, value: a.hsaEmployerAnnual === undefined ? copy.profileNone : dollars(a.hsaEmployerAnnual) })
-    rows.push({ label: copy.profileRowLimit, value: limitRowValue(d, a) })
+    rows.push({ label: slots.profileRowLimit(contributionLimitsFor(d.startCalendarYear).year), value: limitRowValue(d, a) })
     cards.push({
       id: `account-${index}`,
       kind: accountKindWords(a),

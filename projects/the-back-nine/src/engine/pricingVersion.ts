@@ -402,6 +402,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(a retired year’s income above its spending pays that year’s premiums and tax, lane G)'],
     what: 'In a year nobody works, income above the year’s spending now pays that year’s health premiums and income tax before savings pay any (the register’s *A retired year’s income above spending is dropped…*). The engine held the year’s need at $0 and dropped that income, then drew its tax and the premiums from savings, so a larger pension could make the money last in fewer futures. No tax, premium or credit formula moved: what moved is who pays the bills, so less is drawn, and the tax on that draw goes with it. A Roth conversion’s own tax and premium still come from savings: the income pays only the bills the year would have with no conversion, because what is left of it is not kept, and paying the conversion from it would make the conversion look free. Two parts of a conversion’s cost still fall on that income, and lean toward converting: the Medicare surcharge billed two years later, and a bill no open account can pay (before age 59½). What is left after the bills is still not kept.',
   }),
+  row({
+    version: 30,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare', 'contributions'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 35,
+    commits: ['(the printed 2027 figures, keyed by year, the finish plan’s step 4)'],
+    what: 'Every federal tax, payroll and deposit figure printed for one year is now a row keyed by its year: a calendar year reads the newest row at or before it, brought into the dollars of the plan’s own first year, and holds or shrinks from there. The 2027 rows are in: the brackets, the standard deduction, its age-65 addition and the capital-gains lines (Rev. Proc. 2026-35), the Social Security wage base and the earnings test’s two exempt amounts (91 FR 67380), the deposit limits (Notice 2026-66, Rev. Proc. 2026-24) and Medicare’s final 2027 premium, $209.40 where the Trustees projected $209.50 (91 FR 74570). In a plan built in 2026 every year from 2027 moves: the joint 12% top reads $101,601 in 2027 where the 2026 row had shrunk to $100,518, so income tax falls a little; the wage base reads $187,775, not $184,500, so pay above the old base pays more Social Security tax; the exempt amounts read $24,959 and $66,322, so a little less of an early benefit is held back; the workplace, HSA and annual-additions limits rise and the IRA limit, unchanged in print, falls to $7,324. Rosier in the main, through the wider lines: about 1.1% on the bracket tops and the gains lines, 1.0% on the standard deduction and 0.3% to 0.9% on the age-65 additions. On a higher-inflation stress a 2027 row read by an earlier-built plan falls with the extra inflation too, 2.8% at 3 points: harsher on every line but the wage base. A plan built in 2027 reads the 2027 rows as printed, stressed or not. The years draw less for tax, so NC and PA tax, the marketplace discount and the Medicare surcharges move with the income, and all five families are declared. SCORED: SOLVER_CODE_VERSION 34 → 35. No reach qualifier. Plus the header’s stale-PWA residual (1).',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

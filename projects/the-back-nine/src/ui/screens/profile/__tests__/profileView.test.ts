@@ -107,7 +107,7 @@ describe('Savings', () => {
   it('one card per account whose owner still works; a retired owner’s account carries no deposits', () => {
     expect(ids(savingsView(working, false))).toEqual(['account-0'])
     const card = savingsView(working, false).cards[0]!
-    expect(card.rows.map((r) => r.label)).toEqual([copy.accountContributionLabel, copy.accountMatchLabel, copy.profileRowLimit])
+    expect(card.rows.map((r) => r.label)).toEqual([copy.accountContributionLabel, copy.accountMatchLabel, slots.profileRowLimit(2026)])
   })
 
   it('nobody working: no cards, no Add menu, the line that says why', () => {

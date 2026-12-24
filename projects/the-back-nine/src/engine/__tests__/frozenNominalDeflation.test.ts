@@ -6,8 +6,9 @@
  * the same as indexing it — the calm-but-wrong ROSY direction, growing with the horizon. Each figure
  * below divides by the engine's ONE cumulative price index for its CALENDAR year
  * (`cumulativePriceIndex`) — each is compared with income of that SAME year; a figure the statute
- * INDEXES never deflates (the federal brackets and the federal standard deduction stay flat-real — the
- * test is "does the statute index it?").
+ * INDEXES never deflates year by year (the test is "does the statute index it?"): the federal brackets and the
+ * federal standard deduction read their newest printed row, brought into the plan's dollars, less only the chained
+ * index's 0.28% a year (`chainedIndex.test.ts`).
  *
  *   - The NC standard deduction ($25,500 MFJ / $12,750 single — N.C.G.S. § 105-153.5(a)(1), no COLA),
  *     subtracted inside `stateIncomeTax`; the survivor's single figure deflates by the same index; PA's
@@ -18,7 +19,8 @@
  *     also phases PER PERSON (IRS Schedule 1-A lines 32–37), which the hand oracle below encodes.
  *   - The Additional Medicare Tax lines ($250,000 joint / $200,000 single — 26 U.S.C. §3101(b)(2), "aren't
  *     indexed for inflation" per the Form 8959 instructions), inside `payrollTaxForYear` (the pay check's
- *     payroll producer); the 0.9 % rate is a rate, and the wage base is wage-indexed, so neither deflates.
+ *     payroll producer); the 0.9 % rate is a rate and never deflates; the wage base is wage-indexed, so it reads its newest printed
+ *     row in the plan's dollars and holds there.
  *   - The 3.8% net-investment-income tax's lines ($250,000 joint / $200,000 single — 26 U.S.C. §1411(b), no indexing
  *     clause), inside `netInvestmentIncomeTax` through its line helper (the surtax build's U3); the 3.8% is a rate.
  *   - The HSA age-55 catch-up ($1,000, IRC §223(b)(3)(B), outside §223(g)'s COLA) is intake-side: its
@@ -40,12 +42,19 @@ import { payrollTaxForYear } from '@engine/payrollTax'
 import {
   additionalMedicareTax,
   age65AdditionMFJ,
+  age65AdditionMFJ2027,
   age65AdditionSingle,
+  age65AdditionSingle2027,
   medicareCostTrend,
   niit,
+  oasdiRate,
+  oasdiWageBase,
+  oasdiWageBase2027,
   seniorBonus,
   standardDeductionMFJ,
+  standardDeductionMFJ2027,
   standardDeductionSingle,
+  standardDeductionSingle2027,
   stateRateForYear,
   stateStandardDeductionFor,
 } from '@engine/constants'
@@ -152,17 +161,24 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
     const line35 = Math.max(0, SB.perPerson65Plus / idx - SB.phaseOutRatePerDollar * Math.max(0, magi - start))
     return line35 * count65
   }
-  /** The indexed parts of the stack (flat-real by law) — subtracted to isolate the bonus. */
-  const indexedParts = (filing: 'mfj' | 'single', count65: number): number =>
-    filing === 'mfj'
-      ? standardDeductionMFJ.value + age65AdditionMFJ.value * count65
-      : standardDeductionSingle.value + age65AdditionSingle.value * count65
+  /** The indexed parts of the stack by hand, subtracted to isolate the bonus: 2026's printed row through 2026, then
+   *  2027's, one year of prices back in 2026 dollars and 0.28% less after inflation each year past 2027 (the chained index). */
+  const indexedParts = (filing: 'mfj' | 'single', count65: number, year: number): number => {
+    if (year <= 2026)
+      return filing === 'mfj'
+        ? standardDeductionMFJ.value + age65AdditionMFJ.value * count65
+        : standardDeductionSingle.value + age65AdditionSingle.value * count65
+    const printed2027 =
+      filing === 'mfj'
+        ? standardDeductionMFJ2027.value + age65AdditionMFJ2027.value * count65
+        : standardDeductionSingle2027.value + age65AdditionSingle2027.value * count65
+    return (printed2027 / 1.0241) * 0.9972 ** (year - 2027)
+  }
   const bonusIn = (filing: 'mfj' | 'single', count65: number, magi: number, year: number): number =>
-    // The deduction and its age-65 addition ride the chained index: 0.28% less after inflation each year past 2026.
-    deductionStack(filing, count65, magi, year, 0) - indexedParts(filing, count65) * 0.9972 ** Math.max(0, year - ANCHOR)
+    deductionStack(filing, count65, magi, year, 0) - indexedParts(filing, count65, year)
 
   it('in the anchor year the bonus is the statute figure itself (byte-identical to the pre-deflation engine)', () => {
-    expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0)).toBe(indexedParts('mfj', 2) + 2 * SB.perPerson65Plus)
+    expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0)).toBe(indexedParts('mfj', 2, ANCHOR) + 2 * SB.perPerson65Plus)
   })
 
   it('in 2028 a both-65+ couple under the phase-out gets the DEFLATED $12,000 — ~$558 less deduction than the flat figure (12,000 − 12,000 ÷ 1.0241²)', () => {
@@ -191,8 +207,8 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
 
 describe('the Additional Medicare Tax lines — $250,000 joint / $200,000 single fall in real terms (the pay check’s payroll producer)', () => {
   // §3101(b)(2), and the Form 8959 instructions: "The threshold amounts below aren't indexed for
-  // inflation." The 0.9 % RATE is a rate, never deflated; the wage base is wage-indexed and stays
-  // flat-real (the statute indexes it), so only the two lines move.
+  // inflation." The 0.9 % RATE is a rate, never deflated; the wage base is wage-indexed, so it moves
+  // only when a new row is printed, and only the two lines fall year after year.
   const AMT = additionalMedicareTax.value
   const handAmt = (combinedWages: number, filing: 'mfj' | 'single', year: number): number =>
     AMT.rate * Math.max(0, combinedWages - (filing === 'mfj' ? AMT.thresholdMfj : AMT.thresholdSingle) / oracleIndex(year))
@@ -210,10 +226,17 @@ describe('the Additional Medicare Tax lines — $250,000 joint / $200,000 single
     expect(payrollTaxForYear([150_000, 120_000], 'mfj', y, 0).additionalMedicare).toBeCloseTo(handAmt(270_000, 'mfj', y), 6)
   })
 
-  it('the per-person taxes do not move with the year — the wage base is wage-indexed, held flat in real dollars', () => {
+  it('the per-person taxes step once, on 2027’s printed wage base, and then hold: the base is wage-indexed, held flat in real dollars past its newest row', () => {
     const at = payrollTaxForYear([250_000], 'single', ANCHOR, 0)
+    const in2027 = payrollTaxForYear([250_000], 'single', 2027, 0)
     const later = payrollTaxForYear([250_000], 'single', ANCHOR + 25, 0)
-    expect(later.socialSecurity).toBe(at.socialSecurity)
+    // 6.2% of $184,500 is $11,439; of 2027's printed base over one year of prices ($187,774.63), $11,642.03.
+    expect(at.socialSecurity).toBeCloseTo(oasdiRate.value * oasdiWageBase.value, 6)
+    expect(at.socialSecurity).toBeCloseTo(11_439, 6)
+    expect(in2027.socialSecurity).toBeCloseTo((oasdiRate.value * oasdiWageBase2027.value) / 1.0241, 6)
+    expect(in2027.socialSecurity).toBeCloseTo(11_642.03, 2)
+    expect(later.socialSecurity).toBe(in2027.socialSecurity)
+    expect(in2027.medicare).toBe(at.medicare)
     expect(later.medicare).toBe(at.medicare)
     expect(later.additionalMedicare).toBeGreaterThan(at.additionalMedicare)
   })

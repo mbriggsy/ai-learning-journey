@@ -5,9 +5,10 @@
  * the line.
  *
  * THE HAND FIXTURE (DND 012, insights 137 and 139) is worked from the forms, never from an engine function: Form 1040's
- * tax computation with Rev. Proc. 2025-32's 2026 figures (the brackets, §4.14's standard deduction and its age-65
- * addition), each × 0.9972 for every year after 2026 (the law raises them by the chained index, 0.28 % a year slower
- * than prices: `chained`), Schedule 1-A Part V for the senior deduction (statute-frozen nominal, so deflated by the year's price level), and Pub 915
+ * tax computation with Rev. Proc. 2025-32's 2026 figures in 2026 and Rev. Proc. 2026-35's 2027 figures from 2027 (the
+ * brackets, the standard deduction and its age-65 addition), the 2027 ones ÷ 2027's price level and × 0.9972 for every
+ * year after 2027 (the law raises them by the chained index, 0.28 % a year slower than prices: `law`), Schedule 1-A
+ * Part V for the senior deduction (statute-frozen nominal, so deflated by the year's price level), and Pub 915
  * Worksheet 1 for the taxable Social Security. The price level is the closed form (1 + cpi)^n of the Trustees' rate, an
  * independent path to the engine's running product. Its income changes year to year: Social Security is claimed in
  * year 2 (2028), and the senior deduction ends after 2028.
@@ -50,27 +51,40 @@ const closedFormIndex = (calendarYear: number): number => {
   return (1 + trend.cpiNearTermAvg) ** (Math.min(calendarYear, edge) - trend.anchorYear) * (1 + trend.cpiUltimate) ** Math.max(0, calendarYear - edge)
 }
 
-/** What a printed 2026 bracket, standard deduction or age-65 addition keeps after inflation in a later year: 0.28 % less
- *  each year (CBO, February 2026), 1 in 2026. */
-const chained = (calendarYear: number): number => 0.9972 ** Math.max(0, calendarYear - 2026)
+/** A printed bracket top, standard deduction or age-65 addition in a year's real 2026 dollars: 2026 reads its 2026 print;
+ *  2027 its 2027 print ÷ 2027's price level; each later year keeps 0.28 % less than the one before (CBO, February 2026).
+ *  The two prints are not one multiple of each other, so every sum is worked from its own year's parts. */
+const law = (calendarYear: number, printed2026: number, printed2027: number): number =>
+  calendarYear < 2027 ? printed2026 : (printed2027 / closedFormIndex(2027)) * 0.9972 ** (calendarYear - 2027)
 
 // ---------------------------------------------------------------------------
-// The law, typed from the forms (never read from the engine's constants): the 2026 figures.
+// The law, typed from the forms (never read from the engine's constants): the 2026 figures, and beside each the 2027
+// print (Rev. Proc. 2026-35, §3.01 Tables 1 and 3, §3.15(1) and (3)) a later year reads.
 // ---------------------------------------------------------------------------
 /** Rev. Proc. 2025-32 Table 1 (§1(j)(2)(A), married filing jointly): 10% to $24,800, 12% to $100,800, 22% to $211,400. */
 const MFJ_10_TOP = 24_800
 const MFJ_12_TOP = 100_800
 const MFJ_22_TOP = 211_400
+const MFJ_10_TOP_2027 = 25_600
+const MFJ_12_TOP_2027 = 104_050
+const MFJ_22_TOP_2027 = 218_250
 /** Table 3 (single): the 22% band ends at $105,700. */
 const SINGLE_22_TOP = 105_700
+const SINGLE_22_TOP_2027 = 109_125
 /** §4.14(1) standard deduction: $32,200 joint, $16,100 single; §4.14(3) the age-65 addition: $1,650 per spouse on a
  *  joint return, $2,050 for a single filer. */
 const STD_MFJ = 32_200
 const STD_SINGLE = 16_100
 const AGED_MFJ = 1_650
 const AGED_SINGLE = 2_050
+const STD_MFJ_2027 = 33_200
+const STD_SINGLE_2027 = 16_600
+const AGED_MFJ_2027 = 1_700
+const AGED_SINGLE_2027 = 2_100
 /** Form 1040's tax on taxable income of exactly $100,800, joint: 10% of $24,800 plus 12% of the next $76,000. */
 const TAX_AT_MFJ_12_TOP = 0.1 * MFJ_10_TOP + 0.12 * (MFJ_12_TOP - MFJ_10_TOP) // $11,600
+/** The same on 2027's table at $104,050: 10% of $25,600 plus 12% of the next $78,450 (Pub 15-T (2027) prints $11,974). */
+const TAX_AT_MFJ_12_TOP_2027 = 0.1 * MFJ_10_TOP_2027 + 0.12 * (MFJ_12_TOP_2027 - MFJ_10_TOP_2027) // $11,974
 /** Schedule 1-A Part V (lines 32 to 37): $6,000 per qualifying spouse, less 6% of MAGI over $150,000 (joint), each
  *  reduced separately; both dollar figures statute-frozen, so in a year's real dollars each is ÷ the price level. */
 const BONUS = 6_000
@@ -154,42 +168,45 @@ const handScenario: Scenario = {
 
 /*
  * THE DERIVATION (Form 1040 line 15 = AGI − (standard deduction + age-65 additions + Schedule 1-A line 37)).
- * k = 0.9972^(y − 2026) and P = the year's price level. D(M, y) = (32,200 + 2 × 1,650)k + 2 × max(0, 6,000/P − 0.06 ×
- * max(0, M − 150,000/P)), M the year's MAGI (no gains, no tax-free interest: MAGI is AGI). The top of the 12% band is
- * $100,800k.
+ * P = the year's price level. From 2027 a chained figure is its 2027 print × k, k = 0.9972^(y − 2027) / 1.0241.
+ * D(M, y) = (33,200 + 2 × 1,700)k + 2 × max(0, 6,000/P − 0.06 × max(0, M − 150,000/P)), M the year's MAGI (no gains, no
+ * tax-free interest: MAGI is AGI), and the top of the 12% band is $104,050k; 2026 reads 32,200 + 2 × 1,650 and $100,800.
  *
- * 2026 (P = 1, k = 1). Spending is drawn from Roth: AGI = c. With no phase-out, D = 47,500 and c* = 100,800 + 47,500 =
+ * 2026 (P = 1). Spending is drawn from Roth: AGI = c. With no phase-out, D = 47,500 and c* = 100,800 + 47,500 =
  *   148,300; MAGI 148,300 < 150,000, so the phase-out never starts (true at c* + 1 too). Taxable income at c* is exactly
  *   100,800 (at the line: yes); at c* + 1 it is 100,801 (over).
- * 2027 (P = 1.0241, k = 0.9972). Roth again: AGI = c. Without a phase-out c would be 136,300k + 12,000/P = 147,635.97, past
- *   the real start 150,000/P = 146,470.07, so each spouse's line 35 phases: taxable = c − 35,500k − 2 × (6,000/P −
- *   0.06 (c − 150,000/P)) = 1.12 c − 35,500k − 30,000/P. At the top, 100,800k = 100,517.76: c = (136,300k + 30,000/P) / 1.12
- *   = 147,511.05, so c* = 147,511 (taxable 100,517.71; at c* + 1, 100,518.83).
- * 2028 (P = 1.0241², k = 0.9972²). Social Security of $40,001 begins. Provisional income is AGI-less-SS + 20,000.50 ≈
- *   125,000, far past the frozen $44,000 line, so the 85% cap binds: 0.85 × 40,001 = 34,000.85 taxable (checked below at the
+ * 2027 (P = 1.0241, k = 1/1.0241). Roth again: AGI = c. Without a phase-out c would be 140,650k + 12,000/P = 149,057.71,
+ *   past the real start 150,000/P = 146,470.07, so each spouse's line 35 phases: taxable = c − 36,600k − 2 × (6,000/P −
+ *   0.06 (c − 150,000/P)) = 1.12 c − 36,600k − 30,000/P. At the top, 104,050k = 101,601.41: c = (140,650k + 30,000/P) / 1.12
+ *   = 148,780.46, so c* = 148,780 (taxable 101,600.89; at c* + 1, 101,602.01).
+ * 2028 (P = 1.0241², k = 0.9972/1.0241). Social Security of $40,001 begins. Provisional income is AGI-less-SS + 20,000.50 ≈
+ *   134,000, far past the frozen $44,000 line, so the 85% cap binds: 0.85 × 40,001 = 34,000.85 taxable (checked below at the
  *   NOMINAL lines; the deflated lines are lower, which only raises the worksheet's figure). The spending draw comes from
- *   pre-tax, so the draw g = 30,000 + T and T is the year's tax. At taxable income exactly at the top, 100,800k =
- *   100,236.31, T = 11,600k = 11,535.13 and g = 41,535.13, so MAGI M = c + g + 34,000.85. Inside the phase-out (checked
- *   below): 1.12 M − 35,500k − 30,000/P = 100,800k, so M = (136,300k + 30,000/P) / 1.12 = 146,555.74 and c = M − 75,535.98 =
- *   71,019.76, so c* = 71,019. Within the 12% band the year's taxable income moves 1.12 / (1 − 0.1344) ≈ $1.29 per converted
+ *   pre-tax, so the draw g = 30,000 + T and T is the year's tax. At taxable income exactly at the top, 104,050k =
+ *   101,316.92, T = 11,974k = 11,659.48 and g = 41,659.48, so MAGI M = c + g + 34,000.85. Inside the phase-out (checked
+ *   below): 1.12 M − 36,600k − 30,000/P = 104,050k, so M = (140,650k + 30,000/P) / 1.12 = 147,821.60 and c = M − 75,660.33 =
+ *   72,161.27, so c* = 72,161. Within the 12% band the year's taxable income moves 1.12 / (1 − 0.1344) ≈ $1.29 per converted
  *   dollar (T rises 12 cents of each taxable dollar and the draw g carries T), so the floor of c is the largest whole dollar
  *   at or under the top.
- * 2029 (k = 0.9972³). The senior deduction is gone (Schedule 1-A covers 2025 to 2028): D = 35,500k, and at the top M =
- *   136,300k = 135,158.28 and g = 30,000 + 11,600k = 41,502.83, so c = M − g − 34,000.85 = 59,654.60 and c* = 59,654 (one
- *   converted dollar moves taxable income 1/0.88 ≈ $1.14).
+ * 2029 (k = 0.9972²/1.0241). The senior deduction is gone (Schedule 1-A covers 2025 to 2028): D = 36,600k, and at the top
+ *   M = 140,650k = 136,572.08 and g = 30,000 + 11,974k = 41,626.83, so c = M − g − 34,000.85 = 60,944.39 and c* = 60,944
+ *   (one converted dollar moves taxable income 1/0.88 ≈ $1.14).
  */
 const P27 = closedFormIndex(2027)
 const P28 = closedFormIndex(2028)
 const BASE_DEDUCTION = STD_MFJ + 2 * AGED_MFJ // 35,500 in 2026
+const BASE_DEDUCTION_2027 = STD_MFJ_2027 + 2 * AGED_MFJ_2027 // 36,600 in 2027's print
+const TOP_12 = (year: number) => law(year, MFJ_12_TOP, MFJ_12_TOP_2027)
+const TOP_12_PLUS_DEDUCTION = (year: number) => law(year, MFJ_12_TOP + BASE_DEDUCTION, MFJ_12_TOP_2027 + BASE_DEDUCTION_2027)
 const TAXABLE_SS = 0.85 * SS // the 85% cap
-const G_AT_TOP = (year: number) => NET + TAX_AT_MFJ_12_TOP * chained(year) // the pre-tax draw at the top, 2028 and 2029
+const G_AT_TOP = (year: number) => NET + law(year, TAX_AT_MFJ_12_TOP, TAX_AT_MFJ_12_TOP_2027) // the pre-tax draw at the top, 2028 and 2029
 const PHASED_TOP_MAGI = (year: number) =>
-  ((MFJ_12_TOP + BASE_DEDUCTION) * chained(year) + (2 * (BONUS + BONUS_RATE * BONUS_START_MFJ)) / closedFormIndex(year)) / 1.12
+  (TOP_12_PLUS_DEDUCTION(year) + (2 * (BONUS + BONUS_RATE * BONUS_START_MFJ)) / closedFormIndex(year)) / 1.12
 const HAND = {
   2026: MFJ_12_TOP + BASE_DEDUCTION + 2 * BONUS,
   2027: Math.floor(PHASED_TOP_MAGI(2027)),
   2028: Math.floor(PHASED_TOP_MAGI(2028) - G_AT_TOP(2028) - TAXABLE_SS),
-  2029: Math.floor((MFJ_12_TOP + BASE_DEDUCTION) * chained(2029) - G_AT_TOP(2029) - TAXABLE_SS),
+  2029: Math.floor(TOP_12_PLUS_DEDUCTION(2029) - G_AT_TOP(2029) - TAXABLE_SS),
 } as const
 
 describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 to 2029 (Form 1040, Schedule 1-A, Pub 915)', () => {
@@ -209,16 +226,16 @@ describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 t
     const tiered = Math.min(SS / 2, 0.5 * (SS_LINE_2 - SS_LINE_1)) + 0.85 * (lowestProvisional - SS_LINE_2)
     expect(tiered).toBeGreaterThan(TAXABLE_SS)
     // The fixture's hand figures, as worked in the derivation block.
-    // 2028: (136,300 × 0.9972² + 30,000 / 1.0241²) / 1.12 − 41,535.13 − 34,000.85 = 71,019.76.
-    expect(HAND).toEqual({ 2026: 148_300, 2027: 147_511, 2028: 71_019, 2029: 59_654 })
+    // 2028: (140,650 × 0.9972 / 1.0241 + 30,000 / 1.0241²) / 1.12 − 41,659.48 − 34,000.85 = 72,161.27.
+    expect(HAND).toEqual({ 2026: 148_300, 2027: 148_780, 2028: 72_161, 2029: 60_944 })
   })
 
-  it('each year converts its hand c*, its taxable income at c* sits at or under the year’s 12% top ($100,800 in 2026, × 0.9972 a year after) and at c* + $1 over it', () => {
+  it('each year converts its hand c*, its taxable income at c* sits at or under the year’s 12% top ($100,800 in 2026; from 2027 the $104,050 printed for it, in 2026 dollars, × 0.9972 a year after) and at c* + $1 over it', () => {
     const conversions = [line('bracket-12'), line('bracket-12'), line('bracket-12'), line('bracket-12')]
     const { rows, fills } = runWith(handScenario, conversions)
     expect(rows.map((r) => r.conversion)).toEqual([HAND[2026], HAND[2027], HAND[2028], HAND[2029]])
     rows.forEach((r, t) => {
-      const top = MFJ_12_TOP * chained(START + t)
+      const top = TOP_12(START + t)
       expect(r.lineFill, `year ${t}`).toEqual({ kind: 'bracket-12', target: expect.closeTo(top, 6) })
       expect(fills[t]?.conversion, `year ${t}: the probe names the same c*`).toBe(r.conversion)
       const at = settledAt(handScenario, rows, t, r.conversion)
@@ -232,10 +249,10 @@ describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 t
 
   it('U6 (R11): each row’s bracket income is the year’s ordinary taxable income worked from the forms at its c*', () => {
     // Taxable income X at a conversion c, per the derivation block. The tax on X inside the 12% band is 0.12 X + K, with
-    // K = Form 1040's tax at the top less 12% of the top (−$496 in 2026, × k after). In 2028 and 2029 the spending draw carries that tax, so
+    // K = Form 1040's tax at the top less 12% of the top (−$496 in 2026, −$512 × k after). In 2028 and 2029 the spending draw carries that tax, so
     // MAGI is c + 30,000 + (0.12 X + K) + the taxable benefit and X is solved for in closed form.
-    const K = (year: number) => (TAX_AT_MFJ_12_TOP - 0.12 * MFJ_12_TOP) * chained(year)
-    const D = (year: number) => BASE_DEDUCTION * chained(year)
+    const K = (year: number) => law(year, TAX_AT_MFJ_12_TOP - 0.12 * MFJ_12_TOP, TAX_AT_MFJ_12_TOP_2027 - 0.12 * MFJ_12_TOP_2027)
+    const D = (year: number) => law(year, BASE_DEDUCTION, BASE_DEDUCTION_2027)
     const PHASE = 2 * (BONUS + BONUS_RATE * BONUS_START_MFJ) // 30,000: the two spouses' phased bonus, nominal
     const handX = [
       (c: number) => c - BASE_DEDUCTION - 2 * BONUS,
@@ -247,7 +264,7 @@ describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 t
     expect(rows.map((r) => r.conversion), '[test setup] the hand c*').toEqual([HAND[2026], HAND[2027], HAND[2028], HAND[2029]])
     rows.forEach((r, t) => {
       const hand = handX[t]!(r.conversion)
-      const top = MFJ_12_TOP * chained(START + t)
+      const top = TOP_12(START + t)
       expect(hand, `[test setup] year ${t}: the hand figure sits within $1.30 under the top`).toBeGreaterThan(top - 1.3)
       expect(hand, `[test setup] year ${t}`).toBeLessThanOrEqual(top)
       expect(r.bracketIncome, `year ${t}`).toBeCloseTo(hand, 2)
@@ -283,14 +300,17 @@ describe('gap 6 · AE3: a first death in 2030 keeps 2030’s 22% top joint and m
   }
   it('2030 converts the joint top plus the joint deduction, 2031 the single top plus the single deduction', () => {
     const { rows } = runWith(s, zeros(6).map(() => line('bracket-22')))
-    // 2030 (t = 4), joint, both 70: (211,400 + 32,200 + 2 × 1,650) × 0.9972⁴ = 244,146.31. 2031 (t = 5), single, 71:
-    // (105,700 + 16,100 + 2,050) × 0.9972⁵ = 122,125.78.
+    // 2030 (t = 4), joint, both 70: (218,250 + 33,200 + 2 × 1,700) / 1.0241 × 0.9972³ = 246,768.14. 2031 (t = 5), single,
+    // 71: (109,125 + 16,600 + 2,100) / 1.0241 × 0.9972⁴ = 123,424.82.
     expect(rows[4]!.filing).toBe('mfj')
     expect(rows[5]!.filing).toBe('single')
-    expect(rows[4]!.conversion).toBe(Math.floor((MFJ_22_TOP + STD_MFJ + 2 * AGED_MFJ) * chained(2030)))
-    expect(rows[5]!.conversion).toBe(Math.floor((SINGLE_22_TOP + STD_SINGLE + AGED_SINGLE) * chained(2031)))
-    expect(rows[4]!.lineFill).toEqual({ kind: 'bracket-22', target: expect.closeTo(MFJ_22_TOP * chained(2030), 6) })
-    expect(rows[5]!.lineFill).toEqual({ kind: 'bracket-22', target: expect.closeTo(SINGLE_22_TOP * chained(2031), 6) })
+    const joint2030 = law(2030, MFJ_22_TOP + STD_MFJ + 2 * AGED_MFJ, MFJ_22_TOP_2027 + STD_MFJ_2027 + 2 * AGED_MFJ_2027)
+    const single2031 = law(2031, SINGLE_22_TOP + STD_SINGLE + AGED_SINGLE, SINGLE_22_TOP_2027 + STD_SINGLE_2027 + AGED_SINGLE_2027)
+    expect([Math.floor(joint2030), Math.floor(single2031)], 'the hand figures above').toEqual([246_768, 123_424])
+    expect(rows[4]!.conversion).toBe(Math.floor(joint2030))
+    expect(rows[5]!.conversion).toBe(Math.floor(single2031))
+    expect(rows[4]!.lineFill).toEqual({ kind: 'bracket-22', target: expect.closeTo(law(2030, MFJ_22_TOP, MFJ_22_TOP_2027), 6) })
+    expect(rows[5]!.lineFill).toEqual({ kind: 'bracket-22', target: expect.closeTo(law(2031, SINGLE_22_TOP, SINGLE_22_TOP_2027), 6) })
   })
 })
 
@@ -315,7 +335,7 @@ describe('gap 6 · AE1: a year already over its line converts $0, and the next y
     expect(settledAt(s, rows, 0, 0).ordinaryTaxableIncome).toBeGreaterThan(MFJ_22_TOP)
     expect(fills[0]?.trials, 'one trial: c = 0 already answers no').toBe(1)
     expect(rows[1]!.conversion).toBeGreaterThan(0)
-    const top2027 = MFJ_22_TOP * chained(2027) // 210,808.08
+    const top2027 = law(2027, MFJ_22_TOP, MFJ_22_TOP_2027) // 218,250 / 1.0241 = 213,113.95
     expect(settledAt(s, rows, 1, rows[1]!.conversion).ordinaryTaxableIncome).toBeLessThanOrEqual(top2027)
     expect(settledAt(s, rows, 1, rows[1]!.conversion + 1).ordinaryTaxableIncome).toBeGreaterThan(top2027)
   })

@@ -55,7 +55,7 @@ const HOUSEHOLDS: Readonly<Record<string, { readonly draft: ScenarioDraft; reado
   'the crowned household': { draft: W.crowned, order: 'proportional' },
   'B retyped': { draft: W.bRetyped, order: 'proportional' },
   'C typed at $101,000 (still short)': { draft: W.c101000, order: 'proportional' },
-  'C typed at $100,985 (exactly $0)': { draft: W.c100985, order: 'proportional' },
+  'C typed at $100,985 (still short)': { draft: W.c100985, order: 'proportional' },
   'C at $8,749.99 a month (cents)': { draft: W.cMonth874999, order: 'proportional' },
   'whole (same)': { draft: W.whole, order: 'proportional' },
   'A (both credit)': { draft: W.a, order: 'proportional' },

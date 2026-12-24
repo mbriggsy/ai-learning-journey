@@ -9,13 +9,16 @@
  * independent.
  */
 import {
-  TAX_YEAR,
   chainedIndexGap,
   medicareCostTrend,
   ordinaryBracketsMFJ,
+  ordinaryBracketsMFJ2027,
   ordinaryBracketsSingle,
+  ordinaryBracketsSingle2027,
   standardDeductionMFJ,
+  standardDeductionMFJ2027,
   standardDeductionSingle,
+  standardDeductionSingle2027,
   type OrdinaryBracket,
 } from '@engine/constants'
 
@@ -36,22 +39,34 @@ export function handBasisAboveValue(value: number, startCalendarYear: number, ho
   return value * rise + 1_000
 }
 
-/** What the brackets and the deduction keep of their printed value in `year`, after inflation: the law raises them by the
- *  chained index, a little slower than prices. The closed form of the sourced yearly loss (the engine keeps a running
- *  product), 1 through the printed table's own year. */
-export const handChainedShare = (year: number): number => (1 - chainedIndexGap.value.realShrinkPerYear) ** Math.max(0, year - TAX_YEAR)
+/** The year the 2027 tables take over from the 2026 ones. */
+const NEW_TABLE = 2027
 
-const printedBrackets = (filing: 'mfj' | 'single'): readonly OrdinaryBracket[] =>
-  filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
+/** What one printed dollar of `year`'s table is worth in `year`, in 2026 dollars (every fixture's world starts in 2026).
+ *  Through 2026 it is $1 of the 2026 table. From 2027 the table is 2027's: its dollars come back one year on the
+ *  Trustees' near-term price rate, then lose the chained index's sourced yearly gap in closed form (the engine keeps a
+ *  running product). */
+export const handChainedShare = (year: number): number =>
+  year < NEW_TABLE ? 1 : (1 - chainedIndexGap.value.realShrinkPerYear) ** (year - NEW_TABLE) / (1 + medicareCostTrend.value.cpiNearTermAvg)
+
+const printedBrackets = (filing: 'mfj' | 'single', year: number): readonly OrdinaryBracket[] =>
+  year < NEW_TABLE
+    ? (filing === 'mfj' ? ordinaryBracketsMFJ : ordinaryBracketsSingle).value
+    : (filing === 'mfj' ? ordinaryBracketsMFJ2027 : ordinaryBracketsSingle2027).value
+
+const printedDeduction = (filing: 'mfj' | 'single', year: number): number =>
+  year < NEW_TABLE
+    ? (filing === 'mfj' ? standardDeductionMFJ : standardDeductionSingle).value
+    : (filing === 'mfj' ? standardDeductionMFJ2027 : standardDeductionSingle2027).value
 
 const bracketsFor = (filing: 'mfj' | 'single', year: number): readonly OrdinaryBracket[] =>
-  printedBrackets(filing).map((band) => ({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * handChainedShare(year) }))
+  printedBrackets(filing, year).map((band) => ({ rate: band.rate, upTo: band.upTo === null ? null : band.upTo * handChainedShare(year) }))
 
 /** The filing status's standard deduction in `year` (the fixtures' worlds keep count65 = 0 and sit
  *  outside the senior-bonus window's phase-out by construction, so the stack collapses to
  *  the plain SD — a declared rule boundary each fixture names). */
 export const handStandardDeduction = (filing: 'mfj' | 'single', year: number): number =>
-  (filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value) * handChainedShare(year)
+  printedDeduction(filing, year) * handChainedShare(year)
 
 /** `year`'s progressive ordinary tax on TAXABLE income — the width-vector form: widths[i] = the
  *  income occupying band i, computed from the edge list up front, then Σ widths·rates. */

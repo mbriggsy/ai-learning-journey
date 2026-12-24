@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { annualAdditions415c2026, catchUpForAge, employerPlan2026, ira2026 } from '@engine/constants/contributions'
+import { annualAdditions415c2026, catchUpForAge, contributionLimitsFor, employerPlan2026, ira2026 } from '@engine/constants/contributions'
 import { blendOf, missingRequiredFacts } from '@intake/intakeMap'
 import { formatMoney } from '@intake/moneyFormat'
 import { annualAdditionsCeilingFor, contributionCeilingFor } from '@intake/sanity'
@@ -875,10 +875,11 @@ describe('the C1 ceilings (fire one dollar over AND pass at the boundary)', () =
     const ceiling = contributionCeilingFor('401k', 61, at61.startCalendarYear)!
     // The composition: the canonical deferral plus the age band (values source-bound in the constants module, never
     // re-typed here). The super band is its own figure, above the regular catch-up and not 150% of it (the C1 trap).
-    const superBand = catchUpForAge(61, 'employerPlan')
+    const limits = contributionLimitsFor(at61.startCalendarYear)
+    const superBand = catchUpForAge(61, 'employerPlan', limits)
     expect(ceiling).toBe(employerPlan2026.value.electiveDeferral + superBand)
-    expect(superBand).toBeGreaterThan(catchUpForAge(55, 'employerPlan'))
-    expect(superBand).not.toBe(1.5 * catchUpForAge(55, 'employerPlan'))
+    expect(superBand).toBeGreaterThan(catchUpForAge(55, 'employerPlan', limits))
+    expect(superBand).not.toBe(1.5 * catchUpForAge(55, 'employerPlan', limits))
 
     const { model } = profileStore(at61)
     const over = saveNew(model, '401k', { valueToday: 500_000, annualContribution: ceiling + 1 })
@@ -887,15 +888,16 @@ describe('the C1 ceilings (fire one dollar over AND pass at the boundary)', () =
   })
 
   it('an IRA’s ceiling is the base plus the age-50 catch-up; under 50 the bare base', () => {
-    expect(contributionCeilingFor('roth-ira', 61, 2026)).toBe(ira2026.value.contributionLimit + catchUpForAge(61, 'ira'))
-    expect(catchUpForAge(61, 'ira')).toBeGreaterThan(0)
+    const limits = contributionLimitsFor(2026)
+    expect(contributionCeilingFor('roth-ira', 61, 2026)).toBe(ira2026.value.contributionLimit + catchUpForAge(61, 'ira', limits))
+    expect(catchUpForAge(61, 'ira', limits)).toBeGreaterThan(0)
     expect(contributionCeilingFor('traditional-ira', 45, 2026)).toBe(ira2026.value.contributionLimit)
   })
 
   it('deposit plus match over the §415(c) cap PLUS the band is refused under the match, quoting it; at it passes', () => {
     const ceiling = annualAdditionsCeilingFor(61, at61.startCalendarYear)
     // The band sits ON TOP: never the bare cap (the C1 note's explicit trap).
-    expect(ceiling).toBe(annualAdditions415c2026.value + catchUpForAge(61, 'employerPlan'))
+    expect(ceiling).toBe(annualAdditions415c2026.value + catchUpForAge(61, 'employerPlan', contributionLimitsFor(at61.startCalendarYear)))
     expect(ceiling).toBeGreaterThan(annualAdditions415c2026.value)
     const deferral = employerPlan2026.value.electiveDeferral
     const { model } = profileStore(at61)

@@ -110,7 +110,8 @@ describe('the candidate at a first stop 3 years out', () => {
 
 describe('the years between, in the run', () => {
   it('each is checked on the one pay left: 20,000 − 1,530 of payroll − 60,000 is $41,530 short, drawn from savings', () => {
-    // 20,000 of pay and 10,000 of investment income sit under the 32,200 deduction, so the pay owes no income tax.
+    // 20,000 of pay and 10,000 of investment income sit under the joint deduction in 2029 to 2032 (2027's printed 33,200 ÷
+    // 1.0241, less 0.28 % a year: 32,237 down to 31,967), so the pay owes no income tax.
     const years = new Map<number, WorkingYearCashLines>()
     const o = simulate(buildCandidateParams(inputWith(SMALLER), 3, 2), 7, { _workingYearProbe: { checkComposed: (t, _f, lines) => years.set(t, lines) } })
     if (o.indeterminate || o.infeasible) throw new Error(o.reason)
@@ -129,7 +130,7 @@ describe('the years between, in the run', () => {
     const c = buildCandidateParams(inputWith(SMALLER), 3, 2)
     const { offsets, higherClaimOffset } = personOffsetsFor(c.people)
     const deaths = [5, H] // Alex dies at year 5, two years into the smaller job
-    const schedule = earningsTestSchedule({ people: c.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0 })
+    const schedule = earningsTestSchedule({ people: c.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026 })
     const netAt = (t: number) => cashTermsForYear(t, c, offsets, deaths, higherClaimOffset, schedule).net
     expect(netAt(4)).toBe(0)
     expect(netAt(5)).toBe(45_000) // 0.75 × 60,000, with no pay and no Social Security

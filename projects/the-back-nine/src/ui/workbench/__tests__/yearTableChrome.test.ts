@@ -625,8 +625,10 @@ describe('the table on a real run (the engine’s own rows through the composer)
     if (out.indeterminate || out.infeasible) throw new Error('[test setup] the steady run failed')
     const rows = out.distribution.ledgerRows ?? []
     expect(rows[2]!.ranOut, 'the premise: year 2 runs out').toBe(true)
+    // 2028 at $84,000, by hand: $150,000 of pay less $11,475 of payroll, $20,000 deposited and the income tax, 2027's print
+    // (a $33,200 deduction, tops at $25,600 and $104,050) ÷ 1.0241 × 0.9972: $17,457.61. So $17,067.39 is left.
     expect(composeYearTable({ rows, meta: run.meta, view: 'steady' }).rows[2]!.notes).toEqual([
-      'About $16,886 was left over from pay. In the year the money ran out, B9 counts none of it as saved.',
+      'About $17,067 was left over from pay. In the year the money ran out, B9 counts none of it as saved.',
       'In this future, the money ran out this year.',
     ])
   })

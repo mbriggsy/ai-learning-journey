@@ -32,15 +32,16 @@
  *  - So lifetime income tax = 2·(0.12·A − c12) + 0.22·(P0 − 2A) − c22 = const − 0.20·A: every
  *    extra converted dollar SAVES 10¢ (12% in, 22% displaced), and the bigger conversion wins on
  *    income tax by 0.20·ΔA. Lifetime premium = 2·P(A) + 24,000, so all-in favours the under-cliff
- *    conversion by 2·(24,000 − k·A_under) − 0.20·ΔA ≈ $28.7k.
+ *    conversion by 2·(24,000 − k·A_under) − 0.20·ΔA ≈ $28.5k.
  *  - THE MARKETPLACE LIMIT BY COVERAGE YEAR (gap 6's U12, re-derived 2026-12-04): year 0 (2026) reads the 2025
  *    guidelines and Rev. Proc. 2025-25 (FPL(2) 21,150, cliff 84,600, k 9.96%); years 1–2 (2027, 2028) read the 2026
  *    guidelines, $21,640 nominal ÷ 2027's price level 1.0241 = 21,130.75 (cliff 86,560 ÷ 1.0241 ≈ 84,523.00), and
  *    Rev. Proc. 2026-26 (k 10.22%). The amounts stay chosen from year 0's FPL(2) (3.8 × 21,150 → 80,000; 4.6 ×
  *    21,150 → 97,000); each year's margins are checked in its own frame (2027: 80,000 is 3.786 × FPL, 97,000 is 4.590 ×).
- *  - SD 32,200, with the brackets, losing 0.28% a year after 2026 (c12 and c22 are each year's own): A = 80,000 / 97,000;
- *    tax 33,410.97 / 30,010.97; premiums 0.0996 × 80,000 + 0.1022 × 80,000 + 24,000 =
- *    7,968 + 8,176 + 24,000 = 40,144 / 72,000; all-in 73,554.97 / 102,010.97.
+ *  - SD 32,200 and 2026's brackets in year 0, then 2027's printed ones (SD 33,200) over 1.0241, losing 0.28% a year after
+ *    2027 (c12 and c22 are each year's own; re-worked 2026-12-23): A = 80,000 / 97,000;
+ *    tax 33,187.41 / 29,787.41; premiums 0.0996 × 80,000 + 0.1022 × 80,000 + 24,000 =
+ *    7,968 + 8,176 + 24,000 = 40,144 / 72,000; all-in 73,331.41 / 101,787.41.
  *
  * THE SHARED CLIFF PREMISE: this case and case (iii) BOTH rest on the 400%-FPL cliff. If the
  * enhanced subsidies return (`cliffFplFraction` null) the over candidate stops paying the full
@@ -57,8 +58,8 @@ const HORIZON = 3
 const CONV_YEARS = 2
 const SPENDING = 210_000
 const ENROLLED = 24_000
-/** The over-cliff candidate's year-2 pre-tax draw (G2), by construction — 17k above the 22%
- *  band's floor (133,000 MAGI at the 2026 table), so the year sits inside the band with margin. */
+/** The over-cliff candidate's year-2 pre-tax draw (G2), by construction — about 16k above the 22%
+ *  band's floor (133,645 of MAGI in 2028), so the year sits inside the band with margin. */
 const OVER_YEAR2_PRETAX = 150_000
 /** Taxable left at year 2 for the over-cliff candidate, by construction (> 0 ⇒ its conversion
  *  years are funded from taxable alone, so MAGI = A). */

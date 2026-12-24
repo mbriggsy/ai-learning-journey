@@ -6,11 +6,24 @@
  * (DND 012), and every frozen figure's expected value is its statute dollar amount over that closed-form level.
  *
  * What moves: the §86 lines, the senior bonus, the 3.8% surtax's line, the 0.9% tax's line, North Carolina's deduction, the
- * poverty row, the Medicare surcharge lines' price frame and the taxable basis' yearly step. What holds: everything the law
- * indexes (the brackets and the standard deduction, the wage base) and Medicare's Part B and Part D paths (KTD6.5).
+ * poverty row, the Medicare surcharge lines' price frame and the taxable basis' yearly step. What the law indexes (the
+ * brackets, the standard deduction, the wage base) moves once and only once: a row printed for a year after the plan's
+ * first year is in that year's dollars, so the extra inflation up to it lowers it, and it loses nothing more after. The
+ * same row in a plan built in its own year holds, and so do Medicare's Part B and Part D paths (KTD6.5).
  */
 import { describe, expect, it } from 'vitest'
-import { additionalMedicareTax, irmaa, medicareCostTrend, niit, seniorBonus, ssProvisionalThresholds } from '@engine/constants'
+import {
+  additionalMedicareTax,
+  irmaa,
+  medicareCostTrend,
+  niit,
+  oasdiRate,
+  oasdiWageBase2027,
+  ordinaryBracketsMFJ2027,
+  seniorBonus,
+  ssProvisionalThresholds,
+  standardDeductionMFJ2027,
+} from '@engine/constants'
 import { federalPovertyGuidelinesByCoverageYear } from '@engine/constants/health'
 import { stateRateForYear, stateStandardDeductionFor } from '@engine/constants/stateTax'
 import { cpiGrowth, cumulativePriceIndex, framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -95,7 +108,7 @@ describe('every frozen figure moves by its closed form', () => {
     expect(seniorBonusFor('mfj', 1, magi, 2027, SHIFT)).toBeLessThan(seniorBonusFor('mfj', 1, magi, 2027, 0))
   })
 
-  it('the 3.8% surtax’s line and the 0.9% tax’s line, each over the shifted level; the wage base and the payroll rates hold', () => {
+  it('the 3.8% surtax’s line and the 0.9% tax’s line, each over the shifted level; the 2027 wage base over its one shifted year; the payroll rates hold', () => {
     const y = 2035
     const L = level(y, S)
     expect(netInvestmentIncomeTaxLine('mfj', y, SHIFT)).toBeCloseTo(niit.value.thresholdMfj / L, 6)
@@ -103,8 +116,16 @@ describe('every frozen figure moves by its closed form', () => {
     const shifted = payrollTaxForYear(wages, 'mfj', y, SHIFT)
     const law = payrollTaxForYear(wages, 'mfj', y, 0)
     expect(shifted.additionalMedicare).toBeCloseTo(additionalMedicareTax.value.rate * (300_000 - additionalMedicareTax.value.thresholdMfj / L), 6)
-    expect(shifted.socialSecurity).toBe(law.socialSecurity)
+    // The wage base is 2027's printed row, held flat after 2027: only the year from 2026 to 2027 is between it and the plan.
+    const base = oasdiWageBase2027.value
+    expect(law.socialSecurity).toBeCloseTo((oasdiRate.value * base) / 1.0241, 6)
+    expect(shifted.socialSecurity).toBeCloseTo((oasdiRate.value * base) / (1.0241 + S), 6)
     expect(shifted.medicare).toBe(law.medicare)
+    // The plan's own year reads its own row, and a plan built in 2027 reads 2027's row as printed: neither moves.
+    expect(payrollTaxForYear(wages, 'mfj', 2026, SHIFT).socialSecurity).toBe(payrollTaxForYear(wages, 'mfj', 2026, 0).socialSecurity)
+    const built2027 = payrollTaxForYear(wages, 'mfj', y, priceShiftFor(S, 2027)).socialSecurity
+    expect(built2027).toBe(payrollTaxForYear(wages, 'mfj', y, priceShiftFor(undefined, 2027)).socialSecurity)
+    expect(built2027).toBeCloseTo(oasdiRate.value * base, 6)
   })
 
   it('North Carolina’s deduction over the shifted level; the rate holds', () => {
@@ -342,9 +363,33 @@ describe('a plan built after the anchor year: its dollars are its own build year
   })
 })
 
-describe('what the law indexes holds', () => {
-  it('the brackets and the standard deduction: ordinary tax with no senior bonus is the same at any shift', () => {
-    for (const y of [2026, 2035, 2060]) expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, SHIFT)).toBe(ordinaryIncomeTax(140_000, 'mfj', 0, y, 0))
+describe('what the law indexes loses only the extra inflation before its row was printed', () => {
+  /** $140,000 of ordinary income, joint, nobody 65: 10%, 12% and 22% by hand, each printed 2027 dollar worth `per`. */
+  const handTax = (per: number): number => {
+    const [ten, twelve, twentyTwo] = ordinaryBracketsMFJ2027.value
+    const taxable = 140_000 - standardDeductionMFJ2027.value * per
+    const [top10, top12] = [ten!.upTo! * per, twelve!.upTo! * per]
+    expect(taxable).toBeGreaterThan(top12)
+    expect(taxable).toBeLessThan(twentyTwo!.upTo! * per)
+    return 0.1 * top10 + 0.12 * (top12 - top10) + 0.22 * (taxable - top12)
+  }
+
+  it('a plan built in 2026: 2026’s tax holds; from 2027 the 2027 brackets and deduction are lower by one shifted year, and no lower for the years after', () => {
+    expect(ordinaryIncomeTax(140_000, 'mfj', 0, 2026, SHIFT)).toBe(ordinaryIncomeTax(140_000, 'mfj', 0, 2026, 0))
+    for (const y of [2027, 2035, 2060]) {
+      const kept = 0.9972 ** (y - 2027)
+      expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, 0), `year ${y}`).toBeCloseTo(handTax(kept / 1.0241), 6)
+      expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, SHIFT), `year ${y}`).toBeCloseTo(handTax(kept / (1.0241 + S)), 6)
+      expect(handTax(kept / (1.0241 + S))).toBeGreaterThan(handTax(kept / 1.0241) + 100)
+    }
+  })
+
+  it('a plan built in 2027 reads the 2027 row in its own dollars: ordinary tax with no senior bonus is the same at any shift', () => {
+    const plain = priceShiftFor(undefined, 2027)
+    for (const y of [2027, 2035, 2060]) {
+      expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, priceShiftFor(S, 2027))).toBe(ordinaryIncomeTax(140_000, 'mfj', 0, y, plain))
+      expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, plain)).toBeCloseTo(handTax(0.9972 ** (y - 2027)), 6)
+    }
   })
 })
 

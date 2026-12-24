@@ -16,8 +16,8 @@
  *  · the whole draw net of income tax (`fundingNet`) moves by exactly that difference, to the cent: no premium or
  *    surcharge moved (KTD9: no living member is Medicare-enrolled in such a year).
  * X is the read's, never re-derived here (DND 012: nothing in this file calls `workingYearCostForYear`); the engine's own
- * draws are the oracle. The planted arm: on C at 100 %, 2032's difference runs past the $10,197 the all-alive span prints
- * for 2029–2032 (2030's: the stored $5,985 this answer adds, and the $4,212 the budget comes up short), so a survivor part fed the all-alive figure would be rosy, and the bound arm reds on it.
+ * draws are the oracle. The planted arm: on C at 100 %, 2032's difference runs past the $10,017 the all-alive span prints
+ * for 2029–2032 (2030's: the stored $5,985 this answer adds, and the $4,032 the budget comes up short), so a survivor part fed the all-alive figure would be rosy, and the bound arm reds on it.
  */
 import { describe, it, expect } from 'vitest'
 import { sampleCouplePath } from '@engine/longevity'
@@ -211,20 +211,20 @@ describe('the typed-below line’s survivor path on the whole engine: a seeded d
     },
   )
 
-  it('PLANTED (C at 100 %): 2032’s difference on the death path runs past the $10,197 the all-alive span prints for 2029–2032, and X bounds it', { timeout: 60_000 }, () => {
+  it('PLANTED (C at 100 %): 2032’s difference on the death path runs past the $10,017 the all-alive span prints for 2029–2032, and X bounds it', { timeout: 60_000 }, () => {
     const { draft } = HOUSEHOLDS['C at 100 %']
     const read = readOf(draft)
     const startYear = draft.startCalendarYear!
     const span = read.spans.find((s) => s.firstYear <= 2032 && 2032 <= s.lastYear)
     if (span === undefined || !('difference' in span)) throw new Error('[test setup] a span with a difference holds 2032')
     expect([span.firstYear, span.lastYear], 'the all-alive short span').toEqual([2029, 2032])
-    expect(span.difference.most, 'the most it prints').toBe(5_985 + 4_212)
+    expect(span.difference.most, 'the most it prints').toBe(5_985 + 4_032)
     const atTyped = checkedYearsOn(draft, found!.seed)
     const atQuote = checkedYearsOn(writeConfirmedWorkingYearCost(draft), found!.seed)
     for (let k = 0; k < atTyped.length; k++) {
       const t = 2032 - startYear
       const difference = shortfallDifferenceCents(atTyped[k]![t]!, atQuote[k]![t]!)
-      expect(difference, `pass ${k}: the engine's 2032 difference ${difference}¢ runs past the all-alive $10,197`).toBeGreaterThan(span.difference.most * 100)
+      expect(difference, `pass ${k}: the engine's 2032 difference ${difference}¢ runs past the all-alive $10,017`).toBeGreaterThan(span.difference.most * 100)
       expect(difference, `pass ${k}: X bounds it`).toBeLessThanOrEqual(read.survivor.most * 100)
     }
   })

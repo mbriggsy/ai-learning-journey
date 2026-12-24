@@ -825,7 +825,7 @@ const AGE_65_THRESHOLD = 65
 //   - THE SENIOR BONUS never stacks with the MAGI side: its phase-out band ends exactly at the joint line ($150,000 +
 //     $100,000, both deflated by the same index) and at $175,000 single, $25,000 under the single line.
 //   - A LATE YEAR only lowers k: the bound falls by 1 ÷ index while the brackets and gain breakpoints fall only 0.28% a year in real
-//     dollars.
+//     dollars (a newly printed table can lift them, which lowers k too).
 //   - THE WORKING-YEAR FLOOR: each reading's investment base is year-constant (KTD5) and the portfolio's own investment
 //     income is the draw's gain, so a reading is the same monotone map with the corners above; I on the ordinary
 //     reading is the single corner's ordinary investment income.

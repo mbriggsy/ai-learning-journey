@@ -295,19 +295,20 @@ describe('Comparisons', () => {
 
   it('income tax: working years count beside working years, each year’s figure with W given the pay check’s income tax plus what savings add (R2F1)', () => {
     // Both stop in START + 3. The what-if pays $2,000 more savings tax in every working year and $500 more in every
-    // retired year, and its START pay check carries $1,500 less income tax (it puts more into pre-tax that year): with W
-    // given, every year counts, START's figure with its pay check's tax in it.
+    // retired year, and its START pay check carries $1,400 less income tax (it puts more into pre-tax that year): with W
+    // given, every year counts, START's figure with its pay check's tax in it. ($1,400, so the total, $16,600, sits off the
+    // $500 tie where float dust in the seed's own taxes decides which thousand prints.)
     const plan = withPay()
     const more = plan.map((r) => ({ ...r, taxPaid: r.taxPaid + (r.t < STOP_T ? 2_000 : 500) }))
     const deposits = more.map((r) =>
       r.t === 0 && r.workingYear !== undefined
-        ? { ...r, contribution: { ...r.contribution, pretax: r.contribution.pretax + 5_000 }, workingYear: { ...r.workingYear, taxOnOutsideIncome: r.workingYear.taxOnOutsideIncome - 1_500 } }
+        ? { ...r, contribution: { ...r.contribution, pretax: r.contribution.pretax + 5_000 }, workingYear: { ...r.workingYear, taxOnOutsideIncome: r.workingYear.taxOnOutsideIncome - 1_400 } }
         : r,
     )
     const v = cmp('tax', { compared: side('compared', ready(plan, WORKING_META)), alternative: side('alternative', ready(deposits, WORKING_META)) })
     if (v.kind !== 'pair') throw new Error(v.kind)
     const last = START + RETIRED.rows.at(-1)!.t
-    const d = 2_000 * STOP_T + 500 * (RETIRED.rows.length - STOP_T) - 1_500
+    const d = 2_000 * STOP_T + 500 * (RETIRED.rows.length - STOP_T) - 1_400
     expect(v.metric).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(d), 'more', START, last, 'your plan', true))
     expect(WORKING_META.stateTaxReading, '[test setup] the retired seed names no state').toBe('unpriced')
     expect(v.notes).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, 'maybe-in-w'))
@@ -326,7 +327,7 @@ describe('Comparisons', () => {
     expect(v.notes.some((n) => n.startsWith('The total starts after')), 'no year left out').toBe(false)
     // Both lines draw the figure the total counts: a working year's taxPaid plus its pay check's income tax.
     expect(v.series[1]!.points[0]).toEqual({ year: START, value: plan[0]!.taxPaid + 20_000 })
-    expect(v.series[0]!.points[0]).toEqual({ year: START, value: deposits[0]!.taxPaid + 18_500 })
+    expect(v.series[0]!.points[0]).toEqual({ year: START, value: deposits[0]!.taxPaid + 18_600 })
   })
 
   it('income tax: a Roth conversion in a year cut off before the window prints no total, unless both sides’ figures match in it', () => {
@@ -1277,19 +1278,35 @@ describe('the real witnesses (milestone 4’s review)', () => {
   })
 
   it('X3 · `datesaved` + a what-if stopping in 2033: each side’s left-over line credits its own side with its own kept figure', () => {
+    // By hand, each working year at $84,000 leaves $16,985 in 2026, then $17,117, $17,067, $17,017, $16,968, $17,279 and
+    // $17,229 (2027's printed tax figures lift 2027 to 2029 past 2026), and "All of it" keeps at most the $16,985 it was
+    // answered at: 4 × $16,985 = $67,940 of your plan's 2026 to 2029, and 6 × $16,985 + $16,968 = $118,878 to 2032.
     const plan = realRuns(DEV_SEEDS.datesaved, 4)
     const whatIf = realRuns(DEV_SEEDS.datesaved, 4, [stopIn(plan.meta.startCalendarYear + 7)])
-    const lines = (id: 'alternative' | 'compared') => {
-      const v = savingsView({ ...realInput('steady', plan, whatIf), chart: `left-over:${id}`, working: true })
+    const linesOf = (p: RealRuns, id: 'alternative' | 'compared') => {
+      const v = savingsView({ ...realInput('steady', p, whatIf), chart: `left-over:${id}`, working: true })
       if (v.kind !== 'years') throw new Error(v.kind)
       return v.metrics
     }
+    const lines = (id: 'alternative' | 'compared') => linesOf(plan, id)
     const kept = (r: RealRuns) => r.rows.steady.filter((x) => !x.ranOut && r.meta.startCalendarYear + x.t < r.meta.stopYear!).reduce((s, x) => s + x.leftOverCredit, 0)
-    expect(formatDeltaDollar(kept(whatIf)), '[test setup] the two keep different figures').not.toBe(formatDeltaDollar(kept(plan)))
-    expect(lines('alternative')).toContain(slots.savLeftOverKept('new what-if', formatDeltaDollar(kept(whatIf))))
-    // Your plan keeps every dollar left over: "all of it" (O5).
+    expect(kept(plan)).toBeCloseTo(67_940, 6)
+    expect(kept(whatIf)).toBeCloseTo(118_878, 6)
+    // $119,662 left over and $118,878 kept: one printed figure and under $1,000 between them, so "all of it" (O5).
+    expect(lines('alternative')).toContain(slots.savLeftOverAllKept('new what-if'))
+    // $68,186 left over and $67,940 kept print as one figure, so your plan's line never names a rest it can't show (O5).
     expect(lines('compared')).toContain(slots.savLeftOverAllKept('your plan'))
     expect(lines('compared').join(' ')).not.toContain('new what-if')
+    // Answered at $16,500 and stopping in 2033: $119,662 left over (the seven years above) and 7 × $16,500 = $115,500 kept
+    // print as one figure, but $4,162 is not saved, so the line still says so.
+    const lower = realRuns({ ...DEV_SEEDS.datesaved, workingYearLeftOver: { kind: 'saved', quotedReal: 16_500 } }, 7)
+    expect(kept(lower)).toBeCloseTo(115_500, 6)
+    expect(linesOf(lower, 'compared')).toContain(slots.savLeftOverKept('your plan', formatDeltaDollar(115_500)))
+    // Stopping in 2027, your plan works 2026 alone and keeps every dollar left over: "all of it" (O5).
+    const oneYear = realRuns(DEV_SEEDS.datesaved, 1)
+    expect(kept(oneYear)).toBeCloseTo(16_985, 6)
+    expect(linesOf(oneYear, 'compared')).toContain(slots.savLeftOverAllKept('your plan'))
+    expect(linesOf(oneYear, 'compared').join(' ')).not.toContain('new what-if')
   })
 
   it('X3 · `datesaved` + a brokerage account and a what-if depositing $17,000 a year into it: the side that keeps nothing names itself, never your plan', () => {

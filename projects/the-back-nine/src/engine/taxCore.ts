@@ -18,17 +18,10 @@
  * lists every caller and none reads the law's price path on a stress copy. 0 without the stress, byte-identical.
  */
 import {
-  TAX_YEAR,
   chainedIndexGap,
-  ordinaryBracketsMFJ,
-  ordinaryBracketsSingle,
-  standardDeductionMFJ,
-  standardDeductionSingle,
-  age65AdditionMFJ,
-  age65AdditionSingle,
+  federalTaxTablesByYear,
   seniorBonus,
   ssProvisionalThresholds,
-  capitalGainsBreakpoints,
   niit,
   type OrdinaryBracket,
   type CapitalGainsRateBreakpoints,
@@ -53,26 +46,15 @@ interface FederalTable {
 
 /** The printed tables, oldest first, one per tax year. A calendar year reads the newest table at or before it, and a year
  *  before the oldest reads the oldest ({@link buildFederalYear}). */
-const federalTables: { readonly [K in FilingStatus]: readonly FederalTable[] } = {
-  mfj: [
-    {
-      taxYear: TAX_YEAR,
-      brackets: ordinaryBracketsMFJ.value,
-      standardDeduction: standardDeductionMFJ.value,
-      age65Addition: age65AdditionMFJ.value,
-      gains: capitalGainsBreakpoints.value.mfj,
-    },
-  ],
-  single: [
-    {
-      taxYear: TAX_YEAR,
-      brackets: ordinaryBracketsSingle.value,
-      standardDeduction: standardDeductionSingle.value,
-      age65Addition: age65AdditionSingle.value,
-      gains: capitalGainsBreakpoints.value.single,
-    },
-  ],
-}
+const tablesFor = (filing: FilingStatus): readonly FederalTable[] =>
+  federalTaxTablesByYear.map((row) => ({
+    taxYear: row.taxYear,
+    brackets: row.brackets[filing].value,
+    standardDeduction: row.standardDeduction[filing].value,
+    age65Addition: row.age65Addition[filing].value,
+    gains: row.gains.value[filing],
+  }))
+const federalTables: { readonly [K in FilingStatus]: readonly FederalTable[] } = { mfj: tablesFor('mfj'), single: tablesFor('single') }
 
 /** The oldest table's year: place 0 of every {@link FederalYear} array. */
 const FIRST_TABLE_YEAR = federalTables.mfj[0]!.taxYear
@@ -159,7 +141,8 @@ const federalYear = (filing: FilingStatus, calendarYear: number, priceShift: Pri
  *  less each year until the next printed table. The law raises the brackets, the standard deduction, its age-65 addition
  *  and the capital-gains lines by an index that runs slower than prices, so holding them flat in today's dollars was the
  *  rosy direction, growing with the horizon.
- *  It takes no `priceShift`: the gap is a ratio between two price indexes, and a higher-inflation stress moves both. */
+ *  It takes no `priceShift`: the gap is a ratio between two price indexes, and a higher-inflation stress moves both. (A
+ *  stress does reach a table printed for a year after the plan's first, through the step into the frame.) */
 export function chainedIndexShare(calendarYear: number): number {
   return federalYear('mfj', calendarYear, 0).share
 }

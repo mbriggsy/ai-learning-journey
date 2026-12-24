@@ -27,13 +27,23 @@ import {
   earningsTestExemptAmounts,
   earningsTestWithholdingRates,
   niit,
+  oasdiWageBase2027,
+  earningsTestExemptAmounts2027,
+  workingYearsRowsByYear,
+  workingYearsRowFor,
+  TAX_YEAR,
+  federalTaxTablesByYear,
+  CONTRIBUTION_YEAR,
+  contributionLimitsByYear,
+  contributionLimitsFor,
+  irmaa,
   yieldTableConstants,
   marketplaceConstants,
   YIELD_TABLE_VERIFIED_ON,
   federalPovertyGuidelinesByCoverageYear,
   acaApplicablePercentageByCoverageYear,
 } from '../index'
-import { isUnsourced, sourced } from '../types'
+import { isUnsourced, sourced, type OrdinaryBracket } from '../types'
 
 const SRC = join(process.cwd(), 'src')
 
@@ -85,7 +95,7 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     }
   })
 
-  it('the Medicare-cost-trend entry is SOURCED (the trend sourcing unit, 2026-07-19) — the full V.E2 vector pinned VERBATIM from the research packet (insight 021)', () => {
+  it('the Medicare-cost-trend entry is SOURCED (the trend sourcing unit, 2026-07-19) — the full premium vector pinned VERBATIM: CMS’s final 2027 premium, then Table V.E2 (insight 021)', () => {
     const entry = ALL_CONSTANTS['health.medicareCostTrend']
     expect(entry, 'health.medicareCostTrend registered').toBeDefined()
     expect(isUnsourced(entry!), 'the former gap sentinel is now a sourced table').toBe(false)
@@ -94,9 +104,11 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     // corruptions): every literal below is transcribed from docs/research/medicare-cost-trend.md
     // (Table V.E2 p.207, primary-verified byte-for-byte) — NEVER from the committed module, so
     // this test stays an independent transcription axis (DND-012). 2033 is $313.60 in the
-    // primary; secondary press printing $313.65 loses (the packet's named discrepancy).
+    // primary; secondary press printing $313.65 loses (the packet's named discrepancy). 2027 alone is not V.E2's: it is
+    // CMS's final premium (91 FR 74570, read 2026-12-23: "$209.40"; V.E2 projected $209.50), which is half of the $418.70
+    // aged actuarial rate, $209.35, to the nearest 10 cents.
     expect(trend.premiums).toEqual([
-      { calendarYear: 2027, nominalMonthly: 209.5 },
+      { calendarYear: 2027, nominalMonthly: 209.4 },
       { calendarYear: 2028, nominalMonthly: 224.5 },
       { calendarYear: 2029, nominalMonthly: 238.5 },
       { calendarYear: 2030, nominalMonthly: 255.5 },
@@ -118,7 +130,11 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(trend.cpiUltimate).toBe(0.024)
     expect(trend.ultimateNominalGrowth).toBe(0.038)
     expect(trend.reportEdition).toBe(2026)
+    // Unmoved by the 2027 premium on purpose: this stamp also dates the price path, which did not move (a bump would tell
+    // every saved plan that B9's inflation changed). ENGINE_PRICING_LEDGER row v30 discloses the 10 cents.
     expect(trend.vintage).toBe('medicare-trend-2026b')
+    // The surcharge lines are printed for bill 2026 and stay there: COVERAGE_YEAR moving to 2027 never re-dates them.
+    expect(irmaa.value.billYear).toBe(2026)
     // THE V.E4 FULL-VECTOR PIN (the Part D sourcing pass, 2026-07-19 — insight 021 again):
     // transcribed from the primary PDF (Table V.E4 p.211–212) by the research pass, never from
     // the committed module. THE 2030 JUMP IS DATA (IRA §11201's 6% cap lapses; the 20%-of-bid
@@ -215,6 +231,93 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(ult.find((r) => r.age === 75)?.divisor, 'Pub 590-B worked-example anchor').toBe(24.6)
     expect(ult.find((r) => r.age === 72)?.divisor, 'post-2022 table (pre-2022 was 25.6)').toBe(27.4)
     expect(ult[ult.length - 1], 'terminal "120 and over" clamp bucket').toEqual({ age: 120, divisor: 2.0 })
+  })
+
+  it('the 2027 federal figures are Rev. Proc. 2026-35’s own, and every bracket edge gives back its printed “tax is” base (DND 012)', () => {
+    // Typed from the Rev. Proc. (I.R.B. 2026-48, §3.01 Tables 1 and 3, §3.03, §3.15; read 2026-12-23), never from the module.
+    const joint = taxConstants.ordinaryBracketsMFJ2027.value
+    const single = taxConstants.ordinaryBracketsSingle2027.value
+    const rates = [0.1, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37]
+    const typed = (tops: readonly number[]) => rates.map((rate, i) => ({ rate, upTo: tops[i] ?? null }))
+    expect(joint).toEqual(typed([25_600, 104_050, 218_250, 416_650, 529_100, 793_650]))
+    expect(single).toEqual(typed([12_800, 52_025, 109_125, 208_325, 264_550, 661_375]))
+    // The second axis: the tax below each edge, worked from the edges and rates here, is the dollar figure the same tables
+    // print beside it ("$11,974.00 plus 22% of the excess over $104,050"). One mistyped edge reds the figures after it.
+    const taxAtEdges = (bands: readonly OrdinaryBracket[]): number[] => {
+      let from = 0
+      let tax = 0
+      return bands.flatMap((b) => {
+        if (b.upTo === null) return []
+        tax += (b.upTo - from) * b.rate
+        from = b.upTo
+        return [Math.round(tax * 100) / 100]
+      })
+    }
+    expect(taxAtEdges(joint)).toEqual([2_560, 11_974, 37_098, 84_714, 120_698, 213_290.5])
+    expect(taxAtEdges(single)).toEqual([1_280, 5_987, 18_549, 42_357, 60_349, 199_237.75])
+    // The landmine holds in 2027: the single 35% edge is not half of the joint one ($396,825 is the separate filer's).
+    expect(single[5]!.upTo).not.toBe(joint[5]!.upTo! / 2)
+
+    expect(taxConstants.standardDeductionMFJ2027.value).toBe(33_200)
+    expect(taxConstants.standardDeductionSingle2027.value).toBe(16_600)
+    expect(taxConstants.age65AdditionMFJ2027.value).toBe(1_700)
+    expect(taxConstants.age65AdditionSingle2027.value).toBe(2_100)
+    const gains = taxConstants.capitalGainsBreakpoints2027.value
+    expect(gains).toEqual({
+      single: { zeroRateUpTo: 51_050, fifteenRateUpTo: 563_200 },
+      mfj: { zeroRateUpTo: 102_100, fifteenRateUpTo: 633_600 },
+    })
+    // The trap: the joint 0% gains top is NOT the 12% bracket's top (the 2025 law gave only the 10% and 12% tops the earlier base).
+    expect(gains.mfj.zeroRateUpTo).not.toBe(joint[1]!.upTo)
+
+    for (const [key, entry] of Object.entries(taxConstants)) {
+      if (!key.endsWith('2027')) continue
+      expect(entry.directionalUntilPinned, `${key} is primary-read`).toBe(false)
+      expect(entry.citation, `${key} carries its dated primary read`).toMatch(/Rev\. Proc\. 2026-35.*read 2026-12-23/)
+    }
+  })
+
+  it('every table keyed by year holds the registry’s own entries, oldest first, and ends at its own year constant', () => {
+    // A bumped year with no row, or a row pointing at last year's entry, prices the new year on the old figures in silence.
+    expect(federalTaxTablesByYear.map((r) => r.taxYear)).toEqual([2026, 2027])
+    expect(federalTaxTablesByYear.at(-1)!.taxYear).toBe(TAX_YEAR)
+    const t = taxConstants
+    const [t26, t27] = [federalTaxTablesByYear[0]!, federalTaxTablesByYear[1]!]
+    for (const [held, entry] of [
+      [t26.brackets.mfj, t.ordinaryBracketsMFJ], [t26.brackets.single, t.ordinaryBracketsSingle],
+      [t26.standardDeduction.mfj, t.standardDeductionMFJ], [t26.standardDeduction.single, t.standardDeductionSingle],
+      [t26.age65Addition.mfj, t.age65AdditionMFJ], [t26.age65Addition.single, t.age65AdditionSingle],
+      [t26.gains, t.capitalGainsBreakpoints],
+      [t27.brackets.mfj, t.ordinaryBracketsMFJ2027], [t27.brackets.single, t.ordinaryBracketsSingle2027],
+      [t27.standardDeduction.mfj, t.standardDeductionMFJ2027], [t27.standardDeduction.single, t.standardDeductionSingle2027],
+      [t27.age65Addition.mfj, t.age65AdditionMFJ2027], [t27.age65Addition.single, t.age65AdditionSingle2027],
+      [t27.gains, t.capitalGainsBreakpoints2027],
+    ] as const) {
+      expect(held).toBe(entry)
+    }
+
+    expect(workingYearsRowsByYear.map((r) => r.calendarYear)).toEqual([2026, 2027])
+    expect(workingYearsRowsByYear.at(-1)!.calendarYear).toBe(WORKING_YEARS_YEAR)
+    expect(workingYearsRowsByYear.map((r) => r.wageBase)).toEqual([oasdiWageBase, oasdiWageBase2027])
+    expect(workingYearsRowsByYear.map((r) => r.exemptAmounts)).toEqual([earningsTestExemptAmounts, earningsTestExemptAmounts2027])
+
+    const c = contributionConstants
+    expect(contributionLimitsByYear.map((r) => r.year)).toEqual([2026, 2027])
+    expect(contributionLimitsByYear.at(-1)!.year).toBe(CONTRIBUTION_YEAR)
+    expect(contributionLimitsByYear.map((r) => [r.employerPlan, r.ira, r.annualAdditions415c, r.hsa])).toEqual([
+      [c.employerPlan2026, c.ira2026, c.annualAdditions415c2026, c.hsa2026],
+      [c.employerPlan2027, c.ira2027, c.annualAdditions415c2027, c.hsa2027],
+    ])
+
+    // The pickers: the newest row at or before the year, the oldest for an earlier one, and never a quiet answer to a bad year.
+    for (const [asked, read] of [[2020, 2026], [2026, 2026], [2027, 2027], [2028, 2027], [2060, 2027]] as const) {
+      expect(workingYearsRowFor(asked).calendarYear, `working years ${asked}`).toBe(read)
+      expect(contributionLimitsFor(asked).year, `deposit limits ${asked}`).toBe(read)
+    }
+    for (const bad of [Number.NaN, 2027.5]) {
+      expect(() => workingYearsRowFor(bad)).toThrow(/integer/)
+      expect(() => contributionLimitsFor(bad)).toThrow(/integer/)
+    }
   })
 
   it('the ACA legislative entry carries reVerifyEveryBuild (the CI gate hooks this)', () => {
@@ -497,24 +600,28 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(yieldTableConstants.cash.value.qualifiedShare).toBe(0)
   })
 
-  it('the working-years payroll figures are the primaries’ own, each read 2026-10-21 (§3101; FR Doc 2025-19763; the Form 8959 instructions)', () => {
+  it('the working-years payroll figures are the primaries’ own, each from a dated read (§3101; FR Doc 2025-19763 and, for 2027, 2026-21796; the Form 8959 instructions)', () => {
     // Typed from the primaries (DND 012), never from the module: 26 U.S.C. §3101(a) "6.2 percent",
     // §3101(b)(1) "1.45 percent", §3101(b)(2) "0.9 percent … (A) … joint return, $250,000, … (C) in
     // any other case, $200,000"; FR Doc 2025-19763 "The OASDI contribution and benefit base is
-    // $184,500 for remuneration paid in 2026".
-    expect(WORKING_YEARS_YEAR).toBe(2026)
+    // $184,500 for remuneration paid in 2026"; FR Doc. 2026-21796 "the OASDI contribution and benefit base is $192,300 for 2027".
+    expect(WORKING_YEARS_YEAR).toBe(2027)
     expect(oasdiRate.value).toBe(0.062)
     expect(oasdiWageBase.value).toBe(184_500)
+    expect(oasdiWageBase2027.value).toBe(192_300)
+    // §430(b) by hand: the 1994 base times the wage index of 2025 over 1992's, to the nearest $300.
+    expect(Math.round((60_600 * 72_800.33) / 22_935.42 / 300) * 300).toBe(oasdiWageBase2027.value)
     expect(hiRate.value).toBe(0.0145)
     expect(additionalMedicareTax.value).toEqual({ rate: 0.009, thresholdMfj: 250_000, thresholdSingle: 200_000 })
     for (const [key, entry] of Object.entries(workingYearsConstants)) {
       expect(entry.directionalUntilPinned, `${key} is primary-read`).toBe(false)
-      expect(entry.citation, `${key} carries its dated primary read`).toMatch(/read 2026-10-21/)
+      expect(entry.citation, `${key} carries its dated primary read`).toMatch(key.endsWith('2027') ? /read 2026-12-23/ : /read 2026-10-21/)
       expect(entry.pinTo, `${key} names its primary`).toBeDefined()
     }
     // The frozen lines say so (the consumer deflates them); the wage base says it is wage-indexed.
     expect(additionalMedicareTax.note).toMatch(/FROZEN in nominal dollars/)
     expect(oasdiWageBase.note).toMatch(/WAGE-INDEXED/)
+    expect(oasdiWageBase2027.note).toMatch(/held flat in real dollars from 2027 on/i)
   })
 
   it('the 3.8% surtax’s figures are §1411’s own, pinned WHOLE (the surtax build’s U3: the value carries no status field, and a primary read keeps it flag-false)', () => {
@@ -531,15 +638,21 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(niit.note).toMatch(/FROZEN in nominal dollars/)
   })
 
-  it('the earnings-test figures are the primaries’ own, each read 2026-10-21 (FR Doc 2025-19763; 42 U.S.C. §403(f)(3))', () => {
+  it('the earnings-test figures are the primaries’ own, each from a dated read (FR Doc 2025-19763 and, for 2027, 2026-21796; 42 U.S.C. §403(f)(3))', () => {
     // Typed from the primaries (DND 012): FR Doc 2025-19763 "The lower annual exempt amount is $24,480"
     // and "The higher annual exempt amount is $65,160" (each exactly 12 × the monthly $2,040 / $5,430);
     // §403(f)(3) "33⅓ percent" in the FRA year, "50 percent" otherwise — $1 for $3, $1 for $2.
     expect(earningsTestExemptAmounts.value).toEqual({ lowerAnnual: 12 * 2_040, higherAnnual: 12 * 5_430 })
+    // 2027: FR Doc. 2026-21796 "The lower annual exempt amount is $25,560", "The higher annual exempt amount is $67,920",
+    // and §403(f)(8)(B) by hand: the 1994 and 2002 monthly amounts on the wage index, to the nearest $10, times 12.
+    expect(earningsTestExemptAmounts2027.value).toEqual({ lowerAnnual: 25_560, higherAnnual: 67_920 })
+    const monthly = (base: number, indexThen: number): number => Math.round((base * 72_800.33) / indexThen / 10) * 10
+    expect(earningsTestExemptAmounts2027.value).toEqual({ lowerAnnual: 12 * monthly(670, 22_935.42), higherAnnual: 12 * monthly(2_500, 32_154.82) })
     expect(earningsTestWithholdingRates.value).toEqual({ beforeFraYear: { withheld: 1, per: 2 }, fraYear: { withheld: 1, per: 3 } })
-    // The exempt amounts say they are wage-indexed and held flat real (the consumer never inflates them).
+    // The exempt amounts say they are wage-indexed and held flat real (the consumer never inflates them), and the newest
+    // row says no later figure is quoted before its notice is read.
     expect(earningsTestExemptAmounts.note).toMatch(/WAGE-INDEXED/)
-    expect(earningsTestExemptAmounts.note).toMatch(/2027/)
+    expect(earningsTestExemptAmounts2027.note).toMatch(/Never quote a 2028 figure before/)
   })
 
   describe('state income tax — the v1 priced roster {NC, PA, FL} (the state-tax unit, DND/012)', () => {
@@ -675,56 +788,92 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     })
   })
 
-  describe('C1 contribution limits — tiers, identities, provenance (Notice 2025-67 / Rev. Proc. 2025-19, verbatim-read 2026-06-10)', () => {
+  describe('C1 contribution limits — tiers, identities, provenance (Notice 2025-67 / Rev. Proc. 2025-19, verbatim-read 2026-06-10; Notice 2026-66 / Rev. Proc. 2026-24, read 2026-12-23)', () => {
+    const L26 = contributionLimitsFor(2026)
+    const L27 = contributionLimitsFor(2027)
     it('the age-band catch-up lookup resolves by YEAR-END attained age + account kind, including the 64 step-down', () => {
       // employer plan: below 50 → 0; 50–59 → regular; 60–63 → §109 super; 64+ steps DOWN to regular
-      expect(catchUpForAge(35, 'employerPlan')).toBe(0)
-      expect(catchUpForAge(50, 'employerPlan')).toBe(8_000)
-      expect(catchUpForAge(59, 'employerPlan')).toBe(8_000)
-      expect(catchUpForAge(60, 'employerPlan')).toBe(11_250)
-      expect(catchUpForAge(63, 'employerPlan')).toBe(11_250)
+      expect(catchUpForAge(35, 'employerPlan', L26)).toBe(0)
+      expect(catchUpForAge(50, 'employerPlan', L26)).toBe(8_000)
+      expect(catchUpForAge(59, 'employerPlan', L26)).toBe(8_000)
+      expect(catchUpForAge(60, 'employerPlan', L26)).toBe(11_250)
+      expect(catchUpForAge(63, 'employerPlan', L26)).toBe(11_250)
       // THE per-runway-year fact (C1 unit): the super band EXPIRES — a 64-yo is back on the regular tier
-      expect(catchUpForAge(64, 'employerPlan')).toBe(8_000)
-      expect(catchUpForAge(75, 'employerPlan')).toBe(8_000)
+      expect(catchUpForAge(64, 'employerPlan', L26)).toBe(8_000)
+      expect(catchUpForAge(75, 'employerPlan', L26)).toBe(8_000)
       // IRA: the §108-INDEXED catch-up — 2026 is its first-ever move off $1,000 (a $1,000 here is stale)
-      expect(catchUpForAge(49, 'ira')).toBe(0)
-      expect(catchUpForAge(50, 'ira')).toBe(1_100)
-      expect(catchUpForAge(70, 'ira')).toBe(1_100)
+      expect(catchUpForAge(49, 'ira', L26)).toBe(0)
+      expect(catchUpForAge(50, 'ira', L26)).toBe(1_100)
+      expect(catchUpForAge(70, 'ira', L26)).toBe(1_100)
       // HSA: 55+, statutorily FIXED $1,000 (derived from hsa2026, never re-typed — burned/061)
-      expect(catchUpForAge(54, 'hsa')).toBe(0)
-      expect(catchUpForAge(55, 'hsa')).toBe(1_000)
-      expect(catchUpForAge(64, 'hsa')).toBe(1_000)
+      expect(catchUpForAge(54, 'hsa', L26)).toBe(0)
+      expect(catchUpForAge(55, 'hsa', L26)).toBe(1_000)
+      expect(catchUpForAge(64, 'hsa', L26)).toBe(1_000)
+    })
+
+    it('the 2027 limits are Notice 2026-66’s and Rev. Proc. 2026-24’s own, by age and in the same bands (typed from the primaries, DND 012)', () => {
+      // Notice 2026-66: the deferral "is increased from $24,500 to $25,500"; the 50-plus catch-up "from $8,000 to $8,500"; at
+      // 60, 61, 62 or 63 "from $11,250 to $11,750"; the IRA limit "remains $7,500", its catch-up "remains $1,100"; §415(c)
+      // "is increased in 2027 from $72,000 to $75,000". Rev. Proc. 2026-24 §3.01 for the HSA; the $1,000 is the statute's.
+      const c = contributionConstants
+      expect(c.employerPlan2027.value.electiveDeferral).toBe(25_500)
+      expect(c.ira2027.value.contributionLimit).toBe(7_500)
+      expect(c.annualAdditions415c2027.value).toBe(75_000)
+      expect(c.hsa2027.value).toEqual({
+        contributionSelfOnly: 4_500,
+        contributionFamily: 9_000,
+        hdhpMinDeductible: { selfOnly: 1_750, family: 3_500 },
+        maxOutOfPocket: { selfOnly: 8_700, family: 17_400 },
+        catchUp55Plus: 1_000,
+      })
+      for (const [age, plan, ira, hsa] of [
+        [49, 0, 0, 0], [50, 8_500, 1_100, 0], [55, 8_500, 1_100, 1_000], [59, 8_500, 1_100, 1_000],
+        [60, 11_750, 1_100, 1_000], [63, 11_750, 1_100, 1_000], [64, 8_500, 1_100, 1_000], [75, 8_500, 1_100, 1_000],
+      ] as const) {
+        expect([catchUpForAge(age, 'employerPlan', L27), catchUpForAge(age, 'ira', L27), catchUpForAge(age, 'hsa', L27)], `age ${age}`).toEqual([plan, ira, hsa])
+      }
+      // Its own indexed figure, never 150% of the year's regular catch-up ($12,750 is the plausible wrong 2027 answer).
+      expect(catchUpForAge(60, 'employerPlan', L27)).not.toBe(1.5 * catchUpForAge(50, 'employerPlan', L27))
+      // IR-2026-136 prints the 50-plus total: "generally can contribute up to $34,000 each year, starting in 2027".
+      expect(c.employerPlan2027.value.electiveDeferral + catchUpForAge(50, 'employerPlan', L27)).toBe(34_000)
+      for (const [key, entry] of Object.entries(c)) {
+        if (!key.endsWith('2027')) continue
+        expect(entry.directionalUntilPinned, `${key} is primary-read`).toBe(false)
+        expect(entry.citation, `${key} carries its dated primary read`).toMatch(/read 2026-12-23/)
+      }
     })
 
     it('a NaN/Infinity/negative age throws BEFORE any band comparison (insights 008/010)', () => {
-      expect(() => catchUpForAge(Number.NaN, 'employerPlan')).toThrow(/finite/)
-      expect(() => catchUpForAge(Number.POSITIVE_INFINITY, 'ira')).toThrow(/finite/)
-      expect(() => catchUpForAge(-1, 'hsa')).toThrow(/finite/)
+      expect(() => catchUpForAge(Number.NaN, 'employerPlan', L26)).toThrow(/finite/)
+      expect(() => catchUpForAge(Number.POSITIVE_INFINITY, 'ira', L26)).toThrow(/finite/)
+      expect(() => catchUpForAge(-1, 'hsa', L26)).toThrow(/finite/)
     })
 
     it('a FRACTIONAL age throws — the integer-band seams (59,60)/(63,64) must never return a silent $0 (insight 020; burned/062; review fold)', () => {
       // Year-end attained age is an integer by definition; 59.5 matches NO band and
       // `?? 0` would return a plausible default indistinguishable from below-50.
-      expect(() => catchUpForAge(59.5, 'employerPlan')).toThrow(/INTEGER/)
-      expect(() => catchUpForAge(63.5, 'employerPlan')).toThrow(/INTEGER/)
-      expect(() => catchUpForAge(54.5, 'hsa')).toThrow(/INTEGER/)
+      expect(() => catchUpForAge(59.5, 'employerPlan', L26)).toThrow(/INTEGER/)
+      expect(() => catchUpForAge(63.5, 'employerPlan', L26)).toThrow(/INTEGER/)
+      expect(() => catchUpForAge(54.5, 'hsa', L26)).toThrow(/INTEGER/)
     })
 
     it('an out-of-human-range age throws — the birth-year-passed-as-age units bug (the 120 terminal-bucket precedent; review fold)', () => {
       // 1975 would otherwise silently resolve to the 64+ tier ($8,000) — wrong but plausible.
-      expect(() => catchUpForAge(1_975, 'employerPlan')).toThrow(/120/)
-      expect(() => catchUpForAge(121, 'ira')).toThrow(/120/)
-      expect(catchUpForAge(120, 'employerPlan'), 'the 120 boundary itself is valid').toBe(8_000)
+      expect(() => catchUpForAge(1_975, 'employerPlan', L26)).toThrow(/120/)
+      expect(() => catchUpForAge(121, 'ira', L26)).toThrow(/120/)
+      expect(catchUpForAge(120, 'employerPlan', L26), 'the 120 boundary itself is valid').toBe(8_000)
     })
 
     it('a runtime stray account kind throws — never silently priced as the last branch (the sequencing.ts exhaustive-switch pattern; review fold)', () => {
       // Simulates untyped persisted/imported data arriving through a cast (the U4 surface).
-      expect(() => catchUpForAge(60, 'employer_plan' as unknown as Parameters<typeof catchUpForAge>[1])).toThrow(/unknown account kind/)
+      expect(() => catchUpForAge(60, 'employer_plan' as unknown as Parameters<typeof catchUpForAge>[1], L26)).toThrow(/unknown account kind/)
     })
 
     it('the 64+ step-down band IS the regular age-50 tier — a structural identity, not a numeric coincidence (burned/061; review fold)', () => {
-      const bands = contributionConstants.employerPlan2026.value.catchUpBands
-      expect(bands[bands.length - 1]?.amount, '§414(v)(2)(B)(i): the super band expiring reverts to the regular tier').toBe(bands[0]?.amount)
+      for (const { year, employerPlan } of contributionLimitsByYear) {
+        const bands = employerPlan.value.catchUpBands
+        expect(bands[bands.length - 1]?.amount, `${year}, §414(v)(2)(B)(i): the super band expiring reverts to the regular tier`).toBe(bands[0]?.amount)
+      }
     })
 
     it('the IRA limit is pinned + its own note’s cross-axis identity (Notice 2025-67 verbatim; review fold — this was the ONE unpinned C1 figure)', () => {
@@ -749,15 +898,17 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     })
 
     it('employer-plan catch-up bands are contiguous from 50 with an open-ended tail (the step-down is IN the data)', () => {
-      const bands = contributionConstants.employerPlan2026.value.catchUpBands
-      expect(bands[0]?.fromAge).toBe(50)
-      expect(bands[bands.length - 1]?.toAge, 'last band open-ended').toBeNull()
-      for (let i = 1; i < bands.length; i++) {
-        const prev = bands[i - 1]
-        const cur = bands[i]
-        expect(prev?.toAge, `band ${i - 1} is closed before a successor`).not.toBeNull()
-        expect(cur?.fromAge, `band ${i} contiguous with band ${i - 1}`).toBe((prev?.toAge ?? Number.NaN) + 1)
-        expect(Number.isFinite(cur?.amount ?? Number.NaN) && (cur?.amount ?? 0) > 0).toBe(true)
+      for (const { year, employerPlan } of contributionLimitsByYear) {
+        const bands = employerPlan.value.catchUpBands
+        expect(bands[0]?.fromAge, `${year}`).toBe(50)
+        expect(bands[bands.length - 1]?.toAge, `${year}: last band open-ended`).toBeNull()
+        for (let i = 1; i < bands.length; i++) {
+          const prev = bands[i - 1]
+          const cur = bands[i]
+          expect(prev?.toAge, `${year}: band ${i - 1} is closed before a successor`).not.toBeNull()
+          expect(cur?.fromAge, `${year}: band ${i} contiguous with band ${i - 1}`).toBe((prev?.toAge ?? Number.NaN) + 1)
+          expect(Number.isFinite(cur?.amount ?? Number.NaN) && (cur?.amount ?? 0) > 0).toBe(true)
+        }
       }
     })
 
@@ -976,6 +1127,10 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
       // earnings test's two 2026 exempt amounts. (Its $250,000 / $200,000 Additional Medicare lines and
       // the rates are too collision-prone.)
       '184500', '24480', '65160',
+      // The 2027 rows (2026-12-23): the joint and single bracket and gains tops, the 60–63 catch-up, the wage base and the
+      // two exempt amounts. Left out for collisions: 104,050 and the other round tops, 25,500 (NC's deduction, above) and
+      // 75,000 (the senior bonus's own line); the 2027 pins above hold them.
+      '793650', '529100', '661375', '633600', '563200', '11750', '192300', '25560', '67920',
       // The yield table (single-sourced in yieldTable.ts, the yearly yield build's KTD3): each fund's window-end price and
       // the money-market fund's per-share total. A test reads the table's rows, never re-types them.
       '364.42', '70.67', '0.036594023',

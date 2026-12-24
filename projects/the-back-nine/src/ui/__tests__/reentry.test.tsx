@@ -1322,10 +1322,9 @@ describe('ReEntry — the surface', () => {
     )
   })
 
-  // TM (`datesavedtypedmoved`): four runs, the left over ALSO moved, typed by hand once for the arms below. The gate's runs
-  // inside the list (call (1b)): a credit run's pair one paragraph, then the close; each short run three paragraphs, its
-  // figures each beside its own years (flip (iii); two short runs, since in 2029 and 2030 this answer adds all that's left
-  // over at its figure and from 2031 the stored $16,985 caps it again); every label "…, while you’re still working" (call (3)).
+  // TM (`datesavedtypedmoved`): three runs, the left over ALSO moved, typed by hand once for the arms below. The gate's runs
+  // inside the list (call (1b)): a credit run's pair one paragraph, then the close; the short run three paragraphs, its
+  // shortfalls ($3,983, $4,032, $3,721 and $3,771, all within the tax drift) said once at their most; every label "…, while you’re still working" (call (3)).
   const TM_LEAD = 'What each answer adds to your savings in each working year you’re both living:'
   const TM_CLAUSE =
     'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. ' +
@@ -1342,13 +1341,13 @@ describe('ReEntry — the surface', () => {
         label: '2026 through 2028, while you’re still working',
         sentences: [
           'The answer at your spending would add at most $5,985 a year. Your answer adds at most $16,985 a year.',
-          'At your spending, that’s at most $11,099 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
+          'At your spending, that’s $11,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
         ],
       },
       {
         label: '2029 through 2032, while you’re still working',
         sentences: [
-          'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
+          'At your spending, each working year you’re both living comes up at most $4,032 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
           'Your figure leaves those shortfalls out of your answer. Your answer adds at most $16,985 a year.',
           'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
         ],

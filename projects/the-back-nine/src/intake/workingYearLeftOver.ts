@@ -1072,7 +1072,7 @@ function yearKind(
 
 /** THE DRIFT a working year's figures can show with nothing changed but the tax: the brackets and the standard deduction
  *  rise 0.28% a year slower than prices (step 8's item 3), so level pay is taxed a little more each year. $600 is the most
- *  that adds over a nine-year window in the 24% bracket, $561, rounded up. Figures this close are one fact, said once at
+ *  that adds over a nine-year window in the 24% bracket ($561 on the 2026 table, $579 on 2027's), rounded up. Figures this close are one fact, said once at
  *  their most ("at most $16,985"), never a new list item each year. Read by the typed-below runs, the amount rule and the
  *  year table's notes. */
 export const WORKING_YEAR_DRIFT_DOLLARS = 600
@@ -1199,7 +1199,7 @@ export interface TypedBelowYearFigure {
  *  figure ("$X a year"; "$X" on a one-year run); two groups, each figure with its own years, in year order ("$3,005 in
  *  2030 and $3,368 in 2031"; "$4,015 short in 2029 through 2030 and $3,652 short in 2031 through 2032"), so no reader can
  *  pair a figure with the other group's years (walk 8's W8-R3 (a): two ranges side by side paired crosswise); three or
- *  more groups (the drift witness alone; no walked household), the least and the most as a band that names no order
+ *  more groups (no walked household), the least and the most as a band that names no order
  *  ("between $19,722 and $20,985 a year"). The words never group or sort a figure themselves (`TypedBelowAmount`). Exported for its property test. */
 export function typedBelowAmountOf(years: readonly TypedBelowYearFigure[]): TypedBelowAmount {
   const groups: { dollars: number[]; firstYear: number; lastYear: number }[] = []

@@ -57,7 +57,7 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
         'every saved vault’s staleness clock fires (Q1: never silently changed) — THEN update this pin. ' +
         'Only re-pin without a vintage bump for a non-value refactor (comment/citation-only edits).',
     ).toEqual({
-      taxYear: 2026,
+      taxYear: 2027,
       legalBasis: 'OBBBA — One Big Beautiful Bill Act, signed 2025-07-04',
       // Re-pinned 2026-07-15 (state-tax unit S0): the `stateIncomeTax` SCOPE SENTINEL's status
       // value was reclassified OUT-but-disclosed → priced-for-roster {NC,PA,FL}. NO federal
@@ -92,7 +92,10 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
       // Re-pinned 2026-12-19 (the finish plan's step 8, item 3): `chainedIndexGap` joined the table (how much slower than
       // prices the law raises the brackets, the deduction and the gains lines). NO vintage bump: no statute and no 2026
       // figure moved, so this is a METHOD change, which ENGINE_PRICING_LEDGER row v27 discloses.
-      contentDigest: 2_078_882_847,
+      // Re-pinned 2026-12-23 WITH its stamp (TAX_YEAR 2026 → 2027): the 2027 brackets, standard deduction, age-65 additions
+      // and gains lines (Rev. Proc. 2026-35) joined the table as rows of their own; no 2026 figure moved. The digest was
+      // worked outside the module: the old content plus the seven new entries typed by hand from the Rev. Proc.
+      contentDigest: 566_936_852,
     })
   })
 })
@@ -208,11 +211,13 @@ describe('dateVintageStamp — the fuck-off-date clock producer', () => {
         'suffix letter (working-years-2026a → 2026b; a new year restarts at a) so every saved W-present plan’s ' +
         'clock fires (R20: never re-priced silently) — THEN update this pin. Only re-pin alone for a non-value edit.',
     ).toEqual({
-      stamp: 'working-years-2026a',
+      stamp: 'working-years-2027a',
       // Pinned 2026-10-30 (the pay check's Phase B): oasdiRate 0.062, oasdiWageBase 184,500, hiRate
       // 0.0145, additionalMedicareTax {0.009, 250,000, 200,000}, the exempt amounts {24,480, 65,160}
       // and the withholding rates {1 per 2, 1 per 3}.
-      contentDigest: 69_364_110,
+      // Re-pinned 2026-12-23 WITH its stamp (2026a → 2027a): the 2027 wage base, 192,300, and exempt amounts {25,560, 67,920}
+      // (91 FR 67380) joined as entries of their own, typed by hand into the digest; no 2026 figure moved.
+      contentDigest: 313_782_555,
     })
   })
 })
@@ -273,7 +278,7 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
         '(a new field its code reads), append an ENGINE_PRICING_LEDGER row. Only re-pin alone for a non-value edit.',
     ).toEqual({
       stamp: {
-        coverageYear: 2026,
+        coverageYear: 2027,
         acaStatus: 'reverted to pre-ARPA (400% FPL cliff back; higher contribution %s)',
         fplGuidelineYear: 2026,
         irmaaTopTierFrozenThrough: 2027,
@@ -298,7 +303,11 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       // Re-pinned alone 2026-12-23 (b9-160, the build menu's Build 1): `longTermCareTrend` joined the table, the growth of a
       // long-term care cost above prices. Only a run that carries a care cost reads it, and no saved plan held one, so no
       // saved answer goes stale: no stamp field and no ENGINE_PRICING_LEDGER row (a later change to the figure ships one).
-      contentDigest: 3_884_603_990,
+      // Re-pinned 2026-12-23 with `coverageYear` (2026 → 2027): the 2027 Part B premium is CMS's final $209.40, not the
+      // Trustees' $209.50 (91 FR 74570). `partBTrendVintage` stays on purpose: it also dates the price path, which did not
+      // move, and a bump would tell every saved plan that B9's inflation changed. ENGINE_PRICING_LEDGER row v30 (`medicare`)
+      // discloses the 10 cents.
+      contentDigest: 3_371_952_087,
     })
   })
 })

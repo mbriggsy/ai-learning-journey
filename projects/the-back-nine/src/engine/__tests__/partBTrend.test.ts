@@ -8,7 +8,7 @@
  * DND-012 discipline (architecture "externally-derived fixtures"): a golden value computed via the
  * engine's own formula proves typing, not correctness — so every expectation is re-derived by an
  * OPERATIONALLY-DISTINCT path:
- *   - the NOMINAL V.E2 premiums are INPUT (packet-verified byte-for-byte; the shape test
+ *   - the NOMINAL premiums are INPUT (CMS's final figure for 2027, V.E2 after it, packet-verified byte-for-byte; the shape test
  *     `constants.shape.test.ts` pins the full vector verbatim). This file consumes them symbolically
  *     and re-derives the deflation with `Math.pow` — the resolver deflates with an ITERATIVE
  *     cumulative multiply (`deflator *= 1+cpi`). Algebraically equal, operationally distinct (the
@@ -134,9 +134,10 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
     expect(clamp[0]!.scales.partB).toBe(1)
     expect(clamp[1]!.scales.partB).toBe(1)
     expect(clamp[2]!.scales.partB).toBe(1)
-    // t=3 (2027) is the FIRST deflated table year: nominal(2027) $209.50 / 1.0241^1 = $204.5699.
+    // t=3 (2027) is the FIRST deflated table year: CMS's final 2027 premium, $209.40, / 1.0241^1 = $204.4722.
     const expected2027 = realFor(2027)
     expect(clamp[3]!.baseMonthlyReal).toBeCloseTo(expected2027, 8)
+    expect(clamp[3]!.baseMonthlyReal).toBeCloseTo(204.4722, 4)
     expect(clamp[3]!.baseMonthlyReal).not.toBe(anchor) // the clamp releases at the anchor year
   })
 

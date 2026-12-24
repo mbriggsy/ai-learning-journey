@@ -15,8 +15,8 @@
  * income-tax base (401(k): §3121(v)(1)(A); 403(b): §3121(a)(5)(D)'s salary-reduction carve-out;
  * 457(b): §3121(v)(2)(A), (C) with (v)(3)(A); IRS Publication 15 (2026) §15). §125 cafeteria-plan
  * amounts are not FICA wages (§3121(a)(5)(G)), so gross pay over-reads them: gloomy, the plan's K11,
- * disclosed until intake asks. The wage base is wage-indexed and
- * held flat in real dollars (its constant's note says which way that leans). Filing status is the
+ * disclosed until intake asks. The wage base is wage-indexed: each year reads the newest printed one, held
+ * flat in real dollars past the last (its constant's note says which way that leans). Filing status is the
  * year's own regime filing status; the engine has no married-filing-separately status. Payroll tax
  * never reduces the income-tax base (§275(a)(1)(A)) — this producer feeds the pay check's money out
  * and nothing else.
@@ -25,7 +25,7 @@
  * reads no clock, consumes no draw. Fails loud on a non-finite or negative wage, an unknown filing
  * status or a non-integer calendar year — never a silent $0 (burned/062).
  */
-import { WORKING_YEARS_YEAR, additionalMedicareTax, hiRate, oasdiRate, oasdiWageBase } from '@engine/constants'
+import { additionalMedicareTax, hiRate, oasdiRate, workingYearsRowFor } from '@engine/constants'
 import { cumulativePriceIndex, frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import type { FilingStatus } from '@shared/model'
 
@@ -49,8 +49,8 @@ export interface PayrollTaxYear {
  * @param filing the year's filing status: joint while both spouses live, single after a death.
  * @param calendarYear the sim year's calendar year (`startCalendarYear + t`).
  * @param priceShift higher inflation (the engine-stresses plan's KTD6.2): the run's price shift, read where the
- *   Additional Medicare Tax's frozen line is deflated (the wage base is indexed by law, so it holds its real value). It
- *   is also the run's frame: the wage base is read in the dollars of the plan's own first year. REQUIRED, 0 for a plan
+ *   Additional Medicare Tax's frozen line is deflated, and where a wage base printed for a year after the plan's first
+ *   comes in. It is also the run's frame: the wage base is read in the dollars of the plan's own first year. REQUIRED, 0 for a plan
  *   built in or before the price path's anchor year without the stress.
  * @param rateFactor higher taxes (the engine-stresses plan's KTD5), present only on a stress copy: each of the three rates
  *   times it, the wage base and the line where they are. ABSENT ⇒ the statute's rates, untouched.
@@ -68,8 +68,10 @@ export function payrollTaxForYear(
   if (filing !== 'mfj' && filing !== 'single') {
     throw new Error(`[payrollTax] filing must be 'mfj' or 'single' (got ${String(filing)}) — no default line (burned/062)`)
   }
-  // The wage base is printed for one year and rises with wages, so it is held at that value in the run's dollars.
-  const base = oasdiWageBase.value * frameDollarsPer(WORKING_YEARS_YEAR, priceShift)
+  // The newest wage base printed at or before this year. It rises with wages, so after the last row it is held at that
+  // value in the run's dollars.
+  const row = workingYearsRowFor(calendarYear)
+  const base = row.wageBase.value * frameDollarsPer(row.calendarYear, priceShift)
   const ssRate = rateFactor === undefined ? oasdiRate.value : oasdiRate.value * rateFactor
   const medicareRate = rateFactor === undefined ? hiRate.value : hiRate.value * rateFactor
   let socialSecurity = 0

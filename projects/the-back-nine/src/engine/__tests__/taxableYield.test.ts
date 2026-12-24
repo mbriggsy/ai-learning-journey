@@ -10,9 +10,9 @@
  * (typed only) sits in §86's provisional income and both health incomes, and nowhere else.
  *
  * THE ORACLE IS THE FORM (DND 012, insight 137). Every expected figure is worked here, line by line, from Form 1040's
- * Qualified Dividends and Capital Gain Tax Worksheet, Pub 915 Worksheet 1 and Form 8960, on the 2026 table read from the
- * constants (never re-typed; a later year's lines are the 2026 ones × 0.9972 a year, `chained`), and
- * the nominal hand fixture keeps the household's own records in nominal dollars (the
+ * Qualified Dividends and Capital Gain Tax Worksheet, Pub 915 Worksheet 1 and Form 8960, on the year's own printed table
+ * read from the constants (never re-typed; from 2027 the 2027 table in 2026's dollars, `lawIn`), and the nominal hand
+ * fixture keeps the household's own records in nominal dollars (the
  * dollars paid stay fixed; a year's value is its real value times that year's price level) and converts to real once.
  * No expected figure is read from the engine's own functions.
  *
@@ -37,11 +37,16 @@ import { stateIncomeTax } from '@engine/stateTax'
 import { simulate, steadyFuture, type SimOutput } from '@engine/simulate'
 import {
   capitalGainsBreakpoints,
+  capitalGainsBreakpoints2027,
   medicareCostTrend,
   ordinaryBracketsMFJ,
+  ordinaryBracketsMFJ2027,
   ordinaryBracketsSingle,
+  ordinaryBracketsSingle2027,
   standardDeductionMFJ,
+  standardDeductionMFJ2027,
   standardDeductionSingle,
+  standardDeductionSingle2027,
   type OrdinaryBracket,
 } from '@engine/constants'
 import { validationMarket } from '@engine/reference/methodology'
@@ -127,14 +132,31 @@ function run(r: Run) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The forms, typed line by line (the constants' 2026 table, carried to the year asked).
+// The forms, typed line by line (the constants' printed table for the year asked).
 // ---------------------------------------------------------------------------------------------
 
-/** What the law's chained-indexed figures (the brackets, the standard deduction, the 0 %/15 % gain lines) keep of their
- *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
-const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+/** The printed federal figures a year reads, and what each is worth in the dollars of a plan built in 2026 (`keep`),
+ *  counted by hand. Through 2026: Rev. Proc. 2025-32's 2026 figures as printed. From 2027: Rev. Proc. 2026-35's 2027
+ *  figures, back one year at the Trustees' 2.41 %, then 0.28 % less for each year after 2027 (the chained index runs
+ *  slower than prices: CBO, February 2026). The 2027 figures are not one multiple of the 2026 ones. */
+const lawIn = (filing: 'mfj' | 'single', year: number) => {
+  const joint = filing === 'mfj'
+  return year < 2027
+    ? {
+        keep: 1,
+        deduction: (joint ? standardDeductionMFJ : standardDeductionSingle).value,
+        brackets: (joint ? ordinaryBracketsMFJ : ordinaryBracketsSingle).value,
+        gains: capitalGainsBreakpoints.value[filing],
+      }
+    : {
+        keep: 0.9972 ** (year - 2027) / 1.0241,
+        deduction: (joint ? standardDeductionMFJ2027 : standardDeductionSingle2027).value,
+        brackets: (joint ? ordinaryBracketsMFJ2027 : ordinaryBracketsSingle2027).value,
+        gains: capitalGainsBreakpoints2027.value[filing],
+      }
+}
 
-/** The 2026 Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
+/** The year's Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
 const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep: number): number => {
   let tax = 0
   let floor = 0
@@ -152,10 +174,7 @@ const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep:
  *  over: `ordinary` is every ordinary-income item (Form 1040 lines 1 to 8 less the long-term items), `longTerm` is line 4
  *  (qualified dividends on line 2, plus line 3's capital gain: a sale's gain and capital-gain distributions). */
 function worksheetTax(filing: 'mfj' | 'single', ordinary: number, longTerm: number, year: number): number {
-  const keep = chained(year)
-  const bp = capitalGainsBreakpoints.value[filing]
-  const brackets = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
-  const deduction = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
+  const { keep, deduction, brackets, gains: bp } = lawIn(filing, year)
   const line1 = Math.max(0, ordinary + longTerm - deduction * keep)
   const line4 = longTerm
   const line5 = Math.max(0, line1 - line4)

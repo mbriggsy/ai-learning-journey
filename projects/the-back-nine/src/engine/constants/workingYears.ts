@@ -5,12 +5,14 @@
  * amounts and withholding rates (read by `earningsTest.ts`). Each key landed in the commit that
  * created the code its WITNESS row names (KTD13's witness law).
  *
- * Every figure was read from its primary on 2026-10-21 and confirmed by a skeptic at a second
+ * A new year is a new ROW of `workingYearsRowsByYear`, never a retype of the last one (2027's joined 2026-12-23).
+ *
+ * Every 2026 figure was read from its primary on 2026-10-21 and confirmed by a skeptic at a second
  * host (the research is in the pay-check research folder: `research-payroll.json` +
  * `verdict-payroll.json`, `research-earnings-test.json` + `verdict-earnings-test.json`). Two kinds
  * of dollar figure live here, and the consumer treats them differently in the engine's REAL dollars:
  *  - WAGE-INDEXED (the OASDI wage base, by the national average wage index, 42 U.S.C. §430(b); the
- *    earnings test's two exempt amounts, by the same index, §403(f)(8)(B)): held FLAT in real terms.
+ *    earnings test's two exempt amounts, by the same index, §403(f)(8)(B)): held FLAT in real terms after the newest row.
  *    Real wages grow, so the real figures grow too. Holding the base flat taxes pay above it slightly
  *    LOW in later years (rosy, small); holding the exempt amounts flat withholds slightly MORE than
  *    the law in later working years (gloomy then, with a small rosy echo through the extra credit
@@ -20,10 +22,10 @@
  *    consumer divides it by the engine's one price index for its calendar year (`priceIndex.ts`).
  * The rates are statute. The spine reads NOTHING from here.
  */
-import { sourced, type ConstantEntry } from './types'
+import { sourced, type ConstantEntry, type Sourced } from './types'
 
-/** The year the year-keyed figures here govern (the wage base is the 2026 figure). */
-export const WORKING_YEARS_YEAR = 2026
+/** The newest printed year here: the last row of {@link workingYearsRowsByYear}. */
+export const WORKING_YEARS_YEAR = 2027
 
 /** The table's vintage stamp, saved with every plan (`DateVintageV3.workingYearsVintage`, the
  *  pay check's U13) so a W-present plan is never re-priced silently. BUMP IT ON ANY VALUE CHANGE
@@ -31,7 +33,7 @@ export const WORKING_YEARS_YEAR = 2026
  *  year, the `extras-2026b` precedent). A content-digest pin in `vintageStamps.test.ts` reds any
  *  table change made under an unchanged stamp. Not a `ConstantEntry`: it is a stamp, not a figure,
  *  so it never joins `ALL_CONSTANTS`. */
-export const WORKING_YEARS_VINTAGE = 'working-years-2026a'
+export const WORKING_YEARS_VINTAGE = 'working-years-2027a'
 
 /** The employee's Social Security (OASDI) tax rate, per person, on wages up to the wage base. */
 export const oasdiRate = sourced(0.062, {
@@ -50,7 +52,17 @@ export const oasdiWageBase = sourced(184_500, {
   directionalUntilPinned: false,
   pinTo: 'FR Doc 2025-19763 (federalregister.gov, 2025-11-03)',
   legalBasis: '42 U.S.C. §430(b) (the wage-indexed base)',
-  note: 'Per PERSON: a worker with two employers gets the excess credited back on the return. WAGE-INDEXED (the national average wage index), so it is held FLAT in real dollars: real wages grow, so the real base grows and pay above it is taxed slightly LOW in later years (rosy, small; disclosed). Never quote a 2027 figure before the 2027 Federal Register notice is read.',
+  note: 'Per PERSON: a worker with two employers gets the excess credited back on the return. WAGE-INDEXED (the national average wage index), so it is held FLAT in real dollars: real wages grow, so the real base grows and pay above it is taxed slightly LOW in later years (rosy, small; disclosed). The 2027 figure is its own entry.',
+})
+
+/** The 2027 OASDI contribution and benefit base. */
+export const oasdiWageBase2027 = sourced(192_300, {
+  citation:
+    'FR Doc. 2026-21796, 91 FR 67380-67385 (SSA, "Cost-of-Living Increase and Other Determinations for 2027", 2026-10-26, read 2026-12-23: "the OASDI contribution and benefit base is $192,300 for 2027"). Second paths: IRS Publication 15 (2027) ("The social security wage base limit is $192,300."); the Railroad Retirement Board’s 2027 release; 42 U.S.C. §430(b) by hand, $60,600 × 72,800.33 / 22,935.42 = $192,353.14, to the nearest $300',
+  directionalUntilPinned: false,
+  pinTo: 'FR Doc. 2026-21796 (federalregister.gov, 2026-10-26)',
+  legalBasis: '42 U.S.C. §430(b) (the wage-indexed base)',
+  note: 'Per PERSON. Held flat in real dollars from 2027 on, as `oasdiWageBase` says (rosy, small; disclosed). On a higher-inflation copy of a plan built before 2027 this row loses the extra inflation too, so pay over it is taxed up to $331 a year less at 3 points (rosy: the figure is already printed in dollars). Never quote a 2028 figure before the 2028 Federal Register notice is read.',
 })
 
 /** The employee's Medicare (HI) tax rate, per person, on ALL wages (no base). */
@@ -88,7 +100,20 @@ export const earningsTestExemptAmounts = sourced(
     directionalUntilPinned: false,
     pinTo: 'FR Doc 2025-19763 (federalregister.gov, 2025-11-03)',
     legalBasis: '42 U.S.C. §403(f)(3), (f)(8) (the wage-indexed exempt amounts); 20 CFR 404.430',
-    note: 'Per BENEFICIARY, on the beneficiary’s own earnings: gross wages for services in the year (20 CFR 404.429(c)), never pensions, investment income or Social Security (§403(f)(5)). The HIGHER amount applies in full to the earnings of the months before full retirement age, even when there are fewer than twelve (20 CFR 404.430(a)(1)). WAGE-INDEXED (§403(f)(8)(B), a ratchet), so it is held FLAT in real dollars: real wages grow, so the real amounts grow and the engine withholds slightly MORE than the law in later working years (gloomy then; the extra withheld months are also credited back, a small rosy echo on long-lived paths). The monthly amounts apply only in a grace year (404.435), which an annual engine whose work stops on a year boundary never reaches. Never quote a 2027 figure before the 2027 Federal Register notice is read.',
+    note: 'Per BENEFICIARY, on the beneficiary’s own earnings: gross wages for services in the year (20 CFR 404.429(c)), never pensions, investment income or Social Security (§403(f)(5)). The HIGHER amount applies in full to the earnings of the months before full retirement age, even when there are fewer than twelve (20 CFR 404.430(a)(1)). WAGE-INDEXED (§403(f)(8)(B), a ratchet), so it is held FLAT in real dollars: real wages grow, so the real amounts grow and the engine withholds slightly MORE than the law in later working years (gloomy then; the extra withheld months are also credited back, a small rosy echo on long-lived paths). The monthly amounts apply only in a grace year (404.435), which an annual engine whose work stops on a year boundary never reaches. The 2027 amounts are their own entry.',
+  },
+)
+
+/** The Social Security earnings test's two 2027 ANNUAL exempt amounts, per beneficiary. */
+export const earningsTestExemptAmounts2027 = sourced(
+  { lowerAnnual: 25_560, higherAnnual: 67_920 },
+  {
+    citation:
+      'FR Doc. 2026-21796, 91 FR 67380-67385 (SSA, "Cost-of-Living Increase and Other Determinations for 2027", 2026-10-26, read 2026-12-23: "The lower annual exempt amount is $25,560 under the retirement earnings test." and "The higher annual exempt amount is $67,920 under the retirement earnings test."). Second paths: the Railroad Retirement Board’s October 2026 release, both; 42 U.S.C. §403(f)(8)(B) by hand, $670 × 72,800.33 / 22,935.42 = $2,130 a month and $2,500 × 72,800.33 / 32,154.82 = $5,660 a month, to the nearest $10, times 12',
+    directionalUntilPinned: false,
+    pinTo: 'FR Doc. 2026-21796 (federalregister.gov, 2026-10-26)',
+    legalBasis: '42 U.S.C. §403(f)(3), (f)(8) (the wage-indexed exempt amounts); 20 CFR 404.430',
+    note: 'Read as `earningsTestExemptAmounts` says, and held flat in real dollars from 2027 on. Never quote a 2028 figure before the 2028 Federal Register notice is read.',
   },
 )
 
@@ -107,12 +132,38 @@ export const earningsTestWithholdingRates = sourced(
   },
 )
 
+/** One calendar year's printed working-years figures: the entries themselves, so each keeps its own citation. */
+export interface WorkingYearsRow {
+  readonly calendarYear: number
+  readonly wageBase: Sourced<number>
+  readonly exemptAmounts: Sourced<{ readonly lowerAnnual: number; readonly higherAnnual: number }>
+}
+
+/** The wage-indexed figures by calendar year, oldest first. A year reads the newest row at or before it
+ *  ({@link workingYearsRowFor}), brought into the plan's own dollars, and holds it there until the next row. */
+export const workingYearsRowsByYear: readonly WorkingYearsRow[] = [
+  { calendarYear: 2026, wageBase: oasdiWageBase, exemptAmounts: earningsTestExemptAmounts },
+  { calendarYear: 2027, wageBase: oasdiWageBase2027, exemptAmounts: earningsTestExemptAmounts2027 },
+]
+
+/** The row `calendarYear` reads: the newest at or before it; the oldest for an earlier year. */
+export function workingYearsRowFor(calendarYear: number): WorkingYearsRow {
+  if (!Number.isInteger(calendarYear)) {
+    throw new Error(`[constants] workingYearsRowFor: calendarYear must be an integer calendar year (got ${calendarYear})`)
+  }
+  let row = workingYearsRowsByYear[0]!
+  for (const candidate of workingYearsRowsByYear) if (candidate.calendarYear <= calendarYear) row = candidate
+  return row
+}
+
 /** The full working-years table — also the iteration surface for the shape test. */
 export const workingYearsConstants = {
   oasdiRate,
   oasdiWageBase,
+  oasdiWageBase2027,
   hiRate,
   additionalMedicareTax,
   earningsTestExemptAmounts,
+  earningsTestExemptAmounts2027,
   earningsTestWithholdingRates,
 } satisfies Record<string, ConstantEntry>

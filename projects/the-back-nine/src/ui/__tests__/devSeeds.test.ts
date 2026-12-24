@@ -2306,9 +2306,11 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //
 // THE HAND DERIVATION. Rev. Proc. 2025-32 (read 2026-10-20): §4.01 Table 1 (MFJ) — 10 % to 24,800,
 // 12 % to 100,800, 22 % to 211,400; §4.14(1) the 32,200 MFJ standard deduction; §4.03 the 0 % LTCG
-// edge at 98,900 of taxable income, 15 % above. The law raises them all by the chained index, 0.28 % a
-// year slower than prices, so calendar 2030 (sim year 4) reads each at K = 0.9972⁴ = 0.98885 of it. The
-// figures below are worked on the 2026 table, then restated for 2030 at the end.
+// edge at 98,900 of taxable income, 15 % above. The figures below are worked on the 2026 table, then
+// restated for 2030 at the end. Calendar 2030 (sim year 4) reads the newest printed table, 2027's (Rev. Proc.
+// 2026-35, read 2026-12-23): 10 % to 25,600, 12 % to 104,050, 22 % to 218,250; the 33,200 MFJ standard
+// deduction; the 0 % LTCG edge at 102,100. One price step (2.41 %) brings it into 2026's dollars, and the law
+// raises it 0.28 % a year slower than prices for the three years after: K = 0.9972³ ÷ 1.0241 = 0.96829 of each.
 //   Premises (pinned in the first arm — insight 023, walk every rule boundary first): nobody is 65
 //   (age 61 in year 4 ⇒ no §63(f) addition, no senior bonus); no SS (both claim at 62 = year 5); no
 //   RMD (born 1969); no ACA (a clamped working year carries no priced premium); no state; no taxable
@@ -2331,20 +2333,21 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 //   Every s·g lands inside the 22 % bracket (113,800 + s·g ≪ 211,400), so the closed form holds.
 //   I = 0 ⇒ only the excluded reading: g = 4,380 / (1 − 0.22·s). B = I = 0 ⇒ today's wage-blind
 //   figure: 34,000 + s·g − 32,200 = 1,800 + s·g, all at 10 % ⇒ g = 180 / (1 − 0.10·s).
-//   · IN 2030: the deduction and the 12 % top are 133,000 × K = 131,516.64 together, so the 136,000 of pay and
-//     conversion reaches 4,483.36 past the 12 % top, not 3,000: 12 % × 34,000 + 10 % × 4,483.36 = 4,528.34
-//     excluded, 6,028.34 preferential (the 0 % gains edge, 97,796.96, still splits the same way), and the
-//     wage-blind 34,000 − 32,200 × K = 2,159.13 at 10 % = 215.91.
+//   · IN 2030: the deduction and the 12 % top are (33,200 + 104,050) × K = 132,897.50 together, so the 136,000 of
+//     pay and conversion reaches 3,102.50 past the 12 % top, not 3,000: 12 % × 34,000 + 10 % × 3,102.50 =
+//     4,390.25 excluded, 5,890.25 preferential (the 0 % gains edge, 102,100 × K = 98,862.18, still splits the
+//     same way, and the 22 % top, 211,328.80, is still far off), and the wage-blind 34,000 − 33,200 × K =
+//     1,852.85 at 10 % = 185.28.
 //   Terminal: 1,083,000 + 5 × 12,000 of contributions − g = 1,143,000 − g (the conversion moves dollars
 //   between buckets; nothing else leaves).
 // ===========================================================================
 describe('the working-year tax floor — `dip`’s year-4 conversion priced on top of its pay (U3 integration, hand-derived)', () => {
   const S = 798_000 / 1_131_000 // = 798/1131, the year-4 draw's pre-tax share
-  const K = 0.9972 ** 4 // what 2030 keeps of a 2026 bracket top or deduction, after inflation
-  const EXCLUDED = 0.12 * 34_000 + 0.1 * (102_000 + 34_000 - (32_200 + 100_800) * K) // 4,528.34
-  const G_I_ON = (EXCLUDED + 1_500) / (1 - 0.22 * S) // ≈ 7,136.04 — the preferential reading
-  const G_I_OFF = EXCLUDED / (1 - 0.22 * S) // ≈ 5,360.41 — the excluded reading alone
-  const G_WAGE_BLIND = (0.1 * (34_000 - 32_200 * K)) / (1 - 0.1 * S) // ≈ 232.30 — the floor-absent arm
+  const K = 0.9972 ** 3 / 1.0241 // what 2030 keeps of a printed 2027 bracket top or deduction, in 2026's dollars
+  const EXCLUDED = 0.12 * 34_000 + 0.1 * (102_000 + 34_000 - (33_200 + 104_050) * K) // 4,390.25
+  const G_I_ON = (EXCLUDED + 1_500) / (1 - 0.22 * S) // ≈ 6,972.57 — the preferential reading
+  const G_I_OFF = EXCLUDED / (1 - 0.22 * S) // ≈ 5,196.95 — the excluded reading alone
+  const G_WAGE_BLIND = (0.1 * (34_000 - 33_200 * K)) / (1 - 0.1 * S) // ≈ 199.35 — the floor-absent arm
   const END = 1_083_000 + 5 * 12_000 // 1,143,000
 
   const zeroMarket = (p: SimulationParams): SimulationParams => ({
@@ -2408,7 +2411,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(p.budget, 'a budget ⇒ the essentials-floor pass runs (the floor-track arm below)').toBeDefined()
   })
 
-  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 6,028.34 / (1 − 0.22·s), terminal = 1,143,000 − g, buckets split by s', () => {
+  it('I = 10,000 (the built input): the PREFERENTIAL reading prices year 4 — lifetime tax = 5,890.25 / (1 − 0.22·s), terminal = 1,143,000 − g, buckets split by s', () => {
     const d = run(candidate(builtInput()))
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     // Lifetime = year 4's tax alone: years 0–3 carry no portfolio income, so their charge is exactly 0.
@@ -2420,12 +2423,12 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(d.taxAware!.terminalTaxableReal[0]).toBe(0)
   })
 
-  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,528.34 / (1 − 0.22·s); I-on and I-off differ', () => {
+  it('I = 0 (the built input with the investment vector stripped): the excluded reading alone — 4,390.25 / (1 − 0.22·s); I-on and I-off differ', () => {
     const { workingYearInvestmentByPerson: _stripped, ...withoutI } = builtInput()
     const off = run(candidate(withoutI))
     const offTax = off.taxAware!.lifetimeTaxPaidReal[0]!
     expect(offTax).toBeCloseTo(G_I_OFF, 6)
-    expect(offTax, 'the figure by hand').toBeCloseTo(4_528.3355 / (1 - 0.22 * S), 3)
+    expect(offTax, 'the figure by hand').toBeCloseTo(4_390.2505 / (1 - 0.22 * S), 3)
     expect(off.terminalValuesReal[0]).toBeCloseTo(END - G_I_OFF, 6)
     const onTax = run(candidate(builtInput())).taxAware!.lifetimeTaxPaidReal[0]!
     expect(onTax, 'I is live: the 10,000 moves the year-4 tax').not.toBe(offTax)
@@ -2433,7 +2436,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     expect(onTax - offTax).toBeCloseTo(1_500 / (1 - 0.22 * S), 6)
   })
 
-  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 215.91 / (1 − 0.10·s)', () => {
+  it('a ZERO-VALUED stream (no pay, no investment ⇒ B = I = 0) passes R8 and prices exactly the wage-blind figure — 185.28 / (1 − 0.10·s)', () => {
     const p = candidate(builtInput())
     const zeroValued: SimulationParams = {
       ...p,
@@ -2444,7 +2447,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     const d = run(zeroValued) // resolves ⇒ the present-but-zero entries pass the R8 cross-check
     const tax = d.taxAware!.lifetimeTaxPaidReal[0]!
     expect(tax).toBeCloseTo(G_WAGE_BLIND, 6)
-    expect(tax, 'the floor-absent figure by hand').toBeCloseTo(215.9128 / (1 - 0.1 * S), 3)
+    expect(tax, 'the floor-absent figure by hand').toBeCloseTo(185.2846 / (1 - 0.1 * S), 3)
     expect(d.terminalValuesReal[0]).toBeCloseTo(END - G_WAGE_BLIND, 6)
   })
 
@@ -2454,7 +2457,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
     // net is 0 too and its year-4 end balance is 1,143,000 − (its own year-4 tax): equal by Object.is to
     // the full pass's terminal ⇒ both passes priced year 4 identically. A floor pass that lost the
     // stream would throw the R8 cross-check (the mask rides with it); one that lost both would price
-    // the wage-blind 232.30 and end ~6,904 higher.
+    // the wage-blind 199.35 and end ~6,773 higher.
     const d = run(candidate(builtInput()))
     expect(d.floor, 'the floor pass ran').toBeDefined()
     const fan = d.bandFan!.byYear
@@ -2625,9 +2628,9 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   // ten working years, 2026 through 2035, entry 0 year 0's own. The DRIFT household (the round review's RF-A construction:
   // `datesavedrisen` with Sam's $10,000 nominal-flat alimony, typed at $84,000): its alimony shrinks in real terms every
   // year, so the years the picture does not list print figures of their own, below the listed year before them — the
-  // case where carrying a listed row forward reads wrong (the plan's NEGATIVE). Each print is the engine's own,
-  // recorded by the plan's research probe (`u11-wholewindow\research\witnesses.md`, the drift table's P_W column) and
-  // cross-checked against the run by the sweep above's own law.
+  // case where carrying a listed row forward reads wrong (the plan's NEGATIVE). Each print is worked by hand below
+  // from the printed tables (until 2026-12-23 it was the plan's research probe's, amended), and the sweep above
+  // cross-checks each against the run.
   it('the every-year field: A has ten entries, 2026 through 2035; the drift household’s unlisted years print their own figures', () => {
     const a = workingYearLedgerForRun(DEV_SEEDS.datesavedtyped)
     if (a === 'unknown') throw new Error('datesavedtyped draws a picture')
@@ -2648,16 +2651,19 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     const ledger = workingYearLedgerForRun(drift)
     if (ledger === 'unknown') throw new Error('the drift household draws a picture')
     expect(ledger.laterYears.map((y) => y.calendarYear), 'the picture lists only the event years').toEqual([2031, 2033, 2035])
-    // 2035 is 67,558, not the probe's 67,650 (the surtax build's U3; prices at 2.41% since 2026-12-19): its P_W column predates the
-    // 3.8% surtax and no longer holds for 2035. In Alex's claim year the ordinary reading's MAGI is $130,000 of pay +
-    // I $30,000 + 0.85 × $52,000 of benefits = $204,200, over Form 8960's line 14 of $250,000 ÷ 1.0241⁹ ≈ $201,771; line 16
-    // is min($30,000, $2,429), so the check's tax line rises by 3.8% × ($204,200 − $250,000 ÷ 1.0241⁹) = $92.30 (raw
-    // cash 67,650.86 → 67,558.56). 2033 and 2034 ($180,400) stay under their lines, so the other nine are unchanged.
-    // Since the brackets and the deduction rise slower than prices (2026-12-19) each year past 2026 is lower by
-    // (17,660 + 363 for each person 65) × (1 − 0.9972ⁿ): 49.45, 98.76, 147.93, 196.96, then one person 65, 250.91, 300.67, then
-    // two, 357.35, 407.83, 458.17, off the figures this arm held before (26,693, 26,410, 26,136, 25,869, 25,974, 25,722, 45,353,
-    // 45,117, 67,558).
-    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_644, 26_312, 25_988, 25_672, 25_723, 25_422, 44_996, 44_709, 67_100])
+    // Each year's cash is 150,000 of pay + Sam's 10,000 of alimony ÷ 1.03ⁿ (his own 3% estimate, a flat dollar amount) + Social
+    // Security − 11,475 of payroll tax − 20,000 of deposits − 84,000 − the federal tax, printed rounded down. The costliest
+    // reading taxes the 30,000 of investment income as ordinary, so the tax tops out in the 22% bracket: 22% of the income less
+    // C, C = 22% × the deduction + 10% × the 12% top + 2% × the 10% top.
+    //   2026: C = 22% × 32,200 + 10% × 100,800 + 2% × 24,800 = 17,660, the tax 35,200 − 17,660 = 17,540: 26,985.
+    //   From 2027 the 2027 table: C = 22% × 33,200 + 10% × 104,050 + 2% × 25,600 = 18,221, + 22% × 1,700 = 374 for each person 65
+    //   (Sam from 2031, both from 2033), × 0.9972^(year − 2027) ÷ 1.0241. So C is 17,792.21 in 2027, over 2026's: that year's tax
+    //   is lower, 17,407.79. By 2030 it is 17,643.17, under it.
+    // Sam's 24,000 of benefits start in 2033 and Alex's 27,999.60 in 2035, 85% of each taxed. 2035's income is $204,199.66,
+    // over Form 8960's line of $250,000 ÷ 1.0241⁹ ≈ $201,771, so the 3.8% surtax adds $92.29. 2033 and 2034 ($180,400) stay
+    // under their lines. Raw cash: 26,825.95, 26,493.35, 26,169.13, 25,853.04, 25,905.98, 25,604.46, 45,181.51, 44,893.69,
+    // 67,284.29.
+    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_825, 26_493, 26_169, 25_853, 25_905, 25_604, 45_181, 44_893, 67_284])
   })
 
   // Build 2's KTD4 arm (U4): inside the run, year 0's Left over is the money picture's own printed bottom line, on
@@ -2798,7 +2804,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   // firstShort"). Figures hand-derived from `date`'s year-0 sum above: at $105,000, 150,000 − 11,475 − 17,540 −
   // 20,000 − 105,000 = −4,015; with Sam's $10,000 of alimony (signed after 2018, so not taxed to Sam: the tax line
   // stays $17,540), year 0 at $105,000 is −4,015 + 10,000 = $5,985 and at the stale $84,000 it is $26,985; the
-  // alimony ends at 62, so 2029 (Sam 63) is the short arm's −4,015 again. After the run, 2033 (a claim) prints left
+  // alimony ends at 62, so 2029 (Sam 63) is short as the short arm's 2029 is, by $3,983. After the run, 2033 (a claim) prints left
   // over and no later row is short (b9-2's probe, `u11-ae\probe-latershort.out.txt`): the gain years resume there.
   it('(ae): `datesavedrisenshort` is `datesaved` with its spending raised to $105,000 — waiting on W, nothing carried, and a check at the quote leaves year 0 $4,015 short, so the line says a check adds none of the $16,985', () => {
     const d = DEV_SEEDS.datesavedrisenshort
@@ -2807,12 +2813,13 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(workingYearLeftOverShownState(d)).toBe('waiting-on-w')
     expect(workingYearLeftOverLive(d), 'a stale W still rides at $84,000').toBe(16_985)
     // Each year's shortfall in year order (`byYear`, which the walk-9 form council's amount rule reads to name each group
-    // with its years): $4,015 in 2026 (the derivation above), then a little more each year, since the 22% bracket's floor and
-    // the deduction fall 0.28% a year: (22% × 32,200 + 10% × 100,800 + 2% × 24,800) × (1 − 0.9972ⁿ) = 17,660 × (1 − 0.9972ⁿ),
-    // so 49.45, 98.76, 147.93 and 196.96 to 2030, each shortfall printed rounded up. In 2031 and 2032 the age-65 addition takes $363 off and creeps too: 251 and 301.
+    // with its years): $4,015 in 2026 (the derivation above). From 2027 the tax reads the 2027 table, 35,200 − 18,221 ×
+    // 0.9972^(year − 2027) ÷ 1.0241 (18,221 = 22% × 33,200 + 10% × 104,050 + 2% × 25,600; 2026's own is 17,660): 17,407.79 in 2027,
+    // $132.21 under 2026's 17,540, then a little more each year, 17,556.83 by 2030. Sam's age-65 addition makes the 18,221 18,595
+    // from 2031 (+ 22% × 1,700): 17,245.10 and 17,295.38. Each shortfall is that tax − 13,525, printed rounded up.
     expect(workingYearCheckAtQuote(d)).toEqual({
       kind: 'firstShort',
-      run: { firstYear: 2026, lastYear: 2032, least: 3_903, most: 4_212, byYear: [4_015, 4_065, 4_114, 4_163, 4_212, 3_903, 3_953] },
+      run: { firstYear: 2026, lastYear: 2032, least: 3_721, most: 4_032, byYear: [4_015, 3_883, 3_933, 3_983, 4_032, 3_721, 3_771] },
     })
     const { annualSpendingReal, ...rest } = d
     const { annualSpendingReal: _s, ...savedRest } = DEV_SEEDS.datesaved
@@ -2822,7 +2829,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(buildDateInput(d), 'R7: nothing carried').toEqual(buildDateInput(answerless))
   })
 
-  it('(ae): `datesavedrisenlater` is the short arm with Sam’s $10,000 of alimony to 62 — waiting on W at $26,985; at the quote year 0 has $5,985 and 2029 comes up $4,163 short', () => {
+  it('(ae): `datesavedrisenlater` is the short arm with Sam’s $10,000 of alimony to 62 — waiting on W at $26,985; at the quote year 0 has $5,985 and 2029 comes up $3,983 short', () => {
     const d = DEV_SEEDS.datesavedrisenlater
     expect(workingYearLeftOverShownState(d)).toBe('waiting-on-w')
     expect(workingYearLeftOverLive(d), 'the alimony lifts year 0 at the stale $84,000').toBe(26_985)
@@ -2830,7 +2837,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       kind: 'capped',
       year: 2026,
       leftOver: 5_985,
-      laterShort: { firstYear: 2029, lastYear: 2032, least: 3_903, most: 4_212, byYear: [4_163, 4_212, 3_903, 3_953], resumesFrom: 2033 },
+      laterShort: { firstYear: 2029, lastYear: 2032, least: 3_721, most: 4_032, byYear: [3_983, 4_032, 3_721, 3_771], resumesFrom: 2033 },
     })
     const { incomeStreams, ...rest } = d
     const { incomeStreams: none, ...shortRest } = DEV_SEEDS.datesavedrisenshort
@@ -3193,7 +3200,7 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
   type RuleSeed = keyof typeof BASE
   /** The base household. Three hold their own first balance, stated here, so every other field is still checked against the base:
    *  `floorceiling` (2026-12-19, so its count with the style still reads "better than 9 of 10"), and `dateguardrails` and
-   *  `datefloorceiling`, which stay at the $1,130,000 their counts were measured on (`datesplit` moved to $1,140,000 that day). */
+   *  `datefloorceiling`, which stay at the $1,130,000 their counts were measured on (`datesplit` moved to $1,140,000 that day, and back 2026-12-24). */
   const FIRST_BALANCE: Partial<Record<RuleSeed, number>> = { floorceiling: 1_170_000, dateguardrails: 1_130_000, datefloorceiling: 1_130_000 }
   const baseOf = (key: RuleSeed): ScenarioDraft => {
     const base = DEV_SEEDS[BASE[key]]

@@ -576,12 +576,14 @@ const retiredBudget: ScenarioDraft = {
  * exists to render): at 925k provisional reads floor 2 confirmed / lifestyle 10 unconfirmed and final
  * reads floor 2 / lifestyle 9 confirmed — the pinned shape at both tiers. 930k since 2026-12-19 (prices at 2.41% a year), then 1,130k
  * (medical growth), then 1,140k the same day (the brackets rise slower than prices, ledger row v27): at 1,130k the final lifestyle
- * crown sat at the window's edge too, and at 1,150k the provisional one is already confirmed at 9.
+ * crown sat at the window's edge too, and at 1,150k the provisional one is already confirmed at 9. Back to 1,130k 2026-12-24
+ * (the printed 2027 figures, ledger row v30: a little less tax): 1,125k to 1,135k reads 10 unconfirmed at provisional, 1,130k and
+ * 1,135k read 9 confirmed at final, and at 1,140k the provisional one is confirmed at 9.
  */
 const dateSplitSeed: ScenarioDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
-    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_140_000 },
+    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_130_000 },
     { ...stillWorkingBorderline.enteredAccounts[1]!, valueToday: 158_000 },
   ],
   budget: [
@@ -2313,7 +2315,7 @@ const floorCeilingRetired: ScenarioDraft = {
   holdFigureReal: 0.6 * (retiredOnTrack.annualSpendingReal ?? 0),
 }
 /** `datesplit`'s couple with $1,130,000 in the first account, the savings the two styles' counts were measured on (2026-12-19);
- *  `datesplit` itself moved to $1,140,000 that day to keep its own two states. */
+ *  `datesplit` itself moved to $1,140,000 that day to keep its own two states, and back to $1,130,000 on 2026-12-24. */
 const dateStyledBase: ScenarioDraft = {
   ...dateSplitSeed,
   enteredAccounts: [{ ...dateSplitSeed.enteredAccounts![0]!, valueToday: 1_130_000 }, dateSplitSeed.enteredAccounts![1]!],
@@ -2664,7 +2666,7 @@ export function doctorWorkingYearsStaleVault(s: CurrentScenario, todayEpochDay: 
   }
 }
 
-/** One working-years vintage back: the stamp's year less one (`working-years-2026a` →
+/** One working-years vintage back: the stamp's year less one (`working-years-2027a` →
  *  `working-years-2025a`). Throws on a stamp of any other shape — a renamed stamp format must be
  *  taught here, never aged by a guess that could land on the CURRENT stamp and fire nothing. */
 export function agedWorkingYearsVintage(stamp: string): string {

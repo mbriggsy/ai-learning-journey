@@ -21,7 +21,8 @@
  * THE LATER-YEAR EVENTS (KTD12), each gated on this household, every gate read at the cent (the picture's
  * grain — a sub-cent part names nothing):
  *  - a claim, a spousal start, or an earnings-test step — gated on the year's Social Security PAID or HELD BACK
- *    moving (the run's own figures, constant in real terms between discrete changes); named by who starts, and
+ *    moving (the run's own figures, constant in real terms between discrete changes, a new year's
+ *    printed exempt amounts among them); named by who starts, and
  *    as a test step when no start explains the move. A start can only add to the excess each EARNER's benefits
  *    absorb, and never starts a credit (a credit exists only for a benefit paid in an earlier year), so beside a
  *    start a release — some earner's charged excess falling (the schedule's `chargedExcess`) — or a credit
@@ -300,7 +301,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   if (!anyoneWorks) span = 0
   if (span < 1) throw new Error('[workingYearLedger] nobody works in year 0 — the money picture has no working year to show')
   const noDeath = people.map(() => params.maxHorizonYears)
-  const schedule = earningsTestSchedule({ people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span, priceShift: priceShiftOfRun(params) })
+  const schedule = earningsTestSchedule({ people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
   // Every year's living set is everyone — THESE references, the ones the household holds (identity-matched).
   const householdYears: HouseholdYear[] = Array.from({ length: span }, () => ({ living: overlayPeople }))
   const heldBack = (t: number): number => (schedule.tested ? schedule.withheld[t]! : 0)

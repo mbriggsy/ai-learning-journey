@@ -16,21 +16,22 @@
  *    taxable draws are tax-free return of basis.
  *  - A fully-taxable ongoing income stream of 950,000/yr against 1,050,000/yr spending ⇒
  *    net portfolio draw = 100,000/yr, and baseline TAXABLE income (950,000 − SD 32,200 =
- *    917,800) sits in the OPEN top band (> 768,700) — so EVERY candidate-driven ordinary
+ *    917,800 in 2026; 917,581 on 2027's figures, over 774,973) sits in the OPEN top band (> 768,700) — so EVERY candidate-driven ordinary
  *    dollar prices at the same top marginal rate m = 0.37 and every realized dollar of gain
  *    (there are none) would price flat. This is the constant-marginal-rate world.
  *
- * THE HAND DERIVATION (worked 2026-07-18 against the 2026 table; the `expected()` fn
+ * THE HAND DERIVATION (worked 2026-07-18 against the 2026 table, 2027 on re-worked 2026-12-23 against 2027's; the `expected()` fn
  * re-derives every figure from the canonical constants at test time — insight 032):
  *  - T0 = handProgressiveTax(917,800) = 2,480 + 9,120 + 24,332 + 46,116 + 34,848
  *         + 89,687.50 + 55,167 = 261,750.50 in 2026 — the stream's own tax, IDENTICAL for every
- *    candidate (the constant part). The brackets and the deduction lose 0.28% a year after inflation, so it creeps up:
- *    262,001.80, 262,252.39, 262,502.29, 262,751.48 in 2027–2030; the five sum to 1,311,258.46.
+ *    candidate (the constant part). 2027 reads its own printed table over one year of prices (1.0241), wider than 2026's
+ *    in these dollars, so it dips to 261,036.18; after that the brackets and the deduction lose 0.28% a year after
+ *    inflation, so it creeps up: 261,289.48, 261,542.07, 261,793.95 in 2028–2030; the five sum to 1,307,412.17.
  *  - taxable-first: draws are tax-free ⇒ the fixed point is one shot: gross = net + T0 =
- *    361,750.50 in 2026; lifetime tax = Σ T0 = 1,311,258.46.
+ *    361,750.50 in 2026; lifetime tax = Σ T0 = 1,307,412.17.
  *  - pre-tax-first: every drawn dollar is ordinary at m ⇒ gross* = (net + T0)/(1 − m) =
  *    361,750.50/0.63 = 574,207.142857… in 2026; tax/yr = gross* − net; lifetime = Σ (gross* − net)
- *    = 2,375,013.43….
+ *    = 2,368,908.21.
  *  - bracket-fill: healthcare OFF + baseline in the OPEN band ⇒ no active rail ⇒ the
  *    engine-derived ceiling is +∞ ⇒ bracket-fill degrades to pre-tax-first EXACTLY (the
  *    sequencing degrade, sequencing.ts:304-305) — asserted BYTE-identical, the degrade's
@@ -38,7 +39,7 @@
  *  - proportional: draws split by draw-pool share; every bucket shrinks by its own
  *    proportional draw and never re-scales (r = 0) ⇒ shares are CONSTANT (pretax share
  *    s = 4,000,000/8,000,000 = 0.5 forever) ⇒ gross_p = (net + T0)/(1 − m·s) =
- *    361,750.50/0.815 = 443,865.03… in 2026; lifetime = Σ (gross_p − net) = 1,722,403.02….
+ *    361,750.50/0.815 = 443,865.64… in 2026; lifetime = Σ (gross_p − net) = 1,717,683.64.
  *  - Survival: every candidate's draws never approach any bucket floor (worst drains:
  *    taxable-first 5 × 361,750.50 ≈ 1.81M of 3M taxable; pre-tax-first 5 × 574,207.14 ≈
  *    2.87M of 4M pretax) ⇒ survival ≡ 1.0 for all ⇒ Tier-1 ties exactly and
@@ -129,8 +130,9 @@ function buildCandidates(): readonly CandidateStrategy[] {
   return candidates
 }
 
-/** The income stream's own tax in each year, 2026 on, each on that year's brackets and deduction (they lose 0.28% a year
- *  after inflation, so it creeps up). Income sits in the open top band in every year, further in as the band falls. */
+/** The income stream's own tax in each year, 2026 on, each on that year's brackets and deduction (2027's printed table is
+ *  the wider one, so it dips there; past 2027 they lose 0.28% a year after inflation, so it creeps up). Income sits in the
+ *  open top band in every year. */
 export const caseIStreamTaxes = (): readonly number[] =>
   Array.from({ length: HORIZON }, (_, i) => handOrdinaryTax(STREAM_TAXABLE, 'mfj', 2026 + i))
 

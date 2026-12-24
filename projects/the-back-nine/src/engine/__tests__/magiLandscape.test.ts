@@ -4,7 +4,7 @@
  * EXTERNALLY-DERIVED FIXTURES (DND 012): every expected number below is hand-computed from
  * the PUBLISHED figures the constants pin (2025 HHS FPL base 15,650 + 5,500/person; the
  * 400%-FPL cliff = 4.0 × household FPL; Pub 915 MFJ thresholds 32k/44k with the 85% cap;
- * the 2026 CMS IRMAA tiers; Rev. Proc. 2025-32 brackets + deductions; OBBBA senior bonus
+ * the 2026 CMS IRMAA tiers; Rev. Proc. 2025-32's 2026 and Rev. Proc. 2026-35's 2027 brackets + deductions; OBBBA senior bonus
  * 6,000/person phasing at 0.06 over 150k MFJ / 75k single) — never by running the module's
  * own formula back at itself.
  */
@@ -189,6 +189,27 @@ describe('irmaaStepFillHeadroom (bisection over the Pub-915-coupled metric)', ()
   it('the rail REFUSES a schedule compared for another MAGI year (a desynced clock fails loud, never a silent frame)', () => {
     const c = ctx({ conversion: 150_000, calendarYear: 2030 })
     expect(() => irmaaStepFillHeadroom(c, ID)).toThrow(/MAGI year/)
+  })
+
+  it('both Medicare rails REFUSE a schedule compared in another frame: a plan built in another year, a stress copy, or one shift’s points under another first year', () => {
+    // Income of MAGI year 2030 each time, so the year guard passes and only the frame differs. The same nominal line sits a
+    // price rise apart between the frames (2030's line over four years of prices, or three), so a mix would be silent.
+    const frames = [0, priceShiftFor(undefined, 2027), priceShiftFor(0.02, 2026), priceShiftFor(0.02, 2027)] as const
+    expect(new Set(frames).size, 'premise: four distinct frames').toBe(4)
+    for (const own of frames) {
+      const c = ctx({ conversion: 150_000, calendarYear: 2030, priceShift: own })
+      for (const other of frames) {
+        const schedule = irmaaScheduleAsCompared(irmaa.value, 2030, other)
+        const label = `${JSON.stringify(own)} income, ${JSON.stringify(other)} schedule`
+        if (other === own) {
+          expect(irmaaStepFillHeadroom(c, schedule), label).toBeGreaterThan(0)
+          expect(medicareLineFillRoom(c, 'medicare-1', schedule), label).toBeGreaterThan(0)
+        } else {
+          expect(() => irmaaStepFillHeadroom(c, schedule), label).toThrow(/irmaaStepFillHeadroom: the schedule is compared in the frame/)
+          expect(() => medicareLineFillRoom(c, 'medicare-1', schedule), label).toThrow(/medicareLineFillRoom: the schedule is compared in the frame/)
+        }
+      }
+    }
   })
 
   it('baseline above the frozen top tier ⇒ +Infinity (no next step — the rail does not bind)', () => {
@@ -459,11 +480,11 @@ describe('the readout geometry', () => {
 // ---------------------------------------------------------------------------
 // Gap 6's U1 (`docs/plans/features/fill-to-a-line-build-spec.md` KTD4, KTD6, KTD7): each line's value in a year's own
 // frame, the aim at cushion 0, and the committed-frame room to a CHOSEN line. Expected figures typed from the published
-// schedules (Rev. Proc. 2025-32's brackets and $32,200 joint standard deduction, HHS's 2025 poverty guidelines,
+// schedules (Rev. Proc. 2025-32's 2026 brackets, Rev. Proc. 2026-35's 2027 ones and $33,200 joint standard deduction, HHS's 2025 poverty guidelines,
 // §1395r(i)'s indexing), never by running the helpers' own formula back at themselves (DND 012).
 // ---------------------------------------------------------------------------
 describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the room to a chosen line', () => {
-  const STD_MFJ = 32_200 // Rev. Proc. 2025-32 §4.14(1)
+  const STD_MFJ_2027 = 33_200 // Rev. Proc. 2026-35 §3.15(1)
   const frameOf = (over: Partial<LineFrame> = {}): LineFrame => ({
     calendarYear: 2026,
     priceShift: 0,
@@ -490,20 +511,21 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     const frame = priceShiftFor(undefined, h.startCalendarYear)
     const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, frame).filing, 2027 + t, frame)
     expect(overlayYearContext(h, years, 0, frame).calendarYear).toBe(2027)
-    // The plan's dollars are 2027's, so 2026's printed tops are carried one year of prices forward (the Trustees' 2.41%).
-    // The law raises the tops 0.28% a year slower than prices, so each year past 2026 keeps 0.9972 of the one before.
-    expect(top22(0)).toBeCloseTo(211_400 * 1.0241 * 0.9972, 6)
-    expect(top22(1)).toBeCloseTo(211_400 * 1.0241 * 0.9972 ** 2, 6)
-    expect(top22(2)).toBeCloseTo(105_700 * 1.0241 * 0.9972 ** 3, 6)
+    // The plan's dollars are 2027's, so its first year reads 2027's printed top as it stands (Rev. Proc. 2026-35: $218,250
+    // joint, $109,125 single). The law raises the tops 0.28% a year slower than prices, so each later year keeps 0.9972 of
+    // the one before.
+    expect(top22(0)).toBe(218_250)
+    expect(top22(1)).toBeCloseTo(218_250 * 0.9972, 6)
+    expect(top22(2)).toBeCloseTo(109_125 * 0.9972 ** 2, 6)
   })
 
   it('the room to a CHOSEN bracket top from a year in the 12% band is the 22% top’s room, never the 12% top’s (the next-edge rail’s)', () => {
-    // Joint, nobody 65, in 2027: the deduction and both tops keep 0.9972 of their 2026 value (chained-indexed), so taxable =
-    // 100,000 + f − 32,109.84, about 67,890 at f = 0 (the 12% band).
+    // Joint, nobody 65, in 2027, in 2026 dollars: the deduction and both tops are 2027's prints over one year of prices
+    // (1.0241), so taxable = 100,000 + f − 32,418.71, about 67,581 at f = 0 (the 12% band).
     const c = ctx({ ongoingTaxable: 100_000, calendarYear: 2027 })
-    expect(taxableIncomeAtFill(c, 0)).toBeCloseTo(100_000 - STD_MFJ * 0.9972, 6)
-    const room22 = (211_400 + STD_MFJ) * 0.9972 - 100_000 // 142,917.92
-    const room12 = (100_800 + STD_MFJ) * 0.9972 - 100_000 // 32,627.60
+    expect(taxableIncomeAtFill(c, 0)).toBeCloseTo(100_000 - STD_MFJ_2027 / 1.0241, 6)
+    const room22 = (218_250 + STD_MFJ_2027) / 1.0241 - 100_000 // 145,532.66
+    const room12 = (104_050 + STD_MFJ_2027) / 1.0241 - 100_000 // 34,020.12
     expect(bracketTopFillRoom(c, 'bracket-22')).toBeCloseTo(room22, 3)
     expect(bracketTopFillRoom(c, 'bracket-12')).toBeCloseTo(room12, 3)
     expect(bracketEdgeFillHeadroom(c), 'the next-edge rail stops at the 12% top').toBeCloseTo(room12, 3)

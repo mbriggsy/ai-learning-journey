@@ -43,12 +43,8 @@ import type { AccountKind } from '@shared/model'
 import { colaRateInRange } from '@shared/incomeBounds'
 import { formatMoney } from './moneyFormat'
 import {
-  CONTRIBUTION_YEAR,
-  annualAdditions415c2026,
   catchUpForAge,
-  employerPlan2026,
-  hsa2026,
-  ira2026,
+  contributionLimitsFor,
   type CatchUpAccountKind,
 } from '@engine/constants/contributions'
 import { cumulativePriceIndex, frameDollarsPer, priceFrameYear, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -168,32 +164,23 @@ export const isEmployerPlanKind = (kind: AccountKind): boolean =>
  *  is per person across plans; the IRA limit is traditional+Roth combined).
  *  HSA uses the FAMILY figure (coverage tier is unasked — block only the true
  *  impossibility). Brokerage → null (uncapped). A kind that takes no deposits → 0: nothing may go in.
- *  `startCalendarYear`: the plan's first year, whose dollars the household types in ({@link limitInPlanDollars}). */
+ *  `startCalendarYear`: the plan's first year. Its own printed limits are the answer, whatever the age asked about: a later
+ *  year's limits are {@link contributionCeilingInYear}'s. */
 export function contributionCeilingFor(kind: AccountKind, age: number, startCalendarYear: number): number | null {
-  return ceilingInFrame(kind, age, priceShiftFor(undefined, startCalendarYear))
+  return contributionCeilingInYear(kind, age, startCalendarYear, priceShiftFor(undefined, startCalendarYear))
 }
 
-/** A printed deposit limit in the run's dollars. Limits printed for a year AFTER the run's first year come in by that
- *  year's price level, as every later table does (`priceIndex.frameDollarsPer`). Limits printed for the run's own first
- *  year, or an earlier one, are the printed figures: the screens call this the legal limit, so it is never grown by a
- *  forecast. A plan built after the newest printed year therefore reads that year's limits, one raise low: the cautious
- *  side (a deposit is trimmed, never let past the law), until the new year's limits are in. */
-const limitInPlanDollars = (printed: number, priceShift: PriceShift): number =>
-  CONTRIBUTION_YEAR > priceFrameYear(priceShift) ? printed * frameDollarsPer(CONTRIBUTION_YEAR, priceShift) : printed
+/** A deposit limit printed for `limitYear`, in the run's dollars. Limits printed for a year AFTER the run's first year come
+ *  in by that year's price level, as every later table does (`priceIndex.frameDollarsPer`). Limits printed for the run's
+ *  own first year, or an earlier one, are the printed figures: the screens call this the legal limit, so it is never grown
+ *  by a forecast. A plan built after the newest printed year therefore reads that year's limits, one raise low: the
+ *  cautious side (a deposit is trimmed, never let past the law), until the new year's limits are in. */
+const limitInPlanDollars = (printed: number, limitYear: number, priceShift: PriceShift): number =>
+  limitYear > priceFrameYear(priceShift) ? printed * frameDollarsPer(limitYear, priceShift) : printed
 
-/** {@link contributionCeilingFor} in a run's frame, in its first year (the HSA catch-up at its printed $1,000). */
-function ceilingInFrame(kind: AccountKind, age: number, priceShift: PriceShift): number | null {
-  const catchUpKind = KIND_TO_CATCHUP[kind]
-  if (catchUpKind === null) return null
-  if (catchUpKind === 'takes-no-deposits') return 0
-  const catchUp = catchUpForAge(age, catchUpKind)
-  if (catchUpKind === 'employerPlan') return limitInPlanDollars(employerPlan2026.value.electiveDeferral + catchUp, priceShift)
-  if (catchUpKind === 'ira') return limitInPlanDollars(ira2026.value.contributionLimit + catchUp, priceShift)
-  return limitInPlanDollars(hsa2026.value.contributionFamily, priceShift) + catchUp
-}
-
-/** The same per-person ceiling for a FUTURE runway year (`calendarYear`), in the engine's REAL
- *  dollars — the accumulation stream's per-year trim reads this, never the today-only figure above.
+/** The same per-person ceiling for one runway year (`calendarYear`), in the engine's REAL
+ *  dollars — the accumulation stream's per-year trim reads this, never the first-year figure above. Each year reads the
+ *  newest limits printed at or before it, and holds them flat past the last row.
  *  Every figure in the three families is CPI-indexed by law (flat-real is right for it) EXCEPT the
  *  HSA age-55 catch-up: statute-FIXED at $1,000 (IRC §223(b)(3)(B); §223(g)(1)'s COLA list names
  *  (b)(2), never (b)(3)), so in real dollars it shrinks by the price level — `÷ cumulativePriceIndex`
@@ -207,15 +194,27 @@ export function contributionCeilingInYear(kind: AccountKind, age: number, calend
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[sanity] contributionCeilingInYear: calendarYear must be an integer calendar year (got ${calendarYear})`)
   }
-  if (KIND_TO_CATCHUP[kind] !== 'hsa') return ceilingInFrame(kind, age, priceShift)
-  return limitInPlanDollars(hsa2026.value.contributionFamily, priceShift) + catchUpForAge(age, 'hsa') / cumulativePriceIndex(calendarYear, priceShift)
+  const catchUpKind = KIND_TO_CATCHUP[kind]
+  if (catchUpKind === null) return null
+  if (catchUpKind === 'takes-no-deposits') return 0
+  const limits = contributionLimitsFor(calendarYear)
+  const catchUp = catchUpForAge(age, catchUpKind, limits)
+  if (catchUpKind === 'employerPlan') return limitInPlanDollars(limits.employerPlan.value.electiveDeferral + catchUp, limits.year, priceShift)
+  if (catchUpKind === 'ira') return limitInPlanDollars(limits.ira.value.contributionLimit + catchUp, limits.year, priceShift)
+  return limitInPlanDollars(limits.hsa.value.contributionFamily, limits.year, priceShift) + catchUp / cumulativePriceIndex(calendarYear, priceShift)
 }
 
-/** The per-PLAN employee+employer annual-additions ceiling (§415(c)). Catch-up
- *  dollars sit ON TOP of the $72,000 — the ceiling is the figure PLUS the
+/** The per-PLAN employee+employer annual-additions ceiling (§415(c)) in the plan's first year. Catch-up
+ *  dollars sit ON TOP of the year's printed figure — the ceiling is the figure PLUS the
  *  applicable band, never the bare cap (the C1 note's explicit trap). */
 export function annualAdditionsCeilingFor(age: number, startCalendarYear: number): number {
-  return limitInPlanDollars(annualAdditions415c2026.value + catchUpForAge(age, 'employerPlan'), priceShiftFor(undefined, startCalendarYear))
+  return annualAdditionsCeilingInYear(age, startCalendarYear, priceShiftFor(undefined, startCalendarYear))
+}
+
+/** The same ceiling for one runway year, in the run's dollars ({@link contributionCeilingInYear}'s rule). */
+export function annualAdditionsCeilingInYear(age: number, calendarYear: number, priceShift: PriceShift): number {
+  const limits = contributionLimitsFor(calendarYear)
+  return limitInPlanDollars(limits.annualAdditions415c.value + catchUpForAge(age, 'employerPlan', limits), limits.year, priceShift)
 }
 
 /** The ceiling errors' pre-formatted params — ONE assembly for BOTH firing paths (the

@@ -269,9 +269,11 @@ describe('composeHealthSheet', () => {
     // The year is the ISOLATED variable: identical household (61 + 63 ⇒ count65 = 1 at the
     // yearsIn-3 anchor), identical anchor MAGI 138,000, drag zeroed (slcsp 0) — only the
     // startCalendarYear moves the anchor across the boundary. Hand-derived (DND/012):
-    //   2025 + 3 = 2028 (in-window):  D = 32,200 + 1,650 + 6,000 = 39,850 ⇒ taxable 98,150
-    //     ⇒ the 12% band (≤ 100,800) ⇒ 12¢.
-    //   2026 + 3 = 2029 (post-sunset): D = 33,850 ⇒ taxable 104,150 ⇒ the 22% band ⇒ 22¢.
+    // Both years read the 2027 table (33,200 + 1,700 for the one 65+; the 12% top 104,050) in 2026's dollars, less the law's
+    // slower index: × 0.9972 ÷ 1.0241 in 2028, × 0.9972² ÷ 1.0241 in 2029.
+    //   2025 + 3 = 2028 (in-window):  D = 33,983 + the frozen $6,000 bonus ÷ 1.0241² (5,721) = 39,704 ⇒ taxable 98,296
+    //     ⇒ the 12% band (≤ 101,317) ⇒ 12¢.
+    //   2026 + 3 = 2029 (post-sunset): D = 33,888 ⇒ taxable 104,112 ⇒ the 22% band (past 101,033) ⇒ 22¢.
     // A readout that ignored the calendar would quote 12¢ against an engine pricing 22% —
     // the single-producer drift C4 exists to forbid.
     const readout: HealthReadout = {
@@ -960,8 +962,8 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
     // in 2027 is in 2027's dollars, so it meets them as printed, and Rev. Proc. 2026-26's 2.0–2.5 × FPL row (6.78 → 8.66 %,
     // linear: (−0.74 + 3.76 × m ÷ F) % of m). At a MAGI of 53,000 (2.449 × F; 54,000 is 2.495 × F, one band) the drag
     // across the $1,000 probe is −0.0074 + 0.0376 × 107,000 ÷ F = 17.85¢, the PTC live on the $12,000 benchmark (4,667 at
-    // 54,000). AGI 60,000 keeps the federal 12 % (60,000 − 32,200 × 0.9972 × 1.0241 ≈ 27,116, past the 10 % band's
-    // 24,800 × 0.9972 × 1.0241 ≈ 25,327). So 12 + 17.85 + 3.49 = 33.34 → 33, and a 2026 NC rate would add 3.99: 33.84 → 34
+    // 54,000). AGI 60,000 keeps the federal 12 % (Rev. Proc. 2026-35 as printed: 60,000 − 33,200 = 26,800, past the 10 % band's
+    // 25,600). So 12 + 17.85 + 3.49 = 33.34 → 33, and a 2026 NC rate would add 3.99: 33.84 → 34
     // (the flat-band 66,600 fixture no longer splits them: 25.71 and 26.21 both read 26).
     const at2027 = (yearsFromNow: number): HealthReadout => ({
       byYear: [year({ yearsFromNow, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 53_000, irmaaMagiP50: 60_000, overCliffFraction: 0.31 })],

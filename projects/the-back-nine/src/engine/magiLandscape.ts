@@ -307,6 +307,15 @@ export function acaCliffFillLanded(c: CommittedYearIncome, cliffMagi: number, ma
   return f
 }
 
+/** The income and the Medicare lines it is measured against must be in the dollars of one frame: a schedule compared in
+ *  another plan's frame, or a stress copy's, would put every line a price rise off with nothing to show it. */
+function assertSameFrame(where: string, c: CommittedYearIncome, schedule: ComparedIrmaaSchedule): void {
+  if (schedule.comparedInFrame === c.priceShift) return
+  throw new Error(
+    `[magiLandscape] ${where}: the schedule is compared in the frame ${JSON.stringify(schedule.comparedInFrame)}, the committed income is in ${JSON.stringify(c.priceShift)}`,
+  )
+}
+
 /**
  * The IRMAA-step rail: the largest fill keeping THIS year's IRMAA-MAGI at-or-under the next
  * step threshold above the committed baseline (the bill lands at `t + magiLookbackYears`;
@@ -328,6 +337,7 @@ export function irmaaStepFillHeadroom(c: CommittedYearIncome, schedule: Compared
       `[magiLandscape] irmaaStepFillHeadroom: the schedule is compared for MAGI year ${schedule.comparedAtMagiYear}, the committed income is ${c.calendarYear}'s`,
     )
   }
+  assertSameFrame('irmaaStepFillHeadroom', c, schedule)
   const baseline = irmaaMagiAtFill(c, 0)
   const tier = nextIrmaaTierIndex(baseline, c.filing, schedule)
   if (tier === null) return Number.POSITIVE_INFINITY
@@ -536,8 +546,8 @@ export function subsidyLossPerDollar(
 // =========================================================================
 
 /** A bracket top's value: the top dollar of the band whose rate the line names, in the year's filing column
- *  (`bracketsFor` — `calendarYear`'s real dollars: the law raises the tops a little slower than prices, so each year's
- *  sits a little lower; a year's frame is its filing, its calendar year and the run's price frame). The top dollar itself is
+ *  (`bracketsFor` — `calendarYear`'s real dollars: the law raises the tops a little slower than prices, so after the
+ *  newest printed table each year's sits a little lower; a year's frame is its filing, its calendar year and the run's price frame). The top dollar itself is
  *  still taxed at the band's rate (the half-open `(prevEdge, upTo]` bands), so it is the line's last safe dollar.
  *  A schedule with no closed band at the line's rate fails loud, never a neighbouring band (burned/062). */
 export function bracketTopLineValue(line: BracketTopLine, filing: FilingStatus, calendarYear: number, priceShift: PriceShift): number {
@@ -653,6 +663,7 @@ export function medicareLineFillRoom(c: CommittedYearIncome, line: MedicareLine,
       `[magiLandscape] medicareLineFillRoom: the schedule is compared for MAGI year ${schedule.comparedAtMagiYear}, the committed income is ${c.calendarYear}'s`,
     )
   }
+  assertSameFrame('medicareLineFillRoom', c, schedule)
   const aim = medicareTierAim(schedule, medicareLineTierIndex(line), c.filing)
   if (irmaaMagiAtFill(c, 0) > aim) return 0
   return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)

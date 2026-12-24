@@ -395,7 +395,7 @@ const printedApart = (fromDollars: number, toDollars: number): string => formatE
 const printedIncome = (income: number): number => Math.ceil(cents(income) / 100)
 
 /** A line's printed value before its dollar sign: a bracket top rounds UP, as the income does, so a year filled to its top
- *  never prints an income a dollar over the top it sits at (past 2026 a top carries cents: it falls a little each year). */
+ *  never prints an income a dollar over the top it sits at (past the plan's first year a top carries cents). */
 const printedValue = (line: ConversionLine, value: number): number => (isBracketTopLine(line) ? Math.ceil(cents(value) / 100) : Math.round(value))
 
 /** Where the whole taxable income sits against a gains rate's top. The engine's income sets over, at or under; the figures

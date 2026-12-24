@@ -23,6 +23,8 @@
  * scans against.
  */
 
+import { TAX_YEAR } from '@engine/constants/tax'
+import { WORKING_YEARS_YEAR } from '@engine/constants/workingYears'
 import { entryCopy } from './entryCopy'
 import type { EnteredStopKind } from '@intake/stopYears'
 import type { OutcomeState } from '@shared/model'
@@ -2065,7 +2067,7 @@ export const copy = {
   assumptionWorkingYearCheckWorkState:
     'B9 taxes your working years by your retirement state, not the state you work in now. That could go either way.',
   assumptionWorkingYearCheckWageFigures:
-    'Two Social Security figures rise with wages each year, but B9 holds them at today’s level. One is the most pay that Social Security tax applies to, so pay above it is taxed a little low. The other, the earnings limit, holds back a little more of an early benefit than the law would.',
+    `Two Social Security figures rise with wages each year. B9 uses the printed figures through ${WORKING_YEARS_YEAR}, then holds them level in today’s dollars. One is the most pay that Social Security tax applies to, so pay above it is taxed a little low. The other, the earnings limit, holds back a little more of an early benefit than the law would.`,
   // BUILD 2's left-over family (`docs/plans/features/working-year-surplus-build-spec.md` KTD11, R14, R16): it
   // replaced K9 ("pay left over isn't added… a little worse"), which the left-over question closed. ONE static
   // line per shown state (R3) — the household reads its own state's line, chosen by the one selector
@@ -4208,7 +4210,7 @@ export const copy = {
   // The plan's only date is the essentials' one: its rows spend the essentials alone once work stops (`meta.track`).
   taxEstimateFloorTrack: 'After you stop working, this page uses the essentials alone, not your full spending.',
   taxEstimateBandsNote:
-    'Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. In today’s dollars each bracket’s top falls a little every year. The law raises it more slowly than prices.',
+    `Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. In today’s dollars, each bracket’s top falls a little every year after ${TAX_YEAR}. The law raises it more slowly than prices.`,
   taxYearStateOnPay: 'These figures leave out Pennsylvania’s tax on your pay. Count it in “Expenses while you work”.',
   taxYearWorking: 'These taxes cover your pay, any other income and your savings. Cash Flows keeps the savings part under “Income tax” and the rest under “Pay check”.',
   // The flag is a whole age of 59 or less: it can't see 59½, or a former employer's plan drawn from 55. So "may".
@@ -4338,7 +4340,7 @@ export const copy = {
   // The bracket chart's income is the ledger's `bracketIncome` (gap 6's U6): ordinary taxable income, long-term gains
   // stacked above it and taxed at their own rates, so it can sit below the return's whole taxable income.
   calibrationBracketsNote:
-    'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates. In today’s dollars, each bracket’s top falls a little every year. The law raises it more slowly than prices rise.',
+    `Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates. In today’s dollars, each bracket’s top falls a little every year after ${TAX_YEAR}. The law raises it more slowly than prices rise.`,
   calibrationMarketplaceNote:
     'A year at the limit keeps its discount. One dollar over it loses the whole year’s discount.',
   // The Medicare and marketplace charts' incomes, defined as the bracket chart's is (the Tier 2 Calibration leftovers'
@@ -4881,7 +4883,6 @@ export const copy = {
   profileRowEachYear: 'Each year',
   profileRowPays: 'Pays',
   profileRowWhileWorking: 'Each year while working',
-  profileRowLimit: 'Yearly limit',
   profileYes: 'Yes',
   profileNo: 'No',
   profileNone: 'None',
@@ -8145,11 +8146,11 @@ export const slots = {
   /** The C1 contribution ceiling, with the actual age-dependent limit named in-sentence (the
    *  dont-make-users-think law — a reader who knows the limit dollar can ACT on it). */
   errContributionCeiling: (limitFormatted: string): string =>
-    `That is over the legal limit of $${limitFormatted} a year at this age. The limit covers all of this person’s accounts of this kind together.`,
+    `That is over the legal limit of $${limitFormatted} at this age, in your plan’s first year. The limit covers all of this person’s accounts of this kind together.`,
   /** The §415(c) annual-additions ceiling, limit named (the catch-up band sits ON TOP of the
    *  bare cap — annualAdditionsCeilingFor owns that composition, never this template). */
   errAdditionsCeiling: (limitFormatted: string): string =>
-    `The deposit and the employer match together are over the legal limit of $${limitFormatted} a year at this age. Enter less in one of them.`,
+    `The deposit and the employer match together are over $${limitFormatted}. That is the legal limit at this age, in your plan’s first year. Enter less in one of them.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which
@@ -12580,9 +12581,11 @@ export const slots = {
   loanLeaveOutW: (w: string, yearly: string): string =>
     `Expenses while you work is $${w} a year. If that includes this payment, lower it by $${yearly} a year.`,
   /** The legal limit a deposit drawer prints (computed, never typed: `contributionCeilingFor`). `family` names whose
-   *  accounts share it. */
-  profileLimitShared: (owner: string, limit: string, family: string): string =>
-    `${owner} can deposit up to ${limit} this year, across ${family}.`,
+   *  accounts share it. `year` is the year those limits were printed for, the plan's first year or the nearest printed one: a plan can be
+   *  opened in a later year, and a later year has its own. */
+  profileRowLimit: (year: number): string => `Limit in ${year}`,
+  profileLimitShared: (owner: string, limit: string, family: string, year: number): string =>
+    `${owner} can deposit up to ${limit} in ${year}, across ${family}.`,
   // What a kind changed on Savings takes off a saved account (`dropsWithKind`): Savings shows none of it, so it is said.
   accountKindDrops: (drops: readonly AccountDrop[], hasBalance: boolean): string =>
     `If you save this change, B9 deletes this account’s ${andList(drops.map((d) => ACCOUNT_DROP_WORDS[d]))}.${hasBalance ? ' Its balance stays.' : ''}`,

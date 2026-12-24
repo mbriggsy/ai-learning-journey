@@ -18,8 +18,12 @@
  * THE TRIPWIRE: this arm goes red on 2028-01-01 so a build in the re-index year cannot go green with
  * a modeled top tier still shipping — RE-VERIFY the top-tier (and the annually-indexed interior)
  * thresholds against the CMS 2028 IRMAA release / Federal Register notice, bump the `irmaa` constant
- * WITH its `billYear` (the model indexes from it, so new lines on the old one index twice) + its
- * shape pins, then move `topTierFrozenThrough` forward (or delete this tripwire if the whole table
+ * WITH its `billYear` (the model indexes from it, so new lines on the old one index twice; it is typed
+ * on the schedule and never follows `COVERAGE_YEAR`) + its shape pins. A NEW SURCHARGE TABLE MUST MOVE A
+ * STAMP WITH IT: `billYear` is in no saved stamp, and `COVERAGE_YEAR` no longer dates this table, so new lines
+ * or add-ons alone would re-price every saved plan with no note — the health digest in `vintageStamps.test.ts`
+ * reds, and the answer to it is a moved stamp or an ENGINE_PRICING_LEDGER row naming `medicare`, never a
+ * bare re-pin. Then move `topTierFrozenThrough` forward (or delete this tripwire if the whole table
  * has been re-pinned to a live-verify regime). A deliberate wall-clock read: tests are exempt
  * from the engine-purity clock ban (CLAUDE.md); this is a build-time re-verify gate, not engine code.
  */

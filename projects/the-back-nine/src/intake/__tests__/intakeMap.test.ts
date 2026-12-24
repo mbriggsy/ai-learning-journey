@@ -32,7 +32,7 @@ import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, workin
 import { workingYearLedger } from '@engine/workingYearLedger'
 import type { IncomeStream, WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
 import { acaAgeRatingCurve, medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
-import { employerPlan2026, catchUpForAge, hsa2026 } from '@engine/constants/contributions'
+import { annualAdditions415c2026, employerPlan2026, employerPlan2027, hsa2026 } from '@engine/constants/contributions'
 import type { ScenarioDraft, PersonDraft } from '@store/memoryModel'
 import { copy } from '@ui/copy'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -993,21 +993,21 @@ describe('contribution streams (R31 + the step-down)', () => {
     }
     const input = buildDateInput(d)!
     const stream = input.params.overlay!.accumulation!.contributionsByPerson[0]!.pretax!
-    // Ages 61–63 (t=0..2): the entered super-band max carries through.
+    // Ages 61–63 (t=0..2): the entered super-band max, 2026's, carries through. 2027's own ceiling is higher even in 2026
+    // dollars (the 60–63 total ÷ 1.0241 = $36,373), so nothing trims it.
     expect(stream[0]).toBeCloseTo(ceiling61, 6)
     expect(stream[2]).toBeCloseTo(ceiling61, 6)
-    // Age 64 (t=3): the super band expires — the stream steps down to the
-    // age-64 ceiling (deferral + the regular catch-up).
-    const ceiling64 = employerPlan2026.value.electiveDeferral + catchUpForAge(64, 'employerPlan')
-    expect(stream[3]).toBeCloseTo(ceiling64, 6)
+    // Age 64 (t=3, 2029): the super band expires — the stream steps down to the age-64 ceiling, by the newest printed
+    // limits in the plan's 2026 dollars: (25,500 + 8,500) ÷ 1.0241 = $33,199.88.
+    expect(stream[3]).toBeCloseTo((25_500 + 8_500) / 1.0241, 6)
     expect(stream[3]).toBeLessThan(stream[2]!) // the planted flat arm fails
     expect(firstStepDownYear(d, 10)).toBe(3)
   })
 
-  it('the HSA age-55 catch-up is statute-FIXED ($1,000, IRC §223(b)(3)(B), outside §223(g)’s COLA): a max-contributing 56-yo’s stream trims by exactly the catch-up’s real erosion each runway year (the frozen-nominal Tier 0)', () => {
-    // Today's ceiling (the R19 entry gate, "this year's legal limit") is the statute figure; a FUTURE
-    // runway year's is the indexed family limit (flat-real — indexed by law) + $1,000 ÷ the price index
-    // of that CALENDAR year (the closed form, DND 012). Nothing else in any family deflates.
+  it('the HSA age-55 catch-up is statute-FIXED ($1,000, IRC §223(b)(3)(B), outside §223(g)’s COLA): a max-contributing 56-yo’s stream trims to each year’s printed family limit plus what the $1,000 still buys (the frozen-nominal Tier 0)', () => {
+    // Today's ceiling (the R19 entry gate, the plan's first year's legal limit) is 2026's figure; a LATER runway year's is
+    // the newest printed family limit, 2027's $9,000 in 2026 dollars (÷ 1.0241, then level: indexed by law) + $1,000 ÷ the
+    // price index of that CALENDAR year (the closed form, DND 012). Only the frozen $1,000 keeps falling.
     const trend = medicareCostTrend.value
     const idx = (y: number): number =>
       y <= trend.anchorYear
@@ -1017,11 +1017,14 @@ describe('contribution streams (R31 + the step-down)', () => {
     const today = contributionCeilingFor('hsa', 56, 2026)!
     expect(today).toBe(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus)
     expect(contributionCeilingInYear('hsa', 56, 2026, 0)).toBe(today)
-    expect(contributionCeilingInYear('hsa', 60, 2034, 0)).toBeCloseTo(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus / idx(2034), 9)
-    expect(contributionCeilingInYear('hsa', 50, 2034, 0)).toBe(hsa2026.value.contributionFamily) // no catch-up below 55
-    // The indexed families never deflate — flat-real is right for them.
-    expect(contributionCeilingInYear('401k', 60, 2034, 0)).toBe(contributionCeilingFor('401k', 60, 2026))
-    expect(contributionCeilingInYear('roth-ira', 60, 2034, 0)).toBe(contributionCeilingFor('roth-ira', 60, 2026))
+    expect(contributionCeilingInYear('hsa', 60, 2034, 0)).toBeCloseTo(9_000 / 1.0241 + 1_000 / idx(2034), 9)
+    expect(contributionCeilingInYear('hsa', 50, 2034, 0)).toBeCloseTo(9_000 / 1.0241, 9) // no catch-up below 55
+    // The indexed families hold level from the newest printed year on: 2034 reads what 2027 reads.
+    const superBand2027 = employerPlan2027.value.catchUpBands.find((b) => b.fromAge === 60)!.amount
+    for (const year of [2027, 2034]) {
+      expect(contributionCeilingInYear('401k', 60, year, 0)).toBeCloseTo((25_500 + superBand2027) / 1.0241, 9)
+      expect(contributionCeilingInYear('roth-ira', 60, year, 0)).toBeCloseTo((7_500 + 1_100) / 1.0241, 9)
+    }
     const d = {
       ...completeDateDraft(),
       people: [
@@ -1041,16 +1044,59 @@ describe('contribution streams (R31 + the step-down)', () => {
     const stream = buildDateInput(d)!.params.overlay!.accumulation!.contributionsByPerson[0]!.hsa!
     const start = d.startCalendarYear!
     expect(stream[0]).toBeCloseTo(today, 6) // year 0: the statute figure, untrimmed
-    for (const t of [1, 5]) {
-      const ceilingT = hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus / idx(start + t)
+    // 2027: 9,000 ÷ 1.0241 + 1,000 ÷ 1.0241 = $9,764.67 of room, so the $9,750 deposit goes in whole. From 2028 the frozen
+    // $1,000 has lost more than the higher family limit gave back, and the stream trims.
+    expect(stream[1], 'runway year 1').toBeCloseTo(9_750, 6)
+    for (const t of [2, 5]) {
+      const ceilingT = 9_000 / 1.0241 + 1_000 / idx(start + t)
+      expect(ceilingT, `runway year ${t} trims`).toBeLessThan(today)
       expect(stream[t], `runway year ${t}`).toBeCloseTo(ceilingT, 6)
     }
-    expect(today - stream[5]!).toBeGreaterThan(100) // non-vacuous: the erosion is real dollars by year 5
+    expect(today - stream[5]!).toBeGreaterThan(70) // non-vacuous: 9,750 − (8,788.20 + 887.74) = $74.06 by year 5
     // The erosion is NOT a catch-up window closing: the D1 step-down disclosure reads the age-band frame,
     // and the 55+ HSA band is open-ended, so no step-down year exists for this owner.
     expect(firstStepDownYear(d, 8)).toBeNull()
     // Every kind refuses a non-integer year — the fail-loud is the function's, never the HSA branch's.
     expect(() => contributionCeilingInYear('401k', 60, Number.NaN, 0)).toThrow(/integer/)
+  })
+
+  it('the IRA limit stood still in print for 2027, so a 2026 plan’s full deposit falls with prices that year, and no catch-up window is said to close', () => {
+    const d = {
+      ...completeDateDraft(),
+      people: [
+        workingPerson({ birthYear: 1970, currentAge: 56 }),
+        retiredPerson({ name: 'S', birthYear: 1966, currentAge: 60, retirementAge: 58 }),
+      ] as ScenarioDraft['people'],
+      enteredAccounts: [
+        { ownerIndex: 0, kind: 'traditional-ira', ticker: 'VTI', valueToday: 300_000, annualContribution: 8_600 },
+      ] as ScenarioDraft['enteredAccounts'],
+    }
+    const stream = buildDateInput(d)!.params.overlay!.accumulation!.contributionsByPerson[0]!.pretax!
+    expect(stream[0]).toBeCloseTo(8_600, 6)
+    // (7,500 + 1,100) ÷ 1.0241 = $8,397.62, and level from there.
+    for (const t of [1, 2, 9]) expect(stream[t], `runway year ${t}`).toBeCloseTo(8_600 / 1.0241, 6)
+    expect(firstStepDownYear(d, 10)).toBeNull()
+  })
+
+  it('the match is trimmed to each year’s own §415(c) limit: 2026’s in 2026, 2027’s in 2026 dollars after', () => {
+    const deferral = employerPlan2026.value.electiveDeferral
+    const d = {
+      ...completeDateDraft(),
+      people: [
+        workingPerson({ birthYear: 1981, currentAge: 45 }),
+        retiredPerson({ name: 'S', birthYear: 1966, currentAge: 60, retirementAge: 58 }),
+      ] as ScenarioDraft['people'],
+      enteredAccounts: [
+        { ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 300_000, annualContribution: deferral, employerMatchAnnual: 60_000 },
+      ] as ScenarioDraft['enteredAccounts'],
+    }
+    const streams = buildDateInput(d)!.params.overlay!.accumulation!.contributionsByPerson[0]!
+    expect(streams.employerMatch![0]).toBeCloseTo(annualAdditions415c2026.value - deferral, 6)
+    // 2027 raises the deferral's own limit, so her deposit is untouched: 75,000 ÷ 1.0241 less that deposit goes to the match.
+    expect(streams.pretax![1]).toBeCloseTo(deferral, 6)
+    for (const t of [1, 4]) expect(streams.employerMatch![t], `runway year ${t}`).toBeCloseTo(75_000 / 1.0241 - deferral, 6)
+    // At 50 (t = 5) the regular catch-up sits on top.
+    expect(streams.employerMatch![5]).toBeCloseTo((75_000 + 8_500) / 1.0241 - deferral, 6)
   })
 
   it('an HSA employer contribution joins the OWNER’s hsa channel — never the pretax/match channels', () => {
@@ -1248,8 +1294,8 @@ const ENTERED_W: WorkingYearCostV3 = { kind: 'entered', amountReal: 90_000, entr
 
 const HSA_BLEND = { kind: 'exact', stockPct: 80, bondPct: 20, cashPct: 0 } as const
 
-/** A 61-year-old worker with an HSA: $3,000 of her own and $1,000 from her employer — $4,000, under the
- *  $9,750 family-plus-catch-up ceiling at every age, so the stream's scale is 1 in every year. The
+/** A 61-year-old worker with an HSA: $3,000 of her own and $1,000 from her employer — $4,000, far under
+ *  the family-plus-catch-up ceiling in every year ($9,750 in 2026), so the stream's scale is 1 throughout. The
  *  spouse is retired (60, stopped at 58). Youngest 60 ⇒ a horizon of 119 − 60 + 1 = 60 years. */
 const hsaEmployerDraft = (): ScenarioDraft => ({
   ...completeDateDraft(),
@@ -1263,8 +1309,9 @@ const hsaEmployerDraft = (): ScenarioDraft => ({
 })
 
 /** A 56-year-old worker at today's whole HSA ceiling, $9,750 ($8,750 family + the $1,000 age-55
- *  catch-up), of which $1,000 is her employer's. The catch-up is statute-fixed, so every later runway
- *  year's ceiling erodes in real terms and the stream trims (the frozen-nominal Tier 0). */
+ *  catch-up), of which $1,000 is her employer's. 2027's higher family limit leaves room for all of it;
+ *  the catch-up is statute-fixed, so from 2028 the ceiling sits under the deposit in real terms and the stream trims (the
+ *  frozen-nominal Tier 0). */
 const hsaTrimmedDraft = (): ScenarioDraft => ({
   ...completeDateDraft(),
   people: [
@@ -1287,8 +1334,8 @@ describe('the pay check’s W on the date input (U7: KTD2 and KTD6’s intake ha
   })
 
   it('in a trimmed year the employer dollar is scaled by the SAME factor as the hsa stream it rides in', () => {
-    // The runway ceiling of calendar year y in real dollars: 8,750 + 1,000 ÷ the price index of y (the
-    // closed form the stream's own test derives, re-typed here from the trend table).
+    // The runway ceiling of calendar year y ≥ 2027 in real dollars: 2027's 9,000 ÷ 1.0241 + 1,000 ÷ the price index of y
+    // (the closed form the stream's own test derives, re-typed here from the trend table).
     const trend = medicareCostTrend.value
     const idx = (y: number): number =>
       y <= trend.anchorYear
@@ -1299,8 +1346,9 @@ describe('the pay check’s W on the date input (U7: KTD2 and KTD6’s intake ha
     const hsa = input.params.overlay!.accumulation!.contributionsByPerson[0]!.hsa!
     const employer = input.employerHsaByPerson![0]!
     expect(employer[0]).toBe(1_000) // year 0: today's ceiling, untrimmed
-    for (const t of [1, 5, 9]) {
-      const scale = (8_750 + 1_000 / idx(2026 + t)) / 9_750
+    expect(employer[1], 'year 1: 2027’s ceiling is $9,764.67, untrimmed').toBe(1_000)
+    for (const t of [2, 5, 9]) {
+      const scale = (9_000 / 1.0241 + 1_000 / idx(2026 + t)) / 9_750
       expect(scale, `year ${t} trims`).toBeLessThan(1)
       expect(employer[t], `year ${t}: the employer dollar × the year's scale`).toBeCloseTo(1_000 * scale, 9)
       expect(employer[t], `year ${t}: the hsa stream's own scale`).toBeCloseTo((1_000 * hsa[t]!) / 9_750, 9)
@@ -1620,7 +1668,7 @@ describe('the money picture’s draft events (U6b; KTD12 as built A7)', () => {
         workingPerson({ birthYear: 1965, currentAge: 61 }),
         retiredPerson({ name: 'S', birthYear: 1966, currentAge: 60, retirementAge: 58 }),
       ] as ScenarioDraft['people'],
-      // $20,000 sits under the age-64 ceiling ($24,500 + the $8,000 catch-up), so no year trims it.
+      // $20,000 sits far under every age-64 ceiling (2029's is (25,500 + 8,500) ÷ 1.0241 = $33,199.88), so no year trims it.
       enteredAccounts: [{ ...superBand(0, 61), annualContribution: 20_000 }] as ScenarioDraft['enteredAccounts'],
     }
     expect(workingYearDraftEvents(under, 20)).toEqual([])
@@ -1629,6 +1677,43 @@ describe('the money picture’s draft events (U6b; KTD12 as built A7)', () => {
       enteredAccounts: [superBand(1, 63)] as ScenarioDraft['enteredAccounts'],
     }
     expect(workingYearDraftEvents(retired, 20)).toEqual([])
+  })
+
+  /** A worker of 63 in the plan's first year, `built`, with one 401(k) deposit: she turns 64 the year after. */
+  const turns64 = (built: 2026 | 2027, deposit: number): ScenarioDraft => ({
+    ...completeDateDraft(),
+    startCalendarYear: built,
+    people: [
+      workingPerson({ birthYear: built - 63, currentAge: 63 }),
+      retiredPerson({ name: 'S', birthYear: built - 60, currentAge: 60, retirementAge: 58 }),
+    ] as ScenarioDraft['people'],
+    enteredAccounts: [{ ...superBand(0, 63), annualContribution: deposit }] as ScenarioDraft['enteredAccounts'],
+  })
+  const depositIn2027 = (d: ScenarioDraft): number =>
+    buildDateInput(d)!.params.overlay!.accumulation!.contributionsByPerson[0]!.pretax![2027 - d.startCalendarYear!]!
+
+  it('a window that closes as a new year’s higher limits come in is named only where the deposit really falls', () => {
+    // She turns 64 in 2027, whose ceiling is (25,500 + 8,500) ÷ 1.0241 = $33,199.88. $33,000 is over the age-64 ceiling of
+    // 2026's own limits ($32,500) and under 2027's: the deposit goes in whole, so no year is said to step down.
+    const whole = turns64(2026, 33_000)
+    expect(depositIn2027(whole)).toBeCloseTo(33_000, 6)
+    expect(workingYearDraftEvents(whole, 20)).toEqual([])
+    expect(firstStepDownYear(whole, 20)).toBeNull()
+    // The whole 60–63 ceiling of 2026, $35,750, does fall in 2027.
+    const falls = turns64(2026, 35_750)
+    expect(depositIn2027(falls)).toBeCloseTo(33_199.88, 2)
+    expect(workingYearDraftEvents(falls, 20)).toEqual([{ yearsIn: 1, code: 'catchUpStepDown', person: 0 }])
+  })
+
+  it('a plan built in 2027 reads 2027’s printed limits at both ages: $34,000 at 64 trims $35,750 and leaves $33,500 whole', () => {
+    // One year on (2028, no later print): she is 64, and the 2027 print stands, never grown.
+    const second = (d: ScenarioDraft): number => buildDateInput(d)!.params.overlay!.accumulation!.contributionsByPerson[0]!.pretax![1]!
+    const falls = turns64(2027, 35_750)
+    expect(second(falls)).toBeCloseTo(34_000, 6)
+    expect(workingYearDraftEvents(falls, 20)).toEqual([{ yearsIn: 1, code: 'catchUpStepDown', person: 0 }])
+    const whole = turns64(2027, 33_500)
+    expect(second(whole)).toBeCloseTo(33_500, 6)
+    expect(workingYearDraftEvents(whole, 20)).toEqual([])
   })
 
   /** `completeDateDraft` (W 58 working, S 60 retired ⇒ a 62-year horizon) with other income. */

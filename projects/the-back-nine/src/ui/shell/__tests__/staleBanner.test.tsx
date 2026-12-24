@@ -313,11 +313,11 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
         NOW('105,000', [slots.workingCostStaleLeftOverNoneNow('16,985', '84,000')]),
         [
           // The run's shortfall in the one amount rule (the walk-9 form council's call (1)): seven figures within the tax drift,
-          // $4,015 in 2026 up to $4,212 in 2030, then $3,903 and $3,953 once Sam is 65, so their most, once.
+          // $4,015 in 2026, $3,883 in 2027 rising to $4,032 in 2030, then $3,721 and $3,771 once Sam is 65, so their most, once.
           slots.workingCostStaleLeftOverIfFirstShortRun(
             2026,
             2032,
-            { kind: 'one', figure: '4,212', drifts: true },
+            { kind: 'one', figure: '4,032', drifts: true },
             '105,000',
             '84,000',
             '16,985',
@@ -504,7 +504,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     expect(updateDoor()).toBeNull()
   })
 
-  // TM (`datesavedtypedmoved`: $26,985 at $84,000 against the stored $16,985, $105,000 of spending): four runs.
+  // TM (`datesavedtypedmoved`: $26,985 at $84,000 against the stored $16,985, $105,000 of spending): three runs.
   /** The counts sentence alone (the walk-9 form council's call (2) split the lean out of it). */
   const COUNTS = 'This answer uses $84,000 a year for “Expenses while you work”. That’s below your spending of $105,000 a year.'
   // The moved clause in W8-R5 (b)'s words: "all the money left over in a working year", never the referent-less "all of it".
@@ -525,11 +525,11 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
   // Every run labelled "…, while you’re still working" (call (3)); the short run's figures each said once, at their
   // most (the amount rule: all within the tax drift), and the typed figure's dollars said once, in the counts sentence.
   const TM_RUNS: readonly (readonly [string, readonly string[]])[] = [
-    ['2026 through 2028, while you’re still working', credit('$5,985', 'at most $11,099', ' That surcharge is an extra Medicare premium you pay when your income two years before was high.')],
+    ['2026 through 2028, while you’re still working', credit('$5,985', '$11,000', ' That surcharge is an extra Medicare premium you pay when your income two years before was high.')],
     [
       '2029 through 2032, while you’re still working',
       [
-        'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both living comes up at most $4,032 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $16,985 a year.',
         'At your spending, that’s at most $21,000 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
@@ -555,7 +555,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     (button ? `<button type="button" class="${DOOR_ATTR} note-parts__cta">Update your figure</button>` : '') +
     '</div>'
 
-  it('TM (three runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of four runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
+  it('TM (three runs, the left over ALSO moved): the typed-below line holds the one slot as a BLOCK — the counts sentence, the moved clause, the lean, the cap sentence and the scoped lead, then the ordered list of three runs, then the survivor part’s paragraph — its update button drawn last; no moved line of its own; where a rules line hosts the clause at unlock, the block opens on the counts sentence, the lean, the cap sentence and the lead alone and the clause rides the rules note', async () => {
     expect(DEV_SEEDS.datesavedtypedmoved.workingYearCost).toMatchObject({ kind: 'entered', amountReal: 84_000 })
     plantDateHero()
     appModel.update(() => DEV_SEEDS.datesavedtypedmoved)
@@ -587,7 +587,7 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
   // $90,000 typed — on the Result. The runs' sentences with no year noun of their own take their scope from the lead, so
   // the lead must come BEFORE the runs' list in the DOM a screen reader walks, and the survivor part's paragraph after
   // it, outside it (KD7).
-  it('AE1 through the Result: C at 100 % sticky — the scoped lead ends the opening <p>, which precedes the runs’ list; the `same` run sits in it, its figure stated in one sentence for both answers (W8-R5 (a); the walk-9 form council’s call (1b)); the short run’s year subject is scoped; the whole-gap survivor part is the paragraph after the list, before the button', () => {
+  it('AE1 through the Result: C at 100 % sticky — the scoped lead ends the opening <p>, which precedes the runs’ list; the two `same` runs sit in it, each figure stated in one sentence for both answers (W8-R5 (a); the walk-9 form council’s call (1b)); the short run’s year subject is scoped; the whole-gap survivor part is the paragraph after the list, before the button', () => {
     plantDateHero()
     appModel.update(() => councilBudgetHousehold(1))
     render(<StaleHarness />)
@@ -604,14 +604,14 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
     expect([...runs.querySelectorAll(':scope > li')].map((li) => [...li.querySelectorAll('p')].map((p) => p.textContent))).toEqual([
       [
         '2026 through 2028, while you’re still working',
-        'The answer at your spending would add at most $5,985 a year. This answer adds at most $5,985 a year.',
-        'At your spending, that’s at most $99 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
+        'Both answers add at most $5,985 a year.',
+        'At your spending, that’s the same in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers. That surcharge is an extra Medicare premium you pay when your income two years before was high.',
       ],
       [
         '2029 through 2032, while you’re still working',
-        'At your spending, each working year you’re both living comes up at most $4,212 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
+        'At your spending, each working year you’re both living comes up at most $4,032 short. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.',
         'Your figure leaves those shortfalls out of this answer. This answer adds at most $5,985 a year.',
-        'At your spending, that’s at most $10,197 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
+        'At your spending, that’s at most $10,017 a year less in your savings. Income tax and Medicare’s income surcharge can still differ between the two answers.',
       ],
       [
         '2033 through 2035, while you’re still working',

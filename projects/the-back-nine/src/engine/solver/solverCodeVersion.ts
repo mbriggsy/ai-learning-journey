@@ -352,5 +352,10 @@
  * where an open account can pay it. A SCORED pricing change: on a plan with such years every candidate
  * draws less in them, so what is left, the tax and the odds move. It appends `ENGINE_PRICING_LEDGER` row v29 recording
  * this version.
+ *
+ * VERSION 35 (2026-12-24): the printed 2027 figures, keyed by year (`federalTaxTablesByYear`, `workingYearsRowsByYear`,
+ * `contributionLimitsByYear`). A SCORED pricing change: every year from 2027 reads the 2027 brackets, deduction and gains lines
+ * (about 1% wider than 2026's, shrunk), so every candidate pays a little less tax and the bracket tops a fill or a conversion
+ * aims at move. It appends `ENGINE_PRICING_LEDGER` row v30 recording this version.
  */
-export const SOLVER_CODE_VERSION = 34
+export const SOLVER_CODE_VERSION = 35

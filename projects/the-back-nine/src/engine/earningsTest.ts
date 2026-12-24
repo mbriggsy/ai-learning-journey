@@ -40,8 +40,8 @@
  *  - The attained age in sim year t is `currentAge + t` — the frame every Social Security gate this
  *    composes with uses (the claim, survivor eligibility at 60, the locked widow(er) start age); it is
  *    KTD10's calendar year − birth year under the model's documented `currentAge === startCalendarYear
- *    − birthYear` invariant (the schedule reads no calendar year, so an aged dev plant that breaks the
- *    invariant gets the same schedule as its unaged base).
+ *    − birthYear` invariant. The calendar year picks only which printed exempt amounts a year reads
+ *    (`workingYearsRowsByYear`), never an age or an FRA year.
  *  - The FRA year is the LAST calendar year the birth year's FRA can fall in (age 67 for every 1959+
  *    cohort). A year before it is tested at the lower amount. In it, the STOPGAP charges the most the
  *    year can hold back — the pre-FRA months of the latest birth month, `(FRA + 11) mod 12` (eleven for
@@ -70,11 +70,12 @@
  * `engineDomain.ts` (build 2's U2); `importCycles.test.ts` pins the engine cycle-free.
  */
 import {
-  WORKING_YEARS_YEAR,
-  earningsTestExemptAmounts,
   earningsTestWithholdingRates,
   fraMonthsForBirthYear,
   spousalRate,
+  workingYearsRowFor,
+  workingYearsRowsByYear,
+  type WorkingYearsRow,
 } from '@engine/constants'
 import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
@@ -101,6 +102,9 @@ export interface EarningsTestPath {
    *  later year reads them in its own first year's dollars. REQUIRED, so typecheck lists every caller; `0` for a run with
    *  no calendar (no tax overlay) and for a plan built in or before the price path's anchor year. */
   readonly priceShift: PriceShift
+  /** The calendar year of sim year 0: each year reads the exempt amounts printed for it. REQUIRED, so typecheck lists every
+   *  caller; `undefined` only for a run with no calendar (no tax overlay), which reads the oldest printed row. */
+  readonly startCalendarYear: number | undefined
 }
 
 /** One person's crediting months on each benefit, over the whole path. */
@@ -254,11 +258,11 @@ interface ExemptCents {
   readonly higher: number
 }
 
-/** The printed exempt amounts in the run's dollars, as whole cents. They rise with wages, so each is held at its printed
- *  value in the run's frame (`priceIndex.frameDollarsPer`); in the table's own year that is the printed figure exactly. */
-function exemptCentsFor(priceShift: PriceShift): ExemptCents {
-  const amounts = earningsTestExemptAmounts.value
-  const inFrame = frameDollarsPer(WORKING_YEARS_YEAR, priceShift)
+/** One row's printed exempt amounts in the run's dollars, as whole cents. They rise with wages, so each is held at its
+ *  printed value in the run's frame (`priceIndex.frameDollarsPer`); in the row's own year that is the printed figure exactly. */
+function exemptCentsFor(row: WorkingYearsRow, priceShift: PriceShift): ExemptCents {
+  const amounts = row.exemptAmounts.value
+  const inFrame = frameDollarsPer(row.calendarYear, priceShift)
   if (inFrame === 1) return { lower: amounts.lowerAnnual * 100, higher: amounts.higherAnnual * 100 }
   return { lower: Math.round(amounts.lowerAnnual * 100 * inFrame), higher: Math.round(amounts.higherAnnual * 100 * inFrame) }
 }
@@ -316,7 +320,17 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   const { people, offsets, deathOffsets, higherClaimOffset, horizonYears } = path
   const n = people.length
   const frames = people.map((p) => frameFor(p.birthYear))
-  const exempt = exemptCentsFor(path.priceShift)
+  // The exempt amounts of sim year t: its calendar year's printed row, each row worked out once, when a year first asks.
+  let exemptRow: WorkingYearsRow | undefined
+  let exemptCents: ExemptCents | undefined
+  const exemptIn = (t: number): ExemptCents => {
+    const row = path.startCalendarYear === undefined ? workingYearsRowsByYear[0]! : workingYearsRowFor(path.startCalendarYear + t)
+    if (exemptCents === undefined || row !== exemptRow) {
+      exemptRow = row
+      exemptCents = exemptCentsFor(row, path.priceShift)
+    }
+    return exemptCents
+  }
   // A claim priced as early (reduced): the own benefit, and — under deemed filing, at the same claim
   // age — the spousal excess.
   const claimedEarly = people.map((p, i) => p.socialSecurityClaimAge * MONTHS < frames[i]!.fraMonths)
@@ -507,7 +521,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
         const familyCharged = ownQualifies && q >= 0 && recordHolderOf(q) === e
         if (selfCap === 0 && !familyCharged) continue
         const preFraMonths = frames[e]!.fraYearMonthsAtMost
-        const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths, exempt) * 100
+        const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths, exemptIn(t)) * 100
         let excessCents = excessFullCents
         if (excessCents === 0) continue
         // Only a charge in a year certainly before the earner's FRA credits anything (KTD11).

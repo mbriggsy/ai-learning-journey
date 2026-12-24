@@ -71,7 +71,7 @@ const checks = (p: SimulationParams): ReadonlyMap<number, WorkingYearCashLines> 
 }
 const cashAt = (p: SimulationParams, t: number, deaths: readonly number[] = [H, H]) => {
   const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
-  const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: priceShiftOfRun(p) })
+  const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: priceShiftOfRun(p), startCalendarYear: p.overlay?.startCalendarYear })
   return cashTermsForYear(t, p, offsets, deaths, higherClaimOffset, schedule)
 }
 const inPA = { ...base.overlay!, retirementState: 'PA' as const }

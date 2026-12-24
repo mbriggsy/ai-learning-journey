@@ -3,7 +3,7 @@
  * statute's arithmetic or an IRS worked example (DND 012), never from the producer's formula:
  * 26 U.S.C. §3101(a) 6.2 % of wages up to the wage base, §3101(b)(1) 1.45 % of all wages,
  * §3101(b)(2) 0.9 % of the return's wages above $250,000 joint / $200,000 otherwise; the 2026 wage
- * base from FR Doc 2025-19763. The wage base itself is read from the canonical table, never re-typed
+ * base from FR Doc 2025-19763 and 2027's from FR Doc. 2026-21796. The wage base itself is read from the canonical table, never re-typed
  * here (the single-source gate in `constants.shape.test.ts` holds that).
  *
  * The year-0 arms run at the price-index anchor year (2026), where the frozen lines are the statute's
@@ -12,7 +12,8 @@
  */
 import { describe, it, expect } from 'vitest'
 import { payrollTaxForYear } from '@engine/payrollTax'
-import { oasdiWageBase } from '@engine/constants'
+import { oasdiWageBase, oasdiWageBase2027 } from '@engine/constants'
+import { priceShiftFor } from '@engine/priceIndex'
 import type { FilingStatus } from '@shared/model'
 
 const Y0 = 2026
@@ -93,6 +94,32 @@ describe('payrollTaxForYear — the edges', () => {
       const t = payrollTaxForYear(wages, wages.length === 2 ? 'mfj' : 'single', Y0, 0)
       expect(t.total).toBe(t.socialSecurity + t.medicare + t.additionalMedicare)
     }
+  })
+})
+
+describe('payrollTaxForYear — the wage base each year reads', () => {
+  const ssOn = (pay: number, year: number, shift: Parameters<typeof payrollTaxForYear>[3]): number =>
+    cents(payrollTaxForYear([pay], 'single', year, shift).socialSecurity)
+
+  it('a plan built in 2026: $184,500 in 2026, then 2027’s base in 2026 dollars, held level', () => {
+    // 2027's base is $192,300 ÷ 1.0241 (the Trustees' 2.41 %) = $187,774.63 in 2026 dollars: 6.2 % of it is $11,642.03.
+    expect([2026, 2027, 2028, 2035].map((y) => ssOn(200_000, y, 0))).toEqual([1_143_900, 1_164_203, 1_164_203, 1_164_203])
+    // $186,000 sits between the two: capped in 2026, all of it taxed from 2027 (6.2 % × 186,000 = $11,532.00).
+    expect([2026, 2027].map((y) => ssOn(186_000, y, 0))).toEqual([1_143_900, 1_153_200])
+    // A year before the oldest printed base reads the oldest.
+    expect(ssOn(200_000, 2025, 0)).toBe(1_143_900)
+  })
+
+  it('a plan built in 2027 reads 2027’s base as printed: $11,922.60, in 2027 and after', () => {
+    const built2027 = priceShiftFor(undefined, 2027)
+    expect(cents(0.062 * oasdiWageBase2027.value), 'the hand figure').toBe(1_192_260)
+    expect([2027, 2028, 2036].map((y) => ssOn(200_000, y, built2027))).toEqual([1_192_260, 1_192_260, 1_192_260])
+  })
+
+  it('higher inflation (3 points) lowers 2027’s base in a 2026 plan’s dollars, never the one printed for the plan’s own year', () => {
+    // $192,300 ÷ (1.0241 + 0.03) = $182,430.51: 6.2 % of it is $11,310.69.
+    expect([2026, 2027, 2030].map((y) => ssOn(200_000, y, priceShiftFor(0.03, 2026)))).toEqual([1_143_900, 1_131_069, 1_131_069])
+    expect([2027, 2030].map((y) => ssOn(200_000, y, priceShiftFor(0.03, 2027)))).toEqual([1_192_260, 1_192_260])
   })
 })
 

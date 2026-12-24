@@ -8,7 +8,7 @@ import type { LedgerYearRow, RetirementState, SimulationParams } from '@shared/m
 import { simulate, steadyFuture } from '@engine/simulate'
 import { priceShiftFor } from '@engine/priceIndex'
 import { capitalGainsBandsFor, federalTaxParts, ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
-import { capitalGainsBreakpoints } from '@engine/constants'
+import { capitalGainsBreakpoints, capitalGainsBreakpoints2027 } from '@engine/constants'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -199,13 +199,18 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
             }
   })
 
-  it('the gain lines: the 2026 table’s figures, then a little lower each year in today’s dollars', () => {
+  it('the gain lines: the 2026 table’s figures, then the 2027 table’s in 2026 dollars, a little lower each year after 2027', () => {
     const tops = (filing: 'mfj' | 'single', year: number) => capitalGainsBandsFor(filing, year, 0).map((b) => b.upTo)
     const { mfj, single } = capitalGainsBreakpoints.value
     expect(capitalGainsBandsFor('mfj', 2026, 0)).toEqual([{ rate: 0, upTo: mfj.zeroRateUpTo }, { rate: 0.15, upTo: mfj.fifteenRateUpTo }, { rate: 0.2, upTo: null }])
     expect(tops('single', 2026)).toEqual([single.zeroRateUpTo, single.fifteenRateUpTo, null])
-    // The chained index gives up 0.28% a year to prices (CBO, February 2026): ten years on, $98,900 is about $96,150.
-    expect(tops('mfj', 2036)[0]).toBeCloseTo(98_900 * (1 - 0.0028) ** 10, -2)
-    expect(tops('mfj', 2036)[1]).toBeLessThan(mfj.fifteenRateUpTo)
+    // 2027's printed lines come back one year of prices (2.41%): $102,100 is $99,697.30 in 2026 dollars, over 2026's
+    // $98,900. The chained index then gives up 0.28% a year (CBO, February 2026): in 2036 it is $97,212.88.
+    const printed2027 = capitalGainsBreakpoints2027.value.mfj
+    const in2036 = 0.9972 ** 9 / 1.0241
+    expect(tops('mfj', 2027)[0]).toBeCloseTo(99_697.3, 2)
+    expect(tops('mfj', 2036)[0]).toBeCloseTo(97_212.88, 2)
+    expect(tops('mfj', 2036)[0]).toBeCloseTo(printed2027.zeroRateUpTo * in2036, 6)
+    expect(tops('mfj', 2036)[1]).toBeCloseTo(printed2027.fifteenRateUpTo * in2036, 6)
   })
 })

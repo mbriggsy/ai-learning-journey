@@ -208,12 +208,11 @@ export type HealthcareFamily = 'aca' | 'medicare' | 'ratedSpending'
  *     make the "every read is unpriced" silence arm vacuously true and quietly kill a clock.
  *
  * THE SOURCE FOR EACH ROW:
- *   · `coverage-year` — `COVERAGE_YEAR` is documented at `model.ts:5564` as "the coverage year
- *     the ACA/IRMAA tables are keyed to", so it dates BOTH families and names each one the run
- *     priced. It is the ONLY marker for every annually-re-indexed health figure that carries no
- *     stamp of its own (the four interior IRMAA thresholds, the ACA applicable-percentage bands,
- *     the age-rating curve) — bucketing it nameless would have made the annual health re-key
- *     invisible to exactly the pre-65 marketplace planner it hits hardest.
+ *   · `coverage-year` — `COVERAGE_YEAR` moves with the year's printed Part B premium, so it names
+ *     Medicare. Never the marketplace (since 2026-12-24): a new marketplace year always brings a
+ *     guideline row (`annualRoll.tripwire.test.ts` arm 2 requires one), whose own `fpl-guideline`
+ *     clock names it on the day it lands. The 2027 rows landed on 2026-12-04 and this year moved on
+ *     2026-12-24, so naming the marketplace here told a plan saved between of a change it already had.
  *   · `aca-status` / `fpl-guideline` — the marketplace rulebook (`acaEnhancedSubsidyStatus`,
  *     `federalPovertyGuidelines`), priced only where the engine's per-year ACA gate can open
  *     (`taxOverlay.ts:3996-4001`).
@@ -228,7 +227,7 @@ export type HealthcareFamily = 'aca' | 'medicare' | 'ratedSpending'
 const HEALTHCARE_CLOCK_FAMILIES: Readonly<
   Record<HealthcareClock, readonly [HealthcareFamily, ...HealthcareFamily[]]>
 > = {
-  'coverage-year': ['aca', 'medicare'],
+  'coverage-year': ['medicare'],
   'aca-status': ['aca'],
   'fpl-guideline': ['aca'],
   'irmaa-freeze': ['medicare'],
@@ -297,8 +296,8 @@ export interface StalenessExposure {
    *  non-working owner (`intakeMap.ts:709-712`) — so a date-route household whose accounts all
    *  belong to the retired spouse carries EMPTY streams on every candidate and reads no
    *  contribution limit (`consumedConstants.ts:170` gates the `contributions.` family on the
-   *  construct's presence; the limits' only pricing read is `annualAdditionsCeilingFor`'s
-   *  §415(c) match trim inside `contributionStreamsFor`, which never runs for them). */
+   *  construct's presence; the limits are read only inside `contributionStreamsFor`, the per-year deposit
+   *  ceiling and the §415(c) match trim, which never run for them). */
   readonly contributions: ExposureRead
   /** Does the run's stock weight READ the dated ticker-blend table (`blendTableReadForRun`)?
    *  `resolveBlend` (`intakeMap.ts:451`) consults it ONLY for an account whose ticker hits

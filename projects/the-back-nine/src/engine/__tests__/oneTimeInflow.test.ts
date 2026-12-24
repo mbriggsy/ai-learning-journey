@@ -25,13 +25,18 @@ import { anchoredConversionAmounts } from '@engine/solver/candidates'
 import {
   age65AdditionMFJ,
   capitalGainsBreakpoints,
+  capitalGainsBreakpoints2027,
   medicareCostTrend,
   ordinaryBracketsMFJ,
+  ordinaryBracketsMFJ2027,
   ordinaryBracketsSingle,
+  ordinaryBracketsSingle2027,
   seniorBonus,
   ssProvisionalThresholds,
   standardDeductionMFJ,
+  standardDeductionMFJ2027,
   standardDeductionSingle,
+  standardDeductionSingle2027,
   stateRateForYear,
   type OrdinaryBracket,
 } from '@engine/constants'
@@ -463,8 +468,9 @@ describe('KTD3’s measure, the gift half: the year-end credit against money tha
     const lasting = (d: readonly number[]) => d.filter(lasts).length
     const vsSpread = flips(spread)
     const vsJanuary = flips(january)
-    // Measured 2026-11-28 at this seed: vs the spread rosy 12, gloomy 59; vs January 1 rosy 20, gloomy 93; lasting
-    // 986 under year end, 1,033 spread, 1,059 at January 1 (248 without the money). U6's register entry carries them.
+    // Re-measured 2026-12-23 (ledger v30) at this seed: vs the spread rosy 10, gloomy 60; vs January 1 rosy 20, gloomy
+    // 95; lasting 982 under year end, 1,032 spread, 1,057 at January 1 (248 without the money). U6's register entry
+    // carries the first reading, of 2026-11-28.
     expect(vsSpread.rosy).toBeLessThanOrEqual(PATHS / 100)
     expect(vsSpread.gloomy).toBeGreaterThan(vsSpread.rosy)
     expect(lasting(yearEnd)).toBeLessThanOrEqual(lasting(spread))
@@ -479,17 +485,33 @@ describe('KTD3’s measure, the gift half: the year-end credit against money tha
 //
 // EXTERNALLY DERIVED (DND 012, insight 137): every expected tax below is worked by the IRS's own worksheets, written out
 // line by line in this file — Form 1040's Social Security Benefits Worksheet (Pub 915 Worksheet 1) and its Qualified
-// Dividends and Capital Gain Tax Worksheet — on the canonical constants READ from the table (Rev. Proc. 2025-32's 2026
-// brackets, standard deduction and 0 %/15 % breakpoints, each × 0.9972 for every year after 2026, `chained`; §86's base
-// amounts in the year's real dollars), and Pub 523 for
-// the gain. Never the engine's own tax functions. Each run funds its year from a Roth bucket alone, so the year's draw
+// Dividends and Capital Gain Tax Worksheet — on the canonical constants READ from the table (the year's
+// own printed brackets, standard deduction and 0 %/15 % breakpoints, `lawIn`; §86's base amounts in the year's real
+// dollars), and Pub 523 for the gain. Never the engine's own tax functions. Each run funds its year from a Roth bucket alone, so the year's draw
 // carries no tax of its own and the year's tax is the worksheet's figure on the fixed incomes exactly.
 
-/** What the law's chained-indexed figures (the brackets, the standard deduction, the 0 %/15 % gain lines) keep of their
- *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
-const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+/** The printed federal figures a year reads, and what each is worth in the dollars of a plan built in 2026 (`keep`),
+ *  counted by hand. Through 2026: Rev. Proc. 2025-32's 2026 figures as printed. From 2027: Rev. Proc. 2026-35's 2027
+ *  figures, back one year at the Trustees' 2.41 %, then 0.28 % less for each year after 2027 (the chained index runs
+ *  slower than prices: CBO, February 2026). The 2027 figures are not one multiple of the 2026 ones. */
+const lawIn = (filing: FilingStatus, year: number) => {
+  const joint = filing === 'mfj'
+  return year < 2027
+    ? {
+        keep: 1,
+        deduction: (joint ? standardDeductionMFJ : standardDeductionSingle).value,
+        brackets: (joint ? ordinaryBracketsMFJ : ordinaryBracketsSingle).value,
+        gains: capitalGainsBreakpoints.value[filing],
+      }
+    : {
+        keep: 0.9972 ** (year - 2027) / 1.0241,
+        deduction: (joint ? standardDeductionMFJ2027 : standardDeductionSingle2027).value,
+        brackets: (joint ? ordinaryBracketsMFJ2027 : ordinaryBracketsSingle2027).value,
+        gains: capitalGainsBreakpoints2027.value[filing],
+      }
+}
 
-/** The 2026 Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
+/** The year's Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
 const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep: number): number => {
   let tax = 0
   let floor = 0
@@ -539,10 +561,7 @@ const form8960Line17 = (line12: number, line13: number, filing: FilingStatus, ye
  *  (a home sale's taxed part is line 5a); the pension in `ordinary` is never investment income. */
 const federalByWorksheet = (ordinary: number, gain: number, ss: number, filing: FilingStatus, year: number, investment = gain) => {
   const ssTaxable = ssWorksheet(ss, ordinary + gain, filing, year)
-  const keep = chained(year)
-  const deduction = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
-  const brackets = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
-  const bp = filing === 'mfj' ? capitalGainsBreakpoints.value.mfj : capitalGainsBreakpoints.value.single
+  const { keep, deduction, brackets, gains: bp } = lawIn(filing, year)
   const line1 = Math.max(0, ordinary + ssTaxable + gain - deduction * keep) // taxable income
   const line4 = gain
   const line5 = Math.max(0, line1 - line4)
@@ -683,11 +702,12 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
 
   it('the sale’s own tax is charged in its year and can run savings out before the kept money lands, forfeiting it (R6)', () => {
     // $100,000 of Roth against $40,000 a year lasts both years without the sale. A sale in year 1 that may leave nothing
-    // out ($700,000 less $100,000: a $600,000 gain) owes, by the capital-gain worksheet, (600,000 − (32,200 + 98,900)
-    // × 0.9972) × 15% = $70,390.06 in 2027, and by Form 8960 (the surtax build's U3, re-derived by hand from the form): line 12 is the
+    // out ($700,000 less $100,000: a $600,000 gain) owes, by the capital-gain worksheet on 2027's printed
+    // figures (a $33,200 deduction, 0 % to $102,100) in 2026's dollars, (600,000 − (33,200 + 102,100) ÷ 1.0241) × 15% =
+    // $70,182.60, and by Form 8960 (the surtax build's U3, re-derived by hand from the form): line 12 is the
     // $600,000 gain (line 5a), line 13 the $600,000 of MAGI, line 14 the $250,000 joint line in 2027's real dollars
     // (÷ 1.0241, the Trustees' 2.41 % for 2027: $244,116.79), line 15 $355,883.21, line 16 the smaller, $355,883.21, and
-    // line 17 3.8 % of it, $13,523.56 — $83,913.62 in all. $40,000 + $83,913.62 is more than the $60,000 left, so year 1
+    // line 17 3.8 % of it, $13,523.56 — $83,706.16 in all. $40,000 + $83,706.16 is more than the $60,000 left, so year 1
     // runs out and the $400,000 kept, which lands only at year end, never arrives (the review's presence twin,
     // wf_5708f410-799).
     const run = (items?: readonly OneTimeInflowParams[]) => {
@@ -704,8 +724,8 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
     expect(rows[1]!.ranOut).toBe(true)
     expect(rows[1]!.taxPaid).toBeCloseTo(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax, 4)
     expect(cumulativePriceIndex(START + 1, 0), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.0241, 12)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(0.15 * (600_000 - (32_200 + 98_900) * 0.9972) + 0.038 * (600_000 - 250_000 / 1.0241), 6)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_913.62, 2)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(0.15 * (600_000 - (33_200 + 102_100) / 1.0241) + 0.038 * (600_000 - 250_000 / 1.0241), 6)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_706.16, 2)
     expect('homeSaleTaxedGain' in rows[1]!).toBe(false)
     expect(rows[1]!.oneTimeIn).toBe(0)
   })

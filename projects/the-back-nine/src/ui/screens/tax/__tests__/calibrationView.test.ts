@@ -351,9 +351,65 @@ describe('calibrationView: the year the plan’s conversions take past the marke
         `Your plan’s conversions take ${year}’s income for the marketplace over the income limit for the discount ($${limit.toLocaleString('en-US')}). Without them, it would stay under.${costWords(p, w, year)}`,
       )
     }
-    // Re-measured 2026-12-19 on the 2.41 % price path, spending $1,250 a year more than `health` (whose own 2029 sits $546
-    // under): each year past the limit with its conversion, under without (~$89,500 to ~$91,500; ~$66,000 to ~$67,100).
+    // Re-measured 2026-12-23 on the 2027 tax tables (ledger v30), spending $1,250 a year more than `health` (whose own 2029 sits
+    // $210 under): each year past the limit with its conversion, under without (~$91,100 to ~$92,000; ~$65,900 to ~$67,500).
     expect(crossing).toEqual([start, start + 1, start + 2, start + 3])
+  })
+
+  it('`health` built in 2027: the words’ limit is 2027’s printed $86,560, and the cost is worked by hand from the 2027 figures as printed', () => {
+    const h = seed('health')
+    // The same couple a year on (the same ages and balances), so every figure of 2027 meets the plan's own dollars.
+    const d: ScenarioDraft = { ...h, startCalendarYear: 2027, people: [{ ...h.people[0], birthYear: h.people[0].birthYear! + 1 }, { ...h.people[1], birthYear: h.people[1].birthYear! + 1 }] }
+    const { plan, without, at, limitOf } = crossingOf(d)
+    const p = plan.rows[0]!
+    const w = without.rows[0]!
+
+    // BY HAND, both sides of 2027 (Rev. Proc. 2026-35; Rev. Proc. 2026-26; HHS' 2026 guidelines). The year pays $78,000 of
+    // spending, the marketplace premium ($1,600 × 12 = $19,200 before the discount) and its own tax D from the three
+    // accounts by balance: $900,000 brokerage, $900,000 IRA, $150,000 Roth; a $20,000 conversion moves the last two to
+    // $880,000 and $170,000 first. Taken from the row, as an input: the brokerage's yield (its yield table's matter).
+    const yields = p.taxableYield!
+    const gainShare = 1 - (800_000 + yields.ordinary + yields.qualified) / 900_000 // $800,000 of basis, the year's yield kept in it
+    const TOTAL = 1_950_000
+    // With the conversion, over the limit: no discount. Ordinary income o = D × 880/1950 + 20,000 + the ordinary yield; the
+    // tax is 10% of $25,600 + 12% of the rest over the $33,200 deduction = 12% × o − 4,496, solved for D.
+    const iraWith = 880_000 / TOTAL
+    const drawWith = (78_000 + 19_200 - 4_496 + 0.12 * (20_000 + yields.ordinary)) / (1 - 0.12 * iraWith)
+    const taxWith = drawWith - 78_000 - 19_200
+    const incomeWith = drawWith * iraWith + 20_000 + yields.ordinary + yields.qualified + gainShare * drawWith * (900_000 / TOTAL)
+    // Without it, under the limit and over 300% of $21,640: the share is 10.22% of income M, and the discount is the
+    // benchmark ($1,400 × 12 = $16,800) less it, so the premium paid is 2,400 + 0.1022 × M. The ordinary income over the
+    // deduction stays in the 10% bracket. Both are straight lines in D.
+    const iraOut = 900_000 / TOTAL
+    const flat = yields.ordinary + yields.qualified
+    const slope = iraOut + gainShare * iraOut
+    const drawOut = (78_000 + 2_400 + 0.1022 * flat + 0.1 * (yields.ordinary - 33_200)) / (1 - 0.1022 * slope - 0.1 * iraOut)
+    const incomeOut = flat + slope * drawOut
+    const taxOut = 0.1 * (drawOut * iraOut + yields.ordinary - 33_200)
+    const premiumOut = 2_400 + 0.1022 * incomeOut
+    // The brackets and the lines the two closed forms assumed.
+    expect(drawWith * iraWith + 20_000 + yields.ordinary - 33_200, 'premise: into the 12% bracket').toBeGreaterThan(25_600)
+    expect(drawOut * iraOut + yields.ordinary - 33_200, 'premise: inside the 10% bracket').toBeLessThan(25_600)
+    expect(incomeWith - 33_200, 'premise: every gain at 0%, under the 2027 top').toBeLessThan(102_100)
+    expect(incomeOut, 'premise: the flat 10.22% row').toBeGreaterThan(3 * 21_640)
+    // The run priced those figures.
+    expect(p.acaIncome!).toBeCloseTo(incomeWith, 2)
+    expect(w.acaIncome!).toBeCloseTo(incomeOut, 2)
+    expect(p.taxPaid - w.taxPaid).toBeCloseTo(taxWith - taxOut, 2)
+    expect(p.premiums.acaNet - w.premiums.acaNet).toBeCloseTo(19_200 - premiumOut, 2)
+    // $90,804 with, $65,288 without, against 4 × $21,640 = $86,560; $10,128 of discount + $2,944 of tax = $13,071.
+    expect([incomeWith, incomeOut, 19_200 - premiumOut, taxWith - taxOut].map(Math.round)).toEqual([90_804, 65_288, 10_128, 2_944])
+    const cost = 'So in 2027 they cost about $14,000: the year’s whole discount, about $11,000, plus more income tax.'
+    expect(at('marketplace', 2027).readout.crossing).toBe(`Your plan’s conversions take 2027’s income over that limit. Without them, it would stay under. ${cost}`)
+    expect(at('brackets', 2027).readout.crossing).toBe(
+      `Your plan’s conversions take 2027’s income for the marketplace over the income limit for the discount ($86,560). Without them, it would stay under. ${cost}`,
+    )
+    // No later guideline is printed, so the limit holds: 2028's income sits under it, where one price rise off ($84,523) it would cross.
+    const next = plan.rows[1]!
+    expect(limitOf(2028)).toBe(86_560)
+    expect(next.acaIncome!).toBeGreaterThan(84_523)
+    expect(next.acaIncome!).toBeLessThan(86_560)
+    expect(at('marketplace', 2028).readout.crossing).toBeNull()
   })
 
   it('dip (the date route, at its crowned stop year): 2031 to 2033 cross; the extra draws are exactly the extra tax and the lost discount, and the income moves by the conversion plus the extra pre-tax draws', () => {
@@ -711,6 +767,18 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
     expect(viewOf(seed('health'), 'brackets').chartNotes[0]).toBe(copy.calibrationBracketsNote)
     expect(viewOf(seed('health'), 'medicare').chartNotes[0]).toBe(copy.calibrationMedicareIncomeNote)
     expect(viewOf(seed('health'), 'marketplace').chartNotes[0]).toBe(copy.calibrationMarketplaceIncomeNote)
+  })
+
+  it('the bracket note says the tops fall every year after 2027, the newest printed tables: on a plan built in 2026 they step up into 2027 first', () => {
+    expect(copy.calibrationBracketsNote).toContain('In today’s dollars, each bracket’s top falls a little every year after 2027.')
+    const twelve = viewOf(seed('health'), 'brackets').lines.find((l) => l.id === 'bracket-12')!
+    const top = (year: number): number => twelve.points[year - 2026]!.value
+    // By hand, a couple's 12% top in 2026's dollars: 100,800 printed; 104,050 ÷ 1.0241 = 101,601.41; then × 0.9972 a year.
+    expect(top(2026)).toBe(100_800)
+    expect(top(2027)).toBeCloseTo(104_050 / 1.0241, 6)
+    expect(top(2028)).toBeCloseTo((104_050 / 1.0241) * 0.9972, 6)
+    expect(top(2029)).toBeCloseTo((104_050 / 1.0241) * 0.9972 ** 2, 6)
+    expect(top(2027), 'up first, so "every year" alone would be false').toBeGreaterThan(top(2026))
   })
 
   it('no note where the chart’s years never reach the first death (the marketplace years end at 65)', () => {

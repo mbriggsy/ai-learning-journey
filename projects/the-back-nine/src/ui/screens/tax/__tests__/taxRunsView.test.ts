@@ -477,6 +477,43 @@ describe('Details', () => {
     expect({ over: over > 0, under: under > 0, inFrameBand: inFrameBand > 0 }).toEqual({ over: true, under: true, inFrameBand: true })
   })
 
+  it('a plan built in 2027: its first year’s income tax and Medicare bill are the 2027 figures as printed, worked by hand', () => {
+    // `retired` a year on: 66 and 65, both on Medicare, neither claiming before 67, every dollar from the traditional IRA.
+    const d: typeof RETIRED = { ...RETIRED, startCalendarYear: 2027, people: [{ ...RETIRED.people[0], birthYear: RETIRED.people[0].birthYear! + 1 }, { ...RETIRED.people[1], birthYear: RETIRED.people[1].birthYear! + 1 }] }
+    const run = steadyFor(headlineAnswer(d))
+    const rows: RunRows = { kind: 'ready', rows: run.rows, after: null, meta: run.meta, updating: false, answerKey: 'k' }
+    // Medicare (CMS, 91 FR 74570): $209.40 × 12 × 2 = $5,025.60. The $80,000 of income each earlier year was entered at sits
+    // under the $224,000 line, so no surcharge. Alex's own $220 a month beside Part B is another $2,640.
+    const medicare = 209.4 * 12 * 2
+    // Federal tax (Rev. Proc. 2026-35): the deduction is 33,200 + 2 × 1,700, + 2 × 6,000 of the senior deduction (income under
+    // $150,000) = 48,600; 10% to 25,600, then 12%. So on a withdrawal W the tax is 2,560 + 12% × (W − 74,200) = 12% × W − 6,344,
+    // and W = 78,000 + 5,025.60 + 2,640 + the tax = 79,321.60 ÷ 0.88 = 90,138.18. The tax is 4,472.58. (The 2026 table
+    // carried to 2027's dollars, × 1.0241, would make it 4,510.51.)
+    const withdrawal = (78_000 + medicare + 2_640 - 6_344) / 0.88
+    const tax = 0.12 * withdrawal - 6_344
+    expect(withdrawal - 48_600, 'premise: into the 12% bracket').toBeGreaterThan(25_600)
+    expect([withdrawal, tax].map((x) => Math.round(x * 100) / 100)).toEqual([90_138.18, 4_472.58])
+
+    const chart = comparisonView({ roughYears: ROUGH, timeAxis: 'years', chart: 'tax', future: 'steady', winner: rows, baseline: rows, stateClause: null })
+    if (chart.kind !== 'pair') throw new Error(chart.kind)
+    expect(chart.series[0].points[0]!.year).toBe(2027)
+    expect(chart.series[0].points[0]!.value).toBeCloseTo(tax, 2)
+
+    const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows })
+    if (v.kind !== 'table') throw new Error(v.kind)
+    const first = v.rows[0]!.cells
+    expect(first.year).toBe('2027')
+    expect(Number(first.base)).toBeCloseTo(medicare, 6)
+    expect(first.surcharge).toBe(0)
+    expect(Number(first['irmaa-income'])).toBeCloseTo(withdrawal, 2)
+    // The line 2027's income meets is the 2029 bill's: the statute's 85,000 × 1.3224 (prices to the 2027 bill's window, whose
+    // single line prints $112,000) × 1.0241² = 117,887, to the nearest $1,000 = 118,000, twice that for a couple. It is in
+    // 2027's dollars, the plan's own, so no step back: 236,000. 2030's is the 2032 bill's 127,000 × 2 ÷ 1.0241³.
+    const line = new Map(v.rows.map((r) => [Number(r.cells.year), Number(r.cells['irmaa-line'])]))
+    expect(line.get(2027)).toBe(236_000)
+    expect(line.get(2030)).toBeCloseTo(254_000 / 1.0241 ** 3, 6)
+  })
+
   it('Medicare: the line column reads the one line helper and prints what it printed before the move, on `surplus` (gap 6’s U6, KTD6)', () => {
     const run = steadyFor(headlineAnswer(DEV_SEEDS.surplus))
     const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, after: null, meta: run.meta, updating: false, answerKey: 'k' } })

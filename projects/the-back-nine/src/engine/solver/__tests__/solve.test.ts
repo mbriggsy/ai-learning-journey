@@ -404,10 +404,10 @@ describe('gradeSolveRecommendation — the U15 objective wiring the harness defe
 // ---------------------------------------------------------------------------------------------
 // Solver 18 (council wf_61a00a4d-cc4): the conversion-near-tie demotion also reads the best-ranked scored
 // candidate that converts nothing, where the winner and the runner-up both convert, on the survival axis.
-// THE FIXTURE that exercises it (re-measured 2026-12-19, the 2.41% path, this BASE at seedA 0xa11ce, leave-more): with a
+// THE FIXTURE that exercises it (re-measured 2026-12-23, ledger v30's 2027 figures, this BASE at seedA 0xa11ce, leave-more): with a
 // proportional conversion pair beside the three conversion-0 orders, the crown is `grid:proportional:40000`,
 // the runner-up `grid:proportional:20000`, and `grid:proportional:0` ranks third — all three on the same
-// seed-A survival (235 of 256 paths), `health`'s exact-tie shape (at a $250,000 basis the third lasts in 236 and wins).
+// seed-A survival (235 of 256 paths), `health`'s exact-tie shape (at a $250,000 basis the third lasted in 236 and won before v30; now all three tie on 235 there too).
 // ---------------------------------------------------------------------------------------------
 const pconv = (amount: number): CandidateStrategy => ({
   policy: 'proportional',
@@ -575,7 +575,7 @@ function mintFor(base: SimulationParams, candidates: readonly CandidateStrategy[
 
 describe('solve() — the payload names the plan the demotion read only when the grade read one (council wf_be96737b-9a7)', () => {
   it('the runner-up converts nothing: the field IS the runner-up (red if the runner-up arm read bestNoConversionIndex instead)', () => {
-    // Re-measured 2026-12-19 (the 2.41% path) on BASE at SEED_A (leave-more → the survival axis): the crown is grid:proportional:40000, the
+    // Re-measured 2026-12-23 (ledger v30's 2027 figures) on BASE at SEED_A (leave-more → the survival axis): the crown is grid:proportional:40000, the
     // runner-up grid:proportional:0, and grid:pre-tax-first:0 ranks third — what bestNoConversionIndex would name.
     const roster: readonly CandidateStrategy[] = [CANDIDATES[0]!, CANDIDATES[1]!, CANDIDATES[2]!, pconv(40_000)]
     const out = solve(mintFor(BASE, roster, RANKING, 3), solveInput({ candidates: roster }))
@@ -587,7 +587,7 @@ describe('solve() — the payload names the plan the demotion read only when the
   }, 300_000)
 
   it('a DOLLAR axis with a converting winner and runner-up and a scored plan that converts nothing: the field is absent', () => {
-    // Measured 2026-12-03: a rich household (surplus) ranks grid:proportional:80000 over grid:proportional:40000 on the
+    // Measured 2026-12-03, the order unmoved on 2026-12-23 (ledger v30): a rich household (surplus) ranks grid:proportional:80000 over grid:proportional:40000 on the
     // leave-more dollar axis, with grid:proportional:0 scored below them — the comparator exists but no test applies.
     const RICH: SimulationParams = {
       ...BASE,

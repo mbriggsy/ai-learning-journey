@@ -9882,8 +9882,8 @@ const LEFT_OVER_MOVED_GATE_LINE = `${copy.stalenessLeftOverNote} ${LEFT_OVER_MOV
 // The U11 walk's (ae): the risen family's W line — W's sentence, the lean, then the tail by what a check at the quote
 // does. Year 0 at the quote, by hand from `date`'s sum above with W at the quote: $10,985 at $90,000 (capped, no later
 // short year: the lean is the left over reading $6,000 high, U11 walk 6's R2); −$4,015 at $105,000 (first short);
-// $5,985 there with `datesavedrisenlater`'s $10,000 of untaxed alimony, whose end at Sam's 62 makes 2029 the short
-// arm's −$4,015 again (later short). The later-short line is the LONGEST stale line any seed draws (with its gain years
+// $5,985 there with `datesavedrisenlater`'s $10,000 of untaxed alimony, whose end at Sam's 62 makes 2029 short
+// (−$3,983: later short). The later-short line is the LONGEST stale line any seed draws (with its gain years
 // and its short run), so its arm is the gate's wrap-risk arm. After work the answer uses the risen spending figure,
 // which on these seeds IS the quote (no budget).
 /** The survivor part closing each risen line (U11 walk 8's W8-R12 (a)): the survivor rule counts 75 % of each figure on
@@ -9895,10 +9895,10 @@ const staleSurvivorWords = (quote: string, chargeAtQuote: string, most: string):
   slots.workingCostTypedBelowSurvivorCharges({ typed: '84,000', quote, source: 'spending', names: 'answers' }, ['63,000', chargeAtQuote]),
   slots.workingCostTypedBelowSurvivorLess({ typed: '84,000', quote, source: 'spending', names: 'answers' }, most, 2),
 ]
-/** The short run at $105,000 on B and C, in the one amount rule: $4,015 in 2026, $49 more each year as the tax creeps
- *  ($4,212 in 2030), then $3,903 and $3,953 once Sam's Medicare starts in 2031. All within the $600 drift, so the run
- *  says its most once, "at most $4,212 short". B's run starts in 2026, C's in 2029. */
-const RISEN_SHORT_RUN: TypedBelowAmount = { kind: 'one', figure: '4,212', drifts: true }
+/** The short run at $105,000 on B and C, in the one amount rule: $4,015 in 2026, $3,883 in 2027 as the 2027 tax figures
+ *  start, about $50 more each year as the tax creeps ($4,032 in 2030), then $3,721 and $3,771 once Sam is 65 in 2031. All
+ *  within the $600 drift, so the run says its most once, "at most $4,032 short". B's run starts in 2026, C's in 2029. */
+const RISEN_SHORT_RUN: TypedBelowAmount = { kind: 'one', figure: '4,032', drifts: true }
 const risenNow = (quoteNow: string): readonly string[] =>
   savedNow(quoteNow, slots.workingCostStaleLeftOverNoneUpdate('16,985', '84,000'), slots.workingCostStaleNoSmallerAmount(quoteNow))
 const RISEN_LINE = [
@@ -10070,7 +10070,7 @@ interface TypedBelowRunShape {
 }
 /** The walk-6 round review's pair on `datesavedtypedmoved` (`datesavedrisenlater` with its old $84,000 TYPED back in, the
  *  left over moved to $26,985 at it): R1's line as a block of three runs (TM: 2026 through 2028, $16,985 against $5,985;
- *  the 2029–2032 run short at $105,000, at most $4,212; 2033 through 2035,
+ *  the 2029–2032 run short at $105,000, at most $4,032; 2033 through 2035,
  *  $16,985 against $5,985 — the years the old year-0 line called $762), every run's label its years "while you’re still
  *  working". The moved clause after the counts sentence (`middle`) on BOTH hosts here: on the Result, and on the gate,
  *  where no rules line fires on this vault, so since the walk-9 form council's call (1a) the typed-below line carries it
@@ -10088,11 +10088,11 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
     tbLean(noun, '105,000'),
     tbCap('5,985'),
     TB_LEAD,
-    tmCreditRun(noun, '2026 through 2028', '$5,985 a year', 'at most $11,099 a year less in your savings', true),
+    tmCreditRun(noun, '2026 through 2028', '$5,985 a year', '$11,000 a year less in your savings', true),
     tmShortRun(
       noun,
       '2029 through 2032',
-      'at most $4,212 short',
+      'at most $4,032 short',
       '$21,000 a year less in your savings',
     ),
     tmCreditRun(noun, '2033 through 2035', '$5,985 a year', '$11,000 a year less in your savings', false),
@@ -10101,8 +10101,8 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
 /** The rebuild's five-run household on `datesavedtypedpension` (`datesavedrisenlater` plus Sam's $9,000 pension at 64
  *  and 65, the old $84,000 typed back in): the pension lifts 2030 and 2031 above $0 at $105,000, so its short years at
  *  the quote split into two one-year runs, 2029 and 2032 ("that working year", "that shortfall"), around a 2030–2031
- *  credit run whose two years sit $309 apart, so each figure is said once at its most ("at most $3,117 a year", then "at
- *  most $14,177 a year less in your savings"). Saved-moved as TM
+ *  credit run whose two years sit $311 apart, so each figure is said once at its most ("at most $3,299 a year", then "at
+ *  most $13,997 a year less in your savings"). Saved-moved as TM
  *  is (year 0 $26,985 at the typed figure), so the same `middle` on both hosts and no moved note on the gate; the
  *  survivor scope and the survivor part as on TM (the same W pair). */
 const TYPED_PENSION_RUNS: readonly TypedBelowRunShape[] = [
@@ -10119,10 +10119,10 @@ const typedPensionLine = (noun: TypedBelowNoun, middle: string | null): string =
     tbLean(noun, '105,000'),
     tbCap('5,985'),
     TB_LEAD,
-    tmCreditRun(noun, '2026 through 2028', '$5,985 a year', 'at most $11,099 a year less in your savings', true),
-    tmShortYear(noun, 2029, '4,163', '$16,837, all that’s left over at your figure in that year', '21,000'),
-    tmCreditRun(noun, '2030 through 2031', '$3,117 a year', 'at most $14,177 a year less in your savings', false),
-    tmShortYear(noun, 2032, '3,953', '$16,985', '20,938'),
+    tmCreditRun(noun, '2026 through 2028', '$5,985 a year', '$11,000 a year less in your savings', true),
+    tmShortYear(noun, 2029, '3,983', '$16,985', '20,968'),
+    tmCreditRun(noun, '2030 through 2031', '$3,299 a year', 'at most $13,997 a year less in your savings', false),
+    tmShortYear(noun, 2032, '3,771', '$16,985', '20,756'),
     tmCreditRun(noun, '2033 through 2035', '$5,985 a year', '$11,000 a year less in your savings', false),
     SURVIVOR_TM,
   ].join(' ')

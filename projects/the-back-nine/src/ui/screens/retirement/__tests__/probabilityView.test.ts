@@ -2525,7 +2525,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   it('pass 3b, the medical clause in the lower form and the tie (the review’s T1, T4): every dollar leaves the medical out, so it says so', () => {
     // `budgetguardrails` on Floor and Ceiling, its own engine run: $6,000 of out-of-pocket medical.
     const real = view(B_FC, realRun(B_FC))
-    // Its 1-in-10 pick ran out (454 of 2,000, about 23 of 100, re-measured 2026-12-19, the bracket tops’ slower rise): the caption
+    // Its 1-in-10 pick ran out (450 of 2,000, 22.5, about 23 of 100, re-measured 2026-12-24, the printed 2027 figures (ledger v30)): the caption
     // leads with the run-out lead (the ran-out caption council), and the pinned form with its medical clause is fact 2's.
     expect(real.sharedRule?.caption).toMatch(/^About 23 of 100 futures run out of money with Floor and Ceiling\. After that, each one spends only what’s left of your income\. Floor and Ceiling reacts to the markets\. Its four facts are below/)
     expect(real.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ of 100 futures have at least one year cut. About \d+ of 100 have a year cut to the lower limit, 85% of what your plan spends\. That’s \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you, plus medical costs\./)
@@ -2616,7 +2616,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // figure each; 3b printed the car year's $71,910 and a "changes from year to year" sentence.
     const car0 = { ...B_FC, budget: [...bg.budget!, { id: 'line-car', category: 'transportation', label: 'New car', annualAmountReal: 25_000, tier: 'discretionary', startYear: 0, endYear: 0 }], annualSpendingReal: 65_600 + 25_000 } as ScenarioDraft
     const c = view(car0, realRun(car0))
-    // Its 1-in-10 pick ran out (523 of 2,000 run out, re-measured 2026-12-19, the bracket tops’ slower rise): the caption leads with the run-out lead, the pinned form is fact 2's.
+    // Its 1-in-10 pick ran out (521 of 2,000 run out, re-measured 2026-12-24, the printed 2027 figures (ledger v30)): the caption leads with the run-out lead, the pinned form is fact 2's.
     expect(c.sharedRule?.caption.startsWith('About 26 of 100 futures run out of money with Floor and Ceiling. After that, each one spends only what’s left of your income')).toBe(true)
     expect(c.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ of 100 futures have at least one year cut. About \d+ of 100 have a year cut to the lower limit, 85% of what your plan spends\. That’s \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you, plus medical costs\./)
     expect(c.facts![0]!.facts[1]!.text).not.toContain('from year to year')
@@ -2624,10 +2624,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // caption names the lower limit alone (3b: "or to your Essential lines, whichever is higher"), its range the counted years'.
     const rated = { ...B_FC, budget: bg.budget!.map((l) => (l.category === 'food' ? { ...l, growthRate: 0.06 } : l.category === 'travel' ? { ...l, growthRate: 0 } : l)) } as ScenarioDraft
     const r = view(rated, realRun(rated))
-    // The same: its pick ran out (591 of 2,000), so the caption is the run-out lead and the pinned form fact 2's. The low end
+    // The same: its pick ran out (588 of 2,000, 29.4, about 29 of 100, re-measured 2026-12-24, the printed 2027 figures (ledger v30)), so the caption is the run-out lead and the pinned form fact 2's. The low end
     // is 2027's, by hand: $59,600 + $12,000 × (1 ÷ 1.0241 − 1) + $9,600 × (1.06 ÷ 1.0241 − 1) = $59,654.14, × 85% = $50,706;
     // for one, $51,500 and 75% of those two steps = $51,540.60, × 85% = $43,810.
-    expect(r.sharedRule?.caption.startsWith('About 30 of 100 futures run out of money with Floor and Ceiling. After that, each one spends only what’s left of your income')).toBe(true)
+    expect(r.sharedRule?.caption.startsWith('About 29 of 100 futures run out of money with Floor and Ceiling. After that, each one spends only what’s left of your income')).toBe(true)
     expect(r.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ of 100 futures have at least one year cut. About \d+ of 100 have a year cut to the lower limit, 85% of what your plan spends that year\. That’s \$50,706 to \$[\d,]+ a year for the two of you, \$43,810 to \$[\d,]+ for one of you, depending on the year, plus medical costs\./)
     expect(r.facts![0]!.facts[1]!.text).toContain('In dollars the lower limit changes from year to year, so it shows as a range.')
     heldInReserve(c)
@@ -3267,7 +3267,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const draft = DEV_SEEDS.floorceiling
     const v = view(draft, realRun(draft))
     // The one live seed that must read better than 9 of 10. Its IRA went to $1,170,000 on 2026-12-19 to keep it there with
-    // medical growth. 47 of its 2,000 futures run out (the bracket tops’ slower rise).
+    // medical growth. 45 of its 2,000 futures run out (re-measured 2026-12-24, the printed 2027 figures (ledger v30)).
     expect(ringOf(v.halves.compared)).toEqual(['better than 9 of 10', 'Well on track'])
     expect(ruleRow(v.halves.compared)!.text).toBe('Without Floor and Ceiling: 9 of 10')
     // The engine's own reading of the seed: the pinned form, its count from the engine (a REGRESSION PIN: 1,131 of 2,000
@@ -3520,10 +3520,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const bg = DEV_SEEDS.budgetguardrails
     const bgRun = realRun(bg)
     const bgFacts = bgRun.ruleSummary?.kind === 'read' ? bgRun.ruleSummary.facts : undefined
-    expect(bgFacts?.yearOnLimitFutures, 'the engine’s count (349 of 2,000, re-measured 2026-12-19, the bracket tops’ slower rise)').toBe(349)
+    expect(bgFacts?.yearOnLimitFutures, 'the engine’s count (350 of 2,000, 17.5, about 18 of 100, re-measured 2026-12-24, the printed 2027 figures (ledger v30))').toBe(350)
     expect(bgFacts?.yearsOnLimitMedian, 'and its median (9 years)').toBe(9)
     const bgv = view(bg, bgRun)
-    expect(bgv.facts![0]!.facts[1]!.text).toContain('With Guardrails, about 17 of 100 futures have a year at your Essential lines. That’s $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you, plus medical costs. The middle of those futures has 9 years there.')
+    expect(bgv.facts![0]!.facts[1]!.text).toContain('With Guardrails, about 18 of 100 futures have a year at your Essential lines. That’s $41,600 instead of $59,600 for the two of you, $38,000 instead of $51,500 for one of you, plus medical costs. The middle of those futures has 9 years there.')
     const fc = DEV_SEEDS.floorceiling
     const fcRun = realRun(fc)
     expect(fcRun.ruleSummary?.kind === 'read' ? fcRun.ruleSummary.facts.yearsOnLimitMedian : undefined).toBe(8)
@@ -3619,12 +3619,12 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   })
   // ── U10's fix round 2, section C: the ran-out caption (council wf_8992970e-325) and "still" (council wf_bb695dec-cde) ──
 
-  /** State 05's reading: a typed 4.5% start with the skip off, on 2,000 futures (re-measured 2026-12-19, the bracket tops’ slower rise). The walk
+  /** State 05's reading: a typed 4.5% start with the skip off, on 2,000 futures (re-measured 2026-12-24, the printed 2027 figures (ledger v30)). The walk
    *  typed 5%. At `budget`'s new $830,000 that start sits under the raise line, so the share moved to keep it between the
    *  lines. Every share from 4.3% to 4.8% keeps the state. 578 run out (28.9 → about 29), every one at or past the cut's
    *  age; the 1-in-10 pick ran out, with a funded year at the essentials ($41,600 of $59,600 together, $38,000 of $51,500
-   *  for one); 137 futures with a year there, typically 10; 68 lost, every one above the plan (3.4 → about 3); 113 saved,
-   *  every one under it (5.65 → about 6). */
+   *  for one); 137 futures with a year there, typically 10; 69 lost, every one above the plan (3.45 → about 3); 112 saved,
+   *  every one under it (5.6 → about 6). */
   const RAN: SpendingRuleFacts = {
     ...G_FACTS,
     drift: { ...G_FACTS.drift!, ratio: 1 },
@@ -3635,21 +3635,21 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     deepest: { ranOut: true, limit: { couple: lvl('essentials', 41_600, 59_600), alone: lvl('essentials', 38_000, 51_500), lowerRatio: undefined } },
     runOuts: 578,
     runOutsPastCutAge: 578,
-    lostFutures: 68,
-    lostFuturesAbovePlan: 68,
-    savedFutures: 113,
-    savedBelowPlan: 113,
+    lostFutures: 69,
+    lostFuturesAbovePlan: 69,
+    savedFutures: 112,
+    savedBelowPlan: 112,
     // Its budget's essentials as the engine reads them ($41,600 together, $38,000 for one).
     coupleEssentials: { low: 41_600, high: 41_600 },
     survivorEssentials: { low: 38_000, high: 38_000 },
     // Fact 3's figure on that state (the year after a run-out's U6, read off the engine below and pinned there): the two of
-    // you paid $12,307.51 against $59,600 over 134 years from 39 futures (1.95 → about 2 of 100); one of you $4,440.98
-    // against $51,500 over 2,412 years from 492 futures (24.6 → about 25). Medical costs that grow now take more of what is
-    // left, so 8 of those years, in 3 futures, leave nothing. The plan as entered is out of money in 127 of the 134 (94.8 →
-    // about 95 of 100) and 2,175 of the 2,412 (90.2 → about 90), as the engine counts them (re-measured 2026-12-19, the bracket tops’ slower rise).
+    // you paid $12,307.51 against $59,600 over 132 years from 38 futures (1.9 → about 2 of 100); one of you $4,440.98
+    // against $51,500 over 2,401 years from 491 futures (24.55 → about 25). Medical costs that grow now take more of what is
+    // left, so 8 of those years, in 3 futures, leave nothing. The plan as entered is out of money in 125 of the 132 (94.7 →
+    // about 95 of 100) and 2,165 of the 2,401 (90.2 → about 90), as the engine counts them (re-measured 2026-12-24, the printed 2027 figures (ledger v30)).
     afterRunOut: {
-      couple: { livingPaid: 12_307.511325981912, livingEntered: 59_600, essentialsLow: 41_600, essentialsHigh: 41_600, years: 134, futures: 39, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 127 },
-      alone: { livingPaid: 4_440.979275223743, livingEntered: 51_500, essentialsLow: 38_000, essentialsHigh: 38_000, years: 2412, futures: 492, yearsWithNothing: 8, futuresWithNothing: 3, yearsEnteredOut: 2175 },
+      couple: { livingPaid: 12_307.511325981912, livingEntered: 59_600, essentialsLow: 41_600, essentialsHigh: 41_600, years: 132, futures: 38, yearsWithNothing: 0, futuresWithNothing: 0, yearsEnteredOut: 125 },
+      alone: { livingPaid: 4_440.979275223743, livingEntered: 51_500, essentialsLow: 38_000, essentialsHigh: 38_000, years: 2401, futures: 491, yearsWithNothing: 8, futuresWithNothing: 3, yearsEnteredOut: 2165 },
     },
   }
   const TYPED = { ...DEV_SEEDS.budgetguardrails, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.045, skipInflationAfterLoss: false } } as ScenarioDraft
@@ -3722,10 +3722,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   it('the second sitting: fact 3 carries both counts on every styled page, each cause clause only where every count above none equals its gate (else neither), the saved clause’s verb by the side’s own style and skip, a count of none in the house’s words with no clause; a what-if side says “this what-if” and has no door on its stop ages', () => {
     const f3 = (draft: ScenarioDraft, facts: SpendingRuleFacts) => ranView(draft, facts).facts![0]!.facts[2]!.text
     const BARE = 'In about 3 of 100 futures, your plan lasts without Guardrails and runs out of money with it. In about 6 of 100 futures, your plan runs out of money without Guardrails and lasts with it.'
-    // A lost count short of its gate: neither clause, both counts bare.
-    expect(f3(TYPED, { ...RAN, lostFuturesAbovePlan: 67 })).toContain(BARE)
-    // A saved count short of its gate: the same.
-    expect(f3(TYPED, { ...RAN, savedBelowPlan: 112 })).toContain(BARE)
+    // A lost count one short of its gate (68 of 69): neither clause, both counts bare.
+    expect(f3(TYPED, { ...RAN, lostFuturesAbovePlan: 68 })).toContain(BARE)
+    // A saved count one short of its gate (111 of 112): the same.
+    expect(f3(TYPED, { ...RAN, savedBelowPlan: 111 })).toContain(BARE)
     // Guardrails with the skip on (B9's own settings): a cut or a skipped raise.
     expect(f3(G_PLAN, RAN)).toContain(
       'In about 3 of 100 futures, your plan lasts without Guardrails and runs out of money with it. That’s after it raised spending above your plan. In about 6 of 100 futures, your plan runs out of money without Guardrails and lasts with it. That’s after a cut or a skipped raise took spending below your plan.',
@@ -3763,8 +3763,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     if (!saved.ok) throw new Error('[test setup] the drawer refused the save')
     const run = realRun(saved.draft)
     const f = run.ruleSummary?.kind === 'read' ? run.ruleSummary.facts : undefined
-    // 578 run out, 68 lost (all above the plan), 113 saved (all under it): re-measured 2026-12-19, the bracket tops’ slower rise.
-    expect([f?.futures, f?.runOuts, f?.lostFutures, f?.lostFuturesAbovePlan, f?.savedFutures, f?.savedBelowPlan, f?.deepest?.ranOut]).toEqual([2000, 578, 68, 68, 113, 113, true])
+    // 578 run out, 69 lost (all above the plan), 112 saved (all under it): re-measured 2026-12-24, the printed 2027 figures (ledger v30).
+    expect([f?.futures, f?.runOuts, f?.lostFutures, f?.lostFuturesAbovePlan, f?.savedFutures, f?.savedBelowPlan, f?.deepest?.ranOut]).toEqual([2000, 578, 69, 69, 112, 112, true])
     // Fact 3's block on that state (U4's engine), as the fixture `RAN` carries it.
     expect(f?.afterRunOut).toEqual(RAN.afterRunOut)
     const v = view(saved.draft, run)
@@ -3780,9 +3780,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const sf = shipped.ruleSummary?.kind === 'read' ? shipped.ruleSummary.facts : undefined
     expect([sf?.lostFutures, sf?.lostFuturesAbovePlan, sf?.savedFutures, sf?.savedBelowPlan]).toEqual([0, 0, 377, 377])
     // `budgetguardrails`' own essentials in both bases, where the fixture carries `retired`'s hold; its medical card answered.
-    // The fixture's figures are the 3.2% path's. With medical growth and the bracket tops’ slower rise (2026-12-19) 246 of 2,000 run out (12.3 → about 12),
+    // The fixture's figures are the 3.2% path's. With medical growth and the slower bracket rise, 244 of 2,000 run out (12.2 → about 12; re-measured 2026-12-24, the printed 2027 figures (ledger v30)),
     // past 1 in 10. So the 1-in-10 pick runs out, the caption leads with the run-outs and fact 3 closes on the steady half.
-    // 5 of the 919 years after a run-out for one of you leave nothing (0.54 → about 1 of 100), in 2 futures.
+    // 5 of the 907 years after a run-out for one of you leave nothing (0.55 → about 1 of 100), in 2 futures.
     const again: readonly (readonly [string, string])[] = [
       ['About 9 of 100 futures run out', 'About 12 of 100 futures run out'],
       ['about 9 of 100 after. So about 91 of 100 last', 'about 12 of 100 after. So about 88 of 100 last'],
@@ -3796,7 +3796,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       ['In about 21 of 100 futures', 'In about 19 of 100 futures'],
     ]
     for (const [was] of again) expect(G_RUN_OUTS.split(was), was).toHaveLength(2)
-    expect([sf?.runOuts, sf?.deepest?.ranOut]).toEqual([246, true])
+    expect([sf?.runOuts, sf?.deepest?.ranOut]).toEqual([244, true])
     expect(view(d, shipped).facts![0]!.facts[2]!.text).toBe(
       `${again.reduce((t, [was, now]) => t.replace(was, () => now), G_RUN_OUTS)} ${slots.probabilityRuleSteady('Guardrails')}`
         .replace('under $46,800, the part of your spending that can’t be cut. ', 'under $41,600, your Essential lines. ')

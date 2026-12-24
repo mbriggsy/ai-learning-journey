@@ -2337,7 +2337,9 @@ export interface SimulationParams {
    *  faster every year (a fraction: 0.01 is one percentage point), added to the price index's rate in every calendar
    *  year after the later of the plan's build year and the index's anchor year (`priceIndex.ts`' `priceShiftFor`; each
    *  run turns this number into the value its price reads take with `simulate.ts`' `priceShiftOfRun`). Everything that grows with
-   *  prices keeps its real value (the engine is real-dollar: Social Security, indexed brackets, the wage base, spending);
+   *  prices keeps its real value (the engine is real-dollar: Social Security, indexed brackets, the wage base, spending),
+   *  except a figure printed for a year after the plan's first year, which is already in dollars and so loses the shift's
+   *  years up to its own;
    *  every figure fixed in dollars
    *  loses value faster: the frozen tax thresholds (the §86 lines, the senior bonus, the 3.8% surtax's and the 0.9% tax's
    *  lines, North Carolina's deduction), the poverty row and the Medicare surcharge lines' price frame, and the taxable
@@ -5559,7 +5561,8 @@ export function canonicalIdentityToken(v: unknown): string {
  *  insight 022; never one citation blanketing the family): a change in any one is a vintage
  *  bump U13 can name. All plain finite numbers/strings (DND 009). */
 export interface HealthcareVintageV3 {
-  /** The coverage year the ACA/IRMAA tables are keyed to (`COVERAGE_YEAR`). */
+  /** The newest coverage year of the marketplace rows and the printed Part B premium (`COVERAGE_YEAR`). The Medicare
+   *  surcharge table is dated by its own `irmaa.billYear`, which no stamp carries. */
   readonly coverageYear: number
   /** The ACA legislative regime sentence, verbatim from the canonical entry
    *  (`acaEnhancedSubsidyStatus.value.regime2026`) — any wording change is a regime bump. */

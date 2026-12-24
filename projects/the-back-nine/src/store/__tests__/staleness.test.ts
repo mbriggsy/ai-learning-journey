@@ -503,18 +503,20 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     })
   })
 
-  it('`coverage-year` dates BOTH tables (model.ts:5564) — it names each family the run PRICED, and only those', () => {
-    // It is the ONLY marker for every annually-re-indexed health figure with no stamp of its own
-    // (the four interior IRMAA thresholds, the ACA applicable-percentage bands, the age-rating
-    // curve), so bucketing it nameless hid the annual re-key from the pre-65 planner it hits
-    // hardest. Naming BOTH families unconditionally would be the opposite lie — hence per-family.
+  it('`coverage-year` dates the year’s printed Medicare premium and names Medicare alone: a marketplace year has its own clock', () => {
+    // A new marketplace year always brings a guideline row, whose `fpl-guideline` clock names the marketplace. The 2027
+    // rows landed 2026-12-04 and the coverage year moved 2026-12-24: naming the marketplace here told a plan saved
+    // between them of a rule change it already had.
     const moved = withStamp({ coverageYear: hv.coverageYear + 1 })
     const both = deriveStaleness(moved, TODAY, ACA_PRICED, ANSWERS_FRESH)
     expect(both.healthcare.movedClocks).toEqual(['coverage-year'])
-    expect(both.healthcare.acaMoved).toBe(true)
+    expect(both.healthcare.acaMoved, 'no marketplace figure moves with this stamp').toBe(false)
     expect(both.healthcare.medicareMoved).toBe(true)
     expect(both.rulesMoved).toBe(true)
-    // The all-65+ household prices the IRMAA half and NOT the marketplace half: one line, not two.
+    // With the year's own guideline row, the marketplace is named by that row's clock.
+    const withRow = deriveStaleness(withStamp({ coverageYear: hv.coverageYear + 1, fplGuidelineYear: hv.fplGuidelineYear + 1 }), TODAY, ACA_PRICED, ANSWERS_FRESH)
+    expect(withRow.healthcare.acaMoved).toBe(true)
+    expect(withRow.healthcare.medicareMoved).toBe(true)
     const medicareOnly = deriveStaleness(moved, TODAY, MEDICARE_ONLY, ANSWERS_FRESH)
     expect(medicareOnly.healthcare.movedClocks).toEqual(['coverage-year'])
     expect(medicareOnly.healthcare.medicareMoved).toBe(true)
@@ -651,7 +653,7 @@ describe('deriveStaleness — every healthcare clock names exactly the families 
 
   /** WHICH SENTENCE each clock is allowed to speak — the law, restated by hand. */
   const FAMILY: Readonly<Record<HealthcareClock, { readonly aca: boolean; readonly medicare: boolean; readonly ratedSpending: boolean }>> = {
-    'coverage-year': { aca: true, medicare: true, ratedSpending: false }, // "the ACA/IRMAA tables" (model.ts:5564)
+    'coverage-year': { aca: false, medicare: true, ratedSpending: false }, // the year's printed Part B premium
     'aca-status': { aca: true, medicare: false, ratedSpending: false },
     'fpl-guideline': { aca: true, medicare: false, ratedSpending: false },
     'irmaa-freeze': { aca: false, medicare: true, ratedSpending: false }, // dates the IRMAA schedule (the F1 ruling)

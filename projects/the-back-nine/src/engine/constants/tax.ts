@@ -1,5 +1,6 @@
 /**
- * 2026 tax constants (findings §Strand 5). Each figure is `Sourced` with its
+ * The federal tax constants, 2026 and 2027 (findings §Strand 5; the 2027 figures 2026-12-23). A new year is a new ROW of
+ * {@link federalTaxTablesByYear}, never a retype of the last one. Each figure is `Sourced` with its
  * citation + directional marker; figures the research names but does not value
  * are `Unsourced` sentinels (read → throw, burned/062).
  *
@@ -21,17 +22,19 @@ import {
   type OrdinaryBracket,
   type RmdAgeBand,
   type SingleLifeTable,
+  type Sourced,
   type UniformLifetimeDivisor,
 } from './types'
 import { jointLifeLastSurvivorData } from './jointLifeLastSurvivor.data'
 import { singleLifeTableData } from './singleLifeTable.data'
 import type { TaxVintageV3 } from '@shared/model'
 
-export const TAX_YEAR = 2026
+/** The newest printed tax year: the last row of {@link federalTaxTablesByYear}. */
+export const TAX_YEAR = 2027
 
 /** How much slower than prices the law raises the figures it indexes by the CHAINED price index: the ordinary brackets, the
  *  standard deduction, its age-65 addition and the capital-gains lines. In the engine's after-inflation dollars each of
- *  them keeps a little less of its {@link TAX_YEAR} value every year (`taxCore.chainedIndexShare`, the one reader). It is
+ *  them keeps a little less of its printed value every year after its own table's (`taxCore.chainedIndexShare`, the one reader). It is
  *  one ratio on the one price path, never a second price index (`priceIndex.ts`' header). */
 export const chainedIndexGap = sourced(
   { realShrinkPerYear: 0.0028 },
@@ -99,6 +102,47 @@ export const ordinaryBracketsSingle = sourced<readonly OrdinaryBracket[]>(
   },
 )
 
+/** 2027 ordinary-income brackets, MFJ (taxable income). */
+export const ordinaryBracketsMFJ2027 = sourced<readonly OrdinaryBracket[]>(
+  [
+    { rate: 0.1, upTo: 25_600 },
+    { rate: 0.12, upTo: 104_050 },
+    { rate: 0.22, upTo: 218_250 },
+    { rate: 0.24, upTo: 416_650 },
+    { rate: 0.32, upTo: 529_100 },
+    { rate: 0.35, upTo: 793_650 },
+    { rate: 0.37, upTo: null },
+  ],
+  {
+    citation:
+      'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.01 Table 1. Second paths: Publication 15-T (2027) p. 12, whose annual table prints the same six edges $20,300 higher and the same cumulative tax ($2,560 / $11,974 / $37,098 / $84,714 / $120,698 / $213,290.50, which re-derive from these edges); Form W-4 (2027) line 9 for the top edge; the statute’s formula worked by hand from BLS’s chained CPI-U, all six',
+    directionalUntilPinned: false,
+    pinTo: 'IRS Rev. Proc. 2026-35 §3.01 Table 1',
+    legalBasis: 'OBBBA P.L. 119-21 / H.R.1',
+  },
+)
+
+/** 2027 ordinary-income brackets, SINGLE (taxable income). The 2026 table's landmine holds: the 37% edge, $661,375, is
+ *  not half of the joint $793,650. */
+export const ordinaryBracketsSingle2027 = sourced<readonly OrdinaryBracket[]>(
+  [
+    { rate: 0.1, upTo: 12_800 },
+    { rate: 0.12, upTo: 52_025 },
+    { rate: 0.22, upTo: 109_125 },
+    { rate: 0.24, upTo: 208_325 },
+    { rate: 0.32, upTo: 264_550 },
+    { rate: 0.35, upTo: 661_375 },
+    { rate: 0.37, upTo: null },
+  ],
+  {
+    citation:
+      'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.01 Table 3. Second paths: Publication 15-T (2027) p. 12, the same six edges $8,000 higher and the same cumulative tax ($1,280 / $5,987 / $18,549 / $42,357 / $60,349 / $199,237.75, which re-derive from these edges); Form W-4 (2027) line 9 for the top edge; the statute’s formula worked by hand from BLS’s chained CPI-U, all six',
+    directionalUntilPinned: false,
+    pinTo: 'IRS Rev. Proc. 2026-35 §3.01 Table 3',
+    legalBasis: 'OBBBA P.L. 119-21 / H.R.1',
+  },
+)
+
 /** Standard deduction (2026). */
 export const standardDeductionMFJ = sourced(32_200, {
   citation: 'IRS Rev. Proc. 2025-32 §4.14(1) (§63(c)(2), MFJ + surviving spouses), rp-25-32.pdf read 2026-09-30; §2.08 of the same Rev. Proc. confirms the 2025 base was $31,500 (exactly 2× single)',
@@ -112,6 +156,19 @@ export const standardDeductionSingle = sourced(16_100, {
   directionalUntilPinned: false,
   pinTo: 'IRS Revenue Procedure 2025-32 (2026) — §4.14(1)',
   note: 'Confirmed exact $16,100 (= ½ MFJ $32,200; 2025 was $15,750). Basic deduction only — the age-65 addition and the senior bonus stack separately.',
+})
+
+/** Standard deduction (2027). */
+export const standardDeductionMFJ2027 = sourced(33_200, {
+  citation: 'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.15(1). Second paths: Form W-4 (2027) deductions worksheet line 11; the statute’s formula worked by hand from BLS’s chained CPI-U (twice the single amount)',
+  directionalUntilPinned: false,
+  pinTo: 'IRS Rev. Proc. 2026-35 §3.15(1)',
+})
+
+export const standardDeductionSingle2027 = sourced(16_600, {
+  citation: 'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.15(1). Second paths: Form W-4 (2027) deductions worksheet line 11; the statute’s formula worked by hand from BLS’s chained CPI-U ($15,750 base, up $850)',
+  directionalUntilPinned: false,
+  pinTo: 'IRS Rev. Proc. 2026-35 §3.15(1)',
 })
 
 /** Age-65+ additional standard deduction, per spouse, MFJ (2026). */
@@ -133,6 +190,20 @@ export const age65AdditionSingle = sourced(2_050, {
   directionalUntilPinned: false,
   pinTo: 'IRS Revenue Procedure 2025-32 (2026) — §4.14(3) / IRC §63(f)',
   note: 'Distinct from the OBBBA $6,000 senior bonus (they stack). Single $2,050 > MFJ per-spouse $1,650. Inflation-indexed (2025 was $2,000).',
+})
+
+/** Age-65+ additional standard deduction, per spouse, MFJ (2027). */
+export const age65AdditionMFJ2027 = sourced(1_700, {
+  citation: 'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.15(3). Second paths: Form W-4P (2027) line 12 ($3,400 where both are 65 or older); the statute’s formula worked by hand from BLS’s chained CPI-U',
+  directionalUntilPinned: false,
+  pinTo: 'IRS Rev. Proc. 2026-35 §3.15(3)',
+})
+
+/** Age-65+ additional standard deduction, SINGLE (2027). */
+export const age65AdditionSingle2027 = sourced(2_100, {
+  citation: 'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.15(3) (“increased to $2,100 if the individual is also unmarried and not a surviving spouse”). Second paths: Form W-4P (2027) line 12; the statute’s formula worked by hand from BLS’s chained CPI-U',
+  directionalUntilPinned: false,
+  pinTo: 'IRS Rev. Proc. 2026-35 §3.15(3)',
 })
 
 /**
@@ -385,6 +456,49 @@ export const capitalGainsBreakpoints = sourced<CapitalGainsBreakpoints>(
   },
 )
 
+/** 2027 long-term capital-gains rate breakpoints. The joint 0% top ($102,100) is not the 12% bracket's top ($104,050): the
+ *  2025 law gave only the 10% and 12% tops the earlier base year. */
+export const capitalGainsBreakpoints2027 = sourced<CapitalGainsBreakpoints>(
+  {
+    single: { zeroRateUpTo: 51_050, fifteenRateUpTo: 563_200 },
+    mfj: { zeroRateUpTo: 102_100, fifteenRateUpTo: 633_600 },
+  },
+  {
+    citation:
+      'IRS Rev. Proc. 2026-35 (I.R.B. 2026-48, 2026-11-23, p. 988; advance PDF irs.gov/pub/irs-drop/rp-26-35.pdf, read 2026-12-23) §3.03. Second path: the statute’s formula worked by hand from BLS’s chained CPI-U, all four (no other 2027 IRS print carries them yet)',
+    directionalUntilPinned: false,
+    pinTo: 'IRS Rev. Proc. 2026-35 §3.03 (§1(h))',
+  },
+)
+
+/** One tax year's printed federal figures: the entries themselves, so each keeps its own citation. */
+export interface FederalTaxTableYear {
+  readonly taxYear: number
+  readonly brackets: { readonly mfj: Sourced<readonly OrdinaryBracket[]>; readonly single: Sourced<readonly OrdinaryBracket[]> }
+  readonly standardDeduction: { readonly mfj: Sourced<number>; readonly single: Sourced<number> }
+  readonly age65Addition: { readonly mfj: Sourced<number>; readonly single: Sourced<number> }
+  readonly gains: Sourced<CapitalGainsBreakpoints>
+}
+
+/** The printed federal tables by tax year, oldest first. A calendar year reads the newest row at or before it, brought
+ *  into the plan's own dollars and shrunk from the row's own year (`taxCore`'s `buildFederalYear`, the one reader). */
+export const federalTaxTablesByYear: readonly FederalTaxTableYear[] = [
+  {
+    taxYear: 2026,
+    brackets: { mfj: ordinaryBracketsMFJ, single: ordinaryBracketsSingle },
+    standardDeduction: { mfj: standardDeductionMFJ, single: standardDeductionSingle },
+    age65Addition: { mfj: age65AdditionMFJ, single: age65AdditionSingle },
+    gains: capitalGainsBreakpoints,
+  },
+  {
+    taxYear: 2027,
+    brackets: { mfj: ordinaryBracketsMFJ2027, single: ordinaryBracketsSingle2027 },
+    standardDeduction: { mfj: standardDeductionMFJ2027, single: standardDeductionSingle2027 },
+    age65Addition: { mfj: age65AdditionMFJ2027, single: age65AdditionSingle2027 },
+    gains: capitalGainsBreakpoints2027,
+  },
+]
+
 /** MFJ → single filing transition at the first death (no QSS grace for the
  *  empty-nest couple this tool models). Same boundary as the joint→survivor
  *  two-regime split the spine already models — NOT a new boundary. */
@@ -491,10 +605,16 @@ export const taxConstants = {
   legalBasis,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,
+  ordinaryBracketsMFJ2027,
+  ordinaryBracketsSingle2027,
   standardDeductionMFJ,
   standardDeductionSingle,
+  standardDeductionMFJ2027,
+  standardDeductionSingle2027,
   age65AdditionMFJ,
   age65AdditionSingle,
+  age65AdditionMFJ2027,
+  age65AdditionSingle2027,
   seniorBonus,
   rmdStartAge,
   uniformLifetimeTableDivisors,
@@ -502,6 +622,7 @@ export const taxConstants = {
   singleLifeTable,
   ssProvisionalThresholds,
   capitalGainsBreakpoints,
+  capitalGainsBreakpoints2027,
   mfjToSingleTransition,
   homeSaleExclusion,
   niit,

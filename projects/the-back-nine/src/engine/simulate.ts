@@ -2730,7 +2730,7 @@ export function survivorIncomeStepMonthlyReal(
     const bothAlive = deaths.map((d) => (d <= tStar ? tStar + 1 : d))
     const scheduleFor = (timeline: readonly number[]): EarningsTestSchedule | undefined =>
       withEarningsTest
-        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params) })
+        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
         : undefined
     const incomeBothAlive = cashTermsForYear(tStar, params, offsets, bothAlive, higherClaimOffset, scheduleFor(bothAlive)).nonPortfolioIncomeReal
     const incomeSurvivor = cashTermsForYear(tStar, params, offsets, deaths, higherClaimOffset, scheduleFor(deaths)).nonPortfolioIncomeReal
@@ -3141,7 +3141,7 @@ export function simulate(
     // no schedule, an empty stream that is never forwarded: the pre-check run bit for bit.
     const schedule =
       workingYearCost !== undefined
-        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params) })
+        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
         : undefined
     const workingYearCheck: WorkingYearCheckTerms[] = []
     // Map gap 9 (KTD3): the rule's year terms, collected only on a future the rule's pass will run.
@@ -3817,7 +3817,7 @@ export function simulate(
             higherClaimOffset,
             maxHorizon,
             workingYearCost !== undefined
-              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params) })
+              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
               : undefined,
           ),
         }
@@ -3844,7 +3844,7 @@ export function simulate(
                 higherClaimOffset,
                 maxHorizon,
                 workingYearCost !== undefined
-                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params) })
+                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
                   : undefined,
               ),
             ),

@@ -73,7 +73,7 @@ import { loanSchedule } from './loanSchedule'
 import { longTermCareParams } from './longTermCare'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { marketplaceFigures } from './marketplaceFigures'
-import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
+import { annualAdditionsCeilingInYear, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
@@ -593,10 +593,11 @@ export const isWorkingOwner = (d: ScenarioDraft, ownerIndex: number): boolean =>
  *  over-ceiling entry), shrinking when an age band expires mid-runway (the
  *  60–63 super catch-up stepping down at 64). `frame` is REQUIRED, never defaulted:
  *  - `'runway'` — the ceiling the contribution STREAM obeys, in the engine's real dollars
- *    for runway year t (`contributionCeilingInYear`): the HSA family's statute-FIXED $1,000
- *    age-55 catch-up also erodes year by year (the frozen-nominal Tier 0).
- *  - `'band'` — the age-band ceiling in today's dollars (`contributionCeilingFor`): moves
- *    ONLY when a catch-up window opens or closes. `firstStepDownYear` reads this frame, so
+ *    for runway year t (`contributionCeilingInYear`): each year's own printed limits, and the HSA family's
+ *    statute-FIXED $1,000 age-55 catch-up, which erodes year by year (the frozen-nominal Tier 0).
+ *  - `'band'` — the age-band ceiling by the plan's FIRST year's limits (`contributionCeilingFor`): moves
+ *    ONLY when a catch-up window opens or closes, never when a new year's limits come in (the 2027 IRA limit
+ *    stood still in print, so in a 2026 plan's dollars it falls: no window closed). `firstStepDownYear` reads this frame, so
  *    its disclosure ("a catch-up window closes") never fires on the continuous erosion. */
 function familyScaleAt(
   d: ScenarioDraft,
@@ -659,17 +660,18 @@ interface CatchUpStepDown {
  *  predicate (insight 081): `firstStepDownYear`'s disclosure reads the first, and the money picture's
  *  draft events (`workingYearDraftEvents`) read them all, because a couple can have two (the pay
  *  check's KTD12, as built A7). Reads the `'band'` frame, so the HSA catch-up's continuous real
- *  erosion is never a window closing. `familyScaleAt`'s early returns already confine a drop to a
+ *  erosion is never a window closing, and the `'runway'` frame beside it, so a window whose room a new year's higher
+ *  limits give back is never told as a fall. `familyScaleAt`'s early returns already confine a drop to a
  *  WORKING owner who DEPOSITS in that family, so every entry moves a real deposit. One entry per
  *  (year, owner) however many of the owner's families step down together; in year order, then owner. */
 function catchUpStepDowns(d: ScenarioDraft, horizonYears: number): readonly CatchUpStepDown[] {
+  const shift = ownPriceFrame(d)
   const out: CatchUpStepDown[] = []
   for (let t = 1; t < horizonYears; t += 1) {
     for (let ownerIndex = 0; ownerIndex < d.people.length; ownerIndex += 1) {
-      const stepsDown = (['employerPlan', 'ira', 'hsa'] as const).some(
-        (family) =>
-          familyScaleAt(d, ownerIndex, family, t, 'band', 0) < familyScaleAt(d, ownerIndex, family, t - 1, 'band', 0),
-      )
+      const falls = (family: OwnerFamilyKey['family'], frame: 'runway' | 'band'): boolean =>
+        familyScaleAt(d, ownerIndex, family, t, frame, shift) < familyScaleAt(d, ownerIndex, family, t - 1, frame, shift)
+      const stepsDown = (['employerPlan', 'ira', 'hsa'] as const).some((family) => falls(family, 'band') && falls(family, 'runway'))
       if (stepsDown) out.push({ yearsIn: t, ownerIndex })
     }
   }
@@ -738,7 +740,7 @@ function contributionChannelsFor(
             ? owner.currentAge + t
             : null
         const additionsCeiling =
-          ageAtT !== null && ageAtT <= 120 ? annualAdditionsCeilingFor(ageAtT, d.startCalendarYear) : null
+          ageAtT !== null && ageAtT <= 120 ? annualAdditionsCeilingInYear(ageAtT, d.startCalendarYear + t, priceShift) : null
         const employee = (a.annualContribution ?? 0) * scale
         const match =
           additionsCeiling === null
@@ -1347,8 +1349,8 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  positive contribution, match, or employer-HSA dollar. A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
  *  with `{}` streams and reads no limit: `consumedConstants.ts:170` gates the `contributions.`
- *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s
- *  §415(c) match trim INSIDE `contributionStreamsFor`, which returns early for a non-working
+ *  family on the construct, and the limits are read only INSIDE `contributionStreamsFor` (each year's
+ *  deposit ceiling and the §415(c) match trim), which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */
 export function contributionsPricedForRun(d: ScenarioDraft): boolean {
   return builtRunParams(d)?.overlay?.accumulation !== undefined

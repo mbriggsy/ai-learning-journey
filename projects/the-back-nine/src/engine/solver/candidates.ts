@@ -203,7 +203,7 @@ export type AnchoredRail =
     }
   | {
       readonly kind: 'bracket-edge'
-      /** The bracket's top in {@link calendarYear}'s real dollars (it falls a little each year). */
+      /** The bracket's top in {@link calendarYear}'s real dollars (it falls a little each year after the newest printed table). */
       readonly edge: number
       /** The calendar year whose frame (its deduction stack, its committed income) binds the amount —
        *  as `aca-cliff`'s. */
@@ -645,7 +645,7 @@ export function anchoredConversionAmounts(
   // (magiLandscape.bracketEdgeFillHeadroom). The edges walked are every finite edge some
   // window year's committed taxable income sits at or under — an edge one year's income already passes still
   // anchors on the years it does not (no silent vanish). An edge is walked by its BAND, and each year reads that
-  // band's top in its own dollars (the law raises the tops a little slower than prices, `taxCore.bracketsFor`).
+  // band's top in its own dollars (`taxCore.bracketsFor`: a new printed table can lift them; past the newest they fall a little each year).
   {
     const metricAt = (k: number, a: number): number => taxableIncomeAtFill(withAmount(taxYears[k]!, a), 0)
     const tables = taxYears.map((f) => bracketsFor(f.filing, f.calendarYear, f.priceShift))

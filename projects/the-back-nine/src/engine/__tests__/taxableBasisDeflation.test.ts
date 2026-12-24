@@ -15,8 +15,8 @@
  * is proceeds less basis in nominal dollars (Form 8949 / Schedule D), converted to real once. The price level is the
  * closed-form `Math.pow` index (`ssThresholdDeflation.test.ts`'s oracle), never the engine's step or its running
  * product, and a plan built before or after the anchor counts its own years (insight 138: count the CPI years). The
- * year's federal tax is Form 1040's Qualified Dividends and Capital Gain Tax Worksheet on the canonical 2026 table
- * (each line × 0.9972 for every year after 2026, `chained`), the surtax Form 8960's lines 12 to 17, typed
+ * year's federal tax is Form 1040's Qualified Dividends and Capital Gain Tax Worksheet on the year's own printed
+ * table (2026's in 2026, then 2027's in 2026's dollars, `lawIn`), the surtax Form 8960's lines 12 to 17, typed
  * line by line here (the one-time money test's worksheet, for a household with no Social Security and no one 65 or over).
  *
  * WHAT THIS FILE CATCHES: the rule (when the step lands, in which frame, on which money) and its composition into a
@@ -31,7 +31,16 @@ import {
   type TaxOverlayConfig,
   type TaxYearInputs,
 } from '@engine/taxOverlay'
-import { capitalGainsBreakpoints, medicareCostTrend, ordinaryBracketsMFJ, standardDeductionMFJ, type OrdinaryBracket } from '@engine/constants'
+import {
+  capitalGainsBreakpoints,
+  capitalGainsBreakpoints2027,
+  medicareCostTrend,
+  ordinaryBracketsMFJ,
+  ordinaryBracketsMFJ2027,
+  standardDeductionMFJ,
+  standardDeductionMFJ2027,
+  type OrdinaryBracket,
+} from '@engine/constants'
 import type { AccountBuckets } from '@engine/sequencing'
 import type { LedgerLoopRow, OneTimeInflowParams } from '@shared/model'
 
@@ -100,7 +109,7 @@ function run(r: Run) {
 const TAXABLE_ONLY = (value: number): AccountBuckets => ({ taxable: value, pretax: 0, roth: 0 })
 
 describe('AE1 to AE2 and the late-built plan: when the step lands and in which frame (R1, KTD1)', () => {
-  it('AE1: a plan built in 2026, $100,000 on a typed $60,000 basis, a market that keeps pace with prices: the 2027 draw realizes 1 − 60,000 ÷ (100,000 × the 2027 price level) of each dollar (41.86% at the Trustees’ near-term 3.2%: $4,186.05 on $10,000), where today’s engine realized 40%', () => {
+  it('AE1: a plan built in 2026, $100,000 on a typed $60,000 basis, a market that keeps pace with prices: the 2027 draw realizes 1 − 60,000 ÷ (100,000 × the 2027 price level) of each dollar (41.41% at the Trustees’ near-term 2.41%: $4,141.20 on $10,000), where today’s engine realized 40%', () => {
     const { rows, health } = run({ household: single(2026), buckets: TAXABLE_ONLY(100_000), net: [0, 10_000], basis: 60_000 })
     expect(rows[0]!.draw.taxable, 'premise: year 0 draws nothing').toBe(0)
     const drawn = rows[1]!.draw.taxable
@@ -191,11 +200,21 @@ describe('which money takes the step (KTD1)', () => {
 // The hand fixture: three years in nominal dollars from the forms (U2's step 6).
 // =============================================================================================
 
-/** What the law's chained-indexed figures (the brackets, the standard deduction, the 0 %/15 % gain lines) keep of their
- *  printed 2026 value in `year`, after inflation: 0.28 % less each year (CBO, February 2026), counted by hand. */
-const chained = (year: number): number => 0.9972 ** Math.max(0, year - 2026)
+/** The printed joint figures a year reads, and what each is worth in the dollars of a plan built in 2026 (`keep`),
+ *  counted by hand. Through 2026: Rev. Proc. 2025-32's 2026 figures as printed. From 2027: Rev. Proc. 2026-35's 2027
+ *  figures, back one year at the Trustees' 2.41 %, then 0.28 % less for each year after 2027 (the chained index runs
+ *  slower than prices: CBO, February 2026). The 2027 figures are not one multiple of the 2026 ones. */
+const lawIn = (year: number) =>
+  year < 2027
+    ? { keep: 1, deduction: standardDeductionMFJ.value, brackets: ordinaryBracketsMFJ.value, gains: capitalGainsBreakpoints.value.mfj }
+    : {
+        keep: 0.9972 ** (year - 2027) / 1.0241,
+        deduction: standardDeductionMFJ2027.value,
+        brackets: ordinaryBracketsMFJ2027.value,
+        gains: capitalGainsBreakpoints2027.value.mfj,
+      }
 
-/** The 2026 Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
+/** The year's Tax Table / Tax Computation Worksheet, each band's top × `keep`: each band's rate on the income inside it. */
 const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep: number): number => {
   let tax = 0
   let floor = 0
@@ -210,14 +229,11 @@ const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[], keep:
 }
 
 /** One joint year's federal tax with no Social Security and no one 65 or over, in the engine's real dollars: Form
- *  1040's Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25, on the 2026 table (the brackets, the
- *  standard deduction and the 0 %/15 % breakpoints index by the chained index, slower than prices, so each is × 0.9972
- *  for every year after 2026, `chained`), then Form 8960's
- *  line 17 (its $250,000 joint threshold is frozen nominal, so over the year's price level). */
+ *  1040's Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25, on the year's printed brackets, standard
+ *  deduction and 0 %/15 % breakpoints (`lawIn`), then Form 8960's line 17 (its $250,000 joint threshold is frozen nominal, so over the year's price level). */
 function jointTaxByWorksheet(ordinary: number, gain: number, year: number): number {
-  const bp = capitalGainsBreakpoints.value.mfj
-  const keep = chained(year)
-  const line1 = Math.max(0, ordinary + gain - standardDeductionMFJ.value * keep) // taxable income
+  const { keep, deduction, brackets, gains: bp } = lawIn(year)
+  const line1 = Math.max(0, ordinary + gain - deduction * keep) // taxable income
   const line4 = gain
   const line5 = Math.max(0, line1 - line4)
   const line7 = Math.min(line1, bp.zeroRateUpTo * keep)
@@ -229,8 +245,8 @@ function jointTaxByWorksheet(ordinary: number, gain: number, year: number): numb
   const line16 = Math.max(0, line14 - (line5 + line9))
   const line17 = Math.min(line12, line16)
   const line20 = line10 - (line9 + line17)
-  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, ordinaryBracketsMFJ.value, keep)
-  const line24 = bracketTax(line1, ordinaryBracketsMFJ.value, keep)
+  const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, brackets, keep)
+  const line24 = bracketTax(line1, brackets, keep)
   // Form 8960: line 12 is the gain (the pension is never investment income), line 13 MAGI = AGI.
   const f8960line14 = 250_000 / level(year)
   const f8960line16 = Math.min(gain, Math.max(0, ordinary + gain - f8960line14))

@@ -20,7 +20,8 @@
  *
  * RE-DERIVED 2026-12-19 (medical costs outgrow prices, SOLVER_CODE_VERSION 31, b9-142): at 176 paths the growth takes the flip
  * away. Swept 96 to 224 under solver 31: 144, 160, 176 and 192 read `sampling-noise-near-tie`; 96 and 224 flip. 96 flipped under
- * solver 16 too, and it is the cheaper of the two, so the arm moves to 96.
+ * solver 16 too, and it is the cheaper of the two, so the arm moves to 96. (Re-checked 2026-12-23 on the 2027 figures,
+ * SOLVER_CODE_VERSION 34: 96 still flips.)
  *
  * THE CAP, RE-DECLARED 2026-12-07 (b9-cloud-27): 180 s → 300 s, because the arm's real cost grew, measured. Alone
  * on one quiet 4-CPU machine, a frozen copy of U4's `54d9e87e` ran it in 97.4 s and 101.1 s, the tree at

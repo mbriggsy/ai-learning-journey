@@ -72,7 +72,8 @@
  *    (`inflationShift` on the stressed draft, which the runner hands the copy's table base) shrinks every dollar figure
  *    intake fixes in dollars: a pension without a full raise, a home sale's price paid and exclusion, a budget line at the
  *    same dollar amount and the HSA catch-up (KTD6.3, KTD6.4). Social Security, spending and every indexed figure keep
- *    their real value: the engine runs in today's dollars. No offer gate: every plan a stress runs on prices tax, so it
+ *    their real value: the engine runs in today's dollars. A figure printed for a year after the plan's first year is
+ *    already in dollars, so it loses the shift's years up to its own. No offer gate: every plan a stress runs on prices tax, so it
  *    always has frozen tax lines to act on.
  *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under

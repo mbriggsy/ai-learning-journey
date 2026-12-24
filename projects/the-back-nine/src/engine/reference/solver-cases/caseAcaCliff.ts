@@ -24,29 +24,30 @@
  *    Rev. Proc. 2026-26's flat top band k = 10.22% in 2027. The poverty line holds in real dollars after it; the band grows by
  *    premiums over income per person, 0.94% a year (the finish plan's step 8): 10.316% in 2028, 10.413%, 10.511%.
  *
- * THE CLOSED FORMS (worked 2026-07-18; re-derived per frame 2026-12-04; expected() re-derives each coefficient from
+ * THE CLOSED FORMS (worked 2026-07-18; re-derived per frame 2026-12-04, on 2027's printed tax figures 2026-12-23; expected() re-derives each coefficient from
  * the canonical tables and FAILS LOUD if a vintage moves any band premise):
- *  - In the 12% federal band, T(m) = 0.12·m − c with c = 0.12·(SD + e10) − 0.10·e10 = 4,360 in 2026. The deduction and
- *    the 10% top lose 0.28% a year after inflation, so c is 4,347.79, 4,335.62, 4,323.48, 4,311.37 in 2027–2030.
+ *  - In the 12% federal band, T(m) = 0.12·m − c with c = 0.12·(SD + e10) − 0.10·e10 = 4,360 in 2026. 2027 reads its own
+ *    printed deduction and 10% top (33,200 and 25,600, over 1.0241), which then lose 0.28% a year after inflation, so c is
+ *    4,390.20, 4,377.90, 4,365.65, 4,353.42 in 2027–2030.
  *  - In the [3.0, 4.0) FPL band the applicable %% is FLAT k ⇒ net premium P = k·m.
  *  - UNDER-cliff equilibrium (funding 60,000 + P + T, MAGI m = gross + A):
  *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12: 0.7804 in 2026, 0.7778 in 2027, 0.77684 in 2028
  *      2026: m(0) = 55,640/0.7804 = 71,296.77…  ·  m(9,000) = 64,640/0.7804 = 82,829.32… (1,770 under 84,600)
- *      2027: m(0) = 55,652.21/0.7778 = 71,550.79  ·  m(9,000) = 64,652.21/0.7778 = 83,121.89 (1,401 under 84,523.00)
- *      2028: m(0) = 71,654.95  ·  m(9,000) = 83,240.36 (1,283 under, the binding year; the just-under candidate)
- *      2029, 2030 (no conversion): m(0) = 71,760.15, 71,866.42. A 10,000 amount would land 5 over 2028's limit, so
- *      the amount stays at 9,000 (insight 023's premise guard below).
- *  - OVER-cliff (A = 14,000): the would-be under-cliff m = (74,000 − c)/D = 89,236 (2026) / 89,550 (2027) / 89,677 (2028), each over its
+ *      2027: m(0) = 55,609.80/0.7778 = 71,496.28  ·  m(9,000) = 64,609.80/0.7778 = 83,067.37 (1,456 under 84,523.00)
+ *      2028: m(0) = 71,600.52  ·  m(9,000) = 83,185.92 (1,337 under, the binding year; the just-under candidate)
+ *      2029, 2030 (no conversion): m(0) = 71,705.80, 71,812.16. A 10,000 amount would land only $50 under 2028's limit,
+ *      so the amount stays at 9,000, clear of the next re-pin (insight 023's premise guard below).
+ *  - OVER-cliff (A = 14,000): the would-be under-cliff m = (74,000 − c)/D = 89,236 (2026) / 89,496 (2027) / 89,622 (2028), each over its
  *    year's limit ⇒ the explicit over branch: P = the full 24,000, m = (60,000 − c + A + 24,000)/(1 − 0.12) =
- *    93,640/0.88 = 106,409.09… in 2026, then 106,422.96 and 106,436.80.
+ *    93,640/0.88 = 106,409.09… in 2026, then 106,374.78 and 106,388.75.
  *  - Pre-tax leaves the bucket at exactly m per year in EVERY regime (draw gross = m − A,
  *    plus the A relocation) ⇒ pretax_end = 500,000 − Σm; roth_end = 5,000 + 3A.
  *  - After-tax bequest (hb 0.30) = 20,000 + 0.7·pretax_end + roth_end:
- *      conv-0: 124,309.64  ·  A=9,000×3yr: 127,027.30  ·  A=14,000×3yr: 92,973.20
+ *      conv-0: 124,461.93  ·  A=9,000×3yr: 127,179.60  ·  A=14,000×3yr: 93,116.60
  *      TRUE ranking: 9,000 > 0 > 14,000 (filling past the cliff LOSES).
- *  - Lifetime net premium: 36,831.86 · 40,358.23 · 87,026.24 (the over candidate pays the
+ *  - Lifetime net premium: 36,809.31 · 40,335.68 · 87,014.87 (the over candidate pays the
  *    full 24,000 × 3 conversion years) — the crossing-year witness, hand-exact.
- *  - BLIND counterfactual (AT + premiums added back): 161,141.50 · 167,385.53 · 179,999.44
+ *  - BLIND counterfactual (AT + premiums added back): 161,271.24 · 167,515.27 · 180,131.47
  *      ⇒ the blind argmax is the OVER-cliff candidate — the sign inversion, exact.
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
@@ -104,7 +105,7 @@ function buildBase(): SimulationParams {
 /** EXPLICIT candidates (documented deviation from the enumerator): the anchor skeleton is
  *  deliberately blind to GROSS-DEPENDENT income (magiLandscape's own fill-model boundary),
  *  and in this world the spending draw IS the MAGI — so the cliff-straddling amounts are
- *  hand-chosen from the closed forms above, one 1,314 under (in its binding year) and one provably over. The
+ *  hand-chosen from the closed forms above, one 1,337 under (in its binding year) and one provably over. The
  *  enumerator's rail integration is exercised where its anchors are exact (cases ii/iv/NC). */
 function buildCandidates(): readonly CandidateStrategy[] {
   return [

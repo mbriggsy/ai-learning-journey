@@ -463,6 +463,9 @@ describe('gradeRecommendation — the real engine at the calibrated floor (16k �
     // RE-MEASURED 2026-12-19 with the bracket tops' slower rise (ledger v27): margin/SE 7.56, 6.89, 6.18, 7.15, 5.95 and
     // margin/band 3.86, 3.51, 3.15, 3.65, 3.04 (5.93 to 4.65 and at most 3.16 just before it). The same world spending
     // $112,000, run once the same day, reads at most 8.20 SE: both sit under the multiple of 10.
+    // RE-MEASURED 2026-12-23 with 2027's printed figures (ledger v30): margin/SE 7.70, 6.64, 6.94, 6.80, 5.40 and
+    // margin/band 3.93, 3.39, 3.54, 3.47, 2.76. The $112,000 world, run the same day, reads at most 8.44 SE (margin/band
+    // 4.31): both still sit under the multiple of 10. The two pins below moved from 3.9 to 3.95 with it.
     //
     // ⚑ SOLVER.TS IS VINDICATED, NOT IMPLICATED — do not "fix" it to these numbers. Its
     // range is CLASS-WIDE over two variants (spend 124k AND 112k); this arm drives the 124k
@@ -485,8 +488,8 @@ describe('gradeRecommendation — the real engine at the calibrated floor (16k �
     // fails the moment anyone does, because margin/SE cannot be ≤ 3.2 on this world.
     const maxOverBand = Math.max(...out.memberMargins.map((m) => m.margin / m.band))
     const maxOverSe = Math.max(...out.memberMargins.map((m) => m.margin / m.se))
-    expect(maxOverBand, 'margin/BAND — the comment above names it (measured 3.86)').toBeLessThanOrEqual(3.9)
-    expect(maxOverSe, 'margin/SE is z=1.96× larger — the band figure is NEVER an SE ratio (measured 7.56)').toBeGreaterThan(3.9)
+    expect(maxOverBand, 'margin/BAND — the comment above names it (measured 3.93)').toBeLessThanOrEqual(3.95)
+    expect(maxOverSe, 'margin/SE is z=1.96× larger — the band figure is NEVER an SE ratio (measured 7.70)').toBeGreaterThan(3.95)
     expect(maxOverSe, "and it stays under solver.ts:103's class-wide max margin/SE ≈ 8.1").toBeLessThanOrEqual(8.1)
     const k = solverConversionNearTieDemotionSeMultiple.value
     expect(
@@ -500,7 +503,7 @@ describe('gradeRecommendation — the real engine at the calibrated floor (16k �
   it('SOLVER 18, the live binding: a converting runner-up far behind, the measured near-tie plan that converts nothing as the comparator — DEMOTED by the comparator alone', () => {
     // The `health` shape on the Q4d world: the shown pair is far apart (a one-year $250,000 conversion runs well
     // behind), so neither the bands nor the runner-up rule (it converts) can demote; conv0 is the measured near-tie
-    // above (5.25–6.01 SE), so the comparator test is the ONLY reason the grade reads a close call.
+    // above (5.40–7.70 SE), so the comparator test is the ONLY reason the grade reads a close call.
     const runnerUp: CandidateStrategy = { ...conv250 }
     const out = gradeRecommendation({ base: q4dWorld(16_000), winner: conv30, runnerUp, seedA: 0xca11b, statistic: 'survival', noConversionComparator: conv0 })
     const k = solverConversionNearTieDemotionSeMultiple.value

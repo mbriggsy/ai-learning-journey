@@ -108,7 +108,7 @@ describe('the tax pages name the deduction and add up', () => {
       seen.add(itemized)
       const year = yearOf(plan, last)
       expect(formOf(plan, year).find((l) => l.line === '12e')!.why).toBe(itemized ? copy.form1040ItemizedWhy : 'Itemizing would come to less this year.')
-      if (!itemized) expect(estimateOf(plan, year).yearNotes).toContain(`In ${year}, B9 uses the standard deduction. Itemizing would come to less.`)
+      if (!itemized) expect(estimateOf(plan, year).yearNotes).toContain(`For federal tax in ${year}, B9 uses the standard deduction. Itemizing would come to less.`)
     }
     expect(seen, '[test setup] a run-out year of each kind').toEqual(new Set([true, false]))
   })
@@ -154,7 +154,7 @@ describe('the tax pages name the deduction and add up', () => {
       for (const r of plan.rows) {
         const year = yearOf(plan, r)
         const itemized = r.taxParts!.itemized !== undefined
-        const said = estimateOf(plan, year).yearNotes.filter((n) => n.startsWith(`In ${year}, B9 `))
+        const said = estimateOf(plan, year).yearNotes.filter((n) => n.startsWith(`For federal tax in ${year}, B9 `))
         expect(said, `${year}`).toHaveLength(1)
         expect(said[0]!.includes('itemizes'), `${year}`).toBe(itemized)
         const v = piecesOf(plan, year)
@@ -177,7 +177,7 @@ describe('the tax pages name the deduction and add up', () => {
         const { yearNotes: said, gainWords } = estimateOf(plan, year)
         const at = said.findIndex((n) => n.startsWith(`For federal tax in ${year}, past losses took `))
         expect([said[at]!.includes(' off the rest of your income.'), said[at]!.includes(' Your deductions already covered '), said[at]!.includes('other income')], `${year}`).toEqual([other, kept, false])
-        expect(said[at + 1], `${year}`).toMatch(new RegExp(`^In ${year}, B9 (itemizes|uses the standard deduction)`))
+        expect(said[at + 1], `${year}`).toMatch(new RegExp(`^For federal tax in ${year}, B9 (itemizes|uses the standard deduction)`))
         expect(piecesOf(plan, year).chartNotes, `${year}`).toEqual(expect.arrayContaining(said.slice(at, at + 2)))
         expect(formOf(plan, year).find((l) => l.line === '7a')!.why, `${year}`).toBe(said[at])
         expect(gainWords.includes(copy.taxEstimateGainCovered), `${year}`).toBe(left)

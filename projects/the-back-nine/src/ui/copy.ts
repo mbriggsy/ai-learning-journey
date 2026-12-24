@@ -5167,15 +5167,16 @@ export const copy = {
   taxDeductionsFromIraNone: 'Your plan has no traditional IRA, so none of your giving can come from one yet.',
   taxDeductionsCostsLead: 'What B9 does with these costs:',
   taxDeductionsFactStateTax: 'B9 adds your state income tax, its own figure for each year.',
-  taxDeductionsFactMedicalOut: 'B9 leaves out marketplace premiums, and medical costs in working years.',
+  // Every plan before Medicare: the marketplace's, a former employer's and COBRA's.
+  taxDeductionsFactMedicalOut: 'B9 leaves out health premiums before Medicare, and medical costs in working years. So your tax can look a little too high.',
   taxDeductionsFactFromIra: 'Giving from an IRA is not taxed, and it counts toward that person’s required withdrawal.',
   // The long-term care card's boxes (`careStopLabel`, `careSaleLabel`): what they end here.
   taxDeductionsFactCareStops: 'Once your retirement expenses stop for a care home, B9 counts no property tax and no giving.',
-  taxDeductionsFactCareSale: 'If your home sells when care begins, B9 counts no property tax or home-loan interest after that year.',
+  taxDeductionsFactCareSale: 'If your plan sells your home for long-term care, B9 counts no property tax or home-loan interest after that year.',
   taxDeductionsFactFromIraNone: 'In a year when your income pays all your costs, no giving comes from an IRA.',
   taxDeductionsFactWorkplace: 'Money in a workplace plan must move to an IRA before you can give it this way.',
   // B9's own choice, never the state's rule: its rule could not be read (the build spec's B8).
-  taxDeductionsFactNoStateFromIra: 'B9 still counts giving from an IRA as income in North Carolina.',
+  taxDeductionsFactNoStateFromIra: 'B9 still counts giving from an IRA as income in North Carolina, so that tax can look too high.',
   taxDeductionsRowPropertyTax: 'Property tax',
   taxDeductionsRowGiving: 'Giving to charity',
   taxDeductionsRowLoans: 'Home loans',
@@ -5643,7 +5644,7 @@ export const copy = {
   careNotCountedHsa: 'Paying for care from your HSA',
   careNotCountedMedicaid: 'Medicaid, which pays only for people with little income and savings',
   // Until the Tax deductions card counts care.
-  careNotCountedDeduction: 'The tax deduction for care costs. To count it, use the Tax deductions card on Income. Without it, a Roth conversion can also look better than it is.',
+  careNotCountedDeduction: 'The tax deduction for care costs. To count it, use the Tax deductions card under Profile → Income. Without it, a Roth conversion can also look better than it is.',
   careNotCountedPolicy: 'A long-term care insurance policy',
   // The spending-by-year build: a purchase in its own calendar year (Goals' Add menu, its card and its drawer).
   profileAddGoal: 'Add',
@@ -12269,8 +12270,8 @@ export const slots = {
   taxYearPastLosses: (year: number, gains: string | null, other: string | null, kept: string | null, left: string | null): string =>
     `For federal tax in ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that income, so B9 keeps that part of the loss.` : ''}${left !== null ? ` That leaves ${left} at the end of the year.` : ''}`,
   /** Which deduction the shown year used, on a plan that holds costs to deduct. */
-  taxYearItemized: (year: number, amount: string): string => `In ${year}, B9 itemizes your deductions. They come to ${amount}, more than the standard deduction.`,
-  taxYearStandard: (year: number): string => `In ${year}, B9 uses the standard deduction. Itemizing would come to less.`,
+  taxYearItemized: (year: number, amount: string): string => `For federal tax in ${year}, B9 itemizes your deductions. They come to ${amount}, more than the standard deduction.`,
+  taxYearStandard: (year: number): string => `For federal tax in ${year}, B9 uses the standard deduction. Itemizing would come to less.`,
   /** The 1040's parts of line 12e, each over the share of income the law leaves out, and why line 4a is over line 4b. */
   form1040PartGiving: (percent: string): string => `Giving to charity, above ${percent}% of your income`,
   form1040PartMedical: (percent: string): string => `Medical costs, above ${percent}% of your income`,
@@ -13085,8 +13086,9 @@ export const slots = {
     `State and local tax counts up to $${cap} in ${year}, and less at a high income. The limit is $${capAfter} from ${afterYear}.`,
   taxDeductionsFactLoans: (limit: string): string => `Home-loan interest counts on up to $${limit} of loans.`,
   taxDeductionsFactMedical: (percent: string): string => `Medical costs count only above ${percent}% of your income.`,
-  taxDeductionsFactHomeSold: (year: number): string => `You sell your main home in ${year}. After that year, B9 counts no property tax and no home-loan interest.`,
-  taxDeductionsFactState: (state: string): string => `B9 does not lower your ${state} tax with these costs.`,
+  taxDeductionsFactHomeSold: (year: number): string => `The sale of your main home is in ${year}. After that year, B9 counts no property tax and no home-loan interest, even if you buy another home.`,
+  /** `canLower`: the state's own rules let some of these costs lower its tax, so B9's figure leans high. */
+  taxDeductionsFactState: (state: string, canLower: boolean): string => `B9 does not lower your ${state} tax with these costs.${canLower ? ' So that tax can look too high.' : ''}`,
   taxDeductionsLossOldDrawer: (amount: string, typedFor: number, start: number): string =>
     `You entered $${amount} for ${typedFor}. Your plan starts in ${start}, so B9 does not count it. Enter the loss carried into ${start}.`,
   // The mix that shifts (the shifting mix build).

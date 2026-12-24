@@ -3028,7 +3028,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxDeductionsFactLoans: slots.taxDeductionsFactLoans('750,000'),
     taxDeductionsFactMedical: slots.taxDeductionsFactMedical('7.5'),
     taxDeductionsFactHomeSold: slots.taxDeductionsFactHomeSold(2031),
-    taxDeductionsFactState: slots.taxDeductionsFactState('North Carolina'),
+    taxDeductionsFactState: [slots.taxDeductionsFactState('North Carolina', true), slots.taxDeductionsFactState('Pennsylvania', false)].join(' '),
     taxYearItemized: slots.taxYearItemized(2027, '$62,000'),
     taxYearStandard: slots.taxYearStandard(2027),
     form1040PartGiving: slots.form1040PartGiving('0.5'),

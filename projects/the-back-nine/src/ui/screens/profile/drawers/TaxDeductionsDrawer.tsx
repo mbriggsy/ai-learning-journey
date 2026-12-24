@@ -57,7 +57,7 @@ function costFacts(d: ScenarioDraft, form: TaxDeductionsForm, asks: TaxDeduction
     ...(careStopsLiving(d) ? [copy.taxDeductionsFactCareStops] : []),
     ...(form.medical ? [slots.taxDeductionsFactMedical(String(medicalDeductionFloor.value * 100)), copy.taxDeductionsFactMedicalOut] : []),
     ...(fromIra ? [copy.taxDeductionsFactFromIra, copy.taxDeductionsFactFromIraNone, copy.taxDeductionsFactWorkplace] : []),
-    ...(taxedBy !== null ? [slots.taxDeductionsFactState(stateLabel(taxedBy))] : []),
+    ...(taxedBy !== null ? [slots.taxDeductionsFactState(stateLabel(taxedBy), taxedBy === 'NC')] : []),
     ...(taxedBy === 'NC' && fromIra ? [copy.taxDeductionsFactNoStateFromIra] : []),
   ]
 }

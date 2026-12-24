@@ -192,13 +192,13 @@ describe('the drawer: costs their tax return may deduct', () => {
       copy.taxDeductionsFactStateTax,
       ...always,
       'Home-loan interest counts on up to $750,000 of loans.',
-      `You sell your main home in ${Y + 5}. After that year, B9 counts no property tax and no home-loan interest.`,
+      `The sale of your main home is in ${Y + 5}. After that year, B9 counts no property tax and no home-loan interest, even if you buy another home.`,
       'Medical costs count only above 7.5% of your income.',
       copy.taxDeductionsFactMedicalOut,
       copy.taxDeductionsFactFromIra,
       copy.taxDeductionsFactFromIraNone,
       copy.taxDeductionsFactWorkplace,
-      'B9 does not lower your North Carolina tax with these costs.',
+      'B9 does not lower your North Carolina tax with these costs. So that tax can look too high.',
       copy.taxDeductionsFactNoStateFromIra,
     ])
     // Pennsylvania taxes no pre-tax withdrawal at these ages, so only its first line stands; Florida has no income tax.

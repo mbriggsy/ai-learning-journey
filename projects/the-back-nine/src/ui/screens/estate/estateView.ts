@@ -11,6 +11,7 @@
  * next one's (a line between them says what the years do).
  */
 import { workingYearBottomLine } from '@engine/moneyGrain'
+import { isInheritedAccount } from '@intake/inheritedIra'
 import { holdsHomeFigure, loansUnpaidFrom, netWorthYears, planHomes, type PlanHome } from '@intake/netWorth'
 import { heirWeights } from '@shared/heirs'
 import type { EnteredAccount, Heir, LedgerYearRow } from '@shared/model'
@@ -178,7 +179,7 @@ function savingsKinds(row: LedgerYearRow, total: number, meta: TableMeta, split:
 
 /** Each inherited IRA of the run beside its entered account, so its holder and where it goes are the household's own answer. */
 function inheritedAccounts(draft: ScenarioDraft, meta: TableMeta): readonly (EnteredAccount | undefined)[] {
-  const entered = draft.enteredAccounts.filter((a) => a.kind === 'inherited-ira')
+  const entered = draft.enteredAccounts.filter(isInheritedAccount)
   return meta.inherited.map((inh, k) => (inh.accountId === undefined ? entered[k] : entered.find((a) => a.id === inh.accountId)))
 }
 

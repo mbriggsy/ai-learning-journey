@@ -80,6 +80,19 @@ describe('the run follows the smaller benefit', () => {
     expect(cut[paid]!.irmaaIncome).not.toBe(plain[paid]!.irmaaIncome)
   })
 
+  it('a cut and a purchase in one plan both count: it is the cut plan’s run, with the purchase in its own year', () => {
+    const cut = withCut(retired, 25)
+    const both: ScenarioDraft = { ...cut, purchases: [{ id: 'car', name: 'New car', year: retired.startCalendarYear + 5, amount: 40_000 }] }
+    const { purchasesReal, oneOffPurchasesReal: _oneOff, ...rest } = buildSpineParams(both)!
+    expect(rest).toStrictEqual(buildSpineParams(cut))
+    expect(purchasesReal!.flatMap((x, t) => (x > 0 ? [[t, x]] : []))).toEqual([[5, 40_000]])
+    const [year, without, uncut] = [rows(both)[5]!, rows(cut)[5]!, rows(retired)[5]!]
+    expect(year.purchaseCost).toBe(40_000)
+    expect(year.spending! - without.spending!).toBeCloseTo(40_000, 2)
+    expect(year.socialSecurity).toBe(without.socialSecurity)
+    expect(year.socialSecurity / uncut.socialSecurity).toBeCloseTo(0.75, 3)
+  })
+
   it('a saved recommendation reads as out of date once the box changes, and only then', () => {
     const print = (d: ScenarioDraft) => {
       const r = buildSolveRequest({ ...d, chosenGoal: 'leave-more' }, 20_790)

@@ -488,7 +488,7 @@ A **new, stateless** plant for the arrived household — the aged surface's cold
   `validateParams` internally, on the `datestale` base. The real gap was the missing FAST
   `buildSpineParams → validateParams → runEngine → outcomeState` unit arm on the spine path — what
   `devSeeds.test.ts:1552-1560`'s own header asked for, failing "HERE (fast) instead of only in the 90-second
-  Chromium run." That arm now exists at `devSeeds.test.ts:1660-1700`, and writing it **surfaced a live
+  Chromium run." That arm now exists at `devSeeds.test.ts:1661-1701`, and writing it **surfaced a live
   defect**: the doctored build year forks the derived birth year across the RMD band edge, forcing the
   household into RMDs two years early. It is pinned as found and filed.
 - **Both seeds were walked** (`datearrived` plus the existing aged plant) in the Caddie walk, and

@@ -542,6 +542,13 @@ export function trayView(input: TrayInput): TrayView {
   if (goalItems.length > 0) edit.push({ title: copy.traySectionGoals, items: goalItems })
 
   // ── Income: only what this what-if adds ──
+  let saidLeftOver = false
+  // The plan's own answer, which every what-if runs with; said once, under the first income it adds.
+  const leftOverNote = (): string[] => {
+    if (saidLeftOver) return []
+    saidLeftOver = true
+    return [draft.retiredIncomeLeft === 'saved' ? copy.trayIncomeLeftSaved : copy.trayIncomeLeftSpent]
+  }
   const income = pending.flatMap((l): TrayRowView[] =>
     l.kind !== 'new-income'
       ? []
@@ -553,7 +560,7 @@ export function trayView(input: TrayInput): TrayView {
             compared: copy.workbenchRailRothNone,
             changed: true,
             added: copy.workbenchRailLineNew,
-            notes: [],
+            notes: leftOverNote(),
             control: { kind: 'added-income', stream: l.stream },
           },
         ],

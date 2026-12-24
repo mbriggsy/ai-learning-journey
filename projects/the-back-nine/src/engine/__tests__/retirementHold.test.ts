@@ -121,6 +121,17 @@ describe('a year before the younger owner turns 60', () => {
       const r = rowsOf(paramsOf({ ages: [57, 57], hold: { rothOwners: [true, true] }, taxable, overlay: { conversions: [30_000], income } }))[0]!
       expect([r.ranOut, r.draw.taxable], `$${taxable}`).toEqual([false, taxable])
     }
+    // On a plan that saves what is left, the part that stepped in is not saved too: $58,760 lands in taxable, and beside
+    // $1,000 of brokerage money, all of it drawn, what is saved and the tax come to the $70,000 and that $1,000.
+    const saving = (taxable: number) => rowsOf(paramsOf({ ages: [57, 57], hold: { rothOwners: [true, true] }, taxable, overlay: { conversions: [30_000], income, retiredIncomeSaved: true } }))[0]!
+    const none = saving(0)
+    expect([none.ranOut, none.incomeNotKept]).toEqual([false, 0])
+    expect(none.incomeSaved).toBeCloseTo(58_760, 1)
+    expect(none.end.taxable).toBeCloseTo(58_760, 1)
+    const some = saving(1_000)
+    expect(some.draw.taxable).toBe(1_000)
+    expect(some.incomeSaved! + some.taxPaid).toBeCloseTo(71_000, 1)
+    expect(some.end.taxable).toBeCloseTo(some.incomeSaved!, 6)
   })
 
   it('a conversion still moves held money, and what it moves stays held', () => {

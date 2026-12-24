@@ -3379,6 +3379,8 @@ export const copy = {
   // The two rings' shares leave out income B9 doesn't keep. Printed only where a shown year has some. The income chart's own
   // line carries its figure (`slots.rdNotKeptNote`).
   rdNotKeptShares: 'The shares leave out income that B9 doesn’t count as saved.',
+  /** The same on a plan that saves such income (lane G). */
+  rdLeftOverShares: 'The shares leave out income that B9 adds to your savings.',
   rdNotWithdrawal: 'In the middle: what isn’t a withdrawal',
   // --- Gap 9's U8, Retirement Details' two rule charts (the reacting-spending plan's U8, "Step 3 as ruled"; the council's
   // ruling, `docs/decisions/spending-rule-council-u8-chart.md`). The check chart's title, axis, legend, line labels and
@@ -3430,6 +3432,8 @@ export const copy = {
   rdFloorCeilingLead:
     'Each year, B9 compares your savings with what a steady market would have left, with spending as entered. If your savings are behind, your spending goes the same share below what you entered, down to the lower limit. If they are ahead, and above where they started, it goes above what you entered, up to the upper limit.',
   savNoDeposits: 'There are no deposits this year.',
+  /** The same on a plan that saves the income a retired year leaves, with `slots.savIncomeSaved` under it. */
+  savNoDepositsFromPay: 'There are no deposits from pay this year.',
   savRetiredNote: 'No one is working, so this shows this year’s deposits only.',
   savMatchNote: `Deposits include any employer match. ${TAXABLE_HOLDS}`,
   savShareName: 'Your own deposits as a share of pay',
@@ -3907,7 +3911,7 @@ export const copy = {
   cashFlowsColTotalOut: 'Total spent and saved',
   cashFlowsColEmployerPart: 'From an employer, part of the deposits',
   cashFlowsTotalsNote:
-    'Total spent and saved counts spending, health premiums, taxes and your deposits. “Not counted as saved” is what is left after that. B9 does not carry it into the next year.',
+    'Total spent and saved counts spending, health premiums, taxes, your deposits and any money left over that B9 saves. “Not counted as saved” is what is left after that. B9 does not carry it into the next year.',
   cashFlowsTotalsRoundingNote: CASH_FLOWS_ROUNDED,
   cashFlowsEmployerPartNote: 'An employer’s deposits go straight into the accounts, so neither total counts them.',
   cashFlowsRunOutTotalsBlank: 'Total spent and saved is blank, and B9 works out no shortage for this year.',
@@ -5202,6 +5206,21 @@ export const copy = {
   laterStopRowYears: 'For',
   laterStopRowCovers: 'Health plan covers both',
   laterStopSamePay: 'The same as now',
+  // Lane G (2026-12-23): where a retired year's left over income goes. Optional; unanswered runs as "spent".
+  retiredIncomeName: 'Income you don’t spend',
+  retiredIncomeRow: 'In years with no one working',
+  retiredIncomeLegend: 'In years with no one working, where does the income left over go?',
+  retiredIncomeSaved: 'All of it goes into savings or investments',
+  retiredIncomeSpent: 'Spent, or kept as cash',
+  retiredIncomeHelpWhat: 'The income left over is what remains after that year’s spending, health premiums and taxes.',
+  retiredIncomeHelpPart: 'If you save only part of it, choose “Spent, or kept as cash”.',
+  retiredIncomeHelpBlank: 'Until you answer, B9 counts it as spent.',
+  /** The card's value while blank. A bare "Not answered yet" is a blank that is owed, and this one owes nothing. */
+  retiredIncomeNotAnswered: 'Not answered yet: B9 counts it as spent',
+  retiredIncomeClear: 'Clear this answer',
+  trayIncomeLeftSaved: 'In years with no one working, B9 adds the income you don’t spend to your savings.',
+  trayIncomeLeftSpent: 'In years with no one working, B9 doesn’t count the income you don’t spend as saved.',
+  cashFlowsNotKeptWhere: 'If you save income left over in years with no one working, say so under Profile → Income.',
   retirementHoldName: 'Retirement accounts before 59½',
   retirementHoldLegend: 'Can B9 spend from these accounts before you turn 59½?',
   retirementHoldYes: 'No, leave them alone',
@@ -5329,7 +5348,7 @@ export const copy = {
   blueprintAddIncome: 'Income',
   blueprintAddAccount: 'Account',
   blueprintCatSpending: 'Spending',
-  blueprintNothingGoesIn: 'Nothing goes in once work has stopped.',
+  blueprintNothingGoesIn: 'Not working, so there are no deposits from pay.',
   blueprintBothOfYou: 'Both of you',
   blueprintMedicareRetired: 'Eligible at 65',
   blueprintMedicareWorking: 'From 65, or from when work stops if that comes later',
@@ -9585,18 +9604,23 @@ export const slots = {
     `About $${amount} of a home sale’s gain counts as this year’s income. The map shows the tax on it. The gain isn’t money coming in.`,
   workbenchRowRmdMoved: (amount: string): string =>
     `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
+  workbenchRowIncomeSaved: (amount: string): string =>
+    `About $${amount} of income was left after this year’s spending, health premiums and taxes. B9 added it to Taxable.`,
   workbenchRowNotKeptRetired: (amount: string): string =>
     `About $${amount} of income was left after this year’s spending, health premiums and taxes. B9 doesn’t count it as saved.`,
   /** The same in a year with a conversion that savings helped pay for, so the income left is not income less every bill. */
   workbenchRowNotKeptConverting: (amount: string): string =>
     `Your savings helped pay the taxes and premiums the conversion added. After that, about $${amount} of income was left. B9 doesn’t count it as saved.`,
+  /** The same on a plan that saves it (`incomeSaved`). */
+  workbenchRowIncomeSavedConverting: (amount: string): string =>
+    `Your savings helped pay the taxes and premiums the conversion added. After that, about $${amount} of income was left. B9 added it to Taxable.`,
   // A working year's left over B9 doesn't count as saved, said by why (the U7 review's W3, W4): the household's answer
   // (spent, or not sure), no answer yet or a first year with none to ask about, a figure for a working year gone out
   // of date, or the cap that binds (the figure they said, or their first working year's left over when it is smaller).
   workbenchRowNotKeptNoCredit: (amount: string): string =>
     `About $${amount} was left over from pay. You didn’t say all of it goes into savings, so B9 counts none of it as saved.`,
   workbenchRowNotKeptUnsaid: (amount: string): string =>
-    `About $${amount} was left over from pay. B9 doesn’t count this as saved. It counts money left over only if your first working year has some and you say it’s saved.`,
+    `About $${amount} was left over from pay. B9 doesn’t count this as saved. It counts money left over from pay only if your first working year has some and you say it’s saved.`,
   /** Where the question is asked and not yet answered (the shown state `absent`, whose face is the question,
    *  `LEFT_OVER_FACE`), the line names the question and where it is (U10's second read, D-W11: it named no place): once
    *  per table, after the first such note (`composeYearTable`), and on Maps' one year. Never in the states that draw no
@@ -9644,7 +9668,7 @@ export const slots = {
   // plan is the cause. The plan's own reason ("your first working year has none", "your figure is out of date") would
   // sit beside rows that show the opposite (build 2's whole-file review, round 2).
   workbenchRowNotKeptPlanKeepsNone: (amount: string): string =>
-    `About $${amount} was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here.`,
+    `About $${amount} was left over from pay. B9 counts no money left over from pay as saved in your plan right now, so it counts none here.`,
   /** Apply's left-over note where the plan's figure for a working year is out of date and the what-if makes it current
    *  again (U10's walk, D-W1: the one "starts" line named the household's answer as the cause, when the cause is the
    *  spending going back to the figure it said yes to). `figure`: that figure (a yes, or a figure kept from one); `kept`:
@@ -13150,6 +13174,9 @@ export const slots = {
   rdNotKeptNote: (share: string): string => `${slots.rdNotKeptShortNote(share)} The columns show every dollar paid.`,
   /** The same over columns topped with a shortage, which is no dollar paid. */
   rdNotKeptShortNote: (share: string): string => `The ${share}% leaves out income that B9 doesn’t count as saved.`,
+  /** The two again on a plan that saves such income (lane G): the share leaves it out all the same. */
+  rdLeftOverNote: (share: string): string => `${slots.rdLeftOverShortNote(share)} The columns show every dollar paid.`,
+  rdLeftOverShortNote: (share: string): string => `The ${share}% leaves out income that B9 adds to your savings.`,
   /** Each side has retired years, but none in common (mirrors `cmpTaxNoShared`). */
   rdShareNoneShared: (steady: boolean): string => `In the ${steady ? 'steady' : 'rough'} market, the two sides share no year with no one working, so B9 shows no totals.`,
   /** Beside the spending comparison, wherever either side has a paid year before the shared retired window: both sides'
@@ -13879,6 +13906,7 @@ export const slots = {
   savShareOf: (title: string): string => `Deposits as a share of pay: ${title}`,
   savLeftOverOf: (title: string): string => `Left over in working years: ${title}`,
   savGrowthOf: (title: string): string => `Growth from the market in working years: ${title}`,
+  savIncomeSaved: (fig: string): string => `No one is working. B9 adds about $${fig} of income you don’t spend to Taxable this year.`,
   savThisYear: (fig: string, year: number): string => `Deposits in ${year} come to about $${fig}.`,
   /** `pay` arrives printed as Cash Flows prints it (`tableFigure`: year 0's entered pay exact, `$110,000`). */
   savOwnShare: (own: string, share: string, pay: string): string => `Your own deposits are about $${own}, or ${share}% of your pay of ${pay}.`,

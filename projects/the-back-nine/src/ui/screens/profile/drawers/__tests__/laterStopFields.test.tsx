@@ -11,9 +11,9 @@ import { DrawerFor } from '../../drawerHost'
 import { firstStopSpendingWords, laterPremiumsMissing } from '@intake/laterStop'
 import { expensesView, goalsView, incomeView } from '../../profileView'
 import { buildPerson, personFormFrom } from '../familyFields'
-import { buildHold, buildLaterStop, holdFormFrom, laterStopFormFrom, type LaterStopForm } from '../laterStopFields'
+import { buildHold, buildLaterStop, buildRetiredIncome, holdFormFrom, laterStopFormFrom, type LaterStopForm } from '../laterStopFields'
 
-/** The two drawers of the separate-stops build's U4: what each saves, what it refuses, and when its card shows. */
+/** The drawers of the separate-stops build's U4 and of income a retired year does not spend: what each saves, what it refuses, and when its card shows. */
 afterEach(cleanup)
 
 const dip = DEV_SEEDS.dip // Alex and Sam both work
@@ -199,5 +199,43 @@ describe('the 59½ rule', () => {
     expect(card(at(dip, 61, 59))).toBe(copy.retirementHoldRowNo)
     expect(card(at(dip, 61, 62))).toBeUndefined()
     expect(card(at({ ...dip, retirementAccountsHeld: true }, 61, 62))).toBe(copy.retirementHoldRowYes)
+  })
+})
+
+describe('income you don’t spend, in years with no one working', () => {
+  const row = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'retired-income')?.rows[0]!.value
+  const answered = (left: 'saved' | 'spent'): ScenarioDraft => ({ ...dip, retiredIncomeLeft: left })
+
+  it('each answer is saved and read back on its card, and blank says it is not answered yet', () => {
+    expect(row(dip)).toBe(copy.retiredIncomeNotAnswered)
+    expect(row(answered('saved'))).toBe(copy.retiredIncomeSaved)
+    expect(row(answered('spent'))).toBe(copy.retiredIncomeSpent)
+    for (const left of ['saved', 'spent'] as const) expect(buildRetiredIncome(dip, { left: undefined }, { left })).toEqual({ ok: true, draft: answered(left) })
+    expect(buildRetiredIncome(dip, { left: undefined }, { left: undefined })).toEqual({ ok: true, draft: dip })
+  })
+
+  it('the drawer: nothing is picked for him; an answer is saved, shows on reopening, and clears back to a plan without the field', () => {
+    const { model } = profileStore(dip)
+    const open = () => {
+      cleanup()
+      render(<DrawerFor target={{ kind: 'retired-income' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    }
+    const saved = () => screen.getByRole('radio', { name: copy.retiredIncomeSaved })
+    const spent = () => screen.getByRole('radio', { name: copy.retiredIncomeSpent })
+    const clear = () => screen.queryByRole('button', { name: copy.retiredIncomeClear })
+    const save = () => fireEvent.click(screen.getByRole('button', { name: copy.profileDrawerSave }))
+    open()
+    expect([saved(), spent()].map((r) => (r as HTMLInputElement).getAttribute('aria-checked') ?? String((r as HTMLInputElement).checked))).toEqual(['false', 'false'])
+    expect(clear(), 'nothing to clear yet').toBeNull()
+    fireEvent.click(saved())
+    save()
+    expect(model.getSnapshot().draft).toEqual(answered('saved'))
+    open()
+    expect(saved()).toBeChecked()
+    fireEvent.click(clear()!)
+    expect(saved()).not.toBeChecked()
+    save()
+    expect(model.getSnapshot().draft).toEqual(dip)
+    expect('retiredIncomeLeft' in model.getSnapshot().draft).toBe(false)
   })
 })

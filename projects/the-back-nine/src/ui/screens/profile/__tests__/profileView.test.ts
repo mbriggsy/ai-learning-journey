@@ -46,7 +46,7 @@ describe('Family', () => {
 
 describe('Income', () => {
   it('a retired household: no Salary and no investment-income-while-working card, a Social Security card each', () => {
-    expect(ids(incomeView(retired, false))).toEqual(['ss-0', 'ss-1'])
+    expect(ids(incomeView(retired, false))).toEqual(['ss-0', 'ss-1', 'retired-income'])
   })
 
   it('a working household: Salary for the working person only, then Social Security, then the working-year income, then other income, in the walk’s order', () => {
@@ -54,7 +54,7 @@ describe('Income', () => {
       ...working,
       incomeStreams: [{ ownerIndex: 1, type: 'pension', annualRealToday: 12_000, startAge: 60, colaMode: 'real-flat', survivorPct: 0.5 } as const],
     }
-    expect(ids(incomeView(withPension, false))).toEqual(['salary-0', 'ss-0', 'ss-1', 'invest-0', 'income-0'])
+    expect(ids(incomeView(withPension, false))).toEqual(['salary-0', 'ss-0', 'ss-1', 'invest-0', 'income-0', 'retired-income'])
   })
 
   it('Already started reads the engine’s own test (the current age has reached the claim age), and is drawn only on a yes', () => {

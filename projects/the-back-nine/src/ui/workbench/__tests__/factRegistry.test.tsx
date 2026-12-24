@@ -27,7 +27,7 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'person', 'state', 'salary', 'social-security', 'work-invest', 'income', 'new-income', 'account', 'new-account',
   'living', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
   'loan', 'new-loan', 'purchase', 'new-purchase',
-  'later-stop', 'retirement-hold', 'long-term-care', 'mix-path',
+  'later-stop', 'retirement-hold', 'long-term-care', 'mix-path', 'retired-income',
   'balances',
 ]
 

@@ -355,15 +355,17 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
     }
   }
   if (nonZero(r.rmdToTaxable)) say(slots.workbenchRowRmdMoved(formatTableDollars(r.rmdToTaxable)))
-  // A retired run-out year says nothing here: its figure may be as paid (`ledgerRowsAsPaid`: after tax and premiums), and this
-  // sentence sets income against spending alone. Its own column carries it.
+  // In a year with a conversion that savings helped pay for, the income left is not income less every bill, saved or not.
+  const savingsHelped = nonZero(r.conversion) && nonZero(ledgerRowWatchedDollars(r))
+  if (r.incomeSaved !== undefined && nonZero(r.incomeSaved)) {
+    say((savingsHelped ? slots.workbenchRowIncomeSavedConverting : slots.workbenchRowIncomeSaved)(formatTableDollars(r.incomeSaved)))
+  }
+  // A retired run-out year says nothing here: its figure may be as paid (`ledgerRowsAsPaid`: after tax and premiums), and
+  // its own column carries it.
   if (nonZero(r.incomeNotKept) && !(r.ranOut && r.workingYear === undefined)) {
     const sayLeftOver = (reason: NoCreditReason): number =>
       notes.push({ text: reason(formatTableDollars(r.incomeNotKept)), leftOver: { dollars: r.incomeNotKept, reason } })
-    if (r.workingYear === undefined) {
-      const savingsHelped = nonZero(r.conversion) && nonZero(ledgerRowWatchedDollars(r))
-      say((savingsHelped ? slots.workbenchRowNotKeptConverting : slots.workbenchRowNotKeptRetired)(formatTableDollars(r.incomeNotKept)))
-    }
+    if (r.workingYear === undefined) say((savingsHelped ? slots.workbenchRowNotKeptConverting : slots.workbenchRowNotKeptRetired)(formatTableDollars(r.incomeNotKept)))
     else if (r.alive.some((a) => !a)) sayLeftOver(slots.workbenchRowNotKeptAfterDeath)
     // Part is credited, so the credit's cap binds (`workingYearCredit`, moneyGrain.ts): the smaller of the figure the
     // household said and the first working year's left over on this path. Both are whole dollars, so a credit equal

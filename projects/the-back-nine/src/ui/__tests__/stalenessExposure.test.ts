@@ -318,6 +318,9 @@ describe('exposureForDraft — the yield table’s read (the yearly yield build�
     expect(missingRequiredFacts(typedOnly), 'still buildable').toEqual([])
     expect(yieldTableReadForRun(typedOnly)).toBe('unpriced')
     expect(exposureForDraft(typedOnly).yieldTable).toBe('unpriced')
+    // Income a retired year saves lands in taxable and takes the estimate after that; spent or unanswered, none does.
+    expect(yieldTableReadForRun({ ...typedOnly, retiredIncomeLeft: 'saved' })).toBe('priced')
+    expect(yieldTableReadForRun({ ...typedOnly, retiredIncomeLeft: 'spent' })).toBe('unpriced')
     // The same household keeping its traditional IRA: required withdrawals can move money into taxable, at the estimate.
     const withPretax: ScenarioDraft = {
       ...DEV_SEEDS.health,

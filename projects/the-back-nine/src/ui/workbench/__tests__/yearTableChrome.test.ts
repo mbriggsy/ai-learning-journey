@@ -311,6 +311,10 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     const left = { workingYear: undefined, incomeNotKept: 12_000 }
     expect(notesFor({ ...left, conversion: 30_000, draw: drew })).toEqual([slots.workbenchRowNotKeptConverting('12,000')])
     expect(notesFor({ ...left, conversion: 30_000, draw: none, hsaSpend: 0 })).toEqual([slots.workbenchRowNotKeptRetired('12,000')])
+    // Income a retired year saved: its own sentence, and never the "doesn't count" one beside it.
+    const saved = { workingYear: undefined, incomeNotKept: 0, incomeLeft: 12_000, incomeSaved: 12_000 }
+    expect(notesFor({ ...saved, conversion: 0 })).toEqual([slots.workbenchRowIncomeSaved('12,000')])
+    expect(notesFor({ ...saved, conversion: 30_000, draw: drew })).toEqual([slots.workbenchRowIncomeSavedConverting('12,000')])
     expect(notesFor({ incomeNotKept: 3_000, leftOverCredit: 0 })).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
   })
 
@@ -347,7 +351,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     // The question is on the drawer's face, unanswered: the line names it and where (U10's second read, D-W11), typed by hand.
     expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnanswered('3,000')])
     expect(slots.workbenchRowNotKeptUnanswered('3,000')).toBe(
-      'About $3,000 was left over from pay. B9 doesn’t count this as saved. It counts money left over only if your first working year has some and you say it’s saved. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
+      'About $3,000 was left over from pay. B9 doesn’t count this as saved. It counts money left over from pay only if your first working year has some and you say it’s saved. “Expenses while you work”, under Profile → Expenses, asks “Where does the money left over go?”',
     )
     // …said once per table, after the first such note and its run's "The same each year", never on every run.
     const runs = composeYearTable({
@@ -403,7 +407,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
         view: 'steady',
       }).rows[0]!.notes
     const words =
-      'About $3,000 was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here.'
+      'About $3,000 was left over from pay. B9 counts no money left over from pay as saved in your plan right now, so it counts none here.'
     expect(flagged('not-asked')).toEqual([words])
     expect(flagged('waiting-on-w')).toEqual([words])
     // After a death the death is the cause on any table: the flag never outranks it.

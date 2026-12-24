@@ -47,6 +47,7 @@
  *
  * Read-only: Maps has no action to withhold (`readOnly` is taken, as every composer takes it, and changes nothing).
  */
+import { ledgerRowLeftOverKept } from '@engine/sequencing'
 import { stillHeld } from './analysisRuns'
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
@@ -229,7 +230,7 @@ function outSpecs(meta: TableMeta): LeafSpec[] {
     { id: 'tax-on-pay', name: copy.cashFlowsColPayIncomeTax, group: 'taxes', read: (r) => r.workingYear?.taxOnOutsideIncome },
     { id: 'payroll', name: copy.workbenchLinePayroll, group: 'taxes', read: (r) => r.workingYear?.payrollTax },
     { id: 'into-savings', name: copy.workbenchLineIntoSavings, group: 'saving', read: (r) => r.workingYear?.ownDeposits },
-    { id: 'kept-in-taxable', name: copy.workbenchLineKeptInTaxable, group: 'saving', read: (r) => r.leftOverCredit },
+    { id: 'kept-in-taxable', name: copy.workbenchLineKeptInTaxable, group: 'saving', read: ledgerRowLeftOverKept },
     // An inherited IRA's withdrawal beyond the year's need, moved to taxable (U13): its sink field is part of `taken`, so it
     // leaves the map as saving (the Summary's distribution drill prints it under the same id).
     ...meta.inherited.map((inh, k): LeafSpec => ({ id: `inherited-${k}-moved`, name: slots.cashFlowsInheritedMoved(inh.label), group: 'saving', read: (r) => r.inherited?.[k]?.movedToTaxable })),

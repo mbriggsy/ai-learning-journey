@@ -405,7 +405,10 @@ describe('Income, Savings, Expenses', () => {
     expect(b.lanes.map((l) => l.id)).toEqual(['income', 'savings', 'expenses'])
     const cards = [...incomeView(working, false).cards, ...savingsView(working, false).cards, ...expensesView(working).cards]
     for (const t of tilesOf(v)) expect(t.target, t.id).toEqual(cards.find((c) => c.id === t.id)!.target)
-    expect(tilesOf(v).map((t) => t.id).sort()).toEqual(cards.map((c) => c.id).sort())
+    // The one card with no tile until it is answered: where left over income goes owes nothing.
+    expect(tilesOf(v).map((t) => t.id).sort()).toEqual(cards.map((c) => c.id).filter((id) => id !== 'retired-income').sort())
+    const answered: ScenarioDraft = { ...working, retiredIncomeLeft: 'spent' }
+    expect(tilesOf(blueprintView(input(answered, { tab: 'ise' }))).map((t) => t.id).sort()).toEqual(cards.map((c) => c.id).sort())
     // Alex's salary and Social Security in Alex's column; Sam (retired) puts nothing in.
     expect(b.lanes[0]!.cells![0]!.tiles.map((t) => t.id)).toEqual(['salary-0', 'ss-0', 'invest-0'])
     expect(b.lanes[1]!.cells![1]!.empty).toBe(copy.blueprintNothingGoesIn)

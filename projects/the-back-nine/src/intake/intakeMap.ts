@@ -950,6 +950,8 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     },
     pretaxByPerson,
     ...(hold !== undefined ? { retirementHold: hold } : {}),
+    // Only the one answer that moves money: unanswered and 'spent' build the same params (lane G).
+    ...(d.retiredIncomeLeft === 'saved' ? { retiredIncomeSaved: true as const } : {}),
     ...(taxable > 0 ? { initialTaxableBasis: basis } : {}),
     filing: d.filing,
     // The household's retirement state (the state-tax unit) — PRESENCE-KEYED: an absent draft
@@ -1422,7 +1424,7 @@ export function workingYearTaxForRun(d: ScenarioDraft): ExposureRead {
  *     entered taxable money's rates by the table's figures, or the built overlay carries a
  *     source that can build taxable money, which always takes the estimate (R7): required withdrawals on with pre-tax
  *     money (entered, or deposited by a deferral or a match), a taxable deposit stream, a saved left over (the construct's,
- *     or the date route's input), one-time money, or an inherited IRA. Over-including only over-discloses (an RMD excess
+ *     or the date route's input), a retired year's saved income, one-time money, or an inherited IRA. Over-including only over-discloses (an RMD excess
  *     that never comes, a deposit the run forfeits). */
 export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
   const params = builtRunParams(d)
@@ -1439,6 +1441,7 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
   if (streams.some((s) => positive(s.taxable))) return 'priced'
   if (overlay.accumulation?.workingYearLeftOverSavedReal !== undefined) return 'priced'
   if (buildDateInput(d)?.workingYearLeftOverSavedReal !== undefined) return 'priced'
+  if (overlay.retiredIncomeSaved === true) return 'priced'
   if (overlay.oneTimeInflows !== undefined || overlay.inheritedIras !== undefined) return 'priced'
   return 'unpriced'
 }

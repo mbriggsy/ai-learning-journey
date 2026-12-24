@@ -54,6 +54,16 @@ export interface HoldForm {
 }
 export type HoldField = keyof HoldForm
 
+/** Income's "Income you don't spend" (lane G): the one drawer whose answer can be cleared again, since blank is a state the
+ *  plan runs on. */
+export type RetiredIncomeForm = { readonly left: ScenarioDraft['retiredIncomeLeft'] }
+export type RetiredIncomeField = 'left'
+export function buildRetiredIncome(d: ScenarioDraft, seed: RetiredIncomeForm, form: RetiredIncomeForm): Built<RetiredIncomeField> {
+  if (form.left === seed.left) return { ok: true, draft: d }
+  const { retiredIncomeLeft: _gone, ...rest } = d
+  return { ok: true, draft: form.left === undefined ? rest : { ...rest, retiredIncomeLeft: form.left } }
+}
+
 export const holdFormFrom = (d: ScenarioDraft): HoldForm => ({ held: d.retirementAccountsHeld === true })
 
 export function buildHold(d: ScenarioDraft, seed: HoldForm, form: HoldForm): Built<HoldField> {

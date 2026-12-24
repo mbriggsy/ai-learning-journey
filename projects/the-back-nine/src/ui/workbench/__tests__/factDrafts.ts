@@ -209,6 +209,7 @@ export const FULL: ScenarioDraft = {
   chosenGoal: 'leave-more',
   heirBracket: 0.24,
   workingYearLeftOver: { kind: 'saved', quotedReal: 10_000 },
+  retiredIncomeLeft: 'saved',
   // Kept what-ifs (schema version 6): choices beside the plan, never facts — the page shows none of them.
   keptWhatIfs: [
     {

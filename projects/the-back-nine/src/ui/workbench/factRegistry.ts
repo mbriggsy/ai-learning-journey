@@ -140,6 +140,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   socialSecurityCutPct: shown('social-security'),
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
   planNotes: elsewhere('notes', 'His own words, written on Profile’s Notes page, which is a page and not a drawer.'),
+  retiredIncomeLeft: shown('retired-income'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

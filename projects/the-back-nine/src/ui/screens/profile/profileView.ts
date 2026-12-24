@@ -131,6 +131,7 @@ export type DrawerTarget =
   /** The separate-stops build's U4: who keeps working after the first stop (Income), and the 59½ rule (Goals). */
   | { readonly kind: 'later-stop' }
   | { readonly kind: 'retirement-hold' }
+  | { readonly kind: 'retired-income' }
   /** Build 1: each person's long-term care cost (Goals). */
   | { readonly kind: 'long-term-care' }
   /** The shifting mix build: the mix the savings move to (Goals; Investment → Allocation Path opens it too). */
@@ -482,6 +483,15 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       ...(flag !== null ? { note: flag } : {}),
       target: look.target(index),
     })
+  })
+  const left = d.retiredIncomeLeft
+  cards.push({
+    id: 'retired-income',
+    kind: incomeTypeLabel('other'),
+    icon: 'other',
+    name: copy.retiredIncomeName,
+    rows: [{ label: copy.retiredIncomeRow, value: left === undefined ? copy.retiredIncomeNotAnswered : left === 'saved' ? copy.retiredIncomeSaved : copy.retiredIncomeSpent }],
+    target: { kind: 'retired-income' },
   })
   const add: AddMenuView | null = readOnly ? null : { label: copy.profileAddIncome, items: incomeAddItems() }
   const anyOneTime = (d.oneTimeInflows?.length ?? 0) > 0
@@ -1124,6 +1134,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'medicare':
     case 'later-stop':
     case 'retirement-hold':
+    case 'retired-income':
     case 'long-term-care':
     case 'mix-path':
       return target.kind

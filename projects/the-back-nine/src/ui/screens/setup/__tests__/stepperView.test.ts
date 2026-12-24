@@ -87,7 +87,7 @@ describe('the pages', () => {
   it('the pre-made cards exist before any typing: both people and the state, Social Security for each, Living; Goals never lists the retirement cards', () => {
     const bare = { ...DEV_SEEDS.retired, people: [{}, {}] as ScenarioDraft['people'], enteredAccounts: [], incomeStreams: [] }
     expect(cardIds(bare, 'family')).toEqual(['person-0', 'person-1', 'state'])
-    expect(cardIds(bare, 'income')).toEqual(['ss-0', 'ss-1'])
+    expect(cardIds(bare, 'income')).toEqual(['ss-0', 'ss-1', 'retired-income'])
     expect(cardIds(bare, 'expenses')).toEqual(['living'])
     // Each opens a question Income or Family already asked (his sit-down's note 38); the 59½ card asks its own.
     const goals = cardIds(DEV_SEEDS.dip, 'goals')

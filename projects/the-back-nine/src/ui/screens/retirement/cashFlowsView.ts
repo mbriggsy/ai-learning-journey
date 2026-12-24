@@ -28,7 +28,7 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
-import { ledgerCareShortage, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
+import { ledgerCareShortage, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftOverKept, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
 import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } from '@shared/model'
@@ -468,7 +468,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
             { id: 'employer-part', header: copy.cashFlowsColEmployerPart, read: (r) => ledgerRowEmployerDeposits(r) },
             { id: 'into-savings', header: copy.workbenchLineIntoSavings, read: (r) => r.workingYear?.ownDeposits, drillOnly: true },
             { id: 'left-over', header: copy.workbenchLineLeftOver, read: (r) => r.workingYear?.leftOver, sign: 'signed', drillOnly: true },
-            { id: 'kept-in-taxable', header: copy.workbenchLineKeptInTaxable, read: (r) => r.leftOverCredit },
+            { id: 'kept-in-taxable', header: copy.workbenchLineKeptInTaxable, read: ledgerRowLeftOverKept },
             oneTimeKeptField(meta),
             // An inherited IRA's withdrawal beyond the year's need goes back into savings, as Maps draws it: a part of Total
             // spent and saved, so on the Summary itself (its own column in the distribution drill stays).
@@ -586,7 +586,7 @@ function investedFields(meta: TableMeta): FieldSpec[] {
     // The first year opens on the household's own balances, exact as entered.
     { id: 'start-total', header: copy.cashFlowsColStartingBalance, read: (r) => ledgerRowStartTotal(r), balance: true, always: true, entered: () => true },
     { id: 'deposits-all', header: copy.cashFlowsColDepositsAll, read: (r) => ledgerRowDeposits(r) },
-    { id: 'left-over-kept', header: copy.cashFlowsColLeftOverKept, read: (r) => r.leftOverCredit },
+    { id: 'left-over-kept', header: copy.cashFlowsColLeftOverKept, read: ledgerRowLeftOverKept },
     { id: 'one-time-taxable', header: oneTimeWords(meta).taxable, read: (r) => r.oneTimeIn, entered: oneTimeEntered },
     { id: 'withdrawals-all', header: copy.cashFlowsColWithdrawalsAll, read: (r) => ledgerRowWatchedDollars(r) },
     { id: 'left-to-others', header: copy.cashFlowsColLeftToOthers, read: (r) => ledgerRowLeftTheRun(r) },
@@ -1305,6 +1305,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0)),
+    // Where a retired year keeps nothing, the one place that can change it.
+    ...(columns.length > 0 && leavesOf(columns).some((l) => l.id === 'not-kept') && rows.some((r) => r.workingYear === undefined && !r.ranOut && r.incomeNotKept >= 1) ? [copy.cashFlowsNotKeptWhere] : []),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
     // The drill's care column is blank from the run-out on, and care that starts there draws no column at all.

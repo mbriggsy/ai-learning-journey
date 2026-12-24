@@ -1031,7 +1031,7 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
   const withPurchases = withCare !== undefined && wy?.purchaseCost !== undefined ? withCare + wy.purchaseCost : withCare
   const spending = cash.clamped ? withPurchases : trackSpend
   let incomeNotKept: number
-  if (!cash.clamped) incomeNotKept = row.incomeLeft ?? Math.max(0, cash.nonPortfolio - trackSpend)
+  if (!cash.clamped) incomeNotKept = row.incomeLeft === undefined ? Math.max(0, cash.nonPortfolio - trackSpend) : row.incomeLeft - (row.incomeSaved ?? 0)
   else if (row.workingYear === undefined) incomeNotKept = 0
   else
     incomeNotKept = Math.max(
@@ -1818,6 +1818,9 @@ export function validateParams(params: SimulationParams): string | null {
       const ppSum = o.pretaxByPerson.reduce((acc, x) => acc + x, 0)
       if (Math.abs(ppSum - b.pretax) > 1e-6 * Math.max(1, Math.abs(b.pretax)))
         return 'overlay pretaxByPerson must sum to buckets.pretax'
+    }
+    if (o.retiredIncomeSaved !== undefined && (o.retiredIncomeSaved !== true || !o.taxEnabled)) {
+      return 'overlay retiredIncomeSaved must be true or absent, and needs taxEnabled (what is left is known only once the year’s tax is)'
     }
     // The 59½ hold (the separate-stops build's U3): it opens pre-tax money owner by owner, so it needs the per-owner split.
     if (o.retirementHold !== undefined) {
@@ -3265,6 +3268,7 @@ export function simulate(
           // owner→spouse order). Absent ⇒ the aggregate pool (byte-identical M6a path).
           ...(overlay.pretaxByPerson ? { initialPretaxByPerson: overlay.pretaxByPerson } : {}),
           ...(overlay.retirementHold ? { retirementHold: overlay.retirementHold } : {}),
+          ...(overlay.retiredIncomeSaved ? { incomeLeftSaved: true as const } : {}),
           // U3 · M5 HSA spend-side inputs: spread only when present (absent ⇒ the byte-identical
           // pre-M5 taxInputs). They ride with tax alone — an HSA pays OOP medical MAGI-invisibly
           // even when the ACA/IRMAA pricing (healthcareEnabled) is off (medicareCost is just 0).

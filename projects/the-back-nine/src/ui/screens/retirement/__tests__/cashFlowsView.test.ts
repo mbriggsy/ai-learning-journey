@@ -8,6 +8,7 @@ import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { LedgerAfterRunOut, LedgerYearAfterRunOut, LedgerYearRow } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
 import { copy, slots } from '../../../copy'
+import { keptIncome } from '../analysisRuns'
 import { lifespansLine } from '../../../workbench/yearTableChrome'
 import { tableRequestsOn, type TableMeta, type TablePerson } from '../../../workbench/tableRun'
 import {
@@ -372,6 +373,16 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     expect(v.footnotes, 'no match, no word of one').not.toContain(copy.cashFlowsEmployerPartNote)
     expect(cashFlowsView(input()).footnotes).toContain(copy.cashFlowsEmployerPartNote)
     expect(cashFlowsView(input()).yearNotes.join(' ')).not.toContain(copy.cashFlowsRunOutTotalsBlank)
+    // The same $500, saved: in Money out and in its own column, nothing left uncounted, and no pointer to the card.
+    const both = cashFlowsView(input({ plan: ready([retired(0), retired(1, { incomeNotKept: 0, incomeLeft: 500, incomeSaved: 500 })]) }))
+    expect(tableOf(both).rows.map((r) => ['total-in', 'total-out', 'kept-in-taxable', 'not-kept'].map((id) => r.cells[id]!.text))).toEqual([['~67,000', '~66,500', '', '~500'], ['~67,000', '~67,000', '~500', '~0']])
+    expect(both.footnotes).toContain(copy.cashFlowsNotKeptWhere)
+    const saved = cashFlowsView(input({ plan: ready([retired(0, { incomeNotKept: 0, incomeLeft: 500, incomeSaved: 500 })]) }))
+    expect(saved.footnotes).not.toContain(copy.cashFlowsNotKeptWhere)
+    // These rows convert and draw, so the note says savings helped pay for the conversion.
+    expect(saved.yearNotes).toContain(slots.cashFlowsYearNote(2026, slots.workbenchRowIncomeSavedConverting('500')))
+    // What the year lives on leaves both out: $42,000 of income, $500 of it saved or not kept.
+    for (const over of [{}, { incomeNotKept: 0, incomeLeft: 500, incomeSaved: 500 }]) expect(keptIncome(retired(0, over))).toBe(41_500)
   })
 
   describe('the run-out year as paid, and the years after it', () => {

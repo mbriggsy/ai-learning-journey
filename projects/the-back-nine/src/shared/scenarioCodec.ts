@@ -130,8 +130,11 @@
  *   · 31 → 32 (the net worth history and the notes page: the accounts he deleted, `deletedAccounts`, and his notes,
  *     `planNotes`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 31 and that carries either (a writer bug,
  *     named), then relabels to its LITERAL successor, 32, and reads version 31 forever.
+ *   · 32 → 33 (lane G: where a year nobody works sends its left over income, `retiredIncomeLeft`), LABEL ONLY: it refuses
+ *     first a plan whose disk label is 3 to 32 and that carries it (a writer bug, named), then relabels to its LITERAL
+ *     successor, 33, and reads version 32 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 32 carry, plus the fields versions 5 to 32 added).
+ *     field GENERATION, which versions 4 to 33 carry, plus the fields versions 5 to 33 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -164,6 +167,7 @@ import {
   SPEND_ENTRY_PERIODS,
   STATE_ROSTER,
   TICKER_CLASSIFICATION_CHOICES,
+  RETIRED_INCOME_LEFT_KINDS,
   WHAT_IF_LATER_STOP_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
@@ -2105,6 +2109,7 @@ function checkV3Fields(o: Obj): string[] {
     if (notes.trim() === '') throw new Corrupt('scenario.planNotes: notes are never blank (leave them out instead)')
     if (notes.length > PLAN_NOTES_MAX) throw new Corrupt(`scenario.planNotes: ${notes.length} characters, over the ${PLAN_NOTES_MAX} limit`)
   }
+  if (o.retiredIncomeLeft !== undefined) needVocab(o, 'retiredIncomeLeft', RETIRED_INCOME_LEFT_KINDS, 'scenario')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2497,6 +2502,8 @@ const versionThirtyOneFieldIn = (o: Obj): string | undefined => (o.socialSecurit
 function versionThirtyTwoFieldIn(o: Obj): string | undefined {
   return ['deletedAccounts', 'planNotes'].find((f) => o[f] !== undefined)
 }
+/** The path of the first field only version 33 writes, or undefined. */
+const versionThirtyThreeFieldIn = (o: Obj): string | undefined => (o.retiredIncomeLeft !== undefined ? 'scenario.retiredIncomeLeft' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -2959,6 +2966,18 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 32
     version = 32
+  }
+  // 32 → 33, LABEL ONLY (lane G): version 33 adds one optional answer, so a version-32 plan is a version-33 plan without it.
+  // Refused first where a plan labeled 3 to 32 carries it. The LITERAL successor again. Read forever.
+  if (version === 32) {
+    const newer = versionThirtyThreeFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 33
+    version = 33
   }
   return { version, stepDrops }
 }

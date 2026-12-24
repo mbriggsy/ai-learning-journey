@@ -624,7 +624,8 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
       const tiles = cards.filter((c) => ownerOf(d, c.target) === i).map((c) => tileOf(c, legend))
       return { tiles, empty: tiles.length === 0 ? empty(i) : null }
     })
-  const income = incomeView(d, readOnly, balances).cards
+  // Where left over income goes is a tile only once it is answered: it owes nothing, and blank would add a row to every plan.
+  const income = incomeView(d, readOnly, balances).cards.filter((c) => c.id !== 'retired-income' || d.retiredIncomeLeft !== undefined)
   // The household's own income (a both-people inheritance or gift): a "Both of you" row under the two cells, the Expenses
   // lane's shape (gap 5's U4). Absent while there is none.
   const sharedIncome = income.filter((c) => ownerOf(d, c.target) === null).map((c) => tileOf(c, iseLegend('income')))

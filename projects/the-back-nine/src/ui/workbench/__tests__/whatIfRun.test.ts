@@ -468,7 +468,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     }
     // The tax on the pay creeps up about $49 a year after 2026, so the run says how close its years are, never "the same".
     const PLAN_KEEPS_NONE =
-      ' was left over from pay. B9 counts no money left over as saved in your plan right now, so it counts none here. The amount stays within $600 of that each year through 2032.'
+      ' was left over from pay. B9 counts no money left over from pay as saved in your plan right now, so it counts none here. The amount stays within $600 of that each year through 2032.'
     const STARTS =
       'This comparison counts none of the money left over from pay as saved. With this applied, your answer does count it, because you said you save all of it. So your answer can differ from this comparison.'
 
@@ -519,7 +519,7 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
       expect(workingYearLeftOverShownState(applied.draft), '[test setup]').toBe('waiting-on-w')
       const { meta, notes } = firstRowNotes(payCut, bundle)
       expect(meta.leftOverPlanKeepsNone).toBe(true)
-      expect(notes[0]).toMatch(/B9 counts no money left over as saved in your plan right now/)
+      expect(notes[0]).toMatch(/B9 counts no money left over from pay as saved in your plan right now/)
       expect(applyNote(payCut, bundle)).toBeUndefined()
     })
 

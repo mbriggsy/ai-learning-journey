@@ -32,7 +32,7 @@ import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import type { LedgerBalances, LedgerWorkingYear, LedgerYearRow } from '@shared/model'
-import { ledgerRowDeposits, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut } from '@engine/sequencing'
+import { ledgerRowDeposits, ledgerRowLeftOverKept, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut } from '@engine/sequencing'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
@@ -143,7 +143,9 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const row = side.rows[0]
     const retiredNote = input.working ? [] : [copy.savRetiredNote]
     const total = row === undefined ? 0 : depositsOf(row)
-    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: copy.savNoDeposits, metrics: [], notes: [...retiredNote, ...wordsTail] }
+    // A plan that saves the income a retired year leaves puts money in with no deposit from pay.
+    const saved = formatDeltaDollar(row?.incomeSaved ?? 0) !== '0'
+    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: saved ? copy.savNoDepositsFromPay : copy.savNoDeposits, metrics: [], notes: [...(saved ? [slots.savIncomeSaved(formatDeltaDollar(row!.incomeSaved!))] : retiredNote), ...wordsTail] }
     const lattice = niceLattice(total > 0 ? Math.max(...DEPOSIT_KINDS.map((k) => row.contribution[k.id])) : 1)
     const year = yearOf(side.meta, row)
     const w = row.workingYear
@@ -230,7 +232,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     // reason of their own: the engine credits only a year with money left.)
     const netLine = netFig === '0' ? slots.savMarketEven(from, through, steady) : net > 0 ? slots.savMarketUp(netFig, from, through, steady) : slots.savMarketDown(netFig, from, through, steady)
     const holds = (f: (r: LedgerYearRow) => number): boolean => sum(f) > 0
-    const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds((r) => r.leftOverCredit), oneTime: holds((r) => r.oneTimeIn ?? 0) })
+    const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds(ledgerRowLeftOverKept), oneTime: holds((r) => r.oneTimeIn ?? 0) })
     return {
       ...base,
       // The wide notes column in both markets, so the chart keeps its shape as the market changes: beside the narrow one its

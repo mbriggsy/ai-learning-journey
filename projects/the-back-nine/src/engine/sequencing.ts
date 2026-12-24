@@ -140,11 +140,16 @@ export const ledgerRowMoneyOut = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | '
   return left === undefined ? ledgerRowWatchedDollars(r) : ledgerRowWatchedDollars(r) + left
 }
 
+/** What a yearly row KEPT of its left over, in taxable at year end: a working year's credit, or a retired year's saved
+ *  income (never both in one year). */
+export const ledgerRowLeftOverKept = (r: Pick<LedgerLoopRow, 'leftOverCredit' | 'incomeSaved'>): number =>
+  r.incomeSaved === undefined ? r.leftOverCredit : r.leftOverCredit + r.incomeSaved
+
 /** What LANDED in a sink row's invested total at the year's end, after growth, at face value: the deposits to every
- *  account ({@link ledgerRowDeposits}), the working year's left-over credit and one-time money. The year the money
+ *  account ({@link ledgerRowDeposits}), the left over kept ({@link ledgerRowLeftOverKept}) and one-time money. The year the money
  *  runs out forfeits all three, so its row gives 0. */
-export const ledgerRowMoneyIn = (r: Pick<LedgerLoopRow, 'contribution' | 'leftOverCredit' | 'oneTimeIn'>): number => {
-  const landed = ledgerRowDeposits(r) + r.leftOverCredit
+export const ledgerRowMoneyIn = (r: Pick<LedgerLoopRow, 'contribution' | 'leftOverCredit' | 'incomeSaved' | 'oneTimeIn'>): number => {
+  const landed = ledgerRowDeposits(r) + ledgerRowLeftOverKept(r)
   return r.oneTimeIn === undefined ? landed : landed + r.oneTimeIn
 }
 
@@ -198,7 +203,7 @@ export const ledgerRowCashOut = (r: LedgerYearRow, paid?: LedgerRunOutYear): num
       r.premiums.medicareExtras +
       r.taxPaid +
       (r.workingYear === undefined ? 0 : r.workingYear.taxOnOutsideIncome + r.workingYear.payrollTax + r.workingYear.ownDeposits) +
-      r.leftOverCredit +
+      ledgerRowLeftOverKept(r) +
       (r.inherited ?? []).reduce((s, e) => s + e.movedToTaxable, 0) +
       (r.oneTimeIn ?? 0)
 

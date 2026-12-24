@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { simulate, steadyFuture } from '@engine/simulate'
-import { ledgerRowCashIn, ledgerRowCashOut, type AccountBuckets } from '@engine/sequencing'
+import { ledgerRowCashIn, ledgerRowCashOut, ledgerRowEndTotal, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut, ledgerRowStartTotal, type AccountBuckets } from '@engine/sequencing'
 import { runTaxAwareDecumulation, type Household, type TaxOverlayConfig, type TaxYearInputs } from '@engine/taxOverlay'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -110,6 +110,50 @@ describe('one retired year by hand (2026, a couple both 66)', () => {
     expect(r.end.roth).toBeCloseTo(30_000, 6)
   })
 
+  it('saved: what is left lands in taxable once, at year end, with no growth that year, and a year that runs out saves nothing', () => {
+    // The first case's $92,046.40, in a year savings grow 10%: $500,000 becomes $550,000 and the $92,046.40 lands beside it.
+    const rows: LedgerLoopRow[] = []
+    runTaxAwareDecumulation(PRETAX, [0.1, 0], [0.1, 0], [0, 0], 0.6, 'pre-tax-first', config(BOTH_66), {
+      ongoingTaxableGrossUp: [144_000, 0], healthcareEnabled: true, irmaaMagiSeed: [100_000, 100_000], incomeAboveSpending: [108_000, 0], incomeLeftSaved: true, ledgerOut: rows,
+    })
+    expect(rows[0]!.incomeSaved).toBeCloseTo(92_046.4, 2)
+    expect(rows[0]!.end.taxable).toBeCloseTo(92_046.4, 2)
+    expect(rows[0]!.end.pretax).toBeCloseTo(550_000, 4)
+    expect('incomeSaved' in rows[1]!, 'a year with nothing above its spending').toBe(false)
+    const broke = year(BOTH_66, { taxable: 0, pretax: 0, roth: 0 }, 144_000, 108_000, { incomeLeftSaved: true })
+    expect([broke.ranOut, broke.incomeSaved, broke.end.taxable]).toEqual([true, 0, 0])
+  })
+
+  it('saved, a conversion year beside one without: income pays its own bills, savings pay what the conversion adds, and the same money is saved', () => {
+    // $130,000 pension, $50,000 spent: $80,000 above, in a year savings grow 10%. $130,000 less $47,500 = $82,500 taxed: $2,480 +
+    // 12% of $57,700 = $9,404. Income pays that and $4,869.60 of Medicare. Left: $65,726.40. Savings pay nothing.
+    // $10,000 converted: $1,200 more tax, from savings: $1,200 ÷ 0.88 = $1,363.64 drawn, so the year's tax is $9,404 + $1,363.64 =
+    // $10,767.64. The same $65,726.40 is saved. Pre-tax: ($500,000 − $10,000 − $1,363.64) × 1.1 = $537,500; Roth: $11,000.
+    const saving = (conversion: number): LedgerLoopRow => {
+      const rows: LedgerLoopRow[] = []
+      runTaxAwareDecumulation(PRETAX, [0.1], [0.1], [0], 0.6, 'pre-tax-first', config(BOTH_66), {
+        ongoingTaxableGrossUp: [130_000], healthcareEnabled: true, irmaaMagiSeed: [100_000, 100_000], incomeAboveSpending: [80_000], conversions: [conversion], incomeLeftSaved: true, ledgerOut: rows,
+      })
+      return rows[0]!
+    }
+    const cases = [
+      { conversion: 0, tax: 9_404, draw: 0, pretax: 550_000, roth: 0 },
+      { conversion: 10_000, tax: 10_767.64, draw: 1_363.64, pretax: 537_500, roth: 11_000 },
+    ]
+    for (const want of cases) {
+      const r = saving(want.conversion)
+      expect(r.taxPaid).toBeCloseTo(want.tax, 2)
+      expect(r.premiums.medicare).toBeCloseTo(PART_B_TWO, 2)
+      expect(drawn(r)).toBeCloseTo(want.draw, 2)
+      expect(r.incomeSaved).toBeCloseTo(65_726.4, 2)
+      expect(r.end.taxable).toBeCloseTo(65_726.4, 2)
+      expect(r.end.pretax).toBeCloseTo(want.pretax, 2)
+      expect(r.end.roth).toBeCloseTo(want.roth, 2)
+      // Every dollar in is spent, paid or saved, once: $130,000 and the draw.
+      expect(130_000 + drawn(r) - 50_000 - r.taxPaid - r.premiums.medicare - r.incomeSaved!).toBeCloseTo(0, 2)
+    }
+  })
+
   it('refuses a figure that is not one, and one beside a need', () => {
     expect(() => year(BOTH_66, PRETAX, 120_000, 0, { incomeAboveSpending: [Number.NaN] })).toThrow(/incomeAboveSpending/)
     expect(() => year(BOTH_66, PRETAX, 120_000, 0, { incomeAboveSpending: [-1] })).toThrow(/incomeAboveSpending/)
@@ -151,6 +195,28 @@ describe('through a whole plan', () => {
     }
     const at = (rows: readonly LedgerYearRow[]) => rows.find((r) => r.t === 12)!
     expect(at(rowsOf(plain)).incomeNotKept - at(rowsOf(loaded)).incomeNotKept).toBeCloseTo(9_000, 2)
+  })
+
+  it('"saved" is counted once: every row still balances, savings end higher, and blank and "spent" build the same plan', { timeout: 60_000 }, () => {
+    const saved = plan(144_000, 1, { retiredIncomeLeft: 'saved' })
+    expect(plan(144_000, 1, { retiredIncomeLeft: 'spent' })).toStrictEqual(plan(144_000, 1))
+    expect(saved.overlay?.retiredIncomeSaved).toBe(true)
+    const retired = (p: SimulationParams) => rowsOf(p).filter((r) => r.workingYear === undefined && !r.ranOut)
+    const converting = retired({ ...saved, overlay: { ...saved.overlay!, conversions: Array.from({ length: saved.maxHorizonYears }, () => 20_000) } })
+    expect(converting.filter((r) => r.conversion > 0 && (r.incomeSaved ?? 0) > 1_000 && drawn(r) > 100).length, 'a conversion year that draws and saves').toBeGreaterThan(3)
+    const rows = retired(saved)
+    expect(rows.filter((r) => (r.incomeSaved ?? 0) > 1_000).length).toBeGreaterThan(10)
+    expect(rows.some((r) => r.alive.includes(false) && (r.incomeSaved ?? 0) > 1_000), 'it holds after a death').toBe(true)
+    for (const r of [...rows, ...converting]) {
+      expect(r.incomeNotKept, `t=${r.t}`).toBe(0)
+      expect(Math.abs(ledgerRowCashIn(r) - ledgerRowCashOut(r)!), `cash t=${r.t}`).toBeLessThan(0.02)
+      const growth = ledgerRowMarketGrowth(r)!
+      expect(Math.abs(ledgerRowStartTotal(r) - ledgerRowMoneyOut(r) + growth + ledgerRowMoneyIn(r) - ledgerRowEndTotal(r)), `balances t=${r.t}`).toBeLessThan(0.02)
+    }
+    const end = (p: SimulationParams) => ledgerRowEndTotal(rowsOf(p).at(-1)!)
+    expect(end(saved)).toBeGreaterThan(end(plan(144_000, 1)) + 500_000)
+    const odds = [plan(0), plan(12_000), plan(60_000), plan(144_000)].map((p, i) => lasting(i === 0 ? p : { ...p, overlay: { ...p.overlay!, retiredIncomeSaved: true } }))
+    for (let i = 1; i < odds.length; i++) expect(odds[i], odds.join(', ')).toBeGreaterThanOrEqual(odds[i - 1]!)
   })
 
   it('a working year, and a year between two stops, carries no income above spending', () => {

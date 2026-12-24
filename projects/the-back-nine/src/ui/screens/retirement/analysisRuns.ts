@@ -333,9 +333,9 @@ export const withdrawn = (r: LedgerYearRow): number => ledgerRowWatchedDollars(r
 export const premiumsOf = (r: LedgerYearRow): number => r.premiums.acaNet + r.premiums.medicare + r.premiums.medicareExtras
 
 /** The income a year lives on that is not a withdrawal: Social Security and other income, less the part past what the
- *  year spends that the tool does not keep (`incomeNotKept`). */
+ *  year spends that B9 does not keep (`incomeNotKept`), or saved (`incomeSaved`: it is not lived on). */
 export const keptIncome = (r: LedgerYearRow): number =>
-  Math.max(0, r.socialSecurity + r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) - r.incomeNotKept)
+  Math.max(0, r.socialSecurity + r.otherIncomeByPerson.reduce((s, o) => s + o.gross, 0) - r.incomeNotKept - (r.incomeSaved ?? 0))
 
 /** What a run-out left in accounts the plan keeps shut until 59½ (`heldAtRunOut`, the separate-stops build's D7), as the
  *  sentence that follows the run-out's own; nothing where it left none. `run` names the side where two are shown. */

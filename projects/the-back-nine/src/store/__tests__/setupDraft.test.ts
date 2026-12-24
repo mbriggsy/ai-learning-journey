@@ -471,4 +471,15 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       expect(read(31, draft).kind).toBe('unreadable')
     }
   })
+
+  // Income a year no one works does not spend: every shape before its own opens as typed; the answer opens only under its own.
+  it('a half-typed setup kept at any version from 23 opens as typed; where left over income goes opens only under its own', () => {
+    const answered: ScenarioDraft = { ...half, retiredIncomeLeft: 'saved' }
+    const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const own = 33
+    const before = Array.from({ length: own - 23 }, (_, i) => 23 + i)
+    for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    expect(read(own, answered)).toStrictEqual({ kind: 'kept', kept: { draft: answered, step: 'income', completed: false } })
+    for (const label of before) expect(read(label, answered).kind, String(label)).toBe('unreadable')
+  })
 })

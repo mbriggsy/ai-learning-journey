@@ -350,7 +350,7 @@ export interface StalenessExposure {
   /** Does THIS run read the yield table's figures (`yieldTableReadForRun`, the yearly yield build's KTD12)? `'priced'` when
    *  the profile producer lists an entered brokerage account with dollars resting on the estimate, or the built overlay
    *  carries a source that can build taxable money (required withdrawals on with pre-tax money, a taxable deposit stream,
-   *  a saved left-over, one-time money or an inherited IRA), all of which take the estimate. Over-including only
+   *  a saved left-over, a retired year's saved income, one-time money or an inherited IRA), all of which take the estimate. Over-including only
    *  over-discloses. `'unpriced'` is a PROOF: no tax-on profile rides, or every entered brokerage account is typed and
    *  nothing builds taxable money. An unbuildable draft reads `'unknown'` like every sibling. Read ONLY by the yield
    *  table's clock, which never names itself (the nameless aggregate, as the blend clock). */

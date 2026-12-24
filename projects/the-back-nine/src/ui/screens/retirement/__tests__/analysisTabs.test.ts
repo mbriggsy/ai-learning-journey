@@ -543,6 +543,11 @@ describe('Retirement Details', () => {
     const drawn = rows.reduce((s, r) => s + r.draw.taxable + r.draw.pretax + r.draw.roth + r.hsaSpend, 0)
     expect(income.metrics[0]).toBe(slots.rdShare(pct(kept / (kept + drawn)), START, last, true))
     expect(income.notes[0], 'a year with income not kept: the metric’s own figure says what it leaves out, right under it').toBe(`The ${pct(kept / (kept + drawn))}% leaves out income that B9 doesn’t count as saved. The columns show every dollar paid.`)
+    // The same year with that income saved: the same share, and no word that it is not.
+    const saved = rd('income:compared', { compared: side('compared', ready(rows.map((r) => (r.t === k ? { ...r, incomeNotKept: 0, incomeLeft: 6_000, incomeSaved: 6_000 } : r)))) })
+    if (saved.kind !== 'years') throw new Error(saved.kind)
+    expect([saved.metrics[0], saved.notes[0]]).toEqual([income.metrics[0], slots.rdLeftOverNote(pct(kept / (kept + drawn)))])
+    expect(saved.notes.join(' ')).not.toContain('count as saved')
     const plain = rd('income:compared', { compared: side('compared', ready(rows.map((r) => ({ ...r, incomeNotKept: 0 })))) })
     if (plain.kind !== 'years') throw new Error(plain.kind)
     expect(plain.notes.some((n) => n.includes('leaves out income that B9 doesn’t count')), 'no year with income not kept: no note').toBe(false)
@@ -819,6 +824,11 @@ describe('Savings', () => {
     expect(v.charts).toEqual([{ id: 'this-year:compared', label: slots.savThisYearOf('Your plan') }])
     expect(v.chart).toBe('this-year:compared')
     expect(v.kind === 'words' || v.kind === 'bars' ? v.notes : []).toContain(copy.savRetiredNote)
+    // A plan that saves the income the year leaves puts money in, so the page never says that nothing goes in.
+    const saves = sav('this-year:compared', false, { compared: side('compared', ready(RETIRED.rows.map((r, i) => (i === 0 ? { ...r, incomeLeft: 52_516, incomeSaved: 52_516 } : r)))) })
+    if (saves.kind !== 'words') throw new Error(saves.kind)
+    expect([saves.words, saves.notes[0]]).toEqual([copy.savNoDepositsFromPay, slots.savIncomeSaved('53,000')])
+    expect(saves.notes).not.toContain(copy.savRetiredNote)
   })
 
   it('a working household: this year’s bars are row one’s deposits by kind; each year’s are the working rows’ fields; the share and the left over read the pay check', () => {

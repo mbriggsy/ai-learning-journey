@@ -310,9 +310,12 @@ export interface TaxYearInputs {
   readonly ssBenefits?: readonly number[]
   /** Per year nobody works, the household's income above its spending (real $, 0 elsewhere): it pays the year's health
    *  premiums and income tax before savings pay any, as those bills stand at a conversion of $0 (a conversion's extra tax
-   *  and premium come from savings). What it does not pay is the ledger row's `incomeLeft`; no balance takes it. The year's `netWithdrawals` entry is 0 wherever this is above 0. On a spending rule's pass the rule forms
+   *  and premium come from savings). What it does not pay is the ledger row's `incomeLeft`; no balance takes it unless `incomeLeftSaved` rides. The year's `netWithdrawals` entry is 0 wherever this is above 0. On a spending rule's pass the rule forms
    *  its own from its start year on (`ruleIncomeAboveSpending`). Read only with tax on. ABSENT ⇒ 0 every year. */
   readonly incomeAboveSpending?: readonly number[]
+  /** What {@link incomeAboveSpending} leaves after the bills is saved: it lands in taxable at year end, once, at full basis
+   *  and with no growth in the year it lands (`OverlayParams.retiredIncomeSaved`). A year the money runs out saves nothing. */
+  readonly incomeLeftSaved?: true
   /** Per-year requested Roth conversion (M5): pretax→roth relocation taxed as ordinary income.
    *  Clamped per year to `[0, priorYearEndPretax − RMD]` (RMD-first legality; the RMD is
    *  non-convertible). The conversion's principal is NOT spent — only its tax joins the gross-up.
@@ -3109,6 +3112,7 @@ export function runTaxAwareDecumulation(
   const {
     ssBenefits = [],
     incomeAboveSpending = [],
+    incomeLeftSaved,
     conversions = [],
     initialTaxableBasis,
     householdYears = [],
@@ -4220,8 +4224,8 @@ export function runTaxAwareDecumulation(
     }
 
     // A conversion's own tax is charged to savings (lane G, 2026-12-24). Income above spending pays only the bills the year
-    // would have at a conversion of $0; what is left over there is dropped either way, and does not pay for a conversion:
-    // the plan counts that income nowhere, so its tax would look free and the ranking would lean toward converting. One part
+    // would have at a conversion of $0; what is left over there does not pay for a conversion: unless the household
+    // saves it, the plan counts that income nowhere, so its tax would look free and the ranking would lean toward converting. One part
     // still does: a Medicare surcharge from a conversion is billed two years on, as one of that later year's own bills.
     // Settled at most once a year, and only for a year that has such income and tries a conversion.
     let leftAtNoConversion: number | undefined
@@ -4774,7 +4778,7 @@ export function runTaxAwareDecumulation(
                 ? { inherited: inheritedRowEntries(ledgers, inheritedThisYear, inheritedSplitThisYear) }
                 : {}),
               taxPaid: taxPaidThisYear,
-              ...(incomeAbove > 0 ? { incomeLeft: incomeLeftThisYear } : {}),
+              ...(incomeAbove > 0 ? { incomeLeft: incomeLeftThisYear, ...(incomeLeftSaved ? { incomeSaved: ranOut ? 0 : incomeLeftThisYear } : {}) } : {}),
               premiums: {
                 acaNet: acaNetPremiumThisYear,
                 medicare: medicareCostThisYear,
@@ -4880,8 +4884,9 @@ export function runTaxAwareDecumulation(
     // it: an inheritance in a pre-65 ACA-priced year would make the run infeasible), nor into `leftOverCredit` or
     // `probe.creditComposed`, which stay build 2's credit alone.
     const inheritedExit = inheritedThisYear?.exit ?? 0
-    const yearEndTaxableCash =
-      oneTimeThisYear !== undefined && oneTimeThisYear.total > 0 ? creditThisYear + oneTimeThisYear.total : creditThisYear
+    // Lane G's saved left over joins the same local: a retired year has no `creditThisYear`, so the two never meet.
+    const yearCredit = incomeLeftSaved && incomeLeftThisYear > 0 ? creditThisYear + incomeLeftThisYear : creditThisYear
+    const yearEndTaxableCash = oneTimeThisYear !== undefined && oneTimeThisYear.total > 0 ? yearCredit + oneTimeThisYear.total : yearCredit
     const yearOutflow = inheritedExit > 0 ? withdrawn + hsaSpendThisYear + inheritedExit : withdrawn + hsaSpendThisYear
     // The mix that shifts: this year's share, the run's one weight without a path (the same number, read the same way).
     const yearStockWeight = stockWeightByYear === undefined ? stockWeight : stockWeightByYear[t]!

@@ -1798,6 +1798,14 @@ describe('an income and an account a what-if adds (schema version 24)', () => {
     expect(view(draft, []).left.some((s) => s.id === 'income')).toBe(false)
   })
 
+  it('the first added income says once what the plan does with income no one spends; unanswered says what "spent" says', () => {
+    const two = [levers[0]!, { kind: 'new-income', stream: { ...(levers[0] as Extract<WhatIfLeverV6, { kind: 'new-income' }>).stream, id: 'income-two' } }] as readonly WhatIfLeverV6[]
+    const notes = (d: ScenarioDraft) => view(d, two).left.find((s) => s.id === 'income')!.rows.map((r) => r.notes)
+    expect(notes(draft)).toEqual([[copy.trayIncomeLeftSpent], []])
+    expect(notes({ ...draft, retiredIncomeLeft: 'spent' })).toEqual([[copy.trayIncomeLeftSpent], []])
+    expect(notes({ ...draft, retiredIncomeLeft: 'saved' })).toEqual([[copy.trayIncomeLeftSaved], []])
+  })
+
   it('an added income says when it starts, and when it ends where it does', () => {
     const pays = (startAge: number, endAge?: number) =>
       addedIncomeWords(draft, { id: 'income-new', name: 'Consulting', ownerIndex: 0, type: 'other', annualRealToday: 30_000, startAge, ...(endAge !== undefined ? { endAge } : {}), colaMode: 'real-flat', survivorPct: 0 })

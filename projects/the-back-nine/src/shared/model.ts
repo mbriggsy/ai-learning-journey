@@ -769,6 +769,10 @@ export interface OverlayParams {
    *  A year whose open money cannot pay its need counts as savings running out. The HSA and an inherited IRA are never
    *  held. ABSENT ⇒ nothing is held, byte-identical. */
   readonly retirementHold?: { readonly rothOwners: readonly boolean[] }
+  /** The household says it saves the income a year nobody works leaves after its spending, health premiums and tax: the
+   *  year's left over lands in the taxable account at year end, at full basis, on each track its own. A year the money
+   *  runs out saves nothing. Carried only for that answer; ABSENT ⇒ what is left is kept nowhere. */
+  readonly retiredIncomeSaved?: true
   /** Year-0 cost basis of the taxable bucket (real $). REQUIRED when `taxEnabled` and the taxable
    *  bucket is non-empty — no safe default (burned/062); the engine rejects an absent basis (R19). */
   readonly initialTaxableBasis?: number
@@ -1242,6 +1246,7 @@ export interface LedgerInheritedEntry {
  *  reconciles by the loop's own arithmetic:
  *    taxable_end = (start − draw + rmdToTaxable + Σ inherited movedToTaxable) × growthScale + contribution + leftOverCredit
  *                  + oneTimeIn (gap 5; present only in a run carrying one-time money)
+ *                  + incomeSaved (present only in a run that saves a retired year's left over income)
  *    pretax_end  = (start − conversion − draw − rmdToTaxable) × growthScale + contribution
  *    roth_end    = (start + conversion − draw) × growthScale + contribution
  *    hsa_end     = (start − hsaSpend) × growthScale + contribution
@@ -1315,6 +1320,9 @@ export interface LedgerLoopRow {
    *  premiums the year would have without it (savings pay what the conversion adds). PRESENT only in a year nobody works whose
    *  income is above its spending (0 where the bills took it all), so every other row keeps its shape. */
   readonly incomeLeft?: number
+  /** The part of {@link incomeLeft} the run saved: it landed in taxable at year end. PRESENT only where `incomeLeft` is and
+   *  the run carries `OverlayParams.retiredIncomeSaved` (0 in the year the money runs out). */
+  readonly incomeSaved?: number
   /** The health premiums the year priced (0 where none): the ACA premium after its credit, the Medicare
    *  bill (base Part B plus the IRMAA surcharge, `irmaaSurcharge` of it the surcharge) and the entered
    *  Part D / Medigap / Medicare Advantage premiums. */
@@ -4479,7 +4487,12 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 32
+export const CURRENT_SCHEMA_VERSION = 33
+
+/** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
+ *  {@link CurrentScenario.retiredIncomeLeft}). */
+export const RETIRED_INCOME_LEFT_KINDS = ['saved', 'spent'] as const
+export type RetiredIncomeLeftKind = (typeof RETIRED_INCOME_LEFT_KINDS)[number]
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4494,7 +4507,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 31 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 32 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4511,7 +4524,7 @@ export interface MixPath {
  *  marketplace prices are for, at 29; the purchases, and
  *  when Retirement expenses start for a couple who stop in different years, at 30; a Social Security
  *  cut at 31; the accounts he deleted, with their dated balances, and his notes on the plan, at
- *  32 — and relabel at decode).
+ *  32; where a retired year's left over income goes at 33 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4805,6 +4818,10 @@ export interface CurrentScenario {
    *  (`src/shared/nameBounds.ts`). OPTIONAL, and ABSENT when there are none; never blank. A USER FACT carried through
    *  `...draft` at Save, never read by a params builder. */
   readonly planNotes?: string
+  /** Where the income left over in a year nobody works goes (schema version 33). OPTIONAL and never owed: ABSENT means the
+   *  household has not said, and the plan runs as `'spent'` does. It says nothing about a working year, whose left over is
+   *  `workingYearLeftOver`'s own question. */
+  readonly retiredIncomeLeft?: RetiredIncomeLeftKind
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -5628,6 +5645,7 @@ export const SCENARIO_V3_FIELDS = [
   'socialSecurityCutPct',
   'deletedAccounts',
   'planNotes',
+  'retiredIncomeLeft',
   'savedRecommendation',
 ] as const
 

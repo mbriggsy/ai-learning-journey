@@ -29,12 +29,12 @@
  * AN ACCOUNT THAT HOLDS NOTHING. A bank account, or one held by its lines, can't be saved at $0 (`readHoldings`), so its
  * refusal here says what to do instead: delete it. One held as one figure takes $0.
  */
-import { canonicalIdentityToken } from '@shared/model'
+import { canonicalIdentityToken, type EnteredAccount } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
 import { anyPre65OrUnknown } from '@intake/intakeMap'
 import { carriedPrices } from '@intake/marketplaceFigures'
 import { mixPathPassed } from '@intake/mixPath'
-import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
+import { balanceFigureMoved, withBalanceCleared, withBalanceEntered } from '@store/balanceDates'
 import { epochDayToCalendarYear } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { movedToYear } from '../../../planMove'
@@ -198,6 +198,9 @@ export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: n
  *  - on a plan never saved and behind the calendar (a setup left open over New Year), is dated today and moves the plan as
  *    the pick-up of a kept setup does (`movedToYear`'s `pick-up`): the balances he has not entered are last year's, so one
  *    with no day is dated in that year, never left for the first Save to date.
+ *
+ * One that CLEARS a balance (a Savings drawer may leave it owed) enters none, so it moves no year and is never refused for
+ * one. The figure it held is kept with its date, as a replaced one is.
  */
 export function buildAccountSave(
   d: ScenarioDraft,
@@ -216,14 +219,15 @@ export function buildAccountSave(
   // A Save with nothing edited can still write (a list whose lines miss the saved balance is made to add up): a repair,
   // not an entry, so the date stays.
   const unedited = index !== 'new' && canonicalIdentityToken(form) === canonicalIdentityToken(seed)
-  if (built.draft === d || now === undefined || unedited || !balanceFigureMoved(was, now)) return built
+  if (built.draft === d || now === undefined || unedited) return built
+  const withAccount = (account: EnteredAccount): ScenarioDraft => ({ ...built.draft, enteredAccounts: built.draft.enteredAccounts.map((a, i) => (i === at ? account : a)) })
+  if (was?.valueToday !== undefined && now.valueToday === undefined) return { ok: true, draft: withAccount(withBalanceCleared(was, now, today)) }
+  if (!balanceFigureMoved(was, now)) return built
   const year = movesToYear(d, today)
   if (year !== null && saved) {
     const words = slots.accountBalanceNeedsMove(d.startCalendarYear)
     return { ok: false, fields: form.mixHow === 'lines' && form.bank !== true ? { holdings: words } : { value: words } }
   }
-  const accounts = [...built.draft.enteredAccounts]
-  accounts[at] = withBalanceEntered(was, now, today)
-  const dated = { ...built.draft, enteredAccounts: accounts }
+  const dated = withAccount(withBalanceEntered(was, now, today))
   return year === null ? { ok: true, draft: dated } : { ok: true, draft: movedToYear(dated, year, 'pick-up'), base: movedToYear(d, year, 'pick-up') }
 }

@@ -3791,8 +3791,8 @@ export interface EnteredAccount {
    *  `savedAt`, and leaves it absent where the plan has none). A record of when, never of money: carried through every edit
    *  of the account (`buildAccount`), and never read by a params builder. */
   readonly balanceAsOf?: number
-  /** Each balance a newer one replaced (schema version 29), oldest first: at least one when present (codec-enforced),
-   *  ABSENT when none has been replaced. Balance Sheet's History reads it (`balanceHistory`, `src/store/balanceDates.ts`): a
+  /** Each balance a newer one replaced, or that he cleared (schema version 29), oldest first: at least one when present
+   *  (codec-enforced), ABSENT when there is none. Balance Sheet's History reads it (`balanceHistory`, `src/store/balanceDates.ts`): a
    *  balance that was written over can't be asked for again. Carried through every edit, and never read by a params builder. */
   readonly pastBalances?: readonly PastBalance[]
   /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis` (the account's own figure, never a

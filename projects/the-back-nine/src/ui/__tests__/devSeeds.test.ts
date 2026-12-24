@@ -2162,7 +2162,9 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
 // than a broken FIXTURE, which costs its reader the whole session.
 // ===========================================================================
 describe('the arrived aged plant (the first live route to the hero\'s dateInYearsPast arm)', () => {
-  const TODAY = currentEpochDay()
+  // The seeds' own day, never the wall clock's (insight 166): the doctor counts back from the seeds' year, so on a real day
+  // in a later year the app's clock reads a year more than it aged the plan by.
+  const TODAY = GATE_DAY
 
   function plantArrived(): { fresh: CurrentScenario; aged: CurrentScenario; depth: number } {
     const built = scenarioFromDraft(DEV_SEEDS.dip)

@@ -234,7 +234,7 @@ describe('the bill of one year on its own', () => {
     const household: Household = { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1962 }, partYears }
     const bill = medicareChargeForYear({
       household, householdYears: [], t: 1, priceShift: 0, year: { medicareEnrolledCount: 1, medicareEnrolledIndices: [0] },
-      irmaaMagiHistory: [], irmaaMagiSeed: [50_000, 50_000], irmaaMagiOverride: [], bridgeYearMask: [],
+      irmaaMagiHistory: [], irmaaMagiSeed: [50_000, 50_000], irmaaMagiOverride: [], bridgeYearMask: [], premiumFactor: undefined,
     })
     expect(bill.cost).toBeCloseTo(209.5 / PRICES_2027, 6)
     expect(partYears[1]!.marketplaceMonths).toEqual([11])
